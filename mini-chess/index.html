@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minischach 4×6</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#142b29;color:#fff4d9;font:16px system-ui}
+main{width:min(92vw,410px);margin:3vh auto}
+header,section,nav{display:flex;align-items:center;justify-content:space-between}
+a,summary{color:#bed3c9;cursor:pointer;text-decoration:none}
+header{font-size:14px}
+h1{font: bold 38px Georgia;margin:14px 0}
+em{color:#ffb56f;font:italic 30px Georgia}
+section{margin-bottom:14px}
+#board{width:min(100%,42vh);margin:auto;display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;border-radius:9px;box-shadow:0 10px 24px #07191580}
+button{color:inherit;background:#284440;border:none;border-radius:10px;font:inherit;cursor:pointer;padding:12px}
+#board button{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;padding:0;border-radius:0;background:#f3dfb8}
+#board .dark{background:#73988a}
+#board .last{box-shadow:inset 0 0 0 4px #d79636}
+#board .check{background:#ec7760}
+#board .selected{background:#ffb56f}
+#board .move:after{content:"";position:absolute;width:24%;height:24%;background:#17393285;border-radius:50%}
+#board .capture:after{content:"";position:absolute;inset:3%;border:4px solid #bd4d28;border-radius:50%}
+button:focus-visible{outline:3px solid #3584ee;outline-offset:-3px}
+svg{width:85%;height:85%;position:absolute;filter:drop-shadow(0 2px 1px #0003)}
+nav{gap:10px;margin:20px auto}
+nav button{flex:1}
+#reset{background:#ffb56f;color:#142b29;font-weight:bold}
+:disabled{opacity:.5;cursor:default}
+details{line-height:1.55;padding-bottom:24px}
+</style>
+<main>
+<header><a href="../">← Alle Projekte</a><span>2 Spieler · lokal</span></header>
+<section><h1>Minischach</h1><em>4 × 6</em></section>
+<section><strong id="status" aria-live="polite"></strong><span id="count"></span></section>
+<div id="board" aria-label="Schachbrett"></div>
+<nav><button id="undo">↶ Zurück</button><button id="reset">Neue Partie</button></nav>
+<details><summary>Spielregeln</summary>
+<p>Weiß beginnt unten. Tippt abwechselnd auf eine eigene Figur und dann auf ein markiertes Ziel. Ringe zeigen mögliche Schläge. Wer den gegnerischen König mattsetzt, gewinnt.</p>
+<p>Turm, Springer und König ziehen wie gewohnt. Bauern gehen ein Feld vorwärts und schlagen schräg nach vorn. Auf der letzten Reihe werden sie zur Dame. Es gibt keine Rochade und kein Schlagen im Vorbeigehen.</p>
+<p>Patt, zwei alleinige Könige oder die dritte Wiederholung derselben Stellung ergeben Remis.</p>
+</details>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const shapes = {
+ p:'M16 36 Q16 30 21 24 A8 8 0 1 1 29 24 Q34 30 34 36Z',
+ r:'M14 36 L16 20 11 16 V7 H17 V12 H22 V7 H28 V12 H33 V7 H39 V16 L34 20 36 36Z M16 20 H34',
+ n:'M12 36 Q13 30 23 22 L14 26 8 21 19 10 18 5 25 9 30 5 31 11 Q41 17 38 36Z M20 16 h1',
+ k:'M25 5 V16 M20 10 H30 M16 36 L14 28 Q3 12 18 15 L25 19 32 15 Q47 12 36 28 L34 36Z M14 29 H36 M25 19 V27',
+ q:'M16 36 L8 12 19 22 25 7 31 22 42 12 34 36Z M16 30 H34'
+}
+const names = {p:'Bauer',r:'Turm',n:'Springer',k:'König',q:'Dame'}
+const side = p => !p ? 0 : p === p.toUpperCase() ? 1 : -1
+const color = s => s === 1 ? 'Weiß' : 'Schwarz'
+const start = 'rnkrpppp        PPPPRNKR'.split('').map(p => p.trim())
+let positions = [start], selected = -1
+const row = i => Math.floor(i/4)
+
+function reaches(b,i,j){
+ if(i===j) return false
+ const x=j%4-i%4, y=row(j)-row(i), dx=Math.abs(x), dy=Math.abs(y)
+ switch(b[i].toLowerCase()){
+  case 'p': return y===-side(b[i]) && dx===(b[j]?1:0)
+  case 'n': return dx*dy===2
+  case 'k': return Math.max(dx,dy)===1
+  case 'r': if(dx && dy) return false
+  case 'q':
+   if(dx && dy && dx!==dy) return false
+   const step=Math.sign(x)+4*Math.sign(y)
+   for(let k=i+step;k!==j;k+=step) if(b[k]) return false
+   return true
+ }
+}
+function check(b,s){
+ const king=b.indexOf(s===1?'K':'k')
+ return b.some((p,i)=>side(p)===-s && reaches(b,i,king))
+}
+function move(b,i,j){
+ const next=b.slice()
+ next[j]=b[i]==='P' && j<4?'Q':b[i]==='p' && j>=20?'q':b[i]
+ next[i]=''
+ return next
+}
+function legal(b,s,i,j){
+ return side(b[i])===s && side(b[j])!==s && reaches(b,i,j) && !check(move(b,i,j),s)
+}
+function render(){
+ const b=positions.at(-1), s=positions.length%2?1:-1
+ const danger=check(b,s)
+ const stuck=!b.some((_,i)=>b.some((_,j)=>legal(b,s,i,j)))
+ const repeated=positions.filter((v,i)=>i%2===(positions.length-1)%2 && v.join('.')===b.join('.')).length>=3
+ const draw=repeated || b.filter(Boolean).length===2
+ $('status').textContent=stuck ? danger?'Matt · '+color(-s)+' gewinnt':'Patt · Remis':
+  draw?'Remis':color(s)+' am Zug'+(danger?' · Schach!':'')
+ $('count').textContent='Zug '+Math.ceil(positions.length/2)
+ $('undo').disabled=positions.length===1
+ $('board').replaceChildren()
+ b.forEach((p,i)=>{
+  const cell=document.createElement('button'), type=p.toLowerCase()
+  const target=selected>=0 && legal(b,s,selected,i)
+  if((i+row(i))%2) cell.classList.add('dark')
+  if(positions.length>1 && positions.at(-2)[i]!==p) cell.classList.add('last')
+  if(danger && type==='k' && side(p)===s) cell.classList.add('check')
+  if(i===selected) cell.classList.add('selected')
+  if(target) cell.classList.add(p?'capture':'move')
+  cell.setAttribute('aria-label','abcd'[i%4]+(6-row(i))+(p?' '+color(side(p))+' '+names[type]:'')+(target?' Ziel':''))
+  if(p) cell.innerHTML='<svg viewBox="0 0 50 50" aria-hidden="true" fill="'+(side(p)>0?'#fffaf0':'#19282a')+'" stroke="'+(side(p)>0?'#19282a':'#080f10')+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+shapes[type]+'"/><path d="M14 36 H36 L40 43 H10Z"/></svg>'
+  cell.onclick=event=>{
+   if(stuck || draw) return
+   if(target) positions.push(move(b,selected,i))
+   selected=!target && side(p)===s && selected!==i?i:-1
+   render()
+   if(!event.detail) $('board').children[i].focus()
+  }
+  $('board').append(cell)
+ })
+}
+$('undo').onclick=()=>{positions.pop();selected=-1;render()}
+$('reset').onclick=()=>{
+ if(positions.length>1 && !confirm('Neue Partie beginnen?')) return
+ positions=[start];selected=-1;render()
+}
+render()
+</script>
+</html>
