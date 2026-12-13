@@ -41,7 +41,7 @@ dialog h2{font: bold 24px Georgia;margin:6px 0 16px}
 #cancel{margin-top:12px;width:100%}
 </style>
 <main>
-<header><a href="../">← Alle Projekte</a><span>2 Spieler · lokal</span></header>
+<header><a href="../">← Alle Projekte</a><span>2 Spieler · v1.3</span></header>
 <section><h1>Minischach</h1><em>4 × 6</em></section>
 <section><strong id="status" aria-live="polite"></strong><span id="count"></span></section>
 <div id="board" aria-label="Schachbrett"></div>
@@ -53,7 +53,7 @@ dialog h2{font: bold 24px Georgia;margin:6px 0 16px}
 <p>Patt, zwei alleinige Könige oder die dritte Wiederholung derselben Stellung ergeben Remis.</p>
 </details>
 <dialog id="promotion" aria-labelledby="prompt">
-<h2 id="prompt">Figur auswählen</h2>
+<h2 id="prompt" tabindex="-1" autofocus>Figur auswählen</h2>
 <div id="choices"></div>
 <button id="cancel">Abbrechen</button>
 </dialog>
@@ -101,24 +101,35 @@ function check(b,s){
 function promotes(piece,j){
  return (piece==='P' && j<4) || (piece==='p' && j>=20)
 }
-function move(b,i,j,choice='q'){
+function previewMove(b,i,j){
  const next=b.slice()
  next.rights=b.rights
  if([i,j].includes(20) || i===22) next.rights=next.rights.replace('R','')
  if([i,j].includes(0) || i===2) next.rights=next.rights.replace('r','')
  if(b[i].toLowerCase()==='k' && j===i-2 && row(i)===row(j)) next[j+1]=b[j]
- next[j]=promotes(b[i],j) ? (side(b[i])===1 ? choice.toUpperCase() : choice) : b[i]
+ next[j]=b[i]
  next[i]=''
  return next
+}
+function playMove(b,from,to,choice){
+ if(promotes(b[from],to) && !['q','r','b','n'].includes(choice)){
+  choosePiece(b,from,to)
+  return
+ }
+ const next=previewMove(b,from,to)
+ if(choice) next[to]=side(b[from])===1 ? choice.toUpperCase() : choice
+ positions.push(next)
+ selected=-1
+ render()
 }
 function legal(b,s,i,j){
  if(side(b[i])!==s) return false
  const rook=s===1?'R':'r'
  if(i===(s===1?22:2) && j===i-2 && b[j]===rook && b[i].toLowerCase()==='k'){
   return b.rights.includes(rook) && !b[i-1] && !check(b,s)
-   && !check(move(b,i,i-1),s) && !check(move(b,i,j),s)
+   && !check(previewMove(b,i,i-1),s) && !check(previewMove(b,i,j),s)
  }
- return side(b[j])!==s && reaches(b,i,j) && !check(move(b,i,j),s)
+ return side(b[j])!==s && reaches(b,i,j) && !check(previewMove(b,i,j),s)
 }
 function pieceIcon(p){
  const type=p.toLowerCase()
@@ -132,9 +143,7 @@ function choosePiece(b,from,to){
   button.innerHTML=pieceIcon(side(b[from])===1?type.toUpperCase():type)+names[type]
   button.onclick=()=>{
    $('promotion').close()
-   positions.push(move(b,from,to,type))
-   selected=-1
-   render()
+   playMove(b,from,to,type)
    $('board').children[to].focus({preventScroll:true})
   }
   $('choices').append(button)
@@ -165,10 +174,12 @@ function render(){
   if(p) cell.innerHTML=pieceIcon(p)
   cell.onclick=event=>{
    if(stuck || draw) return
-   if(target && promotes(b[selected],i)) return choosePiece(b,selected,i)
-   if(target) positions.push(move(b,selected,i))
-   selected=!target && side(p)===s && selected!==i?i:-1
-   render()
+   if(target) playMove(b,selected,i)
+   else {
+    selected=side(p)===s && selected!==i?i:-1
+    render()
+   }
+   if($('promotion').open) return
    if(!event.detail) $('board').children[i].focus()
   }
   $('board').append(cell)
