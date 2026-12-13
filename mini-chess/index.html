@@ -31,6 +31,14 @@ nav button{flex:1}
 #reset{background:#ffb56f;color:#142b29;font-weight:bold}
 :disabled{opacity:.5;cursor:default}
 details{line-height:1.55;padding-bottom:24px}
+dialog{background:#142b29;color:inherit;border:1px solid #73988a;border-radius:16px;width:min(92vw,340px);text-align:center}
+dialog::backdrop{background:#061615bb}
+dialog h2{font: bold 24px Georgia;margin:6px 0 16px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#choices button{background:#f3dfb8;color:#142b29;font-weight:bold}
+#choices button:hover{background:#ffb56f}
+#choices svg{display:block;position:static;width:54px;height:54px;margin:auto}
+#cancel{margin-top:12px;width:100%}
 </style>
 <main>
 <header><a href="../">← Alle Projekte</a><span>2 Spieler · lokal</span></header>
@@ -40,21 +48,27 @@ details{line-height:1.55;padding-bottom:24px}
 <nav><button id="undo">↶ Zurück</button><button id="reset">Neue Partie</button></nav>
 <details><summary>Spielregeln</summary>
 <p>Weiß beginnt unten. Tippt abwechselnd auf eine eigene Figur und dann auf ein markiertes Ziel. Ringe zeigen mögliche Schläge. Wer den gegnerischen König mattsetzt, gewinnt.</p>
-<p>Turm, Dame, König und Läufer ziehen wie gewohnt. Bauern gehen ein Feld vorwärts und schlagen schräg nach vorn. Auf der letzten Reihe werden sie immer zur Dame. Schlagen im Vorbeigehen ist ausgeschlossen.</p>
+<p>Turm, Dame, König und Läufer ziehen wie gewohnt. Bauern gehen ein Feld vorwärts und schlagen schräg nach vorn. Erreicht ein Bauer die letzte Reihe, wählt ihr Dame, Turm, Läufer oder Springer. Schlagen im Vorbeigehen ist ausgeschlossen.</p>
 <p><strong>Rochade</strong> · Tippt zuerst auf den König und dann auf den mit „0–0“ markierten Turm. Der König zieht von c nach a, der Turm von a nach b. Beide müssen noch ungezogen und das Feld dazwischen frei sein. Der König darf weder im Schach stehen noch über ein angegriffenes Feld oder ins Schach ziehen.</p>
 <p>Patt, zwei alleinige Könige oder die dritte Wiederholung derselben Stellung ergeben Remis.</p>
 </details>
+<dialog id="promotion" aria-labelledby="prompt">
+<h2 id="prompt">Figur auswählen</h2>
+<div id="choices"></div>
+<button id="cancel">Abbrechen</button>
+</dialog>
 </main>
 <script>
 const $ = id => document.getElementById(id)
 const shapes = {
+ n:'M12 36 Q13 30 23 22 L14 26 8 21 19 10 18 5 25 9 30 5 31 11 Q41 17 38 36Z M20 16 h1',
  p:'M16 36 Q16 30 21 24 A8 8 0 1 1 29 24 Q34 30 34 36Z',
  r:'M14 36 L16 20 11 16 V7 H17 V12 H22 V7 H28 V12 H33 V7 H39 V16 L34 20 36 36Z M16 20 H34',
  b:'M14 36 Q20 31 18 27 Q8 19 25 7 L30 12 23 21 32 15 Q39 22 32 27 Q30 31 36 36Z M18 28 H32 M25 7 a2 2 0 1 1 .01 0Z',
  k:'M25 5 V16 M20 10 H30 M16 36 L14 28 Q3 12 18 15 L25 19 32 15 Q47 12 36 28 L34 36Z M14 29 H36 M25 19 V27',
  q:'M16 36 L8 12 19 22 25 7 31 22 42 12 34 36Z M16 30 H34'
 }
-const names = {p:'Bauer',r:'Turm',b:'Läufer',k:'König',q:'Dame'}
+const names = {n:'Springer',p:'Bauer',r:'Turm',b:'Läufer',k:'König',q:'Dame'}
 const side = p => !p ? 0 : p === p.toUpperCase() ? 1 : -1
 const color = s => s === 1 ? 'Weiß' : 'Schwarz'
 const start = 'rqkbpppp        PPPPRQKB'.split('').map(p => p.trim())
@@ -67,6 +81,7 @@ function reaches(b,i,j){
  const x=j%4-i%4, y=row(j)-row(i), dx=Math.abs(x), dy=Math.abs(y)
  switch(b[i].toLowerCase()){
   case 'p': return y===-side(b[i]) && dx===(b[j]?1:0)
+  case 'n': return dx*dy===2
   case 'k': return Math.max(dx,dy)===1
   case 'r':
   case 'b':
@@ -83,13 +98,16 @@ function check(b,s){
  const king=b.indexOf(s===1?'K':'k')
  return b.some((p,i)=>side(p)===-s && reaches(b,i,king))
 }
-function move(b,i,j){
+function promotes(piece,j){
+ return (piece==='P' && j<4) || (piece==='p' && j>=20)
+}
+function move(b,i,j,choice='q'){
  const next=b.slice()
  next.rights=b.rights
  if([i,j].includes(20) || i===22) next.rights=next.rights.replace('R','')
  if([i,j].includes(0) || i===2) next.rights=next.rights.replace('r','')
  if(b[i].toLowerCase()==='k' && j===i-2 && row(i)===row(j)) next[j+1]=b[j]
- next[j]=b[i]==='P' && j<4?'Q':b[i]==='p' && j>=20?'q':b[i]
+ next[j]=promotes(b[i],j) ? (side(b[i])===1 ? choice.toUpperCase() : choice) : b[i]
  next[i]=''
  return next
 }
@@ -101,6 +119,27 @@ function legal(b,s,i,j){
    && !check(move(b,i,i-1),s) && !check(move(b,i,j),s)
  }
  return side(b[j])!==s && reaches(b,i,j) && !check(move(b,i,j),s)
+}
+function pieceIcon(p){
+ const type=p.toLowerCase()
+ return '<svg viewBox="0 0 50 50" aria-hidden="true" fill="'+(side(p)>0?'#fffaf0':'#19282a')+'" stroke="'+(side(p)>0?'#19282a':'#080f10')+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+shapes[type]+'"/><path d="M14 36 H36 L40 43 H10Z"/></svg>'
+}
+$('cancel').onclick=()=>$('promotion').close()
+function choosePiece(b,from,to){
+ $('choices').replaceChildren()
+ for(const type of ['q','r','b','n']){
+  const button=document.createElement('button')
+  button.innerHTML=pieceIcon(side(b[from])===1?type.toUpperCase():type)+names[type]
+  button.onclick=()=>{
+   $('promotion').close()
+   positions.push(move(b,from,to,type))
+   selected=-1
+   render()
+   $('board').children[to].focus({preventScroll:true})
+  }
+  $('choices').append(button)
+ }
+ $('promotion').showModal()
 }
 function render(){
  const b=positions.at(-1), s=positions.length%2?1:-1
@@ -123,9 +162,10 @@ function render(){
   const castle=target && side(p)===s
   if(target) cell.classList.add(castle?'castle':p?'capture':'move')
   cell.setAttribute('aria-label','abcd'[i%4]+(6-row(i))+(p?' '+color(side(p))+' '+names[type]:'')+(castle?' Rochade':target?' Ziel':''))
-  if(p) cell.innerHTML='<svg viewBox="0 0 50 50" aria-hidden="true" fill="'+(side(p)>0?'#fffaf0':'#19282a')+'" stroke="'+(side(p)>0?'#19282a':'#080f10')+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+shapes[type]+'"/><path d="M14 36 H36 L40 43 H10Z"/></svg>'
+  if(p) cell.innerHTML=pieceIcon(p)
   cell.onclick=event=>{
    if(stuck || draw) return
+   if(target && promotes(b[selected],i)) return choosePiece(b,selected,i)
    if(target) positions.push(move(b,selected,i))
    selected=!target && side(p)===s && selected!==i?i:-1
    render()
