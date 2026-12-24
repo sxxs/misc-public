@@ -47,6 +47,11 @@ Trollchen sehen, und rennen dann los. Ein Sprung auf den Kopf macht sie kurz ben
 `signs: [{ at: [x, y], t, alt, post: 1 }]`: `alt` ersetzt den Text ab fünf Stürzen, `post` stellt das Schild auf einen Pfahl.
 Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. Schilder ändern nichts am Spiel.
 
+## Tipps
+
+`TIPS` in `levels.js`: je Level zwei Texte, erst kryptisch, dann deutlicher. Ändert sich ein Level, den Tipp mitprüfen.
+Knopf in der Pause immer, oben ab drei Stürzen; ab acht steht dort „Vormachen“. Eigene Level haben `tip` (im Editor, Reiter Bühne).
+
 ## Fehlerberichte
 
 „Fehler melden“ (Pause) und „Code & Log“ (Editor, Reiter Bühne) exportieren Levelcode und die letzten Versuche als JSON.

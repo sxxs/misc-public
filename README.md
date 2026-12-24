@@ -69,7 +69,7 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 Troll-Jump-'n'-Run im Papiertheater: Ziel ist die gelbe Tür, die Bühne schummelt.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v2.2.0
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v2.3.0
 
 - 48 Level in 6 Welten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm

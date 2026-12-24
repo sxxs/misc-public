@@ -54,6 +54,7 @@ function pal() {
     const ed = f => () => { snap(); f(); changed(); pal(); };
     wide('Kulisse: ' + TLevels.WORLDS[E.l.world].name, 0, () => { snap(); E.l.world = (E.l.world + 1) % 6; changed(); R.level(E.sim, E.l.world); pal(); });
     wide('Sprung kippt', E.l.flip, ed(() => { E.l.flip ? delete E.l.flip : E.l.flip = 1; })); wide('Mond', E.l.gm, ed(() => { E.l.gm ? delete E.l.gm : E.l.gm = .5; })); wide('Runde Bühne', E.l.wrap, ed(() => { E.l.wrap ? delete E.l.wrap : E.l.wrap = 1; }));
+    wide(E.l.tip ? 'Tipp: ' + (E.l.tip.length > 16 ? E.l.tip.slice(0, 15) + '…' : E.l.tip) : 'Tipp schreiben', E.l.tip, async () => { const t = await T.ask('Welchen Tipp bekommt, wer nicht weiterkommt? Leer lassen heißt: keiner.', E.l.tip || ''); if (t === null) return; snap(); if (t.trim()) E.l.tip = t.trim().slice(0, 70); else delete E.l.tip; changed(); pal(); });
     wide('Code & Log', 0, () => T.openReport(E.l));
     wide('Leer machen', 0, async () => { if (await T.ask('Alles abbauen? Mit dem Pfeil oben kannst du es zurückholen.', null, 'Abbauen')) { snap(); const n = E.l.name; E.l = blank(); E.l.name = n; changed(); R.level(E.sim, E.l.world); pal(); } });
   } else {
