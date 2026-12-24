@@ -25,6 +25,6 @@ const DU = {
 export const fuerWen = (t, wer) => wer === 'KOWALKE' ? DU[t] ?? t : t;
 export const saetzeVon = wer => [...THEMEN.flatMap(t => t.f), ...JA, ...NEIN].map(t => ({ wer, text: fuerWen(t, wer) })).concat(wer === 'BRÖMMEL' ? [{ wer, text: START }] : [], fallSaetze(wer));
 // spoken outside the script, in the rescue scene
-export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!', IDA: 'Moment mal! Du schwitzt ja!', ZAHL: 'Moment mal! Sie schwitzen ja!' };
+export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!', IDA: 'Moment mal! Du schwitzt ja!', ZAHL: 'Moment mal! Sie schwitzen ja!', MAMA: 'Moment mal! Da schwitzt doch jemand!' };
 export const WEITER = 'Schon wieder die. Wo waren wir?';
 export const extraSaetze = () => [...['BRÖMMEL', 'SCHACHT', 'KOWALKE'].flatMap(saetzeVon), ...Object.entries(MOMENT).map(([wer, text]) => ({ wer, text })), ...Object.keys(MOMENT).map(wer => ({ wer, text: WEITER })), { wer: 'BRÖMMEL', text: '{NAME}. Ein guter Name für eine Statue.' }];
