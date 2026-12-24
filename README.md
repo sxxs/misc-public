@@ -69,9 +69,9 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.1.1
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.2.0
 
-- 48 Level in 6 Welten und 6 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
+- 48 Level in 6 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm
 - Level-Editor mit Wachen, Fallen, Prüfer und Verschicken per Link
 - PWA (installierbar, offline-fähig)

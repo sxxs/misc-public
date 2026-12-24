@@ -1,7 +1,7 @@
 # Trollchen 2
 
 Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, unten Kratzbild.
-48 Level in 6 Welten, 6 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
+48 Level in 6 Welten, 12 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
 
 ## Dateien
 
@@ -20,7 +20,7 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 ## Nach Änderungen an Physik, Leveln oder Turm
 
 ```bash
-node tools/verify.js           # alle 48 Level und 6 Unterwelten, schreibt proof.js nur, wenn alle bestehen (ca. 90 s)
+node tools/verify.js           # alle 48 Level und 12 Unterwelten, schreibt proof.js nur, wenn alle bestehen (ca. 2 min)
 node tools/verify.js 4 104     # nur Level 4 und die Unterwelt darunter, ohne proof.js
 node tools/verify-tower.js 30  # die nächsten 30 Tagestürme und Stichproben
 node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im Hintergrund starten)
@@ -54,6 +54,7 @@ Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. 
 ## Schwierigkeit
 
 - Ab Level 2 braucht jedes Level mindestens zwei Pointen. Die zweite trifft den, der die erste gerade verstanden hat. Schwerer heißt neue Überraschung, nicht pixelgenauer Sprung: Die ungeschickte Figur im Prüfer muss es schaffen
+- Der Grundgag: Man glaubt sich schon am Ziel, dann geht noch etwas auf. Nicht in jedem Level, sonst wird es erwartbar. Die letzte Falle auch immer wieder anders bauen (Boden, Säge aus der Tür, Steuerung, Kellerloch)
 - Eine flüchtende Tür darf nicht durch die Figur fliegen, sonst gewinnt man aus Versehen (`tp` statt `go`)
 - Die Musik folgt den Stürzen in Runden zu 12 (`inRound`, `M.mood`): bei 3, 6 und 9 je einen Halbton höher, bei 10, 11 und 12 je 6 % schneller, beim 13. wieder Grundton und normales Tempo. Der Erzähler sagt etwas beim dritten Halbton und beim Neubeginn. Neues Level oder Karte: alles normal
 
@@ -95,13 +96,13 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 
 ## Unterwelten
 
-- `level.unten = [erste, letzte Spalte]` ist das Loch im Boden, setzt `unten.js`. Wer dort hinausfällt, stirbt nicht, sondern landet unten (`dive`). Andere Gruben bleiben tödlich. Nicht jedes Level bekommt eine Unterwelt
+- `level.unten = [erste, letzte Spalte]` ist das Loch im Boden, setzt `unten.js`. Wer dort hinausfällt, stirbt nicht, sondern landet unten (`dive`). Andere Gruben bleiben tödlich. Nicht jedes Level bekommt eine Unterwelt, bisher zwei je Welt. Das Loch darf auch erst durch eine Falle aufgehen (`set` auf `.` bis zur letzten Zeile), die Kratzer erscheinen dann mit ihm
 - Das Klo unten ist die Tür (`flush`). Es fliegt zur oberen Tür, das Level gilt dann als geschafft, aber ohne Zeit und Geist
 - Oben hängt statt des Kekses eine Socke (Medaille 2), unten die zweite (`save.sock`). `strich: [x, y]` legt fest, wo die Strichliste der Stürze steht (`save.tally`)
 - Der Prüfer kontrolliert auch, dass das Loch erreichbar ist
 
 ## Freispielen und Überraschungen
 
-- `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach allen sechs Paaren
+- `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach sechs Paaren
 - `FINDS`: Hüte, Sprunggeräusche und Spuren. Nach zwei bis fünf neuen Erfolgen (`save.wait`) taucht eines auf, jedes genau einmal. Keine Tagesbelohnung, keine Serien, nichts verfällt, nichts kostet etwas
 - Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel
