@@ -6,5 +6,8 @@ export const FOLGEN = [
     wege: [['garderobe', 'In der Garderobe hängt ein Mantel, der dich nie kennengelernt hat.'], ['aufzug', 'Der Aufzug fragt, warum nie jemand mit ihm fährt.'], ['ende-ehrlich', 'Die Wahrheit hast du noch nicht probiert. Verständlich.'], ['buero', 'Die Direktorin wartet noch auf deinen Besuch.'], ['ende-luege', 'Die ganz große Lüge fehlt noch in deiner Akte.']] },
   { nr: 2, wort: 'Zweite Folge', datei: 'folge-2.txt', titel: 'Bitte nichts glauben', vorgabe: ['koenig', 'nichts'], frage: 'Wo war die echte Direktorin elf Jahre lang?', beruf: 'Kind, vermutlich', stempel: 'GEZÄHLT',
     kurz: { morgen: 'Morgen', fuehrung: 'Führung', bus: 'Bus', fund: 'Regal', finale: 'Nichts', schule: 'Schule', bleibt: 'Ida', wechsel: 'Wechsel', anruf: 'Telefon' },
-    wege: [['bus', 'Im Schulbus sitzt jemand auf deinem Platz.'], ['fund', 'Im Fundbüro wurdest du schon abgegeben.'], ['schule', 'In der Klasse fehlt noch jemand. Zahl hat nichts gemerkt.'], ['bleibt', 'Im Museum wäre noch ein Sockel frei.'], ['wechsel', 'Die Statue würde sich auch mal abwechseln.']] }
+    wege: [['bus', 'Im Schulbus sitzt jemand auf deinem Platz.'], ['fund', 'Im Fundbüro wurdest du schon abgegeben.'], ['schule', 'In der Klasse fehlt noch jemand. Zahl hat nichts gemerkt.'], ['bleibt', 'Im Museum wäre noch ein Sockel frei.'], ['wechsel', 'Die Statue würde sich auch mal abwechseln.']] },
+  { nr: 3, wort: 'Dritte Folge', datei: 'folge-3.txt', titel: 'Es fehlt nichts', vorgabe: ['depot'], frage: 'Und wie erklärt man das alles den Eltern?', beruf: 'Vertretungsdirektorinnenvertretung', stempel: 'ABGEHAKT',
+    kurz: { inventur: 'Inventur', kopf: 'Kopf', depot: 'Depot', salat: 'Salat', kaiser: 'Majestät', zwoelf: 'Nichts', telefon: 'Telefon' },
+    wege: [['depot', 'Im Depot wartet eine Kiste auf jemanden, der acht gibt.'], ['kaiser', 'Der Sockel des Kaisers wäre für dich noch frei.']] }
 ];

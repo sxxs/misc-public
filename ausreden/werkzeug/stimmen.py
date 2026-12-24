@@ -18,14 +18,15 @@ FIGUREN = {
   'STATUE': ('Ein uralter, würdevoller römischer Kaiser, der Schnupfen hat: tiefe, verschnupfte, nasale, erschöpfte Männerstimme, sehr langsam, pathetisch und leidend, spricht Deutsch.', 'Entschuldigung. Ich war krank. Jetzt geht es mir wieder besser. Und wer sind Sie?'),
   'IDA': ("gender: Female. age: 9 years old child. pitch: high, clear little girl's voice. Smart, dry, precise, skeptical, a bit cheeky, speaks clearly, German children's radio play.", 'Nein. Einer fehlt. Ich sage immer die Wahrheit. Und warum hat der Dino eine Nase aus Gips?'),
   'ZAHL': ("gender: Male. age: 35 years old. pitch: medium-high male tenor, thin and nervous. A pedantic, overwhelmed substitute teacher, hectic, slightly squeaky when excited, German children's radio play.", 'Kinder! Nichts anfassen! Durchzählen! Vierundzwanzig. Alle da. Sehr gut! Das kommt in den Test.'),
-  'MAMA': ("gender: Female. age: 80 years old. pitch: medium, slightly cracked old lady's voice. A tiny, very lively and bossy grandmother, quick, cheerful, cheeky, used to giving orders, German children's radio play.", 'So. Da bin ich wieder. Ich war nur kurz weg. Nummer eins. Haken dran. Und wer bist du?')}
+  'MAMA': ("gender: Female. age: 85 years old, very elderly. pitch: low female pitch. texture: raspy, croaky, hoarse, trembling old woman. Bossy, dry, mischievous grandmother in a German radio play for children.", 'So. Da bin ich wieder. Ich war nur kurz weg. Nummer eins. Haken dran. Und wer bist du?')}
 AUSSPRACHE = {'Beneidenswert.': 'Be-neidens-wert.', # otherwise Ben-eidenswert
   'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend', # what the model is told to say; as one word it says Zweit-ausend
   'Das Wort nicht kann': 'Das Wort: „Nicht“ – kann'} # a quoted word needs a pause before and after it
 def laut(t):
     for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
     return t
-EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,'}
+EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,',
+  'MAMA': 'asetrate=24000*0.88,aresample=24000,atempo=1.19,vibrato=f=6:d=0.16,'} # older than her daughter: lower and a little shaky
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
 saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
 roh = lambda i: f'{arbeit}/{i}.wav'; ref = lambda w: f'{arbeit}/vorlage-{w}.wav'; wort = lambda t: re.sub(r'[^a-zäöüß ]', '', t.lower().replace('24', 'vierundzwanzig').replace('25', 'fünfundzwanzig')) # the checker writes digits

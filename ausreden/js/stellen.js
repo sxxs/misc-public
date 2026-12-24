@@ -1,6 +1,12 @@
 // Places worth rehearsing. No DOM, also checked by werkzeug/pruefen.mjs.
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
+  ['Folge 3: Gib acht!', 'Der Code zum Depot, Rolltor, wachsende Wörter', 'depot', /^Den Code darf/, /Guten Tag, Yvonne/, { nimm: /haltermaus/ }],
+  ['Folge 3: Vorsicht, Kopf!', 'Die Kiste und was darin liegt', 'depot', /^Vorsicht, Kopf!/, /Kopfsalat/, { nimm: /Perfekt/ }],
+  ['Folge 3: Die echte Direktorin', 'Neue Stimme, neue Figur', 'salat', /nur kurz weg/, /neue Frisur/, { nimm: /Gemüse/ }],
+  ['Folge 3: Majestät', 'Der Held als Kaiser', 'kaiser', /Jetzt die Ausrüstung/, /wie 12/, { nimm: /riechen/ }],
+  ['Folge 3: Sitzen geblieben', 'Die Statue kommt aus der Schule', 'zwoelf', /Und Nummer zwölf/, /sehr sympathisch/, { nimm: /mitgehen/ }],
+  ['Folge 3: Es fehlt nichts', 'Langer Satz mit Ziffern, dann der Alarm', 'zwoelf', /Dann eben du/, /Museum bleibt offen/, { nimm: /fallen lassen/ }],
   ['Folge 2: Durchzählen!', 'Stimmen von Herrn Zahl und Ida', 'fuehrung', /Nichts anfassen/, /Eigentlich fehlt/, { nimm: /Eigentlich fehlt/ }],
   ['Folge 2: Eine Ausrede wird ein Schild', 'Messingschild, „Warum?“', 'fuehrung', /Und was ist das/, /kommt in den Test/],
   ['Folge 2: Die Ente', 'Ida lügt zum ersten Mal', 'fuehrung', /Mit wem redest/, /doch nur ausgedacht/],

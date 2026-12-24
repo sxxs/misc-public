@@ -129,9 +129,16 @@ export function held(parent) {
     [1.25, .9, .55].forEach(y => { k.dot(-.14, y, .055, F.gold); k.dot(.2, y, .055, F.gold); }); k.rect(-.52, .62, .3, .1, D, { edge: .02 }); k.rect(.3, .62, .3, .1, D, { edge: .02 });
   }), 0, -.02, 0);
   f.nummer = put(f.mantel, card(.8, .7, k => { k.cut([[-.27, .06], [.27, .06], [.27, .48], [0, .62], [-.27, .48]], F.creme, { edge: .03 }); k.dot(0, .5, .035, F.tusche); k.text('13', 0, .13, .27, F.rot); }), .42, 1.08, .05); f.nummer.visible = false;
+  // episode 3: an overall three sizes too big, and an imperial beard
+  f.kittel = [put(B, card(2, 2.2, k => { const K = '#dfe6ea', D = '#a9b6bf'; k.kurve([[-.7, .06], [.7, .06], [.62, .9], [.58, 1.5], [.24, 1.72], [-.24, 1.72], [-.58, 1.5], [-.62, .9]], K); k.cut([[-.2, 1.7], [.2, 1.7], [0, 1.2]], F.rot, { edge: .02 }); k.cut([[-.2, 1.72], [-.4, 1.5], [-.02, 1.08]], '#eef3f5', { edge: .025 }); k.cut([[.2, 1.72], [.4, 1.5], [.02, 1.08]], '#eef3f5', { edge: .025 }); k.line([[0, .14], [0, 1.1]], D, .03); [.4, .7, 1].forEach(y => k.dot(.07, y, .04, '#5c6a75')); for (const s of [-1, 1]) k.rect(s * .36 - .16, .42, .32, .28, '#cfd9de', { edge: .02 }); k.line([[.3, .66], [.32, .92]], F.gelb, .05); k.line([[.41, .66], [.44, .86]], '#2b4a7d', .05); }), 0, .24, .12),
+    put(f.armL, card(.9, 1, k => k.kurve([[-.26, .02], [.24, .02], [.24, .5], [.2, .9], [-.2, .9], [-.24, .5]], '#dfe6ea')), 0, -.64, .07), put(f.armR, card(.9, 1, k => k.kurve([[-.26, .02], [.24, .02], [.24, .5], [.2, .9], [-.2, .9], [-.24, .5]], '#dfe6ea')), 0, -.64, .03)];
+  for (const a of [f.armL, f.armR]) f.kittel.push(put(a.userData.E, card(.9, 1, k => k.kurve([[-.17, .34], [.17, .34], [.18, .84], [-.18, .84]], '#dfe6ea')), 0, -.78, .02)); // sleeves down to the hands
+  f.kittel.forEach(m => { m.visible = false; });
+  f.bart = put(H, card(1.5, 1, k => { k.kurve([[-.5, .5], [-.36, .28], [-.12, .04], [.12, .04], [.36, .28], [.5, .5], [.2, .42], [0, .46], [-.2, .42]], '#aab9af'); k.kurve([[-.62, .72], [-.5, .5], [-.2, .56], [0, .66], [.2, .56], [.5, .5], [.62, .72], [.3, .76], [0, .74], [-.3, .76]], F.gips); }), 0, -.28, .14); f.bart.visible = false;
   // props in the hand
   const hand = f.armR.userData.hand;
   f.nase = put(hand, nase(), 0, -.16, .05); f.nase.visible = false;
+  f.hoerer = put(hand, card(.7, 1.1, k => { k.kurve([[-.12, .1], [.2, .06], [.24, .3], [.02, .34], [.02, .74], [.24, .78], [.2, 1.02], [-.12, .98], [-.2, .54]], F.rot); }), 0, -.5, .06); f.hoerer.visible = false;
   f.schluessel = put(hand, card(.9, .9, k => { k.ell(0, .6, .2, .2, F.gold); k.dot(0, .6, .09, '#6b430c'); k.rect(-.05, .06, .1, .38, F.gold); k.rect(.03, .06, .16, .09, F.gold); k.rect(.03, .2, .12, .07, F.gold); }), 0, -.5, .05); f.schluessel.visible = false;
   f.kostuem = 0; f.rutsch = 0;
   f.verkleide = p => { f.kostuem = p; teil.forEach((m, i) => { const on = p >= (i + .6) / teil.length; if (on && !m.visible) { m.userData.pop = 1; f.impuls({ sq: -.05, tilt: (i % 2 ? .06 : -.06) }); f.beimKleben?.(); } m.visible = on; }); };
@@ -148,6 +155,19 @@ export function schildText(f, text) {
   const neu = card(1.6, .5, k => { k.cut([[-.68, .06], [.68, .06], [.68, .42], [-.68, .42]], F.gold); k.dot(-.6, .24, .025, '#6b430c'); k.dot(.6, .24, .025, '#6b430c'); let s = .24; k.g.font = `${s}px Bowlby`; const w = k.g.measureText(text).width; if (w > 1.08) s *= 1.08 / w; k.text(text, 0, .24 - s * .36, s); }, { px: 220 });
   f.schild.material = neu.material; f.schild.geometry = neu.geometry;
 }
+/* what is left of the emperor, also carried around in episode 3; and its fresh replacement */
+export const kaiserkopf = () => card(2, 2.2, k => {
+    k.kurve([[-.75, .04], [.75, .04], [.6, .5], [.25, .62], [-.25, .62], [-.6, .5]], F.gips); k.kurve([[-.3, .4], [.3, .4], [.3, .8], [-.3, .8]], F.gips2);
+    k.ell(-.55, 1.2, .1, .17, F.gips); k.ell(.55, 1.2, .1, .17, F.gips);
+    k.kurve([[-.4, .6], [0, .48], [.4, .6], [.52, 1.2], [.4, 1.75], [-.4, 1.75], [-.52, 1.2]], F.gips);
+    k.kurve([[-.5, 1.62], [0, 1.72], [.5, 1.62], [.46, 1.98], [0, 2.1], [-.46, 1.98]], F.gips2); for (let i = -4; i < 5; i++) k.ell(i * .12, 1.68 + (4 - Math.abs(i)) * .015, .08, .13, i % 2 ? '#93a59b' : '#aab9af', { n: 8, edge: .02 });
+    k.dot(-.19, 1.27, .1, '#f7f7ef', .07); k.dot(.19, 1.27, .1, '#f7f7ef', .07); k.line([[-.33, 1.4], [-.08, 1.35]], '#8d9b97', .05); k.line([[.33, 1.4], [.08, 1.35]], '#8d9b97', .05);
+    k.line([[-.18, .8], [0, .76], [.18, .8]], '#76837f', .045); k.kurve([[-.12, .92], [.1, .9], [.13, 1.04], [.05, 1.2], [-.04, 1.18], [-.13, 1.03]], F.pappe, { edge: .03, shade: .5 }); k.line([[-.06, .97], [.05, 1.1]], '#7d5a35', .02); k.line([[.04, .95], [-.03, 1.12]], '#7d5a35', .02);
+});
+export const salatkopf = () => card(2, 1.7, k => {
+  k.kurve([[-.5, .04], [.5, .04], [.85, .5], [.75, 1.1], [.3, 1.45], [-.3, 1.45], [-.75, 1.1], [-.85, .5]], '#4f9a3f'); for (const [x, y, a, b, c] of [[-.45, .6, .38, .5, '#6fb84f'], [.45, .62, .38, .5, '#64ad49'], [0, .95, .5, .42, '#83c95e'], [0, .55, .42, .46, '#a5dc7a']]) k.ell(x, y, a, b, c, { n: 11, jit: .07, edge: .025 });
+  for (const s of [-1, 1]) { k.line([[s * .05, .15], [s * .2, .9]], '#d5f0b0', .03); k.line([[s * .1, .45], [s * .3, .62]], '#d5f0b0', .02); k.line([[s * .45, .3], [s * .6, .9]], '#c2e89a', .025); }
+});
 export const nase = () => card(.6, .7, k => { k.kurve([[-.2, .1], [-.05, .04], [.1, .04], [.24, .1], [.2, .24], [.08, .34], [.06, .62], [-.06, .62], [-.08, .34], [-.2, .24]], F.gips, { edge: .04 }); k.dot(-.09, .12, .035, '#7d8a86'); k.dot(.1, .12, .035, '#7d8a86'); });
 
 /* ---------- Broemmel, night guard ---------- */
@@ -175,8 +195,12 @@ export function broemmel(parent) {
   const hand = f.armR.userData.hand;
   f.lampe = put(hand, card(1.3, .7, k => { k.cut([[-.5, .22], [.12, .22], [.36, .08], [.42, .08], [.42, .6], [.36, .6], [.12, .46], [-.5, .46]], F.tusche); k.rect(.4, .1, .07, .48, F.gelb, { edge: 0 }); }), .28, -.34, .06); f.lampe.rotation.z = 0;
   f.block = put(f.armL.userData.hand, card(.8, .9, k => { k.cut([[-.28, .06], [.28, .06], [.28, .8], [-.28, .8]], F.creme); [.2, .32, .44, .56].forEach(y => k.line([[-.18, y], [.18, y]], '#8a93a8', .02)); k.rect(-.28, .7, .56, .12, F.rot, { edge: .02 }); }), 0, -.45, .06);
+  // episode 3: what he shows to the emperor's understudy
+  f.zeigt = { bart: put(hand, card(1.1, .8, k => k.kurve([[-.42, .5], [-.3, .2], [0, .04], [.3, .2], [.42, .5], [.2, .42], [0, .54], [-.2, .42]], F.gips)), 0, -.42, .08), buerste: put(hand, card(1.5, .6, k => { k.kurve([[-.62, .3], [-.1, .28], [-.1, .44], [-.62, .46]], '#a9743b'); k.rect(-.12, .26, .72, .2, '#8a5a30', { edge: .025 }); for (let i = 0; i < 8; i++) k.line([[-.06 + i * .085, .26], [-.06 + i * .085, .08]], F.creme, .035); }), 0, -.3, .08),
+    brezel: put(hand, card(1.2, 1, k => { const g = k.g; g.lineCap = 'round'; for (const [c, w] of [[F.pappe, .24], ['#8a4a1c', .17], ['#a9622a', .08]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-.18, .16); g.bezierCurveTo(.1, .4, .5, .5, .38, .74); g.bezierCurveTo(.28, .94, .02, .84, 0, .6); g.bezierCurveTo(-.02, .84, -.28, .94, -.38, .74); g.bezierCurveTo(-.5, .5, -.1, .4, .18, .16); g.stroke(); } [[-.3, .62], [.3, .62], [-.12, .3], [.14, .32], [.2, .84]].forEach(([x, y]) => k.dot(x, y, .025, '#fff')); }), 0, -.42, .08) };
+  for (const k in f.zeigt) f.zeigt[k].visible = false;
   f.setz({ armR: 1.15, foreR: .42, armL: -.2, foreL: .25 });
-  const alt = f.tick; f.extra = () => { f.bart.position.y = .32 + (f.mund === 'zu' ? 0 : .05); f.lampe.rotation.z = -(f.P.armR + f.P.foreR) + (f.lampeW ?? 0); };
+  const alt = f.tick; f.extra = () => { f.bart.position.y = .32 + (f.mund === 'zu' ? 0 : .05); f.lampe.rotation.z = -(f.P.armR + f.P.foreR) + (f.lampeW ?? 0); for (const k in f.zeigt) f.zeigt[k].rotation.z = -(f.P.armR + f.P.foreR); };
   return f;
 }
 
@@ -267,6 +291,7 @@ export function statue(parent) {
     put(B, card(1.9, 1.8, k => { for (const s of [-1, 1]) k.kurve([[s * .5, .1], [s * .68, .1], [s * .66, 1], [s * .46, 1.55], [s * .3, 1.5], [s * .46, .9]], '#2f7f86', { edge: .03 }); }), 0, 1, .27),
     put(H, card(2, 1, k => { k.kurve([[-.56, .2], [.5, .2], [.56, .5], [.3, .82], [-.35, .82], [-.6, .5]], F.rot); k.kurve([[-.1, .14], [.95, .1], [.9, .3], [.1, .36]], '#b32c1c'); k.dot(-.03, .82, .06, '#b32c1c'); k.ell(-.12, .5, .13, .13, F.creme, { n: 9, edge: .02 }); }), 0, 1.13, .17)];
   f.schueler.forEach(m => { m.visible = false; });
+  f.kopf = put(f.armR.userData.hand, kaiserkopf(), 0, 0, .1); f.kopf.scale.setScalar(.55); f.kopf.visible = false; f.extra = () => { f.kopf.rotation.z = -(f.P.armR + f.P.foreR) + .08; }; // episode 3: brought to mental arithmetic
   f.setz({ armL: -.25, foreL: .4, armR: .3, foreR: -.3, ...LAUNE.muede });
   return f;
 }
@@ -289,6 +314,27 @@ export function ida(parent) {
   f.braue(-.23, 1, .27, '#5a2912', .07); f.braue(.23, 1, .27, '#5a2912', .07); f.muender(0, .23, .72, .1);
   f.heft = put(f.armL.userData.hand, card(.7, .8, k => { k.rect(-.24, .06, .48, .62, '#c93524', { edge: .03 }); k.rect(-.15, .4, .3, .16, F.creme, { edge: .015 }); }), 0, -.36, .06);
   f.setz({ armL: -.35, foreL: .95, armR: .15, foreR: -.15 }); return f;
+}
+/* ---------- episode 3: the real director, eleven years on shelf seven ---------- */
+export function mama(parent) {
+  const f = new Figur(parent, 'MAMA', { x: -1.5, z: .55, s: .95 }); f.headY = 1.3; f.kopfH = 3.4; const B = f.body, K = '#2f6b57', K2 = '#1f4a3c';
+  put(B, card(1.9, 1.7, k => {
+    k.cut([[-.24, .1], [-.08, .1], [-.08, .4], [-.24, .4]], '#e2b08c'); k.cut([[.08, .1], [.24, .1], [.24, .4], [.08, .4]], '#e2b08c'); k.kurve([[-.42, .03], [-.04, .03], [-.05, .2], [-.26, .22]], F.tusche); k.kurve([[.04, .03], [.42, .03], [.26, .22], [.05, .2]], F.tusche);
+    k.kurve([[-.62, .28], [.62, .28], [.5, .9], [.42, 1.2], [.18, 1.36], [-.18, 1.36], [-.42, 1.2], [-.5, .9]], K); k.line([[0, .34], [0, 1.1]], K2, .03); [.45, .7, .95].forEach(y => k.dot(.08, y, .05, F.gold)); k.kurve([[-.4, 1.12], [0, .98], [.4, 1.12], [.34, 1.38], [0, 1.3], [-.34, 1.38]], F.creme, { edge: .03 }); [-.18, -.06, .06, .18].forEach(x => k.dot(x, 1.12 - Math.cos(x * 6) * .05, .035, '#fff'));
+  }), 0, 0, 0);
+  // the label of the lost property office is still on her
+  const zettel = put(B, card(.8, .7, k => { k.cut([[-.27, .06], [.27, .06], [.27, .46], [0, .6], [-.27, .46]], F.gelb, { edge: .03 }); k.dot(0, .49, .03, F.tusche); k.text('REGAL', 0, .32, .1); k.text('7', 0, .1, .22, F.rot); }), .36, .42, .12); zettel.rotation.z = -.12;
+  f.arm('armL', -.44, 1.18, .16, .38, K, { w: .13, haut: '#ecc0a0' }); f.arm('armR', .44, 1.18, .2, .38, K, { w: .13, haut: '#ecc0a0' });
+  const H = f.head; H.position.set(0, 1.3, .1);
+  put(H, card(2.6, 2.6, k => { k.kurve([[-.62, .4], [-.98, .8], [-.8, 1.35], [-.9, 1.75], [-.4, 2.3], [.3, 2.36], [.86, 1.9], [.76, 1.35], [.98, .8], [.62, .4]], '#ccd3da'); for (const s of [-1, 1]) { k.line([[s * .5, .8], [s * .62, 1.4], [s * .2, 2]], '#9fa9b5', .04); k.line([[s * .2, 1.1], [s * .3, 1.8]], '#9fa9b5', .035); } k.kurve([[-.3, 2.1], [.3, 2.1], [.34, 2.4], [0, 2.52], [-.34, 2.4]], '#dde2e7'); k.line([[-.66, 1.88], [.62, 2.3]], F.rot, .06); k.line([[-.66, 1.88], [-.8, 1.84]], F.gold, .09); }), 0, 0, -.05);
+  put(H, card(1.5, 1.4, k => { k.kurve([[-.36, .1], [0, -.04], [.36, .1], [.48, .6], [.38, 1.08], [-.38, 1.08], [-.48, .6]], '#ecc0a0'); k.dot(-.29, .36, .1, 'rgba(224,64,90,.4)'); k.dot(.29, .36, .1, 'rgba(224,64,90,.4)'); for (const s of [-1, 1]) { k.line([[s * .4, .72], [s * .47, .78]], '#b98468', .018); k.line([[s * .39, .66], [s * .47, .66]], '#b98468', .018); k.line([[s * .2, .16], [s * .23, .3]], '#b98468', .018); } }), 0, 0, 0);
+  put(H, card(1.6, .7, k => k.kurve([[-.56, .1], [-.3, .3], [0, .24], [.32, .34], [.58, .1], [.56, .5], [0, .62], [-.56, .5]], '#dde2e7')), 0, .82, .05);
+  put(H, card(.4, .4, k => k.kurve([[-.09, .06], [.09, .06], [.11, .17], [0, .3], [-.11, .17]], '#dc9c7c', { edge: .025 })), 0, .36, .15);
+  f.auge(-.2, .66, .17, '#9b7a68'); f.auge(.2, .66, .17, '#9b7a68');
+  put(H, card(1.4, .7, k => { const G = k.g; G.strokeStyle = F.rot; G.lineWidth = .06; for (const x of [-.21, .21]) { G.beginPath(); G.arc(x, .35, .235, 0, 7); G.stroke(); } k.line([[-.02, .4], [.02, .4]], F.rot, .05); }, { cast: false }), 0, .31, .18); // her daughter wears the same frame
+  f.braue(-.21, .97, .27, '#c9cdd0', .08); f.braue(.21, .97, .27, '#c9cdd0', .08); f.muender(0, .2, .72, .09);
+  f.liste = put(f.armL.userData.hand, card(1, 1.2, k => { k.rect(-.34, .06, .68, 1, '#6b4f2a', { edge: .03 }); k.rect(-.28, .1, .56, .86, F.creme, { edge: .015 }); for (let i = 0; i < 6; i++) { k.line([[-.1, .2 + i * .12], [.2, .2 + i * .12]], '#8a93a8', .02); k.line([[-.22, .22 + i * .12], [-.19, .18 + i * .12], [-.13, .28 + i * .12]], '#4f8a4c', .025); } k.rect(-.12, .98, .24, .1, F.gold, { edge: .02 }); }), 0, -.46, .06);
+  f.setz({ armL: -.35, foreL: 1.05, armR: .25, foreR: -.25 }); return f;
 }
 /* ---------- Herr Zahl, who only counts ---------- */
 export function zahl(parent) {

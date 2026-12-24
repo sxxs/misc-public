@@ -2,19 +2,20 @@
 import * as T from 'three';
 import { card, put, gruppe, F, dispose } from './papier.js';
 import { ORTE } from './orte.js';
-import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, LAUNE, mundFuer } from './figuren.js';
+import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, LAUNE, mundFuer } from './figuren.js';
 
 const q = new URLSearchParams(location.search), LOW = q.has('low');
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCHUSS = { // camera shots: position, look-at
   zwei: [0, 2.7, 12, 0, 2.5, 0], total: [0, 3.1, 14.6, 0, 2.6, 0], held: [1.7, 2.35, 7.8, 1.75, 2.3, 0], npc: [-2.1, 2.9, 8.4, -2.05, 2.8, 0],
+  thron: [2.3, 2.75, 11.4, 2.3, 2.5, 0], kisten: [-.3, 2.5, 5.3, -.3, 2.28, -2.3], kopfkiste: [4.3, 2.3, 4.6, 4.45, 1.75, -1.9], salat: [4.9, 2.6, 6.4, 4.8, 2.4, -.4],
   kaiser: [4, 2.5, 7.2, 4.1, 2.4, -.4], dino: [.1, 3.4, 6, .15, 3.3, -1.9], drei: [-.2, 2.8, 13, -.2, 2.5, 0], tuer: [-1.7, 2.7, 9.6, -1.9, 2.5, 0], hand: [2.3, 2.1, 6.4, 2.3, 2.1, .3], fern: [0, 3.4, 17, 0, 2.9, 0], helm: [5, 2.7, 6.8, 5, 2.4, .1], sockel: [.6, 2.6, 9.4, .7, 2.3, -.6], statue: [-3, 2.9, 8.2, -3.1, 2.7, -1], held2: [2.7, 2.35, 7.8, 2.75, 2.3, 0]
 };
-let R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
+let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama };
 const horcher = new Set();
 export const proBild = f => { horcher.add(f); return () => horcher.delete(f); };
 
@@ -45,10 +46,10 @@ export function init(canvas) {
 }
 function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 
-export function setzOrt(name) {
+export function setzOrt(name, tag = false) { // tag: the same place by day
   st.alarm = false;
-  if (ortName === name) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
-  ort = ORTE[name](); ortName = name; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
+  if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
+  ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
   for (const k in fig) fig[k].g.visible = false;
 }
 export const ortIst = () => ortName;
@@ -99,7 +100,7 @@ function bild(now) {
     spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus || st.dunkel ? 0 : 1); if (st.folgt) st.spotZ[0] = st.folgt.g.position.x;
     const T1 = spot.target.position; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;
     spot.position.set(T1.x * .25 - 1.6, 3.3, 8.6); spot.angle = st.spotW * (1 - st.sus * .42);
-    const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && !st.spotAus && b.P.armR > .7 && ortName === 'saal';
+    const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && b.lampe.visible && !st.spotAus && b.P.armR > .7 && ortName === 'saal';
     if (strahl.visible) { const v = new T.Vector3(.62, 0, 0); b.lampe.localToWorld(v.set(.45, .34, .1)); const dx = T1.x - v.x, dy = T1.y - v.y, len = Math.hypot(dx, dy) + 2.4; strahl.position.copy(v); strahl.position.z = 1.25; strahl.rotation.z = Math.atan2(dy, dx); strahl.scale.set(len, 2.4 + st.spotW * 4 * (1 - st.sus * .5), 1); strahl.material.opacity = .8 + Math.sin(t * 13) * .03; }
   }
   const p = staub.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.03 + (i % 5) * .012); if (y > 6) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .4 + i) * dt * .05); } p.needsUpdate = true;

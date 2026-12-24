@@ -4,7 +4,7 @@ import { lies, alleSaetze, kennung } from '../js/skript.js';
 import { FOLGEN } from '../js/folgen.js';
 import { STELLEN, ausschnitt } from '../js/stellen.js';
 import { TAETER, REIHE, WER, WO2, REPARATUR, AUSSAGE } from '../js/faelle.js';
-import { DING, WO, WEIL, THEMEN, extraSaetze } from '../js/texte.js';
+import { DING, WO, WEIL, WO3, WEIL3, THEMEN, extraSaetze } from '../js/texte.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
 /* Walks through an episode like folge.js does; waehler(liste, nr) returns the index of the answer. Returns every line the player has to type, in full. */
@@ -19,7 +19,7 @@ export function weg(szenen, waehler, akte = []) { // akte: remembered from the e
   } return { tippt, besucht, ablauf, merk: [...M] };
 }
 /* Continuity. Whoever says the first must have heard, on every route, the second before it */
-const VORHER = [[/^Schon wieder einer zu viel/, /^Fünfundzwanzig/], [/wieder eine Zwei/, /eine Zwei in Mathe/], [/^Ach, die ist das/, /abgegeben: eine Direktorin/], [/nicht noch ein Mantel/, /^Hier hängen nur Mäntel|^Nein. Hier hängen/], [/^Zieh den Mantel aus/, /ein freier Mantel|so rumhängen|sogar wenden/], [/ist nett. Das habe ich gespeichert/, /^Das speichere ich/], [/so viele Schulden/, /^Der Kaiser hatte keine Kinder/], [/^Schon wieder so eine schlechte/, /noch nie gehört/], [/^Satz drei! Du hast/, /^Und Satz drei/], [/Enkel vom Kaiser/, /sein Enkel/], [/nur zugelaufen. Ich/, /mir nur zugelaufen/], [/^Man muss nur laut genug lügen/, /^Man muss nur laut genug lügen/]];
+const VORHER = [[/^Mein Beileid/, /sein Enkel/], [/^Regal sieben. Sehr/, /abgegeben: eine Direktorin/], [/wirklich ein Nudelsieb/, /^Eigentlich ist das ein Nudelsieb/], [/^Das ist ein Helm für sehr kleine Könige!/, /^Das ist ein Helm für sehr kleine Könige\.$/], [/^Ich dachte, da steht/, /^Das ist eine sehr schüchterne Statue/], [/^Nein. Nichts/, /Das Nichts ist weg/], [/^Schon wieder einer zu viel/, /^Fünfundzwanzig/], [/wieder eine Zwei/, /eine Zwei in Mathe/], [/^Ach, die ist das/, /abgegeben: eine Direktorin/], [/nicht noch ein Mantel/, /^Hier hängen nur Mäntel|^Nein. Hier hängen/], [/^Zieh den Mantel aus/, /ein freier Mantel|so rumhängen|sogar wenden/], [/ist nett. Das habe ich gespeichert/, /^Das speichere ich/], [/so viele Schulden/, /^Der Kaiser hatte keine Kinder/], [/^Schon wieder so eine schlechte/, /noch nie gehört/], [/^Satz drei! Du hast/, /^Und Satz drei/], [/Enkel vom Kaiser/, /sein Enkel/], [/nur zugelaufen. Ich/, /mir nur zugelaufen/], [/^Man muss nur laut genug lügen/, /^Man muss nur laut genug lügen/]];
 const EINMAL = [/So eine schlechte Ausrede habe ich ja noch nie/, /^Fünfundzwanzig/];
 /* What the hero wears and holds. A scene must begin the way the one before ended, unless the script gives a reason (`umgezogen`) */
 export function anschluss(ablauf, sag) {
@@ -47,7 +47,7 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
     for (const z of Z) {
       if (z.art === 'wahl') { const a = z.liste.map(l => l.text[0].toLowerCase()); if (z.liste.length < 2) sag(d, `nur eine Antwort: „${z.liste[0].text}“`); if (new Set(a).size < a.length) sag(d, `gleicher Anfangsbuchstabe: ${z.liste.map(l => l.text).join(' / ')}`); }
       if (z.art === 'regie') { if (!befehle.has(z.b)) sag(d, `Zeile ${z.nr + 1}: unbekannter Befehl @${z.b}`); if (z.b === 'geh' && !ids.includes(z.a[0])) sag(d, `Zeile ${z.nr + 1}: Szene ${z.a[0]} gibt es nicht`); }
-      const w = z.wenn?.replace('!', ''); if (w && !gemerkt.has(w) && !(frueher.has(w) && z.art === 'sag')) sag(d, `Zeile ${z.nr + 1}: [${z.wenn}] wird nirgends gesetzt`);
+      const w = z.wenn?.replace('!', ''); if (w && !gemerkt.has(w) && !(frueher.has(w) && (z.art === 'sag' || ['kostuem', 'rucksack'].includes(z.b)))) sag(d, `Zeile ${z.nr + 1}: [${z.wenn}] wird nirgends gesetzt`);
     }
     for (const s of alleSaetze(S)) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag(d, `keine Aufnahme: ${s.wer}: ${s.text}`);
     gemerkt.forEach(w => frueher.add(w)); for (const k of [...Object.keys(kurz), ...wege.map(w => w[0]).filter(w => !w.startsWith('ende-'))]) if (!ids.includes(k)) sag(d, `folgen.js nennt die Szene ${k}, die es nicht gibt`); for (const w of vorgabe) if (!gemerkt.has(w)) sag(d, `folgen.js gibt ${w} vor, das nie gesetzt wird`); const kb = Object.values(kurz).map(x => x[0]); if (new Set([...kb, 'Z']).size <= kb.length) sag(d, 'gleiche Anfangsbuchstaben im Szenenmenü');
@@ -59,9 +59,9 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   for (const s of extraSaetze()) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag('Verhör', `keine Aufnahme: ${s.wer}: ${s.text}`);
   for (const t of TAETER) for (const k of ['a1', 'a2', 'az']) { const [a, b] = t[k]; if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (b.length <= a.length) sag('Verhör', `die freche Antwort ist nicht länger: ${b}`); }
   for (const w of REIHE) if (TAETER.filter(t => t.wer === w).length < 3) sag('Verhör', `zu wenige Schuldige bei ${w}`);
-  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
-  // both episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
-  const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = w.merk; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
+  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...WO3, ...WEIL3, ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
+  // all episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
+  const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = [...akte, ...w.merk]; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
   for (const [a] of VORHER) if (!teile.flatMap(alleSaetze).some(z => a.test(z.text))) sag('pruefen.mjs', `Anschlussregel ohne Satz: ${a.source}`);
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;

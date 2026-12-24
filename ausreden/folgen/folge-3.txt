@@ -17,7 +17,7 @@
 
 == inventur Inventur
 @zwischentitel Am nächsten Morgen|Im Büro der Direktorin
-@ort buero
+@ort buero tag
 [klasse] @kostuem aus
 [klasse] @rucksack an
 [!klasse] @kostuem statue
@@ -54,7 +54,7 @@ SCHACHT (schreck): Und egal, was heute passiert: Bloß nicht den Kopf verlieren!
 @titel
 
 == kopf Nummer eins
-@ort saal
+@ort saal tag
 @sockel leer
 @kostuem kittel
 @nase aus
@@ -159,7 +159,7 @@ KOWALKE (froh): Bitte sehr. Elf Jahre alt und immer noch grün.
 
 == salat Ein frischer Kaiser
 @merke depot
-@ort saal
+@ort saal tag
 @sockel salat
 @kostuem kittel
 @nase aus
@@ -176,8 +176,8 @@ SCHACHT (traurig): Elf Jahre, Mama!
 MAMA (glaubt): Sag ich doch.
 [fund] MAMA (froh): Regal sieben. Sehr ruhige Lage.
 MAMA (streng): Nummer eins. Der Kaiser.
-@licht 4.4 2.3 .2 .6
-@schuss kaiser
+@licht 4.6 2.3 .22 .6
+@schuss salat
 @warte 1.2
 MAMA (glaubt): Er sieht so frisch aus.
 @schuss zwei
@@ -201,7 +201,7 @@ MAMA (stutzt): Wie bitte?
 
 == kaiser Majestät
 @merke kaiser
-@ort saal
+@ort saal tag
 @sockel held
 @kostuem kaiser umgezogen
 @nase aus
@@ -266,8 +266,8 @@ MAMA (neutral): Nummer eins. Haken dran.
 @ort halle
 @kostuem kittel umgezogen
 @nase aus
-@auf SCHACHT -3.4 sofort
-@auf MAMA -1.45 sofort
+@auf SCHACHT -3.75 sofort
+@auf MAMA -1.95 sofort
 @auf HELD 2.15 sofort
 @schuss drei sofort
 @licht -.3 2 .55 1.15
@@ -319,7 +319,7 @@ MAMA (streng): Und Nummer zwölf. Die Statue. Wo ist sie?
 ? Ich habe sie mitgehen lassen. | frech
   MAMA (schreck): Du hast sie gestohlen?
   > Nein. Sie wollte unbedingt mit.
-@auf STATUE .45 z=-.2
+@auf STATUE -.2 z=.45
 @schueler an
 @kopf
 @warte .7
@@ -357,13 +357,15 @@ MAMA (schreck): Tatsächlich! Der Sockel ist ganz leer!
 @schuss drei
 > Das war schon immer so.
 MAMA (streng): Keiner geht nach Hause, bis das Nichts wieder da ist!
-@auf KOWALKE 4.7 z=-.8
+@licht .4 2 .62 1.15
+@auf KOWALKE 4.1 z=1.2
 KOWALKE (muede): Was ist denn hier los?
 MAMA (streng): Kowalke! Haben Sie etwas gefunden?
 KOWALKE (neutral): Nein. Nichts.
 @stille
 @warte 1
 MAMA (froh): Er hat es gefunden!
+@alarm aus
 @konfetti
 KOWALKE (stutzt): Was?
 ? Ganz vorsichtig auf den Sockel stellen!

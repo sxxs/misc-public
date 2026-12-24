@@ -1,7 +1,7 @@
 // Locations: each returns a group plus its light mood. All props are paper.
 import * as T from 'three';
 import { card, put, gruppe, F, reseed } from './papier.js';
-import { nase } from './figuren.js';
+import { nase, kaiserkopf, salatkopf } from './figuren.js';
 
 const boden = (g, a, b, z = 5.2) => {
   const fl = card(20, 9, k => { for (let i = 0; i < 20; i++) for (let j = 0; j < 9; j++) k.flat(i - 10, j, 1.01, 1.01, (i + j) % 2 ? a : b); for (let i = 0; i < 20; i++) k.line([[i - 10, 0], [i - 10, 9]], 'rgba(0,0,0,.25)', .02); for (let j = 0; j < 9; j++) k.line([[-10, j], [10, j]], 'rgba(0,0,0,.25)', .02); }, { px: 64, solid: true });
@@ -42,37 +42,31 @@ function kaiser() {
   const g = new T.Group();
   put(g, card(1.8, 1.7, k => { k.cut([[-.62, .05], [.62, .05], [.62, .22], [.46, .3], [.46, 1.35], [.62, 1.42], [.62, 1.58], [-.62, 1.58], [-.62, 1.42], [-.46, 1.35], [-.46, .3], [-.62, .22]], '#a9b7b4'); [-.24, 0, .24].forEach(x => k.line([[x, .35], [x, 1.3]], '#87979a', .05)); k.rect(-.4, .62, .8, .3, F.gold, { edge: .025 }); k.text('KAISER', 0, .7, .165); }), 0, 0, 0);
   const kopf = gruppe(g, 0, 1.55, .05);
-  put(kopf, card(2, 2.2, k => {
-    k.kurve([[-.75, .04], [.75, .04], [.6, .5], [.25, .62], [-.25, .62], [-.6, .5]], F.gips); k.kurve([[-.3, .4], [.3, .4], [.3, .8], [-.3, .8]], F.gips2);
-    k.ell(-.55, 1.2, .1, .17, F.gips); k.ell(.55, 1.2, .1, .17, F.gips);
-    k.kurve([[-.4, .6], [0, .48], [.4, .6], [.52, 1.2], [.4, 1.75], [-.4, 1.75], [-.52, 1.2]], F.gips);
-    k.kurve([[-.5, 1.62], [0, 1.72], [.5, 1.62], [.46, 1.98], [0, 2.1], [-.46, 1.98]], F.gips2); for (let i = -4; i < 5; i++) k.ell(i * .12, 1.68 + (4 - Math.abs(i)) * .015, .08, .13, i % 2 ? '#93a59b' : '#aab9af', { n: 8, edge: .02 });
-    k.dot(-.19, 1.27, .1, '#f7f7ef', .07); k.dot(.19, 1.27, .1, '#f7f7ef', .07); k.line([[-.33, 1.4], [-.08, 1.35]], '#8d9b97', .05); k.line([[.33, 1.4], [.08, 1.35]], '#8d9b97', .05);
-    k.line([[-.18, .8], [0, .76], [.18, .8]], '#76837f', .045); k.kurve([[-.12, .92], [.1, .9], [.13, 1.04], [.05, 1.2], [-.04, 1.18], [-.13, 1.03]], F.pappe, { edge: .03, shade: .5 }); k.line([[-.06, .97], [.05, 1.1]], '#7d5a35', .02); k.line([[.04, .95], [-.03, 1.12]], '#7d5a35', .02);
-  }), 0, 0, 0);
-  return { g, kopf };
+  const echt = put(kopf, kaiserkopf(), 0, 0, 0), salat = gruppe(kopf, 0, -.02, 0); salat.visible = false; put(salat, salatkopf(), 0, 0, 0);
+  put(salat, card(1.4, .6, k => { for (let i = -3; i < 4; i++) k.ell(i * .15, .3 - Math.abs(i) * .03, .09, .16, i % 2 ? F.gold : '#f0bb3e', { n: 8, edge: .02 }); }), 0, 1.05, .05); // a wreath, so that it looks official
+  return { g, kopf, echt, salat };
 }
 const saeule = () => card(1.6, 7.6, k => { k.rect(-.62, .04, 1.24, .4, '#a9b7b4'); k.rect(-.42, .4, .84, 6.6, '#c3cec9'); [-.24, 0, .24].forEach(x => k.line([[x, .55], [x, 6.8]], '#94a5a4', .07)); k.rect(-.62, 6.9, 1.24, .4, '#a9b7b4'); });
-const fenster = (w = 1.7, h = 3) => card(w + .4, h + .4, k => { // moonlit window
+const fenster = (w = 1.7, h = 3, tag = false) => card(w + .4, h + .4, k => { // moonlit window, or the same one by day
   const W = w / 2; k.kurve([[-W - .12, .06], [W + .12, .06], [W + .14, h * .8], [0, h + .5], [-W - .14, h * .8]], '#20363f');
-  k.kurve([[-W + .06, .22], [W - .06, .22], [W - .04, h * .76], [0, h + .24], [-W + .04, h * .76]], '#6fa3c4', { edge: .02, shade: .3 });
-  k.dot(W * .25, h * .66, .27, '#fdf3cf'); k.dot(W * .25 - .1, h * .66 + .07, .05, '#e6d7a4'); k.dot(W * .25 + .08, h * .66 - .09, .07, '#e6d7a4');
-  k.kurve([[-W, .22], [W, .22], [W, .7], [.3, 1], [-.2, .72], [-.6, .95]], '#2c5570', { edge: .015 }); k.line([[0, .2], [0, h + .2]], '#20363f', .08); k.line([[-W, h * .45], [W, h * .45]], '#20363f', .08);
-}, { glow: '#8fb9dc', glowI: .38, cast: false });
+  k.kurve([[-W + .06, .22], [W - .06, .22], [W - .04, h * .76], [0, h + .24], [-W + .04, h * .76]], tag ? '#a9dff2' : '#6fa3c4', { edge: .02, shade: .3 });
+  if (tag) { k.dot(W * .3, h * .72, .24, '#fff0a0'); k.kurve([[-W * .7, h * .5], [-W * .1, h * .49], [W * .1, h * .56], [-W * .2, h * .64], [-W * .6, h * .6]], '#fff', { edge: 0 }); } else { k.dot(W * .25, h * .66, .27, '#fdf3cf'); k.dot(W * .25 - .1, h * .66 + .07, .05, '#e6d7a4'); k.dot(W * .25 + .08, h * .66 - .09, .07, '#e6d7a4'); }
+  k.kurve([[-W, .22], [W, .22], [W, .7], [.3, 1], [-.2, .72], [-.6, .95]], tag ? '#6fae5a' : '#2c5570', { edge: .015 }); k.line([[0, .2], [0, h + .2]], '#20363f', .08); k.line([[-W, h * .45], [W, h * .45]], '#20363f', .08);
+}, { glow: tag ? '#fff0c0' : '#8fb9dc', glowI: tag ? .32 : .38, cast: false });
 const seil = (g, x0, x1, z) => { // rope barrier, close to the lens
   const post = x => put(g, card(.6, 1.7, k => { k.ell(0, .12, .24, .09, F.gold); k.rect(-.05, .14, .1, 1.2, F.gold); k.ell(0, 1.42, .12, .12, '#f0bb3e', { n: 9 }); }), x, 0, z);
   post(x0); post(x1); const w = x1 - x0; put(g, card(w, .9, k => { const G = k.g; G.lineCap = 'round'; for (const [c, l] of [['#5e1320', .13], ['#a1202f', .09]]) { G.strokeStyle = c; G.lineWidth = l; G.beginPath(); G.moveTo(-w / 2 + .05, .75); G.quadraticCurveTo(0, -.35, w / 2 - .05, .75); G.stroke(); } }), (x0 + x1) / 2, .55, z + .02);
 };
 
 export const ORTE = {
-  saal() {
+  saal(tag) {
     reseed(77); const g = new T.Group(), r = { g };
     put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, F.petrol); for (let x = -10; x < 10; x += 1.1) { k.flat(x, 0, .55, 9, F.petrol2); for (let y = 2.2; y < 9; y += 1.3) { k.g.save(); k.g.translate(x + .82, y); k.g.rotate(.785); k.flat(-.09, -.09, .18, .18, '#2d7371'); k.g.restore(); } } k.flat(-10, 0, 20, 1.45, F.aubergine); for (let x = -10; x < 10; x += 1.4) { k.g.strokeStyle = '#54303f'; k.g.lineWidth = .05; k.g.strokeRect(x + .14, .3, 1.12, .9); } k.rect(-10, 1.42, 20, .14, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
     boden(g, '#6a3a50', '#432038');
     put(g, rahmen(1.5, 1.9, k => { k.flat(-1, 0, 2, 2, '#c7a25a'); k.kurve([[-.7, 0], [.7, 0], [.5, .75], [-.5, .75]], F.rot); k.ell(0, 1.05, .36, .44, '#f0c49a'); k.kurve([[-.5, 1.3], [.5, 1.3], [.3, 1.8], [-.3, 1.8]], F.tusche); k.kurve([[-.4, .9], [0, .82], [.4, .9], [.55, 1.08], [0, .96], [-.55, 1.08]], '#3b2018', { edge: .02 }); k.dot(-.12, 1.15, .05, F.tusche); k.dot(.14, 1.15, .05, F.tusche); }), -4.5, 2.15, -2.85);
     put(g, rahmen(1.7, 1.15, k => { k.flat(-1, 0, 2, 1.2, '#f4b14e'); k.dot(.45, .85, .15, '#fff0b8'); k.cut([[-1, 0], [-.4, .8], [0, .3], [.3, .55], [1, 0]], '#3a1736'); k.kurve([[-.1, .02], [.42, .02], [.36, .22], [.2, .36], [-.02, .28]], F.creme, { edge: .02 }); k.dot(.26, .24, .02, F.tusche); }), 5.4, 3.6, -2.85);
     put(g, rahmen(.9, 1.15, k => { k.flat(-1, 0, 2, 2, '#e8dcc0'); k.text('?', 0, .22, .95, F.rot); }), -2.75, 3.75, -2.85);
-    put(g, fenster(), 3.0, 2.05, -2.92);
+    put(g, fenster(1.7, 3, tag), 3.0, 2.05, -2.92);
     put(g, saeule(), -6.2, 0, -1.6); put(g, saeule(), 6.1, 0, -1.6);
     const d = r.dino = dino(); d.g.position.set(-1.5, 0, -1.9); g.add(d.g);
     const ka = r.kaiser = kaiser(); ka.g.position.set(4.6, 0, -.5); g.add(ka.g);
@@ -80,7 +74,7 @@ export const ORTE = {
     // chandelier
     const l = r.luester = gruppe(g, 0, 7.4, -.9); put(l, card(3.4, 2.6, k => { k.rect(-.03, 1.1, .06, 1.5, F.tusche); k.kurve([[-1.4, .75], [-.6, .3], [.6, .3], [1.4, .75], [.6, .6], [0, .95], [-.6, .6]], F.gold); for (let i = -3; i < 4; i++) { k.rect(i * .43 - .04, .7 - Math.abs(i) * -.02, .08, .32, F.creme, { edge: .02 }); k.kurve([[i * .43 - .05, 1.04], [i * .43 + .05, 1.04], [i * .43, 1.24]], F.gelb, { edge: 0 }); k.kurve([[i * .4 - .05, .3], [i * .4 + .05, .3], [i * .4, .08]], '#9fd0dc', { edge: .015 }); } }), 0, -2.6, 0);
     r.tick = n => { d.kopf.rotation.z = Math.sin(n * .05) * .025 + (d.dreh ?? 0); l.rotation.z = Math.sin(n * .04) * .02; };
-    r.licht = { himmel: ['#4f86a0', '#3a1736', 1.25], warm: ['#ff9d5c', 10, -3.4, 3, 2.6], kalt: ['#7fb4e6', 14, 3.2, 4.4, -.6], spot: ['#ffe2a0', 105], bg: '#071317' };
+    r.licht = { himmel: ['#4f86a0', '#3a1736', 1.25], warm: ['#ff9d5c', 10, -3.4, 3, 2.6], kalt: ['#7fb4e6', 14, 3.2, 4.4, -.6], spot: ['#ffe2a0', 105], bg: '#071317' }; if (tag) Object.assign(r.licht, { himmel: ['#a9ccd2', '#5a3a46', 1.6], kalt: ['#d4ecff', 15, 3.2, 4.4, -.6] });
     return r;
   },
   halle() { // episode 2: the same museum by day
@@ -97,6 +91,8 @@ export const ORTE = {
     put(h, card(1.9, 1.2, k => { k.kurve([[-.6, .22], [.6, .22], [.62, .6], [.38, 1], [-.38, 1], [-.62, .6]], '#aab4ba'); k.rect(-.74, .16, 1.48, .16, '#8a959c', { edge: .03 }); for (const s of [-1, 1]) { k.g.strokeStyle = '#8a959c'; k.g.lineWidth = .07; k.g.beginPath(); k.g.arc(s * .76, .26, .11, 0, 7); k.g.stroke(); } for (let j = 0; j < 3; j++) for (let i = -3 + j; i <= 3 - j; i++) k.dot(i * .14, .44 + j * .17, .032, '#3d474d'); }), 0, 1.56, .02);
     // the empty plinth
     const p = r.sockel = gruppe(g, .95, 0, -1.2); put(p, card(2.6, 1.3, k => { k.cut([[-1.05, .05], [1.05, .05], [1.05, .22], [.9, .3], [.88, .86], [1.02, .92], [1.02, 1.08], [-1.02, 1.08], [-1.02, .92], [-.88, .86], [-.9, .3], [-1.05, .22]], '#c3cec9'); k.rect(-.42, .42, .84, .3, F.gold, { edge: .02 }); k.text('?', 0, .47, .22); }), 0, 0, 0);
+    // episode 3: a xylophone with four bars, the fifth one was not on offer
+    const x = r.xylo = gruppe(g, 3.72, 0, .95); x.visible = false; put(x, card(2, 1.5, k => { k.line([[-.6, .08], [-.45, .95]], '#6b3a22', .09); k.line([[.6, .08], [.45, .95]], '#6b3a22', .09); k.cut([[-.8, .82], [.8, .92], [.8, 1.02], [-.8, 1]], '#7d4629', { edge: .03 }); [F.rot, F.gelb, '#4f8a4c', '#2b4a7d'].forEach((c, i) => { const h = .62 - i * .09; k.rect(-.72 + i * .3, .95 - h / 2, .24, h, c, { edge: .025 }); }); k.line([[.52, .8], [.74, 1.3]], F.creme, .04); k.ell(.75, 1.32, .07, .07, F.rot, { n: 9, edge: .02 }); }), 0, 0, 0);
     seil(g, -7.6, -5.8, 2.6);
     r.tick = n => { d.kopf.rotation.z = Math.sin(n * .05) * .025 + (d.dreh ?? 0); };
     r.licht = { himmel: ['#cfe8ee', '#8a5a3a', 1.75], warm: ['#ffe0a0', 11, -3.4, 4, 2.8], kalt: ['#bfe6ff', 13, 3, 4.6, -.4], spot: ['#fff0c8', 78], bg: '#2a1a10' };
@@ -131,7 +127,24 @@ export const ORTE = {
     r.licht = { himmel: ['#9fb0d8', '#2a1a2c', 1.45], warm: ['#ffc46a', 14, .2, 4.2, 1.8], kalt: ['#8fb9f0', 9, 4, 4, -.6], spot: ['#ffe2b0', 85], bg: '#0e0c16' };
     return r;
   },
-  buero() {
+  depot() { // episode 3: a steel shutter with a code lock, behind it the crates
+    reseed(825); const g = new T.Group(), r = { g, auf: 0, aufZ: 0, deckelZ: 0, deckel: 0, mausZ: 0 };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#3f4a57'); for (let x = -10; x < 10; x += 1.6) for (let y = 0; y < 9; y += .8) k.flat(x + .02 + (Math.round(y / .8) % 2) * .8, y + .02, 1.55, .75, ['#465260', '#424d5b', '#4a5665'][Math.random() * 3 | 0]); }, { px: 80, solid: true, cast: false }), 0, 0, -3); boden(g, '#66707a', '#57616b');
+    const kiste = (x, y, w, h, t, c, z = -2.3, s = .3) => { const q = gruppe(g, x, y, z); put(q, card(w + .4, h + .3, k => { k.rect(-w / 2, .04, w, h, c, { edge: .05 }); const n = Math.max(2, Math.round(h / .42)); for (let i = 1; i < n; i++) k.line([[-w / 2 + .05, h * i / n], [w / 2 - .05, h * i / n]], 'rgba(60,30,10,.45)', .025); for (const e of [-1, 1]) { k.rect(e * (w / 2 - .11) - .09, .06, .18, h - .04, '#8a5a30', { edge: .02 }); k.dot(e * (w / 2 - .11), .18, .03, F.tusche); k.dot(e * (w / 2 - .11), h - .1, .03, F.tusche); } let f = s; k.g.font = `${f}px Bowlby`; const b = k.g.measureText(t).width; if (b > w - .62) f *= (w - .62) / b; k.rect(-w / 2 + .24, h / 2 - .2, w - .48, .44, F.creme, { edge: .02 }); k.text(t, 0, h / 2 + .02 - f * .36, f, F.rot); }), 0, 0, 0); return q; };
+    put(g, card(6.4, 2.3, k => { k.rect(-3, 1.95, 6, .18, '#6b4a2c'); [-3, 2.84].forEach(x => k.rect(x, .05, .16, 1.95, '#543819')); }), -.3, 0, -2.5);
+    kiste(-1.85, 2.13, 1.85, .85, 'DINOZAHN', '#c08a4c'); kiste(.95, 2.13, 2.9, 1.15, 'DINOZAHNBÜRSTE', '#a9743b'); const h = r.halter = kiste(-.3, .04, 5.3, 1.75, 'DINOZAHNBÜRSTENHALTER', '#b98142', -2.35, .42);
+    // Yvonne looks out of a hole she has made herself
+    const m = r.maus = gruppe(g, -.45, .1, -2.25); put(m, card(1, .75, k => k.kurve([[-.36, .04], [.36, .04], [.36, .4], [0, .68], [-.36, .4]], '#2a1912', { edge: .02 })), 0, 0, 0); const y = r.yvonne = put(m, card(1.1, 1.2, k => { for (const e of [-1, 1]) { k.ell(e * .25, .82, .2, .2, '#9aa0ab', { n: 12 }); k.dot(e * .25, .82, .11, '#e9a7b0'); } k.kurve([[-.34, .05], [.34, .05], [.36, .5], [.12, .82], [-.12, .82], [-.36, .5]], '#9aa0ab'); k.dot(-.12, .55, .05, F.tusche); k.dot(.12, .55, .05, F.tusche); k.dot(0, .4, .05, '#e06a7a'); for (const e of [-1, 1]) { k.line([[e * .08, .38], [e * .42, .44]], '#5c626d', .015); k.line([[e * .08, .36], [e * .42, .32]], '#5c626d', .015); } k.cut([[-.02, .96], [-.24, 1.08], [-.24, .84]], F.rot, { edge: .02 }); k.cut([[.02, .96], [.24, 1.08], [.24, .84]], F.rot, { edge: .02 }); }), 0, 0, .3); y.scale.setScalar(.01);
+    const q = r.kopfkiste = gruppe(g, 4.45, 0, -1.9), s = r.salat = gruppe(q, 0, .3, -.06); put(s, salatkopf(), 0, 0, 0); const kk = kiste(0, 0, 2.3, 1.6, 'VORSICHT, KOPF!', '#c79a5a', 0); q.add(kk); r.klappe = gruppe(q, -1.15, 1.6, .02); put(r.klappe, card(5, .4, k => k.rect(0, .04, 2.3, .16, '#8a5a30', { edge: .03 })), 0, -.04, 0);
+    // the shutter slides up with its lock
+    const t = r.tor = gruppe(g, 0, 0, -1.55); put(t, card(13.4, 6.4, k => { k.rect(-6.5, .05, 13, 6.2, '#8b98a3'); for (let y = .4; y < 6.2; y += .36) { k.flat(-6.45, y, 12.9, .05, '#69757f'); k.flat(-6.45, y + .05, 12.9, .03, '#a9b5be'); } k.rect(-2.4, 2.9, 4.8, 1.5, F.creme); k.text('DEPOT', 0, 3.72, .5, F.rot); k.text('ZUTRITT NUR FÜR NIEMAND', 0, 3.2, .25); }, { px: 90 }), 0, 0, 0);
+    put(t, card(1.3, 1.9, k => { k.rect(-.5, .06, 1, 1.7, '#2c333b'); k.rect(-.38, 1.3, .76, .32, '#123c3f', { edge: .02 }); for (let j = 0; j < 9; j++) k.dot(-.25 + (j % 3) * .25, 1.05 - (j / 3 | 0) * .28, .085, F.creme); }), .1, .8, .1); r.anzeige = put(t, card(1, .4, k => k.text('825', 0, .08, .26, '#7ff2d0'), { glow: '#7ff2d0', glowI: 1, cast: false }), .1, 2.08, .15); r.anzeige.visible = false;
+    r.tick = n => { r.auf += (r.aufZ - r.auf) * .22; t.position.y = r.auf * 6.6; r.deckel += (r.deckelZ - r.deckel) * .35; r.klappe.rotation.z = r.deckel * 1.9; s.visible = r.deckel > .05; s.position.y = .1 + r.deckel * 1.2; y.scale.setScalar(Math.max(.01, y.scale.x + (r.mausZ * .85 - y.scale.x) * .5)); y.rotation.z = Math.sin(n * .5) * .05; };
+    r.zurueck = () => { r.auf = r.aufZ = r.deckel = r.deckelZ = r.mausZ = 0; r.anzeige.visible = false; };
+    r.licht = { himmel: ['#a9bccb', '#1f2329', 1.4], warm: ['#ffc46a', 13, -3.4, 4.2, 2.2], kalt: ['#8fc4f0', 11, 3.4, 4.4, .2], spot: ['#ffe2b0', 82], bg: '#0c1014' };
+    return r;
+  },
+  buero(tag) {
     reseed(191); const g = new T.Group(), r = { g };
     put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#8a3558'); for (let x = -10; x < 10; x += .9) for (let y = 1.6; y < 9; y += .9) { const s = ((x * 10 + y * 10) | 0) % 2; k.g.save(); k.g.translate(x + (Math.round(y / .9) % 2) * .45, y); k.dot(0, 0, .2, '#73284a', .28); k.dot(0, .02, .08, '#b5557a', .14); k.g.restore(); } k.flat(-10, 0, 20, 1.5, '#3b1c2c'); k.rect(-10, 1.46, 20, .13, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
     boden(g, '#8a5a34', '#74481f');
@@ -139,7 +152,7 @@ export const ORTE = {
     put(g, rahmen(1.35, 1.7, k => ich(k)), -4.55, 2.2, -2.85);
     put(g, rahmen(1, 1.3, k => { k.g.scale(.75, .75); ich(k, q => q.kurve([[-.5, 1.3], [.5, 1.3], [.1, 1.95]], F.rot)); }), -2.9, 3.5, -2.85);
     put(g, rahmen(1.7, 1.2, k => { ich(k, q => { q.kurve([[-.36, .84], [-.02, .84], [-.06, .98], [-.32, .98]], F.tusche, { edge: 0 }); q.kurve([[.36, .84], [.02, .84], [.06, .98], [.32, .98]], F.tusche, { edge: 0 }); }); }), 4.7, 2.5, -2.85);
-    put(g, fenster(2.1, 3.1), .4, 1.85, -2.92);
+    put(g, fenster(2.1, 3.1, tag), .4, 1.85, -2.92);
     // shelves of files
     put(g, card(2.6, 5.4, k => { k.rect(-1.15, .05, 2.3, 5.2, '#4a2a1c'); for (let j = 0; j < 5; j++) { k.flat(-1, .3 + j, 2, .82, '#24120e'); let x = -.98; while (x < .82) { const w = .12 + Math.random() * .12, h = .5 + Math.random() * .25; k.rect(x, .3 + j, w, h, ['#c93524', '#d99a1c', '#2f7f86', '#e6dcc0', '#5d7a3a'][Math.random() * 5 | 0], { edge: .015, jit: .01 }); x += w + .02; } k.rect(-1.08, .2 + j, 2.16, .1, '#6b3f2a', { edge: .02 }); } }), -6.2, 0, -2.1);
     // desk in front of the director
@@ -149,7 +162,7 @@ export const ORTE = {
     put(t, card(1.1, .8, k => { k.kurve([[-.4, .05], [.4, .05], [.3, .38], [-.3, .38]], F.rot); k.ell(0, .2, .12, .12, F.creme, { n: 10, edge: .02 }); k.kurve([[-.5, .4], [-.24, .36], [0, .48], [.24, .36], [.5, .4], [.46, .62], [0, .66], [-.46, .62]], F.rot); }), 1.25, 1.5, .02);
     put(t, card(1.3, .4, k => { k.cut([[-.55, .05], [.55, .05], [.48, .32], [-.48, .32]], F.gold); k.text('CHEFIN', 0, .11, .17); }), .05, 1.5, .08);
     put(g, card(1.6, 2.6, k => { k.kurve([[-.35, .05], [.35, .05], [.45, .7], [-.45, .7]], '#b7572f'); [[0, 1.5, 0], [-.4, 1.3, .6], [.4, 1.3, -.6], [-.25, 1.8, .3], [.25, 1.85, -.3]].forEach(([x, y, a]) => { k.g.save(); k.g.translate(x * .7, y * .85); k.g.rotate(a); k.kurve([[0, -.75], [.16, 0], [0, .75], [-.16, 0]], '#3f7d4a', { edge: .025 }); k.g.restore(); }); }), 5, 0, -.5);
-    r.licht = { himmel: ['#c77f9c', '#2a1020', 1.35], warm: ['#ffb45e', 8, -2.6, 3.6, 2.2], kalt: ['#8fb9f0', 12, 2.2, 4.2, -.8], spot: ['#ffd9a0', 88], bg: '#180a12' };
+    r.licht = { himmel: ['#c77f9c', '#2a1020', 1.35], warm: ['#ffb45e', 8, -2.6, 3.6, 2.2], kalt: ['#8fb9f0', 12, 2.2, 4.2, -.8], spot: ['#ffd9a0', 88], bg: '#180a12' }; if (tag) Object.assign(r.licht, { himmel: ['#e0b4c0', '#4a2434', 1.6], kalt: ['#d4ecff', 14, 2.2, 4.2, -.8] });
     return r;
   },
   garderobe() {

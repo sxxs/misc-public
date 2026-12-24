@@ -6,7 +6,7 @@ import { spiele, fluss } from './musik.js';
 import { tippe, waehle, finde, hinweis, urteil } from './tippen.js';
 import { profil, schwaeche, sichern } from './speicher.js';
 import { paint, F } from './papier.js';
-import { START, saetzeVon, DING, WO, WEIL, THEMEN, JA, NEIN, fuerWen } from './texte.js';
+import { START, saetzeVon, DING, WO, WEIL, WO3, WEIL3, THEMEN, JA, NEIN, fuerWen } from './texte.js';
 import { TAETER, danach, satz, WER, WO2, REPARATUR, AUSSAGE } from './faelle.js';
 import { warte } from './uhr.js';
 import { ladeSaetze } from './stimme.js';
@@ -24,9 +24,10 @@ function uebung(text) {
 }
 const beste = (n, f) => Array.from({ length: n }, f).map(x => [x, uebung(x) + Math.random() * .4]).sort((x, y) => y[1] - x[1])[0][0];
 /* a question without memory */
+const neu = () => (profil().gesehen ?? []).includes('kopf') && Math.random() < .45, ort = () => zieh(neu() ? WO3 : WO, alt.o), grund = () => zieh(neu() ? WEIL3 : WEIL, alt.w);
 export function frage(t = zieh(THEMEN, alt.t)) {
   const f = zieh(t.f, alt.f), frei = t.a.filter(a => !alt.a.includes(a)), a = beste(3, () => eins(frei.length ? frei : t.a)); alt.a.push(a); if (alt.a.length > 6) alt.a.shift(); const d = zieh(DING, alt.d);
-  return { f, a: a.replace('{n}', d[0]).replace('{a}', d[1] ?? d[0]).replace('{o}', () => zieh(WO, alt.o)).replace('{w}', () => zieh(WEIL, alt.w)) };
+  return { f, a: a.replace('{n}', d[0]).replace('{a}', d[1] ?? d[0]).replace('{o}', () => ort()).replace('{w}', () => grund()) };
 }
 const nasenBild = () => paint(.6, .7, k => { k.kurve([[-.2, .1], [-.05, .04], [.1, .04], [.24, .1], [.2, .24], [.08, .34], [.06, .62], [-.06, .62], [-.08, .34], [-.2, .24]], '#e8604c', { edge: .04 }); k.dot(-.09, .12, .035, '#8c1f12'); k.dot(.1, .12, .035, '#8c1f12'); }, 150);
 
@@ -63,10 +64,10 @@ export async function spieleVerhoer() {
     erste = false; const eigene = TAETER.filter(t => t.wer === wer), x = zieh(eigene, alt.n), y = zieh(eigene.filter(t => t !== x), alt.n), T = THEMEN[0], ich = T.a.filter(a => a[0] === 'I'), das = T.a.filter(a => a[0] === 'D');
     await sag('prueft', zieh(T.f, alt.f)); let a = await antwort([fuell(eins(das), x), fuell(eins(ich), y)], { fuss: runde < 9 ? 'Wer soll es gewesen sein? Merk es dir gut.' : '' }); const t = taeter = [x, y][a.k], anderer = [y, x][a.k]; p.verhoer = t.id; sichern(); A.setz('wer', t.n); if (nasen < 1) return;
     await sag('stutzt', t.q1); await antwort(t.a1, { dreist: 1 }); if (nasen < 1) return; await sag('prueft', t.q2); a = await antwort(t.a2, { dreist: 1 }); if (nasen < 1) return; if (a.ok) await sag('glaubt', t.r, { weiter: true });
-    await sag('prueft', fuerWen(zieh(THEMEN[2].f, alt.f), wer)); const o = [zieh(WO, alt.o), zieh(WO, alt.o)]; while (o[1] === o[0]) o[1] = eins(WO); a = await antwort([`Ich war ${o[0]}.`, `Da war ich ${o[1]}. Und das ist nicht verboten.`], { dreist: 1 }); const wo = o[a.k], wo2 = o[1 - a.k]; A.setz('wo', wo); if (nasen < 1) return; if (a.ok) await ja();
+    await sag('prueft', fuerWen(zieh(THEMEN[2].f, alt.f), wer)); const o = [ort(), ort()]; while (o[1] === o[0]) o[1] = eins(WO); a = await antwort([`Ich war ${o[0]}.`, `Da war ich ${o[1]}. Und das ist nicht verboten.`], { dreist: 1 }); const wo = o[a.k], wo2 = o[1 - a.k]; A.setz('wo', wo); if (nasen < 1) return; if (a.ok) await ja();
     const q = frage(THEMEN[eins([1, 4])]); await sag('prueft', fuerWen(q.f, wer)); a = await antwort([q.a]); if (nasen < 1) return; if (a.ok) await ja();
     if (Math.random() < .6) await falle('wer', t.n, anderer.n); else await falle('wo', wo, wo2); if (nasen < 1) return;
-    await sag('prueft', fuerWen(zieh(THEMEN[3].f, alt.f), wer)); const w = [beste(2, () => zieh(WEIL, alt.w)), beste(2, () => zieh(WEIL, alt.w))]; while (w[1] === w[0]) w[1] = eins(WEIL); a = await antwort([`Das ist nur so, weil ${w[0]}.`, `Ich darf das, weil ${w[1]}.`]); A.setz('weil', w[a.k]); if (nasen < 1) return; if (a.ok) await ja();
+    await sag('prueft', fuerWen(zieh(THEMEN[3].f, alt.f), wer)); const w = [beste(2, () => grund()), beste(2, () => grund())]; while (w[1] === w[0]) w[1] = eins(WEIL); a = await antwort([`Das ist nur so, weil ${w[0]}.`, `Ich darf das, weil ${w[1]}.`]); A.setz('weil', w[a.k]); if (nasen < 1) return; if (a.ok) await ja();
     await sag('streng', satz('alles', wer)); a = await antwort([fuell(AUSSAGE, { n: t.n, o: wo, w: w[a.k] })], { wert: 2 }); if (nasen < 1) return; if (a.ok) await sag('glaubt', satz('akte', wer), { weiter: true }); zeuge = t;
   };
   for (; ;) { await fall(); if (nasen < 1) break; const neu = danach(wer); B.ab(wer); fx.wusch(0); A.neu(); B.auf(neu, -2.75); fx.wusch(1); wer = neu; ladeSaetze(saetzeVon(wer)); await warte(.7); stell(); }
