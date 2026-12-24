@@ -83,3 +83,7 @@ Separate page, not linked from the game and not in the service worker. It tests 
 - The gap at the bottom of the pit leads down; below, the toilet is the door and flies back up
 - Below, walking scratches the picture free (`mask`), and it stays free after a death. Spikes, toilet and sock are drawn above the darkness: everything deadly is visible from the start
 - `reset('unten')` or the button UNTEN starts below directly
+- `musik.js` replaces the score of `audio.js` on this page: three hooks (`SONGS`, one token per 16th, `!` is the honk in place of the expected note), the underworld plays the chosen hook backwards as slow dub with record scratching. New bars must have 16 steps
+- `STIFT.fig` selects one of three figures (`zottel`, `ruebe`, `klotz`). They must not look like a green round monster with an antenna. Sprites whose key starts with `@` have one steady hand (no crawling lines on the player)
+- The tally on the wall below gets a stroke per death (`G.downs`)
+- Decided for the game: only some stages get an underworld, the other pits stay deadly; surprises are spread irregularly, without daily rewards or pressure
