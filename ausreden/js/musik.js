@@ -3,7 +3,7 @@ import { ac, bus } from './ton.js';
 const VERSION = '0.2.0', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
 export const STUECKE = { samtpfoten: { name: 'Samtpfoten' }, aufzug: { name: 'Falsches Stockwerk' }, nachtschicht: { name: 'Nachtschicht' }, flohmarkt: { name: 'Flohmarkt' } };
 export const fluss = { v: 0, ziel: 0, min: .25 };
-let wahl = localStorage.getItem('ausreden:musik') ?? 'samtpfoten', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};
+let wahl = localStorage.getItem('ausreden:musik') ?? 'nachtschicht', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};
 export const welche = () => wahl;
 const lade = n => puffer[n] ??= Promise.all([fetch('musik/dauer.json?v=' + VERSION).then(r => r.json()), ...['ruhig', 'voll'].map(s => fetch(`musik/${n}-${s}.mp3?v=${VERSION}`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)))]).catch(() => { delete puffer[n]; return null; });
 function weg(zeit) { if (!spielt) return; const s = spielt; spielt = null; s.aus.gain.setTargetAtTime(0, ac.currentTime, zeit / 3); s.q.forEach(q => q.stop(ac.currentTime + zeit * 1.5)); }
