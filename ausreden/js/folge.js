@@ -62,10 +62,10 @@ async function ablenkung() { // suspicion is full: throw a duck
   B.st.sus = .75; await tippe(['Da! Eine Ente!', 'Schauen Sie mal da!', 'Oh! Eine Ente mit Schal!'][Math.random() * 3 | 0], { verdacht: 0, milde: true, fuss: 'Schnell ablenken!' }); R.stille(); B.flugente(); fx.quak(); for (const k of o) B.laune(k, 'stutzt', { lookX: -1, lookY: .8, tilt: .12 }); f.setz({ lookX: -.8, lookY: .7 }); await warte(1); for (const k of o) B.fig[k].setz({ lookX: 1, tilt: -.12 }); await warte(1); fx.quak(); if (wer) await R.sag(wer, 'glaubt', WEITER, { weiter: true }); for (const k of o) B.fig[k].setz({ lookX: 1, lookY: 0, tilt: 0 }); B.st.sus = 0;
 }
 async function spieleZeile(z, o, vor) {
-  const text = gesagt = fuell(z.text), prolog = o.milde; let r = null, ab = vor ? 1 : 0, s = vor?.streifen, iv = [];
+  const text = gesagt = fuell(z.text), prolog = o.milde; let r = null, ab = vor ? 1 : 0, s = vor?.streifen, iv = [], ente = false; // one duck per sentence at most: a long first word would otherwise start over for ever
   for (; ;) {
-    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.enthuellung) { H().verkleide(1 - p * 1.04); if (p > .5) H().muetze.visible = false; } if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
-    iv = iv.concat(r.iv); if (r.grund !== 'verdacht') break; s = null; $('#tippen').replaceChildren(); await ablenkung(); ab = text.lastIndexOf(' ', r.i - 1) + 1; vor = { t0: jetzt() };
+    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne || ente ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.enthuellung) { H().verkleide(1 - p * 1.04); if (p > .5) H().muetze.visible = false; } if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
+    iv = iv.concat(r.iv); if (r.grund !== 'verdacht') break; s = null; ente = true; $('#tippen').replaceChildren(); await ablenkung(); ab = text.lastIndexOf(' ', r.i - 1) + 1; vor = { t0: jetzt() };
     if (ab >= text.length) break; // continue the same line where it stopped
     s = null; if (ab) { const rest = text.slice(ab); z = { ...z, text: rest }; const x = await tippe(rest, { verdacht: 0, luecken: +(o.luecken ?? 0) }); iv = iv.concat(x.iv); r.fehler += x.fehler; break; }
   }

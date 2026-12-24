@@ -27,7 +27,7 @@ def laut(t):
 EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,'}
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
 saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
-roh = lambda i: f'{arbeit}/{i}.wav'; ref = lambda w: f'{arbeit}/vorlage-{w}.wav'; wort = lambda t: re.sub(r'[^a-zäöüß ]', '', t.lower())
+roh = lambda i: f'{arbeit}/{i}.wav'; ref = lambda w: f'{arbeit}/vorlage-{w}.wav'; wort = lambda t: re.sub(r'[^a-zäöüß ]', '', t.lower().replace('24', 'vierundzwanzig').replace('25', 'fünfundzwanzig')) # the checker writes digits
 
 def modell(n):
     from qwen_tts import Qwen3TTSModel
