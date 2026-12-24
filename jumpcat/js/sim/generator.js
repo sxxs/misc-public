@@ -225,7 +225,7 @@ function oneHazard(B, p, lo, hi) {
   types.push('post', 'post', 'post');                             // candle rows are what one has to aim for
   if (B.door > 24) types.push('post', 'post', 'post', 'post', 'post', 'post', 'post', 'post', 'post');   // and the endless part is made of candle rows
   // the hotter the run, and late in the calendar, the more candle rows
-  const extra = Math.max(0, Math.round(B.heat * 8)) + (B.door >= 20 ? 3 : B.door > 10 ? 1 : 0);
+  const extra = B.door <= 5 ? 0 : Math.max(0, Math.round(B.heat * 8)) + (B.door >= 20 ? 3 : B.door > 10 ? 1 : 0);
   for (let i = 0; i < extra; i++) types.push('post');
   const type = rnd(B.r) < waveOf(B.hard) ? 'welle' : pick(B.r, types);
   const most = maxStack(B);
