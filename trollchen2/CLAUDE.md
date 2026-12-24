@@ -51,6 +51,12 @@ Trollchen sehen, und rennen dann los. Ein Sprung auf den Kopf macht sie kurz ben
 `signs: [{ at: [x, y], t, alt, post: 1 }]`: `alt` ersetzt den Text ab fünf Stürzen, `post` stellt das Schild auf einen Pfahl.
 Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. Schilder ändern nichts am Spiel.
 
+## Schwierigkeit
+
+- Ab Level 2 braucht jedes Level mindestens zwei Pointen. Die zweite trifft den, der die erste gerade verstanden hat. Schwerer heißt neue Überraschung, nicht pixelgenauer Sprung: Die ungeschickte Figur im Prüfer muss es schaffen
+- Eine flüchtende Tür darf nicht durch die Figur fliegen, sonst gewinnt man aus Versehen (`tp` statt `go`)
+- Nach 4, 7 und 10 Stürzen steigt die Musik um je einen Halbton (`LIFT`, `A.shift`), beim dritten Mal sagt der Erzähler etwas. Neues Level oder Karte: normale Tonlage
+
 ## Tipps
 
 `TIPS` in `levels.js`: je Level zwei Texte, erst kryptisch, dann deutlicher. Ändert sich ein Level, den Tipp mitprüfen.

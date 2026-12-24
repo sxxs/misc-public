@@ -3,7 +3,7 @@
 // Bars are 16 steps: a note name starts a note, "." holds it, "x" is silence, "!" the honk in place of the note everybody expects, "?" a shout.
 (function () {
 'use strict';
-const A = TAudio, N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const A = TAudio, N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, hz = m => 440 * Math.pow(2, (m - 69 + A.shift) / 12);
 const CH = { Am: [45, 57, 60, 64], Dm: [50, 57, 62, 65], E7: [40, 56, 59, 62], F: [41, 57, 60, 65], G: [43, 55, 59, 62], C: [48, 55, 60, 64] };
 const SONGS = [
   { name: 'Schleicher', bpm: 128, sw: .54, lead: 'quetsch', skank: [2, 6, 10, 14], K: 'x.......x.....x.', S: '....x.......x...', H: '..x...x...x...xx', bass: 'r...5...r...5.7.',
@@ -51,14 +51,14 @@ const M = {
     if (A.ctx) { A.t = A.ctx.currentTime + .06; A.dly.delayTime.setTargetAtTime(3 * A.dur(), A.t, .05); A.padG.gain.setTargetAtTime(.045, A.t, .2); A.send.gain.setTargetAtTime(.25, A.t, .1); A.drum.gain.setTargetAtTime(1, A.t, .01); A.filter(18000, .04); }
   },
   oben(st, t, s, d) {
-    const S = SONGS[this.song], bar = (st / 16 | 0) % 32, part = bar >> 3, b8 = bar % 8, B = part === 2, ch = (B ? S.B : S.A)[b8][s >> 3], full = part > 0, brk = B && b8 === 7 && s >= 6, up = part === 3 ? 1 : 0;
+    const S = SONGS[this.song], bar = (st / 16 | 0) % 32, part = bar >> 3, b8 = bar % 8, B = part === 2, ch = (B ? S.B : S.A)[b8][s >> 3], full = part > 0, brk = B && b8 === 7 && s >= 6;
     if (!brk) {
       if (S.K[s]) A.kick(t); if (S.S[s] && (full || b8 >= 4)) S.lead === 'chor' ? A.clap(t) : A.snare(t); else if (S.S[s]) A.rim(t);
       if (S.H[s]) A.hat(t, .2); else if (full && s % 2) A.hat(t, .05); if (A.near > .1 && s % 2) A.hat(t, .14 * A.near);
-      const q = S.bass[s]; if (q !== '.') { let m = ch[0] + up; while (m > 50) m -= 12; while (m < 38) m += 12; A.bass(t, m + ({ r: 0, 5: -5, 7: 7, 8: 12 }[q]), d * (S.lead === 'synth' ? 1.1 : 1.8)); }
-      if (S.skank.includes(s) && (full || b8 >= 2)) V.chord(t, ch.map(m => m + up), .05, .07);
+      const q = S.bass[s]; if (q !== '.') { let m = ch[0]; while (m > 50) m -= 12; while (m < 38) m += 12; A.bass(t, m + ({ r: 0, 5: -5, 7: 7, 8: 12 }[q]), d * (S.lead === 'synth' ? 1.1 : 1.8)); }
+      if (S.skank.includes(s) && (full || b8 >= 2)) V.chord(t, ch, .05, .07);
     }
-    for (const n of (B ? S.b : S.a)[b8]) if (n[0] === s) { if (n[1] === '!') V.moep(t); else if (n[1] === '?') V.hey(t, 69 + up); else { V[S.lead](t, n[1] + up, n[2] * d); if (part === 1 || part === 3) { const h = [1, 2, 3].map(i => ch[i] + up).flatMap(m => [m, m + 12]).filter(m => m < n[1] + up - 2).sort((x, y) => y - x)[0]; if (h) A.pluck(t, h, 'pluck', .1, 2600); } } }
+    for (const n of (B ? S.b : S.a)[b8]) if (n[0] === s) { if (n[1] === '!') V.moep(t); else if (n[1] === '?') V.hey(t, 69); else { V[S.lead](t, n[1], n[2] * d); if (part === 1 || part === 3) { const h = [1, 2, 3].map(i => ch[i]).flatMap(m => [m, m + 12]).filter(m => m < n[1] - 2).sort((x, y) => y - x)[0]; if (h) A.pluck(t, h, 'pluck', .1, 2600); } } }
   },
   unten(st, t, s, d) {
     const S = SONGS[this.song], bar = (st / 16 | 0) % 24, part = bar >> 3, b8 = bar % 8, ch = S.revCh[b8]; let r = ch[0]; while (r > 45) r -= 12; while (r < 33) r += 12;
