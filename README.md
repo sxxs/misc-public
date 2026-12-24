@@ -51,6 +51,17 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 - Hell/Dunkel/System Theme
 - PWA (installierbar, offline-faehig)
 
+### [Trollchen 2](trollchen2/)
+
+Troll-Jump-'n'-Run im Papiertheater: Ziel ist die gelbe Tür, die Bühne schummelt.
+
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v2.0.0
+
+- 48 Level in 6 Welten, jedes automatisch auf Schaffbarkeit geprüft
+- Tagesturm (für alle gleich) und Endlosturm
+- Level-Editor mit Wachen, Fallen, Prüfer und Verschicken per Link
+- PWA (installierbar, offline-fähig)
+
 ### [Beach](beach/)
 
 Sandstrand-Spiel in 3D-Pixeloptik: Kanäle graben, Sand zusammenschieben, Türme bauen und zuschauen, was Flut und Wellen daraus machen.

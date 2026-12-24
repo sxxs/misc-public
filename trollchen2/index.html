@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trollchen 2">
+<meta name="description" content="Ein Papiertheater, das schummelt. 48 Level, ein täglicher Turm und ein Level-Editor.">
+<title>Trollchen 2</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css?v=2.0.0">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="hudL"><b id="hName"></b><span id="hInfo"></span></div>
+  <div id="hudR">
+    <button id="bHint" class="ib hint" hidden aria-label="Vormachen">Vormachen</button>
+    <button id="bRe" class="ib" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
+    <button id="bMenu" class="ib" aria-label="Pause und Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </div>
+</div>
+<div id="cap" aria-live="polite"><span></span></div>
+
+<div id="pad">
+  <div class="key" data-k="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
+  <div class="key" data-k="2"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
+  <div class="key jump" data-k="4"><svg viewBox="0 0 24 24"><path d="M12 19V6M5.5 12L12 5.5 18.5 12"/></svg></div>
+</div>
+
+<div id="card" class="sheet" hidden>
+  <div class="paper">
+    <h2 id="cTitle"></h2><p id="cText"></p>
+    <div id="medals"></div>
+    <div class="row" id="cBtns"></div>
+  </div>
+</div>
+
+<div id="map" class="screen" hidden>
+  <header><button class="btn" id="mBack">Weiterspielen</button><h1>Trollchen <i>2</i></h1><div id="mStat"></div></header>
+  <div id="mBody"></div>
+</div>
+
+<div id="ed" hidden>
+  <div id="edTop">
+    <button class="ib" id="eBack" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <input id="eName" maxlength="28" aria-label="Name des Levels" autocomplete="off">
+    <button class="ib" id="eUndo" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button class="btn go" id="ePlay">Testen</button>
+  </div>
+  <div id="eTip"></div>
+  <div id="edBot">
+    <div id="eTabs"></div>
+    <div id="ePal"></div>
+    <div id="eAct"><button class="btn" id="eCheck">Ist das schaffbar?</button><button class="btn" id="eShare">Verschicken</button></div>
+  </div>
+</div>
+<dialog id="dlg"><form method="dialog"><p id="dText"></p><input id="dIn" maxlength="70" autocomplete="off"><div class="row"><button class="btn" value="no" id="dNo">Abbrechen</button><button class="btn go" value="ok" id="dOk">OK</button></div></form></dialog>
+
+<script src="sim.js?v=2.0.0"></script>
+<script src="levels.js?v=2.0.0"></script>
+<script src="tower.js?v=2.0.0"></script>
+<script src="proof.js?v=2.0.0"></script>
+<script src="audio.js?v=2.0.0"></script>
+<script src="render.js?v=2.0.0"></script>
+<script src="share.js?v=2.0.0"></script>
+<script src="main.js?v=2.0.0"></script>
+<script src="editor.js?v=2.0.0"></script>
+</body>
+</html>

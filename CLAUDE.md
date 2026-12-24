@@ -14,6 +14,8 @@ misc-public/
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
+├── trollchen/                 # Troll platformer, version 1 (voice clips are shared with v2)
+├── trollchen2/                # Troll platformer with solver and editor (v2.0.0)
 ├── beach/                     # Sandcastle & tide simulation game (v1.0)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
@@ -31,6 +33,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/neon-mind/
 - https://sxxs.github.io/misc-public/hashcards-pwa/
 - https://sxxs.github.io/misc-public/was-gibts/
+- https://sxxs.github.io/misc-public/trollchen2/
 - https://sxxs.github.io/misc-public/beach/
 - https://sxxs.github.io/misc-public/wiai25-enhance/
 
@@ -244,6 +247,11 @@ Family meal decider PWA (v1.10). Static, no server, no accounts.
 - Network-first service worker: list updates propagate on next online load
   (no cache-name bump needed for content changes)
 - Offline-capable PWA (manifest + service worker + icons)
+
+### Trollchen 2
+
+Troll platformer (v2.0.0), vanilla JS without a build step. Deterministic simulation shared by game,
+editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or physics.
 
 ### Beach
 
