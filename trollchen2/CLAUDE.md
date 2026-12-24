@@ -37,7 +37,21 @@ Der Prüfer beweist nur „schaffbar“. „Keinen Weg gefunden“ heißt nicht 
 
 Der Erzähler ist mit ElevenLabs aufgenommen: 77 kurze Clips aus Version 1 und alle festen Sätze aus Version 2 (`stimme/`). Neue Sätze sind Textblasen, bis es eine Aufnahme gibt.
 Stimme: „Chris Beck - Witty, Energetic and Bright“ (`SfAtBxtKeIJ5PJmhPaty`), Modell `eleven_v3`, stability 0.5, similarity 0.75, style 0.2. Das sind die Standardwerte in `tools/aufnehmen.mjs`. Modell und Werte der alten Clips sind nicht überliefert, diese hier sind nach Gehör gewählt.
-Nach dem Aufnehmen gegenhören: Selten nuschelt ein Clip oder macht eine lange Pause. Dann `--nochmal "Text"` und neu aufnehmen.
+
+Neue oder geänderte Sätze aufnehmen (im Ordner `trollchen2`, der Key kommt nur aus der Umgebung und gehört nie ins Repo):
+
+```bash
+node tools/aufnehmen.mjs --liste                                      # was fehlt, ohne Key
+node --env-file=<Datei mit ELEVENLABS_API_KEY> tools/aufnehmen.mjs --stimme   # nimmt nur Fehlendes auf
+node tools/aufnehmen.mjs --nochmal "Text"                             # Aufnahme verwerfen, danach wieder --stimme
+```
+
+Danach prüfen: Clips mit Whisper (`large-v3-turbo`, Deutsch) transkribieren und mit `tools/saetze.js` vergleichen, Pausen mit `ffmpeg -af silencedetect` suchen. Beim ersten Durchgang (323 Sätze) waren sechs Clips undeutlich, einer hatte fast drei Sekunden Pause.
+- Undeutlich: bis zu dreimal neu aufnehmen, die beste Fassung behalten. Einzelne Laute wie „Gähn.“ erkennt Whisper nie, die nach Gehör prüfen
+- „Dreimal aufs Trampolin …“ (`rcragh1gk3`) kam jedes Mal mit langer Pause. Sie ist herausgeschnitten: `silenceremove=stop_periods=-1:stop_duration=0.6:stop_threshold=-45dB`. Nach einer Neuaufnahme wiederholen
+
+Herkunft: Die Clips aus Version 1 entstanden am 24.05.2026, 14:13 bis 14:39 UTC (Zeitstempel in ihrer C2PA-Signatur). Die Stimme kam 42 Sekunden vor dem ersten Clip ins ElevenLabs-Konto, der Hörvergleich hat sie bestätigt. `eleven_v3` klang den alten Clips ähnlicher als `eleven_multilingual_v2`, die alten klingen etwas mehr nach Studio. Das damalige Modell stünde nur in der ElevenLabs-History (`GET /v1/history`, Recht `speech_history_read`).
+
 `tools/saetze.js` sammelt alle Sätze aus den Quelltexten, `tools/aufnehmen.mjs` nimmt die fehlenden auf (Anleitung oben in der Datei) und trägt sie in `stimme.js` ein.
 Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn neu aufnehmen, sonst ist er wieder stumm. Danach Version erhöhen.
 

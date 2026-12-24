@@ -107,6 +107,9 @@ mehr aus der Browser-TTS. Dateien sind nach Spiel-Event benannt:
 - Ausgelöst über `troll(category, sfx)`, `die()` (via `deathCategory`),
   `winLevel()` und `loadLevel()`.
 
+Die Stimme ist „Chris Beck - Witty, Energetic and Bright“ (`SfAtBxtKeIJ5PJmhPaty`). Werte, Herkunft und
+Aufnahme-Skript: `../trollchen2/CLAUDE.md`, Abschnitt „Stimme“.
+
 **Neue Clips hinzufügen:** mp3 in `speech/` legen, mit Whisper transkribieren,
 um Inhalt/Kategorie zu bestimmen, dann passend umbenennen und im `VOICE`-Manifest
 ergänzen. Whisper-Aufruf (deutsch):
