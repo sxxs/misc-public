@@ -1,14 +1,28 @@
-// The two pens: 1 = ink (brush lines, black shadows), 3 = scratchboard (colour only where the black is scratched off).
+// Trollchen 2 - the two pens: 1 = ink (brush lines, black shadows), 3 = scratchboard (colour only where the black is scratched off),
+// and everybody who can be drawn with them. No game state in here.
 (function () {
 'use strict';
 const TH = {
   1: { K: '#0e1020', line: '#0e1020', page: '#cfdcdc', sky: '#1d5a68', moon: '#d3efe2', far: '#3d4590', mid: '#251f55', ground: '#0e1020', edge: '#d3efe2', troll: '#5fb562', door: '#c9ff3f', fake: '#8f86c4', acc: '#7a4fd0', hint: '#c9ff3f', eye: '#f4fff9', sock: '#e58bd0', box: '#e4eeea' },
   3: { K: '#07070d', line: '#e9f6ff', page: '#07070d', sky: '#2fd6ff', moon: '#e9f6ff', far: '#7d6bff', mid: '#22e0b0', ground: '#07070d', edge: '#e9f6ff', troll: '#8dff6a', door: '#e9f6ff', fake: '#7d6bff', acc: '#22e0b0', hint: '#8dff6a', eye: '#f6fbff', sock: '#ff8be0', box: '#07070d' } };
+// ink tones of the six worlds; ground and lines stay black, no yellow, red, brown or orange as a base
+const INK = [
+  { sky: '#1d5a68', moon: '#d3efe2', far: '#3d4590', mid: '#251f55', low: '#362d73', edge: '#d3efe2', acc: '#7a4fd0' },
+  { sky: '#6f63d6', moon: '#ece8ff', far: '#4a40a6', mid: '#2b2470', low: '#3d348c', edge: '#ece8ff', acc: '#22b8a6' },
+  { sky: '#12908a', moon: '#c9ffea', far: '#0d6a74', mid: '#0c3f52', low: '#125567', edge: '#c9ffea', acc: '#8f7bff' },
+  { sky: '#1a2a63', moon: '#e2eaff', far: '#2a3c86', mid: '#141d47', low: '#22306a', edge: '#c3d2ff', acc: '#2fb7e0' },
+  { sky: '#d765a8', moon: '#ffe6f5', far: '#9447a3', mid: '#4d2470', low: '#6a368d', edge: '#ffe6f5', acc: '#2fd0c4' },
+  { sky: '#a9bcc6', moon: '#f2f8fb', far: '#6b8291', mid: '#364858', low: '#4b6071', edge: '#f2f8fb', acc: '#7a4fd0' },
+];
 let g = null, D = 1, T = TH[1], sd = 7;
 const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
 const path = (p, open) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); if (!open) g.closePath(); };
 const P = {
-  TH, R, rr, path, use(ctx, style, seed) { g = ctx; D = style; T = TH[style]; if (seed) sd = seed; return T; },
+  TH, INK, R, rr, path,
+  world(w) { Object.assign(TH[1], INK[w] || INK[0]); },
+  // draw on another canvas, then go on where we were
+  on(ctx, style, seed, f) { const o = [g, D, T, sd]; P.use(ctx, style, seed); f(T); [g, D, T, sd] = o; },
+  use(ctx, style, seed) { g = ctx; D = style; T = TH[style]; if (seed) sd = seed; return T; },
   get D() { return D; }, ctx: () => g,
   wob(p, a = 1, closed = true, st = 7) { if (D === 3) a *= 1.2; const o = [], n = p.length, m = closed ? n : n - 1; for (let i = 0; i < m; i++) { const A = p[i], B = p[(i + 1) % n], k = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / st)); for (let j = 0; j < k; j++) { const t = j / k; o.push([A[0] + (B[0] - A[0]) * t + rr(-a, a), A[1] + (B[1] - A[1]) * t + rr(-a, a)]); } } if (!closed) o.push(p[n - 1]); return o; },
   smooth(p, n = 5) { const o = [], l = p.length; for (let i = 0; i < l; i++) { const A = p[(i + l - 1) % l], B = p[i], C = p[(i + 1) % l], m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], e = [(B[0] + C[0]) / 2, (B[1] + C[1]) / 2]; for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map(j => (1 - t) ** 2 * m[j] + 2 * t * (1 - t) * B[j] + t * t * e[j])); } } return o; },
@@ -29,9 +43,9 @@ const P = {
   text(s, x, y, z, c, f = 'H', al = 'left') { g.font = z + 'px ' + f; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillStyle = c || T.line; g.fillText(s, x, y); },
 
   // ---- actors, origin = middle of the feet ----
-  fig: 0, FIG: ['Zottel', 'Rübe', 'Klotz'],
+  fig: 1, FIG: ['Zottel', 'Rübe', 'Klotz', 'Horst'], HAT: [[1, -20.5, 1], [1, -23.5, 1.05], [0, -19, 1.15], [0, -22, 1.1]],
   // white of the eyes [x, y, r] per figure; the pupils are drawn live and follow the action
-  EYES: [[[-.6, -15.6, 2.7], [4.6, -16.4, 2.2]], [[1, -17.4, 2.5], [6, -18, 2.1]], [[-4.2, -13.6, 3], [4.6, -15.2, 2.3]]],
+  EYES: [[[-.6, -15.6, 2.7], [4.6, -16.4, 2.2]], [[1, -17.4, 2.5], [6, -18, 2.1]], [[-4.2, -13.6, 3], [4.6, -15.2, 2.3]], [[-1.4, -15.4, 2.5], [4, -15.8, 2.3]]],
   shade(body, c) { if (D === 1) P.clip(body, () => P.fill(P.smooth([[16, -28], [6, -25], [9, -14], [7, -5], [0, 0], [4, 4], [16, 4]], 4), c)); },
   feet(run, w, c, big = 1) { for (const m of [-1, 1]) { const q = P.ell(m * w + (m > 0 ? -run : run) * 3.6 + 1, -1.2 - Math.max(0, m * run) * 3, 4.2 * big, 2.5 * big, 12); P.fill(q, c); P.line(q, 1, true, T.K); } },
   lids(o, skin) { for (const [x, y, r] of P.EYES[P.fig]) { const q = P.ell(x, y, r, r * 1.08, 16); P.fill(q, o.shut ? skin : T.eye); P.line(q, .8, true, T.K); if (o.shut) P.line([[x - r, y + .4], [x + r, y + .4]], .9, false, T.K); } },
@@ -40,7 +54,8 @@ const P = {
     else if (o.mouth === 'tongue') { P.fill([[x - w, y - 1.6], [x, y - .6], [x + w, y - 2], [x + w * .7, y + 2.6], [x, y + 3.8], [x - w * .7, y + 2.6]], K); const t = P.smooth([[x - 1.4, y + .6], [x + 2.8, y + .4], [x + 3.2, y + 5], [x + 1.8, y + 7.4], [x - .4, y + 7.2], [x - 1.4, y + 5]], 4); P.fill(t, '#a77bf3'); P.line(t, .7, true, K); P.line([[x + .9, y + 2], [x + 1, y + 5.4]], .5, false, K); }
     else P.line([[x - w, y - .4], [x, y + .5], [x + w, y - 1]], 1.1, false, K);
     for (const q of teeth || []) if (o.mouth !== 'o') { const t = [[x + q - 1.1, y + .3], [x + q, y - 3], [x + q + 1.1, y + .2]]; P.fill(t, T.eye); P.line(t, .55, true, K); } },
-  troll(o = {}) { const u = o.up || 0; [P.zottel, P.ruebe, P.klotz][P.fig](o, o.step || 0, u); },
+  troll(o = {}) { const u = o.up || 0; [P.zottel, P.ruebe, P.klotz, P.frei][P.fig](o, o.step || 0, u); if (o.hat) { const [x, y, z] = P.HAT[P.fig]; g.save(); g.translate(x, y); g.scale(z, z); P.hut(o.hat); g.restore(); } },
+  as(f, fn) { const o = P.fig; P.fig = f; fn(); P.fig = o; },
   // a heap of fur with a nose
   zottel(o, run, u) {
     const c = '#45d6cf', d = '#1f8f97', K = T.K, w = 1.3, n = 26, body = [];
@@ -68,7 +83,26 @@ const P = {
     P.fill(body, c); P.shade(body.map(q => q), D === 1 ? K : d); for (const [x, y] of [[-7, -5], [-5, -3.6], [-7.6, -16.6]]) { P.fill(P.ell(x, y, 1, .8, 8), d); } P.line(body, 1.4, true, K);
     P.lids(o, d); const v = o.fear ? -2.4 : 0; P.line([[-8.8, -16.6 + v], [-1, -14.4 + v * 2]], 2, false, K); P.line([[1.6, -16 + v * 2], [8, -18.6 + v]], 2, false, K); P.gob(o, 0, -6.6, 7, [-4.8, 4.6]);
   },
-  pupils(lx, ly) { g.fillStyle = T.K; for (const [x, y, r] of P.EYES[P.fig]) { const p = Math.max(1, r * .46); g.beginPath(); g.arc(x + lx * (r - p) * .8, y + ly * (r - p) * .8, p, 0, 7); g.fill(); } },
+  // Horst on duty: cap, moustache, much too serious
+  wache(o, run, u) {
+    const K = T.K, c = o.shy ? '#a9b2ff' : '#6d68ff', skin = '#c9d4ff', body = P.smooth([[-8.6, -20], [-3, -23], [5, -23], [9.4, -19], [10, -5], [8, .2], [-7.4, .2], [-9.4, -5]], 4);
+    P.feet(run, 4.6, '#3b46b4', 1.1); for (const m of [-1, 1]) { const a = [[m * 8.6, -9], [m * 12.4, -6 - u * 4 - run * m * 2.4], [m * 12.6, -3 - u * 5 - run * m * 2.4]]; P.line(a, 4, false, K); P.line(a, 2.2, false, c); }
+    P.fill(body, skin); P.clip(body, () => { P.fill([[-12, -8.6], [12, -8.8], [12, 3], [-12, 3]], c); P.line([[-12, -8.6], [12, -8.8]], 1.2, false, K); P.fill(P.rect(-10, -3.6, 22, 1.8), K); P.fill(P.rect(-1.4, -4.2, 3.6, 3), T.hint); if (D === 1) P.fill(P.smooth([[14, -26], [9, -20], [8, -10], [6, -4], [8, 3], [14, 3]], 4), K); }); P.line(body, 1.4, true, K);
+    P.lids(o, skin); const b = P.smooth([[-6, -10], [-2, -13], [1.4, -11.8], [4.6, -13.2], [9, -10.4], [5, -9], [1.4, -10.4], [-2, -8.8]], 4); P.fill(b, K); if (o.mouth === 'o' || o.mouth === 'tongue') P.fill(P.ell(1.6, -8, 1.7, 1.5, 10), K);
+    const h = P.smooth([[-10, -19.6], [-10.4, -26], [-3, -29], [6, -28.6], [11, -25], [10, -19.6]], 4); P.fill(h, '#3b46b4'); P.line(h, 1.2, true, K); const s = [[-10, -21.4], [12, -21.8], [14.4, -19], [-9.4, -18.6]]; P.fill(s, K); P.fill(P.ell(1.4, -24.6, 2.2, 2.2, 12), T.hint);
+  },
+  // Horst as a player: off duty, in a bathing suit, with a swim ring, so nobody mistakes him for a guard
+  frei(o, run, u) {
+    const K = T.K, skin = '#c9d4ff', body = P.smooth([[-8.6, -20], [-4, -24.4], [5, -24.4], [9.4, -19], [10, -5], [8, .2], [-7.4, .2], [-9.4, -5]], 4);
+    P.feet(run, 4.6, skin, 1.1); for (const m of [-1, 1]) { const a = [[m * 8.6, -10], [m * 13, -9 - u * 4 - run * m * 2.4], [m * 13.6, -6 - u * 5 - run * m * 2.4]]; P.line(a, 4, false, K); P.line(a, 2.2, false, skin); }
+    P.fill(body, skin); P.clip(body, () => { P.fill([[-12, -8.6], [12, -8.8], [12, 3], [-12, 3]], T.eye); for (const y of [-8, -4.4, -.8]) P.fill(P.rect(-12, y, 24, 1.8), '#ff5c93'); if (D === 1) P.fill(P.smooth([[14, -26], [9, -20], [8, -10], [6, -4], [8, 3], [14, 3]], 4), K); }); P.line(body, 1.4, true, K);
+    P.lids(o, skin); const b = P.smooth([[-6, -10], [-2, -13], [1.4, -11.8], [4.6, -13.2], [9, -10.4], [5, -9], [1.4, -10.4], [-2, -8.8]], 4); P.fill(b, K); if (o.mouth === 'o' || o.mouth === 'tongue') P.fill(P.ell(1.6, -8, 1.7, 1.5, 10), K);
+    P.line([[-5, -23.6], [-6, -26.6]], 1.1, false, K); P.line([[-1, -24.6], [-1, -28]], 1.1, false, K); P.line([[3, -24.4], [4.6, -27]], 1.1, false, K);
+    const q = P.ell(0, -4.6, 13, 4, 20); P.fill(q, T.hint); P.line(q, 1.3, true, K); for (const x of [-7, 0, 7]) P.line([[x, -8], [x + .6, -1.4]], 1.6, false, T.eye); g.save(); g.translate(13, -5); P.ente(.62); g.restore();
+  },
+  // rubber duck, origin = middle of the waterline
+  ente(z = 1) { g.save(); g.scale(z, z); const d = P.smooth([[-7, -5], [-5, -10], [-1, -9.4], [0, -5], [6, -6.4], [6, 0], [-5, .6]], 4); P.fill(d, T.hint); P.line(d, 1.4, true, T.K); P.fill([[-7, -8.4], [-12, -7], [-7, -5.6]], '#ff5c93'); P.line([[-7, -8.4], [-12, -7], [-7, -5.6]], .9, true, T.K); P.fill(P.ell(-3.6, -7.6, 1.1, 1.1, 8), T.K); P.line([[1, -3.4], [3.4, -2.2], [5, -3.6]], 1, false, T.K); g.restore(); },
+  pupils(lx, ly, f = P.fig) { g.fillStyle = T.K; for (const [x, y, r] of P.EYES[f]) { const p = Math.max(1, r * .46); g.beginPath(); g.arc(x + lx * (r - p) * .8, y + ly * (r - p) * .8, p, 0, 7); g.fill(); } },
   door(c) { const p = [[-8, 0], [-8, -20], [-5, -25], [5, -25], [8, -20], [8, 0]], q = P.shape(p, c, 0, .3, 8); P.clip(q, () => { P.fill([[8, -25], [4.6, -25], [3.4, 0], [8, 0]], T.K); P.brush([[-4, -19], [-3.6, -5]], .9, false, T.K); }); P.brush(q, 2, true, T.K); g.fillStyle = T.K; g.beginPath(); g.arc(1, -11, 1.5, 0, 7); g.fill(); },
   sock(c) { const p = P.smooth([[-5, -14], [5, -14], [5, 0], [13, 5], [14, 11], [9, 14], [1, 13], [-4, 7]], 4); P.fill(p, c); P.line(p, 1.8, true, D === 3 ? '#07070d' : T.K); P.line([[-4.4, -9], [4.8, -9]], 1.5, false, T.K); P.line([[-4.4, -5.6], [4.8, -5.6]], 1.5, false, T.K); P.line([[8, 4], [6, 12.6]], 1.1, false, T.K); g.fillStyle = T.K; g.beginPath(); g.arc(11.4, 9.4, 1.5, 0, 7); g.fill(); },
   // seen from the side: tank with button, open lid, seat, bowl, foot
@@ -80,6 +114,31 @@ const P = {
     if (o.rider) o.rider();
     const bowl = P.smooth([[-12, -7], [22, -7], [22, -7], [21, 1], [14, 8], [6, 9], [6, 12], [11, 17], [11, 17], [-10, 17], [-10, 17], [-8, 9], [-12, 2]], 4); P.fill(bowl, c); P.clip(bowl, () => { if (D === 1) { P.fill(P.smooth([[24, -6], [21, 3], [14, 9], [7, 10], [12, 18], [3, 18], [1, 8], [9, 4], [15, -2], [17, -8]], 4), T.K); } else P.scratch(P.rect(-14, -8, 40, 28), k, 5, .7, .8); }); P.line(P.wob(bowl, .3), w, true, k);
     const seat = P.smooth([[-12, -11], [22, -11], [25, -8.5], [22, -6], [-12, -6], [-14, -8.5]], 4); P.fill(seat, T.acc); P.line(seat, w * .8, true, k); g.restore();
+  },
+  // whole door with frame, light gap and handle; c: colour of the leaf
+  tuer(c, o = {}) {
+    const K = T.K, p = [[-10, 0], [-10, -23], [-7, -29], [7, -29], [10, -23], [10, 0]], l = [[-7.4, 0], [-7.4, -22], [-5, -26], [5, -26], [7.4, -22], [7.4, 0]];
+    P.shape(p, K, 0, .3, 9); P.fill(l, c); P.clip(l, () => { P.fill([[9, -28], [4.4, -28], [3.2, 0], [9, 0]], K); P.brush([[-4.4, -20], [-4, -5]], .9, false, K); if (o.card) { for (let i = -7; i < 4; i += 3) P.line([[i, -26], [i + .6, 0]], .6, false, K); P.fill([[-9, -21], [3, -25], [4, -21], [-8, -17]], T.eye); P.line([[-8, -17], [4, -21]], .7, false, K); } }); P.line(P.wob(p, .3, true, 9), 1.6, true, o.rim || T.edge);
+    P.fill(P.ell(.8, -11, 1.6, 1.6, 10), K); if (o.lock) { P.fill(P.rect(-5.6, -13.5, 10, 8.5), K); P.line([[-3.6, -13], [-3.6, -17], [-.6, -19], [2.4, -17], [2.4, -13]], 2, false, K); P.fill(P.ell(-.6, -9.6, 1.3, 1.3, 8), c); }
+  },
+  keks() { const K = T.K, p = P.ell(0, 0, 8.6, 8.4, 20), i = P.smooth([[-6.6, -1], [-5, -6], [0, -7.4], [5.4, -5], [6.8, 0], [4.6, 3], [2.4, 1.8], [0, 5], [-2.6, 2.4], [-5.2, 3.6]], 4); P.fill(p, '#dcebe2'); P.line(p, 1.6, true, K); P.fill(i, '#ff86b4'); P.line(i, .8, true, K); for (const [a, b, c] of [[-3, -3, .4], [2.4, -4, 1.2], [3.4, -.4, 2], [-1, .6, 2.6]]) P.line([[a, b], [a + Math.cos(c) * 2, b + Math.sin(c) * 2]], 1.2, false, K); },
+  // hats, origin = middle of the brim
+  hut(h) {
+    const K = T.K, sh = (p, c, w = 1.2) => { P.fill(p, c); P.line(p, w, true, K); }, S = P.smooth;
+    if (h === 'xmas') { sh(S([[-8, 0], [-5, -8], [0, -12], [7, -10], [11, -5], [7, -6], [7, 0]], 4), '#22b8a6'); sh(P.ell(11, -4.4, 2.6, 2.6, 12), T.eye); sh(S([[-9.4, -2], [9, -2.4], [9.6, 1.6], [-9.4, 2]], 4), T.eye); }
+    else if (h === 'cone') { sh([[-6.4, 0], [-1.6, -14], [1.6, -14], [6.4, 0]], '#ff86b4'); P.fill([[-4.6, -5], [-3.4, -9], [3.4, -9], [4.6, -5]], T.eye); sh([[-9, -1], [9, -1.4], [9, 1.8], [-9, 1.8]], '#ff86b4'); }
+    else if (h === 'chef') { sh(S([[-6, -3], [-10, -8], [-6, -12.6], [-1, -14.6], [6, -13], [10, -8], [6, -3]], 4), T.eye); sh([[-6.4, -5], [6.4, -5], [6, 1], [-6, 1]], T.eye); P.line([[-2, -4], [-2, 0]], .7, false, K); P.line([[2.4, -4], [2.4, 0]], .7, false, K); }
+    else if (h === 'helm') { sh(S([[-8.4, 0], [-8, -6], [-3, -9.6], [3, -9.6], [8, -6], [8.4, 0]], 4), '#8dff6a'); P.line([[-1.6, -9], [-1.6, -1]], 1, false, K); P.line([[2, -9], [2, -1]], 1, false, K); sh([[-11, -1.2], [11, -1.4], [11, 1.4], [-11, 1.4]], '#8dff6a'); }
+    else if (h === 'cap') { sh(S([[-10, 0], [-10.4, -6], [-3, -9.6], [6, -9], [11, -5], [10, 0]], 4), '#22285f'); P.fill([[-10, -1.6], [12, -2], [14.4, 1], [-9.4, 1.4]], K); P.fill(P.ell(1.4, -5, 2.2, 2.2, 12), T.hint); }
+    else if (h === 'prop') { sh(S([[-7.6, 0], [-7, -6], [0, -9], [7, -6], [7.6, 0]], 4), '#2fd6ff'); P.fill([[-2.6, 0], [-2, -8], [2, -8], [2.6, 0]], '#ff86b4'); P.line([[0, -9], [0, -13]], 1.4, false, K); sh(S([[-9, -14.6], [0, -13], [9, -14.6], [0, -16]], 4), T.hint, 1); }
+    else if (h === 'crown') { sh([[-8, 1], [-9, -9], [-4, -4.6], [0, -12], [4, -4.6], [9, -9], [8, 1]], T.hint, 1.4); for (const x of [-4, 0, 4]) P.fill(P.ell(x, -1.6, 1.1, 1.1, 8), K); }
+    else if (h === 'ente') { g.save(); g.translate(0, 1); g.scale(-1.25, 1.25); P.ente(); g.restore(); }
+    else if (h === 'fisch') { sh(S([[-13, -1], [-6, -6], [3, -7], [9, -3], [4, 1.4], [-5, 1]], 4), '#2fd6ff'); sh([[-12, -2], [-18, -7], [-16.6, 0], [-19, 4]], '#2fd6ff'); P.fill(P.ell(4.4, -3.4, 1.6, 1.6, 8), T.eye); P.fill(P.ell(4.8, -3.4, .8, .8, 6), K); for (const x of [-6, -2]) P.line([[x, -5], [x + 1.6, -2], [x, .4]], .8, false, K); }
+    else if (h === 'topf') { sh([[-9.4, 1.6], [-9, -9], [9, -9], [9.4, 1.6]], '#a9bcc6'); sh([[-10.6, -.6], [10.6, -.6], [10.6, 2], [-10.6, 2]], '#a9bcc6'); P.line([[10, -6], [19, -8]], 3.4, false, K); P.line([[10, -6], [18.4, -7.8]], 1.6, false, T.eye); P.line([[-6, -7], [-6.2, -2]], 1.2, false, T.eye); }
+    else if (h === 'rolle') { sh(P.ell(0, -1, 7, 2.4, 14), T.eye); P.fill(P.rect(-7, -11, 14, 10), T.eye); P.line([[-7, -11], [-7, -1]], 1.2, false, K); P.line([[7, -11], [7, -1]], 1.2, false, K); sh(P.ell(0, -11, 7, 2.6, 14), T.eye); P.fill(P.ell(0, -11, 2.8, 1.2, 10), K); sh([[-7, -9], [-12, -4], [-11, 6], [-6.4, 5], [-7, -2]], T.eye); }
+    else if (h === 'poempel') { P.line([[0, -7], [1, -21]], 4, false, K); P.line([[0, -7], [1, -20.6]], 1.8, false, '#b9a6ff'); sh(S([[-8, 1.4], [-7, -5], [-2, -8.6], [2, -8.6], [7, -5], [8, 1.4]], 4), '#ff5c93'); P.line([[-4.6, -4], [-5, -1]], 1.1, false, T.eye); }
+    else if (h === 'pants') { sh([[-10, 2.4], [10, 2.4], [11, -5.4], [5, -8], [2, -4.4], [-2, -4.4], [-5, -8], [-11, -5.4]], T.eye); for (const [a, b] of [[-6.4, -3], [6.4, -3], [0, -1.6]]) P.fill(P.ell(a, b, 1.4, 1.4, 8), '#ff86b4'); P.fill(P.rect(-9.6, .8, 19.2, 1.8), '#2fd6ff'); }
+    else if (h === 'heap') { const c = '#6f63d6'; sh(P.ell(0, -.6, 9, 3.4, 16), c); sh(P.ell(-.3, -4.8, 6.4, 3, 16), c); sh(S([[-4, -7], [-2, -10], [2, -11], [3, -15], [5.4, -10.4], [4, -6.6]], 4), c); P.fill(P.ell(-2, -5, 1.1, 1.3, 8), T.eye); P.fill(P.ell(2, -5, 1.1, 1.3, 8), T.eye); }
   },
   // Horst off duty: in the bath, cap on, with a rubber duck
   horst() {

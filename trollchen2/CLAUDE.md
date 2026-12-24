@@ -1,23 +1,27 @@
 # Trollchen 2
 
-Troll-Jump-'n'-Run im Papiertheater: Ziel ist die gelbe Tür, die Bühne schummelt.
-48 Level in 6 Welten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
+Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, unten Kratzbild.
+48 Level in 6 Welten, 6 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
 
 ## Dateien
 
 - `sim.js`: Simulation mit festen 120 Schritten pro Sekunde, ohne DOM. Gleiche Eingaben ergeben immer denselben Lauf. Darauf bauen Geist, Vorführung und Prüfer auf.
 - `levels.js`: `WORLDS` und `LEVELS` als reine Daten (Karte 18×24, `bodies`, `rules`, `signs`)
+- `unten.js`: die Unterwelten (`UNTEN`, Schlüssel = Index des Levels darüber), gleiches Format wie `levels.js`
 - `solver.js`: sucht einen Weg in der echten Simulation, in Node und als Web Worker
-- `proof.js`: **generiert**, je Level ein gefundener Lösungsweg (für „Vormachen“ und die Blitz-Zeit)
+- `proof.js`: **generiert**, je Level und Unterwelt (`TProofU`) ein gefundener Lösungsweg (für „Vormachen“ und die Blitz-Zeit)
 - `tower.js`: 18 Etagen-Bausteine, zufällig gestapelt (Tagesturm: Datum als Seed)
 - `audio.js`: Musik und Geräusche (Web Audio), Kommentator. Die Sprachclips liegen in `../trollchen/speech/`
-- `render.js`: Zeichnen. `main.js`: Ablauf, Eingabe, Kommentare, Spielplan. `editor.js`: Editor
+- `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
+- `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
+- `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Karte, Freispielen. `editor.js`: Editor
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
 
 ## Nach Änderungen an Physik, Leveln oder Turm
 
 ```bash
-node tools/verify.js           # alle 48 Level, schreibt proof.js nur, wenn alle bestehen (ca. 65 s)
+node tools/verify.js           # alle 48 Level und 6 Unterwelten, schreibt proof.js nur, wenn alle bestehen (ca. 90 s)
+node tools/verify.js 4 104     # nur Level 4 und die Unterwelt darunter, ohne proof.js
 node tools/verify-tower.js 30  # die nächsten 30 Tagestürme und Stichproben
 node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im Hintergrund starten)
 ```
@@ -50,7 +54,7 @@ Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. 
 ## Tipps
 
 `TIPS` in `levels.js`: je Level zwei Texte, erst kryptisch, dann deutlicher. Ändert sich ein Level, den Tipp mitprüfen.
-Der Knopf oben ist immer da und hält das Spiel an: kryptisch, dann deutlicher, dann „Vormachen“, ab zehn Stürzen „Überspringen“ (`save.skip`). Eigene Level haben `tip` (im Editor, Reiter Bühne).
+Der Knopf oben ist immer da und hält das Spiel an: kryptisch, dann deutlicher, dann „Vormachen“, ab zehn Stürzen „Überspringen“ (`save.skip`). Eigene Level haben `tip` (im Editor, Reiter Welt).
 
 ## Mutproben
 
@@ -59,7 +63,7 @@ Beide lesen nur den aktuellen Zustand, deshalb kann der Prüfer sie beweisen. Si
 
 ## Fehlerberichte
 
-„Fehler melden“ (Pause) und „Code & Log“ (Editor, Reiter Bühne) exportieren Levelcode und die letzten Versuche als JSON.
+„Fehler melden“ (Pause) und „Code & Log“ (Editor, Reiter Welt) exportieren Levelcode und die letzten Versuche als JSON.
 Die Simulation ist deterministisch, deshalb lässt sich jeder Versuch exakt nachspielen:
 
 ```bash
@@ -76,14 +80,22 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 - Version erhöhen in `index.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und in `main.js` (`VERSION`, Worker-Aufruf)
 - Eingabe wird bei jedem Ereignis neu aus den gedrückten Tasten und Fingern berechnet. Keine Zustände daneben merken, sonst klemmen Knöpfe
 
-## Trial: ink and scratchboard (`versuch/`)
+## Aussehen
 
-Separate page, not linked from the game and not in the service worker. It tests an overworld in ink and an underworld as scratch art, using `sim.js` and `audio.js` unchanged.
-- `welten.js` two stages (same format as `levels.js`, both proven), `stift.js` the two pens and all figures (`P.use(ctx, 1|3)`), `versuch.js` flow, transitions, narrator, last page, `fonts.css` embedded fonts (OFL)
-- The gap at the bottom of the pit leads down; below, the toilet is the door and flies back up
-- Below, walking scratches the picture free (`mask`), and it stays free after a death. Spikes, toilet and sock are drawn above the darkness: everything deadly is visible from the start
-- `reset('unten')` or the button UNTEN starts below directly
-- `musik.js` replaces the score of `audio.js` on this page: three hooks (`SONGS`, one token per 16th, `!` is the honk in place of the expected note), the underworld plays the chosen hook backwards as slow dub with record scratching. New bars must have 16 steps
-- `STIFT.fig` selects one of three figures (`zottel`, `ruebe`, `klotz`). They must not look like a green round monster with an antenna. Sprites whose key starts with `@` have one steady hand (no crawling lines on the player)
-- The tally on the wall below gets a stroke per death (`G.downs`)
-- Decided for the game: only some stages get an underworld, the other pits stay deadly; surprises are spread irregularly, without daily rewards or pressure
+- Farben haben Bedeutung: weiß und spitz ist tödlich, flieder ist Pappe, giftgrün ist die Tür oder ein Hinweis. Keine gelb-rot-braune Grundstimmung, keine App-Store-Sticker
+- Linien an der Spielfigur bewegen sich nicht. Sprites, deren Schlüssel mit `@` beginnt, werden nur einmal gezeichnet, alle anderen in wechselnden Fassungen
+- Die Figuren dürfen nicht wie ein rundes grünes Monster mit Antenne aussehen
+- Unten kratzt Trollchen das Bild frei (Maske in `R.stage`), das bleibt nach einem Sturz so. Stacheln, Klo und Socke liegen über dem Dunkel: Tödliches ist immer von Anfang an zu sehen
+
+## Unterwelten
+
+- `level.unten = [erste, letzte Spalte]` ist das Loch im Boden, setzt `unten.js`. Wer dort hinausfällt, stirbt nicht, sondern landet unten (`dive`). Andere Gruben bleiben tödlich. Nicht jedes Level bekommt eine Unterwelt
+- Das Klo unten ist die Tür (`flush`). Es fliegt zur oberen Tür, das Level gilt dann als geschafft, aber ohne Zeit und Geist
+- Oben hängt statt des Kekses eine Socke (Medaille 2), unten die zweite (`save.sock`). `strich: [x, y]` legt fest, wo die Strichliste der Stürze steht (`save.tally`)
+- Der Prüfer kontrolliert auch, dass das Loch erreichbar ist
+
+## Freispielen und Überraschungen
+
+- `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach allen sechs Paaren
+- `FINDS`: Hüte, Sprunggeräusche und Spuren. Nach zwei bis fünf neuen Erfolgen (`save.wait`) taucht eines auf, jedes genau einmal. Keine Tagesbelohnung, keine Serien, nichts verfällt, nichts kostet etwas
+- Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel

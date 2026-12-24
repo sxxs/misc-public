@@ -12,16 +12,16 @@ const COLS = 18, ROWS = 24, E = '.'.repeat(COLS), F = '#'.repeat(COLS);
 const M = (rows, floor = ROWS) => Array.from({ length: ROWS }, (_, r) => rows[r] || (r >= floor ? F : E));
 
 const WORLDS = [
-  { name: 'Probebühne', sub: 'Hier passiert fast nichts.' },
+  { name: 'Draußen', sub: 'Hier passiert fast nichts.' },
   { name: 'Treppenhaus', sub: 'Es geht aufwärts. Manchmal.' },
   { name: 'Maschinenraum', sub: 'Bitte nicht anfassen.' },
   { name: 'Nachtschicht', sub: 'Die Wachen sind nett. Zueinander.' },
   { name: 'Kopfstand', sub: 'Oben ist auch nur ein Vorschlag.' },
-  { name: 'Hinter der Bühne', sub: 'Hier solltest du nicht sein.' },
+  { name: 'Hinter den Bildern', sub: 'Hier solltest du nicht sein.' },
 ];
 
 const LEVELS = [
-// ===== 1 Probebühne =====================================================
+// ===== 1 Draußen ========================================================
 { name: 'Hallo.', map: M({ 16: '..S.........D.....', 13: '.........K........' }, 17),
   signs: [{ at: [6, 14.3], t: 'TÜR (MEISTENS) →', post: 1 }],
   rules: [
@@ -42,7 +42,7 @@ const LEVELS = [
     { on: ['zone', 9, 0, 9, 24], do: [[0, 'set', [6, 16, 2, 1], '^']] },
     { on: ['zone', 11, 0, 7, 24], do: [[0, 'voice', 'spike'], [0, 'set', [14, 16, 2, 1], '^']] },
   ] },
-{ name: 'Zwei Türen', map: M({ 13: '..........K.......', 14: '...###............', 16: '.S..............D.', 17: '#######........###', 18: '#######........###', 19: '#######........###', 20: '#######........###', 21: '#######........###', 22: '#######^^^^^^^^###' }, 23),
+{ name: 'Zwei Türen', map: M({ 13: '..........K.......', 14: '...###............', 16: '.S..............D.', 17: '#######........###', 18: '#######........###', 19: '#######........###', 20: '#######........###', 21: '#######........###', 22: '#######^^^..^^^###', 23: '##########..######' }, 23),
   bodies: [{ id: 'papp', k: 'fake', at: [4, 13], skin: 'card' }, { id: 'steg', k: 'block', at: [7, 17, 8, 1], hide: 1, skin: 'plank' }],
   signs: [{ at: [10, 9.6], t: 'BEIDE TÜREN SIND ECHT' }],
   rules: [{ on: ['touch', 'papp'], do: [[0, 'voice', 'teleport'], [0.25, 'go', 'steg', [7, 17], 4], [1, 'say', 'Pappe. Aber stabil.']] }] },
@@ -83,9 +83,9 @@ const LEVELS = [
     { on: ['zone', 2, 19, 3, 2, 1], do: [[0.3, 'patrol', 'lift', [2, 1], 5]] },
     { on: ['zone', 2, 4, 3, 4], do: [[0, 'say', 'Aussteigen wäre vorhin gewesen.']] },
   ] },
-{ name: 'Pfeile', map: M({ 2: '........S.........', 4: '##...########...##', 5: '##...########...##', 6: '##^^^###.........#', 7: '########.........#', 9: '#................#', 10: '#...##########...#', 11: '#...##########...#', 12: '#.........####^^^#', 13: '#.........########', 15: '#................#', 16: '##...########...##', 17: '##...########...##', 18: '##www########...##', 19: '##...########...##', 20: '#K....D##.......##', 21: '#######.########.#' }, 21),
+{ name: 'Pfeile', map: M({ 2: '........S.........', 4: '##...########...##', 5: '##...########...##', 6: '##^^^###.........#', 7: '########.........#', 9: '#................#', 10: '#...##########...#', 11: '#...##########...#', 12: '#.........####^^^#', 13: '#.........########', 15: '#................#', 16: '##...########...##', 17: '##...########...##', 18: '##www########...##', 19: '##...########...##', 20: '#K....D##.......##', 21: '#########..#######', 22: '#########..#######', 23: '#########..#######' }, 21),
   bodies: [{ id: 'p1', k: 'deco', at: [8, 3], skin: 'arrow', txt: '→' }, { id: 'p2', k: 'deco', at: [8, 9], skin: 'arrow', txt: '←' }, { id: 'p3', k: 'deco', at: [8, 15], skin: 'arrow', txt: '→' }],
-  rules: [{ on: ['zone', 13, 16, 3, 2], do: [[0, 'set', [13, 20, 3, 1], '^'], [0.1, 'say', 'Der Pfeil hatte einen schlechten Tag.']] }] },
+  rules: [{ on: ['zone', 13, 16, 3, 2], do: [[0, 'set', [14, 20, 2, 1], '^'], [0.1, 'say', 'Der Pfeil hatte einen schlechten Tag.']] }] },
 { name: 'Gipfel', map: M({ 2: '...............D..', 3: '...........#####..', 6: '......####........', 7: 'K.................', 8: '##................', 9: '..####............', 12: '.......####.......', 15: '..####............', 18: '.......####.......', 20: '..S...............' }, 21),
   signs: [{ at: [14, 18.6], t: 'AUSSICHT: MÄSSIG ↑', post: 1 }],
   rules: [{ on: ['near', 'door', 2.2], do: [[0, 'voice', 'teleport'], [0, 'set', [15, 3], '.'], [0.05, 'drop', 'door'], [1.3, 'say', 'Unten wäre sie auch gewesen. Vorher.']] }] },
@@ -141,7 +141,7 @@ const LEVELS = [
   rules: [
     { on: ['near', 'door', 3], do: [[0, 'go', 'door', [19, 16], 10], [0, 'voice', 'teleport'], [2.2, 'tp', 'door', [-2, 16]], [2.25, 'wrap', 'door', [20, 16], 9, [-2, 16]], [3.4, 'say', 'Lauf ruhig. Sie kommt sowieso wieder vorbei.']] },
   ] },
-{ name: 'Beschuss', map: M({ 13: '.........K........', 16: '.S..............D.', 17: '####..........####', 18: '####..........####', 19: '####..........####' , 20: '####..........####', 21: '####..........####', 22: '####^^^^^^^^^^####' }, 23),
+{ name: 'Beschuss', map: M({ 13: '.........K........', 16: '.S..............D.', 17: '####..........####', 18: '####..........####', 19: '####..........####' , 20: '####..........####', 21: '####..........####', 22: '####^^^^..^^^^####', 23: '########..########' }, 23),
   bodies: [
     { id: 'b1', k: 'block', at: [6, 17, 2, 1], skin: 'bullet', mv: { m: 'wrap', to: [2, 17], sp: 2.5, fr: [14, 17] } },
     { id: 'b2', k: 'block', at: [10, 17, 2, 1], skin: 'bullet', mv: { m: 'wrap', to: [2, 17], sp: 2.5, fr: [14, 17] } },
@@ -263,7 +263,7 @@ const LEVELS = [
   signs: [{ at: [6, 14.3], t: 'BITTE IM TAKT STOLPERN', alt: 'TAKTGEFÜHL AUSVERKAUFT', post: 1 }],
   rules: [{ on: ['time', 0], do: [].concat(...Array.from({ length: 40 }, (_, i) => i + 1).filter(t => t % 4).map(t => [[t, 'grav'], [t, 'txt', 'takt', String(t % 4)]]), Array.from({ length: 10 }, (_, i) => [i * 4 + 4, 'txt', 'takt', '…']), [[4.1, 'say', 'Pause. Steht so in den Noten.']]) }] },
 
-// ===== 6 Hinter der Bühne ===============================================
+// ===== 6 Hinter den Bildern ===============================================
 { name: 'Hallo. (2)', map: M({ 16: '..S.........D.....', 13: '.........K........' }, 17),
   signs: [{ at: [6, 14.3], t: 'TÜR. EINFACH TÜR. →', post: 1 }],
   rules: [
@@ -286,8 +286,8 @@ const LEVELS = [
 { name: 'Jenseits', map: M({ 9: '..............####', 0: '............##....', 1: '............##....', 2: '............##....', 3: '............##....', 4: '............##....', 5: '............##....', 6: '............##....', 7: '............##....', 8: '............##....', 10: '............##....', 11: '............##....', 12: '............##....', 13: '........K...##....', 14: '............##....', 15: '............##....', 16: '.S....www...##..D.' }, 17),
   signs: [{ at: [3, 14.3], t: 'JENSEITS: GERADEAUS →', post: 1 }],
   rules: [{ on: ['zone', 6, 15, 3, 2], do: [[0, 'ghostmode'], [0.1, 'set', [12, 0, 2, 9], 'g'], [0.1, 'set', [12, 10, 2, 7], 'g'], [0.1, 'set', [12, 9, 2, 1], 'g'], [0.8, 'say', 'Oh. Na ja, als Geist kommt man auch voran.']] }] },
-{ name: 'Ehrlich', map: M({ 2: '.................K', 5: '.S................', 6: '##########oooooo##', 7: '##########......##', 12: 'D................^', 13: '#####oooo#########' , 14: '#####....#########', 11: '..................' }, 24),
-  signs: [{ at: [4, 2.6], t: 'Da vorne ist eine Brücke.' }, { at: [4, 3.4], t: 'Ehrlich.' }, { at: [11, 9], t: 'Rechts kommt ein Stachel.' }, { at: [3.5, 9.8], t: 'Noch eine Brücke. Ehrlich.' }],
+{ name: 'Ehrlich', map: M({ 2: '.................K', 5: '.S................', 6: '##########oooooo##', 7: '##########......##', 12: 'D................^', 13: '#####oooo##..#####' , 14: '#####....##..#####', 11: '..................' }, 24),
+  signs: [{ at: [4, 2.6], t: 'Da vorne ist eine Brücke.' }, { at: [4, 3.4], t: 'Ehrlich.' }, { at: [11, 9], t: 'Rechts kommt ein Stachel.' }, { at: [3.5, 9.8], t: 'Noch eine Brücke. Ehrlich.' }, { at: [11.5, 10.3], t: 'Hier ist ein Loch.' }],
   rules: [
     { on: ['zone', 10, 4, 6, 2, 1], do: [[0, 'say', 'Ich lüge nie. Fast nie.']] },
     { on: ['zone', 16, 5, 2, 1, 1], do: [[0.4, 'set', [16, 6, 2, 2], '.']] },
@@ -348,7 +348,7 @@ const TIPS = [
   ['Weniger Schwung, mehr Geduld.', 'Beim zweiten Loch nur kurz antippen.'],
   ['Der Titel ist die Lösung.', 'Drei Sekunden lang nichts drücken.'],
   ['Nicht alles, was leuchtet, meint dich.', 'Die echte Tür ist oben. Links geht es hoch.'],
-  ['Die Bühne hat keinen Rand. Nur du hast einen.', 'Links aus dem Bild laufen.'],
+  ['Dieses Bild hat keinen Rand. Nur du hast einen.', 'Links aus dem Bild laufen.'],
   ['Zweimal dasselbe, dann andersrum.', 'Zweimal durch die rechte Tür, dann nach links.'],
   ['Zähl mit. Auf vier ist Ruhe.', 'Warte dort, wo oben und unten nichts sticht.'],
   ['Es gibt keinen Trick. Das ist der Trick.', 'Geh durch die Tür.'],
