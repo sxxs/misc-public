@@ -13,11 +13,13 @@ const nimm = (liste, l) => { const w = liste.findIndex(x => WEGWAHL.includes(x.o
 
 function bot({ wahl, fehler, letzte }) { // runs inside the page
   const K = 8, uhr = performance.now.bind(performance), st = setTimeout; performance.now = () => uhr() * K; window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / K, ...a);
-  const L = window.__lauf = { zeilen: [], enten: 0, ende: false, fehler: [], stand: '' }; let cur = null, wartet = 0, n = 0, falsch = 0, name = 0;
+  const L = window.__lauf = { zeilen: [], enten: 0, ende: false, fehler: [], stand: '' }; let cur = null, wartet = 0, n = 0, falsch = 0, name = 0, anim = 0;
   const druck = k => dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true })), zu = () => { if (cur) L.zeilen.push(cur); cur = null; };
   setInterval(() => {
     const s = window.spiel?.status; if (!s) { if (++wartet % 40 === 0) druck(' '); return; } L.stand = JSON.stringify([s.erwartet, s.text]);
     if (Array.isArray(s.erwartet)) { zu(); if (s.text.includes(letzte)) { L.ende = true; return; } const t = wahl[n++]; if (!s.text.includes(t)) { L.fehler.push(`Auswahl ${s.text.join(' / ')} statt „${t}“`); n = -1e9; return; } cur = { text: t, da: t[0] }; druck(t[0]); return; }
+    // an animated transform or opacity inside a strip gives the letter a layer of its own: text went missing in the browser
+    if (++anim % 10 === 0 && !L.fehler.length) for (const a of document.getAnimations()) { const z = a.effect?.target; if (z?.parentElement?.closest('.streifen') && a.effect.getKeyframes().some(k => 'transform' in k || 'opacity' in k)) { L.fehler.push('Animation im Streifen erzeugt eigene Ebene: ' + a.animationName); break; } }
     if (s.erwartet === 'NAME') { if (name < 5) druck('Pauli'[name++]); else if (name++ === 5) druck('Enter'); return; }
     if (typeof s.erwartet === 'string') { if (!cur || cur.text !== s.text) { zu(); cur = { text: s.text, da: '' }; } if (fehler && s.erwartet !== '#' && falsch < 3 && cur.da.length > 2 && cur.da.length % 2 === 0) { falsch++; druck('#'); return; } falsch = 0; cur.da += s.erwartet; druck(s.erwartet); if (s.erwartet === null || typeof s.erwartet !== 'string') zu(); return; }
     zu(); if (s.weiter || !document.querySelector('#vorhang').classList.contains('auf')) druck(' ');

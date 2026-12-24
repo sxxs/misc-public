@@ -222,8 +222,9 @@ KOWALKE (glaubt): Hier, der Schlüssel. Und immer schön vom Dino wegbleiben.
 @schluessel
 KOWALKE (stutzt): Der hat gestern gezwinkert.
 @licht 1.4 2 .2 .3
+@kratzer
 @ton alarm
-@warte 1.2
+@warte 1.4
 KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 ? Dann nehme ich die Treppe.
   KOWALKE (glaubt): Kluges Kind. Der Aufzug hat nämlich Gefühle.
@@ -331,11 +332,11 @@ AUDIOGUIDE: Das war der Dino.
 @stille
 @ab AUDIOGUIDE
 @ton tuer
-@licht -3 2.2 .14 .25
+@licht aus .3
+@schuss tuer
 @warte 1.6
 @auf STATUE -2.6
-@schuss tuer
-@licht -2.6 2.4 .2 .35
+@licht STATUE 2.4 .2 .4
 @warte 1.3
 @hatschi
 STATUE (muede): Entschuldigung. Ich war krank.

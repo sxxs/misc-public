@@ -10,7 +10,7 @@ import { spieleVerhoer, rang, frage } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 import * as Rueck from './rueckblick.js';
 
-const VERSION = '0.4.2', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.4.3', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen;
 async function menue(liste) { // menu items are typed (or clicked), like everything else
   T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss: 'Lostippen oder anklicken' });
@@ -59,7 +59,7 @@ async function hauptmenue() {
   }
 }
 async function klopfen() { // three knocks open a theatre evening, and unlock the sound
-  T.classList.add('menue'); T.innerHTML = '<div class="zettel streifen klopf"><div class="p">Klopf dreimal auf die <kbd>Leertaste</kbd></div></div>'; hinweis('');
+  T.classList.add('menue'); T.innerHTML = '<div class="zettel streifen klopf"><div class="papier"><i></i></div><div class="p">Klopf dreimal auf die <kbd>Leertaste</kbd></div></div>'; hinweis('');
   for (let i = 0; i < 3; i++) { await R.wartetAufTaste(1e9); fx.rums(); const v = $('#vorhang'); v.classList.remove('klopf'); void v.offsetWidth; v.classList.add('klopf'); T.querySelector('.p').style.setProperty('--n', i + 1); if (i === 0) spiele('traum', true); await warte(.1); }
   T.firstChild.classList.add('fertig'); await warte(.8); T.replaceChildren(); T.classList.remove('menue');
 }

@@ -32,8 +32,10 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- strips ---------- */
+// The paper with its shadow lies behind the text as an element of its own: cut-outs, filters and animated letters in one element made browsers lose parts of the text
+const papier = () => el('div', 'papier', '<i></i>');
 function streifen(text, { luecken = 0, cls = '', frech } = {}) {
-  const s = el('div', 'zettel streifen ' + cls + (text.length > 46 ? ' lang' : '')), p = el('div', 'p'); s.append(p); if (frech) s.append(el('span', 'frech', 'frech'));
+  const s = el('div', 'zettel streifen ' + cls + (text.length > 46 ? ' lang' : '')), p = el('div', 'p'); s.append(papier(), p); if (frech) s.append(el('span', 'frech', 'frech'));
   s.b = []; let w = null; const neuW = () => { w = el('span', 'w'); p.append(w); }; neuW();
   const inG = new Set(); finde(text).forEach(g => { for (let i = g.a; i < g.e; i++) inG.add(i); });
   [...text].forEach((c, i) => {
@@ -127,7 +129,7 @@ export function waehle(liste, o = {}) {
 /* free text for the name plate */
 export function eingabe(max, beiAenderung) {
   return new Promise(r => {
-    let v = ''; const s = el('div', 'zettel streifen'), p = el('div', 'p'); s.append(p); $('#tippen').replaceChildren(s); const zeig = () => { p.textContent = ''; [...v].forEach(c => { const b = el('span', 'b ok'); b.textContent = c; p.append(b); }); p.append(el('span', 'b leer jetzt', ' ')); beiAenderung?.(v); status.erwartet = 'NAME'; }; zeig(); hinweis('Tipp deinen Namen und drück dann <b>Enter ⏎</b>');
+    let v = ''; const s = el('div', 'zettel streifen'), p = el('div', 'p'); s.append(papier(), p); $('#tippen').replaceChildren(s); const zeig = () => { p.textContent = ''; [...v].forEach(c => { const b = el('span', 'b ok'); b.textContent = c; p.append(b); }); p.append(el('span', 'b leer jetzt', ' ')); beiAenderung?.(v); status.erwartet = 'NAME'; }; zeig(); hinweis('Tipp deinen Namen und drück dann <b>Enter ⏎</b>');
     ziel = e => {
       if (e.key === 'Backspace') { v = v.slice(0, -1); fx.papier(.6); zeig(); } else if (e.key === 'Enter') { if (!v.trim()) { fx.falsch(); return; } ziel = null; hinweis(''); s.classList.add('fertig'); setTimeout(() => s.remove(), 260); status.erwartet = null; r(v.trim()); }
       else if (e.key.length === 1 && /[\p{L}0-9 \-]/u.test(e.key) && v.length < max) { v += v ? e.key : e.key.toUpperCase(); fx.taste(); B.fig.HELD.sagMund(B.mundFuer(e.key)); zeig(); }

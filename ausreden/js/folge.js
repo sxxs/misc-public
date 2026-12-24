@@ -2,7 +2,7 @@
 import * as B from './buehne.js';
 import * as R from './regie.js';
 import { fx } from './ton.js';
-import { spiele, fluss } from './musik.js';
+import { spiele, fluss, kratzer } from './musik.js';
 import { tippe, waehle, eingabe, urteil, hinweis } from './tippen.js';
 import { warte, jetzt } from './uhr.js';
 import { ladeSaetze } from './stimme.js';
@@ -27,9 +27,10 @@ const regie = {
   auf: a => { const z = a.find(x => x.startsWith('z=')), f = B.auf(a[0], +a[1], { sofort: a[2] === 'sofort', z: z ? +z.slice(2) : GRUND[a[0]] }); if (a[0] === 'BRÖMMEL') { const l = B.ortIst() === 'saal' && !a.includes('ohnelampe'); f.lampe.visible = l; f.setz(l ? { armR: 1.15, foreR: .42 } : { armR: .3, foreR: .3 }); } if (a[2] !== 'sofort') fx.wusch(1); return f; },
   ab: a => { B.ab(a[0]); fx.wusch(0); },
   schuss: a => { B.schuss(a[0], a[1] === 'sofort'); R.setzBlase(); },
-  licht: a => B.licht(+a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)),
+  // `aus`: no spotlight, `FIGUR y breite hell`: the spotlight comes on with that character and follows it
+  licht: a => a[0] === 'aus' ? B.lichtAus(+(a[1] ?? .3)) : B.fig[a[0]] ? B.lichtFolgt(a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)) : B.licht(+a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)),
   musik: a => { fluss.ziel = .2; spiele(a[0] === 'aus' ? null : a[0], a[0] === 'aus'); },
-  ton: a => fx[a[0]]?.(), warte: a => warte(+a[0]), vorhang: a => R.vorhang(a[0] === 'auf'), stille: () => R.stille(),
+  kratzer: () => { kratzer(); B.beben(.8); return warte(1); }, ton: a => fx[a[0]]?.(), warte: a => warte(+a[0]), vorhang: a => R.vorhang(a[0] === 'auf'), stille: () => R.stille(),
   konfetti: () => B.konfetti(), telefon: a => { const f = B.fig.SCHACHT; f.hoerer.visible = a[0] === 'an'; f.setz(a[0] === 'an' ? { armR: 1.9, foreR: 1.15 } : { armR: .3, foreR: -.6 }); if (a[0] !== 'an') fx.stempel(); },
   held: a => H().setz(a[0] === 'schreck' ? { ...LAUNE.schreck, lookX: 0, armR: 1.9, foreR: .8, armL: -1.9, foreL: -.8 } : { ...LAUNE.neutral, armR: H().haelt ? .9 : .12, foreR: H().haelt ? 1.35 : -.12, armL: -.12, foreL: .12 }),
   nase: a => { const an = a[0] === 'an'; H().nase.visible = an; H().haelt = an; H().setz(an ? { armR: .9, foreR: 1.35 } : { armR: .12, foreR: -.12 }); if (an) fx.klatsch(); },
@@ -77,7 +78,7 @@ const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi
 function vorspulen(zeilen) {
   for (const z of zeilen) if (z.art === 'regie' && gilt(z) && !LEISE.has(z.b)) {
     if (z.b === 'auf') regie.auf([z.a[0], z.a[1], 'sofort', ...z.a.slice(2)]); else if (z.b === 'schuss') B.schuss(z.a[0], true); else if (z.b === 'ab') B.fig[z.a[0]].g.visible = false;
-    else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
+    else if (z.b === 'kratzer') spiele(null, true); else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
   }
 }
 export async function spieleFolge(szenen, ab) { // ab: { szene, zeile } from the store, or null for the beginning

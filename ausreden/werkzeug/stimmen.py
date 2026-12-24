@@ -16,7 +16,8 @@ FIGUREN = {
   'KOWALKE': ('Ein alter, knurriger deutscher Hausmeister, sehr tiefe, raue, kratzige Stimme, müde, trocken und lässig, brummt mit Ruhrpott-Charme, ' + K, 'Na. Neu hier? Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war? Nie!'),
   'AUDIOGUIDE': ('Eine glatte, überfreundliche deutsche Frauenstimme wie eine Museumsführung vom Band, gleichmäßig, sachlich, professionell, mit einem Hauch Verachtung.', 'Hier sehen Sie einen Menschen, der gerade lügt. Das Ding ist nicht kaputt. Das Ding ist enttäuscht.'),
   'STATUE': ('Ein uralter, würdevoller römischer Kaiser, der Schnupfen hat: tiefe, verschnupfte, nasale, erschöpfte Männerstimme, sehr langsam, pathetisch und leidend, spricht Deutsch.', 'Entschuldigung. Ich war krank. Jetzt geht es mir wieder besser. Und wer sind Sie?')}
-AUSSPRACHE = {'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend'} # what the model is told to say; as one word it says Zweit-ausend
+AUSSPRACHE = {'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend', # what the model is told to say; as one word it says Zweit-ausend
+  'Das Wort nicht kann': 'Das Wort: „Nicht“ – kann'} # a quoted word needs a pause before and after it
 def laut(t):
     for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
     return t

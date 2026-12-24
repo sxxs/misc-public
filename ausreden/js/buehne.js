@@ -59,7 +59,9 @@ export function auf(name, x, o = {}) { // bring a character on, sliding in from 
 }
 export function ab(name, seite = -8) { const f = fig[name]; f.setz({ x: seite }); setTimeout(() => { if (Math.abs(f.Z.x) > 6) f.g.visible = false; }, 1500); }
 export const laune = (name, l, extra) => fig[name]?.setz({ ...(LAUNE[l] ?? LAUNE.neutral), ...extra });
-export function licht(x, y, w = .3, hell = 1) { st.spotZ = [x, y]; st.spotWZ = w; st.hellZ = hell; }
+export const lichtAus = hell => { st.folgt = null; st.dunkel = true; st.hellZ = hell; };
+export function lichtFolgt(name, y, w, hell) { licht(fig[name].g.position.x, y, w, hell); st.folgt = fig[name]; spot.target.position.set(st.spotZ[0], y, 0); st.spotW = w; }
+export function licht(x, y, w = .3, hell = 1) { st.folgt = null; st.dunkel = false; st.spotZ = [x, y]; st.spotWZ = w; st.hellZ = hell; }
 export function schirm(name, oben = true) { // head position on screen, for speech bubbles
   // measured with the camera's target position, so that bubbles do not depend on a running move
   const f = fig[name], p = C.position.clone(), qn = C.quaternion.clone(), z = ziel, weit = Math.max(1, 1.62 / C.aspect); C.position.set(z[0], z[1], z[5] + (z[2] - z[5]) * weit); C.lookAt(z[3], z[4] - .28, z[5]); C.updateMatrixWorld();
@@ -92,7 +94,7 @@ function bild(now) {
     himmel.color.set(l.himmel[0]); himmel.groundColor.set(l.himmel[1]); himmel.intensity = l.himmel[2] * st.hell;
     warm.color.set(l.warm[0]); warm.intensity = l.warm[1] * st.hell * st.warmZ * (ortName === 'keller' ? .85 + Math.sin(t * 9) * .08 + Math.sin(t * 23) * .06 : 1); warm.position.set(l.warm[2], l.warm[3], l.warm[4]);
     kalt.color.set(l.kalt[0]); kalt.intensity = l.kalt[1] * st.hell; kalt.position.set(l.kalt[2], l.kalt[3], l.kalt[4]);
-    spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus ? 0 : 1);
+    spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus || st.dunkel ? 0 : 1); if (st.folgt) st.spotZ[0] = st.folgt.g.position.x;
     const T1 = spot.target.position; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;
     spot.position.set(T1.x * .25 - 1.6, 3.3, 8.6); spot.angle = st.spotW * (1 - st.sus * .42);
     const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && !st.spotAus && b.P.armR > .7 && ortName === 'saal';

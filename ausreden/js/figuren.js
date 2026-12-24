@@ -260,7 +260,7 @@ export function statue(parent) {
   put(H, card(1.9, 1.8, k => { k.kurve([[-.42, .1], [0, -.05], [.42, .1], [.56, .8], [.42, 1.35], [-.42, 1.35], [-.56, .8]], P1); for (let i = 0; i < 9; i++) k.ell(-.5 + i * .125, 1.3 + Math.sin(i / 8 * 3.14) * .16, .12, .12, '#d5dad2', { n: 9, edge: .02 }); }), 0, 0, 0);
   f.auge(-.2, .78, .16, '#c5cec8'); f.auge(.2, .78, .16, '#c5cec8'); f.braue(-.21, 1.03, .28, P2, .07); f.braue(.21, 1.03, .28, P2, .07); f.muender(0, .24, .72, .08);
   put(H, card(.5, .6, k => k.kurve([[-.13, .08], [.13, .08], [.12, .22], [.04, .5], [-.04, .5], [-.12, .22]], '#e8604c', { edge: .03 })), 0, .4, .14);
-  put(H, card(.9, .25, k => { k.line([[-.3, .12], [.3, .12]], F.creme, .05); k.line([[-.3, .12], [-.05, .12]], F.rot, .03); }, { cast: false }), .3, .1, .15).rotation.z = .25;
+  put(H, card(.9, .25, k => { k.line([[-.3, .12], [.3, .12]], F.creme, .05); k.line([[-.3, .12], [-.05, .12]], F.rot, .03); }, { cast: false }), .28, .045, .15).rotation.z = -.25; // its red tip sits in the mouth
   put(B, card(1.8, 1.7, k => { for (let i = 0; i < 6; i++) k.cut([[-.6 + i * .2, 1.12], [-.4 + i * .2, 1.12], [-.4 + i * .2, 1.45], [-.6 + i * .2, 1.45]], i % 2 ? F.creme : F.rot, { edge: .025 }); for (let i = 0; i < 5; i++) k.cut([[.12, .2 + i * .19], [.46, .2 + i * .19], [.46, .4 + i * .19], [.12, .4 + i * .19]], i % 2 ? F.rot : F.creme, { edge: .025 }); }), 0, 1.08, .24);
   f.setz({ armL: -.25, foreL: .4, armR: .3, foreR: -.3, ...LAUNE.muede });
   return f;
