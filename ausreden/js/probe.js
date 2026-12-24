@@ -6,6 +6,7 @@ import { spieleFolge } from './folge.js';
 import { spiele } from './musik.js';
 import { starte } from './ton.js';
 import { STELLEN, ausschnitt } from './stellen.js';
+import { FOLGEN } from './folgen.js';
 
 function tippeAllein({ nimm, fehler } = {}) { // presses the keys at the pace of a practised child
   let ab = false, i = 0, gewaehlt = false, ente = false; const druck = k => dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true }));
@@ -25,7 +26,7 @@ export async function probe(szenen) {
       STELLEN.forEach(s => { const b = R.el('button'); b.type = 'button'; b.append(R.el('b', '', s[0]), R.el('span', '', s[1])); b.onclick = () => { b.blur(); starte(); r(s); }; l.append(b); });
       const t = R.el('label'), c = R.el('input'); c.type = 'checkbox'; c.checked = allein; c.onchange = () => { allein = c.checked; }; t.append(c, ' Tippt von allein'); p.append(l, t); R.tafel(k);
     });
-    R.tafel(); const { szene, zeile } = ausschnitt(szenen, wahl), o = wahl[5] ?? {}; gastModus(); profil().iv = Array(60).fill(190); profil().merk = o.merk ?? []; profil().quote = { q: .04, n: 200 };
-    const halt = allein ? tippeAllein(o) : null; await spieleFolge([szene], { szene: szene.id, zeile }); halt?.(); await R.warte(1.2);
+    R.tafel(); const o = wahl[5] ?? {}, f = FOLGEN.find(x => szenen[x.nr].some(s => s.id === wahl[2])), { szene, zeile } = ausschnitt(szenen[f.nr], wahl); gastModus(); profil().iv = Array(60).fill(190); profil().merk = o.merk ?? []; profil().quote = { q: .04, n: 200 };
+    const halt = allein ? tippeAllein(o) : null; await spieleFolge([szene], { szene: szene.id, zeile }, f); halt?.(); await R.warte(1.2);
   }
 }

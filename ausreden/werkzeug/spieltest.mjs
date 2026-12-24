@@ -1,15 +1,17 @@
 // Plays whole episodes in a browser, about eight times as fast, and compares every typed line with the script.
-// node werkzeug/spieltest.mjs [name of a run]     needs playwright (NODE_PATH may point to a global one)
+// node werkzeug/spieltest.mjs [part of the name of a run, e.g. "Folge 2"]     needs playwright (NODE_PATH may point to a global one)
 import fs from 'fs'; import http from 'http'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { execSync } from 'child_process';
-import { lies } from '../js/skript.js'; import { weg } from './pruefen.mjs';
+import { lies } from '../js/skript.js'; import { weg } from './pruefen.mjs'; import { FOLGEN } from '../js/folgen.js';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
-const wurzel = fileURLToPath(new URL('..', import.meta.url)), skript = process.env.SKRIPT ?? wurzel + 'folgen/folge-1.txt', S = lies(fs.readFileSync(skript, 'utf8')), LETZTE = 'Verhör';
+const wurzel = fileURLToPath(new URL('..', import.meta.url)), ERSATZ = process.env.SKRIPT, LETZTE = 'Verhör'; // SKRIPT=<path>/folge-1.txt plays another version of that script
+const datei = d => ERSATZ && path.basename(ERSATZ) === d ? ERSATZ : wurzel + 'folgen/' + d, SKRIPTE = Object.fromEntries(FOLGEN.map(f => [f.nr, lies(fs.readFileSync(datei(f.datei), 'utf8'))]));
 const ART = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
-const server = http.createServer((q, a) => { const p = decodeURIComponent(q.url.split('?')[0]), f = p.endsWith('folge-1.txt') ? skript : path.join(wurzel, p === '/' ? 'index.html' : p); fs.readFile(f, (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': ART[path.extname(f)] ?? 'application/octet-stream' }); a.end(e ? '' : d); }); });
+const server = http.createServer((q, a) => { const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith('/folgen/') ? datei(path.basename(p)) : path.join(wurzel, p === '/' ? 'index.html' : p); fs.readFile(f, (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': ART[path.extname(f)] ?? 'application/octet-stream' }); a.end(e ? '' : d); }); });
 // answers: which flags to go for; everything else is the first or the last answer
-const LAEUFE = { 'Büro, Treppe, Lüge': { frech: 0, merke: [] }, 'Garderobe, Aufzug, Wahrheit': { frech: 1, merke: ['mantel', 'aufzug', 'ehrlich'] }, 'Garderobe, Treppe, Lüge, viele Tippfehler': { frech: 0, merke: ['mantel'], fehler: 1 } };
-const WEGWAHL = ['mantel', 'aufzug', 'ehrlich'];
-const nimm = (liste, l) => { const w = liste.findIndex(x => WEGWAHL.includes(x.o.merke)); if (w >= 0) return l.merke.includes(liste[w].o.merke) ? w : w ? 0 : 1; return l.frech ? liste.length - 1 : 0; };
+const LAEUFE = { 'Folge 1: Büro, Treppe, Lüge': { frech: 0, merke: [] }, 'Folge 1: Garderobe, Aufzug, Wahrheit': { frech: 1, merke: ['mantel', 'aufzug', 'ehrlich'] }, 'Folge 1: Garderobe, Treppe, Lüge, viele Tippfehler': { frech: 0, merke: ['mantel'], fehler: 1 },
+  'Folge 2: Bus, Klasse': { folge: 2, frech: 0, merke: ['koenig', 'schuechtern', 'bus', 'klasse'] }, 'Folge 2: Fundbüro, Museum': { folge: 2, frech: 1, merke: ['sieb', 'nichts', 'fund', 'museum'], akte: ['nett', 'enkel'] }, 'Folge 2: Bus, Wechsel, viele Tippfehler': { folge: 2, frech: 0, merke: ['sieb', 'schuechtern', 'bus', 'wechsel'], fehler: 1 } };
+const WEGWAHL = ['mantel', 'aufzug', 'ehrlich', 'koenig', 'sieb', 'schuechtern', 'nichts', 'bus', 'fund', 'klasse', 'museum', 'wechsel'];
+const nimm = (liste, l) => { const ja = liste.findIndex(x => l.merke.includes(x.o.merke)); if (ja >= 0) return ja; const nein = liste.findIndex(x => !WEGWAHL.includes(x.o.merke)); if (liste.some(x => WEGWAHL.includes(x.o.merke))) return nein; return l.frech ? liste.length - 1 : 0; };
 
 function bot({ wahl, fehler, letzte }) { // runs inside the page
   const K = 8, uhr = performance.now.bind(performance), st = setTimeout; performance.now = () => uhr() * K; window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / K, ...a);
@@ -33,10 +35,10 @@ function fertige(zeilen, sag) {
   } return aus;
 }
 async function lauf(browser, titel, l) {
-  const soll = [], wahl = []; const w = weg(S, liste => { const k = nimm(liste, l); wahl.push(liste[k].text); return k; }); soll.push(...w.tippt); const fehler = [], sag = t => fehler.push(t), t0 = Date.now();
-  const c = await browser.newContext({ viewport: { width: 480, height: 270 } }), p = await c.newPage(); p.on('pageerror', e => sag('Skriptfehler: ' + e.message)); await p.addInitScript(bot, { wahl, fehler: l.fehler, letzte: LETZTE }); await p.goto(`http://localhost:${server.address().port}/?low`);
+  const F = l.folge ?? 1, soll = [], wahl = []; const w = weg(SKRIPTE[F], liste => { const k = nimm(liste, l); wahl.push(liste[k].text); return k; }); soll.push(...w.tippt); const fehler = [], sag = t => fehler.push(t), t0 = Date.now();
+  const c = await browser.newContext({ viewport: { width: 480, height: 270 } }), p = await c.newPage(); p.on('pageerror', e => sag('Skriptfehler: ' + e.message)); if (F > 1) await p.addInitScript(x => { if (!localStorage.getItem('ausreden:v1')) localStorage.setItem('ausreden:v1', x); }, JSON.stringify({ wer: 'PAULI', profile: { PAULI: { iv: [], griffe: {}, wahl: [], gesehen: [], merk: [], tage: {}, zeichen: 0, best: 0, fertig: 1, akte: l.akte ?? [] } } })); await p.addInitScript(bot, { wahl, fehler: l.fehler, letzte: LETZTE }); await p.goto(`http://localhost:${server.address().port}/?low&folge=${F}`);
   let L; for (; ;) { await p.waitForTimeout(300); L = await p.evaluate(() => window.__lauf); if (L.ende || L.fehler.length) break; if (Date.now() - t0 > 150000) { sag('kommt nicht ans Ende, steht bei ' + L.stand); break; } } L.fehler.forEach(sag);
-  const ist = fertige(L.zeilen, sag); soll.forEach((t, i) => { if (ist[i] !== t && !fehler.length) sag(`erwartet „${t}“, getippt „${ist[i]}“`); }); if (ist.length > soll.length) sag('zu viele Sätze: ' + ist.slice(soll.length)); const p2 = await p.evaluate(() => { const p = spiel.profil(); return { fertig: p.fertig, gesehen: p.gesehen }; }); if (L.ende && p2.fertig !== 1) sag('Folge nicht als fertig gespeichert'); await c.close();
+  const ist = fertige(L.zeilen, sag); soll.forEach((t, i) => { if (ist[i] !== t && !fehler.length) sag(`erwartet „${t}“, getippt „${ist[i]}“`); }); if (ist.length > soll.length) sag('zu viele Sätze: ' + ist.slice(soll.length)); const p2 = await p.evaluate(() => { const p = spiel.profil(); return { 1: p.fertig, 2: p.fertig2, szene: p.szene }; }); if (L.ende && p2[F] !== 1 || p2.szene) sag('Folge nicht als fertig gespeichert'); await c.close();
   console.log(`${fehler.length ? 'FEHLER' : 'ok'}  ${titel}: ${ist.length} von ${soll.length} Sätzen ganz getippt, ${L.zeilen.filter(z => /Ente|Schauen Sie mal da/.test(z.text)).length} Enten, ${((Date.now() - t0) / 1000).toFixed(0)} s`); fehler.forEach(f => console.log('   ' + f)); return fehler.length;
 }
 /* a figure must not be seen at its old place before it slides in */
@@ -45,5 +47,16 @@ async function auftritte(browser) {
   const falsch = await p.evaluate(() => { const B = spiel.B; B.setzOrt('saal'); return Object.keys(B.fig).filter(k => { B.auf(k, k === 'HELD' ? 2 : -2); return Math.abs(B.fig[k].g.position.x) < 7; }); }); await p.close();
   console.log(falsch.length ? 'FEHLER  Auftritt: blitzt am Ziel auf: ' + falsch : 'ok  Auftritt: alle Figuren kommen aus der Kulisse'); return falsch.length;
 }
+/* the exhibition about the player: every exhibit must be drawn, an excuse accepted and filed */
+async function schau(browser) {
+  const p = await browser.newPage({ viewport: { width: 640, height: 360 } }), fehler = []; p.on('pageerror', e => fehler.push('Skriptfehler: ' + e.message)); await p.addInitScript(() => {
+    const K = 6, uhr = performance.now.bind(performance), st = setTimeout; performance.now = () => uhr() * K; window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / K, ...a); const d = new Date(), h = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('ausreden:v1', JSON.stringify({ wer: 'PAULI', profile: { PAULI: { iv: [], griffe: {}, wahl: [], merk: [], gesehen: [], zeichen: 900, fertig: 1, best: 0, tage: { [h]: { z: 900, f: 40, n: 890, ms: 260000, s: 30, e: 3, g: 1, b: { e: 150, n: 90, i: 70, t: 50 }, bf: { t: 5, z: 3 }, v: { tr: 4 }, w: { 'zuständig': 3 } } } } } })); });
+  await p.goto(`http://localhost:${server.address().port}/?low`); const klick = t => p.locator('.streifen.menue', { hasText: t }).first().click({ timeout: 20000 }), da = [];
+  try {
+    await klick('Rückblick'); await klick('Jahr'); for (let i = 0; i < 40 && !await p.$('.plakat + *, .streifen.menue:not(.fertig)') || i < 3; i++) { await p.waitForTimeout(250); const t = await p.evaluate(() => document.querySelector('.exponat h2')?.textContent); if (t && !da.includes(t)) da.push(t); await p.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }))); }
+    await p.locator('.streifen.menue').first().click({ timeout: 20000 }); await p.waitForSelector('.bescheid .stempel2', { timeout: 20000 }); if (await p.evaluate(() => spiel.profil().recht?.length) !== 1) fehler.push('Ausrede nicht in der Akte'); if (da.length !== 8) fehler.push(`nur ${da.length} von 8 Exponaten: ${da}`);
+  } catch (e) { fehler.push(e.message.split('\n')[0]); } await p.close(); console.log(fehler.length ? 'FEHLER  Ausstellung: ' + fehler.join('; ') : 'ok  Ausstellung: 8 Exponate, Ausrede in der Akte'); return fehler.length;
+}
 await new Promise(r => server.listen(0, r)); const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-const E = await Promise.all([auftritte(browser), ...Object.entries(LAEUFE).filter(([t]) => !process.argv[2] || t.includes(process.argv[2])).map(([t, l]) => lauf(browser, t, l))]); await browser.close(); server.close(); process.exitCode = E.some(Boolean) ? 1 : 0;
+const offen = [() => auftritte(browser), () => schau(browser), ...Object.entries(LAEUFE).filter(([t]) => !process.argv[2] || t.includes(process.argv[2])).map(([t, l]) => () => lauf(browser, t, l))], E = []; await Promise.all([0, 1, 2, 3].map(async () => { while (offen.length) E.push(await offen.shift()()); })); await browser.close(); server.close(); process.exitCode = E.some(Boolean) ? 1 : 0;

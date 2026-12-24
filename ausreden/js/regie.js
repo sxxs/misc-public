@@ -9,7 +9,7 @@ import { aufUeberspringen, status } from './tippen.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
-const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: '???' };
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer' };
 
 let blase = null, blaseWer = null;
 export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
@@ -24,7 +24,7 @@ export function setzBlase() {
   if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = '';
   const y = innerHeight * .125, off = innerWidth * .078;
   // keep the strip in the gap between speaker and the nearest other head
-  const andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE').map(k => B.schirm(k)[0]), grenze = rechts ? Math.max(0, ...andere.filter(a => a < x)) + off : Math.min(innerWidth, ...andere.filter(a => a > x)) - off;
+  const andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'IDA' && B.fig[k].g.position.z > -.95).map(k => B.schirm(k)[0]), grenze = rechts ? Math.max(0, ...andere.filter(a => a < x)) + off : Math.min(innerWidth, ...andere.filter(a => a > x)) - off;
   let W = b.offsetWidth; const platz = Math.abs((rechts ? x - off : x + off) - grenze); if (W > platz && platz > innerWidth * .22) { b.style.maxWidth = platz + 'px'; W = b.offsetWidth; }
   let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l)); b.style.left = l + 'px'; b.style.top = y + 'px';
 }
@@ -88,5 +88,7 @@ export async function titelBild(name, klein, gross) {
   const n = el('div', 'name-in'); n.textContent = `${name} in:`; const t = schriftzug('AUSREDEN'); tafel(n, t, unterzeile(klein, gross)); for (let i = 0; i < 8; i++) setTimeout(() => fx.klatsch(), 420 + i * 70); setTimeout(() => fx.tusch(), 1050);
   await warte(.6); await wartetAufTaste(4300); t.classList.add('weg'); fx.wusch(1); await warte(.55); tafel();
 }
+/* what was just made up is now a brass plate on the wall */
+export async function schild(text) { const z = el('div', 'messing'), p = el('div', 'p'); p.textContent = text; z.append(el('small', '', 'MUSEUM FÜR FAST ALLES'), p); tafel(z); fx.rums(); fx.stempel(); await wartetAufTaste(2300); z.classList.add('weg'); await warte(.25); tafel(); }
 export async function zwischentitel(klein, gross, ms = 1700) { const u = unterzeile(klein, gross, true); if (gross.length > 40) u.classList.add('lang'); tafel(u); await wartetAufTaste(ms); tafel(); }
 export { wartetAufTaste, warte, el };
