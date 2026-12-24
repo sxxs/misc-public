@@ -1,4 +1,5 @@
 // Small helpers shared by the sim modules.
+import { MAX_LIVES } from '../shared/const.js';
 export const emit = (world, type, data = {}) => { world.events.push({ type, ...data }); };
 
 export function addEnt(world, type, x, y, w, h, extra = {}) {
@@ -19,7 +20,7 @@ export function addStars(world, n) { world.stars += n; }
 
 export function addLives(world, n) {
   const before = world.lives;
-  world.lives = Math.min(9, world.lives + n);
+  world.lives = Math.min(MAX_LIVES, world.lives + n);
   return world.lives - before;
 }
 

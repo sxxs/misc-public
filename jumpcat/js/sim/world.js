@@ -1,6 +1,6 @@
 // The simulation: createWorld, step, drainEvents, continueEndless.
 import { DT, PHYS as P, LIVES, chapterOf } from '../shared/const.js';
-import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, MERCY, ITEM_EVERY, CARD_SECS } from '../shared/balance.js';
+import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, MERCY, HEAT, D_MAX, RETRY, ITEM_EVERY, CARD_SECS, MILK, SPEED_MAX } from '../shared/balance.js';
 import { hash, makeRng, shuffle, pick } from '../shared/rng.js';
 import { emit, addPlat } from './util.js';
 import { stepCat, rescue } from './cat.js';
@@ -41,15 +41,18 @@ export function challengeFor(seed, door) {
   return s.list[door];
 }
 
-function itemFor(seed, door, lives) {
+// The robot vacuum waits in one of doors 21-23.
+const taxiDoor = (seed) => 21 + (hash(seed, 0, 'taxi') % 3);
+
+function itemFor(seed, door, lives, milkDoor) {
   if (isBossDoor(door)) return null;
+  const gap = door > 24 ? MILK.endless : lives <= 1 ? MILK.low : MILK.every;
+  if (door > 1 && (door - milkDoor >= gap || (lives <= MILK.eve && bossFor(seed, door + 1)))) return 'milch';
   let n = 0;
   for (let d = 1; d <= Math.min(door, 25); d++) if (!isBossDoor(d)) n++;
   if (door > 25) n += door - 25;
   if (n % ITEM_EVERY !== 0) return null;
-  const bag = ['milch', 'karton', 'minze', 'lametta'];
-  if (lives <= 4) bag.push('milch');
-  return pick(makeRng(hash(seed, door, 'item')), bag);
+  return pick(makeRng(hash(seed, door, 'item')), ['karton', 'minze', 'lametta']);
 }
 
 function mercyFor(world) {
@@ -57,22 +60,32 @@ function mercyFor(world) {
   return world.doorLosses === 0 ? 1 : world.mercy;
 }
 
+// Heat for the door after the current one.
+function nextHeat(world) {
+  if (world.doorLosses) return Math.max(0, world.heat - HEAT.down);
+  return world.door >= HEAT.from ? Math.min(HEAT.max, world.heat + HEAT.up) : world.heat;
+}
+
 function makePlan(world, door, x, y) {
   const boss = bossFor(world.seed, door);
   const { weather, weather2 } = rollWeather(world, door);
   const mercy = world.door === door ? world.mercy : mercyFor(world);
-  const d = dOf(door) * mercy;
+  // bosses keep their own pace; heat only reaches the ordinary doors
+  const heat = (boss ? 0 : world.door === door ? world.heat : nextHeat(world)) - world.ease;
+  const d = Math.max(0, Math.min(D_MAX, dOf(door) * mercy + heat));
   let v = speedOf(d);
   if (boss) v = BOSSES[boss].speed(d);
   else v *= WEATHER[weather].v * (weather2 ? WEATHER[weather2].v : 1);
-  if (world.eggs.nacht) v *= 1.1;
+  if (world.eggs.nacht) v = Math.min(SPEED_MAX, v * 1.1);
   const featured = !boss;
+  const item = itemFor(world.seed, door, world.lives, world.milkDoor);
   const force = world.force.challenge;
   const plan = planDoor({
-    seed: world.seed, door, x, y, d, speed: v, weather, weather2, boss,
+    seed: world.seed, door, x, y, d, heat, speed: v, taxi: !boss && door === taxiDoor(world.seed), weather, weather2, boss,
     challenge: boss ? null : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
-    feature: featured, item: itemFor(world.seed, door, world.lives), eggs: world.eggs,
+    feature: featured, item, eggs: world.eggs,
   });
+  if (item === 'milch') world.milkDoor = door;
   plan.mercy = mercy;
   return plan;
 }
@@ -92,13 +105,14 @@ function addPlan(world, plan) {
   world.zones.push(...plan.zones);
   world.next = {
     door: plan.door, xStart: plan.xStart, xEnd: plan.xEnd, challenge: plan.challenge, weather: plan.weather, weather2: plan.weather2,
-    d: plan.d, speed: plan.speed, boss: plan.boss, stars: plan.stars, mercy: plan.mercy, cardText: plan.cardText,
+    d: plan.d, speed: plan.speed, boss: plan.boss, stars: plan.stars, mercy: plan.mercy, cardText: plan.cardText, taxi: plan.taxi,
   };
 }
 
 function enterDoor(world) {
   const n = world.next;
   world.next = null;
+  if (n.door !== world.door) world.heat = nextHeat(world);    // settled with all of the last door's losses
   world.door = n.door;
   world.chapter = chapterOf(n.door);
   world.d = n.d;
@@ -125,7 +139,7 @@ function enterDoor(world) {
 
 // ---------------------------------------------------------------- public
 
-export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {} } = {}) {
+export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, retry = 0 } = {}) {
   const v = speedOf(dOf(startDoor));
   const world = {
     seed, time: 0, tick: 0, phase: 'run', door: startDoor, chapter: chapterOf(startDoor), d: dOf(startDoor), speed: v,
@@ -137,9 +151,9 @@ export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {} } =
       vxAir: v, bounced: false,
     },
     platforms: [], entities: [], zones: [], boss: null,
-    lives: force.lives ?? LIVES, stars: 0, combo: 0, grey: 0, greyStep: 0, doorLosses: 0, mercy: 1,
+    lives: force.lives ?? LIVES, heat: force.heat ?? 0, taxiDoor: taxiDoor(seed), ease: Math.min(RETRY.max, RETRY.step * retry), seen: {}, ride: null, stars: 0, combo: 0, grey: 0, greyStep: 0, doorLosses: 0, mercy: 1,
     eggs: { ...eggs }, force: { ...force }, stats: { time: 0, falls: 0, hits: 0, schubs: 0 }, events: [],
-    rng: makeRng(hash(seed, startDoor, 'world')), next: null, nextId: 1, touched: false, iciclesT: 1,
+    rng: makeRng(hash(seed, startDoor, 'world')), next: null, nextId: 1, milkDoor: startDoor - 1, touched: false, iciclesT: 1,
   };
   addPlan(world, makePlan(world, startDoor, -300, 0));
   enterDoor(world);
@@ -174,10 +188,33 @@ export function step(world, input = IDLE) {
   stepEntities(world);
   if (world.phase === 'over') return;
   goalStep(world);
+  if (world.tick % 12 === 0) firsts(world);
   if (c.state !== 'carried' && c.state !== 'ride' && c.state !== 'scene' && c.y > c.groundY + P.killBelow) rescue(world);
   if (world.phase === 'over') return;
   doors(world);
   if (world.tick % 30 === 0) tidy(world);
+}
+
+// Tell the shell when a kind of thing comes up for the first time in this run.
+const FIRST_ENT = {
+  post: 'hazard', pulse: 'hazard', welle: 'hazard', kugel: 'hazard', drop: 'drop',
+  milch: 'item', karton: 'item', minze: 'item', lametta: 'item',
+  tasse: 'tasse', gurke: 'gurke', teig: 'teig', vogel: 'vogel', haufen: 'haufen', schirm: 'schirm', puff: 'puff', faden: 'faden',
+};
+function firsts(world) {
+  const c = world.cat, far = c.x + 1.6 * Math.max(c.vx, world.speed);
+  const tell = (key, x, y) => { if (!world.seen[key]) { world.seen[key] = true; emit(world, 'first', { key, x, y }); } };
+  for (const e of world.entities) {
+    const key = FIRST_ENT[e.type];
+    if (key && e.state !== 'gone' && e.x >= c.x && e.x <= far) tell(key, e.x, e.y);
+  }
+  for (const p of world.platforms) {
+    if (p.x + p.w < c.x || p.x > far) continue;
+    const x = Math.max(p.x, c.x);
+    if (p.kind === 'cap' || p.kind === 'bounce') tell(p.kind, x, p.y);
+    else if (p.skin === 'saugi') tell('saugi', x, p.y);
+    if (p.ice) tell('ice', x, p.y);
+  }
 }
 
 function arenaEnd(world) {
@@ -219,7 +256,7 @@ export function continueEndless(world) {
   const c = world.cat;
   world.phase = 'run';
   world.boss = null;
-  world.platforms = []; world.entities = []; world.zones = []; world.next = null;
+  world.platforms = []; world.entities = []; world.zones = []; world.next = null; world.ride = null;
   c.y = c.py = c.groundY = 0; c.vy = 0;
   addPlan(world, makePlan(world, 25, c.x - 100, 0));
   enterDoor(world);

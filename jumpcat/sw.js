@@ -28,6 +28,7 @@ const FILES = [
   './js/audio/scheduler.js?v=2.0.0',
   './js/audio/sfx.js?v=2.0.0',
   './js/audio/synth.js?v=2.0.0',
+  './js/audio/themes.js?v=2.0.0',
   './js/main.js?v=2.0.0',
   './js/shared/balance.js?v=2.0.0',
   './js/shared/const.js?v=2.0.0',

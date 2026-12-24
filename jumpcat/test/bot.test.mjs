@@ -18,7 +18,8 @@ test(`perfect bot, ${RUNS} runs over doors 1-24`, () => {
         if (d.bossTime !== null) { b.min = Math.min(b.min, d.bossTime); b.max = Math.max(b.max, d.bossTime); }
       } else if (d.passed) {
         normal++;
-        if (d.time < 13 || d.time > 21) outside++;
+        // the door with the vacuum ride carries an extra stretch
+        if (d.time < 13 || d.time > (d.taxi ? 32 : 21)) outside++;
         if (!d.challenge) continue;   // plain fallback door
         const c = (challenges[d.challenge] ??= { n: 0, won: 0 });
         c.n++; if (d.win) c.won++;

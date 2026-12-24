@@ -24,19 +24,25 @@ function bogen(B) {
   return collect(Math.ceil(0.8 * total), total);
 }
 
+// challenges that need her concentration keep only a third of the hazards
+const fewer = (B) => (B.door > 10 ? Math.ceil(B.hazLeft / 3) : 0);
+
 function schubsen(B) {
-  B.hazLeft = 0;
-  B.features = B.features.filter((f) => f !== 'tasse');
+  B.hazLeft = Math.min(2, fewer(B));
+  B.features = B.features.filter((f) => f !== 'tasse' && f !== 'cap');
   G.fill(B, { widthMul: 1.1 });
-  while (solids(B).length < 7) G.addNext(B, { w: G.widthFor(B) * 1.1 });
+  // cups stand at the far end, so a platform with a hazard can carry one too
+  const spots = () => B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid');
+  while (spots().length < 6) G.addNext(B, { w: G.widthFor(B) * 1.1 });
   const want = int(B.r, 6, 8);
-  for (const p of solids(B).slice(0, want)) G.cup(B, p);
+  for (const p of spots().slice(0, want)) G.cup(B, p);
   const n = count(B, 'tasse');
   return collect(Math.min(5, n), n);
 }
 
 function lawine(B) {
-  const n = int(B.r, 5, B.d > 0.35 ? 6 : 8);   // keeps the door under 21 s
+  const n = int(B.r, 5, 7);
+  B.hazLeft = Math.min(B.hazLeft, B.door > 10 ? 2 : 1);              // the long roof row keeps the door under 21 s
   G.addNext(B, { kind: 'solid', w: B.v });
   for (let i = 0; i < n; i++) {
     const p = G.addNext(B, { kind: 'cap' });
@@ -49,12 +55,14 @@ function lawine(B) {
 }
 
 function vogel(B) {
+  B.hazLeft = Math.ceil(B.hazLeft * 0.6);
   G.fill(B, { minSecs: 1.5 });
   const spots = solids(B);
   let n = 0;
   for (const p of spots) if (n < 8) { G.bird(B, p); n++; p.busy = true; }
   for (const p of spots) if (n < 8 && p.w > 1.45 * B.v) { G.bird(B, p, p.x + p.w * 0.2); n++; }
   for (const p of B.platforms) if (n < 8 && p.role === 'normal' && (p.hazard || p.kind === 'branch' || p.kind === 'cap')) { G.bird(B, p, p.x + p.w * 0.22); n++; }
+  for (const p of B.platforms) if (n < 8 && p.role === 'normal' && p.w > 2.5 * B.v) { G.bird(B, p, p.x + p.w * 0.7); n++; }
   while (n < 8) { const p = G.addNext(B, { w: 1.5 * B.v }); G.bird(B, p); n++; p.busy = true; }
   return collect(Math.min(5, n), n);
 }
@@ -96,7 +104,7 @@ function karton(B) {
 }
 
 function naschen(B) {
-  B.hazLeft = 0;
+  B.hazLeft = fewer(B);
   const times = [];
   let t = 1.0;
   for (let i = 0; i < 8; i++) { times.push(t); t += range(B.r, 1.2, 1.5); }
@@ -135,7 +143,7 @@ function punkt(B) {
 
 function gurke(B) {
   for (let i = 0; i < 4; i++) {
-    const p = G.addNext(B, { w: 2.0 * B.v, gapScale: 0.7 });
+    const p = G.addNext(B, { w: 1.65 * B.v, gapScale: 0.5 });
     p.busy = true;
     const x = p.x + p.w * 0.27;
     B.ent('gurke', x, p.y, 34, 12, { platId: p.id });

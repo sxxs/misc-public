@@ -62,7 +62,7 @@ function face(G, hx, hy, p) {
   const shift = p.eyes === 'huge' ? -1 : 0;
   for (const [ex, side] of [[5, 0], [10, 1]]) {
     const x = hx + ex + shift + (p.eyes === 'huge' && side ? 1 : 0), y = hy + 2;
-    if (p.sooty) G.rect(x - 1, y, e[0].length + 1, 4, 'G');
+    if (p.sooty || p.hide) G.rect(x - 1, y - (p.hide ? 1 : 0), e[0].length + (p.hide ? 2 : 1), p.hide ? 6 : 4, 'G');
     e.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') G.set(x + i, y + j, r[i]); });
     if (p.sleepy) { G.set(x - 1, y + 4, 's'); G.set(x, y + 5, 's'); G.set(x + 1, y + 5, 's'); G.set(x + 2, y + 4, 's'); }
   }
@@ -179,6 +179,8 @@ function compose(p) {
   const wig = p.wiggle || 0;
   const tail = po.tail.map((q) => q && [q[0] + wig, q[1]]);
   if (p.pose === 'run' && p.tailLift) { tail[2] = [tail[2][0], tail[2][1] + p.tailLift]; tail[3] = [tail[3][0], tail[3][1] + p.tailLift]; }
+  if (p.wag) for (const [i, d] of [[2, 2], [3, 4]]) if (tail[i]) tail[i] = [tail[i][0] + p.wag * d / 2, tail[i][1] - Math.abs(p.wag)];
+  if (p.tailUp) { tail[1] = [-11, -14]; tail[2] = [-11, -22]; tail[3] = [-9, -28]; }
   if (p.puff) { tail[1] = [-17, -6]; tail[2] = [-16, -19]; tail[3] = null; }
   if (p.low) { tail[1] = [-16, -9]; tail[2] = [-15, -1]; tail[3] = [-17, 0]; }
   if (p.pose !== 'loaf' && p.pose !== 'curl') tailDraw(G, tail, p);
@@ -306,6 +308,9 @@ function params(cat, world, now) {
     if (cat.landT > 0.3 && cat.landT < 0.7 && !cat.held) p.wiggle = Math.floor(now * 14) % 2 ? 1 : 0;
   }
 
+  if (cat.grounded && world && world.platforms && world.platforms.some((q) => q.id === cat.platId && q.skin === 'saugi')) {
+    p.pose = 'sit'; p.frame = 0; p.eyes = 'shut'; p.ears = 'up'; p.mouth = ''; p.box = false; p.tailUp = true;   // taxi
+  }
   if (p.eyes === 'open' && (now % 3.7) < 0.12) p.eyes = 'flat';
   const mood = cat.mood;
   if (mood === 'wet' || cat.wet > 0.5) { p.ears = 'flat'; p.eyes = 'slit'; p.low = p.pose === 'run' || p.pose === 'stand'; }
@@ -337,6 +342,10 @@ function params(cat, world, now) {
 export function drawCat(g, cat, world, now, k = {}) {
   const p = params(cat, world, now);
   const flipY = p.flipY; delete p.flipY;
+  if (k.hide) {                             // the hiding game: eyes wide open, now and then a flick of the tail
+    p.eyes = 'wide'; p.sleepy = false; p.hide = true;
+    if (k.wag) p.wag = k.wag;
+  }
   const s = spriteOf(p);
   let mask = null;
   const hurt = cat.invuln > 0 && cat.state !== 'carried';

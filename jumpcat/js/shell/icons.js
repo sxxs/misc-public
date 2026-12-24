@@ -30,3 +30,19 @@ export const ICON = {
 };
 ICON.bogen = ICON.star;
 ICON.punkt = ICON.star;
+
+// The one-time explanations (T.first), by key.
+const thread = '<path fill="none" stroke="#9E2A2B" stroke-width="2.4" stroke-linecap="round" d="M9 2c6 3-4 6 2 10s-3 6 1 10"/><circle cx="12" cy="3.5" r="2.5" fill="#F2B544"/>';
+ICON.thread = svg(thread);
+// a flame-like loose thread on the lives ball
+ICON.flame = svg('<path fill="none" stroke="#E8791A" stroke-width="2.6" stroke-linecap="round" d="M9 21c-6-6 5-8 2-17 8 6 0 9 6 11 3 1 3-2 3-3 1 5-1 8-4 9"/>');
+ICON.first = {
+  hazard: svg('<path fill="#F1E9DA" stroke="#B5332E" stroke-width="2.6" stroke-linejoin="round" d="M12 3l10 18H2z"/><path stroke="#232B33" stroke-width="2.6" stroke-linecap="round" d="M12 10v4M12 18v.1"/>'),
+  item: svg('<circle cx="12" cy="12" r="11" fill="#F2B544" opacity=".55"/><path fill="#8A4B2A" d="M12 4l2.3 4.8 5.2.6-3.8 3.6 1 5.2-4.700-2.600-4.7 2.6 1-5.2-3.8-3.600 5.200-.600z"/>'),
+  tasse: ICON.schubsen, gurke: ICON.gurke, teig: ICON.naschen, vogel: ICON.vogel, cap: ICON.lawine, bounce: ICON.markise, drop: ICON.zapfen, faden: ICON.thread,
+  haufen: svg('<path fill="#fff" stroke="#232B33" stroke-width="1.2" d="M2 19c2-6 5-7 7-5 1-7 8-7 9 0 3-1 4 2 4 5z"/>'),
+  schirm: svg('<path fill="#B5332E" d="M2 12a10 9 0 0120 0z"/><path fill="none" stroke="#232B33" stroke-width="2" stroke-linecap="round" d="M12 12v7a2.500 2.500 0 01-5 0"/>'),
+  ice: svg('<path stroke="#2F6E9E" stroke-width="2.2" stroke-linecap="round" d="M12 3v18M4 7.500l16 9M20 7.500l-16 9"/>'),
+  puff: svg('<path fill="#8D877E" d="M5 18a4 4 0 010-8 5 5 0 019-3 4 4 0 016 6 3 3 0 01-1 5z"/>'),
+  saugi: svg('<ellipse cx="12" cy="14" rx="10" ry="6" fill="#6E6A64" stroke="#232B33"/><circle cx="9" cy="13" r="1.700" fill="#7CF0C0"/><circle cx="15" cy="13" r="1.700" fill="#7CF0C0"/>'),
+};

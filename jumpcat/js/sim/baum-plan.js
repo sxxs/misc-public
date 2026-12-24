@@ -18,21 +18,19 @@ export function buildBaum(B) {
       const gap = max * range(r, 0.45, 0.54);
       const kind = top || dropHere ? 'solid' : (rnd(r) < 0.5 ? 'branch' : 'solid');
       const w = v * (top ? 1.6 : dropHere ? 1.7 : range(r, 0.62, 0.68));
-      const p = B.put(prev.x + prev.w + gap, prev.y + dy, w, kind, { role: 'step', tier: tier + 1, top });
+      const p = B.put(prev.x + prev.w + gap, prev.y + dy, w, kind, { role: 'step', tier: tier + 1, top, n: i });
       B.gaps.push({ prev, next: p, gap, dy, max });
       B.last = p;
       B.group++;
-      for (let k = 0; k < (i % 2 ? 2 : 0); k++) {
+      for (let k = 0; k < (i % 2 && !top ? 2 : 0); k++) {
         B.ent('star', p.x + p.w / 2 - 17 + k * 34, p.y - 10, 24, 24, { value: B.ctx.eggs.nacht ? 2 : 1, group: B.group });
       }
       if (dropHere) {
         const x = p.x + 0.95 * v;
         B.ent('drop', x, p.y - 190, 22, 34, { platId: p.id, state: 'hang', y0: p.y - 190, landY: p.y, skin: 'kugel' });
       }
-      if (top) {
-        if (tier < 2) B.ent('milch', p.x + p.w * 0.6, p.y - 40, 30, 30, { platId: p.id });
-        else B.ent('star', p.x + p.w * 0.6, p.y - 30, 24, 24, { value: 10, group: B.group, top: true });
-      }
+      // the loose end of a thread: the one thing to get up here
+      if (top) B.ent('faden', p.x + p.w * 0.6, p.y, 40, 60, { platId: p.id });
     }
   }
 }

@@ -5,10 +5,44 @@ import { ICON } from './icons.js';
 import { esc } from './hud.js';
 import { EGG_IDS } from './eggs.js';
 
+// Put the pause panel into the roomiest free area around the cat: above, below, right or left of her.
+function placePause(card, spot, cat) {
+  const put = (el, x, y) => { el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`; };
+  put(spot, Math.max(0, Math.min(cat.w - 68, cat.x - 34)), Math.max(0, Math.min(cat.h - 68, cat.y - 34)));
+  const keep = { l: cat.x - 44, r: cat.x + 44, t: cat.y - 46, b: cat.y + 32 };
+  const top = cat.top + 58, areas = [
+    { l: 0, r: cat.w, t: top, b: keep.t },
+    { l: 0, r: cat.w, t: keep.b, b: cat.h },
+    { l: keep.r, r: cat.w, t: top, b: cat.h },
+    { l: 0, r: keep.l, t: top, b: cat.h },
+  ];
+  card.style.transform = 'none';
+  let best = null;
+  // Full layout first; the flat one (buttons side by side) for low areas.
+  // The card is never wider than the area it is tried in (but not narrower than its buttons need).
+  const shape = (area, flat) => {
+    card.classList.toggle('flat', flat);
+    card.style.maxWidth = `${Math.max(290, area.r - area.l - 12)}px`;
+    return [card.offsetWidth, card.offsetHeight];
+  };
+  for (const flat of [false, true]) {
+    for (const a of areas) {
+      const [w, h] = shape(a, flat);
+      const scale = Math.min(1, (a.r - a.l - 12) / w, (a.b - a.t - 8) / h);
+      if (!best || scale > best.scale + 0.02) best = { a, scale, flat };
+    }
+  }
+  const { a, scale, flat } = best;
+  const [w, h] = shape(a, flat);
+  card.style.transform = `scale(${scale})`;
+  // Scaled around its centre.
+  put(card, (a.l + a.r) / 2 - w / 2, (a.t + a.b) / 2 - h / 2);
+}
+
 export function createScreens(root) {
-  let timers = [];
+  let timers = [], cleanup = null;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const clear = () => { timers.forEach(clearTimeout); timers = []; cleanup?.(); cleanup = null; };
 
   function open(kind, html) {
     clear();
@@ -79,16 +113,20 @@ export function createScreens(root) {
       root.querySelector('[data-a="start"]').focus({ preventScroll: true });
     },
 
-    // The panel keeps clear of the cat: beside her on wide screens, else above or below.
+    // The panel keeps clear of the cat on every screen shape (see placePause).
     pause({ settings, cat, onPoke, onResume, onRestart, onTitle, onSwitch }) {
-      const place = cat.w > cat.h && cat.x < cat.w * 0.45 ? 'side' : cat.y > cat.h / 2 ? 'top' : 'bottom';
-      open(`pause at-${place}`, `
-        <button type="button" class="cat-spot" tabindex="-1" aria-hidden="true" style="left:${Math.round(Math.max(0, Math.min(cat.w - 68, cat.x - 34)))}px;top:${Math.round(Math.max(0, Math.min(cat.h - 68, cat.y - 34)))}px"></button>
+      open('pause', `
+        <button type="button" class="cat-spot" tabindex="-1" aria-hidden="true"></button>
         <div class="card" role="dialog" aria-label="${esc(T.pause)}">
           <h2>${esc(T.pause)}</h2><p>${esc(T.pauseSeek)}</p>
           ${btn('resume', T.resume, 'big primary')}
           <div class="row">${btn('restart', T.restart)}${btn('title', T.toTitle)}</div>
           <div class="row">${switches(settings)}</div></div>`);
+      const card = root.querySelector('.card'), spot = root.querySelector('.cat-spot');
+      const place = () => placePause(card, spot, cat());
+      place();
+      window.addEventListener('resize', place);
+      cleanup = () => window.removeEventListener('resize', place);
       on('.cat-spot', onPoke);
       on('[data-a="resume"]', onResume);
       on('[data-a="restart"]', onRestart);

@@ -74,7 +74,7 @@ export function drawSky(g, env) {
   if (!indoors && !env.bare) border(g, c, top, cols, scroll * 0.05, t, storm ? 2 : 0);
 
   // sun / moon
-  const mx = Math.round(cols * 0.76), my = Math.round(top + 26 + (tall ? H * 0.08 : 0));
+  const [mx, my] = env.moon || [Math.round(cols * 0.76), Math.round(top + 26 + (tall ? H * 0.08 : 0))];
   if (ch === 1) { disc(g, mx - 6, Math.round(H - 74), 11, '#F2C9A0'); disc(g, mx - 6, Math.round(H - 74), 9, c.sun); }
   else if (ch === 3) { disc(g, mx, my, 9, c.sun); disc(g, mx - 2, my - 2, 2, '#E4E0C8'); }
   else if (ch === 4) {

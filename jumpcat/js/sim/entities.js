@@ -4,16 +4,19 @@ import { REWARD, POWER } from '../shared/balance.js';
 import { emit, addStars, addLives, setMood } from './util.js';
 import { hurt } from './cat.js';
 import { count } from './land.js';
+import { WAVE_WAKE } from './generator.js';
 import { BOSSES } from './bosses/index.js';
 
 export function stepPlatforms(world) {
   const c = world.cat;
   for (const p of world.platforms) {
+    if (p.skin === 'saugi') { taxiStep(world, p); continue; }
     if (p.state === 'idle' && p.kind !== 'branch') continue;
     p.t += DT;
     const on = c.grounded && c.platId === p.id;
     switch (p.kind) {
       case 'cap':
+        if (p.state === 'armed') p.crack = Math.min(1, p.t / p.delay);
         if (p.state === 'armed' && p.t >= p.delay) {
           p.state = 'falling'; p.t = 0; p.vy = 0;
           emit(world, 'cap', { x: p.x, y: p.y, w: p.w });
@@ -40,6 +43,27 @@ export function stepPlatforms(world) {
       default: break;
     }
   }
+}
+
+const TAXI_SECS = 5;
+// The vacuum: rolls slowly ahead of her, carries her for a while, then stays behind.
+function taxiStep(world, p) {
+  const c = world.cat;
+  if (p.state === 'left') return;
+  const ride = world.ride;
+  if (!ride) {
+    if (p.x + p.w >= p.end) return;
+    if (p.x - c.x < 0.8 * world.speed && p.x + p.w > c.x - 40) p.x += 0.6 * world.speed * DT;
+    return;
+  }
+  ride.t += DT;
+  const on = c.grounded && c.platId === p.id;
+  if (on && ride.t < TAXI_SECS && p.x + p.w < p.end) { p.x = c.x + c.vx * DT - p.w / 2; return; }
+  p.state = 'left';                                          // no longer something to stand on
+  world.ride = null;
+  c.sled = false;
+  if (on) { c.grounded = false; c.platId = 0; c.state = 'air'; c.vxAir = c.vx; c.vy = -420; c.jumps = 1; c.coyote = 0; }
+  emit(world, 'saugtaxi', { x: c.x, y: p.y, end: true });
 }
 
 function fall(p) {
@@ -171,7 +195,9 @@ export function stepEntities(world) {
         if (active) hazard(world, e);
         break;
       case 'welle':
-        e.x -= 60 * DT;
+        // one that was built into a door waits until she is close, then rolls at her
+        if (e.wake && e.x - c.x < WAVE_WAKE * world.speed) e.wake = false;
+        if (!e.wake) e.x -= 60 * DT;
         if (active) hazard(world, e);
         break;
       case 'kugel':
@@ -195,6 +221,10 @@ export function stepEntities(world) {
           emit(world, 'vogel', { x: e.x, y: e.y });
           count(world, 'vogel');
         }
+        break;
+      case 'faden':
+        // however she passes it, she pulls it: standing on its step at or beyond the yarn
+        if (active && e.state === 'idle' && c.grounded && c.platId === e.platId && c.x + P.halfW >= e.x - e.w / 2) BOSSES.baum.onTouch(world, e);
         break;
       case 'gurke':
         if (active && e.state === 'idle' && touches(c, e)) {

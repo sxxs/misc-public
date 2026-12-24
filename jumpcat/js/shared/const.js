@@ -15,7 +15,8 @@ export const PHYS = {
   invuln: 1.5,                              // s after a hit or a mitten rescue
   polarG: 0.85, iceV: 1.10, tailV: 1.18, headV: 0.85,
 };
-export const LIVES = 9;
+export const LIVES = 3;                     // at the start of a run
+export const MAX_LIVES = 9;                 // she can collect up to nine, being a cat
 export const VIEW = { minW: 480, saugiW: 560, minH: 440, maxW: 1000, anchor: 0.21, saugiAnchor: 0.42, hudH: 56 };
 export const PAL = {
   papier: '#F4EDE0', russ: '#232B33', rot: '#B5332E', tanne: '#1F4A3D', gold: '#F2B544', holz: '#C98B4E',

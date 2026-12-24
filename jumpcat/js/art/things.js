@@ -44,93 +44,51 @@ const STAR = [
     '....KyK....',
     '.....K.....',
   ],
-].map(S);
-const MILK = S([
-  '...KKKKK...',
-  '...KrrrK...',
-  '...KKKKK...',
-  '..KWWWWWK..',
-  '.KWWWWWWWK.',
-  '.KjjjjjjjK.',
-  '.KjWjjjWjK.',
-  '.KjWWWWWjK.',
-  '.KjWEWEWjK.',
-  '.KjjWnWjjK.',
-  '.KWWWWWWWK.',
-  '.KKKKKKKKK.',
-]);
-const BOXITEM = S([
-  '.hh.......hh.',
-  '.KhhK...KhhK.',
-  '..KhhKKKhhK..',
-  '.KKKKKKKKKKK.',
-  '.KbbbhhhbbbK.',
-  '.KbbbhhhbbbK.',
-  '.KbEbhhhbEbK.',
-  '.KbbbhEhbbbK.',
-  '.KbbbhhhbbbK.',
-  '.KBBBBBBBBBK.',
-  '.KKKKKKKKKKK.',
-]);
-const MINZE = S([
-  '....g....g.....',
-  '...glg..glg....',
-  '....glggll.....',
-  '......gg.......',
-  '....KKvvKK.....',
-  '...KhhhhhhK....',
-  '..KbbbbbbbbK...',
-  '..KbbglgbbbK...',
-  '..KbglllgbbK...',
-  '..KbbglgbbbK...',
-  '..KBbbbbbbBK...',
-  '...KKKKKKKK....',
-]);
-const LAMETTA = S([
-  '....KKKKK....',
-  '...KrrrrrK...',
-  '....KKKKK....',
-  '...ymWymWy...',
-  '..ymWymWymW..',
-  '..mWy.Wym.y..',
-  '..Wym.ymW.m..',
-  '.y.mW.mWy.Wy.',
-  '.m.Wy.W.m.y..',
-  '.W.y..y.W..m.',
-  '...m..m.y....',
-]);
+].map((rows) => { const G = new Grid(13, 13, 0, 0); G.stamp(rows, 1, 1); G.outline('L'); return sprite(G.c.map((r) => r.join('')), { ...P, L: '#FFFFFF' }); });
+const ICONS = {
+  milch: ['...KKK...', '...KjK...', '..KKKKK..', '.KWWWWWK.', '.KjjjjjK.', '.KWEWEWK.', '.KWWnWWK.', '.KWWWWWK.', '.KKKKKKK.'],
+  karton: ['KK.....KK', 'KhK...KhK', '.KhKKKhK.', 'KKKKKKKKK', 'KbbbbbbbK', 'KbEbbbEbK', 'KbbbEbbbK', 'KBBBBBBBK', 'KKKKKKKKK'],
+  minze: ['....g....', '..g.g.g..', '..gglgg..', '...glg...', 'gg.glg.gg', 'gllgggllg', '.gglllgg.', '...ggg...', '....G....'],
+  lametta: ['..K...K..', '.KjK.KjK.', '..K.j.K..', 'mjmjmjmjm', '.j.m.j.m.', 'jm.j.m.jm', '.j.m.j.m.', 'm..j.m..j', '...m.....'],
+};
+// the same round golden frame for every power-up (15 stitches)
+const medallion = (id) => made('med' + id, 17, 17, 8, 16, (G) => {
+  G.ellipse(0.5, -7.5, 8, 8, 'K'); G.ellipse(0.5, -7.5, 7, 7, 'y'); G.ellipse(0.5, -7.5, 5.8, 5.8, 'W');
+  G.stamp(ICONS[id], -4, -12);
+  G.set(-5, -11, 'W'); G.set(-4, -12, 'W');
+});
 
 // ---------- standing hazards, about 9 x 11 ----------
 const GNOME = S([
   '......KK......',
-  '.....KWWK.....',
-  '....KWWWWK....',
-  '...KjjjjjjK...',
-  '...KjjjjjjK.KK',
-  '..KWpEppEpWKzK',
-  '..KWpppnpppKzK',
-  '..KWWWWWWWWKzK',
-  '.KgWWWWWWWggzK',
-  '.KgggWWWggKgzK',
-  '.KgggggggKaaaK',
-  '..KzzzKzzKaaaK',
+  '.....KqqK.....',
+  '....KqqqqK....',
+  '...KqqqqqqK...',
+  '..KKKKKKKKKK..',
+  '..KaKKppKKaK.K',
+  '..KappEppEpKaK',
+  '..KaaaKKKaaKaK',
+  '.KqaaKWKWKaqzK',
+  '.KqqaaaaaaqKzK',
+  '.KqqqqqqqqqKAK',
+  '..KAAAKKAAAKAK',
   '..KKKKKKKKKKKK',
 ]);
-const POT = [0, 1].map((f) => made('pot' + f, 16, 16, 8, 16, (G) => {
-  G.stamp(['.KKKKKKKKKK.', 'KmmmmmmmmmmK', '.KqqqqqqqqK.', 'KAqrrrrrrqAK', 'KAqrWrWrrqAK', 'KAqrrWrrrqAK', '.KqrrrrrrqK.', '..KqqqqqqK..', '...KKKKKK...'], -6, -9);
-  for (let i = 0; i < 3; i++) for (let y = 0; y < 4; y++) G.set(-3 + i * 3 + ((y + f + i) % 2), -11 - y, y > 2 ? 's' : 'S');
+const POT = [0, 1].map((f) => made('pot' + f, 18, 18, 9, 18, (G) => {
+  G.stamp(['KK.K.KK.K.KK', 'KqKqKqKqKqKK', '.KAAAAAAAAK.', 'KAKKAAAAKKAK', 'KAArKAAKrAAK', 'KAAAAAAAAAAK', '.KAKWKWKWAK.', '..KAAAAAAK..', '...KKKKKK...'], -6, -9);
+  for (let i = 0; i < 4; i++) for (let y = 0; y < 3; y++) G.set(-5 + i * 3 + ((y + f + i) % 2), -11 - y, y > 1 ? 'q' : 'r');
 }));
 const HEDGEHOG = S([
-  '...K.K.K.K.....',
-  '..KBKBKBKBK....',
-  '.KBBBBBBBBBK...',
-  'KBzBBzBBzBBKK..',
-  'KBBBBBBBBBhhhK.',
-  'KBzBBzBBrrhEhhK',
-  'KBBBBBBrrrhhhEK',
-  '.KBBBBBrWrhhKK.',
-  '..KhhKKrrKhhK..',
-  '..KKKK.KKKKK...',
+  '..K..K..K......',
+  '..KK.KK.KK.K...',
+  'K.KAKKAKKAKKK..',
+  'KKAAKAAKAAAAKK.',
+  '.KAAAAAAAKKbbbK',
+  'KKAAKAAKAAbKKbK',
+  '.KAAAAAAAAbrEbKK',
+  'KKAAAAAAAbbbbbEK',
+  '.KKAAAAAbbKWKKK.',
+  '..KKK.KKKKK.KK..',
 ]);
 const AERIAL_ROWS = [
   'K..K..K..K..K',
@@ -162,38 +120,40 @@ const ROCKET = S([
   '.....B.....',
 ]);
 function candles(n, f) {
-  return made(`candle${n}.${f}`, 6 * n + 14, 20, 3 * n + 7, 20, (G) => {
+  return made(`candle${n}.${f}`, 6 * n + 14, 24, 3 * n + 7, 24, (G) => {
     const w = 5 * n;
     for (let i = 0; i < n; i++) {
       const x = -R(w / 2) + i * 5, h = 7 + ((i * 2 + n) % 3);
-      G.stamp(f ^ (i & 1) ? ['.y.', 'yoy', '.o.'] : ['..y', '.yo', '.oo'], x + 1, -h - 6);
-      G.set(x + 2, -h - 3, 'K');
-      G.rect(x + 1, -h - 2, 3, h - 1, 'r'); G.rect(x + 3, -h - 2, 1, h - 1, 'q'); G.set(x + 1, -h - 2, 'W'); G.set(x + 1, -h - 1, 'W');
+      G.stamp(f ^ (i & 1) ? ['.r...', '.rr.r', 'rrorr', 'royor', '.ror.'] : ['...r.', 'r.rr.', 'rrorr', 'royor', '.ror.'], x, -h - 7);
+      G.rect(x + 1, -h - 2, 3, h - 1, 'q'); G.rect(x + 1, -h - 2, 1, h - 1, 'r');
+      G.set(x + 1, -h, 'K'); G.set(x + 3, -h, 'K'); G.set(x + 2, -h + 1, 'y'); G.set(x + 2, -h - 3, 'K');
     }
-    G.rect(-R(w / 2) - 1, -3, w + 3, 2, 'g');
-    for (let x = -R(w / 2) - 1; x < w / 2 + 2; x += 3) { G.set(x, -3, 'G'); G.set(x + 1, -1, 'G'); }
+    G.rect(-R(w / 2) - 1, -3, w + 3, 2, 'A');
+    for (let x = -R(w / 2) - 1; x < w / 2 + 2; x += 3) G.set(x, -4, 'K');
     G.outline('K');
   });
 }
-const snowHill = () => made('huegel', 18, 9, 9, 9, (G) => {
-  G.ellipse(0, 0, 7, 6.5, 'W'); G.rect(-8, 0, 16, 3, '.');
-  G.ellipse(2.5, -1, 3.5, 2.5, 'S'); G.rect(-8, 0, 16, 3, '.'); G.outline('K');
+const snowHill = () => made('huegel', 20, 14, 10, 14, (G) => {        // a clump of ice spikes
+  G.poly([[-8, 0], [-6, -8], [-3, -3], [0, -12], [3, -4], [6, -9], [8, 0]], 'j');
+  G.poly([[-4, 0], [-2, -4], [0, -9], [2, -3], [4, 0]], 'I');
+  G.set(-3, -2, 'K'); G.set(2, -2, 'K'); G.set(-2, -1, 'K'); G.set(1, -1, 'K');
+  G.outline('K');
 });
 
 // ---------- falling hazards, about 7 x 11 ----------
 const DROP = {
   zapfen: S(['KKKKKKKKK', 'KWWiiiIIK', '.KWiiiIK.', '.KWiiIIK.', '..KWiIK..', '..KWiIK..', '..KWiIK..', '...KiK...', '...KiK...', '...KIK...', '....K....']),
-  herz: S(['.KKK.KKK.', 'KzzzKzzzK', 'KzWzWzWzK', 'KzzzzzzzK', 'KWzWWWzWK', 'KzzzzzzzK', '.KzWzWzK.', '..KzzzK..', '...KzK...', '....K....']),
-  snow: S(['...KKKK....', '..KWWWWKK..', '.KWWWWWWWK.', 'KWWWWWSWWWK', 'KWWSWWWWSWK', 'KSWWWWSWWSK', '.KSSSSSSSK.', '..KKKKKKK..']),
+  herz: S(['.KKK.KKK.', 'KZZZKZZZK', 'KZKZZZKZK', 'KZrKZKrZK', 'KZZZKZZZK', 'KZWKWKWZK', '.KZZKZZK.', '..KZKZK..', '...KZK...', '....K....']),
+  snow: S(['.K..KK..K.', 'KsKKssKKsK', 'KssssssssK', 'KKKssssKKK', 'KsrKssKrsK', 'KssssssssK', 'KsKWKWKWsK', '.KKKKKKKK.']),
   ziegel: S(['..KKKKKKK', '..KrrrrqK', '.KrrrrrqK', '.KrrrrrqK', 'KrrrrrqK.', 'KrrrrrqK.', 'KqqqqqqK.', 'KKKKKKKK.']),
   kugel: S(['...KKK...', '...KyK...', '..KKKKK..', '.KrrrrrK.', 'KrWWrrrrK', 'KrWrrrrrK', 'KyWyWyWyK', 'KrrrrrrqK', 'KrrrrrqqK', '.KqqqqqK.', '..KKKKK..']),
   nadeln: S(['....g....', '..g.g.g..', '.gGgGgGg.', 'gGgGzGgGg', 'GgGzGzGgG', '.GzGgGzG.', '..G.z.G..', '....z....']),
-  knoedel: S(['...KKKKK...', '.KKhhhhhKK.', 'KhhWhhhhhhK', 'KhWhhghhhhK', 'KhhhhhhhhbK', 'KhhghhhghbK', 'KbhhhhhhbbK', '.KKbbbbbKK.', '...KKKKK...']),
+  knoedel: S(['.K.KKKKK.K.', 'KBKBBBBBKBK', 'KBBBBBBBBBK', 'KBKKBBBKKBK', 'KBByrBryBBK', 'KBBBBBBBBBK', 'KBKWKWKWKBK', '.KKBBBBBKK.', '...KKKKK...']),
 };
 const bigBauble = () => made('bigkugel', 20, 22, 10, 22, (G) => {
   G.ellipse(0, -7, 6.5, 6.5, 'r'); G.ellipse(2, -5, 3.5, 3.5, 'q'); G.ellipse(0, -7, 4.5, 3.5, 'r');
   for (let x = -6; x < 6; x++) G.set(x, -7 + (x & 1), 'y');
-  G.rect(-3, -12, 2, 2, 'W'); G.rect(-2, -15, 4, 2, 'y'); G.set(-1, -16, 'y'); G.outline('K');
+  G.stamp(['KK....KK', '.KKK.KKK', '..yK.Ky.'], -4, -11); G.stamp(['K.K.K.K'], -3, -5); G.rect(-2, -15, 4, 2, 'y'); G.set(-1, -16, 'y'); G.outline('K');
 });
 
 // ---------- pulse hazards (off / warn / on), about 10 x 20 ----------
@@ -404,6 +364,36 @@ function puff(g, e, now) {                  // warm chimney air: rising wisps
   for (let i = 0; i < 4; i++) { const y = -8 - R(((now * 0.7 + i / 4) % 1) * 66); g.fillRect(-2, y + 1, 1, 1); g.fillRect(-1, y, 2, 1); g.fillRect(1, y + 1, 1, 1); }   // up arrows
 }
 
+function faden(g, e, now, reduced) {       // the loose end: pull it
+  const sway = reduced ? 0 : Math.sin(now * 2.2 + e.id) * 3;
+  const at = (y) => R(sway * (1 + y / 90));       // 0 at the bow, less higher up
+  for (let y = -80; y < -8; y++) {
+    const x = at(-y) + R(Math.sin(y * 0.35) * 1.2);
+    g.fillStyle = P.K; g.fillRect(x - 2, y, 5, 1);
+    g.fillStyle = (y + Math.floor(now * 14)) % 6 < 2 ? '#FFF7D0' : P.y; g.fillRect(x - 1, y, 3, 1);
+  }
+  const b = R(sway);
+  put(g, BOW, b, 1);
+  const hop = reduced ? 0 : Math.floor(now * 4) % 2;   // the arrow of stitches
+  for (const [c, dx, dy] of [[P.K, 1, 1], ['#FFF7D0', 0, 0]]) {
+    g.fillStyle = c;
+    g.fillRect(b - 16 + dx, -9 + hop + dy, 6, 2);
+    for (let i = 0; i < 4; i++) g.fillRect(b - 10 + i + dx, -12 + i + hop + dy, 1, 8 - 2 * i);
+  }
+}
+const BOW = S([
+  '.KKK.......KKK.',
+  'KyyyK.....KyyyK',
+  'KyKKyK...KyKKyK',
+  'KyK.KyKKKyK.KyK',
+  'KyKKyyyWyyyKKyK',
+  '.KyyKKyyyKKyyK.',
+  '..KK.KyKyK.KK..',
+  '....KyK.KyK....',
+  '...KyK...KyK...',
+  '...KK.....KK...',
+]);
+
 function welle(g, e, now) {                 // the Nutcracker's shock wave
   const f = Math.floor(now * 14) % 2;
   put(g, made('welle' + f, 16, 14, 8, 14, (G) => {
@@ -451,22 +441,14 @@ export function drawThing(g, e, world, now, k = {}) {
   switch (e.type) {
     case 'star': {
       const two = e.value >= 2;
-      put(g, STAR[two ? 1 : 0], 0, 1 + (e.state === 'flying' ? 0 : bob));
+      put(g, STAR[two ? 1 : 0], 0, 2);
       const t = (now * 0.9 + e.id * 0.37) % 2;
       if (t < 0.18 && !k.reduced) { g.fillStyle = P.W; g.fillRect(4, -10, 1, 3); g.fillRect(3, -9, 3, 1); }
       return;
     }
-    case 'milch': case 'karton': case 'minze': case 'lametta': {
-      const s = { milch: MILK, karton: BOXITEM, minze: MINZE, lametta: LAMETTA }[e.type];
-      put(g, s, 0, bob + 1);
-      g.fillStyle = P.y;                    // sparkles mark a gift
-      for (let i = 0; i < 4; i++) {
-        const a = now * 2 + i * Math.PI / 2, x = R(Math.cos(a) * 9), y = R(-6 + Math.sin(a) * 8);
-        g.fillRect(x, y, 1, 1);
-        if (i % 2 === Math.floor(now * 4) % 2) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
-      }
-      return;
-    }
+    case 'milch': case 'karton': case 'minze': case 'lametta':
+      return putGrid(g, medallion(e.type), 0, 0);
+    case 'faden': return e.state === 'used' ? undefined : faden(g, e, now, k.reduced);
     case 'post':
       if (e.state === 'smashed') return;
       return post(g, e, world, now);
@@ -481,16 +463,22 @@ export function drawThing(g, e, world, now, k = {}) {
     case 'gurke': {
       if (e.state === 'used') return put(g, PICKLE, 0, 0, { mask: (i, j) => j > 2 || (i + j) % 2 === 0 });
       put(g, PICKLE, 0, 0);
-      if ((now + e.id) % 1.6 < 0.3) text(g, '!', 0, -9, P.g);
+      const up = Math.floor(now * 3) % 2;           // "this way up"
+      for (const [x, y] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2]]) { g.fillStyle = P.K; g.fillRect(x, -13 + y - up, 1, 2); g.fillStyle = P.W; g.fillRect(x, -14 + y - up, 1, 1); }
       return;
     }
-    case 'teig': return put(g, DOUGH, 0, 0);
+    case 'teig': {
+      put(g, DOUGH, 0, 0);
+      g.fillStyle = '#4A2A6A';
+      for (let i = -2; i <= 2; i++) { g.fillRect(i, -10 + i, 1, 1); g.fillRect(i, -10 - i, 1, 1); }
+      return;
+    }
     case 'haufen': return putGrid(g, HEAP, 0, 0);
     case 'punkt': {
       const r = Math.floor(now * 8) % 2;
-      g.fillStyle = '#FF2A6D'; g.fillRect(-1, -3, 3, 3); g.fillRect(0, -4, 1, 5); g.fillRect(-2, -2, 5, 1);
+      g.fillStyle = '#5CFF7A'; g.fillRect(-1, -3, 3, 3); g.fillRect(0, -4, 1, 5); g.fillRect(-2, -2, 5, 1);
       g.fillStyle = P.W; g.fillRect(0, -2, 1, 1);
-      g.fillStyle = '#FF2A6D';
+      g.fillStyle = '#5CFF7A';
       for (const [x, y] of r ? [[-4, -2], [4, -2], [0, -6], [0, 2]] : [[-3, -5], [3, -5], [-3, 1], [3, 1]]) g.fillRect(x, y, 1, 1);
       return;
     }

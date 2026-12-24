@@ -6,7 +6,7 @@ Ein Jump & Run im Strickpulli-Look. Die Katze hat den Weihnachtsbaum umgeworfen,
 
 ## Was ist das
 
-Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen ist eine neu gewürfelte Strecke mit Wetter und Aufgabe (Sternenbogen, Runterschubsen, Dachlawine, Vogeljagd und weitere). Neun Leben, Sterne sammeln, nach Türchen 24 geht es endlos weiter.
+Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen ist eine neu gewürfelte Strecke mit Wetter und Aufgabe (Sternenbogen, Runterschubsen, Dachlawine, Vogeljagd und weitere). Sie startet mit drei Leben und kann bis zu neun sammeln. Sterne sammeln; nach Türchen 24 geht es endlos weiter.
 
 ## Steuerung
 
@@ -37,7 +37,9 @@ Klar, Schnee, Nebel, Niesel bei 8 Grad, Grau, Blitzeis, Sturm, klarer Frost, Tau
 
 ## Musik
 
-Alles wird im Browser erzeugt (Web Audio), ohne Tondateien. Die Melodien sind gemeinfreie Weihnachts- und Winterlieder, jedes Kapitel und jeder Boss hat ein eigenes Arrangement. Gesammelte Sterne holen die Melodie nach vorn.
+Alles wird im Browser erzeugt (Web Audio), ohne Tondateien. Zwei eigene Themen tragen das Spiel: das der Katze (kurz, gezupft, mit Satz nach oben) und das des Baums (ruhig, Streicher). Sie fragen und antworten, fallen sich ins Wort und spielen erst dann zusammen; jedes Kapitel und jeder Boss hat eine eigene Fassung. Gemeinfreie Weihnachts- und Winterlieder klingen als Bruchstücke durch. Gesammelte Sterne holen das Katzenthema nach vorn, ab Kombo 5 mischt sich der Baum ein, beim letzten Leben wird es dünner und die Katze schnurrt.
+
+Noten und Formen stehen in `js/audio/themes.js`, das Format ist am Anfang von `js/audio/arrange.js` erklärt.
 
 ## Technik
 

@@ -7,7 +7,7 @@ export function defaults() {
     v: 1, bestDoor: 0, bestStars: 0, reached: 1,
     ornaments: new Array(24).fill(0),
     trophies: Object.fromEntries(BOSSES.map((id) => [id, 0])),
-    eggs: [], music: true, sfx: true, storySeen: false,
+    eggs: [], hints: [], music: true, sfx: true, storySeen: false,
   };
 }
 
@@ -20,7 +20,7 @@ export function loadSave() {
       for (const k of ['music', 'sfx', 'storySeen']) if (typeof raw[k] === 'boolean') out[k] = raw[k];
       if (Array.isArray(raw.ornaments)) out.ornaments = out.ornaments.map((_, i) => (raw.ornaments[i] ? 1 : 0));
       if (raw.trophies) for (const id of BOSSES) if ([0, 1, 2].includes(raw.trophies[id])) out.trophies[id] = raw.trophies[id];
-      if (Array.isArray(raw.eggs)) out.eggs = raw.eggs.filter((e) => typeof e === 'string');
+      for (const k of ['eggs', 'hints']) if (Array.isArray(raw[k])) out[k] = raw[k].filter((e) => typeof e === 'string');
     }
   } catch { /* defaults */ }
   return out;

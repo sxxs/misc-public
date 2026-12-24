@@ -30,20 +30,26 @@ export const T = {
   rescue: ['Na komm.', 'Hopp, hoch da.', 'Schon wieder du.', 'Vorsicht, Pfötchen.', 'So geht das nicht.'],
   hit: ['Autsch.', 'Fauch!', 'Frechheit.'],
   combo: { 5: '5 am Stück', 10: '10! +5', 20: '20! +10' },
+  // shown once per player when a thing comes up for the first time (key = entity type, skin or platform kind)
+  first: {
+    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Einfach vorbeilaufen: schubs!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
+    vogel: 'Vögel: hinspringen!', haufen: 'Schneehaufen: durchlaufen!', schirm: 'Drunter durch: trocken!', cap: 'Das bröselt. Weg da!', bounce: 'Halten: höher hüpfen',
+    ice: 'Eis: schneller!', puff: 'Halten: schweben', drop: 'Fällt gleich!', faden: 'Zieh am Faden!', saugi: 'Aufsteigen, bitte.',
+  },
   umbrella: 'Endlich trocken.', grey: 'Wieder bunt.',
   boss: {
     detlef: { card: 'Detlef',            intro: 'Hier ist Rutschverbot!',     hint: 'Spring auf die Große',   hit: ['He! Mein Bauch!', 'ICH BIN NOCH DA!'],      end: 'Im März bin ich eh weg.' },
     gans:   { card: 'Die Weihnachtsgans',intro: 'Esst mehr Karpfen!',         hint: 'Spring ihr auf den Rücken', hit: ['Schnatter!', 'Nicht das Gefieder!'],   end: 'Ich flieg in den Süden.' },
     nuss:   { card: 'Der Nussknacker',   intro: 'Knack. Knack.',              hint: 'Maul auf? Auf die Wippe!', hit: ['Mein Fahn!', 'Mein pfeiter Fahn!'],    end: 'Dann eben Nougat.' },
     saugi:  { card: 'Saugi',             intro: 'Reinigung gestartet.',       hint: 'Lass ihn das fressen',   hit: ['Bürste prüfen.', 'Behälter voll.'],         end: 'Ziel erreicht.' },
-    baum:   { card: 'Der Baum',          intro: 'Da steht er wieder.',        hint: 'Hoch da!',               hit: ['Er wackelt.', 'Er wackelt sehr.'],          end: 'Baum fällt.' },
+    baum:   { card: 'Der Baum',          intro: 'Da steht er wieder.',        hint: 'Zieh an den Fäden!',      hit: ['Noch 2 Fäden.', 'Noch 1 Faden!'],          end: 'Baum fällt.' },
   },
-  bossWin: '+2 Leben', bossClean: 'Ohne einen Kratzer!',
+  bossWin: '+1 Leben', bossClean: 'Ohne einen Kratzer!',
   gift: { title: 'Bescherung', price: 'Geschenk: 49,99 €', box: 'Karton: unbezahlbar.', bonus: (l) => `${l} Leben übrig: +${l * 10}`, on: 'Weiterlaufen', done: 'Ofenbank' },
   over: {
     title: 'Ausgekatzt', result: (door, stars) => `Türchen ${door} · ${stars} Sterne`, record: 'Neuer Rekord', mouse: 'Für dich.',
     again: (door) => `Ab Türchen ${door}`, bossAgain: (name) => `Nochmal: ${name}`,
-    lines: ['Neun Leben. Alle weg.', 'Sie wollte eh gerade schlafen.', 'Das war Absicht.', 'Katzen zählen anders.', 'Der Baum hat gewonnen. Vorerst.', 'Morgen ist auch noch Advent.'],
+    lines: ['Alle Leben weg. Für heute.', 'Sie wollte eh gerade schlafen.', 'Das war Absicht.', 'Katzen zählen anders.', 'Der Baum hat gewonnen. Vorerst.', 'Morgen ist auch noch Advent.'],
   },
   egg: {
     bauch: 'Bauch ist eine Falle.', heiligabend: 'Weiße Weihnachten fällt aus. Wie immer.', nikolaus: 'Stiefel raus!', silvester: 'Same procedure.',

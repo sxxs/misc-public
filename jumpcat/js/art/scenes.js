@@ -108,7 +108,8 @@ function bigWord(g, str, x, y, scale, col, shadow) {       // x, y = bottom cent
   for (const ch of str) {
     const rows = BIG[ch];
     if (rows) {
-      for (const [dx, dy, c] of [[1, 1, shadow], [-1, 1, shadow], [0, 0, col]]) {
+      const rim = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [1, 2]];
+      for (const [dx, dy, c] of [...rim.map(([a, b]) => [a, b, '#140E1E']), [1, 1, shadow], [-1, 1, shadow], [0, 0, col]]) {
         rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === 'X') box(g, cx + i * scale + dx, top + j * scale + dy, scale, scale, c); });
       }
     }
@@ -116,7 +117,7 @@ function bigWord(g, str, x, y, scale, col, shadow) {       // x, y = bottom cent
   }
 }
 function smallLine(g, str, x, y, scale, col) {
-  text(g, str, x + 1, y + 1, '#121130', { scale });
+  for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [2, 2]]) text(g, str, x + dx, y + dy, '#140E1E', { scale });
   text(g, str, x, y, col, { scale });
 }
 
@@ -127,42 +128,50 @@ function stageArea(env) {
   const side = cw > ch && ch <= 620;
   if (side) return { x0: wing, w: Math.round(stage * 0.54), top: env.hud + 2, h: rows - env.hud - 12, cols, rows };
   const panel = Math.min(ch * 0.54, 330);
-  return { x0: wing, w: stage, top: env.hud + 2, h: Math.max(96, Math.floor((ch - panel) / perSt) - env.hud), cols, rows };
+  // roomy landscape screens: letters and cat on the left, a big fir on the right, the panel below
+  return { x0: wing, w: stage, top: env.hud + 2, h: Math.max(96, Math.floor((ch - panel) / perSt) - env.hud), cols, rows, wide: cw > ch };
 }
 
 export function drawTitleScene(G, env, state) {
   const { t, cols, rows, unit } = env;
   const A = stageArea(env);
-  const cx = A.x0 + (A.w >> 1);
+  const cx = A.x0 + Math.round(A.w * (A.wide ? 0.34 : 0.5));
+  const colW = A.wide ? Math.round(A.w * 0.62) : A.w;
   const b = G.back, g = G.world, a = G.actor;
   const floor = A.top + A.h;
   // jumper front: deep blue with a fair-isle border and a ribbed hem
-  drawSky(b, { ch: 4, cols, rows, H: floor + 30, t, scroll: 0, hud: env.hud, storm: false, grey: false, polar: false, bare: true });
-  drawParallax(b, 1, { x: t * 8, y: -(floor - rows * 0.68) * unit }, { ground: rows * 0.68 * unit }, unit, cols, rows, t, {});
-  const hem = floor + 3;
-  box(b, 0, hem, cols, rows - hem, '#8E2A33');
-  for (let x = 2; x < cols; x += 4) { box(b, x, hem + 2, 2, 1, Y.cream); box(b, x, hem + 20, 2, 1, Y.cream); }
-  for (let x = 4; x < cols; x += 24) motif(b, (x / 24 | 0) % 5 === 3 ? MOTIFS.catsit : MOTIFS.reindeer, x, hem + 5, Y.cream);
-  box(b, 0, hem + 24, cols, rows - hem - 24, '#1F5446');
-  for (let x = 0; x < cols; x += 6) box(b, x, hem + 25, 3, rows, '#153C34');
+  const hemBack = () => {
+    const hem = floor + 3;
+    box(b, 0, hem, cols, rows - hem, '#8E2A33');
+    for (let x = 2; x < cols; x += 4) { box(b, x, hem + 2, 2, 1, Y.cream); box(b, x, hem + 20, 2, 1, Y.cream); }
+    for (let x = 4; x < cols; x += 24) motif(b, (x / 24 | 0) % 5 === 3 ? MOTIFS.catsit : MOTIFS.reindeer, x, hem + 5, Y.cream);
+    box(b, 0, hem + 24, cols, rows - hem - 24, '#1F5446');
+    for (let x = 0; x < cols; x += 6) box(b, x, hem + 25, 3, rows, '#153C34');
+  };
 
   // chain-stitched letters
   const words = T.title.toUpperCase().split('-');
   const line1 = words[0] + '-', line2 = words[1] || '';
-  const s = Math.max(1, Math.min(3, Math.floor((A.w - 6) / bigWidth(line1))));
+  const s = Math.max(1, Math.min(A.wide ? 2 : 3, Math.floor((colW - 6) / bigWidth(line1))));
   const s2 = s < 3 ? s + 1 : s;
   let y = A.top + (A.h > 130 ? 8 : 2) + 7 * s;
   bigWord(g, line1, cx, y, s, Y.cream, '#8E2A33');
   y += 7 * s2 + 5;
   bigWord(g, line2, cx, y, s2, Y.gold, '#8E2A33');
-  const ss = textWidth(T.subtitle, 2) < A.w - 6 && A.h > 150 ? 2 : 1;
+  const ss = textWidth(T.subtitle, 2) < colW - 6 && A.h > 150 ? 2 : 1;
   y += 5 * ss + 6;
   smallLine(g, T.subtitle, cx, y, ss, Y.iceLight);
   y += 3;
 
+  // the sky comes last: the moon keeps clear of the letters
+  const moon = A.wide ? [A.x0 + A.w - 20, A.top + 22] : [A.x0 + 18, Math.min(floor - 46, y + 20)];
+  drawSky(b, { ch: 4, cols, rows, H: floor + 30, t, scroll: 0, hud: env.hud, storm: false, grey: false, polar: false, bare: true, moon });
+  drawParallax(b, 1, { x: t * 8, y: -(floor - rows * 0.68) * unit }, { ground: rows * 0.68 * unit }, unit, cols, rows, t, {});
+  hemBack();
+
   // the tree with its 24 places
-  const h = Math.max(36, Math.min(110, floor - y - 2));
-  const tx = cx + Math.round(h * 0.12);
+  const h = A.wide ? Math.max(48, Math.min(130, floor - A.top - 12, Math.round(A.w * 0.4))) : Math.max(36, Math.min(110, floor - y - 2));
+  const tx = A.wide ? A.x0 + Math.round(A.w * 0.8) : cx + Math.round(h * 0.12);
   firShape(g, tx, floor, h);
   motif(g, ['...y...', '..yyy..', 'yyywyyy', '.yyyyy.', '.yy.yy.', 'y.....y'], tx - 3, floor - h - 4, Y.gold, { w: Y.goldLight });
   const orn = state.ornaments || [];
@@ -177,7 +186,7 @@ export function drawTitleScene(G, env, state) {
   });
 
   // the cat sits in front, on a strip of snow
-  const catX = Math.round(Math.max(A.x0 + 18, tx - h * 0.42 - 8));
+  const catX = A.wide ? cx - 10 : Math.round(Math.max(A.x0 + 18, tx - h * 0.42 - 8));
   ellipse(g, catX + 2, floor + 1, 18, 3, Y.snow);
   a.setTransform(1, 0, 0, 1, catX, floor - 1);
   const cat = makeCat({ vx: 0 });

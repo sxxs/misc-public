@@ -57,6 +57,37 @@ export function demoWorld({ chapter = 1, door = 0, weather = 'schnee', boss = nu
   return w;
 }
 
+// Every object / platform kind of one chapter as the real renderer draws it (good, bad, neutral in rows).
+//   ?scene=objects&chapter=1..6 and ?scene=kinds&chapter=1..6
+const OBJECTS = [
+  [['star', {}], ['star', { value: 2 }], ['milch'], ['karton'], ['minze']],
+  [['lametta'], ['haufen', { n: 3 }], ['vogel'], ['punkt'], ['faden', { w: 40, h: 60 }]],
+  [['post', { w: 26, h: 34 }], ['post', { skin: 'kerzen', n: 2, w: 34 }], ['post', { skin: 'huegel' }], ['drop', { state: 'lying', h: 34 }], ['drop', { skin: 'kugel', state: 'lying', h: 40 }]],
+  [['pulse', { state: 'on', h: 50, t: 0.5 }], ['welle', { w: 26, h: 30 }], ['kugel', { size: 's', state: 'roll', h: 30, vx: 0 }]],
+  [['tasse', { skin: 1 }], ['gurke'], ['teig'], ['puff', { h: 90 }], ['kabel', { w: 110 }]],
+];
+function catalogue(r, world, view, kinds) {
+  const cam = makeCam();
+  cam.anchor = 0; cam.x = cam.px = 0; cam.y = cam.py = 0;
+  const col = view.w / (kinds ? 2 : 5);
+  world.cat.y = world.cat.py = 1e5;
+  world.boss = null; world.zones = [];
+  world.platforms = []; world.entities = [];
+  if (kinds) {
+    ['solid', 'cap', 'bounce', 'ice', 'branch', 'stapel', 'karton', 'sled'].forEach((kind, i) => {
+      world.platforms.push(plat((i % 2) * col + 30, -450 + Math.floor(i / 2) * 120, col - 70, kind === 'ice' ? 'solid' : kind,
+        { door: world.door, ice: kind === 'ice', skin: 0 }));
+    });
+  } else {
+    OBJECTS.forEach((row, j) => {
+      const y = -440 + j * 110;
+      world.platforms.push(plat(8, y, view.w - 16, 'solid', { door: world.door, skin: 0, role: 'normal' }));
+      row.forEach(([type, extra], i) => world.entities.push(ent(type, (i + 0.5) * col, y - (type === 'star' || type === 'vogel' || type === 'punkt' ? 4 : 0), 24, 24, { id: 100 + j * 10 + i, skin: '', ...(extra || {}) })));
+    });
+  }
+  for (const now of [5, 5.2]) r.draw(world, cam, view, { alpha: 1, now });
+}
+
 // ---------- full frames ----------
 function fullFrame() {
   document.body.className = 'full';
@@ -64,13 +95,21 @@ function fullFrame() {
   const canvas = document.createElement('canvas');
   canvas.className = 'stage';
   document.body.append(canvas);
-  const r = createRenderer(canvas, { reduced: q.has('reduced') });
+  const r = createRenderer(canvas, { reduced: q.has('reduced'), adaptive: false });
+  if (q.has('measure')) r.collectMasks();
+  if (q.has('poke')) r.poke();
   const scene = q.get('scene');
   const boss = q.get('boss'), door = Number(q.get('door')) || 0, chapter = Number(q.get('chapter')) || (door ? chapterOf(door) : 1);
   const weather = q.get('weather') || 'schnee';
   const world = demoWorld({ chapter, door, weather, boss });
   if (q.get('mood')) world.cat.mood = q.get('mood');
   window.galleryRenderer = r;
+  if (scene === 'objects' || scene === 'kinds') {
+    const v = computeView(cssNow());
+    r.resize(v);
+    catalogue(r, world, v, scene === 'kinds');
+    return;
+  }
   if (q.has('measure') && !boss) {       // every kind of hazard next to the cat, for the contrast check
     world.entities = world.entities.filter((e) => e.type === 'star');
     world.entities.push(ent('post', 112, 0, 26, 34), ent('welle', 236, -34, 26, 30), ent('drop', 290, -34, 22, 34, { state: 'lying', y0: -190, landY: -34 }),

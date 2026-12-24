@@ -41,6 +41,7 @@ export function createParticles({ reduced = false } = {}) {
   function onEvent(e, world) {
     const c = world.cat, x = e.x ?? c.x, y = e.y ?? c.y;
     switch (e.type) {
+      case 'saugtaxi': twinkles(x, y - 24, 8, ['#FF8AA0', '#FFFDF6']); break;
       case 'jump': dust(x, y, 5, COL.dust, 0.3); break;
       case 'double':
         for (let i = 0, m = amount(10); i < m; i++) {

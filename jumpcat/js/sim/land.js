@@ -14,7 +14,7 @@ export function onLand(world, p, fresh) {
   }
   switch (p.kind) {
     case 'cap':
-      if (p.state === 'idle') { p.state = 'armed'; p.t = 0; p.delay = capDelay(world.d); }
+      if (p.state === 'idle') { p.state = 'armed'; p.t = 0; p.delay = capDelay(p.door); p.crack = 0; }
       break;
     case 'bounce':
       p.state = 'armed'; p.t = 0;
@@ -31,7 +31,8 @@ export function onLand(world, p, fresh) {
       }
       break;
     case 'branch': case 'sled': case 'wippe':
-      p.state = 'armed';
+      if (p.skin === 'saugi') board(world, p);
+      else p.state = 'armed';
       break;
     case 'stapel':
       if (p.state === 'idle') { p.state = 'armed'; p.t = 0; p.away = 0; }
@@ -40,6 +41,14 @@ export function onLand(world, p, fresh) {
   }
   // the tree also counts a step she was carried to
   if (world.boss && (fresh || world.boss.id === 'baum')) BOSSES[world.boss.id].onLand(world, p);
+}
+
+// The robot vacuum: she sits down and lets herself be driven.
+function board(world, p) {
+  if (world.ride) return;
+  p.state = 'armed'; p.t = 0;
+  world.ride = { id: p.id, t: 0 };
+  emit(world, 'saugtaxi', { x: world.cat.x, y: p.y });
 }
 
 // Progress of the current challenge, if it is the one named.

@@ -5,9 +5,37 @@ import { createPlayer, defaultMix } from './scheduler.js';
 import { SFX, SFX_NAMES } from './sfx.js';
 
 export { SFX_NAMES, ARR };
-const SONG_ARR = { alle: 'ch1', glocken: 'ch2', tannen: 'ch3', stille: 'ch4', kinder: 'ch5', winter: 'detlef', fuchs: 'gans', mann: 'nuss', jingle: 'saugi', froh: 'finale' };
 const droneHz = (gap) => 220 + Math.max(0, Math.min(1, (170 - gap) / 130)) * 900;
 const noop = () => {};
+
+// The gate over theme A: `base` without stars, fully open for 1.5 beats after each star.
+function createGate(e) {
+  const g = e.gate.gain;
+  const o = { base: 1, until: 0 };
+  o.set = (base, t, tc = 0.12) => {
+    o.base = base;
+    if (t >= o.until) { g.cancelScheduledValues(t); g.setTargetAtTime(base, t, tc); }
+    else g.setTargetAtTime(base, o.until, tc);
+  };
+  o.open = (t, beat) => {
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(1, t, 0.012);
+    o.until = t + 1.5 * beat;
+    g.setTargetAtTime(o.base, o.until, 0.5 * beat / 3);
+  };
+  return o;
+}
+// The bell of a collected star, on the next sixteenth: the theme itself or the nearest chord tone.
+function starBell(e, player, t, value, last) {
+  const g = player.nextGrid(t + 0.01, 0.25);
+  if (g.t - last < 0.05) return last;                              // one note per sixteenth
+  const midi = player.starNote(g.beat, g.sec), c = player.chord(g.beat, g.sec);
+  let below = midi - 3;
+  while (!c.tones.includes(((below % 12) + 12) % 12)) below--;
+  SFX.star(e, g.t, { midi, below, value, level: 0.5 + 0.5 * player.level }, null);
+  return g.t;
+}
+const phaseOf = (b) => (b.id === 'saugi' && b.state === 'lap' ? 4 : b.id === 'baum' && b.hp <= 0 ? 4 : b.phase || 1);
 
 export function createAudio({ music = true, sfx = true } = {}) {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
@@ -16,24 +44,11 @@ export function createAudio({ music = true, sfx = true } = {}) {
   }
   const s = {
     ctx: null, e: null, player: null, timer: 0, scene: 'title', want: 'title', door: 25, music, sfx, paused: false,
-    mix: defaultMix(), gateBase: 1, openUntil: 0, lastStar: -1, last: {}, late: 0, lastTick: 0, loadUntil: 0, weather: 'klar', grey: 0,
+    mix: defaultMix(), gate: null, lastStar: -1, last: {}, late: 0, lastTick: 0, gap: 0, loadUntil: 0, busyUntil: 0, weather: 'klar', grey: 0,
   };
   s.mix.musicOff = !music;
 
   const beatLen = () => 60 / (s.player ? s.player.bpm() : 100);
-
-  function setGate(base, t) {
-    s.gateBase = base;
-    if (!s.e) return;
-    if (t >= s.openUntil) { s.e.gate.gain.cancelScheduledValues(t); s.e.gate.gain.setTargetAtTime(base, t, 0.05); }
-  }
-  function openGate(t) {
-    const g = s.e.gate.gain, beat = beatLen();
-    g.cancelScheduledValues(t);
-    g.setTargetAtTime(1, t, 0.012);
-    s.openUntil = t + 1.5 * beat;
-    g.setTargetAtTime(s.gateBase, s.openUntil, 0.5 * beat / 3);
-  }
 
   function switchTo(id) {
     if (!s.e) return;
@@ -56,16 +71,22 @@ export function createAudio({ music = true, sfx = true } = {}) {
       });
       play(s.e, 'bells', 'acc', 60, at + 0.3, 0.2, 0.6);
     }
-    s.openUntil = 0;
-    setGate(s.scene !== 'run' ? 1 : s.player.score.gateBase, at);       // bosses have no stars: higher base
+    s.gate.until = 0;
+    if (s.scene !== 'run') s.gate.set(1, at);
+    else s.player.onGate = (base, t) => s.gate.set(base, t);
+    s.busyUntil = performance.now() + 2500;                      // a new scene also bakes new pictures
+    s.player.advance(at + 0.7);
   }
 
   function tick() {
     if (!s.ctx || s.ctx.state !== 'running' || !s.player) return;
     const real = performance.now();
-    if (s.lastTick && real - s.lastTick > 60) s.loadUntil = real + 4000;   // page under load
+    // Look ahead 0.12 s; after a long gap at least twice that gap for a while, and more while a scene starts.
+    const gap = s.lastTick ? (real - s.lastTick) / 1000 : 0;
     s.lastTick = real;
-    const ahead = real < s.loadUntil ? 0.25 : 0.12;
+    if (gap > 0.06 && (gap >= s.gap || real > s.loadUntil - 1000)) { s.gap = gap; s.loadUntil = real + 4000; }
+    if (real > s.loadUntil) s.gap = 0;
+    const ahead = Math.min(0.8, Math.max(0.12, s.gap && 0.1 + 2 * s.gap, real < s.busyUntil ? 0.6 : 0));
     const before = s.player.late;
     s.player.advance(s.ctx.currentTime + ahead);
     s.late += s.player.late - before;
@@ -78,9 +99,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
   function harmony() {
     if (!s.player) return { chord: { pc: 0, tones: [0, 4, 7] }, key: 0 };
     const { beat, sec } = s.player.beatAt(s.ctx.currentTime);
-    // the key of a section is taken from its last chord
-    const last = sec.bars[sec.count - 1];
-    return { chord: s.player.chord(beat, sec), key: (last[last.length - 1].pc + s.player.transpose(sec) + 120) % 12 };
+    return { chord: s.player.chord(beat, sec), key: (s.player.transpose(sec) + 120) % 12, boss: s.player.id };   // all forms are written in C
   }
 
   // iOS may leave the context 'interrupted' (call, app switch): the next touch wakes it.
@@ -91,6 +110,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
       if (!s.ctx) {
         try { s.ctx = new AC({ latencyHint: 'interactive' }); } catch { try { s.ctx = new AC(); } catch { return; } }
         s.e = createEngine(s.ctx);
+        s.gate = createGate(s.e);
         s.e.musicOn.gain.value = s.music ? 1 : 0;
         s.e.sfxOn.gain.value = s.sfx ? 1 : 0;
         for (const type of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(type, wake, { capture: true, passive: true });
@@ -117,11 +137,10 @@ export function createAudio({ music = true, sfx = true } = {}) {
       mix.weather = world.weather; mix.grey = world.grey || 0;
       mix.combo = world.combo || 0; mix.lives = world.lives;
       mix.minze = !!(world.cat && world.cat.big > 0);
-      mix.tier = boss === 'baum' ? Math.max(0, Math.min(3, 3 - b.hp)) : 0;
-      mix.phase = boss ? b.phase || 1 : 1;
+      mix.tier = boss === 'baum' ? Math.max(0, Math.min(3, 3 - b.hp)) : 0;                // one semitone per tier
+      mix.phase = boss ? phaseOf(b) : 1;
       mix.neujahr = !!(world.eggs && world.eggs.neujahr);
-      // chapter 6 changes its tune with the door
-      const changed = want !== s.want || (want === 'ch6' && world.door !== s.door);
+      const changed = want !== s.want;
       s.door = world.door;
       s.want = want;
       if (!s.e) return;
@@ -143,16 +162,8 @@ export function createAudio({ music = true, sfx = true } = {}) {
       const now = s.ctx.currentTime;
       if (world && s.scene === 'run') s.mix.combo = world.combo || 0;
       if (type === 'star') {
-        if (s.player && !s.mix.musicOff) openGate(now);
-        if (!s.sfx || !s.player) return;
-        const g = s.player.nextGrid(now + 0.01, 0.25);           // next sixteenth
-        if (g.t - s.lastStar < 0.05) return;                     // one note per sixteenth
-        s.lastStar = g.t;
-        const midi = s.player.starNote(g.beat, g.sec);
-        const c = s.player.chord(g.beat, g.sec);
-        let below = midi - 3;
-        while (!c.tones.includes(((below % 12) + 12) % 12)) below--;
-        SFX.star(s.e, g.t, { midi, below, value: event.value }, null);
+        if (s.player && !s.mix.musicOff) s.gate.open(now, beatLen());
+        if (s.sfx && s.player) s.lastStar = starBell(s.e, s.player, now, event.value, s.lastStar);
         return;
       }
       if (!s.sfx || !SFX[type]) return;
@@ -180,7 +191,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
     get stats() {
       return {
         voices: s.e ? activeVoices(s.e) : 0, state: s.ctx ? s.ctx.state : 'locked', late: s.late,
-        peak: s.e ? s.e.peakVoices : 0, dropped: s.e ? s.e.dropped : 0, song: s.player ? s.player.id : null,
+        peak: s.e ? s.e.peakVoices : 0, dropped: s.e ? s.e.dropped : 0, song: s.player ? s.player.id : null, section: s.player ? s.player.sec.name : null,
       };
     },
   };
@@ -189,22 +200,43 @@ export function createAudio({ music = true, sfx = true } = {}) {
 
 const OAC = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
 
-// id: arrangement ('ch1', 'gans', ...) or song ('alle', ...). lead: 0..1 = lead gate.
-// layers: { combo, lives, acc, melody, voices: ['a'], intro, tier, phase, minze, gap, grey, door, neujahr }.
-// Condition-bound voices and sections follow combo / phase / tier / lives.
-export async function renderSong(id, secs, { layers = {}, weather = 'klar', lead = 1, sampleRate = 44100 } = {}) {
-  const arrId = ARR[id] ? id : SONG_ARR[id];
+// id: 'ch1', 'gans', ... lead: 0..1 = fixed gate, or 'stars': the gate follows `script` as in the game.
+// layers: any field of the mix (combo, lives, phase, tier, minze, neujahr, grey, acc, voices: ['a'], intro), plus door, gap.
+// script: [{ t, star: 1 } | { t, set: { combo: 5 } } | { t, sfx: 'jump', info }], sorted by time.
+export async function renderSong(id, secs, { layers = {}, weather = 'klar', lead = 1, script = [], sampleRate = 44100 } = {}) {
   const ctx = new (OAC())(2, Math.ceil(secs * sampleRate), sampleRate);
   const e = createEngine(ctx);
   const mix = Object.assign(defaultMix(), layers, { weather });
-  mix.lead = layers.melody !== false && lead > 0;
-  e.gate.gain.value = lead;
+  const live = lead === 'stars';
+  mix.lead = layers.melody !== false && (live || lead > 0);
+  if (!live) e.gate.gain.value = lead;
   setWeather(e, weather, layers.grey || 0, 0, 0);
   if (layers.gap !== undefined) e.droneLp.frequency.value = droneHz(layers.gap);
-  const player = createPlayer(e, arrId, { door: layers.door || 25, at: 0.05, mix });
-  player.advance(secs);
+  const player = createPlayer(e, id, { door: layers.door || 25, at: 0.05, mix });
+  const gate = createGate(e);
+  if (live) player.onGate = (base, t) => gate.set(base, t);
+  const sections = [];
+  let last = -1, k = 0;
+  let t = 0;
+  const step = () => {
+    for (; k < script.length && script[k].t <= t; k++) {
+      const x = script[k];
+      if (x.set) Object.assign(mix, x.set);
+      if (x.star) { gate.open(t, 60 / player.bpm()); last = starBell(e, player, t, x.star, last); }
+      if (x.sfx) { const b = player.beatAt(t); SFX[x.sfx](e, t + 0.008, x.info || {}, { chord: player.chord(b.beat, b.sec), key: (player.transpose(b.sec) + 120) % 12, boss: id }); }
+    }
+    player.advance(t + 0.12);
+    const b = player.beatAt(t + 0.1);
+    if (b.sec !== sections.at(-1)?.sec || b.beat < sections.at(-1).beat - 0.5) sections.push({ sec: b.sec, t: t + 0.1 - b.beat * b.spb, beat: b.beat });
+    else sections.at(-1).beat = b.beat;
+    t += 0.025;
+  };
+  // Build the graph in half-second portions while the context is held: like the game, and much faster.
+  const until = (end) => { while (t < Math.min(secs, end)) step(); };
+  until(0.6);
+  for (let at = 0.5; at < secs; at += 0.5) ctx.suspend(at).then(() => { until(at + 0.6); ctx.resume(); });
   const buf = await ctx.startRendering();
-  buf.info = { voices: e.peakVoices, dropped: e.dropped, arr: arrId, late: player.late };
+  buf.info = { voices: e.peakVoices, dropped: e.dropped, arr: id, late: player.late, sections: sections.map((x) => ({ name: x.sec.name, t: x.t, bars: x.sec.count })) };
   return buf;
 }
 

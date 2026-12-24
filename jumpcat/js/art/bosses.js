@@ -406,12 +406,17 @@ function saugi(g, b, world, now, unit) {
 // ---------- the tree (door 24) ----------
 const TOP = -600;                                 // world row of the tip
 const hash = (a) => { const s = Math.sin(a * 91.7) * 43758.5; return s - Math.floor(s); };
+const tree = { hp: 3, hitAt: -9 };
 function baum(g, b, world, now, unit) {
   if (b.state === 'done') return;
+  const hp = b.hp ?? 3;
+  if (hp < tree.hp) tree.hitAt = now;
+  tree.hp = hp;
+  const lost = Math.max(0, 3 - hp), since = now - tree.hitAt;     // every pull takes a third of the tree
   const base = R(b.y / unit);                     // world row of the anchor
   const scroll = (world.cat ? world.cat.x : 0) / unit;
   const tip = b.state === 'timber' ? Math.min(1, b.t / 3) : 0;
-  const angle = tip * tip * tip * 1.35;
+  const angle = lost * 0.045 + tip * tip * tip * 1.35 + (since >= 0 && since < 1.2 ? Math.sin(since * 38) * 0.035 * (1.2 - since) : 0);
   const pivot = 70, sin = Math.sin(angle), cos = Math.cos(angle);
   const sway = (row) => Math.sin(now * 1.3) * (b.sway || 0) * Math.min(1, -row / 300);
   // fill one horizontal run of the tree, tipped about its foot while falling
@@ -429,6 +434,12 @@ function baum(g, b, world, now, unit) {
     const n = Math.floor(w / 22), f = (w - n * 22) / 22;       // one bough every 22 rows
     const jag = 0.45 + 0.75 * f;
     const hw = half * jag + ((row + n) & 1);
+    if (((n % 3) + 3) % 3 < lost) {                             // unravelled: bare trunk and loose loops
+      run(-3, 3, row, '#6E4327');
+      if (((row % 5) + 5) % 5 === 0) for (let x = -hw; x < hw; x += 1) run(x, x + 1, row + R(Math.sin(x * 0.45 + n + now * 3) * 2), '#2F7D5F');
+      else if (row % 11 === 0) run(-hw * 0.5, hw * 0.5, row, '#1C5A47');
+      continue;
+    }
     run(-hw, hw, row, f > 0.84 ? '#123D33' : n % 2 ? '#1C5A47' : '#21654F');
     if (f < 0.1) run(-hw * 0.7, hw * 0.7, row, '#123D33');
     if (f > 0.8 && f <= 0.9) for (let x = -hw; x < hw; x += 9) run(x, x + 4, row, '#2F7D5F');
@@ -452,6 +463,15 @@ function baum(g, b, world, now, unit) {
         run(x, x + 1, row - 3, P.y); run(x - 1, x + 2, row - 2, c); run(x - 2, x + 3, row - 1, c); run(x - 2, x + 3, row, c); run(x - 2, x + 3, row + 1, c); run(x - 1, x + 2, row + 2, c);
         run(x - 1, x, row - 1, P.W);
       }
+    }
+  }
+  if (since >= 0 && since < 1.4) {                              // the thread is pulled out across the screen
+    const reach = R(Math.min(1, since * 2.6) * 190), gone = R(Math.max(0, since - 0.8) * 320);
+    const row0 = R((world.cat.y - b.y) / unit) - 16;
+    for (let x = gone; x < reach; x++) {
+      const y = row0 + R(Math.sin(x * 0.16 - since * 22) * 5 * (1 - since / 1.6));
+      g.fillStyle = '#0E0914'; g.fillRect(-x, y - 1, 1, 4);
+      g.fillStyle = x % 6 < 2 ? '#FFF7D0' : '#FFD45C'; g.fillRect(-x, y, 1, 2);
     }
   }
   // the star on the tip

@@ -84,6 +84,43 @@ function ksBuffer(e, midi) {
   return b;
 }
 
+// ---- Felt piano: seven slightly inharmonic partials on two strings, rendered once per third semitone ----
+const PIANO_LO = 39, PIANO_HI = 90;
+function pianoBuffer(e, midi) {
+  const k = Math.max(PIANO_LO, Math.min(PIANO_HI, PIANO_LO + 3 * Math.round((midi - PIANO_LO) / 3)));
+  const have = e.pianos.get(k);
+  if (have) return have;
+  const sr = e.ctx.sampleRate, f = hz(k), T = 2.6 - (k - PIANO_LO) * 0.026, len = Math.floor(sr * T);
+  const buf = e.ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), r = seeded(k * 31 + 3);
+  [1, 0.55, 0.3, 0.16, 0.1, 0.055, 0.03].forEach((amp, i) => {
+    const n = i + 1, fn = n * f * Math.sqrt(1 + 0.0005 * n * n);
+    if (fn > sr * 0.4) return;
+    for (const cents of [-1.3, 1.1]) {                            // the two strings beat slowly
+      const w = 2 * Math.PI * fn * Math.pow(2, cents / 1200) / sr, c = 2 * Math.cos(w);
+      let y1 = Math.sin(-w), y2 = Math.sin(-2 * w);
+      const tau = T * 0.42 / (1 + 0.55 * i);
+      let fast = amp * 0.3, slow = amp * 0.2;                     // quick first decay, then singing on
+      const kf = Math.exp(-1 / (sr * tau * 0.28)), ks = Math.exp(-1 / (sr * tau));
+      for (let j = 0; j < len; j++) {
+        const y = c * y1 - y2; y2 = y1; y1 = y;
+        d[j] += y * (fast + slow); fast *= kf; slow *= ks;
+      }
+    }
+  });
+  let lp = 0;
+  for (let j = 0; j < sr * 0.03; j++) { lp += (r() * 2 - 1 - lp) * 0.09; d[j] += lp * 0.35 * Math.exp(-j / (sr * 0.006)); }   // felt hammer
+  for (let j = 0; j < 90; j++) d[j] *= j / 90;
+  const fade = Math.floor(sr * 0.1);
+  for (let j = 0; j < fade; j++) d[len - 1 - j] *= j / fade;
+  const made = { buf, freq: f, dur: T };
+  e.pianos.set(k, made);
+  return made;
+}
+// Harmonics of a plucked double bass: the second to fifth carry the pitch on small speakers.
+function bassWave(e) {
+  return (e.bassWave ||= e.ctx.createPeriodicWave(new Float32Array(8), new Float32Array([0, 1, 0.8, 0.55, 0.36, 0.2, 0.1, 0.05])));
+}
+
 // Every instrument: (e, out, freq, t, dur, vel) -> { srcs, end }. `out` is the voice gain.
 export const INST = {
   box(e, out, f, t, dur, vel) {
@@ -147,11 +184,41 @@ export const INST = {
     const bp = filter(e, 'bandpass', f * 2, ng, 2);
     return { srcs: [o, lfo, wob, noise(e, t, end, bp)], end };
   },
-  bass(e, out, f, t, dur, vel) {
+  bass(e, out, f, t, dur, vel) {                                 // plucked double bass
     const g = gain(e, 0, out);
-    const end = env(g.gain, t, 0.012, vel, 0.25, 0.3, 0.08, t + dur);
-    const tg = gain(e, 0.35, g);
-    return { srcs: [osc(e, 'sine', f, t, end, g), osc(e, 'triangle', f, t, end, tg)], end };
+    const lp = filter(e, 'lowpass', 850, g, 0);
+    lp.frequency.setValueAtTime(950, t); lp.frequency.setTargetAtTime(420, t + 0.02, 0.16);
+    const end = env(g.gain, t, 0.009, vel, 0.12, 0.34, 0.12, t + dur);
+    const o = e.ctx.createOscillator();
+    o.setPeriodicWave(bassWave(e)); o.frequency.setValueAtTime(f, t);
+    o.detune.setValueAtTime(28, t); o.detune.setTargetAtTime(0, t, 0.025);   // the string settles
+    o.connect(lp); o.start(t); o.stop(end);
+    const b = burst(e, out, t, 'bandpass', 700, 1.2, 0.003, 0.03, vel * 0.16);  // finger
+    return { srcs: [o, b.src], end };
+  },
+  arco(e, out, f, t, dur, vel) {                                 // bowed low strings
+    const g = gain(e, 0, out);
+    const lp = filter(e, 'lowpass', 620, g, 0);
+    const end = env(g.gain, t, Math.min(0.14, dur * 0.3), vel, 0.8, 0.4, 0.22, t + dur * 0.96);
+    return { srcs: [osc(e, 'sawtooth', f, t, end, lp, -4), osc(e, 'sawtooth', f, t, end, lp, 5)], end };
+  },
+  strings(e, out, f, t, dur, vel) {                              // string ensemble, vibrato sets in late
+    const g = gain(e, 0, out);
+    const lp = filter(e, 'lowpass', Math.min(2400, 900 + f * 1.6), g, 0);
+    const end = env(g.gain, t, Math.min(0.13, dur * 0.35), vel, 0.86, 0.5, 0.28, t + dur * 0.97);
+    const vib = gain(e, 0);
+    vib.gain.setValueAtTime(0, t); vib.gain.setTargetAtTime(8, t + 0.3, 0.25);
+    const srcs = [-11, -4, 5, 10].map((c) => { const o = osc(e, 'sawtooth', f, t, end, lp, c + e.rnd() * 2); vib.connect(o.detune); return o; });
+    return { srcs: [...srcs, osc(e, 'sine', 5.2 + e.rnd() * 0.5, t, end, vib)], end };
+  },
+  piano(e, out, f, t, dur, vel) {
+    const k = pianoBuffer(e, 69 + 12 * Math.log2(f / 440)), rate = f / k.freq;
+    const lp = filter(e, 'lowpass', Math.min(6000, 900 + 2600 * Math.min(1.2, vel) + f), out, 0);   // softer = darker
+    const g = gain(e, 0, lp);
+    const end = Math.min(t + k.dur / rate, env(g.gain, t, 0.003, vel, 1, 1, 0.26, t + dur));
+    const src = e.ctx.createBufferSource(); src.buffer = k.buf; src.playbackRate.value = rate;
+    src.connect(g); src.start(t); src.stop(end);
+    return { srcs: [src], end };
   },
   drone(e, out, f, t, dur, vel) {                                // vacuum cleaner, filtered by the channel
     const g = gain(e, 0, out);
@@ -196,14 +263,15 @@ export const INST = {
 // channel name -> [instrument, level, reverb send, pan]
 const CHANNELS = {
   box: ['box', 0.42, 0.25, 0], boxsoft: ['box', 0.085, 0.3, -0.25], zither: ['zither', 0.62, 0.2, 0.12], zacc: ['zither', 0.24, 0.3, -0.2],
-  organ: ['organ', 0.14, 0.15, 0], organacc: ['organ', 0.035, 0.15, -0.22], pad: ['pad', 0.05, 0.35, 0.15], tuba: ['tuba', 0.3, 0.05, 0],
-  brass: ['brass', 0.15, 0.2, 0], brassacc: ['brass', 0.04, 0.2, 0.2], recorder: ['recorder', 0.2, 0.18, 0], bass: ['bass', 0.24, 0, 0],
+  organ: ['organ', 0.14, 0.15, 0], organacc: ['organ', 0.035, 0.15, -0.22], pad: ['pad', 0.06, 0.35, 0.15], tuba: ['tuba', 0.3, 0, 0],
+  piano: ['piano', 0.42, 0.18, 0.08], pianoacc: ['piano', 0.17, 0.2, -0.12], strings: ['strings', 0.12, 0.3, 0], arco: ['arco', 0.17, 0, 0],
+  brass: ['brass', 0.15, 0.2, 0], brassacc: ['brass', 0.04, 0.2, 0.2], recorder: ['recorder', 0.2, 0.18, 0], bass: ['bass', 0.36, 0, 0],
   drone: ['drone', 0.05, 0.05, 0], brush: ['brush', 0.085, 0.1, 0.25], bells: ['bells', 0.09, 0.2, -0.3], kick: ['kick', 0.34, 0, 0],
   snare: ['snare', 0.09, 0.15, 0.1], wood: ['wood', 0.07, 0.12, -0.3],
 };
 
 function reverb(e, out, fb) {
-  const input = gain(e, 1);
+  const input = filter(e, 'highpass', 190, null, -3);              // the low end stays dry and in the middle
   const fbs = [0.029, 0.037, 0.041, 0.053].map((time, i) => {
     const d = e.ctx.createDelay(0.1); d.delayTime.value = time;
     const lp = filter(e, 'lowpass', 3500, null, -3);
@@ -218,7 +286,7 @@ function reverb(e, out, fb) {
 }
 
 export function createEngine(ctx) {
-  const e = { ctx, voices: [], ks: new Map(), chans: {}, rnd: seeded(2412), dropped: 0, peakVoices: 0, squeak: false };
+  const e = { ctx, voices: [], ks: new Map(), pianos: new Map(), chans: {}, rnd: seeded(2412), dropped: 0, peakVoices: 0, squeak: false };
   const sr = ctx.sampleRate;
   e.noise = ctx.createBuffer(1, sr * 2, sr);
   const nd = e.noise.getChannelData(0), r = seeded(7);
@@ -244,7 +312,8 @@ export function createEngine(ctx) {
   const bus = comp(-14, 4, 0.012, 0.25, 8, master);
 
   e.musicOn = gain(e, 1, bus);
-  e.mono = gain(e, 1, e.musicOn);
+  e.duck = gain(e, 1, e.musicOn);                                // dips under effects that would drown
+  e.mono = gain(e, 1, e.duck);
   e.weatherLp = filter(e, 'lowpass', 16000, e.mono, -3);
   e.musicSum = gain(e, 0.66, e.weatherLp);
   e.dyn = gain(e, 1, e.musicSum);                                // section dynamics
@@ -276,6 +345,15 @@ function channel(e, name, role) {
   const [, level, send, pan] = CHANNELS[name];
   c = gain(e, level);
   let tail = c;
+  if (name === 'strings' || name === 'arco') {                    // wood instead of rumble
+    const shelf = filter(e, 'lowshelf', name === 'arco' ? 120 : 190, null); shelf.gain.value = -5;
+    const body = filter(e, 'peaking', name === 'arco' ? 300 : 620, null, 0.7); body.gain.value = 3.5;
+    c.connect(shelf); shelf.connect(body); tail = body;
+  }
+  if (name === 'strings' || name === 'pad') {                     // the low end belongs to the bass
+    const hp = filter(e, 'highpass', 180, null, -3); tail.connect(hp); tail = hp;
+  }
+  if (CHANNELS[name][0] === 'box') { const hp = filter(e, 'highpass', 460, null, -3); c.connect(hp); tail = hp; }   // bells stay bright
   if (name === 'organ' || name === 'organacc') {                 // shared 5.5 Hz tremolo
     const trem = gain(e, 0.88);
     const depth = gain(e, 0.12); depth.connect(trem.gain);
@@ -328,6 +406,7 @@ export function addVoice(e, t, role, vel, build) {
 }
 
 export function play(e, name, role, midi, t, dur, vel) {
+  if (CHANNELS[name][0] === 'box') while (midi < 68.5) midi += 12;   // no low bells
   const out = channel(e, name, role);
   return addVoice(e, t, role, vel * CHANNELS[name][1], (g) => {
     g.connect(out);
@@ -335,6 +414,13 @@ export function play(e, name, role, midi, t, dur, vel) {
   });
 }
 
+// Lower the music by about 3 dB for `len` seconds.
+export function duck(e, t, len = 0.15) {
+  const g = e.duck.gain;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(0.7, t, 0.015);
+  g.setTargetAtTime(1, t + len, 0.08);
+}
 export function fadeMusic(e, t, len = 0.35) {
   for (const v of e.voices) if (v.role !== 'sfx' && v.end > t) fade(v, t, len);
 }

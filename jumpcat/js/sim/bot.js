@@ -98,7 +98,9 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
           && q.x <= edge + 2 && q.x + q.w > edge + 2) { edge = q.x + q.w; last = q; grew = true; }
       }
     }
-    if (p.kind === 'cap' && p.state === 'armed') edge = Math.min(edge, c.x + Math.max(0, p.delay - p.t) * v);
+    if (p.skin === 'saugi') return;                         // enjoying the ride
+    // a crumbling cap: leave at about two thirds of its time, whatever the edge does
+    const crumbling = p.kind === 'cap' && p.state === 'armed';
 
     if (b && b.state !== 'done' && boss(world, press)) return;
 
@@ -108,10 +110,14 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
       const ex = e.x - c.x;
       if (ex < -30 || ex > 700 || e.state === 'gone' || e.state === 'smashed') continue;
       let speed = 0, hold = 0.12, lead = 0.23;
-      if (e.type === 'post') { if (e.w > 40) hold = 0.3; }
+      if (e.type === 'post') {
+        // candle stacks: a full jump, centred over the whole width
+        if (e.skin === 'kerzen' && e.w > 26) { hold = 0.5; lead = 0.05 + Math.max(0, 0.63 - (e.w + 18) / v) / 2; }
+        else if (e.w > 40) hold = 0.3;
+      }
       else if (e.type === 'drop') { if (Math.abs(e.landY - c.y) > 30) continue; }
       else if (e.type === 'pulse') { hold = 0.4; lead = 0.25; }
-      else if (e.type === 'welle') speed = 60;
+      else if (e.type === 'welle') speed = e.wake ? 0 : 60;
       else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = 40; }
       else if (e.type === 'berg') { if (e.state !== 'idle') continue; }
       else if (e.type === 'kabel') { if (e.state !== 'idle') continue; hold = 0.3; lead = 0.16; }
@@ -129,7 +135,9 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
       let { hold } = first;
       if (second && second.left - first.left < 0.42 * v) hold = 0.5;
       const dist = first.left - (c.x + P.halfW);
-      if (dist <= (v + first.speed) * (first.lead - err('o' + first.e.id))) press(hold);
+      // a jump due right at the landing is late by the same error, like any other planned moment
+      const e = err('o' + first.e.id);
+      if (dist <= (v + first.speed) * (first.lead - e) && c.landT >= e) press(hold);
       if (dist < 0.6 * v) return;
     }
 
@@ -143,17 +151,21 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
         break;
       }
     }
-    if (world.challenge.id === 'vogel') {
+    if (world.challenge.id === 'vogel' && p.kind !== 'cap') {
       for (const e of world.entities) {
         if (e.type !== 'vogel' || e.state !== 'idle' || e.y > c.y || c.y - e.y > 150) continue;
         const dx = e.x - c.x;
         if (dx < 20 || e.x + 0.3 * v > edge) continue;
+        // no hop for a bird if it would end on something coming
+        if (first && first.left - c.x < 1.05 * v) continue;
         if (dx <= v * (BIRD_LEAD - err('v' + e.id))) press(0.1);
       }
     }
 
     // the gap
-    if (edge - c.x > 0.9 * v) return;
+    const late = err('g' + last.id);
+    const due = crumbling && p.t >= 0.65 * p.delay + late;
+    if (!due && edge - c.x > 0.9 * v) return;
     let next = null;
     for (const q of plats) {
       if (q === p || q === last || q.kind === 'karton' || q.kind === 'wippe' || q.state === 'gone' || q.state === 'falling') continue;
@@ -162,7 +174,7 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     if (!next || (next.x <= edge + 1 && Math.abs(next.y - c.y) < 2)) return;
     let lead = Math.min(30 + 0.06 * v, 0.4 * p.w);
     if (tasse) lead = 14;
-    if (c.x < edge - lead + err('g' + last.id) * v) return;
+    if (!due && (c.x < edge - lead + late * v || c.landT < late)) return;
     const need = next.x - c.x;
     const gm = world.weather === 'polar' ? P.polarG : 1;
     let hold = 0.5;

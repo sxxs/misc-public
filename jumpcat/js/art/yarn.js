@@ -10,18 +10,18 @@ export const Y = {
 
 // sky: top -> horizon; far/mid/near: parallax silhouettes (value separation grows towards the player)
 export const CH = [
-  { id: 1, haze: [0.33, 0.30, 0.47], sky: ['#3D4A78', '#57608C', '#8A7896', '#C28C92', '#E6AC8E'], far: '#8E6F8C', farDark: '#765B7C', mid: '#58567F', midDark: '#44426A', near: '#2F5A58', nearDark: '#214345',
-    win: '#FFC862', sun: '#FFE3A8', band: '#AEB6DA', bandHi: '#F1E3D8', motif: 'flake', hem: '#8E2A33', hemDark: '#6B1D29', rib: '#1F5446', ribDark: '#153C34', fog: [0.62, 0.59, 0.68] },
-  { id: 2, haze: [0.23, 0.26, 0.33], sky: ['#2E3644', '#3B4452', '#4A5460', '#5B646D', '#6D747A'], far: '#4A525E', farDark: '#3C434F', mid: '#343A47', midDark: '#272C37', near: '#242833', nearDark: '#191C25',
-    win: '#FFBE4F', sun: '#A7ADB3', band: '#8C949C', bandHi: '#D9C9B4', motif: 'heart', hem: '#1F5A4A', hemDark: '#143F35', rib: '#8E2A33', ribDark: '#651D27', fog: [0.55, 0.58, 0.63] },
-  { id: 3, haze: [0.15, 0.31, 0.38], sky: ['#1F4A66', '#2D6078', '#437A8A', '#67969E', '#92B5B5'], far: '#5D8C96', farDark: '#4B7783', mid: '#2A5F62', midDark: '#1F4A52', near: '#15393A', nearDark: '#0E292D',
-    win: '#FFC862', sun: '#F4F1DC', band: '#8FB9C6', bandHi: '#E8F4F2', motif: 'deer', hem: '#7A2831', hemDark: '#571A25', rib: '#1B4B3E', ribDark: '#10332C', fog: [0.52, 0.66, 0.70] },
-  { id: 4, haze: [0.14, 0.12, 0.30], sky: ['#121130', '#1A1840', '#242052', '#322A60', '#473468'], far: '#35295C', farDark: '#2A2050', mid: '#231C45', midDark: '#181335', near: '#100D27', nearDark: '#0A081B',
-    win: '#FFC94F', sun: '#F6E7B8', band: '#55509A', bandHi: '#D8D2F0', motif: 'star', hem: '#2C2A63', hemDark: '#1C1B45', rib: '#6E2440', ribDark: '#4A172C', fog: [0.42, 0.40, 0.56] },
-  { id: 5, haze: [0.28, 0.15, 0.19], sky: ['#3F2230', '#4C2934', '#593039', '#68393D', '#784540'], far: '#6B3B3A', farDark: '#55292F', mid: '#4A262C', midDark: '#351A22', near: '#301C24', nearDark: '#22121A',
-    win: '#FFCE66', sun: '#FFD98A', band: '#8C5A4A', bandHi: '#D9AA6E', motif: 'ginger', hem: '#1F5A4A', hemDark: '#143F35', rib: '#8A5B33', ribDark: '#634022', fog: [0.50, 0.36, 0.35] },
-  { id: 6, haze: [0.29, 0.29, 0.37], sky: ['#4E5266', '#5D6073', '#6F7080', '#827F8A', '#989096'], far: '#666473', farDark: '#555362', mid: '#484755', midDark: '#383743', near: '#2E2E38', nearDark: '#222229',
-    win: '#FFC76A', sun: '#D8CFC2', band: '#8C8A9A', bandHi: '#CFC6BC', motif: 'rocket', hem: '#5E4A62', hemDark: '#443449', rib: '#4A5A5C', ribDark: '#344143', fog: [0.57, 0.55, 0.57] },
+  { id: 1, haze: [0.5, 0.44, 0.68], sky: ['#4A63B0', '#6E80C8', '#A797CC', '#EC9FAC', '#FFC59C'], far: '#A87BA8', farDark: '#8D649A', mid: '#64609E', midDark: '#4B4884', near: '#2F6F68', nearDark: '#215250',
+    win: '#FFC862', sun: '#FFE3A8', band: '#AEB6DA', bandHi: '#F1E3D8', motif: 'flake', hem: '#8E2A33', hemDark: '#6B1D29', rib: '#1F5446', ribDark: '#153C34', fog: [0.86, 0.83, 0.9] },
+  { id: 2, haze: [0.36, 0.27, 0.5], sky: ['#232C66', '#333B80', '#514896', '#8A5698', '#CF7A80'], far: '#514B82', farDark: '#403C6C', mid: '#3D3158', midDark: '#2C2344', near: '#2E2344', nearDark: '#1F1730',
+    win: '#FFBE4F', sun: '#A7ADB3', band: '#B7A8DA', bandHi: '#D9C9B4', motif: 'heart', hem: '#1F5A4A', hemDark: '#143F35', rib: '#8E2A33', ribDark: '#651D27', fog: [0.82, 0.82, 0.9] },
+  { id: 3, haze: [0.2, 0.42, 0.52], sky: ['#1F4A66', '#2D6078', '#437A8A', '#67969E', '#92B5B5'], far: '#5D8C96', farDark: '#4B7783', mid: '#2A5F62', midDark: '#1F4A52', near: '#15393A', nearDark: '#0E292D',
+    win: '#FFC862', sun: '#F4F1DC', band: '#8FB9C6', bandHi: '#E8F4F2', motif: 'deer', hem: '#7A2831', hemDark: '#571A25', rib: '#1B4B3E', ribDark: '#10332C', fog: [0.82, 0.9, 0.9] },
+  { id: 4, haze: [0.2, 0.17, 0.44], sky: ['#121130', '#1A1840', '#242052', '#322A60', '#473468'], far: '#35295C', farDark: '#2A2050', mid: '#231C45', midDark: '#181335', near: '#100D27', nearDark: '#0A081B',
+    win: '#FFC94F', sun: '#F6E7B8', band: '#55509A', bandHi: '#D8D2F0', motif: 'star', hem: '#2C2A63', hemDark: '#1C1B45', rib: '#6E2440', ribDark: '#4A172C', fog: [0.66, 0.64, 0.82] },
+  { id: 5, haze: [0.62, 0.34, 0.24], sky: ['#733229', '#853C2E', '#964732', '#A55538', '#B36642'], far: '#A0503F', farDark: '#7E3A34', mid: '#6E2F2E', midDark: '#4F2024', near: '#452028', nearDark: '#30151C',
+    win: '#FFCE66', sun: '#FFD98A', band: '#E3A96A', bandHi: '#D9AA6E', motif: 'ginger', hem: '#1F5A4A', hemDark: '#143F35', rib: '#8A5B33', ribDark: '#634022', fog: [0.9, 0.8, 0.74] },
+  { id: 6, haze: [0.42, 0.4, 0.56], sky: ['#4C5482', '#616A98', '#7C7FA8', '#A08FAE', '#C4A0A8'], far: '#666473', farDark: '#555362', mid: '#484755', midDark: '#383743', near: '#2E2E38', nearDark: '#222229',
+    win: '#FFC76A', sun: '#D8CFC2', band: '#8C8A9A', bandHi: '#CFC6BC', motif: 'rocket', hem: '#5E4A62', hemDark: '#443449', rib: '#4A5A5C', ribDark: '#344143', fog: [0.84, 0.82, 0.86] },
 ];
 export const chapterYarn = (c) => CH[(c >= 1 && c <= 6 ? c : 1) - 1];
 

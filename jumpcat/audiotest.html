@@ -26,7 +26,7 @@
 <h2>Ebenen</h2>
 <div class="row">
   <button data-combo="0" class="on">Kombo 0</button><button data-combo="5">Kombo 5</button><button data-combo="10">Kombo 10</button>
-  <label class="chk"><input type="checkbox" id="low"> 2 Leben</label>
+  <label class="chk"><input type="checkbox" id="low"> letztes Leben</label>
   <label class="chk"><input type="checkbox" id="minze"> Katzenminze</label>
   <label class="chk"><input type="checkbox" id="neujahr"> Neujahr</label>
   <label class="chk"><input type="checkbox" id="auto"> Sterne automatisch</label>
@@ -35,10 +35,10 @@
   <button id="pause">Pause</button>
 </div>
 <p>
-  <label>Boss-Phase <input id="phase" type="range" min="1" max="3" value="1"></label>
-  <label>Baum-Stufe <input id="tier" type="range" min="0" max="2" value="0"></label>
+  <label>Boss-Phase (4 = danach) <input id="phase" type="range" min="1" max="4" value="1"></label>
+  <label>Baum-Stufe <input id="tier" type="range" min="0" max="3" value="0"></label>
   <label>Saugi-Abstand <input id="gap" type="range" min="40" max="170" value="170"></label>
-  <label>Türchen (Kap. 6) <input id="door" type="number" min="25" max="99" value="25"></label>
+  <label>Türchen (bestimmt den Durchgang, mit dem ein Lied anfängt) <input id="door" type="number" min="1" max="99" value="1"></label>
 </p>
 <h2>Geräusche</h2><div class="row" id="fx"></div>
 <div id="stats"></div>
@@ -55,9 +55,9 @@
     const tier = +$('#tier').value;
     return {
       chapter: boss ? 1 : +state.id.slice(2), door: +$('#door').value, weather: state.weather, grey: +$('#grey').value,
-      combo: state.combo, lives: $('#low').checked ? 2 : 9, cat: { big: $('#minze').checked ? 1 : 0 },
+      combo: state.combo, lives: $('#low').checked ? 1 : 3, cat: { big: $('#minze').checked ? 1 : 0 },
       eggs: { neujahr: $('#neujahr').checked },
-      boss: boss && { id: boss, state: 'idle', hp: 3 - tier, phase: +$('#phase').value, gap: +$('#gap').value },
+      boss: boss && { id: boss, state: boss === 'saugi' && +$('#phase').value === 4 ? 'lap' : 'idle', hp: boss === 'baum' ? 3 - tier : 3, phase: boss === 'baum' ? tier + 1 : +$('#phase').value, gap: +$('#gap').value },
     };
   };
   const isRun = () => BOSSES.includes(state.id) || state.id.startsWith('ch');
@@ -116,7 +116,7 @@
   const frame = () => {
     if (isRun()) a.update(world());
     const s = a.stats;
-    $('#stats').textContent = `Zustand ${s.state} · Lied ${s.song ?? '-'} · Stimmen ${s.voices} (max ${s.peak ?? 0}, gestrichen ${s.dropped ?? 0}) · verspätet ${s.late}`;
+    $('#stats').textContent = `Zustand ${s.state} · Lied ${s.song ?? '-'} · Teil ${s.section ?? '-'} · Stimmen ${s.voices} (max ${s.peak ?? 0}, gestrichen ${s.dropped ?? 0}) · verspätet ${s.late}`;
     requestAnimationFrame(frame);
   };
   frame();

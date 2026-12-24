@@ -5,12 +5,13 @@ import { speedOf } from '../../shared/balance.js';
 import { hurt } from '../cat.js';
 import { say, go, pattern, miss, damage, frame, startEnd } from './common.js';
 
-const ORDER = [['s', 's', 'B'], ['s', 'B', 's', 'B'], ['s', 's', 'B']];
-const PAUSE = [1.1, 0.9, 0.8];
+const ORDER = [['B', 's'], ['s', 'B', 'B'], ['s', 's', 'B']];
+const PAUSE = [2.8, 2.4, 2.0];
 const HOME = 290;
+const SMALL = 30;
 
 function ball(world, size) {
-  const d = size === 'B' ? 60 : 34;
+  const d = size === 'B' ? 60 : SMALL;
   addEnt(world, 'kugel', world.cat.x + world.boss.x, 0, d, d, { size, vx: -40, state: 'roll' });
   say(world, 'attack');
 }

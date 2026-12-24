@@ -26,24 +26,32 @@ function step(world, dt) {
   if (b.state !== 'done') b.y = c.groundY;
 }
 
+// b.toFaden: steps left until the next loose thread
 function onLand(world, p) {
+  if (p.role === 'step' && !p.done) world.boss.toFaden = 8 - p.n;
+}
+
+function onTouch(world, e) {
   const b = world.boss, c = world.cat;
-  if (p.role !== 'step' || !p.top || p.done) return;
+  const p = world.platforms.find((q) => q.id === e.platId);
+  if (!p || p.done) return;
+  e.state = 'pulled';
   p.done = true;
-  b.sway = p.tier;
+  b.sway = b.tier = p.tier;
+  b.toFaden = p.tier < 3 ? 9 : 0;
   const last = damage(world);
   if (last || p.tier === 3) {
     b.hp = 0;
     go(b, 'pat');
-    c.state = 'scene'; c.grounded = true; c.platId = p.id; c.y = p.y; c.vy = 0; c.vx = 0;
+    c.state = 'scene'; c.grounded = true; c.platId = p.id; c.y = c.groundY = p.y; c.vy = 0; c.vx = 0;
   }
 }
 
 export default {
   id: 'baum',
   speed: () => BAUM_SPEED,
-  init(world) { Object.assign(world.boss, { x: 240, y: 0, w: 300, h: 2000 }); },
+  init(world) { Object.assign(world.boss, { x: 240, y: 0, w: 300, h: 2000, toFaden: 9 }); },
   step,
   onLand,
-  onTouch() {},
+  onTouch,
 };

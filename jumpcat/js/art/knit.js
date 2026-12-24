@@ -9,7 +9,7 @@ precision highp float;
 uniform vec2 res, grid;                     // device px of the canvas, stitches of a layer texture
 uniform float px;                           // device px per stitch
 uniform vec2 off[4];                        // sub-stitch offset per layer, 0..1
-uniform float grey, fog, time, relief, wave, glitter, focus, blur;
+uniform float grey, fog, time, relief, wave, glitter, focus, blur, reveal;
 uniform vec3 haze;
 uniform float hemRow;                       // the jumper's hem lies below the play field and keeps more colour
 uniform vec4 catBox;                        // screen stitches around the cat (for the hiding game)
@@ -24,6 +24,8 @@ vec4 tex(int i, vec2 c){
   return texture2D(t3, uv);
 }
 // One fabric layer: returns colour (rgb) and the layer's alpha (a; 0 = no stitch, below .9 = keeps its colour in grey weather).
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
 float luma(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
 vec4 fabric(int i, vec2 s, vec2 seed){
   float a = abs(fract(s.x) - .5) * 2.;      // 0 in the middle of a stitch, 1 at its sides
@@ -41,10 +43,10 @@ vec4 fabric(int i, vec2 s, vec2 seed){
                + tex(i, c + vec2(floor(blur * 2. + .5), 0.)).rgb * .13 + tex(i, c - vec2(floor(blur * 2. + .5), 0.)).rgb * .13;
       col = mix(col, sum, h);
     }
-    col = mix(col, vec3(luma(col)), .24 * h);
-    col = mix(col, haze, .3 * h);
+    col = mix(col, vec3(luma(col)), mix(0., -.06, h));              // keeps its colour: the distance comes from
+    col = mix(col, haze, .2 * h);                                   // blur, flat relief and a little air
     float l = luma(col);
-    if (l > .28) col *= mix(1., (.28 + (l - .28) * .16) / l, h);   // nothing back there competes with fur, stars, hazards
+    if (l > .45) col *= mix(1., (.45 + (l - .45) * .3) / l, h);
     rel *= mix(1., .4, h);
   }
   float across = 1. - pow(abs(a - .5) * 2., 3.);                 // roundness across the leg
@@ -59,7 +61,7 @@ vec4 fabric(int i, vec2 s, vec2 seed){
 void main(){
   vec2 q = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / px;
   vec3 col = vec3(0.);
-  float camo = smoothstep(.3, 1., focus);
+  float camo = smoothstep(.3, 1., focus) * (1. - reveal);      // poked: she shows herself
   vec2 sq = q;
   float inCat = step(catBox.x, sq.x) * step(sq.x, catBox.z) * step(catBox.y, sq.y) * step(sq.y, catBox.w);
   for (int i = 0; i < 4; i++) {
@@ -72,16 +74,22 @@ void main(){
     vec4 k = fabric(i, s, vec2(float(i) * 17., 3.));
     if (i < 2 && grey > 0. && k.a > .9) k.rgb = mix(k.rgb, vec3(dot(k.rgb, vec3(.3, .59, .11))), grey);
     if (i == 2 && camo * inCat > 0. && k.a > .5) {   // she takes on the colours behind her; only the eyes stay
-      float blink = step(fract(time / 3.3), .045);
+      float blink = step(fract(time / 4. + .5), .035);                 // rare and short (0.14 s)
       float eye = step(luma(k.rgb), .12) * (1. - blink);
-      k.rgb = mix(k.rgb, col * (.9 + .2 * luma(k.rgb)), camo * (1. - eye) * .94);
+      float hat = step(max(k.rgb.g, k.rgb.b) * 2.4, k.rgb.r);           // the red hat stays
+      float pure = step(.6, k.rgb.r) * step(k.rgb.r * .99, k.rgb.b);    // pure white: eye rings, bobble, outline
+      float keep = max(max(eye, hat), pure);
+      k.rgb = mix(k.rgb, col * (.9 + .2 * luma(k.rgb)), camo * (1. - keep) * .65);
     }
+    if (i == 2 && reveal > 0. && fract(time * 2.6) < .22 && k.a > .5 && luma(k.rgb) <= .12) k.rgb = vec3(.9);  // a blink
     col = mix(col, k.rgb, step(.5, k.a));
     if (i == 0 && fog > 0.) {               // mohair: fuzzy veil in front of the background only
-      float x = gl_FragCoord.x / res.x;
-      float fz = hash(floor(q * 3.) + floor(time * 4.)) * .10;
-      col = mix(col, fogCol, fog * clamp(.35 + x * .75 + fz, 0., .92));
-      if (luma(col) > .42) col *= mix(1., .42 / luma(col), (1. - focus) * step(hemRow, 1e4) * (q.y + off[0].y < hemRow ? 1. : 0.));
+      vec2 st = floor(q);                                           // drifting fluffy bands of mohair wool
+      float n1 = vnoise(vec2(st.x * .022 + time * .16, st.y * .085));
+      float n2 = vnoise(vec2(st.x * .07 - time * .28, st.y * .19 + 7.));
+      float puff = smoothstep(.30, .72, n1 * .72 + n2 * .28);
+      float fibre = hash(floor(q * vec2(2., 5.)) + floor(time * 3.)) * .12 - .06;
+      col = mix(col, fogCol * (.86 + .2 * puff), fog * clamp(.46 + .46 * puff + fibre, 0., .95));
     }
   }
   gl_FragColor = vec4(col, 1.);
@@ -111,6 +119,7 @@ export function createKnit(canvas) {
   const cv = LAYERS.map(() => document.createElement('canvas'));
   const ctx = cv.map((c) => c.getContext('2d', { willReadFrequently: true }));
   const off = new Float32Array(8);
+  let stale = true;                          // all textures must be uploaded again
   const k = { g: {}, cols: 0, rows: 0, px: 6, unit: STITCH, begin, setOffset, present, resize, get lost() { return lost; } };
   LAYERS.forEach((n, i) => { k.g[n] = ctx[i]; });
 
@@ -123,7 +132,8 @@ export function createKnit(canvas) {
     const a = gl.getAttribLocation(p, 'p');
     gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     u = {};
-    for (const n of ['res', 'grid', 'px', 'off', 'grey', 'fog', 'fogCol', 'time', 'relief', 'wave', 'glitter', 'focus', 'blur', 'haze', 'catBox', 'hemRow', 't0', 't1', 't2', 't3']) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['res', 'grid', 'px', 'off', 'grey', 'fog', 'fogCol', 'time', 'relief', 'wave', 'glitter', 'focus', 'blur', 'reveal', 'haze', 'catBox', 'hemRow', 't0', 't1', 't2', 't3']) u[n] = gl.getUniformLocation(p, n);
+    stale = true;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     tex = cv.map((_, i) => {
       const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -181,17 +191,25 @@ export function createKnit(canvas) {
     k.unit = k.px / (scale * dpr);          // exact world units per stitch
     k.cols = Math.ceil(canvas.width / k.px) + 2; k.rows = Math.ceil(canvas.height / k.px) + 2;
     for (const c of cv) { c.width = k.cols; c.height = k.rows; }
+    stale = true;
   }
-  function begin() { for (const g of ctx) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, k.cols, k.rows); } }
+  // names: the layers to wipe and draw again (all when left out); the others keep their picture
+  function begin(names = LAYERS) {
+    for (const n of names) { const g = k.g[n]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, k.cols, k.rows); }
+  }
   function setOffset(layer, x, y) { const i = LAYERS.indexOf(layer); off[2 * i] = x; off[2 * i + 1] = y; }
-  function present({ grey = 0, fog = 0, fogCol = [0.85, 0.87, 0.88], time = 0, wave = 0, glitter = 0, focus = 0, blur = 1, haze = [0.25, 0.25, 0.35], catBox = [0, 0, 0, 0], hemRow = 1e5 } = {}) {
+  function present({ grey = 0, fog = 0, fogCol = [0.85, 0.87, 0.88], time = 0, wave = 0, glitter = 0, focus = 0, blur = 1, haze = [0.25, 0.25, 0.35], catBox = [0, 0, 0, 0], hemRow = 1e5, reveal = 0, changed = LAYERS } = {}) {
     if (flat) { presentFlat({ grey, fog, fogCol, focus, haze }); return; }
     if (lost) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
-    cv.forEach((c, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); });
+    cv.forEach((c, i) => {
+      if (!stale && !changed.includes(LAYERS[i])) return;
+      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    });
+    stale = false;
     gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform2f(u.grid, k.cols, k.rows);
     gl.uniform1f(u.px, k.px); gl.uniform2fv(u.off, off); gl.uniform1f(u.grey, grey); gl.uniform1f(u.fog, fog);
-    gl.uniform3fv(u.fogCol, fogCol); gl.uniform1f(u.time, time); gl.uniform1f(u.wave, wave); gl.uniform1f(u.focus, focus); gl.uniform1f(u.blur, blur); gl.uniform3fv(u.haze, haze); gl.uniform4fv(u.catBox, catBox); gl.uniform1f(u.hemRow, hemRow); gl.uniform1f(u.glitter, glitter); gl.uniform1f(u.relief, k.px >= 5 ? 1 : (k.px - 2) / 3);
+    gl.uniform3fv(u.fogCol, fogCol); gl.uniform1f(u.time, time); gl.uniform1f(u.wave, wave); gl.uniform1f(u.focus, focus); gl.uniform1f(u.blur, blur); gl.uniform3fv(u.haze, haze); gl.uniform4fv(u.catBox, catBox); gl.uniform1f(u.hemRow, hemRow); gl.uniform1f(u.glitter, glitter); gl.uniform1f(u.reveal, reveal); gl.uniform1f(u.relief, k.px >= 5 ? 1 : (k.px - 2) / 3);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return k;

@@ -1,11 +1,12 @@
 // The cat: input, running, jumping, landing, hits and the mitten rescue.
 import { DT, PHYS as P } from '../shared/const.js';
 import { airStep } from './physics.js';
+import { SPEED_MAX } from '../shared/balance.js';
 import { emit, addPlat, setMood, HAZARDS } from './util.js';
 import { onLand } from './land.js';
 
 const SOLID_RESCUE = new Set(['solid', 'branch', 'sled']);
-export const isGone = (p) => p.state === 'falling' || p.state === 'gone';
+export const isGone = (p) => p.state === 'falling' || p.state === 'gone' || p.state === 'left';
 const overlaps = (p, x) => x + P.halfW >= p.x && x - P.halfW <= p.x + p.w;
 
 export function platById(world, id) {
@@ -24,7 +25,7 @@ function targetSpeed(world) {
   let v = world.speed;
   if (p && p.ice) v *= P.iceV;
   if (c.sled) v *= 1.25;
-  return v;
+  return world.door > 24 ? Math.min(SPEED_MAX, v) : v;
 }
 
 function startAir(world) {

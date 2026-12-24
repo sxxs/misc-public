@@ -132,6 +132,15 @@ const STRIPS = {
       // ferris wheel stand (the wheel itself turns)
       line(g, 100, -52, 82, 8, c.farDark, 3); line(g, 100, -52, 116, 8, c.farDark, 3);
       box(g, 0, 8, SW, 40, c.far);
+      const r2 = rand(61);                      // warm lights, soft at the rim
+      for (let i = 0; i < 34; i++) {
+        const lx = Math.round(r2() * (SW - 16)) + 8, ly = Math.round(-6 - r2() * 34), rad = 2 + Math.floor(r2() * 3);
+        const col = ['#FFC96B', '#FF9E5E', '#FFE3A0'][i % 3];
+        for (let y = -rad - 2; y <= rad + 2; y++) for (let x = -rad - 2; x <= rad + 2; x++) {
+          const d = Math.hypot(x, y);
+          if (d <= rad - 0.5 || (d <= rad + 1.5 && (x + y) & 1)) dot(g, lx + x, ly + y, col);
+        }
+      }
     },
     mid(g, c) {
       const stall = (x, w, a) => {
@@ -347,12 +356,12 @@ const STRIPS = {
 
 // colour laid over each strip (atmosphere far away, shadow up close)
 const VEIL = {
-  1: { far: 'rgba(150,115,150,.45)', mid: 'rgba(70,58,108,.46)', near: 'rgba(30,44,66,.5)' },
-  2: { far: 'rgba(96,106,120,.42)', mid: 'rgba(52,60,76,.38)', near: 'rgba(30,34,46,.34)' },
-  3: { far: 'rgba(90,140,155,.42)', mid: 'rgba(34,82,96,.42)', near: 'rgba(14,46,56,.46)' },
-  4: { far: 'rgba(62,46,104,.45)', mid: 'rgba(32,24,66,.36)', near: 'rgba(16,12,36,.34)' },
-  5: { far: 'rgba(66,28,40,.36)', mid: 'rgba(66,32,44,.46)', near: 'rgba(42,18,34,.44)' },
-  6: { far: 'rgba(108,104,120,.42)', mid: 'rgba(58,56,72,.4)', near: 'rgba(36,36,48,.38)' },
+  1: { far: 'rgba(190,140,185,.30)', mid: 'rgba(96,84,160,.22)', near: 'rgba(40,70,110,.24)' },
+  2: { far: 'rgba(120,90,160,.20)', mid: 'rgba(80,50,110,.14)', near: 'rgba(46,30,70,.20)' },
+  3: { far: 'rgba(100,170,190,.26)', mid: 'rgba(40,110,130,.22)', near: 'rgba(16,62,74,.26)' },
+  4: { far: 'rgba(80,60,140,.28)', mid: 'rgba(44,32,92,.20)', near: 'rgba(20,14,48,.22)' },
+  5: { far: 'rgba(180,90,60,.14)', mid: 'rgba(130,56,46,.16)', near: 'rgba(70,24,34,.34)' },
+  6: { far: 'rgba(130,130,170,.24)', mid: 'rgba(80,76,112,.20)', near: 'rgba(46,44,66,.22)' },
 };
 const cache = new Map();
 function strip(ch, layer) {

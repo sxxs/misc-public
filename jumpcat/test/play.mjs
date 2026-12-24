@@ -1,15 +1,15 @@
 // Shared by the tests and curve.mjs: let the bot play and write down what happened per door.
-import { createWorld, step, drainEvents } from '../js/sim/world.js';
+import { createWorld, step, drainEvents, continueEndless } from '../js/sim/world.js';
 import { createBot } from '../js/sim/bot.js';
 
-export function play({ seed = 1, sigma = 0, startDoor = 1, until = 24, maxTime = 1200, force, bot, onStep } = {}) {
-  const world = createWorld({ seed, startDoor, force });
+export function play({ seed = 1, sigma = 0, startDoor = 1, retry = 0, until = 24, maxTime = 1200, force, bot, onStep, endless = false } = {}) {
+  const world = createWorld({ seed, startDoor, force, retry });
   drainEvents(world);
   const player = bot || createBot({ sigma, seed });
   const doors = [];
   let cur = null;
   const open = (door, challenge, boss, weather) => {
-    cur = { door, challenge, boss, weather, t0: world.time, falls: 0, hits: 0, win: null, time: 0, bossTime: null, passed: false, free: world.door <= 2 };
+    cur = { door, challenge, boss, weather, taxi: !!world.taxiDoor && world.taxiDoor === door, t0: world.time, falls: 0, hits: 0, win: null, time: 0, bossTime: null, passed: false, free: world.door <= 2 };
     doors.push(cur);
   };
   open(world.door, world.challenge.id, world.boss?.id ?? null, world.weather);
@@ -33,7 +33,12 @@ export function play({ seed = 1, sigma = 0, startDoor = 1, until = 24, maxTime =
         if (e.step === (e.id === 'baum' ? 'end' : 'done')) cur.bossTime = world.time - bossStart;
       }
     }
-    if (world.phase === 'finale') { cur.passed = true; return done('finale'); }
+    if (world.phase === 'finale') {
+      cur.passed = true;
+      if (!endless) return done('finale');
+      cur.time = world.time - cur.t0;
+      continueEndless(world);
+    }
     if (world.phase === 'over') return done('over');
   }
   return done('timeout');

@@ -4,8 +4,9 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const D = [0, 0.00,0.03,0.07,0.11,0.12,0.13,0.18,0.23,0.28,0.28,0.29,0.35,
 //               13   14   15B  16   17   18   19   20B  21   22   23   24B
                  0.41,0.47,0.46,0.46,0.53,0.60,0.67,0.62,0.66,0.75,0.84,0.80];
-export const dOf = (door) => (door <= 24 ? D[door] : Math.min(1.10, 0.78 + 0.02 * (door - 25)));
-export const speedOf = (d) => 225 * (1 + 0.5 * d);          // u/s
+export const dOf = (door) => (door <= 24 ? D[door] : Math.min(1.60, 0.78 + 0.0235 * (door - 25)));
+export const SPEED_MAX = 399;                               // still 0.95 s look-ahead on a 480 u view
+export const speedOf = (d) => Math.min(SPEED_MAX, 225 * (1 + 0.5 * d));   // u/s
 export const shareOf = (d) => Math.min(0.76, lerp(0.24, 0.74, d));   // gap / full double-jump reach
 export const gapVar = [0.75, 1.0];                          // gap = reach * share * range(gapVar)
 export const gapMin = 44;
@@ -13,17 +14,45 @@ export const widthOf = (d) => lerp(1.45, 0.68, Math.min(1, d));      // platform
 export const widthVar = [0.85, 1.2];
 export const dyOf = (d) => lerp(24, 84, Math.min(1, d));    // max height change between neighbours
 export const Y_RANGE = [-150, 60];
-export const hazardsOf = (door) => (door <= 2 ? 0 : Math.min(6, Math.round(0.6 + 5 * dOf(door))));
-export const preOf = (d) => lerp(1.0, 0.80, d);             // s of free run before a hazard on its platform
-export const postOf = (d) => lerp(0.95, 0.75, d);           // s of free run behind it
-export const capDelay = (d) => lerp(1.05, 0.70, d);         // s until a snow cap slides
+// From chapter 3 (d > 0.28) difficulty grows by combinations, not by raw speed.
+const late = (d) => Math.max(0, d - 0.28);
+// Heat: a player who keeps her lives gets a harder game, one who loses them gets it back.
+export const HEAT = { up: 0.07, down: 0.10, max: 0.45, from: 2, doors: 14, stack: 0.45 };  // doors: how far ahead heat feels; stack: s of extra candle width per unit
+export const D_MAX = 1.60;
+export const hardOf = (door, heat = 0) => {
+  const h = door + Math.round(heat * HEAT.doors);
+  return door <= 24 ? Math.min(24, h) : h;
+};
+export const hazardsOf = (door, heat = 0) => {
+  if (door <= 2) return 0;
+  const hard = hardOf(door, heat);
+  const base = Math.round(0.6 + 5 * Math.min(D_MAX, dOf(door) + heat));
+  return hard <= 10 ? Math.min(6, base) : Math.min(10, base + Math.round((hard - 10) * 0.4));
+};
+export const preOf = (d) => Math.max(0.55, lerp(1.0, 0.80, Math.min(d, 0.28)) - 0.6 * late(d));    // s of free run before a hazard on its platform
+export const postOf = (d) => Math.max(0.65, lerp(0.95, 0.75, Math.min(d, 0.28)) - 0.3 * late(d));  // s of free run behind it
+// s from landing until a snow cap has crumbled away under her; she has to jump early
+export const capDelay = (door) => (door <= 5 ? 0.65 : door <= 10 ? 0.50 : door <= 19 ? 0.42 : 0.36);
+export const CAP_REST = 0.40;                               // s of running the cap is longer than that: running on never works
+export const pairOf = (door) => (door <= 10 ? 0 : Math.min(0.95, 0.3 + (door - 10) * 0.055));       // chance of a second hazard on a platform
+// chance that a hazard rolls towards her; in the endless part candle rows take over
+export const waveOf = (door) => (door <= 10 ? 0 : door <= 24 ? Math.min(0.75, 0.25 + (door - 10) * 0.04) : 0.04);
+// widest candle stack a door may hold, in seconds of running (the jump over it lasts about 0.63 s)
+export const stackOf = (door, heat = 0) => {
+  const base = door <= 5 ? 0 : door <= 10 ? 0.12 : door <= 24 ? lerp(0.25, 0.38, (door - 11) / 13) : 0.40 + (door - 24) * 0.004;
+  return Math.min(0.545, base + heat * HEAT.stack);
+};
+export const stackShareOf = (door) => (door <= 24 ? 0.65 : 0.95);   // how often a post is such a stack
 export const DOOR_SECS = 14;                                // s of course after the threshold
 export const THRESH_SECS = 1.9;                             // s of flat safe threshold under the door card
 export const CARD_SECS = 1.7;
 export const MERCY = 0.85;                                  // d factor after a door with 2+ lost lives, until a clean door
 export const REWARD = { goal: 10, boss: 20, lifeEnd: 10, combo10: 5, combo20: 10, umbrella: 3 };
-export const BOSS_LIVES = 2;                                // lives gained for a boss (max 9)
+export const BOSS_LIVES = 1;                                // lives gained for a boss (max 9)
 export const ITEM_EVERY = 2;                                // one power-up in every 2nd non-boss door
+// milk: due every `every` doors (every `low` at one life); guaranteed in the door before a boss at <= eve lives
+export const MILK = { every: 3, low: 2, eve: 2, endless: 5 };
+export const RETRY = { step: 0.05, max: 0.15 };             // d taken off after game overs in a row at this start door
 export const POWER = { minze: 6, lametta: 10, magnet: 130 };  // s, s, u
 // Weather per chapter: [id, weight]. minDoor below overrides.
 export const WEATHER_BAG = {

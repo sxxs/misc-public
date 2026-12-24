@@ -35,6 +35,7 @@ const events = [];               // the last 200, for tests
 let mode = 'boot';               // story | title | run | paused | ticks | over | finale
 let world = null, bot = null, cam = makeCam(), view = null, seed = 0;
 let run = null;                  // bookkeeping of the current run
+let streak = { door: 0, n: 0 };  // game overs in a row at one start door (memory only): the sim helps with `retry`
 let acc = 0, last = 0, finaleT = 0;
 let focus = 0;                   // 0 in play; glides to 1 while paused (the cat hides in the knitting)
 let viewMinW = 0;
@@ -91,6 +92,8 @@ const scene = (id) => audio.scene(id);
 const screens = createScreens($('screen'));
 const hud = createHud(hudRoot, {
   onPause: () => pause(),
+  seenFirst: (key) => data.hints.includes(key),
+  onFirst: (key) => { data.hints.push(key); save(); },
   onSound: () => { const on = !(data.music || data.sfx); setSetting('music', on); setSetting('sfx', on); },
 });
 hud.setSound(data.music || data.sfx);
@@ -174,7 +177,8 @@ const bossDoor = (id) => Number(Object.keys(BOSS_DOORS).find((d) => BOSS_DOORS[d
 
 function startRun(door, extra = {}) {
   seed = params.seed !== null ? params.seed : (Math.random() * 2 ** 31) >>> 0;
-  world = createWorld({ seed, startDoor: door, eggs: flags, force: { ...force(), ...extra } });
+  if (door !== streak.door) streak = { door, n: 0 };
+  world = createWorld({ seed, startDoor: door, retry: streak.n, eggs: flags, force: { ...force(), ...extra } });
   bot = params.bot !== null ? createBot({ sigma: params.bot, seed }) : null;
   run = { start: door, door: 0, ornaments: [], trophy: null, prevBest: data.bestStars, sleigh: false };
   cam = makeCam();
@@ -233,7 +237,7 @@ function onEvent(e) {
   switch (e.type) {
     case 'door': onDoor(e); break;
     case 'boss':
-      if (e.step === 'done') trophy(e.id, world.boss?.clean);
+      if (e.step === 'done') { trophy(e.id, world.boss?.clean); streak = { door: 0, n: 0 }; }
       break;
     case 'over': gameOver(e); break;
     case 'finale': finale(e); break;
@@ -250,6 +254,7 @@ function gameOver(e) {
   // Again: the boss door if she lost there, else the first door of the chapter.
   const boss = e.boss && T.boss[e.boss] ? e.boss : null;
   const from = boss ? e.door : CHAPTERS[chapterOf(e.door) - 1].first;
+  streak = { door: from, n: from === streak.door ? streak.n + 1 : 1 };
   scene('over');
   hudRoot.hidden = true;
   screens.over({
@@ -291,7 +296,7 @@ function finale(e) {
 // Middle of the cat in CSS px, so the pause panel can keep clear of it.
 function catOnScreen() {
   const p = toScreen(view, cam, world.cat.x, world.cat.y - 18);
-  return { x: p.x, y: p.y, w: view.css.w, h: view.css.h };
+  return { x: p.x, y: p.y, w: view.css.w, h: view.css.h, top: view.css.safe?.t || 0 };
 }
 
 function pause() {
@@ -302,7 +307,7 @@ function pause() {
   audio.pause();
   screens.pause({
     settings: { music: data.music, sfx: data.sfx },
-    cat: catOnScreen(),
+    cat: catOnScreen,
     onPoke: () => renderer.poke?.(),
     onResume: resume,
     onRestart: () => startRun(run.start),
@@ -374,6 +379,7 @@ window.spiel = {
   get seed() { return seed; },
   get mode() { return mode; },
   get focus() { return focus; },
+  get retry() { return streak.n; },
   events, audio, renderer, hud, data,
   step(n = 1) {
     for (let i = 0; i < n && (mode === 'run'); i++) { simStep(); hud.update(world, DT); }
