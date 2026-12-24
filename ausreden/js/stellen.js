@@ -1,9 +1,16 @@
 // Places worth rehearsing. No DOM, also checked by werkzeug/pruefen.mjs.
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
+  ['Folge 2: Durchzählen!', 'Stimmen von Herrn Zahl und Ida', 'fuehrung', /Nichts anfassen/, /Eigentlich fehlt/, { nimm: /Eigentlich fehlt/ }],
+  ['Folge 2: Eine Ausrede wird ein Schild', 'Messingschild, „Warum?“', 'fuehrung', /Und was ist das/, /kommt in den Test/],
+  ['Folge 2: Die Ente', 'Ida lügt zum ersten Mal', 'fuehrung', /Mit wem redest/, /doch nur ausgedacht/],
+  ['Folge 2: Stillhalten!', 'Niesen im Schulbus', 'bus', /Fünfundzwanzig/, /keiner eine Statue/],
+  ['Folge 2: Das Fundbüro', 'Regal vier und Regal sieben', 'fund', /Mitnehmen darf/, /^@alarm/],
+  ['Folge 2: Die Verkleidung fällt', 'Langer Satz, dann knickt der Lehrer ein', 'finale', /Welches Kind/, /Ich bin nur die Vertretung/, { merk: ['koenig', 'nichts', 'fund'] }],
+  ['Folge 2: Der Test', 'Ende „Klasse“', 'schule', /schreiben wir den Test/, /wieder eine Zwei/, { merk: ['koenig'] }],
   ['Der Audioguide fährt herein', 'Kein Aufblitzen am Ziel', 'nase', /^@auf AUDIOGUIDE/, /ist doch kaputt/],
   ['„Zweitausend Jahre“', 'Aussprache der Direktorin', 'buero', /Krank\? Was hat sie/, /Sie hat Rücken/],
-  ['Als Mantel in der Garderobe', 'Brömmels strenge Stimme', 'garderobe', /Hallo\? Ist hier/, /wem gehören Sie/],
+  ['Als Mantel in der Garderobe', '„Beneidenswert“ bei Brömmel', 'garderobe', /wem gehören Sie/, /freier Mantel/, { nimm: /freier Mantel/ }],
   ['Ins Schwitzen kommen', 'Viele Tippfehler, dann die Ente', 'garderobe', /Hallo\? Ist hier/, /Hier hängen nur/, { fehler: true }],
   ['Das Wort „nicht“', 'Pausen und Betonung bei Kowalke', 'keller', /Merkst du was/, /Merkst du was/],
   ['Tusch und Tränen', 'Kowalke wartet den Tusch ab', 'keller', /Und wer macht das weg/, /Mir kommen die Tränen/],
