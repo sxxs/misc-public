@@ -91,8 +91,10 @@ const R = {
       else if (ch === 'w') { g.save(); g.globalAlpha = .95; this.spike(g, X, Y, 0, .82, true); g.restore(); }
       else if (ch === 'o' && edit) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.strokeRect(X + 1.5, Y + 1.5, 17, 17); g.setLineDash([]); }
     }
-    this.dirty = false; this.layerOf = sim;
+    this.dirty = false; this.drawn = T.slice();
   },
+  // The cached stage must match the simulation. Compared directly, so no event can be forgotten.
+  stale(T) { const D = this.drawn; if (!D) return true; for (let i = 0; i < T.length; i++) if (T[i] !== D[i]) return true; return false; },
   dirOf(sim, x, y) { const s = (a, b) => { const t = sim.tile(a, b); return isSolid(t) || t === 'x' || t === 'g'; }; return s(x, y + 1) || y === ROWS - 1 ? 0 : s(x, y - 1) || y === 0 ? 2 : s(x - 1, y) ? 1 : s(x + 1, y) ? 3 : 0; },
   spike(g, X, Y, dir, k, paper) {
     g.save(); g.translate(X + 10, Y + 10); g.rotate(dir * Math.PI / 2); const h = 18 * k;
@@ -230,7 +232,7 @@ const R = {
     for (const q of v.signs || []) this.sign(g, q, s, v.deaths >= 5 && q.alt || q.t);
     const B = s.bodies; const vis = B.filter(b => !b.gone); const real = vis.map(b => { const x = b.x, y = b.y; b.x = lerp(b.px, x); b.y = lerp(b.py, y); return [b, x, y]; });
     for (const b of vis) if (b.k === 'deco') this.body(g, b, s);
-    if (this.dirty || this.layerOf !== s) this.mkLayer(s, v.edit); g.drawImage(this.layer, 0, 0, W, H);
+    if (this.dirty || this.stale(s.tiles)) this.mkLayer(s, v.edit); g.drawImage(this.layer, 0, 0, W, H);
     this.dynTiles(g, s, t);
     for (const m of this.marks) { g.strokeStyle = 'rgba(226,69,60,.55)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(m[0] - 4, m[1] - 4); g.lineTo(m[0] + 4, m[1] + 4); g.moveTo(m[0] + 4, m[1] - 4); g.lineTo(m[0] - 4, m[1] + 4); g.stroke(); }
     for (const b of vis) if (b.k === 'block' || b.k === 'spike') this.body(g, b, s);

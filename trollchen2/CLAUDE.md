@@ -47,9 +47,21 @@ Trollchen sehen, und rennen dann los. Ein Sprung auf den Kopf macht sie kurz ben
 `signs: [{ at: [x, y], t, alt, post: 1 }]`: `alt` ersetzt den Text ab fünf Stürzen, `post` stellt das Schild auf einen Pfahl.
 Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. Schilder ändern nichts am Spiel.
 
+## Fehlerberichte
+
+„Fehler melden“ (Pause) und „Code & Log“ (Editor, Reiter Bühne) exportieren Levelcode und die letzten Versuche als JSON.
+Die Simulation ist deterministisch, deshalb lässt sich jeder Versuch exakt nachspielen:
+
+```bash
+node tools/replay.js bericht.json      # alle Versuche: Ereignisse, Ende, Abweichung von der Aufzeichnung
+node tools/replay.js bericht.json 2    # nur Versuch 2, mit Position alle 0,25 s
+```
+
+Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fehler in `render.js`.
+
 ## Sonst
 
 - `?debug=1` schaltet alle Level frei, `?debug=1&l=26` springt zu einem Level
 - Fortschritt: `localStorage['trollchen2_v1']`. Level werden über ihre Position gespeichert: neue Level hinten anhängen
-- Version erhöhen in `index.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und beim Worker-Aufruf in `main.js`
+- Version erhöhen in `index.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und in `main.js` (`VERSION`, Worker-Aufruf)
 - Eingabe wird bei jedem Ereignis neu aus den gedrückten Tasten und Fingern berechnet. Keine Zustände daneben merken, sonst klemmen Knöpfe
