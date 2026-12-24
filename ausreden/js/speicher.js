@@ -8,7 +8,8 @@ let gast = neu(); // before the name is known
 export const profil = () => (d.wer && d.profile[d.wer]) || gast;
 export const name = () => d.wer || 'NIEMAND';
 export const namen = () => Object.keys(d.profile);
-export function sichern() { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { } }
+let fest = false; export const ohneSpeichern = () => { fest = true; }; // rehearsals leave no trace
+export function sichern() { if (fest) return; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { } }
 export function waehleProfil(n) { d.wer = n; if (n && !d.profile[n]) { d.profile[n] = gast; gast = neu(); } sichern(); }
 export function gastModus() { d.wer = null; gast = neu(); }
 /* own pace: median interval of the latest correct keys */

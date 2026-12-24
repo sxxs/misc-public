@@ -1,6 +1,7 @@
 // Checks the script of every episode without a browser: node werkzeug/pruefen.mjs
 import fs from 'fs';
 import { lies, alleSaetze, kennung } from '../js/skript.js';
+import { STELLEN, ausschnitt } from '../js/stellen.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
 /* Walks through an episode like folge.js does; waehler(liste, nr) returns the index of the answer. Returns every line the player has to type, in full. */
@@ -26,6 +27,7 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
       if (z.wenn && !gemerkt.has(z.wenn.replace('!', ''))) sag(d, `Zeile ${z.nr + 1}: [${z.wenn}] wird nirgends gesetzt`);
     }
     for (const s of alleSaetze(S)) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag(d, `keine Aufnahme: ${s.wer}: ${s.text}`);
+    if (d === 'folge-1.txt') for (const s of STELLEN) try { ausschnitt(S, s); } catch (e) { sag(d, e.message); }
     const erreicht = new Set(); let n = 0; for (let k = 0; k < 4000; k++) { const w = weg(S, l => Math.random() * l.length | 0); n = Math.max(n, w.tippt.length); w.besucht.forEach(b => erreicht.add(b)); if (w.besucht.at(-1) !== ids.at(-1)) { sag(d, 'ein Weg endet in ' + w.besucht.at(-1)); break; } } for (const i of ids) if (!erreicht.has(i)) sag(d, `Szene ${i} ist nie erreichbar`);
     console.log(`${d}: ${S.length} Szenen, ${tipp.length} Sätze zum Tippen, längster Weg ${n}`);
   }
