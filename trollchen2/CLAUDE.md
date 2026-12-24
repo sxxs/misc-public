@@ -75,3 +75,11 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 - Fortschritt: `localStorage['trollchen2_v1']`. Level werden über ihre Position gespeichert: neue Level hinten anhängen
 - Version erhöhen in `index.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und in `main.js` (`VERSION`, Worker-Aufruf)
 - Eingabe wird bei jedem Ereignis neu aus den gedrückten Tasten und Fingern berechnet. Keine Zustände daneben merken, sonst klemmen Knöpfe
+
+## Trial: ink and scratchboard (`versuch/`)
+
+Separate page, not linked from the game and not in the service worker. It tests an overworld in ink and an underworld as scratch art, using `sim.js` and `audio.js` unchanged.
+- `welten.js` two stages (same format as `levels.js`, both proven), `stift.js` the two pens and all figures (`P.use(ctx, 1|3)`), `versuch.js` flow, transitions, narrator, last page, `fonts.css` embedded fonts (OFL)
+- The gap at the bottom of the pit leads down; below, the toilet is the door and flies back up
+- Below, walking scratches the picture free (`mask`), and it stays free after a death. Spikes, toilet and sock are drawn above the darkness: everything deadly is visible from the start
+- `reset('unten')` or the button UNTEN starts below directly
