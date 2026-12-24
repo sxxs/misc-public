@@ -46,6 +46,7 @@ export function init(canvas) {
 function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 
 export function setzOrt(name) {
+  st.alarm = false;
   if (ortName === name) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](); ortName = name; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
   for (const k in fig) fig[k].g.visible = false;
@@ -92,7 +93,8 @@ function bild(now) {
   if (ort) {
     const l = ort.licht, k = 1 - Math.exp(-dt * 6); st.hell += (st.hellZ - st.hell) * k; st.spotW += (st.spotWZ - st.spotW) * k;
     himmel.color.set(l.himmel[0]); himmel.groundColor.set(l.himmel[1]); himmel.intensity = l.himmel[2] * st.hell;
-    warm.color.set(l.warm[0]); warm.intensity = l.warm[1] * st.hell * st.warmZ * (ortName === 'keller' ? .85 + Math.sin(t * 9) * .08 + Math.sin(t * 23) * .06 : 1); warm.position.set(l.warm[2], l.warm[3], l.warm[4]);
+    warm.color.set(l.warm[0]); warm.intensity = l.warm[1] * st.hell * st.warmZ * (ortName === 'keller' ? .85 + Math.sin(t * 9) * .08 + Math.sin(t * 23) * .06 : 1); if (st.alarm) { const r = Math.pow(Math.max(0, Math.sin(t * 9.5)), 1.5); warm.color.set('#ff2a14'); warm.intensity = l.warm[1] * (.25 + 2.2 * r); himmel.intensity *= .55; } // red lamp, 1.5 flashes per second
+    warm.position.set(l.warm[2], l.warm[3], l.warm[4]);
     kalt.color.set(l.kalt[0]); kalt.intensity = l.kalt[1] * st.hell; kalt.position.set(l.kalt[2], l.kalt[3], l.kalt[4]);
     spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus || st.dunkel ? 0 : 1); if (st.folgt) st.spotZ[0] = st.folgt.g.position.x;
     const T1 = spot.target.position; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;

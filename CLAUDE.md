@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.4.4)
+├── ausreden/                  # Paper theatre typing game (v0.4.5)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Christmas cat jump & run (v6.2)
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.4.4). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.4.5). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -80,7 +80,7 @@ Paper theatre typing game in episodes (v0.4.4). Physical keyboard required. Vani
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.4.4` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.4.5` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
 

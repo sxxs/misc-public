@@ -2,7 +2,7 @@
 import { ac, bus } from './ton.js';
 import { kennung } from './skript.js';
 import { jetzt } from './uhr.js';
-const VERSION = '0.4.4', puffer = {}; let da = null;
+const VERSION = '0.4.5', puffer = {}; let da = null;
 const liste = fetch('stimmen/liste.json?v=' + VERSION).then(r => r.json()).catch(() => []).then(l => { da = new Set(l); });
 async function lade(id) { // keeps the bytes until there is an audio context to decode them
   const p = puffer[id] ??= { roh: fetch(`stimmen/${id}.mp3?v=${VERSION}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null) };
@@ -19,6 +19,7 @@ export function still() { if (!laeuft) return; const { q, g } = laeuft; laeuft =
 /* returns null if there is no recording, else { dauer, stand() -> {laut, anteil, fertig} } */
 export async function sprich(wer, text, x = 0) {
   if (!ac) return null; await liste; const id = kennung(wer, text); if (!da.has(id)) return null; const p = await Promise.race([lade(id), new Promise(r => setTimeout(r, 1500))]); if (!p?.buf) return null;
-  still(); const q = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner(); q.buffer = p.buf; pan.pan.value = x; q.connect(g).connect(pan).connect(bus.stimme); q.start(); const t0 = jetzt(); laeuft = { q, g };
-  return { dauer: p.buf.duration, stand() { const t = (jetzt() - t0) / 1000, i = Math.min(p.kurve.laut.length - 1, t * 50 | 0); return { laut: t < p.buf.duration ? p.kurve.laut[i] : 0, anteil: p.kurve.anteil[i], fertig: t >= p.buf.duration }; } };
+  still(); const q = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner(); q.buffer = p.buf; pan.pan.value = x; q.connect(g).connect(pan).connect(bus.stimme); q.start(); const t0 = jetzt(), spaet = Math.min(.4, ac.outputLatency || ac.baseLatency || 0); // lips wait for the loudspeaker, wireless ones are late
+  laeuft = { q, g };
+  return { dauer: p.buf.duration, stand() { const t = Math.max(0, (jetzt() - t0) / 1000 - spaet), i = Math.min(p.kurve.laut.length - 1, t * 50 | 0); return { laut: t < p.buf.duration ? p.kurve.laut[i] : 0, anteil: p.kurve.anteil[i], fertig: t >= p.buf.duration }; } };
 }

@@ -7,11 +7,11 @@ export const STELLEN = [
   ['Ins Schwitzen kommen', 'Viele Tippfehler, dann die Ente', 'garderobe', /Hallo\? Ist hier/, /Hier hängen nur/, { fehler: true }],
   ['Das Wort „nicht“', 'Pausen und Betonung bei Kowalke', 'keller', /Merkst du was/, /Merkst du was/],
   ['Tusch und Tränen', 'Kowalke wartet den Tusch ab', 'keller', /Und wer macht das weg/, /Mir kommen die Tränen/],
-  ['Alarm!', 'Kratzer würgt die Musik ab', 'keller', /Hier, der Schlüssel/, /die Treppe/],
+  ['Alarm!', 'Kurzer Kratzer, dann Museumsalarm mit rotem Licht', 'keller', /Hier, der Schlüssel/, /die Treppe/],
   ['Der Aufzug klemmt', 'Geheimer Weg', 'aufzug', /Sie haben den Aufzug/, /Das speichere ich/],
   ['Die große Lüge', 'Zwei Zeilen Text, nichts darf verschwinden', 'luege', /Erklären Sie das/, /befördere Sie/],
   ['Die Wahrheit', 'Das andere Ende', 'luege', /Erklären Sie das/, /befördere Sie/, { nimm: /Ich war es/ }],
-  ['Der Dino zwinkert, die echte Statue kommt', 'Lichtkegel, Thermometer, letzter Satz', 'luege', /immer noch in der Hand/, /^@schwarz/]
+  ['Der Dino zwinkert, die echte Statue kommt', 'Niesen, Lippen der Statue, letzter Satz', 'luege', /immer noch in der Hand/, /^@schwarz/]
 ];
 const text = z => z.art === 'regie' ? `@${z.b} ${z.rest}` : z.art === 'wahl' ? z.liste.map(l => l.text).join(' / ') : z.text;
 /* cuts one place out of the script; throws if the script has changed so that it cannot be found */

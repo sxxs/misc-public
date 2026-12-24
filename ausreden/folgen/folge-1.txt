@@ -223,8 +223,7 @@ KOWALKE (glaubt): Hier, der Schlüssel. Und immer schön vom Dino wegbleiben.
 KOWALKE (stutzt): Der hat gestern gezwinkert.
 @licht 1.4 2 .2 .3
 @kratzer
-@ton alarm
-@warte 1.4
+@alarm
 KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 ? Dann nehme ich die Treppe.
   KOWALKE (glaubt): Kluges Kind. Der Aufzug hat nämlich Gefühle.
