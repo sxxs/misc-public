@@ -97,6 +97,7 @@ Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. 
 
 - Ab Level 2 braucht jedes Level mindestens zwei Pointen. Die zweite trifft den, der die erste gerade verstanden hat. Schwerer heißt neue Überraschung, nicht pixelgenauer Sprung: Die ungeschickte Figur im Prüfer muss es schaffen
 - Der Grundgag: Man glaubt sich schon am Ziel, dann geht noch etwas auf. Nicht in jedem Level, sonst wird es erwartbar. Die letzte Falle auch immer wieder anders bauen (Boden, Säge aus der Tür, Steuerung, Kellerloch)
+- Tödliches (Säge, Wache, Klotz) erscheint nie näher als drei Kacheln an der Stelle, die es auslöst. Der Prüfer meldet Verstöße, beweist sonst aber nur, dass es einen Weg gibt, nicht dass er fair ist
 - Eine flüchtende Tür darf nicht durch die Figur fliegen, sonst gewinnt man aus Versehen (`tp` statt `go`)
 - Die Musik folgt den Stürzen in Runden zu 12 (`inRound`, `M.mood`): bei 3, 6 und 9 je einen Halbton höher, bei 10, 11 und 12 je 6 % schneller, beim 13. wieder Grundton und normales Tempo. Der Erzähler sagt etwas beim dritten Halbton und beim Neubeginn. Neues Level oder Karte: alles normal
 

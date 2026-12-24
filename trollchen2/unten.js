@@ -38,7 +38,7 @@ const UNTEN = {
     bodies: [{ id: 'boss', k: 'saw', at: [2, 4, 4, 4], skin: 'boss' }],
     kritzel: [['GRUMBOLDS WG', 196, 88, 19, .05, 'sky'], ['RENN', 250, 128, 22, -.06, 'hint'], ['er will nur spielen', 120, 214, 15, .03, 'eye'], ['BITTE ANKLOPFEN', 60, 318, 17, -.04, 'sock']],
     tips: ['Er ist auch nur gefallen. Und er muss auch mal.', 'Rechts runter, links runter. Dann warten, bis er fertig ist.'],
-    rules: [{ on: ['time', 0.7], do: [[0, 'chasex', 'boss', 5], [0, 'shake', 5], [0, 'say', 'Grumbold ist auch hier gelandet. Er freut sich.']] }, { on: ['zone', 2, 10, 10, 3], do: [[0, 'tp', 'boss', [12, 9]], [0.3, 'chasex', 'boss', 5]] },
+    rules: [{ on: ['time', 0.7], do: [[0, 'chasex', 'boss', 5], [0, 'shake', 5], [0, 'say', 'Grumbold ist auch hier gelandet. Er freut sich.']] }, { on: ['zone', 2, 9, 6, 4], do: [[0, 'tp', 'boss', [12, 9]], [0.5, 'chasex', 'boss', 5]] },
       { on: ['zone', 2, 15, 3, 4], do: [[0, 'tp', 'boss', [8, 15]], [0.2, 'say', 'Besetzt. Grumbold war schneller.'], [1.8, 'go', 'boss', [8, 20], 4], [2, 'say', 'Er lässt dir den Vortritt. Nach sich.']] }] },
   // Dienstbeginn: two service lifts, and the second one finishes work early
   24: { cols: [14, 15], strich: [54, 82], map: fill(['##############..##', '##############S.##', '##############..##', '##..............##', '##..............##', '##..............##', '##..............##', '##.........#######', '##..............##', '##......K.......##', '##..............##', '####............##', '##..............##', '##............D.##', '##...........#####', '##...........#####', '##...........#####', '##...........#####', '##^^^^^^^^^^^#####']),
