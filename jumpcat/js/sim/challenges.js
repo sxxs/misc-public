@@ -21,7 +21,7 @@ function bogen(B) {
   for (const g of B.gaps) G.arc(B, g, n, { goal: 1 });
   for (const p of shuffle(B.r, solids(B))) if (B.stars < 20) G.line(B, p, 3, { goal: 1 });
   const total = B.entities.filter((e) => e.type === 'star' && e.goal).length;
-  return collect(Math.ceil(0.8 * total), total);
+  return collect(Math.ceil(0.7 * total), total);
 }
 
 // challenges that need her concentration keep only a third of the hazards
@@ -68,11 +68,11 @@ function vogel(B) {
 }
 
 function markise(B) {
-  const n = 6;
+  const n = 5;
   G.addNext(B, { w: B.v });
   for (let i = 0; i < n; i++) {
     G.addNext(B, { kind: 'bounce' });
-    const p = G.addNext(B, { kind: 'solid', w: 1.1 * B.v + 120 });
+    const p = G.addNext(B, { kind: 'solid', w: 0.95 * B.v + 120 });
     G.star(B, p.x + 0.12 * B.v, p.y - 150);
     G.star(B, p.x + 0.12 * B.v + 34, p.y - 140);
   }
@@ -138,12 +138,12 @@ function punkt(B) {
   hidden.sort((a, b) => a.x - b.x);
   B.hidden = hidden.reduce((s, e) => s + e.value, 0);
   B.ent('punkt', path[0].x, path[0].y, 12, 12, { path, stars: hidden, i: 0 });
-  return collect(Math.ceil(0.7 * hidden.length), hidden.length);
+  return collect(Math.ceil(0.65 * hidden.length), hidden.length);
 }
 
 function gurke(B) {
   for (let i = 0; i < 4; i++) {
-    const p = G.addNext(B, { w: 1.65 * B.v, gapScale: 0.5 });
+    const p = G.addNext(B, { w: 1.55 * B.v, gapScale: 0.5 });
     p.busy = true;
     const x = p.x + p.w * 0.27;
     B.ent('gurke', x, p.y, 34, 12, { platId: p.id });
@@ -159,7 +159,8 @@ function zapfen(B) {
   const n = int(B.r, 6, 8);
   let placed = 0;
   while (placed < n) {
-    const lead = preOf(B.d) * B.v + 11, tail = postOf(B.d) * B.v + 11;
+    // she floats further under the polar lights, so the first icicle stands further in
+    const lead = Math.max(preOf(B.d), B.ctx.weather === 'polar' || B.ctx.weather2 === 'polar' ? 1.0 : 0.75) * B.v + 11, tail = postOf(B.d) * B.v + 11;
     const two = n - placed >= 2;
     const p = G.addNext(B, { w: Math.max(2.6 * B.v, lead + tail + (two ? 1.25 * B.v : 0)) });
     p.busy = true;

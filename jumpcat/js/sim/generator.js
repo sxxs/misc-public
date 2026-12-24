@@ -15,7 +15,7 @@ const TAP = 0.07, BOUNCE_W = 120;
 export const SHARE_CAP = 0.76;
 const MAX_SECS = 15.2;
 export const WAVE_WAKE = 1.6;          // s of running: a waiting wave starts to roll at this distance
-const PAIR_SPACE = 0.92;               // s between two hazards on one platform
+const PAIR_SPACE = 1.0;               // s between two hazards on one platform
 // how far a wave rolls before she meets it
 const waveDrift = (v) => 60 * WAVE_WAKE * v / (v + 60);
 
@@ -60,6 +60,7 @@ export const widthFor = (B) => B.v * widthOf(B.d) * range(B.r, widthVar[0], widt
 // Append the next platform of the chain; the gap follows from the kind of the one before.
 export function addNext(B, { kind = 'solid', w, y = newY(B), noGap = false, gapScale = 1 } = {}) {
   const prev = B.last, r = B.r, v = B.v;
+  if (kind === 'bounce') y = Math.max(y, prev.y - 40);          // an awning far above her is too easy to overshoot
   const dy = y - prev.y;
   const gust = prev.kind !== 'bounce' && !noGap ? B.gusts.get(B.gapIndex) : null;
   const vSlow = gust === 'head' ? v * P.headV : v;
@@ -124,7 +125,7 @@ export function fill(B, { minSecs = 0, widthMul = 1, onPlatform = null } = {}) {
     // a door with a long special section keeps fewer hazards rather than running too long
     const used = B.last.x + B.last.w - B.startX + 0.6 * B.v;   // with the gap before it
     if (used + hazardTime > MAX_SECS * B.v) B.hazLeft = 0;
-    const hazard = B.hazLeft > 0 && safeStart && (B.hard > 10 ? i > 0 || B.hazLeft >= rest : i % 2 === 1 || B.hazLeft >= rest);
+    const hazard = B.hazLeft > 0 && safeStart && (i > 0 || B.hazLeft >= rest);
     let w = Math.max(widthFor(B) * widthMul, minSecs * B.v);
     let kind = 'solid';
     const pairTime = hazardTime + PAIR_SPACE * B.v + widest + 4;
@@ -221,11 +222,14 @@ function oneHazard(B, p, lo, hi) {
   const types = ['post'];
   if (B.door >= 6) types.push('drop');
   if (B.door >= 8) types.push('pulse');
-  if (B.hard > 10) types.push('post', 'drop', 'drop');           // later the harder kinds come up more often
+  types.push('post', 'post', 'post');                             // candle rows are what one has to aim for
   if (B.door > 24) types.push('post', 'post', 'post', 'post', 'post', 'post', 'post', 'post', 'post');   // and the endless part is made of candle rows
+  // the hotter the run, and late in the calendar, the more candle rows
+  const extra = Math.max(0, Math.round(B.heat * 8)) + (B.door >= 20 ? 3 : B.door > 10 ? 1 : 0);
+  for (let i = 0; i < extra; i++) types.push('post');
   const type = rnd(B.r) < waveOf(B.hard) ? 'welle' : pick(B.r, types);
   const most = maxStack(B);
-  const n = type === 'post' && most > 1 && rnd(B.r) < stackShareOf(B.hard) ? int(B.r, Math.max(2, most - 2), most) : 0;
+  const n = type === 'post' && most > 1 && rnd(B.r) < stackShareOf(B.hard) ? int(B.r, Math.max(2, most - 1), most) : 0;
   const w = n ? 14 * n + 6 : type === 'post' || type === 'welle' ? 26 : type === 'drop' ? 22 : 30;
   const x = range(B.r, lo + w / 2, Math.max(lo + w / 2, hi - w / 2));
   if (type === 'post') postHazard(B, x, p, n ? { rule: 'pp', w, n, skin: 'kerzen' } : { rule: 'pp' });
@@ -253,6 +257,10 @@ export function bird(B, p, x = p.x + p.w / 2) {
 }
 export const cup = (B, p) => B.ent('tasse', p.x + p.w - 24, p.y, 18, 22, { platId: p.id, skin: int(B.r, 0, 3) });
 export const heap = (B, p, x) => B.ent('haufen', x, p.y, 50, 16, { platId: p.id, n: 3 });
+
+// Good things keep at least 0.6 s of running between themselves and anything that hurts.
+export const clearOfHazards = (entities, x, y, v) => !entities.some((e) => HAZARDS.has(e.type)
+  && Math.abs((e.type === 'drop' ? e.landY : e.y) - y) < 60 && Math.abs((e.meet ?? e.x) - x) - e.w / 2 - 15 < 0.6 * v);
 
 const free = (B) => B.platforms.filter((p) => p.role === 'normal' && !p.hazard && p.kind === 'solid' && p.w >= 120 && !p.busy);
 
@@ -289,10 +297,16 @@ function extras(B) {
   }
   if (ctx.item) {
     // at running height, so that running through collects it, and never right beside a hazard
-    const clear = (p) => !B.entities.some((e) => HAZARDS.has(e.type) && Math.abs((e.meet ?? e.x) - (p.x + p.w / 2)) < 0.6 * B.v);
-    let p = null;
-    for (let i = 0; i < spots.length && !p; i++) { const q = spot(n++); if (clear(q)) p = q; }
-    if (p) B.ent(ctx.item, p.x + p.w * 0.5, p.y - 10, 30, 30, { platId: p.id });
+    let done = false;
+    const all = shuffle(r, B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid' && p.w >= 90));
+    for (const p of [...spots, ...all]) {
+      for (const u of [0.5, 0.3, 0.7, 0.2, 0.8]) {
+        const x = p.x + p.w * u;
+        if (done || !clearOfHazards(B.entities, x, p.y, B.v)) continue;
+        B.ent(ctx.item, x, p.y - 10, 30, 30, { platId: p.id });
+        done = true;
+      }
+    }
   }
 }
 

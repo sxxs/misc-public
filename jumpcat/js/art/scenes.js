@@ -152,7 +152,10 @@ export function drawTitleScene(G, env, state) {
   // chain-stitched letters
   const words = T.title.toUpperCase().split('-');
   const line1 = words[0] + '-', line2 = words[1] || '';
-  const s = Math.max(1, Math.min(A.wide ? 2 : 3, Math.floor((colW - 6) / bigWidth(line1))));
+  let s = Math.max(1, Math.min(A.wide ? 2 : 3, Math.floor((colW - 6) / bigWidth(line1))));
+  // on short screens the letters give way, so that the fir stays large
+  const under = (n) => A.h - (A.h > 130 ? 8 : 2) - 7 * n - 7 * (n < 3 ? n + 1 : n) - 5 - (textWidth(T.subtitle, 2) < colW - 6 && A.h > 150 ? 2 : 1) * 5 - 9;
+  while (!A.wide && s > 1 && under(s) < Math.min(92, A.h * 0.52)) s--;
   const s2 = s < 3 ? s + 1 : s;
   let y = A.top + (A.h > 130 ? 8 : 2) + 7 * s;
   bigWord(g, line1, cx, y, s, Y.cream, '#8E2A33');
@@ -170,8 +173,11 @@ export function drawTitleScene(G, env, state) {
   hemBack();
 
   // the tree with its 24 places
-  const h = A.wide ? Math.max(48, Math.min(130, floor - A.top - 12, Math.round(A.w * 0.4))) : Math.max(36, Math.min(110, floor - y - 2));
-  const tx = A.wide ? A.x0 + Math.round(A.w * 0.8) : cx + Math.round(h * 0.12);
+  // the fir takes the right side, the cat keeps the left: neither hides the other
+  const h = A.wide ? Math.max(48, Math.min(190, floor - A.top - 12, Math.round(A.w * 0.46)))
+    : Math.max(36, Math.min(150, floor - y - 4, Math.round((A.w - 46) / 0.77)));
+  const half = Math.round(h * 0.385);
+  const tx = A.wide ? A.x0 + Math.round(A.w * 0.78) : Math.min(A.x0 + A.w - half - 1, Math.max(A.x0 + 44 + half, cx + Math.round(h * 0.2)));
   firShape(g, tx, floor, h);
   motif(g, ['...y...', '..yyy..', 'yyywyyy', '.yyyyy.', '.yy.yy.', 'y.....y'], tx - 3, floor - h - 4, Y.gold, { w: Y.goldLight });
   const orn = state.ornaments || [];
@@ -186,7 +192,7 @@ export function drawTitleScene(G, env, state) {
   });
 
   // the cat sits in front, on a strip of snow
-  const catX = A.wide ? cx - 10 : Math.round(Math.max(A.x0 + 18, tx - h * 0.42 - 8));
+  const catX = A.wide ? cx - 10 : Math.max(A.x0 + 20, tx - half - 24);
   ellipse(g, catX + 2, floor + 1, 18, 3, Y.snow);
   a.setTransform(1, 0, 0, 1, catX, floor - 1);
   const cat = makeCat({ vx: 0 });

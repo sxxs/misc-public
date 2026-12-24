@@ -41,17 +41,17 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 - Mobile-optimiert mit On-Screen Keyboard
 - PWA (installierbar)
 
-### [Weihnachts-Katzen Jump](jumpcat/)
+### [Weihnachts-Katzen](jumpcat/)
 
-Ein festliches Jump & Run Spiel mit einer Weihnachtskatze. Springe über Plattformen, sammle Power-Ups und entdecke verschiedene Welten!
+Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v5.0
+**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.0.0
 
-- Doppelsprung-Mechanik
-- Dynamische Welten (ändern sich bei 10/20/30 Punkten)
-- Power-Ups: ❄️ Slow-Mo, 🚀 Speed, ❤️ Extra-Leben, 🎁 Geschenk
-- Generative Weihnachtsmusik
-- PWA (installierbar)
+- Eine Taste: springen, länger halten, doppelt springen
+- Jedes Türchen neu gewürfelt, mit eigenem Wetter und eigener Aufgabe
+- Fünf Bosse, vom Schneemann bis zum Baum
+- Musik mit eigenen Themen, im Browser erzeugt
+- PWA (installierbar, offline spielbar)
 
 ### [Hashcards](hashcards-pwa/)
 

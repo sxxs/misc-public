@@ -4,3 +4,4 @@ if (!process.argv[1].endsWith('index.js')) {
   await import('./plans.test.mjs');
   await import('./bot.test.mjs');
 }
+import './taxi.test.mjs';

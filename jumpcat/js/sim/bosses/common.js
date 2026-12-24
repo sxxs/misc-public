@@ -29,7 +29,7 @@ export function win(world) {
   go(world.boss, 'done');
   world.phase = 'run';
   addStars(world, REWARD.boss);
-  addLives(world, BOSS_LIVES);
+  if (world.door <= 24) addLives(world, BOSS_LIVES);            // in the endless part there are no more spares
   setMood(world, 'smug', 1.2);
   say(world, 'done');
 }

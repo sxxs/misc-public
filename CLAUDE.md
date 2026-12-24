@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.4.5)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Christmas cat jump & run (v6.2)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
@@ -123,47 +123,24 @@ Retro math learning game with troll mechanics.
 - Falling blocks gameplay
 - Audio feedback (correct/wrong/game over)
 
-### JumpCat (Weihnachts-Katzen Jump)
+### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Christmas-themed jump & run game with a cat (v6.2).
+Jump & run in a knitted-jumper look (v2.0.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
-**Core Mechanics:**
-- Double/Triple-jump mechanic
-- Coin collection as primary score system
-- Combo system (5x, 10x, 20x) for consecutive coins
-- Up to 3 extra lives (hearts)
-- Dynamic world themes (change at 10/20/30/40 internal points)
+**Rules to keep:**
+- `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
+- Every generated door must be passable: `node --test jumpcat/test/*.test.mjs` plays 200 runs with a perfect bot. `node jumpcat/test/curve.mjs [runs]` shows how far players of different precision get
+- Runs start with 3 lives, 9 at most. Difficulty adapts through `world.heat` (up after clean doors, down after a lost life)
+- Visual language: good things are round, bob and have a golden halo; what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
+- Good things sit at running height or at the end of a star arc, never next to a hazard
+- The cat must stand out while running; only the pause hides her (hat and eyes stay visible)
+- No bells as bass; bells play from about C5 upwards
 
-**Power-ups:**
-- ❄️ Slow-Mo - Slows game speed
-- 🚀 Speed - Increases game speed
-- ❤️ Heart - Extra life (max 3)
-- 🎁 Gift - Multi-bonus (slow + life + 20 coins)
-- ⬆️ Triple Jump - 3 jumps instead of 2
-- 🪽 Glide - Reduced gravity when falling
-- 😼 Catnip Rage - Grow large, destroy candles
+**Files:** `js/shared` constants, balance, all German texts (`texts.js`); `js/sim` generator, bosses, bot; `js/art` drawing on four small canvases (1 px = 1 stitch), knitted by one WebGL pass (`knit.js`); `js/audio` Web Audio synthesis, themes in `themes.js`, format at the top of `arrange.js`; `js/shell` input, HUD, screens, save (`localStorage` key `jumpcat:v2`)
 
-**Platform Types (unlocked progressively):**
-- Normal platforms (score 0+)
-- Shaking platforms (score 12+)
-- Moving platforms (score 15+)
-- Crumbling platforms (score 25+) - break when standing too long
-- Ice platforms (score 35+) - slippery physics
-- Bouncy platforms (score 45+) - catapult jump
+**Versioning:** `VERSION` in `js/shared/const.js`, then `node jumpcat/tools/stamp.mjs` (writes import map, cache list and version params; also run it after adding or renaming files, `--check` verifies)
 
-**Boss Fight (30 coins):**
-- Evil Snowman boss appears at 30 collected coins
-- Jump + tap throws snowballs at boss
-- Boss shoots snowballs back
-- 5 hit points to defeat
-- Snowball throwing has 0.3s cooldown
-
-**Technical:**
-- Single-file architecture (all in index.html)
-- Cache-busting via URL parameter redirect (`?v=6.2`)
-- Generative Christmas music (Web Audio API)
-- localStorage for highscore (coin-based)
-- Combo text animations and visual effects
+**Testing:** `?debug`, `seed`, `door`, `weather`, `boss`, `lives`, `bot=0.05`, `mute`; `gallery.html` shows all drawings, `audiotest.html` all music
 
 ### Neon Mind (Panic Edition)
 

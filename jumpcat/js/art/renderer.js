@@ -98,8 +98,8 @@ export function createRenderer(canvas, opts = {}) {
       };
       if (jag) {                            // jagged points: the shape says "no" without colour
         const list = spikesFor(jag);
-        spikes(target, x, y, list, pale ? '#FF5A2E' : '#FF8A4E', '#FFE0C4');
-        if (masks && mask) spikes(masks[mask].g, x, y, list, pale ? '#FF5A2E' : '#FF8A4E', '#FFE0C4');
+        spikes(target, x, y, list, pale ? '#FF5A2E' : '#FFB584', '#FFF3E4');
+        if (masks && mask) spikes(masks[mask].g, x, y, list, pale ? '#FF5A2E' : '#FFB584', '#FFF3E4');
       }
       if (outer) {                          // a second ring, two stitches out
         fill(outer);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chapterOf } from '../js/shared/const.js';
 import { dOf, speedOf, WEATHER, WEATHER_BAG, CHALLENGE, FIXED } from '../js/shared/balance.js';
 import { hash } from '../js/shared/rng.js';
-import { planDoor, checkPlan, bossFor, BAUM_SPEED } from '../js/sim/generator.js';
+import { planDoor, checkPlan, clearOfHazards, bossFor, BAUM_SPEED } from '../js/sim/generator.js';
 import { BOSSES } from '../js/sim/bosses/index.js';
 import { rollWeather } from '../js/sim/weather.js';
 import { challengeFor } from '../js/sim/world.js';
@@ -18,7 +18,7 @@ test(`plans are valid for ${SEEDS} seeds x doors 1-40, fallback under 1 %`, () =
     const challenges = Object.keys(CHALLENGE).filter((id) => CHALLENGE[id].ch.includes(ch) && door >= CHALLENGE[id].min);
     combos.push({ weathers: weathers.length ? weathers : ['klar'], challenges });
   }
-  let total = 0, fallback = 0;
+  let total = 0, fallback = 0, items = 0;
   const seen = new Set(), bad = [];
   for (let seed = 1; seed <= SEEDS; seed++) {
     for (let door = 1; door <= 40; door++) {
@@ -36,11 +36,17 @@ test(`plans are valid for ${SEEDS} seeds x doors 1-40, fallback under 1 %`, () =
       if (plan.fallback) fallback++;
       else if (challenge) seen.add(`${challenge}/${weather}`);
       const errors = checkPlan(plan);
+      for (const e of plan.entities) {
+        if (!['milch', 'karton', 'minze', 'lametta'].includes(e.type)) continue;
+        items++;
+        if (!clearOfHazards(plan.entities, e.x, e.y + 10, v)) errors.push(`${e.type} beside a hazard`);
+      }
       if (errors.length && bad.length < 10) bad.push(`seed ${seed} door ${door} ${challenge} ${weather}: ${errors[0]}`);
     }
   }
   console.log(`plans: ${total}, fallback ${(100 * fallback / total).toFixed(3)} %, challenge/weather pairs ${seen.size}`);
   assert.deepEqual(bad, []);
+  assert.ok(items > total / 4, `only ${items} power-ups placed`);
   assert.ok(fallback / total < 0.01);
   for (const id of Object.keys(CHALLENGE)) assert.ok([...seen].some((s) => s.startsWith(id + '/')), `${id} never built`);
 });
