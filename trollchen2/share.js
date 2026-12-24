@@ -35,7 +35,7 @@ function clean(l) {
     }
     if (n.do.length) o.rules.push(n);
   }
-  for (const s of (Array.isArray(l.signs) ? l.signs : []).slice(0, 8)) if (s) o.signs.push({ at: pt(s.at), t: str(s.t, 26) });
+  for (const s of (Array.isArray(l.signs) ? l.signs : []).slice(0, 8)) if (s) o.signs.push({ at: pt(s.at), t: str(s.t, 26), ...(s.alt ? { alt: str(s.alt, 26) } : {}), ...(s.post ? { post: 1 } : {}) });
   return o;
 }
 const b64 = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

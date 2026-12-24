@@ -91,7 +91,7 @@ const R = {
       else if (ch === 'w') { g.save(); g.globalAlpha = .95; this.spike(g, X, Y, 0, .82, true); g.restore(); }
       else if (ch === 'o' && edit) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.strokeRect(X + 1.5, Y + 1.5, 17, 17); g.setLineDash([]); }
     }
-    this.dirty = false;
+    this.dirty = false; this.layerOf = sim;
   },
   dirOf(sim, x, y) { const s = (a, b) => { const t = sim.tile(a, b); return isSolid(t) || t === 'x' || t === 'g'; }; return s(x, y + 1) || y === ROWS - 1 ? 0 : s(x, y - 1) || y === 0 ? 2 : s(x - 1, y) ? 1 : s(x + 1, y) ? 3 : 0; },
   spike(g, X, Y, dir, k, paper) {
@@ -209,6 +209,13 @@ const R = {
   },
   puff(x, y, n, col, sp = 60, up = 0, size = 3, life = .5) { if (this.still) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.4 + Math.random() * .8); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, r: size * (.6 + Math.random()), a: Math.random() * 6, c: Array.isArray(col) ? col[i % col.length] : col, l: life * (.6 + Math.random() * .7), t: 0, g: up ? 420 : 0 }); } if (this.parts.length > 260) this.parts.splice(0, this.parts.length - 260); },
   confetti() { for (let i = 0; i < 70; i++) this.parts.push({ x: Math.random() * W, y: -10 - Math.random() * 90, vx: (Math.random() - .5) * 60, vy: 70 + Math.random() * 90, r: 4, a: Math.random() * 6, c: ['#ffd447', '#ff7a59', '#58d0c4', '#f7b8c4', '#7ac75f'][i % 5], l: 3, t: 0, g: 0, sq: 1 }); },
+  // Wooden sign; an arrow at the start or end of the text cuts the board to a point.
+  sign(g, q, s, txt) {
+    g.font = '800 10.5px system-ui,sans-serif'; const L = /^←/.test(txt) ? 9 : 0, R = /→$/.test(txt) ? 9 : 0, w = g.measureText(txt).width + 14, X = Math.max((w / 2) + L + 3, Math.min(W - w / 2 - R - 3, q.at[0] * TS + 10)), Y = q.at[1] * TS + 10, a = X - w / 2, b = X + w / 2;
+    if (q.post) { const c = X / TS | 0; let r = Math.max(0, Math.ceil(q.at[1])); while (r < 24 && !isSolid(s.tile(c, r))) r++; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X + 1, Y, 5, r * TS - Y); g.fillStyle = '#94673a'; g.fillRect(X - 2.5, Y - 13, 5, r * TS - Y + 13); }
+    const board = o => { g.beginPath(); g.moveTo(a + o, Y - 9.5 + o); g.lineTo(b + o, Y - 9.5 + o); if (R) g.lineTo(b + R + o, Y + o); g.lineTo(b + o, Y + 9.5 + o); g.lineTo(a + o, Y + 9.5 + o); if (L) g.lineTo(a - L + o, Y + o); g.closePath(); };
+    g.fillStyle = 'rgba(0,0,0,.25)'; board(2); g.fill(); g.fillStyle = '#f0cd96'; g.strokeStyle = '#94673a'; g.lineWidth = 1.4; board(0); g.fill(); g.stroke(); this.text(g, txt, X, Y + .5, w, 10.5, '#5a2f14');
+  },
   // Main picture. v: {sim, a (interpolation 0..1), ghost, name, signs}
   draw(v, dt) {
     const g = this.g, s = v.sim, d = this.d, lerp = (p, q) => p == null || Math.abs(q - p) > 40 ? q : p + (q - p) * v.a; this.time += dt; const t = this.time;
@@ -220,10 +227,10 @@ const R = {
     if (this.snow) { g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 34; i++) { const k = rnd(i), y = (k * H + t * (18 + k * 26)) % H; g.beginPath(); g.arc((rnd(i + .5) * W + Math.sin(t * .8 + i) * 14 + W) % W, y, 1 + k * 1.6, 0, 7); g.fill(); } }
     if (v.title) this.drawTitle(g, t);
     // signs hang behind the actors
-    for (const q of v.signs || []) { g.font = '800 10.5px system-ui,sans-serif'; const w = g.measureText(q.t).width + 14, X = Math.max(w / 2 + 3, Math.min(W - w / 2 - 3, q.at[0] * TS + 10)), Y = q.at[1] * TS + 10; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X - w / 2 + 2, Y - 7, w, 19); g.fillStyle = '#f0cd96'; g.fillRect(X - w / 2, Y - 9.5, w, 19); g.strokeStyle = '#94673a'; g.lineWidth = 1.4; g.strokeRect(X - w / 2, Y - 9.5, w, 19); this.text(g, q.t, X, Y + .5, w, 10.5, '#5a2f14'); }
+    for (const q of v.signs || []) this.sign(g, q, s, v.deaths >= 5 && q.alt || q.t);
     const B = s.bodies; const vis = B.filter(b => !b.gone); const real = vis.map(b => { const x = b.x, y = b.y; b.x = lerp(b.px, x); b.y = lerp(b.py, y); return [b, x, y]; });
     for (const b of vis) if (b.k === 'deco') this.body(g, b, s);
-    if (this.dirty) this.mkLayer(s, v.edit); g.drawImage(this.layer, 0, 0, W, H);
+    if (this.dirty || this.layerOf !== s) this.mkLayer(s, v.edit); g.drawImage(this.layer, 0, 0, W, H);
     this.dynTiles(g, s, t);
     for (const m of this.marks) { g.strokeStyle = 'rgba(226,69,60,.55)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(m[0] - 4, m[1] - 4); g.lineTo(m[0] + 4, m[1] + 4); g.moveTo(m[0] + 4, m[1] - 4); g.lineTo(m[0] - 4, m[1] + 4); g.stroke(); }
     for (const b of vis) if (b.k === 'block' || b.k === 'spike') this.body(g, b, s);
