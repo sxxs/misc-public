@@ -13,12 +13,12 @@ import { probe } from './probe.js';
 import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 
-const VERSION = '0.5.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.5.2', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
-async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click); menu items are typed (or clicked), like everything else
+async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click), bei.ungezaehlt; menu items are typed (or clicked), like everything else
   T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss });
-  if (w.t0) bei.fertig?.(await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true, beiPatzer: bei.patzer })); else { w.streifen.remove(); bei.fertig?.(null); } T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
+  if (w.t0) bei.fertig?.(await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true, beiPatzer: bei.patzer, ungezaehlt: bei.ungezaehlt })); else { w.streifen.remove(); bei.fertig?.(null); } T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
 }
 const zahl = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
 function karte(kopf, titel, stempel, zeilen, text) {
