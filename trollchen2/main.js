@@ -80,12 +80,13 @@ const LINES = {
   idle: ['Du stehst. Ist das Taktik?', 'Lass dir Zeit. Die Tür wird nicht jünger.', 'Ich sag jetzt nichts.', 'Die Pausentaste ist oben rechts.'],
   kind: ['Du bist nah dran. Ehrlich.', 'Soll ich es vormachen? Steht oben beim Tipp.', 'Kurz durchatmen. Dann klappt das.'],
 };
-const LIFT = [4, 7, 10];                          // falls after which the music climbs a semitone
+// the music follows the falls in rounds of 12: a semitone up at 3, 6 and 9, faster at 10, 11 and 12, then all over again
+const ROUND = 12, inRound = d => d ? (d - 1) % ROUND + 1 : 0;
 function deathTalk(s) {
   save.deaths++; const d = G.deaths, spot = s.cause + (s.x / 30 | 0) + ',' + (s.y / 30 | 0); G.same = spot === G.lastDie ? G.same + 1 : 0; G.lastDie = spot;
   if ([50, 100, 250, 500, 1000].includes(save.deaths)) return say(save.deaths + ' Stürze insgesamt. Ich hab mitgezählt, damit du nicht musst.', 1);
   if (d > 15 && d % 3) return;                    // silence is a joke too, and kinder
-  if (d === LIFT[2]) return;                      // the line comes with the third semitone, in begin()
+  if (inRound(d) === 9 || d > ROUND && inRound(d) === 1) return;   // begin() has a line about the music
   if (d === 8) return say(LINES.kind[1], 1); if (d === 12 && canSkip()) return say('Überspringen geht auch. Oben beim Tipp. Ich verrate nichts.', 1); if (d > 12 && Math.random() < .5) return say(pick('kind', [LINES.kind[0], LINES.kind[2]]), 1);
   if (G.same === 2) return say(pick('same', LINES.same), 1);
   if (d === 1 || Math.random() < .5) { if (A.speak(d <= 3 ? 'death_1' : d <= 7 ? 'death_2' : d <= 12 ? 'death_3' : 'death_4')) return; }
@@ -100,7 +101,7 @@ function start(kind, idx, level, o = {}) {
   G.trans = R.trans = null; G.top = level; G.under = !!(o.under && kind === 'story' && UNTEN[idx]); if (G.under) level = UNTEN[idx];
   G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.demo = null; G.lastDie = ''; G.same = 0; G.tips = 0; G.carry = 0; G.dareGo = !!o.dare; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
   if (kind === 'story') { if (save.last !== idx) { save.last = idx; store(); } }
-  logRun(); G.sim = null; newLog(); A.deaths = A.shift = 0; hideAll(); $('cap').classList.remove('on'); G.mode = 'play';
+  logRun(); G.sim = null; newLog(); A.deaths = 0; M.mood(0, 0); hideAll(); $('cap').classList.remove('on'); G.mode = 'play';
   if (G.under) M.want(tune(idx), 'unten'); else if (kind === 'story') play(idx); else if (kind === 'custom') M.want(1); else M.want(kind === 'day' ? 2 : ((G.floor | 0) + 1) % 3);
   begin(); R.iris = 1; R.irisTo = 0; R.irisAt = [G.sim.x + 7, G.sim.y]; title();
   if (dareOn()) say('Mutprobe: ' + level.dare.t, 1);
@@ -114,7 +115,7 @@ function begin() {
   logRun(); closeTip(); G.dareBad = false; G.trans = R.trans = null; document.body.classList.toggle('under', G.under);
   G.sim = new Sim(G.level); G.acc = 0; G.rec = []; G.over = 0; G.idleSaid = 0; F.fig = figNow(); R.spur = save.find.includes('spur:' + save.spur) ? save.spur : ''; R.level(G.sim, G.world); R.hat = G.hatNow = hatNow(); A.inv = false; A.near = 0; A.respawn();
   if (G.under) { R.tally = save.tally[G.idx] || 0; R.met = !!save.down[G.idx] && save.down[G.idx] > 1; if (G.carry & 2) for (let i = 0; i < G.sim.tiles.length; i++) if (G.sim.tiles[i] === 'K') G.sim.setTile(i, '.'); }
-  const up = LIFT.filter(n => G.deaths >= n).length; if (up > A.shift) { A.shift = up; if (up === 3) say(pick('lift', ['Höher geht die Musik nicht. Du bist dran.', 'Noch höher, und nur Hunde hören mit.', 'Das war der letzte Halbton. Mehr hab ich nicht.']), 1); }
+  const n = inRound(G.deaths), up = Math.min(3, n / 3 | 0), was = A.shift; M.mood(up, Math.max(0, n - 9)); if (up !== was) { if (!up) say(pick('again', ['So. Von vorn. Die Musik tut, als wäre nichts gewesen.', 'Die Musik hat aufgegeben und fängt neu an. Du auch?', 'Zurück auf Anfang. Gilt nur für die Musik.']), 1); if (up === 3) say(pick('lift', ['Höher geht die Musik nicht. Du bist dran.', 'Noch höher, und nur Hunde hören mit.', 'Das war der letzte Halbton. Mehr hab ich nicht.']), 1); }
   let inp = null; const d = G.kind === 'story' && !G.under && save.done[G.idx]; if (d && d.g && d.h === lkey(G.level)) inp = unpack(d.g);
   G.ghost = inp && !G.demo && !save.set.calm ? new Sim(G.level, { loud: false }) : null; G.gin = inp; hud();
 }
@@ -134,7 +135,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.1.0', errs = [];
+const VERSION = '3.1.1', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -189,7 +190,7 @@ function stopDemo() { G.demo = null; G.mode = 'play'; begin(); }
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.1.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.1.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -298,7 +299,7 @@ function el(t, c, x) { const e = document.createElement(t); if (c) e.className =
 // ---- the map: one ink picture per world with a path through it; below it whatever has been discovered down there ----
 const SPOT = [[12, 30], [37, 19], [62, 31], [87, 20], [87, 63], [62, 73], [37, 61], [12, 72]];
 function map() {
-  A.pause(false); G.trans = R.trans = null; hideAll(); document.body.classList.remove('under'); G.under = R.under = false; G.mode = 'map'; A.shift = 0; $('hud').hidden = $('pad').hidden = true; $('map').hidden = false; A.deaths = 0; if (M.where === 'unten' || M.silent) M.want(tune(G.idx | 0)); F.fig = figNow(); const B = $('mBody'); B.textContent = '';
+  A.pause(false); G.trans = R.trans = null; hideAll(); document.body.classList.remove('under'); G.under = R.under = false; G.mode = 'map'; M.mood(0, 0); $('hud').hidden = $('pad').hidden = true; $('map').hidden = false; A.deaths = 0; if (M.where === 'unten' || M.silent) M.want(tune(G.idx | 0)); F.fig = figNow(); const B = $('mBody'); B.textContent = '';
   const m = Object.values(save.done).reduce((a, d) => a + (d.m & 1) + (d.m >> 1 & 1) + (d.m >> 2 & 1), 0), seen = DEEP.filter(i => save.down[i]).length; $('mStat').textContent = `${doneCount()} von ${LEVELS.length} Leveln · ${m} von ${LEVELS.length * 3} Medaillen` + (dares() ? ` · ${dares()} von ${DARES.length} Mutproben` : '') + (seen ? ` · ${pairs()} von ${DEEP.length} Sockenpaaren` : '') + ` · ${save.deaths === 1 ? '1 Sturz' : save.deaths + ' Stürze'}`;
   const sec = (h, p) => { const s = el('section', 'act'); s.append(el('h2', '', h), el('p', '', p)); B.append(s); return s; }, btn = (t, f, go) => { const b = el('button', 'btn' + (go ? ' go' : ''), t); b.onclick = () => { A.init(); A.ui(); f(); }; return b; };
   const cur = G.kind === 'story' ? G.idx : save.last || 0, vw = Math.min(560, innerWidth - 20), vh = Math.round(Math.max(236, vw * .62)); let here = null;

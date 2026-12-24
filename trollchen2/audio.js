@@ -38,7 +38,7 @@ const VOICE_DIR = '../trollchen/speech/';
 const hz = m => 440 * Math.pow(2, (m - 69 + A.shift) / 12);     // shift: semitones added after many falls in a row
 
 const A = {
-  ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, inv: false, invNow: false,
+  ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, haste: 0, inv: false, invNow: false,
   hush: 0, leadMute: 0, coinI: 0, coinT: 0, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }

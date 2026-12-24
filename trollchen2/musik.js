@@ -44,6 +44,8 @@ const M = {
   // from the first beat; bar 8 is the full arrangement
   go(where, bar = 0) { this.where = where; this.silent = false; A.step = bar * 16; if (A.ctx) { A.t = A.ctx.currentTime + .06; A.dly.delayTime.setTargetAtTime(3 * A.dur(), A.t, .03); A.padG.gain.setTargetAtTime(0, A.t, .05); A.drum.gain.cancelScheduledValues(A.t); A.drum.gain.setTargetAtTime(1, A.t, .01); A.filter(18000, .04); A.send.gain.setTargetAtTime(where === 'unten' ? .5 : .14, A.t, .1); } },
   stop() { this.silent = true; },
+  // many falls in a row: semitones up, then faster (6 % a step); 0, 0 is the normal song
+  mood(shift, haste) { A.shift = shift; if (haste === A.haste) return; A.haste = haste; if (A.ctx) A.dly.delayTime.setTargetAtTime(3 * A.dur(), A.ctx.currentTime, .05); },
   // what: 0..2 a hook, or the name of an older track. Keeps playing when nothing changes.
   want(what, where = 'oben') {
     if (typeof what === 'number') { if (!this.silent && this.where === where && this.song === what) return; this.song = what; return this.go(where); }
@@ -71,7 +73,7 @@ const M = {
   },
 };
 const oldDur = A.dur, oldPlay = A.play;
-A.dur = () => M.where === 'alt' ? oldDur.call(A) : 60 / M.bpm() / 4;
+A.dur = () => (M.where === 'alt' ? oldDur.call(A) : 60 / M.bpm() / 4) / (1 + .06 * A.haste);
 A.play = (st, t0) => { if (M.silent) return; if (M.where === 'alt') return oldPlay.call(A, st, t0); if (!A.music) return; const s = st % 16, d = A.dur(), sw = M.where === 'unten' ? .58 : SONGS[M.song].sw, t = t0 + (s % 2 ? (sw - .5) * 2 * d : 0); if (t < A.hush) return; M[M.where](st, t, s, d); };
 const init = A.init; A.init = function () { const fresh = !A.ctx; init.call(A); if (fresh && A.ctx) { const w = M.where, q = M.silent; if (w !== 'alt') { M.go(w); M.silent = q; } } };
 window.MUSIK = M;
