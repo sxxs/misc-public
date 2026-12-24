@@ -39,7 +39,7 @@ const hz = m => 440 * Math.pow(2, (m - 69 + A.shift) / 12);     // shift: semito
 
 const A = {
   ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, haste: 0, inv: false, invNow: false,
-  hush: 0, leadMute: 0, coinI: 0, coinT: 0, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
+  hush: 0, leadMute: 0, coinI: 0, coinT: 0, turn: 0, rolling: null, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -176,21 +176,34 @@ const A = {
   fanfare() { [[69, 0], [69, .12], [69, .24], [76, .36], [73, .6], [76, .75], [81, .9]].forEach(([m, a]) => { this.f('sawtooth', hz(m), 0, .22, .1, a); this.f('square', hz(m - 12), 0, .22, .07, a); }); },
   // ---- commentator ----
   load(cat) { if (!this.ctx) return; for (let i = 1; i <= CLIPS[cat]; i++) this.clip(cat + '-' + String(i).padStart(2, '0')); },
-  clip(k) { return this.bufs[k] = this.bufs[k] || fetch(VOICE_DIR + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
+  clip(k, dir = VOICE_DIR) { return this.bufs[k] = this.bufs[k] || fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
   busy() { return this.ctx ? this.talking > this.now() : false; },
   speak(cat) {
     if (!this.ctx || !this.voice || !CLIPS[cat] || this.busy()) return false;
     let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); }
-    const k = this.last[cat] = d.pop(), asked = this.now(); this.talking = asked + 1.2;
-    this.clip(k).then(b => {
-      if (!b || this.now() - asked > .8) { this.talking = 0; return; }     // a late joke is no joke
-      const s = this.ctx.createBufferSource(), t = this.now(); s.buffer = b; s.connect(this.vb); s.start(); this.src = s; this.talking = t + b.duration;
+    const k = this.last[cat] = d.pop(); this.tell(k, VOICE_DIR, CAP[k]); return true;
+  },
+  // one sentence of the narrator, recorded word for word. It interrupts whatever is being said: only one clip at a time.
+  sagen(id) { if (!this.ctx || !this.voice) return false; this.still(); this.tell(id, 'stimme/'); return true; },
+  still() { this.turn++; if (this.src) try { this.src.stop(); } catch (e) {} this.src = null; if (this.ctx && this.busy()) { const t = this.now(); for (const [p, v] of [[this.duck.gain, 1], [this.eq.gain, 0]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .08); } } this.talking = 0; },
+  tell(k, dir, cap) {
+    const asked = this.now(), turn = ++this.turn; this.talking = asked + 1.2;
+    this.clip(k, dir).then(b => {
+      if (turn !== this.turn) return; if (!b || this.now() - asked > 1) { this.talking = 0; return; }     // a late joke is no joke
+      const s = this.ctx.createBufferSource(), t = this.now(), g = this.ctx.createGain(); g.gain.value = dir === VOICE_DIR ? 1 : this.level(b); s.buffer = b; s.connect(g); g.connect(this.vb); s.start(); this.src = s; this.talking = t + b.duration;
       this.duck.gain.setTargetAtTime(.35, t, .03); this.eq.gain.setTargetAtTime(-9, t, .03); this.leadMute = Math.max(this.leadMute, t + b.duration);
       this.duck.gain.setTargetAtTime(1, t + b.duration + .05, .15); this.eq.gain.setTargetAtTime(0, t + b.duration + .05, .15);
-      if (this.onCaption && CAP[k]) this.onCaption(CAP[k], b.duration);
+      if (this.onCaption && cap) this.onCaption(cap, b.duration);
     });
-    return true;
   },
+  // brings a new recording to the loudness of the old clips (median .175 while speaking)
+  level(b) { if (b.gain) return b.gain; const d = b.getChannelData(0), n = b.sampleRate / 50 | 0, e = []; for (let i = 0; i + n < d.length; i += n) { let q = 0; for (let j = i; j < i + n; j += 2) q += d[j] * d[j]; e.push(q / n * 2); } const top = Math.max(...e, 1e-9), v = e.filter(q => q > top * .01), rms = Math.sqrt(v.reduce((p, q) => p + q, 0) / (v.length || 1)); return b.gain = Math.max(.4, Math.min(3, .175 / (rms || .175))); },
+  // a drum roll in front of the door. It comes with and without a trap behind it, so it gives nothing away.
+  roll() {
+    if (!this.ctx || !this.sfx || !this.music || this.rolling) return; const t = this.now(), g = this.rolling = this.ctx.createGain(); g.gain.setValueAtTime(.12, t); g.gain.linearRampToValueAtTime(.7, t + 1.3); g.gain.linearRampToValueAtTime(.0001, t + 2.4); g.connect(this.fx);
+    for (let k = 0; k < 2.3; k += .042) this.nz(t + k + Math.random() * .006, .05, 'bandpass', 1500 + Math.random() * 500, .9, .34, g); this.duck.gain.setTargetAtTime(.4, t, .1); this.duck.gain.setTargetAtTime(1, t + 1.9, .2); setTimeout(() => { if (this.rolling === g) this.rolling = null; }, 2400);
+  },
+  rollOff(oops) { const g = this.rolling; if (!g) return; this.rolling = null; const t = this.now(); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(.0001, t, .015); this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(1, t, .08); if (oops) { this.n(.3, 'bandpass', 2600, 4, .5, 320); this.f('sawtooth', 300, 90, .4, .12, .22); } },
   ahem() { this.f('sawtooth', 130, 105, .09, .07); this.f('sawtooth', 120, 95, .12, .07, .13); },
   set(k, v) { this[k] = v; if (!this.ctx) return; const n = { music: [this.mus, .62], sfx: [this.fx, 1], voice: [this.vb, 1] }[k]; n[0].gain.setTargetAtTime(v ? n[1] : 0, this.now(), .02); if (k === 'voice' && !v && this.src) try { this.src.stop(); } catch (e) {} },
 };
