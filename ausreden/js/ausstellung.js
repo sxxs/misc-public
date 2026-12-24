@@ -69,17 +69,32 @@ function vorwurf(s, a, d) { // the most awkward finding of the period
   return { x, text: L.length ? eins(L.slice(0, 3)) : 'Kein einziger Fehler. Das ist sehr verdächtig. Was verheimlichst du?' };
 }
 function drei(x) { const alt = (profil().recht ?? []).slice(-3).map(r => r.a), L = []; for (const a of [...misch(AUSREDEN.filter(a => !alt.includes(a.id))), ...AUSREDEN]) { const t = mitX(a.t, x); if (a.x && !x || L.some(q => q.t[0] === t[0])) continue; L.push({ ...a, t }); if (L.length === 3) break; } return L; }
-async function schalter(tafel, menue, s, a, d) {
-  const v = vorwurf(s, a, d), L = drei(v.x); tafel(plakat('Ausgang · Rechtfertigungsstelle', 'Eine Frage noch.', v.text)); const w = await menue([...L.map(l => l.t)], 'Such dir eine Ausrede aus. Tippen oder anklicken'), l = L.find(q => q.t === w), R = profil().recht ??= [], n = R.filter(r => r.a === l.id).length;
-  R.push({ a: l.id, x: v.x ?? '', tag: tagName(), da: 0 }); if (R.length > 60) R.shift(); sichern(); const k = plakat('Bescheid der Verwaltung', `„${l.t}“`, n ? `Diese Ausrede hatten wir schon ${mal(n)}. ${mitX(l.a, v.x)}` : mitX(l.a, v.x)); k.classList.add('bescheid'); tafel(k); await warte(.7); k.firstChild.append(el('div', 'stempel2', l.s)); fx.rums(); fx.stempel(); await warte(.6); k.firstChild.append(el('small', 'nr', `Ausrede Nr. ${R.length} in deiner Akte`)); await wartetAufTaste(9000);
+const ZAHLWORT = ['Null', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf', 'Zwölf'];
+function urteil(r) { // about the way the excuse was typed; r is null when it was only clicked
+  if (!r) return eins(['Angeklickt, nicht getippt. Das Risiko war dir wohl zu groß.', 'Nur angeklickt. Deine Finger wollten damit nichts zu tun haben.']);
+  const n = r.patzer, N = ZAHLWORT[n] ?? n; if (!n) return eins(['Fehlerfrei getippt. So lügt nur ein Profi.', 'Fehlerfrei. Jetzt geht es also plötzlich.']);
+  return eins(n === 1 ? ['Ein Tippfehler. Ausgerechnet in der Ausrede.', 'Ein Fehler. Er wurde der Ausrede beigelegt.'] : n < 4 ? [`${N} Fehler. Die Ausrede braucht jetzt selbst eine Ausrede.`, `${N} Fehler. Dabei wollten wir gerade anfangen, dir zu glauben.`] : [`${N} Fehler. Das ist keine Ausrede mehr. Das ist ein Beweisstück.`, `${N} Fehler. Wir haben den Dino gefragt. Er konnte es auch nicht lesen.`, `${N} Fehler. Wir werten das als Geständnis.`]);
 }
+/* the minutes, written while the excuse is typed */
+const PROTOKOLL = [['Ein Fehler. Kann passieren.', 'Noch einer. Kann auch passieren.', 'Wir spitzen kurz den Bleistift.', 'Der Bleistift ist jetzt sehr kurz.', 'Wir holen ein zweites Blatt.', 'Wir notieren nur noch die richtigen Buchstaben. Das geht schneller.'], ['Das haben wir gesehen.', 'Das auch.', 'Wir führen jetzt eine Strichliste.', 'Die Strichliste ist voll.', 'Der Kollege holt Papier.', 'Der Kollege kommt nicht wieder.']];
+async function schalter(tafel, menue, s, a, d) {
+  const v = vorwurf(s, a, d), L = drei(v.x), auf = plakat('Ausgang · Rechtfertigungsstelle', 'Eine Frage noch.', v.text), pr = el('div', 'protokoll', 'Das Protokoll läuft.'), P = eins(PROTOKOLL); auf.firstChild.append(pr); tafel(auf); let e = null;
+  const w = await menue(L.map(l => l.t), 'Such dir eine Ausrede aus. Tippen oder anklicken', { patzer: n => { pr.textContent = 'Protokoll: ' + P[Math.min(n, P.length) - 1]; pr.classList.remove('neu'); void pr.offsetWidth; pr.classList.add('neu'); }, fertig: r => { e = r; } });
+  const l = L.find(q => q.t === w), R = profil().recht ??= [], n = R.filter(r => r.a === l.id).length, roh = e?.patzer ? e.getippt : null; // roh: the excuse exactly as it was typed
+  R.push({ a: l.id, x: v.x ?? '', tag: tagName(), da: 0, ...(roh && { w: roh.map(q => q[0]).join('') }) }); if (R.length > 60) R.shift(); sichern();
+  const k = plakat(roh ? 'Eingereicht wurde wörtlich' : 'Bescheid der Verwaltung', `„${l.t}“`, urteil(e)), h = k.querySelector('h1'), p2 = el('p'); if (roh) { h.textContent = '„'; for (const [c, ok] of roh) if (ok) h.append(c); else { const f = el('span', 'falsch'); f.textContent = c === ' ' ? '_' : c; h.append(f); } h.append('“'); }
+  p2.textContent = n ? `Diese Ausrede hatten wir schon ${mal(n)}. ${mitX(l.a, v.x)}` : mitX(l.a, v.x); k.firstChild.append(p2); k.classList.add('bescheid'); tafel(k); await warte(.7);
+  k.firstChild.append(el('div', 'stempel2', (e?.patzer ?? 0) > 3 ? 'UNLESERLICH' : l.s)); fx.rums(); fx.stempel(); await warte(.6); k.firstChild.append(el('small', 'nr', `Ausrede Nr. ${R.length} in deiner Akte`)); await wartetAufTaste(14000);
+}
+/* rehearsal stage: only the counter, with invented numbers for the guest */
+export async function probeSchalter(tafel, menue) { const s = { z: 900, f: 12, n: 0, ms: 0, e: 1, b: {}, bf: { t: 5 }, v: {}, w: {} }; await schalter(tafel, menue, s, { z: 0 }, {}); tafel(); }
 /* an old excuse comes back; used once between the scenes */
 export function nachspiel() { const R = profil().recht ?? [], r = R.find(q => !q.da && AUSREDE(q.a)); if (!r) return null; return { satz: mitX(AUSREDE(r.a).z, r.x), weg() { r.da = 1; sichern(); } }; }
 /* ---------- the walk through the exhibition ---------- */
 export async function ausstellung(art, tafel, menue) {
   const { d, s, a, L } = exponate(art), alt = (profil().recht ?? []).at(-1);
   if (!L.length) { tafel(plakat('Museum für fast alles', 'Noch im Aufbau', 'Über dich gibt es zu wenig auszustellen. Tipp erst mal ein paar Ausreden.')); await wartetAufTaste(6000); return tafel(); }
-  tafel(plakat({ Woche: 'Nur diese Woche', Monat: 'Der Monat in Bildern', Jahr: 'Die große Jahresschau' }[art], name(), alt && Math.random() < .6 ? `Eine Ausstellung über dich. Letzte bekannte Ausrede: „${mitX(AUSREDE(alt.a)?.t ?? '', alt.x)}“` : eins(['Eine Ausstellung über dich. Du wurdest nicht gefragt.', 'Eintritt frei. Austritt nur mit Ausrede.', 'Mit echten Fehlern und echten Enten.']))); fx.tusch(); await wartetAufTaste(6000);
+  tafel(plakat({ Woche: 'Nur diese Woche', Monat: 'Der Monat in Bildern', Jahr: 'Die große Jahresschau' }[art], name(), alt && Math.random() < .6 ? `Eine Ausstellung über dich. Letzte bekannte Ausrede${alt.w ? ', wörtlich' : ''}: „${alt.w ?? mitX(AUSREDE(alt.a)?.t ?? '', alt.x)}“` : eins(['Eine Ausstellung über dich. Du wurdest nicht gefragt.', 'Eintritt frei. Austritt nur mit Ausrede.', 'Mit echten Fehlern und echten Enten.']))); fx.tusch(); await wartetAufTaste(6000);
   for (let i = 0; i < L.length; i++) { const k = rahmen(L[i], i + 1, L.length); tafel(k); fx.wusch(1); await warte(.35); fx.klatsch(); await wartetAufTaste(60000); k.classList.add('weg'); await warte(.22); }
   await schalter(tafel, menue, s, a, d); tafel();
 }
