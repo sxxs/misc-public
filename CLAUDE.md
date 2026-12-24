@@ -66,6 +66,7 @@ Paper theatre typing game in episodes (v0.4.1). Physical keyboard required. Vani
 - Sweating follows the player's own error rate (`merkTaste` in `speicher.js`): generous start, then two or three typos in a row or a tenth more than usual. Only the first miss at a letter counts
 - Progress is shown outside the dialogue, in the dry tone of the museum administration: a remark after each scene and the reviews (Woche, Monat, Jahr) in `rueckblick.js`. Every number is counted from the diary `profil().tage`, never invented
 - The story branches: answers set flags (`merke=wort`), `[wort]` / `[!wort]` make a line conditional, `@geh` jumps to a scene. Routes: Garderobe or Büro, stairs or Aufzug, lie or truth
+- A line is always typed to its last letter, nothing may cut it off (an intended cut looked like a bug)
 - The pause menu (Esc or button) is always reachable, progress is saved at every spoken line (`szene` + `zeile` in the profile). All waiting must go through `uhr.js`, which stops during the pause
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
@@ -79,7 +80,7 @@ Paper theatre typing game in episodes (v0.4.1). Physical keyboard required. Vani
 
 **Versioning:** bump `0.4.1` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
-**Testing:** `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays three routes in a browser, about a minute, every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 

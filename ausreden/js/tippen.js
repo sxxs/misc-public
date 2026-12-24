@@ -67,7 +67,7 @@ function schnipsel(ch, wo, streif) { // flies off above the strip: it must never
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
 const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
 
-/* Type one line. o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), abbruch, ab, streifen */
+/* Type one line. o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), ab, streifen */
 export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
@@ -97,7 +97,7 @@ export function tippe(text, o = {}) {
       fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
       const g = griffe.find(q => q.e === i);
       if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
-      if (o.abbruch && i >= o.abbruch) return schluss('abbruch'); if (i >= text.length) { buche('s'); schluss('fertig'); }
+      if (i >= text.length) { buche('s'); schluss('fertig'); }
     };
     const hilf = () => { if (ende) return; geholfen = true; tasten(text[i]); s.b[i].classList.add('tipp'); };
     const weg = B.proBild(dt => {

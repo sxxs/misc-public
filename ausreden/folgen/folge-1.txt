@@ -3,7 +3,7 @@
 # So wird eine Folge geschrieben:
 #   == name Titel      neue Szene. Gespeichert wird bei jedem gesprochenen Satz
 #   FIGUR (laune): …   jemand spricht. Launen: neutral glaubt stutzt prueft streng schreck froh traurig muede
-#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | abbruch=9  | merke=wort
+#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | merke=wort. Jeder Satz wird immer ganz getippt
 #   ? Text | frech     Antwort zur Wahl, auch mit gross und merke=wort. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
 #   @befehl …          Regie, siehe js/folge.js
 #   @geh name          weiter in einer anderen Szene. Ohne @geh folgt die nächste im Skript
@@ -23,7 +23,7 @@
 @vorhang auf
 @suchlicht
 BRÖMMEL (streng): Halt! Wer ist da?
-> Niemand. | milde ohne fuss=anfang
+> Niemand. | milde ohne
 BRÖMMEL (stutzt): Niemand? Und wer hat das gesagt?
 @musik schleich
 @schuss held
@@ -343,5 +343,5 @@ STATUE (glaubt): Jetzt geht es mir wieder besser. Ich bin die echte Statue.
 @schuss zwei
 @licht -.3 2.2 .42 .5
 STATUE (prueft): Und wer sind Sie?
-> Ich bin nur die Vertretung. | abbruch=9
+> Ich bin nur die Vertretung. | ohne
 @schwarz

@@ -57,12 +57,12 @@ async function ablenkung() { // suspicion is full: throw a duck
 async function spieleZeile(z, o, vor) {
   const text = fuell(z.text), prolog = o.milde; let r = null, ab = vor ? 1 : 0, s = vor?.streifen, iv = [];
   for (; ;) {
-    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne ? 0 : 1, abbruch: +o.abbruch || 0, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
+    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
     iv = iv.concat(r.iv); if (r.grund !== 'verdacht') break; s = null; $('#tippen').replaceChildren(); await ablenkung(); ab = text.lastIndexOf(' ', r.i - 1) + 1; vor = { t0: jetzt() };
     if (ab >= text.length) break; // continue the same line where it stopped
     s = null; if (ab) { const rest = text.slice(ab); z = { ...z, text: rest }; const x = await tippe(rest, { verdacht: 0, luecken: +(o.luecken ?? 0) }); iv = iv.concat(x.iv); r.fehler += x.fehler; break; }
   }
-  fluss.min = .25; regie.an = 0; if (r.grund === 'abbruch') return; R.stille(true); H().rutschZ = 0; H().angst = 0; B.st.sus = 0;
+  fluss.min = .25; regie.an = 0; R.stille(true); H().rutschZ = 0; H().angst = 0; B.st.sus = 0;
   if (!prolog && !o.ohne) urteil(NOTEN(r), 62, 57); if (!o.ohne) await R.vortrag(text, iv, { gut: r.pausen < 2, laenge: o.gross ? 2600 : 750 }); return r;
 }
 const $ = s => document.querySelector(s);
