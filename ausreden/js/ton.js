@@ -1,6 +1,8 @@
 // Sound: buses, paper noises, combo hits. Synthesised, except the fanfare; music and voices are files.
 export let ac = null, bus = {};
-let weiss, halle, tuschBuf;
+let weiss, halle, tuschBuf, tuschBis = 0;
+/* seconds until the fanfare has faded far enough for somebody to speak */
+export const tuschRest = () => ac && tuschBis ? Math.max(0, tuschBis - ac.currentTime) : 0;
 export const an = () => ac && ac.state === 'running';
 export function starte(ctx) {
   if (ac) { ac.resume?.(); return; }
@@ -14,7 +16,7 @@ export function starte(ctx) {
   halle = ac.createConvolver(); halle.buffer = ir; const hv = ac.createGain(); hv.gain.value = .5; halle.connect(hv).connect(comp);
   for (const [n, v, h] of [['musik', GRUND.musik * PEGEL.musik, 0], ['fx', GRUND.fx * PEGEL.fx, .2], ['stimme', GRUND.stimme * PEGEL.stimme, .1]]) { const g = ac.createGain(); g.gain.value = v; g.connect(comp); const s = ac.createGain(); s.gain.value = h; g.connect(s).connect(halle); bus[n] = g; }
   bus.halle = halle; ac.resume?.();
-  fetch('musik/tusch.mp3?v=0.4.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
+  fetch('musik/tusch.mp3?v=0.4.5').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
 }
 const GRUND = { musik: .5, fx: 1.2, stimme: 1.1 };
 export const PEGEL = { musik: 1, fx: 1, stimme: 1 }; try { Object.assign(PEGEL, JSON.parse(localStorage.getItem('ausreden:pegel'))); } catch { }
@@ -42,12 +44,21 @@ export const fx = {
   rums() { const t = ac.currentTime; klang(t, { f: 105, f2: 36, d: .45, v: .75 }); rausch(t, { typ: 'lowpass', f: 420, d: .25, v: .5 }); },
   splat() { const t = ac.currentTime; rausch(t, { f: 700, f2: 210, q: 1.4, d: .16, v: .7 }); klang(t, { f: 300, f2: 70, d: .13, v: .35 }); },
   quak() { const t = ac.currentTime; for (const k of [0, .24, .42]) { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(330, t + k); o.frequency.exponentialRampToValueAtTime(205, t + k + .13); b.type = 'bandpass'; b.frequency.value = 1150; b.Q.value = 4; env(g, t + k, .01, .6, .14); o.connect(b).connect(g).connect(bus.fx); o.start(t + k); o.stop(t + k + .25); } },
-  alarm(k = 3) { const t = ac.currentTime; for (let i = 0; i < k * 2; i++) klang(t + i * .22, { typ: 'square', f: i % 2 ? 660 : 880, d: .17, a: .01, v: .2, cut: 2200 }); },
+  /* burglar alarm of an old museum: a harsh horn in blasts over a furious electric bell; lasts 2 s */
+  alarm() {
+    const t = ac.currentTime + .02, aus = ac.createGain(), zerr = ac.createWaveShaper(), lp = ac.createBiquadFilter(); aus.gain.value = .33; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 1.2;
+    zerr.curve = Float32Array.from({ length: 512 }, (_, i) => Math.tanh((i / 255.5 - 1) * 3.2)); zerr.connect(lp).connect(aus).connect(bus.fx);
+    for (let k = 0; k < 3; k++) { const h = t + k * .66; for (const f of [233, 235.5, 329.6, 466]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .86, h); o.frequency.exponentialRampToValueAtTime(f, h + .06); g.gain.setValueAtTime(0, h); g.gain.linearRampToValueAtTime(.3, h + .015); g.gain.setValueAtTime(.3, h + .43); g.gain.linearRampToValueAtTime(0, h + .47); o.connect(g).connect(zerr); o.start(h); o.stop(h + .5); } }
+    for (let z = 0; z < 1.95; z += .052) for (const [m, v] of [[1, .1], [1.51, .07], [2.24, .06], [3.17, .035]]) klang(t + z, { f: 1310 * m, a: .001, d: .15, v, x: .35 });
+  },
   klingel() { const t = ac.currentTime; for (let j = 0; j < 2; j++) for (let i = 0; i < 9; i++) klang(t + j * .55 + i * .04, { f: i % 2 ? 1480 : 1180, d: .06, v: .16 }); },
   tuer() { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), b = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(150, t + .7); o.frequency.linearRampToValueAtTime(95, t + 1.4); b.type = 'bandpass'; b.frequency.setValueAtTime(700, t); b.frequency.linearRampToValueAtTime(1900, t + 1.2); b.Q.value = 9; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.45, t + .1); g.gain.setValueAtTime(.4, t + 1.1); g.gain.linearRampToValueAtTime(.0001, t + 1.45); o.connect(b).connect(g).connect(bus.fx); o.start(t); o.stop(t + 1.5); },
-  hatschi() { const t = ac.currentTime; rausch(t, { f: 2600, f2: 700, q: .6, a: .008, d: .34, v: .95 }); klang(t, { f: 170, f2: 48, d: .3, v: .6 }); },
+  hatschi() { // two gasps, then the sneeze at .95 s; the mouth in folge.js follows the same times
+    const t = ac.currentTime; for (const [z, f, v] of [[0, 900, .3], [.45, 1300, .42]]) { rausch(t + z, { f, f2: f * 1.9, q: 1.1, a: .16, d: .1, v }); klang(t + z, { typ: 'triangle', f: 165, f2: 230, a: .12, d: .12, v: .12, cut: 900 }); }
+    rausch(t + .95, { f: 2600, f2: 700, q: .6, a: .008, d: .34, v: .95 }); klang(t + .95, { f: 170, f2: 48, d: .3, v: .6 });
+  },
   stempel() { const t = ac.currentTime; klang(t, { f: 150, f2: 60, d: .11, v: .55 }); rausch(t, { f: 900, q: .7, d: .045, v: .45 }); },
-  tusch() { if (tuschBuf) { const q = ac.createBufferSource(); q.buffer = tuschBuf; q.connect(bus.fx); q.start(); } },
+  tusch() { if (tuschBuf) { const q = ac.createBufferSource(); q.buffer = tuschBuf; q.connect(bus.fx); q.start(); tuschBis = ac.currentTime + 1.7; } },
   // "Griffe": one paper or wood sound per family, unpitched so that it fits any music; k = chain length
   griff(art, k) {
     const t = ac.currentTime, v = Math.min(1, .55 + k * .07), h = 1 + Math.min(k, 8) * .045;

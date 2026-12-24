@@ -1,6 +1,6 @@
 // Direction: speech, performance of typed lines, curtain, title boards.
 import * as B from './buehne.js';
-import { fx, an } from './ton.js';
+import { fx, an, tuschRest } from './ton.js';
 import { warte, nach } from './uhr.js';
 import { sprich, still } from './stimme.js';
 import { name } from './speicher.js';
@@ -32,6 +32,7 @@ const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.
 
 /* A supporting character speaks. The letters appear with the recording; without one they appear at reading pace. weiter: another spoken line follows, so leave time to read. */
 export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}) {
+  const rest = tuschRest(); if (rest > .05) await warte(rest); // never speak into the fanfare
   const text = roh.replaceAll('{NAME}', name()), f = B.fig[wer]; if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: f.Z.x > 1 ? -1 : 1 }); f.redet = true;
   const sp = neueBlase(wer, text); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; fx.papier(.5);
   const ton = await sprich(wer, roh, wer === 'HELD' ? .2 : -.2), stumm = (sp.length * 34 + 200) / 1000; let i = 0, zeit = 0, takt = 0, mund = 0;

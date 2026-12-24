@@ -2,7 +2,7 @@
 import * as B from './buehne.js';
 import * as R from './regie.js';
 import { fx } from './ton.js';
-import { spiele, fluss } from './musik.js';
+import { spiele, fluss, kratzer } from './musik.js';
 import { tippe, waehle, eingabe, urteil, hinweis } from './tippen.js';
 import { warte, jetzt } from './uhr.js';
 import { ladeSaetze } from './stimme.js';
@@ -27,9 +27,10 @@ const regie = {
   auf: a => { const z = a.find(x => x.startsWith('z=')), f = B.auf(a[0], +a[1], { sofort: a[2] === 'sofort', z: z ? +z.slice(2) : GRUND[a[0]] }); if (a[0] === 'BRÖMMEL') { const l = B.ortIst() === 'saal' && !a.includes('ohnelampe'); f.lampe.visible = l; f.setz(l ? { armR: 1.15, foreR: .42 } : { armR: .3, foreR: .3 }); } if (a[2] !== 'sofort') fx.wusch(1); return f; },
   ab: a => { B.ab(a[0]); fx.wusch(0); },
   schuss: a => { B.schuss(a[0], a[1] === 'sofort'); R.setzBlase(); },
-  licht: a => B.licht(+a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)),
+  // `aus`: no spotlight, `FIGUR y breite hell`: the spotlight comes on with that character and follows it
+  licht: a => a[0] === 'aus' ? B.lichtAus(+(a[1] ?? .3)) : B.fig[a[0]] ? B.lichtFolgt(a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)) : B.licht(+a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)),
   musik: a => { fluss.ziel = .2; spiele(a[0] === 'aus' ? null : a[0], a[0] === 'aus'); },
-  ton: a => fx[a[0]]?.(), warte: a => warte(+a[0]), vorhang: a => R.vorhang(a[0] === 'auf'), stille: () => R.stille(),
+  kratzer: () => { kratzer(); B.beben(.8); return warte(.42); }, alarm: () => { fx.alarm(); B.st.alarm = true; B.beben(1.2); return warte(2.15); }, ton: a => fx[a[0]]?.(), warte: a => warte(+a[0]), vorhang: a => R.vorhang(a[0] === 'auf'), stille: () => R.stille(),
   konfetti: () => B.konfetti(), telefon: a => { const f = B.fig.SCHACHT; f.hoerer.visible = a[0] === 'an'; f.setz(a[0] === 'an' ? { armR: 1.9, foreR: 1.15 } : { armR: .3, foreR: -.6 }); if (a[0] !== 'an') fx.stempel(); },
   held: a => H().setz(a[0] === 'schreck' ? { ...LAUNE.schreck, lookX: 0, armR: 1.9, foreR: .8, armL: -1.9, foreL: -.8 } : { ...LAUNE.neutral, armR: H().haelt ? .9 : .12, foreR: H().haelt ? 1.35 : -.12, armL: -.12, foreL: .12 }),
   nase: a => { const an = a[0] === 'an'; H().nase.visible = an; H().haelt = an; H().setz(an ? { armR: .9, foreR: 1.35 } : { armR: .12, foreR: -.12 }); if (an) fx.klatsch(); },
@@ -46,7 +47,7 @@ const regie = {
   async titel() { R.stille(); await R.vorhang(false); await R.titelBild(name(), 'Folge 1', 'Ich bin nicht hier'); },
   async zwischentitel(a, rest) { const [k, g] = rest.split('|'); const b = befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); neueSitzung(); await R.zwischentitel(k, g); },
   async klebt() { const f = H(); B.licht(2.1, 2, .1, .02); B.st.spotAus = true; await warte(.7); f.nase.visible = false; f.haelt = false; f.setz({ armR: .12, foreR: -.12 }); fx.splat(); B.beben(1); await warte(.9); const d = B.st.ort().dino; d.nase.visible = true; d.auge.visible = true; B.schuss('dino', true); B.licht(.1, 3.5, .2, .5); B.st.spotAus = false; fx.tusch(); await warte(1.6); d.auge.visible = false; await warte(.16); d.auge.visible = true; fx.klingel(); await warte(1.1); B.licht(.6, 2.2, .3, .5); B.schuss('zwei'); },
-  async hatschi() { const f = B.fig.STATUE; f.setz({ tilt: .2, lean: .1, lid: 0 }); fx.hatschi(); for (const m of ['a', 'zu', 'a']) { f.sagMund(m); await warte(.25); } f.sagMund('a'); f.sofort({ tilt: -.3, lean: -.14, lid: 1 }); B.beben(2.4); B.konfetti(24); await warte(.25); f.sagMund('zu'); await warte(.7); },
+  async hatschi() { const f = B.fig.STATUE; f.setz({ tilt: .2, lean: .1, lid: 0 }); fx.hatschi(); for (const [m, s] of [['o', .28], ['zu', .17], ['a', .28], ['zu', .22]]) { f.sagMund(m); if (m !== 'zu') f.impuls({ nod: .05, tilt: .03 }); await warte(s); } f.sagMund('a'); f.sofort({ tilt: -.3, lean: -.14, lid: 1 }); B.beben(2.4); B.konfetti(24); await warte(.25); f.sagMund('zu'); await warte(1); },
   async schwarz() { spiele(null, true); fx.rums(); R.stille(true); await R.vorhang(false, true); await warte(1.1); }
 };
 async function ablenkung() { // suspicion is full: throw a duck
@@ -57,12 +58,12 @@ async function ablenkung() { // suspicion is full: throw a duck
 async function spieleZeile(z, o, vor) {
   const text = fuell(z.text), prolog = o.milde; let r = null, ab = vor ? 1 : 0, s = vor?.streifen, iv = [];
   for (; ;) {
-    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne ? 0 : 1, abbruch: +o.abbruch || 0, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
+    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: p => { if (o.verkleidung) H().verkleide(p * 1.04); if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
     iv = iv.concat(r.iv); if (r.grund !== 'verdacht') break; s = null; $('#tippen').replaceChildren(); await ablenkung(); ab = text.lastIndexOf(' ', r.i - 1) + 1; vor = { t0: jetzt() };
     if (ab >= text.length) break; // continue the same line where it stopped
     s = null; if (ab) { const rest = text.slice(ab); z = { ...z, text: rest }; const x = await tippe(rest, { verdacht: 0, luecken: +(o.luecken ?? 0) }); iv = iv.concat(x.iv); r.fehler += x.fehler; break; }
   }
-  fluss.min = .25; regie.an = 0; if (r.grund === 'abbruch') return; R.stille(true); H().rutschZ = 0; H().angst = 0; B.st.sus = 0;
+  fluss.min = .25; regie.an = 0; R.stille(true); H().rutschZ = 0; H().angst = 0; B.st.sus = 0;
   if (!prolog && !o.ohne) urteil(NOTEN(r), 62, 57); if (!o.ohne) await R.vortrag(text, iv, { gut: r.pausen < 2, laenge: o.gross ? 2600 : 750 }); return r;
 }
 const $ = s => document.querySelector(s);
@@ -77,7 +78,7 @@ const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi
 function vorspulen(zeilen) {
   for (const z of zeilen) if (z.art === 'regie' && gilt(z) && !LEISE.has(z.b)) {
     if (z.b === 'auf') regie.auf([z.a[0], z.a[1], 'sofort', ...z.a.slice(2)]); else if (z.b === 'schuss') B.schuss(z.a[0], true); else if (z.b === 'ab') B.fig[z.a[0]].g.visible = false;
-    else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
+    else if (z.b === 'kratzer') spiele(null, true); else if (z.b === 'alarm') B.st.alarm = true; else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
   }
 }
 export async function spieleFolge(szenen, ab) { // ab: { szene, zeile } from the store, or null for the beginning
