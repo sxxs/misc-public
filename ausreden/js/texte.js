@@ -1,4 +1,5 @@
 // Sentence material of the interrogation and all lines outside the script.
+import { fallSaetze } from './faelle.js';
 // [nominative, accusative]
 export const DING = [['ein sehr höflicher Waschbär', 'einen sehr höflichen Waschbären'], ['eine Ente mit Hut'], ['mein böser Zwilling', 'meinen bösen Zwilling'], ['ein Gespenst aus Bremen'], ['der Hund von nebenan', 'den Hund von nebenan'], ['eine sehr große Maus'], ['ein Pirat ohne Schiff', 'einen Piraten ohne Schiff'], ['ein Käse mit Gefühlen', 'einen Käse mit Gefühlen'], ['ein ganz kleiner Drache', 'einen ganz kleinen Drachen'], ['eine schlecht gelaunte Ziege'], ['ein Huhn mit Ausweis'], ['meine Oma'], ['ein Taucher im Urlaub', 'einen Taucher im Urlaub'], ['eine Schildkröte in Eile'], ['ein Brot mit eigener Meinung'], ['der Weihnachtsmann', 'den Weihnachtsmann'], ['ein Zauberer auf Probe', 'einen Zauberer auf Probe'], ['eine Wolke, die sich verlaufen hat'], ['ein beleidigter Pinguin', 'einen beleidigten Pinguin'], ['eine Nudel mit Plan']];
 export const WO = ['im Schrank', 'bei meiner Oma', 'auf dem Dach', 'unter dem Bett', 'in der Badewanne', 'in einem Karton', 'beim Zahnarzt', 'im Aquarium', 'auf einem Kamel', 'in einer sehr langen Schlange', 'nicht da'];
@@ -22,7 +23,7 @@ const DU = {
   'Sind Sie etwa nervös?': 'Bist du etwa nervös?', 'Haben Sie etwas zu verbergen?': 'Hast du etwas zu verbergen?', 'Sagen Sie die Wahrheit?': 'Sagst du die Wahrheit?', 'Das glaubt Ihnen kein Mensch!': 'Das glaubt dir kein Mensch!', 'Sie schwitzen ja!': 'Du schwitzt ja!'
 };
 export const fuerWen = (t, wer) => wer === 'KOWALKE' ? DU[t] ?? t : t;
-export const saetzeVon = wer => [...THEMEN.flatMap(t => t.f), ...JA, ...NEIN].map(t => ({ wer, text: fuerWen(t, wer) })).concat(wer === 'BRÖMMEL' ? [{ wer, text: START }] : []);
+export const saetzeVon = wer => [...THEMEN.flatMap(t => t.f), ...JA, ...NEIN].map(t => ({ wer, text: fuerWen(t, wer) })).concat(wer === 'BRÖMMEL' ? [{ wer, text: START }] : [], fallSaetze(wer));
 // spoken outside the script, in the rescue scene
 export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!', IDA: 'Moment mal! Du schwitzt ja!', ZAHL: 'Moment mal! Sie schwitzen ja!' };
 export const WEITER = 'Schon wieder die. Wo waren wir?';

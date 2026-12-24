@@ -14,7 +14,7 @@ import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 import { sammlung, neue, meldung } from './sammlung.js';
 
-const VERSION = '0.6.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.7.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click), bei.ungezaehlt, bei.buchstabe(share, n, text), bei.anders(f) as in waehle; menu items are typed (or clicked), like everything else
@@ -52,7 +52,7 @@ async function folge(ab, f = FOLGEN[0]) {
 async function abend(modus, ab, f) {
   for (; ;) { const e = modus === 'v' ? await verhoer() : await folge(ab, f); R.tafel(); ab = null; imMenue = false; if (e === 'Hauptmenü') return; if (e === 'Verhör') modus = 'v'; const n = FOLGEN.find(x => x.wort === e); if (n) { f = n; modus = 'f'; } }
 }
-async function verhoer() { neueSitzung(); const e = await spieleVerhoer(); const b = Rueck.befund(); await portrait(); R.tafel(karte('MUSEUM FÜR FAST ALLES · VERHÖRPROTOKOLL', `${e.punkte} ${e.punkte === 1 ? 'Ausrede' : 'Ausreden'}`, e.rekord ? 'REKORD' : '', [['Name', name()], ['Dienstgrad', e.rang], ['Bestleistung', profil().best], ...griffZeilen()], b ? b[1] : '')); return (await menue(['Nochmal', 'Hauptmenü'])); }
+async function verhoer() { neueSitzung(); const e = await spieleVerhoer(); const b = Rueck.befund(); await portrait(); R.tafel(karte('MUSEUM FÜR FAST ALLES · VERHÖRPROTOKOLL', `${e.punkte} ${e.punkte === 1 ? 'Ausrede' : 'Ausreden'}`, e.rekord ? 'REKORD' : '', [['Name', name()], ['Dienstgrad', e.rang], ['Bestleistung', profil().best], ...(e.taeter ? [['Schuld war', e.taeter]] : []), ...griffZeilen().slice(0, 2)], b ? b[1] : '')); return (await menue(['Nochmal', 'Hauptmenü'])); }
 
 async function hauptmenue() {
   for (; ;) {

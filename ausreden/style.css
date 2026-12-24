@@ -77,6 +77,9 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 #hinweis b { background: var(--creme); color: var(--tusche); padding: .06em .45em; border-radius: 3px; }
 body:has(#tippen.menue) #hinweis { z-index: 11; } /* menus stand in front of the curtain */
 #stand { position: fixed; top: 10vh; right: 4vw; z-index: 6; display: flex; gap: 12px; align-items: center; }
+#stand .akte { position: absolute; top: calc(100% + 1.2vh); right: 0; width: clamp(200px, 22vw, 360px); font-size: clamp(13px, 1.45vw, 22px); text-align: left; transform: rotate(1.6deg); transition: transform .35s; } #stand .akte.leer { visibility: hidden; }
+#stand .akte .p { padding: .8em 1em .9em; line-height: 1.25; } #stand .akte b { font: 400 .8em/1 Bowlby, sans-serif; color: var(--rot); } #stand .akte .zeile { margin-top: .45em; } #stand .akte .zeile[hidden] { display: none; } #stand .akte small { display: block; font-size: .72em; opacity: .7; }
+#stand .akte.zu { transform: rotate(-3deg) scale(.96); } #stand .akte.zu .zeile { visibility: hidden; } #stand .akte.zu .p::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 3.4em/1 Bowlby, sans-serif; color: var(--rot); }
 #stand .zahl { font: 400 clamp(34px, 5vw, 76px)/1 Bowlby, sans-serif; color: var(--gelb); text-shadow: 0 4px 0 #17161c, 0 0 24px rgba(0, 0, 0, .6); }
 #stand canvas { width: clamp(30px, 3.4vw, 52px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .5)); transition: transform .5s cubic-bezier(.5, -.6, .7, 1), opacity .5s; } #stand canvas.weg { transform: translateY(70px) rotate(160deg); opacity: 0; }
 

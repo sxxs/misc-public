@@ -3,6 +3,8 @@ import fs from 'fs';
 import { lies, alleSaetze, kennung } from '../js/skript.js';
 import { FOLGEN } from '../js/folgen.js';
 import { STELLEN, ausschnitt } from '../js/stellen.js';
+import { TAETER, REIHE, WER, WO2, REPARATUR, AUSSAGE } from '../js/faelle.js';
+import { DING, WO, WEIL, THEMEN, extraSaetze } from '../js/texte.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
 /* Walks through an episode like folge.js does; waehler(liste, nr) returns the index of the answer. Returns every line the player has to type, in full. */
@@ -35,6 +37,10 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
     const erreicht = new Set(); let n = 0; for (let k = 0; k < 4000; k++) { const w = weg(S, l => Math.random() * l.length | 0); n = Math.max(n, w.tippt.length); w.besucht.forEach(b => erreicht.add(b)); if (w.besucht.at(-1) !== ids.at(-1)) { sag(d, 'ein Weg endet in ' + w.besucht.at(-1)); break; } } for (const i of ids) if (!erreicht.has(i)) sag(d, `Szene ${i} ist nie erreichbar`);
     console.log(`${d}: ${S.length} Szenen, ${tipp.length} Sätze zum Tippen, längster Weg ${n}`);
   }
+  for (const s of extraSaetze()) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag('Verhör', `keine Aufnahme: ${s.wer}: ${s.text}`);
+  for (const t of TAETER) for (const k of ['a1', 'a2', 'az']) { const [a, b] = t[k]; if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (b.length <= a.length) sag('Verhör', `die freche Antwort ist nicht länger: ${b}`); }
+  for (const w of REIHE) if (TAETER.filter(t => t.wer === w).length < 3) sag('Verhör', `zu wenige Schuldige bei ${w}`);
+  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;
 }

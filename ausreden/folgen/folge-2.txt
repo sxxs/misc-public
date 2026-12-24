@@ -5,8 +5,9 @@
 # Was wiederkommt, und wo es dann überraschend passt:
 #   „Warum?“                              Ida fragt den Helden > Lehrer und Direktorin brechen daran zusammen > letztes Wort des Helden
 #   die Schilder (Helm, Nichts)           Ausrede > hängt an der Wand > kommt im Test dran, der Held fällt durch
-#   Kowalkes drei Sätze aus Folge 1       der Lehrer benutzt sie, ohne sie je gelernt zu haben
-#   „Ich bin nur die Vertretung.“         alle anderen sind es auch
+#   Kowalkes drei Sätze aus Folge 1       der Held hilft damit dem Lehrer, und gegen Idas „Warum?“ nützen sie nichts
+#   „Ich bin nur die Vertretung.“         Statue und Direktorin sind es auch. Mehr nicht, sonst errät man es
+#   „Unmöglich. Ich heiße Zahl.“          er heißt nur so
 #   „Sie hat Rücken“, „Tschüss, Mama“     Folge 1: Ausrede und Telefon > die echte Direktorin
 #   „Da! Eine Ente!“                      die Ablenkung aus dem Spiel, diesmal von Ida, die nie lügt
 #   „Halt! Wer ist da?“ „Niemand.“        der allererste Satz
@@ -241,7 +242,6 @@ KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 [nichts] AUDIOGUIDE: Hier sahen Sie nichts. Jetzt sehen Sie Brömmel.
 [schuechtern] SCHACHT (schreck): Die schüchterne Statue! Man kann sie plötzlich sehen!
 [schuechtern] AUDIOGUIDE: Das ist keine Statue. Das ist Brömmel. Er wäre gern eine.
-BRÖMMEL (traurig): Ich bin doch jetzt die Vertretung.
 @schuss drei
 @licht -.4 2 .55 1.15
 SCHACHT (froh): Egal! Hören Sie nur, was hier alles an der Wand steht!
@@ -257,6 +257,7 @@ ZAHL (schreck): Schon wieder einer zu viel!
 @schuss statue
 @hatschi
 SCHACHT (schreck): Das ist ja meine Statue! In der Schule!
+> Nein. Das ist nur ein sehr blasses Kind.
 STATUE (glaubt): Ich bin nur die Vertretung.
 @schuss drei
 SCHACHT (prueft): Vertretung? Für wen?
@@ -274,13 +275,11 @@ SCHACHT (prueft): So eine schlechte Ausrede habe ich ja noch nie gehört.
 IDA (streng): Das ist die Wahrheit! Herr Zahl hat ein Kind vergessen.
 ZAHL (schreck): Das war ich nicht.
 IDA (streng): Warum?
-ZAHL (schreck): Das war schon immer so.
+> Das war schon immer so.
 IDA (streng): Warum?
-ZAHL (schreck): Dafür bin ich nicht zuständig!
-@auf KOWALKE 4.9 z=-.8
-KOWALKE (traurig): Alle drei Sätze. Und das ganz ohne Unterricht.
+> Dafür ist er nicht zuständig.
 IDA (streng): Warum?
-ZAHL (traurig): Weil ich die Kinder gar nicht kenne! Ich bin nur die Vertretung.
+ZAHL (traurig): Weil ich gar nicht zählen kann! Ich heiße nur so.
 @ton rums
 @beben
 @warte .6
@@ -288,7 +287,8 @@ IDA (prueft): Und warum glauben Sie immer alles?
 SCHACHT (streng): Weil ich die Direktorin bin!
 IDA (prueft): Warum?
 SCHACHT (traurig): Na gut. Ich bin auch nur die Vertretung. Seit elf Jahren. Die echte hat Rücken.
-STATUE (glaubt): Das kommt vom Stehen.
+> Das kommt vom Stehen.
+[fund] @auf KOWALKE 4.9 z=-.8
 [fund] KOWALKE (glaubt): Ach, die ist das. Regal sieben.
 @auf AUDIOGUIDE 1.35 z=-.2
 @ton klingel
@@ -298,7 +298,7 @@ AUDIOGUIDE: Hier sehen Sie sehr viele Menschen. Keiner ist zuständig.
 @musik tango
 STATUE (prueft): Und wer von uns geht jetzt in die Schule?
 ? Natürlich gehe ich zurück in die Klasse. | merke=klasse
-  ZAHL (froh): Vierundzwanzig! Endlich stimmt es!
+  ZAHL (froh): Siebzehn! Endlich stimmt es!
 ? Eigentlich bleibe ich lieber im Museum. | frech merke=museum
   IDA (glaubt): Dann zähle ich ab jetzt für dich mit.
 ? Wir wechseln uns einfach ab. | merke=wechsel
