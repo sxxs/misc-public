@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JumpCat Galerie</title>
+<style>
+  body { margin: 0; background: #1c1b28; color: #f6eedd; font: 14px/1.4 system-ui, sans-serif; }
+  body.full { overflow: hidden; }
+  body.full canvas.stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  main { padding: 12px; }
+  h2 { margin: 18px 0 6px; font-size: 16px; }
+  a { color: #ffc83d; margin-right: 10px; }
+  canvas { display: block; max-width: none; }
+  .scroll { overflow: auto; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #555; padding: 2px 8px; }
+  .labels { position: relative; }
+  .labels span { position: absolute; font-size: 10px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script type="module" src="js/art/gallery.js"></script>
+</body>
+</html>

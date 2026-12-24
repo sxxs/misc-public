@@ -1,0 +1,250 @@
+// A scripted player for tests and balancing. It only looks 700 u ahead, like a player would,
+// and every planned moment is off by a normally distributed error with the given sigma.
+import { DT, PHYS as P } from '../shared/const.js';
+import { makeRng, rnd } from '../shared/rng.js';
+import { airStep, reach } from './physics.js';
+import { swoopHeight } from './bosses/gans.js';
+
+const HOLDS = [0.07, 0.16, 0.5];
+const BIRD_LEAD = 0.27;
+
+export function createBot({ sigma = 0, seed = 1 } = {}) {
+  const r = makeRng((seed * 7919 + 13) >>> 0);
+  const errors = new Map();
+  let holdUntil = -1, airPress = null, lastT = 0;
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd(r))) * Math.cos(2 * Math.PI * rnd(r));
+  const err = (key) => {
+    let e = errors.get(key);
+    if (e === undefined) { e = gauss() * sigma; errors.set(key, e); if (errors.size > 500) errors.delete(errors.keys().next().value); }
+    return e;
+  };
+
+  function input(world) {
+    const c = world.cat, t = world.time;
+    if (t < lastT) { errors.clear(); airPress = null; holdUntil = -1; }
+    lastT = t;
+    let pressed = 0;
+    const press = (hold) => { pressed = 1; holdUntil = t + hold; };
+    if (c.state === 'run') { airPress = null; ground(world, press); }
+    else if (c.state === 'air') air(world, press);
+    else airPress = null;
+    let down = t < holdUntil;
+    // hold the button while dropping onto an awning
+    if (world.challenge.id === 'markise' && c.state === 'air' && c.vy > 200 && !down) {
+      const l = landing(world, false, 0);
+      if (l && l.p.kind === 'bounce' && l.t < 0.15) down = true;
+    }
+    return { down, pressed };
+  }
+
+  // Where would she come down? held = seconds the button stays held, double = press the second jump now.
+  function landing(world, double, held) {
+    const c = world.cat;
+    const b = { y: c.y, vy: double ? -P.dbl : c.vy, bounced: double ? false : c.bounced };
+    let x = c.x, t = 0;
+    const gm = world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
+    while (t < 3) {
+      const before = b.y;
+      airStep(b, t < held, gm);
+      let f = 1;
+      for (const z of world.zones) if (x >= z.x0 && x <= z.x1) f = z.kind === 'tail' ? P.tailV : P.headV;
+      x += c.vxAir * f * DT; t += DT;
+      if (b.vy > 0) {
+        for (const p of world.platforms) {
+          if (p.state === 'falling' || p.state === 'gone' || x + P.halfW < p.x || x - P.halfW > p.x + p.w) continue;
+          if ((before <= p.y && b.y >= p.y) || (b.y > p.y && b.y - p.y <= P.ledge)) return { p, x, t };
+        }
+        if (b.y > c.groundY + 400) return null;
+      }
+    }
+    return null;
+  }
+
+  const lethalAt = (world, l) => world.entities.some((e) => (e.type === 'post' || e.type === 'drop' || e.type === 'berg')
+    && e.state !== 'gone' && e.state !== 'smashed' && Math.abs((e.type === 'drop' ? e.landY : e.y) - l.p.y) < 4
+    && l.x + P.halfW > e.x - e.w / 2 && l.x - P.halfW < e.x + e.w / 2);
+
+  function air(world, press) {
+    const c = world.cat;
+    if (airPress) {
+      if (world.time >= airPress.at) { press(airPress.hold); airPress = null; }
+      return;
+    }
+    if (c.jumps >= 2 || c.vy <= 0 || c.bounced) return;
+    const held = Math.max(0, holdUntil - world.time);
+    const l = landing(world, false, held);
+    if (l && !lethalAt(world, l)) return;
+    let hold = 0.4;
+    const long = landing(world, true, 0.4);
+    if (!long || lethalAt(world, long)) {
+      const short = landing(world, true, 0.07);
+      if (short) hold = 0.07;
+    }
+    airPress = { at: world.time + 0.03 + Math.abs(err('air' + Math.round(c.x / 40))), hold };
+  }
+
+  function ground(world, press) {
+    const c = world.cat, v = Math.max(c.vx, 50), b = world.boss;
+    const plats = world.platforms;
+    let p = null;
+    for (const q of plats) if (q.id === c.platId) { p = q; break; }
+    if (!p) return;
+    // how far does the floor go?
+    let edge = p.x + p.w, last = p;
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const q of plats) {
+        if (q !== last && q.kind !== 'karton' && q.kind !== 'wippe' && q.state !== 'gone' && Math.abs(q.y - last.y) < 2
+          && q.x <= edge + 2 && q.x + q.w > edge + 2) { edge = q.x + q.w; last = q; grew = true; }
+      }
+    }
+    if (p.kind === 'cap' && p.state === 'armed') edge = Math.min(edge, c.x + Math.max(0, p.delay - p.t) * v);
+
+    if (b && b.state !== 'done' && boss(world, press)) return;
+
+    // things to jump over
+    let first = null, second = null, tasse = false;
+    for (const e of world.entities) {
+      const ex = e.x - c.x;
+      if (ex < -30 || ex > 700 || e.state === 'gone' || e.state === 'smashed') continue;
+      let speed = 0, hold = 0.12, lead = 0.23;
+      if (e.type === 'post') { if (e.w > 40) hold = 0.3; }
+      else if (e.type === 'drop') { if (Math.abs(e.landY - c.y) > 30) continue; }
+      else if (e.type === 'pulse') { hold = 0.4; lead = 0.25; }
+      else if (e.type === 'welle') speed = 60;
+      else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = 40; }
+      else if (e.type === 'berg') { if (e.state !== 'idle') continue; }
+      else if (e.type === 'kabel') { if (e.state !== 'idle') continue; hold = 0.3; lead = 0.16; }
+      else if (e.type === 'teig') { if (world.challenge.id !== 'naschen') continue; hold = 0.07; lead = 0.2; }
+      else if (e.type === 'tasse') { if (e.platId === p.id) tasse = true; continue; }
+      else continue;
+      if (e.type !== 'drop' && Math.abs(e.y - c.y) > 30) continue;
+      const left = e.x - e.w / 2;
+      if (left < c.x - 10 || left > edge) continue;
+      const o = { e, left, hold, lead, speed };
+      if (!first || left < first.left) { second = first; first = o; }
+      else if (!second || left < second.left) second = o;
+    }
+    if (first) {
+      let { hold } = first;
+      if (second && second.left - first.left < 0.42 * v) hold = 0.5;
+      const dist = first.left - (c.x + P.halfW);
+      if (dist <= (v + first.speed) * (first.lead - err('o' + first.e.id))) press(hold);
+      if (dist < 0.6 * v) return;
+    }
+
+    // a cardboard box to sit on
+    if (world.challenge.id === 'karton' && world.challenge.state === 'open') {
+      for (const k of plats) {
+        if (k.kind !== 'karton' || k.state !== 'idle' || Math.abs(k.y + 34 - c.y) > 2) continue;
+        const target = k.x + k.w / 2, from = target - reach(v, -34, { hold: 0.07 });
+        if (from < c.x - 25) continue;
+        if (c.x >= from + err('k' + k.id) * v) { press(0.07); errors.set('k' + k.id, 1e9); }
+        break;
+      }
+    }
+    if (world.challenge.id === 'vogel') {
+      for (const e of world.entities) {
+        if (e.type !== 'vogel' || e.state !== 'idle' || e.y > c.y || c.y - e.y > 150) continue;
+        const dx = e.x - c.x;
+        if (dx < 20 || e.x + 0.3 * v > edge) continue;
+        if (dx <= v * (BIRD_LEAD - err('v' + e.id))) press(0.1);
+      }
+    }
+
+    // the gap
+    if (edge - c.x > 0.9 * v) return;
+    let next = null;
+    for (const q of plats) {
+      if (q === p || q === last || q.kind === 'karton' || q.kind === 'wippe' || q.state === 'gone' || q.state === 'falling') continue;
+      if (q.x + q.w > edge + 8 && q.x > c.x - 20 && (!next || q.x < next.x)) next = q;
+    }
+    if (!next || (next.x <= edge + 1 && Math.abs(next.y - c.y) < 2)) return;
+    let lead = Math.min(30 + 0.06 * v, 0.4 * p.w);
+    if (tasse) lead = 14;
+    if (c.x < edge - lead + err('g' + last.id) * v) return;
+    const need = next.x - c.x;
+    const gm = world.weather === 'polar' ? P.polarG : 1;
+    let hold = 0.5;
+    for (const h of HOLDS) {
+      const d = reach(v, next.y - c.y, { hold: h, gm });
+      if (d > need + 30) { hold = h; break; }
+    }
+    press(hold);
+  }
+
+  // Boss specific aiming. Returns true if the floor logic should stay out of it.
+  function boss(world, press) {
+    const c = world.cat, b = world.boss, v = Math.max(c.vx, 50);
+    if (b.id === 'detlef') {
+      let small = false, big = null;
+      for (const e of world.entities) {
+        if (e.type !== 'kugel' || e.state !== 'roll' || e.x < c.x - 10) continue;
+        if (e.size === 'B' && !e.used) { if (!big || e.x < big.x) big = e; }
+      }
+      for (const e of world.entities) if (e.type === 'kugel' && e.size === 's' && e.state === 'roll' && e.x > c.x && (!big || e.x < big.x)) small = true;
+      if (big && !small) {
+        const dist = big.x - c.x;
+        if (dist <= (v + 40) * (0.56 - err('b' + big.id))) press(0.5);
+        return dist < (v + 40) * 0.8;
+      }
+    } else if (b.id === 'nuss') {
+      let seesaw = null;
+      for (const p of world.platforms) if (p.kind === 'wippe' && p.nut && p.x + p.w / 2 > c.x && (!seesaw || p.x < seesaw.x)) seesaw = p;
+      if (!seesaw) return false;
+      const off = [0, 0.1, -0.1][Math.min(3, b.phase + b.tier) - 1];
+      const from = seesaw.x + seesaw.w / 2 + off * v - reach(v, -22, { hold: 0.07 });
+      const wait = world.entities.some((e) => e.type === 'welle' && e.state !== 'gone' && e.x > c.x && e.x < seesaw.x);
+      if (!wait && c.x >= from + err('s' + seesaw.id) * v && c.x < from + 0.4 * v) { press(0.07); return true; }
+      return !wait && from - c.x < 0.3 * v && from > c.x;
+    } else if (b.id === 'gans' && b.state === 'swoop') {
+      const key = 'z' + b.n + ':' + b.hp;
+      let at = errors.get(key);
+      if (at === undefined) {
+        const plan = aimGoose(world);
+        at = plan ? { at: world.time + plan.at + gauss() * sigma, hold: 0.5, dbl: plan.dbl } : { at: 1e9 };
+        errors.set(key, at);
+      }
+      if (!at.done && world.time >= at.at) {
+        at.done = true;
+        press(at.hold);
+        if (at.dbl) airPress = { at: world.time + at.dbl, hold: 0.4 };
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Try press times ahead and take the middle of those that end on the goose's back.
+  function aimGoose(world) {
+    const c = world.cat, b = world.boss, pat = Math.min(3, b.phase + b.tier);
+    for (const dbl of [0, 0.3]) {
+      const good = [];
+      for (let wait = 0; wait < b.dur - b.t; wait += 0.03) {
+        const s = { y: c.y, vy: 0 };
+        let t = 0, hit = false, second = !dbl;
+        while (b.t + t < b.dur) {
+          t += DT;
+          const air = t > wait;
+          if (air) {
+            if (s.vy === 0 && s.y === c.y) s.vy = -P.jump;
+            if (!second && t >= wait + dbl) { s.vy = -P.dbl; second = true; }
+            airStep(s, true);
+            if (s.y > c.y) break;
+          }
+          const gx = 300 - 500 * Math.min(1, (b.t + t) / b.dur), gy = swoopHeight(pat, b.n, b.t + t);
+          if (Math.abs(gx) <= b.w / 2 + P.halfW && s.y >= gy - b.h && s.y - P.catH <= gy) {
+            if (air && s.vy > 0 && s.y <= gy - b.h / 2) { hit = true; break; }
+            if (gy > -75) break;
+          }
+        }
+        if (hit) good.push(wait);
+        else if (good.length) break;
+      }
+      if (good.length) return { at: good[good.length >> 1], dbl };
+    }
+    return null;
+  }
+
+  return { input };
+}

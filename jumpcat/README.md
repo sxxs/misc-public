@@ -1,87 +1,68 @@
-# 🎄 JumpCat - Weihnachts-Katzen Jump & Run
+# Weihnachts-Katzen: Türchen für Türchen
 
-Ein festliches Jump & Run-Spiel mit einer Weihnachtskatze, Power-ups und Boss-Kampf.
+Ein Jump & Run im Strickpulli-Look. Die Katze hat den Weihnachtsbaum umgeworfen, jetzt ist sie draußen und läuft durch 24 Türchen bis zur Bescherung.
 
-**🎮 [Jetzt spielen!](https://sxxs.github.io/misc-public/jumpcat/)**
+**Spielen:** https://sxxs.github.io/misc-public/jumpcat/
 
-## 🎯 Spielziel
+## Was ist das
 
-Sammle so viele Münzen 🪙 wie möglich, ohne herunterzufallen! Erreiche 30 Münzen, um den Boss-Kampf zu starten.
+Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen ist eine neu gewürfelte Strecke mit Wetter und Aufgabe (Sternenbogen, Runterschubsen, Dachlawine, Vogeljagd und weitere). Neun Leben, Sterne sammeln, nach Türchen 24 geht es endlos weiter.
 
-## 🎮 Steuerung
+## Steuerung
 
-- **Tippen/Klicken/Leertaste**: Springen
-- **2x Tippen**: Doppelsprung
-- **Während Boss-Kampf**: Springen + Schneebälle werfen
+| Eingabe | Wirkung |
+|---|---|
+| Tippen, Klick, Leertaste, Pfeil hoch, W, Enter | springen |
+| länger halten | höher springen |
+| in der Luft noch einmal | Doppelsprung |
+| Esc oder P | Pause |
+| M | Musik an oder aus |
 
-## ✨ Features
+## Kapitel
 
-### Münzen & Combos
-- 🪙 Sammle gelbe Münzen als Haupt-Score
-- **5x Combo**: +5 Bonus-Münzen
-- **10x Combo**: +10 Bonus-Münzen
-- **20x MEGA-COMBO**: +20 Münzen + 1 Extra-Leben
-- Combo bricht, wenn du Münzen überspring
+| Türchen | Kapitel | Boss |
+|---|---|---|
+| 1–5 | Vorgarten | Detlef, der Schneemann |
+| 6–10 | Weihnachtsmarkt | Die Weihnachtsgans |
+| 11–15 | Winterwald | Der Nussknacker |
+| 16–19 | Über den Dächern | |
+| 20–24 | Wohnzimmer | Saugi (20), Der Baum (24) |
+| ab 25 | Zwischen den Jahren | jedes sechste Türchen |
 
-### Power-ups
-- ❄️ **Slow-Mo** - Verlangsamt das Spiel
-- 🚀 **Speed** - Beschleunigt das Spiel
-- ❤️ **Herz** - Extra-Leben (max 3)
-- 🎁 **Geschenk** - Multi-Bonus (Slow + Leben + 20 Münzen)
-- ⬆️ **Triple Jump** - 3 Sprünge statt 2
-- 🪽 **Flügel** - Langsamer fallen beim Gleiten
-- 😼 **Catnip-Rage** - Wachse und zerstöre Kerzen
+Jedes erreichte Kapitel ist ein Startpunkt auf dem Titelbild. Jeder Boss braucht drei Treffer; wer ohne Lebensverlust gewinnt, bekommt die goldene Trophäe.
 
-### Plattformen
-Neue Plattform-Typen werden mit steigendem Score freigeschaltet:
+## Wetter
 
-- 🟡 **Rüttel** (12+) - Wackelt wenn du drauf stehst
-- 🟣 **Beweglich** (15+) - Schwebt auf und ab
-- 🟠 **Zerbröckelnd** (25+) - Bricht langsam weg
-- 🔵 **Eis** (35+) - Rutschige Oberfläche
-- 🟢 **Sprung** (45+) - Katapultiert dich hoch
+Klar, Schnee, Nebel, Niesel bei 8 Grad, Grau, Blitzeis, Sturm, klarer Frost, Tauwetter, Polarlicht.
 
-### Boss-Kampf (30 🪙)
-- ⛄ **Böser Schneemann** erscheint bei 30 Münzen
-- Wirf Schneebälle auf den Boss (automatisch beim Tippen)
-- Weiche seinen Projektilen aus
-- 5 Treffer zum Sieg
+## Musik
 
-## 🌍 Dynamische Welten
+Alles wird im Browser erzeugt (Web Audio), ohne Tondateien. Die Melodien sind gemeinfreie Weihnachts- und Winterlieder, jedes Kapitel und jeder Boss hat ein eigenes Arrangement. Gesammelte Sterne holen die Melodie nach vorn.
 
-Das Spiel ändert Themes basierend auf deinem Fortschritt:
-- **0 Punkte**: Nacht 🌙
-- **10 Punkte**: Morgen (Pink/Lila) 🌅
-- **20 Punkte**: Tag (Eis/Blau) ☀️
-- **30 Punkte**: Abend (Orange) 🌆
-- **40 Punkte**: Nordlicht (Grün/Schwarz) 🌌
+## Technik
 
-## 🎵 Audio
+- Vanilla-ES-Module ohne Build-Schritt, keine Anfragen an fremde Server
+- `js/sim` deterministische Simulation und Generator, `js/art` Strickbild (WebGL), `js/audio` Klang, `js/shell` Eingabe, HUD, Bildschirme, Spielstand, `js/shared` Konstanten, Balance, Texte, Lieder
+- Spielstand in `localStorage` unter `jumpcat:v2`
+- Installierbar und offline spielbar (`sw.js`)
+- Nach neuen oder umbenannten Dateien in `js/` oder einem Versionswechsel: `node tools/stamp.mjs` (schreibt Import-Map und Cache-Liste)
 
-- Generative Weihnachtsmusik (Web Audio API)
-- Sound-Effekte für Sprünge, Power-ups und Combos
-- Stumm-Button oben rechts 🔊/🔇
+## Debug-Parameter
 
-## 📱 PWA
+`?debug` (Anzeige, ohne Service Worker), `seed`, `door`, `weather`, `challenge`, `boss`, `lives`, `date=2026-07-01`, `hour=3`, `bot=0.05` (Zeitfehler in s), `mute`, `low`.
 
-JumpCat ist eine Progressive Web App:
-- Installierbar auf Handy/Desktop
-- Offline spielbar
-- Highscore wird lokal gespeichert
+Mit `seed`, `door`, `weather`, `challenge`, `boss` oder `bot` startet das Spiel direkt und speichert nichts. In der Konsole steht `window.spiel` bereit (`goto(door)`, `setWeather(id)`, `step(n)`, `kill()`, `bot(sigma)`).
 
-## 🛠️ Technik
+## Tests
 
-- **Single-File**: Komplettes Spiel in einer HTML-Datei
-- **Canvas Rendering**: Smooth 60fps Animation
-- **Cache-Busting**: URL-Parameter für automatische Updates
-- **Mobile-First**: Optimiert für Touch-Geräte
+```
+node --test jumpcat/test/
+node jumpcat/test/curve.mjs
+node jumpcat/tools/stamp.mjs --check
+```
 
-## 📊 Version
+`gallery.html` zeigt die Grafik einzeln, `audiotest.html` die Klänge.
 
-**v6.2** - Boss Trigger Fix
+## Version
 
-[Changelog & Source](https://github.com/sxxs/misc-public/tree/main/jumpcat)
-
----
-
-Made with ❤️ and 🎄
+2.0.0
