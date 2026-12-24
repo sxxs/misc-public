@@ -8,6 +8,8 @@ import { starte } from './ton.js';
 import { STELLEN, ausschnitt } from './stellen.js';
 import { FOLGEN } from './folgen.js';
 import { probeSchalter } from './ausstellung.js';
+import { probeSammlung } from './sammlung.js';
+const SAMMLUNG = ['Sammlung: Unter dem Tuch', 'Zwei Bilder enthüllen, dann das letzte. Selbst tippen'];
 const SCHALTER = ['Ausstellung: Ausrede mit Tippfehlern', 'Trockene Kommentare, am besten selbst vertippen', null, null, null, { fehler: 9 }]; // one typo in nine keys
 
 function tippeAllein({ nimm, fehler } = {}) { // presses the keys at the pace of a practised child
@@ -25,10 +27,11 @@ export async function probe(szenen, menue) {
     await R.vorhang(false); R.stille(true); spiele(null); hinweis('');
     const wahl = await new Promise(r => {
       const k = R.el('div', 'zettel karte probe'), p = R.el('div', 'p'); k.append(p); p.append(R.el('div', 'kopf', 'MUSEUM FÜR FAST ALLES · PROBEBÜHNE'), R.el('h1', '', 'Was soll geprobt werden?')); const l = R.el('div', 'liste');
-      [SCHALTER, ...STELLEN].forEach(s => { const b = R.el('button'); b.type = 'button'; b.append(R.el('b', '', s[0]), R.el('span', '', s[1])); b.onclick = () => { b.blur(); starte(); r(s); }; l.append(b); });
+      [SAMMLUNG, SCHALTER, ...STELLEN].forEach(s => { const b = R.el('button'); b.type = 'button'; b.append(R.el('b', '', s[0]), R.el('span', '', s[1])); b.onclick = () => { b.blur(); starte(); r(s); }; l.append(b); });
       const t = R.el('label'), c = R.el('input'); c.type = 'checkbox'; c.checked = allein; c.onchange = () => { allein = c.checked; }; t.append(c, ' Tippt von allein'); p.append(l, t); R.tafel(k);
     });
-    R.tafel(); const o = wahl[5] ?? {}; if (wahl === SCHALTER) { gastModus(); const halt = allein ? tippeAllein(o) : null; await probeSchalter(R.tafel, menue); halt?.(); continue; }
+    R.tafel(); const o = wahl[5] ?? {}; if (wahl === SAMMLUNG) { gastModus(); await probeSammlung(R.tafel, menue); continue; }
+    if (wahl === SCHALTER) { gastModus(); const halt = allein ? tippeAllein(o) : null; await probeSchalter(R.tafel, menue); halt?.(); continue; }
     const f = FOLGEN.find(x => szenen[x.nr].some(s => s.id === wahl[2])), { szene, zeile } = ausschnitt(szenen[f.nr], wahl); gastModus(); profil().iv = Array(60).fill(190); profil().merk = o.merk ?? []; profil().quote = { q: .04, n: 200 };
     const halt = allein ? tippeAllein(o) : null; await spieleFolge([szene], { szene: szene.id, zeile }, f); halt?.(); await R.warte(1.2);
   }
