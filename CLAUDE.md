@@ -8,6 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
+├── ausreden/                  # Paper theatre typing game (v0.1.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Christmas cat jump & run (v6.2)
@@ -25,6 +26,7 @@ misc-public/
 
 All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ (landing page)
+- https://sxxs.github.io/misc-public/ausreden/
 - https://sxxs.github.io/misc-public/pocket-heist/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://sxxs.github.io/misc-public/jumpcat/
@@ -46,6 +48,28 @@ All projects are deployed via GitHub Pages from the `main` branch:
 - Provides clickable links to all projects
 
 ## Project Details
+
+### Ausreden
+
+Paper theatre typing game in episodes (v0.1.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+
+**Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
+
+**Rules to keep:**
+- Reading is free: the clock starts with the first key. Suspicion (`B.st.sus`) rises only in pauses inside a sentence, relative to the player's own pace (`takt()`)
+- The key to press is never lit up at once, only after hesitation (paper keyboard)
+- The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
+
+**Files:**
+- `folgen/folge-1.txt` - script of the episode; the format is explained at its top, commands are in `regie` in `folge.js`
+- `folge.js` parser and player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
+- `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
+- `ton.js` effects and babble voices, `musik.js` sequencer whose layers follow the typing flow
+- `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
+
+**Versioning:** bump `0.1.0` in all import map entries of `index.html` and `VERSION` in `main.js`
+
+**Testing:** `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 

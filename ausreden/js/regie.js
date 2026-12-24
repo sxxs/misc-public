@@ -1,0 +1,86 @@
+// Direction: speech, performance of typed lines, curtain, title boards.
+import * as B from './buehne.js';
+import { silbe, tempo, fx, ac, an } from './ton.js';
+import { paint, F, rnd } from './papier.js';
+import { aufUeberspringen, status } from './tippen.js';
+
+const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
+export const warte = s => new Promise(r => setTimeout(r, s * 1000));
+const wartetAufTaste = ms => new Promise(r => { const t = setTimeout(() => { aufUeberspringen(null); status.weiter = false; r(); }, ms); status.weiter = true; aufUeberspringen(() => { clearTimeout(t); status.weiter = false; r(); }); });
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: '???' };
+
+let blase = null, blaseWer = null;
+export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
+function neueBlase(wer, text) {
+  stille(true); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : ''));
+  if (wer !== 'HELD') { const w = el('span', 'wer'); w.textContent = NAMEN[wer] ?? wer; b.append(w); }
+  const p = el('div', 'p'); b.append(p); const sp = [...text].map(c => { const s = el('span', 'zu'); s.textContent = c; p.append(s); return s; }); b.append(el('span', 'zipfel'));
+  $('#blasen').append(b); blase = b; blaseWer = wer; setzBlase(); return sp;
+}
+/* also called after a change of shot, so that the strip never covers a face */
+export function setzBlase() {
+  if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = '';
+  const y = innerHeight * .125, off = innerWidth * .078;
+  // keep the strip in the gap between speaker and the nearest other head
+  const andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE').map(k => B.schirm(k)[0]), grenze = rechts ? Math.max(0, ...andere.filter(a => a < x)) + off : Math.min(innerWidth, ...andere.filter(a => a > x)) - off;
+  let W = b.offsetWidth; const platz = Math.abs((rechts ? x - off : x + off) - grenze); if (W > platz && platz > innerWidth * .22) { b.style.maxWidth = platz + 'px'; W = b.offsetWidth; }
+  let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l)); b.style.left = l + 'px'; b.style.top = y + 'px';
+}
+const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
+
+/* A supporting character speaks. weiter: another spoken line follows, so leave time to read. */
+export async function sag(wer, laune, text, { weiter = false } = {}) {
+  const f = B.fig[wer]; if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: f.Z.x > 1 ? -1 : 1 }); f.redet = true;
+  const sp = neueBlase(wer, text); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; const frage = text.endsWith('?'), je = 34 * tempo(wer); fx.papier(.7);
+  for (let i = 0; i < sp.length; i++) {
+    sp[i].className = ''; if (schnell) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { if (i % 2 === 0 || /[aeiouäöü]/i.test(c)) { if (an()) silbe(wer, c, undefined, { h: frage ? (i / sp.length) * 1.3 - .4 : .3 - i / sp.length * .7 }); f.sagMund(B.mundFuer(c)); if (i % 4 === 0) f.impuls({ nod: .03, tilt: (Math.random() - .5) * .05, foreL: (Math.random() - .5) * .35 }); } }
+    else f.sagMund('zu'); await warte((/[.!?]/.test(c) ? 230 : c === ',' ? 130 : je) / 1000);
+  }
+  f.sagMund('zu'); f.redet = false; aufUeberspringen(null); status.weiter = false;
+  if (weiter) await wartetAufTaste(650 + text.length * 40);
+}
+/* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
+export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
+  const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
+  f.setz({ armR: 1.15, foreR: .75, armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
+  for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { silbe('HELD', c, undefined, { v: .95, h: .5 - i / sp.length }); f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
+  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ armR: f.haelt ? .9 : .12, foreR: f.haelt ? 1.35 : -.12, armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
+}
+
+/* ---------- curtain and frame ---------- */
+function malVorhang(c, spiegel) {
+  const W = c.width = 700, H = c.height = 900, g = c.getContext('2d'); if (spiegel) { g.translate(W, 0); g.scale(-1, 1); }
+  g.fillStyle = '#a81f27'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W - 16, 0); for (let y = 0; y <= H; y += 30) g.lineTo(W - 16 + Math.sin(y * .012) * 7 + (Math.random() - .5) * 3, y); g.lineTo(0, H); g.fill(); g.save(); g.clip();
+  for (let x = -20; x < W; x += 78) { const l = g.createLinearGradient(x, 0, x + 78, 0); l.addColorStop(0, 'rgba(30,0,20,.62)'); l.addColorStop(.28, 'rgba(60,0,20,.1)'); l.addColorStop(.52, 'rgba(255,150,110,.36)'); l.addColorStop(.75, 'rgba(60,0,20,.12)'); l.addColorStop(1, 'rgba(30,0,20,.62)'); g.fillStyle = l; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 78, 0); g.quadraticCurveTo(x + 92, H * .5, x + 78, H); g.lineTo(x, H); g.quadraticCurveTo(x + 14, H * .5, x, 0); g.fill(); }
+  const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(15,0,20,.6)'); v.addColorStop(.3, 'transparent'); v.addColorStop(1, 'rgba(15,0,20,.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H); g.restore();
+  g.strokeStyle = '#d99a1c'; g.lineWidth = 9; g.beginPath(); for (let y = 0; y <= H; y += 30) g.lineTo(W - 20 + Math.sin(y * .012) * 7, y); g.stroke();
+}
+function malRahmen() { // valance on top, narrow drapes left and right, floorboard edge
+  const c = $('#rahmen'), W = c.width = innerWidth * Math.min(2, devicePixelRatio), H = c.height = innerHeight * Math.min(2, devicePixelRatio), g = c.getContext('2d'), h = H * .062, n = Math.max(9, Math.round(W / (H * .15)));
+  const bogen = (dy, col, tief) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, h * .6 + dy); for (let i = n; i > 0; i--) { const x = i * W / n; g.quadraticCurveTo(x - W / n / 2, h * tief + dy, x - W / n, h * .6 + dy); } g.fill(); };
+  g.save(); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = H * .025; g.shadowOffsetY = H * .012; bogen(h * .07, '#d99a1c', 1.45); g.restore(); bogen(0, '#a81f27', 1.4);
+  g.save(); g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < n; i++) { const x = i * W / n, l = g.createLinearGradient(x, 0, x + W / n, 0); l.addColorStop(0, 'rgba(25,0,20,.55)'); l.addColorStop(.5, 'rgba(255,150,110,.2)'); l.addColorStop(1, 'rgba(25,0,20,.55)'); g.fillStyle = l; g.fillRect(x, 0, W / n, h * .98); } g.restore();
+  for (const s of [0, 1]) { g.save(); if (s) { g.translate(W, 0); g.scale(-1, 1); } g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = H * .03; const w = W * .024; g.fillStyle = '#8d1822'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w * 1.25, 0); g.bezierCurveTo(w * 1.2, H * .4, w * .5, H * .55, w * .62, H * .62); g.bezierCurveTo(w * .8, H * .75, w * 1.1, H * .85, w * 1.15, H); g.lineTo(0, H); g.fill(); g.shadowBlur = 0; g.fillStyle = '#d99a1c'; g.fillRect(0, H * .605, w * .68, H * .016); g.strokeStyle = 'rgba(25,0,20,.5)'; g.lineWidth = w * .14; for (const k of [.3, .65]) { g.beginPath(); g.moveTo(w * k * 1.2, 0); g.bezierCurveTo(w * k * 1.1, H * .4, w * k * .5, H * .55, w * k * .6, H * .62); g.bezierCurveTo(w * k * .8, H * .75, w * k, H * .85, w * k * 1.1, H); g.stroke(); } g.restore(); }
+  bogen(0, 'rgba(0,0,0,0)', 1.4);
+}
+export function einrichten() {
+  malVorhang($('#vorhang .links')); malVorhang($('#vorhang .rechts'), true); malRahmen(); addEventListener('resize', malRahmen);
+  const k = document.createElement('canvas'); k.width = k.height = 180; const g = k.getContext('2d'), im = g.createImageData(180, 180); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.random() * 255; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); $('#korn').style.backgroundImage = `url(${k.toDataURL()})`;
+}
+export async function vorhang(auf, sofort) { const v = $('#vorhang'); if (v.classList.contains('auf') === auf) return; v.classList.toggle('sofort', !!sofort); v.classList.toggle('auf', auf); if (sofort) return; if (an()) fx.vorhang(); await warte(auf ? .75 : 1.05); }
+
+/* ---------- boards ---------- */
+export function tafel(...kinder) { $('#tafel').replaceChildren(...kinder); }
+const FARB = [F.rot, F.gelb, '#2f7f86', F.creme, '#e98fae', F.gelb, F.rot, '#7fb0a0'];
+export function schriftzug(wort) {
+  const t = el('div', 'titel'); [...wort].forEach((b, i) => { const s = el('span', 'bst'); s.style.setProperty('--s', ((i % 2 ? 1 : -1) * (7 + rnd() * 9)) + 'deg'); s.style.animationDelay = i * .07 + 's'; 
+    const cg = document.createElement('canvas').getContext('2d'); cg.font = '92px Bowlby'; const bw = cg.measureText(b).width / 100 + .22, c = paint(bw, 1.2, k => { k.g.font = '.92px Bowlby'; const w = k.g.measureText(b).width / 2; k.cut([[-w - .055, .1], [w + .06, .06], [w + .035, 1.06], [-w - .035, 1.1]], FARB[i % 8], { edge: .035 }); k.text(b, .02, .235, .92, 'rgba(0,0,0,.28)'); k.text(b, 0, .26, .92, FARB[i % 8] === F.creme || FARB[i % 8] === F.gelb ? F.tusche : F.creme); }, 260);
+    c.style.rotate = (rnd() * 7 - 3.5) + 'deg'; s.append(c); t.append(s); }); return t;
+}
+export function unterzeile(klein, gross, ohne) { const z = el('div', 'zettel unter' + (ohne ? ' ohne' : '')), p = el('div', 'p'); if (klein) { const s = el('small'); s.textContent = klein; p.append(s); } p.append(gross); z.append(p); return z; }
+export async function titelBild(name, klein, gross) {
+  const n = el('div', 'name-in'); n.textContent = `${name} in:`; const t = schriftzug('AUSREDEN'); tafel(n, t, unterzeile(klein, gross)); for (let i = 0; i < 8; i++) setTimeout(() => fx.klatsch(), 420 + i * 70); setTimeout(() => fx.tusch(), 1050);
+  await warte(.6); await wartetAufTaste(4300); t.classList.add('weg'); fx.wusch(1); await warte(.55); tafel();
+}
+export async function zwischentitel(klein, gross) { tafel(unterzeile(klein, gross, true)); await wartetAufTaste(1700); tafel(); }
+export { wartetAufTaste, el };

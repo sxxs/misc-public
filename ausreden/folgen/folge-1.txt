@@ -1,0 +1,228 @@
+# Folge 1: Ich bin nicht hier
+#
+# So wird eine Folge geschrieben:
+#   == name            neue Szene (Speicherpunkt)
+#   FIGUR (laune): …   jemand spricht. Launen: neutral glaubt stutzt prueft streng schreck froh traurig muede
+#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | abbruch=9
+#   ? Text | frech     Antwort zur Wahl. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
+#   @befehl …          Regie, siehe js/folge.js
+#   {NAME}             Name des Spielers
+
+== prolog
+@ort saal
+@kostuem aus
+@musik traum
+@licht -3.6 2.2 .16 .35
+@auf BRÖMMEL -2.75 sofort
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@vorhang auf
+@suchlicht
+BRÖMMEL (streng): Halt! Wer ist da?
+> Niemand. | milde ohne fuss=anfang
+BRÖMMEL (stutzt): Niemand? Und wer hat das gesagt?
+@musik schleich
+@schuss held
+> Ich bin nur eine Statue. | verkleidung milde
+@schuss zwei
+BRÖMMEL (prueft): Statuen reden nicht.
+> Ich schon. Aber nur nachts. | milde
+BRÖMMEL (stutzt): Diese Statue kenne ich nicht.
+> Ich bin nur die Vertretung. | milde
+BRÖMMEL (prueft): Vertretung? Für wen?
+> Die echte Statue ist krank. | milde
+BRÖMMEL (glaubt): Ach so. Das hätte man mir auch mal sagen können.
+BRÖMMEL (neutral): Und wie heißt die Vertretung?
+@name
+@titel
+
+== nase
+@ort saal
+@kostuem statue
+@auf BRÖMMEL -2.75 sofort
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht .9 2 .4 .9
+@musik schleich
+@vorhang auf
+BRÖMMEL (glaubt): Ich schreibe das auf: „{NAME}. Statue. Auf Vertretung.“
+@nase an
+@schuss hand
+@warte .5
+BRÖMMEL (prueft): Und was haben Sie da in der Hand?
+@schuss zwei
+? Das ist meine Nase. Ich habe immer eine zweite dabei.
+  BRÖMMEL (glaubt): Sehr vernünftig. Ich habe immer eine zweite Hose dabei.
+? Eine Nase. Sie ist mir nur zugelaufen. | frech
+  BRÖMMEL (froh): Süß. Aber nicht füttern, sonst bleibt sie.
+@stille
+@ton rums
+@licht 4.5 2.5 .17 .4
+@schuss kaiser
+@warte 1.4
+BRÖMMEL (schreck): Moment! Dem Kaiser fehlt die Nase!
+@schuss zwei
+@licht .9 2 .4 .9
+? Das war ich nicht. Das war schon so.
+  BRÖMMEL (prueft): Das sagen hier alle. Sogar der Kaiser.
+? Er hat sie nur kurz abgenommen. | frech
+  BRÖMMEL (streng): Im Dienst? Das gibt Ärger, Majestät!
+BRÖMMEL (prueft): Und warum passt Ihre Nase genau in sein Gesicht?
+? Nasen sehen doch immer gleich aus.
+  BRÖMMEL (traurig): Meine nicht. Meine ist von meiner Mutter.
+? Weil ich sein Enkel bin. | frech
+  BRÖMMEL (glaubt): Ach! Das erklärt auch die Frisur.
+@auf AUDIOGUIDE -.1
+@ton klingel
+@warte .9
+AUDIOGUIDE: Hier sehen Sie einen Menschen, der gerade lügt.
+? Das Ding ist doch kaputt.
+  AUDIOGUIDE: Das Ding ist nicht kaputt. Das Ding ist enttäuscht.
+? Ich bin kein Mensch. Ich bin aus Stein. | frech
+  AUDIOGUIDE: Hier sehen Sie einen Stein, der gerade lügt.
+BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
+@ton rums
+@vorhang zu
+@zwischentitel Etwas später|Im Büro der Direktorin
+
+== buero
+@ort buero
+@kostuem statue
+@nase an
+@auf SCHACHT -2.85 sofort
+@auf HELD 2.2 sofort
+@telefon an
+@schuss npc sofort
+@licht 0 2.1 .42 1
+@musik tango
+@vorhang auf
+SCHACHT (streng): Nein! Nein! Auf keinen Fall!
+SCHACHT (froh): Tschüss, Mama.
+@telefon aus
+@schuss zwei
+SCHACHT (streng): Sie haben zehn Sekunden. Wer sind Sie?
+> Ich bin nur die Vertretung. | luecken=1
+SCHACHT (prueft): Vertretung? Für wen?
+> Die echte Statue ist krank. | luecken=1
+SCHACHT (stutzt): Krank? Was hat sie denn?
+? Sie hat Rücken. Das kommt vom Stehen.
+  SCHACHT (traurig): Zweitausend Jahre. Und nicht ein einziger Stuhl.
+? Ihr ist nur ein Arm abgefallen. | frech
+  SCHACHT (glaubt): Schon wieder? Das war dieses Jahr der dritte.
+SCHACHT (prueft): Und was können Sie so?
+> Ich kann sehr gut nichts tun.
+SCHACHT (froh): Endlich jemand mit Erfahrung! Sie sind eingestellt.
+@schuss held
+@muetze
+@konfetti
+@ton tusch
+@warte 1.5
+@schuss zwei
+SCHACHT (froh): Ab heute sind Sie die Nachtwache.
+@auf BRÖMMEL 0 z=-.9
+BRÖMMEL (schreck): Aber die Nachtwache bin doch ich!
+SCHACHT (streng): Dann sind Sie jetzt eben die Vertretung.
+BRÖMMEL (traurig): Von wem?
+SCHACHT (glaubt): Von der Vertretung.
+@warte .5
+@vorhang zu
+@zwischentitel Noch etwas später|Ganz unten im Keller
+
+== keller
+@ort keller
+@kostuem wache
+@nase an
+@auf KOWALKE -2.7 sofort
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht 0 2 .42 1
+@musik polka
+@vorhang auf
+KOWALKE (muede): Na. Neu hier?
+KOWALKE (neutral): Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war?
+> Immer? | ohne
+KOWALKE (froh): Nie! Weil ich die drei Sätze kann. Satz eins.
+> Das war ich nicht.
+KOWALKE (glaubt): Schön. Satz zwei.
+> Das war schon immer so.
+KOWALKE (prueft): Und Satz drei. Der ist nur für Profis.
+> Dafür bin ich nicht zuständig.
+KOWALKE (froh): Hast du das „nicht“ gehört? Das kann deine Hand schon fast allein.
+KOWALKE (streng): Jetzt mal zack, zack! Wer hat das Licht angelassen?
+> Das war ich nicht. | luecken=1 ohne
+KOWALKE (streng): Warum tropft das Rohr?
+> Das war schon immer so. | luecken=1 ohne
+KOWALKE (streng): Und wer macht das weg?
+> Dafür bin ich nicht zuständig. | luecken=1
+@konfetti
+@ton tusch
+KOWALKE (traurig): Mir kommen die Tränen. Du bist ein Naturtalent.
+KOWALKE (glaubt): Hier, der Schlüssel. Und immer schön vom Dino wegbleiben.
+@schluessel
+KOWALKE (stutzt): Der hat gestern gezwinkert.
+@licht 1.4 2 .2 .3
+@ton alarm
+@warte 1.2
+KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
+@vorhang zu
+@zwischentitel Jetzt wird es ernst|Die große Lüge
+
+== luege
+@ort saal
+@kostuem wache
+@nase an
+@auf BRÖMMEL -4.6 sofort ohnelampe
+@auf SCHACHT -2.5 sofort
+@auf AUDIOGUIDE -.35 sofort
+@auf HELD 2.15 sofort
+@schuss drei sofort
+@licht 0 2 .55 1.15
+@musik verhoer
+@vorhang auf
+BRÖMMEL (streng): Da! Die Nase! In der Hand!
+AUDIOGUIDE: Hier sehen Sie, wie es jetzt richtig peinlich wird.
+SCHACHT (streng): {NAME}! Erklären Sie das. Und zwar in einem Satz.
+@musik aus
+@warte .7
+@schuss held
+> Das war ich nicht, das war schon immer so, dafür bin ich nicht zuständig, und außerdem bin ich nur die Vertretung. | gross
+@schuss drei
+@stille
+SCHACHT (traurig): Das war der schönste Satz, den ich je gehört habe.
+BRÖMMEL (traurig): Darf ich den abschreiben?
+@ton tusch
+@konfetti
+@musik schleich
+SCHACHT (froh): {NAME}, ich befördere Sie! Ab morgen machen Sie die Führungen.
+SCHACHT (glaubt): Um neun kommt eine Schulklasse. Die hat gestern jemanden hier vergessen.
+@schuss held
+@held schreck
+@warte 1.3
+@held neutral
+@ab BRÖMMEL
+@ab SCHACHT
+@musik traum
+@licht 1.6 2 .26 .45
+@schuss zwei
+@warte 1.4
+AUDIOGUIDE: Hier sehen Sie jemanden, der die Nase immer noch in der Hand hat.
+> Ich klebe sie schnell wieder an. | ohne
+@klebt
+AUDIOGUIDE: Das war der Dino.
+@stille
+@ab AUDIOGUIDE
+@ton tuer
+@licht -3 2.2 .14 .25
+@warte 1.6
+@auf STATUE -2.6
+@schuss tuer
+@licht -2.6 2.4 .2 .35
+@warte 1.3
+@hatschi
+STATUE (muede): Entschuldigung. Ich war krank.
+STATUE (glaubt): Jetzt geht es mir wieder besser. Ich bin die echte Statue.
+@schuss zwei
+@licht -.3 2.2 .42 .5
+STATUE (prueft): Und wer sind Sie?
+> Ich bin nur die Vertretung. | abbruch=9
+@schwarz

@@ -4,6 +4,17 @@ Public projects and demos - deployed via GitHub Pages
 
 ## Projects
 
+### [Ausreden](ausreden/)
+
+Ein Papptheater zum Tippen. Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
+
+**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.1.0 (Durchstich mit einer Folge)
+
+- Braucht eine richtige Tastatur
+- Folge 1 „Ich bin nicht hier“ und danach das endlose „Verhör“
+- Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
+- Musik, Stimmen und Geräusche entstehen im Browser
+
 ### [Pocket Heist](pocket-heist/)
 
 Ein asymmetrisches 2-Spieler Stealth-Strategiespiel. Spieler 1 baut als Architekt ein Level mit Wachen, Kameras und Fallen. Spieler 2 versucht als Infiltrator, den Tresor zu erreichen.
