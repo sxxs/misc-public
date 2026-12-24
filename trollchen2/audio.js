@@ -35,10 +35,10 @@ const CAP = { 'bridge-01': 'Ey, da war doch ein Loch!', 'bridge-02': 'Vorsicht, 
   'death_4-01': 'Ich glaub an dich.', 'death_4-02': 'Ich glaub an dich. Nicht.', 'death_4-03': 'Beim nächsten Mal klappt’s sicher.', 'death_4-04': 'Beim nächsten Mal klappt’s dann sicher auch wieder nicht.', 'death_4-05': 'Brauchst du vielleicht einen Tipp?', 'death_4-06': 'Komm, so schwer ist das jetzt auch nicht.', 'death_4-07': 'Langweilig.',
   'levelStart-05': 'Siehst du die Tür? Da musst du hin.', 'levelStart-04': 'Komm, probier es!', 'teleport-01': 'Nope.', 'teleport-02': 'Nee.', 'teleport-03': 'Lustig, oder?', 'teleport-04': 'Witzig, oder?', 'win-01': 'Na schau mal, geht doch!', 'win-02': 'Da schau an.', 'win-03': 'Na schau mal!', 'win-04': 'Geht doch!', 'win-05': 'Jetzt aber nicht übermütig werden, ja?', 'win-06': 'Ja, reicht schon wieder.', 'win-10': 'Ja, okay.' };
 const VOICE_DIR = '../trollchen/speech/';
-const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const hz = m => 440 * Math.pow(2, (m - 69 + A.shift) / 12);     // shift: semitones added after many falls in a row
 
 const A = {
-  ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, inv: false, invNow: false,
+  ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, haste: 0, inv: false, invNow: false,
   hush: 0, leadMute: 0, coinI: 0, coinT: 0, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }

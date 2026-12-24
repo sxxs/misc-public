@@ -8,13 +8,15 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater zum Tippen. Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.3.1 (Durchstich mit einer Folge)
+**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.4.5 (Durchstich mit einer Folge)
 
 - Braucht eine richtige Tastatur
 - Folge 1 „Ich bin nicht hier“ und danach das endlose „Verhör“
 - Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
 - Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
 - Fortschritt wird bei jedem Satz gespeichert
+- Verzweigte Geschichte mit geheimen Szenen und zwei Enden
+- Wochen-, Monats- und Jahresrückblick über das eigene Tippen, nur auf dem Gerät gespeichert
 
 ### [Pocket Heist](pocket-heist/)
 
@@ -65,11 +67,11 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 ### [Trollchen 2](trollchen2/)
 
-Troll-Jump-'n'-Run im Papiertheater: Ziel ist die gelbe Tür, die Bühne schummelt.
+Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v2.2.0
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.1.1
 
-- 48 Level in 6 Welten, jedes automatisch auf Schaffbarkeit geprüft
+- 48 Level in 6 Welten und 6 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm
 - Level-Editor mit Wachen, Fallen, Prüfer und Verschicken per Link
 - PWA (installierbar, offline-fähig)

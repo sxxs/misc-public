@@ -27,9 +27,13 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 @keyframes weg { to { transform: translateY(-14px) rotate(2deg) scale(.94); opacity: 0 } }
 
 #tippen { position: fixed; left: 0; right: 0; bottom: max(5.4vh, 30px); display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; z-index: 5; }
-.streifen { position: relative; font-size: clamp(24px, 3.35vw, 54px); max-width: 88vw; transform: rotate(-.5deg); animation: rauf .32s cubic-bezier(.2, 1.5, .5, 1); cursor: default; }
+.streifen { position: relative; font-size: clamp(24px, 3.35vw, 54px); max-width: 88vw; transform: rotate(-.5deg); will-change: transform; filter: none; animation: rauf .32s cubic-bezier(.2, 1.5, .5, 1); cursor: default; }
 .streifen:nth-child(2) { transform: rotate(.45deg); animation-delay: .05s; animation-fill-mode: backwards; }
-.streifen > .p { background: var(--gelb); text-align: center; line-height: 1.34; }
+/* One steady layer for the whole strip. Inside it nothing may animate transform or opacity: every such letter becomes a layer of its own, and text went missing while typing fast. */
+.streifen > .papier { position: absolute; inset: 0; filter: drop-shadow(0 7px 0 rgba(10, 5, 12, .34)) drop-shadow(0 14px 16px rgba(0, 0, 0, .34)); }
+.streifen > .papier i { position: absolute; inset: 0; background: linear-gradient(178deg, rgba(255, 255, 255, .28), transparent 40%, rgba(60, 20, 30, .13)), var(--gelb); clip-path: polygon(.4% 5%, 22% 0, 61% 4%, 99.6% 1%, 99% 94%, 70% 100%, 33% 95%, 0 99%); }
+.streifen > .p::after { display: none; }
+.streifen > .p { background: none; clip-path: none; text-align: center; line-height: 1.34; }
 .streifen.lang { font-size: clamp(20px, 2.55vw, 42px); }
 .streifen.wahl { font-size: clamp(22px, 2.7vw, 44px); }
 .streifen .w { white-space: nowrap; display: inline-block; }
@@ -44,14 +48,14 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 .streifen.falsch { animation: ruck .14s; }
 .streifen.fertig { animation: ab .26s ease-in forwards; }
 .streifen .frech { position: absolute; right: -1.1em; top: -.75em; font: 400 .42em/1 Bowlby, sans-serif; background: var(--rot); color: var(--creme); padding: .5em .7em .45em; transform: rotate(7deg); z-index: 3; clip-path: polygon(0 8%, 100% 0, 96% 92%, 3% 100%); }
-.streifen .anfang { display: inline-grid; place-items: center; background: var(--tusche); color: var(--gelb); min-width: 1.36em; height: 1.36em; margin: -.1em .42em -.1em -.35em; font-size: .8em; border-radius: .18em; vertical-align: .04em; animation: taste 1.3s ease-in-out infinite; }
+.streifen .anfang { display: inline-grid; place-items: center; background: var(--tusche); color: var(--gelb); min-width: 1.36em; height: 1.36em; margin: -.1em .42em -.1em -.35em; font-size: .8em; border-radius: .18em; vertical-align: .04em; position: relative; animation: taste 1.3s ease-in-out infinite; }
 .streifen .anfang + .w .b { color: var(--tusche); } .streifen.wahl .b { color: var(--tusche); }
 @keyframes rauf { from { transform: translateY(130%) rotate(4deg) } }
 @keyframes ab { to { transform: translateY(-46vh) scale(.5) rotate(5deg); opacity: 0 } }
-@keyframes druck { from { transform: translateY(.09em) scale(.94) } }
-@keyframes blink { 60% { opacity: .25 } }
+@keyframes druck { from { top: .09em } }
+@keyframes blink { 60% { visibility: hidden } }
 @keyframes ruck { 30% { transform: translateX(-7px) } 70% { transform: translateX(6px) } }
-@keyframes taste { 50% { transform: translateY(3px) } }
+@keyframes taste { 50% { top: 3px } }
 .schnipsel { position: fixed; font-size: clamp(24px, 3vw, 46px); background: var(--creme); color: var(--rot); padding: .05em .3em; clip-path: polygon(4% 0, 100% 9%, 92% 100%, 0 88%); animation: fall .75s cubic-bezier(.4, 0, .9, .6) forwards; pointer-events: none; z-index: 3; }
 @keyframes fall { 45% { transform: translate(calc(var(--dx) * .5), -46px) rotate(calc(var(--r) * .4)); opacity: 1 } to { transform: translate(var(--dx), -84px) rotate(var(--r)); opacity: 0 } }
 
@@ -113,10 +117,17 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 @media (max-height: 560px) { #tasten { bottom: 27vh; } }
 @media (prefers-reduced-motion: reduce) { #korn, .streifen .anfang { animation: none; } .titel .bst, .unter, .karte { animation-duration: .01s; } }
 
-.klopf kbd { font: inherit; display: inline-block; background: var(--creme); padding: .02em 1.1em; border-radius: .15em; box-shadow: 0 .1em 0 #a0761c; margin-left: .1em; animation: taste 1.1s ease-in-out infinite; }
+.klopf kbd { font: inherit; display: inline-block; background: var(--creme); padding: .02em 1.1em; border-radius: .15em; box-shadow: 0 .1em 0 #a0761c; margin-left: .1em; position: relative; animation: taste 1.1s ease-in-out infinite; }
 #vorhang.klopf canvas { animation: klopf .32s; } @keyframes klopf { 20% { transform: scale(1.02) translateY(4px) } 55% { transform: scale(.997) } }
 
 .unter small.stand { font: inherit; font-size: .5em; color: var(--tusche); opacity: .75; margin: .5em 0 0; display: block; }
+.unter.lang { font-size: clamp(18px, 2.1vw, 33px); max-width: min(30em, 84vw); } .unter.lang .p { padding: .8em 1.4em .95em; line-height: 1.35; }
+.karte.rueck { font-size: clamp(13px, min(1.45vw, 2.3vh), 23px); margin-top: -9vh; } .karte.rueck > .p { padding: 2em 1.9em 2.2em; } .karte.rueck .kopf { margin-bottom: .4em; } .karte.rueck td { padding: .12em 0; } .karte.rueck td:first-child { width: 7.5em; } .karte.rueck td.wert { text-align: left; font-weight: 700; white-space: nowrap; padding-right: 1.2em; } .karte.rueck td.dazu { text-align: left; white-space: normal; padding-left: 0; }
+.balken { display: flex; gap: .5em; align-items: flex-end; border-bottom: 3px solid var(--tusche); padding-bottom: 1.5em; } .balken > div { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; } .balken i { display: block; width: 100%; max-width: 3.6em; background: var(--rot); clip-path: polygon(3% 4%, 98% 0, 100% 100%, 0 100%); } .balken i.leer { background: rgba(23, 22, 28, .2); clip-path: none; } .balken b { font-size: .8em; } .balken span { position: absolute; bottom: -1.6em; font-size: .85em; white-space: nowrap; }
+.karte .leg { font-size: .8em; margin: .8em 0 .1em; opacity: .75; } .karte .schluss { font-weight: 700; margin-top: .8em; }
+#tippen.menue.viele .streifen.menue { font-size: clamp(17px, 1.75vw, 29px); }
+.karte.probe { pointer-events: auto; font-size: clamp(13px, min(1.4vw, 2.3vh), 22px); width: min(62em, 92vw); max-width: none; } .karte.probe > .p { padding: 2.2em 2.2em 2.4em; } .karte.probe label { display: inline-flex; gap: .5em; align-items: center; min-height: 44px; cursor: pointer; margin-top: .6em; position: relative; z-index: 1; }
+.probe .liste { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; margin-top: 1em; position: relative; z-index: 1; } .probe button { font: inherit; text-align: left; color: var(--tusche); background: #ecdcb8; border: 0; border-radius: .2em; padding: .5em .8em; min-height: 44px; cursor: pointer; } .probe button:hover, .probe button:focus-visible { background: var(--gelb); outline: none; } .probe button b, .probe button span { display: block; } .probe button span { font-size: .85em; }
 #pause { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(15, 8, 18, .66); }
 #pause .zettel { width: min(700px, 90vw); font-size: clamp(15px, 1.5vw, 20px); transform: rotate(-.4deg); animation: klatsch .18s ease-out; }
 #pause .zettel > .p { background: var(--creme); padding: 1.6em 2em 1.8em; max-height: 88vh; overflow: auto; }

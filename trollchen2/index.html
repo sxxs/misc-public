@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1b0f14">
+<meta name="theme-color" content="#0e1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trollchen 2">
-<meta name="description" content="Ein Papiertheater, das schummelt. 48 Level, ein täglicher Turm und ein Level-Editor.">
+<meta name="description" content="Ein Jump-and-Run, das schummelt. 48 Level, sechs Unterwelten, ein täglicher Turm und ein Level-Editor.">
 <title>Trollchen 2</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=2.2.0">
+<link rel="stylesheet" href="fonts.css?v=3.1.1">
+<link rel="stylesheet" href="style.css?v=3.1.1">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -21,22 +22,26 @@
 <div id="hud">
   <div id="hudL"><b id="hName"></b><span id="hInfo"></span></div>
   <div id="hudR">
-    <button id="bHint" class="ib hint" hidden aria-label="Vormachen">Vormachen</button>
-    <button id="bRe" class="ib" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
-    <button id="bMenu" class="ib" aria-label="Pause und Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    <button id="bHint" class="ib ink hint" aria-expanded="false" aria-controls="tip">Tipp</button>
+    <button id="bRe" class="ib ink" aria-label="Neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
+    <button id="bMenu" class="ib ink" aria-label="Pause und Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
   </div>
 </div>
 <div id="cap" aria-live="polite"><span></span></div>
 
+<div id="tip" role="group" aria-label="Tipp" hidden><button id="tipX" aria-label="Tipp schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p id="tipText" aria-live="polite"></p><div class="row" id="tipBtns"></div></div>
+
 <div id="pad">
-  <div class="key" data-k="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
-  <div class="key" data-k="2"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
-  <div class="key jump" data-k="4"><svg viewBox="0 0 24 24"><path d="M12 19V6M5.5 12L12 5.5 18.5 12"/></svg></div>
+  <div class="key ink" data-k="1"><svg viewBox="0 0 50 50"><path d="M24 5L4 25l21 20-1-13 22 1-1-16-21 1z"/></svg></div>
+  <div class="key ink" data-k="2"><svg viewBox="0 0 50 50"><path d="M26 5l20 20-21 20 1-13-22 1 1-16 21 1z"/></svg></div>
+  <div class="key ink jump" data-k="4"><svg viewBox="0 0 50 50"><path d="M5 26L25 4l20 22-13-1 1 21-16-1 1-20z"/></svg></div>
 </div>
 
 <div id="card" class="sheet" hidden>
   <div class="paper">
+    <canvas id="peek" width="240" height="190" aria-hidden="true"></canvas>
     <h2 id="cTitle"></h2><p id="cText"></p>
+    <div id="cNotes"></div>
     <div id="medals"></div>
     <div class="row" id="cBtns"></div>
   </div>
@@ -49,9 +54,9 @@
 
 <div id="ed" hidden>
   <div id="edTop">
-    <button class="ib" id="eBack" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib ink" id="eBack" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <input id="eName" maxlength="28" aria-label="Name des Levels" autocomplete="off">
-    <button class="ib" id="eUndo" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button class="ib ink" id="eUndo" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12h-2"/></svg></button>
     <button class="btn go" id="ePlay">Testen</button>
   </div>
   <div id="eTip"></div>
@@ -65,14 +70,17 @@
 
 <dialog id="rep"><p><b>Fehler melden</b></p><textarea id="rNote" maxlength="500" rows="3" placeholder="Was ist passiert? (muss nicht)" aria-label="Was ist passiert?"></textarea><p id="rStat" aria-live="polite"></p><textarea id="rOut" rows="4" readonly hidden aria-label="Code zum Kopieren"></textarea><div class="row"><button class="btn go" id="rCopy">Kopieren</button><button class="btn" id="rFile">Als Datei</button><button class="btn" id="rClose">Schließen</button></div></dialog>
 
-<script src="sim.js?v=2.2.0"></script>
-<script src="levels.js?v=2.2.0"></script>
-<script src="tower.js?v=2.2.0"></script>
-<script src="proof.js?v=2.2.0"></script>
-<script src="audio.js?v=2.2.0"></script>
-<script src="render.js?v=2.2.0"></script>
-<script src="share.js?v=2.2.0"></script>
-<script src="main.js?v=2.2.0"></script>
-<script src="editor.js?v=2.2.0"></script>
+<script src="sim.js?v=3.1.1"></script>
+<script src="levels.js?v=3.1.1"></script>
+<script src="tower.js?v=3.1.1"></script>
+<script src="unten.js?v=3.1.1"></script>
+<script src="proof.js?v=3.1.1"></script>
+<script src="audio.js?v=3.1.1"></script>
+<script src="musik.js?v=3.1.1"></script>
+<script src="stift.js?v=3.1.1"></script>
+<script src="render.js?v=3.1.1"></script>
+<script src="share.js?v=3.1.1"></script>
+<script src="main.js?v=3.1.1"></script>
+<script src="editor.js?v=3.1.1"></script>
 </body>
 </html>

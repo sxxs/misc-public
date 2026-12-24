@@ -1,15 +1,16 @@
 // Pure text side of the game: script parser and the key of a recorded line. No DOM, also used by werkzeug/stimmen.
 export function lies(txt, warnen = console.warn) {
   const szenen = []; let s = null, wahl = null, opt = null;
-  txt.split(/\r?\n/).forEach((roh, nr) => {
+  txt.split(/\r?\n/).forEach((ganz, nr) => {
+    const wenn = ganz.match(/^\[(!?\w+)\]\s*/), roh = wenn ? ganz.slice(wenn[0].length) : ganz; // [flag] and [!flag]: the line depends on an earlier answer
     if (!roh.trim() || roh.startsWith('#')) return; const z = roh.trim(), innen = /^\s/.test(roh) && opt; let m;
-    const rein = x => (innen ? opt.danach : s.zeilen).push({ ...x, nr });
+    const rein = x => (innen ? opt.danach : s.zeilen).push(wenn ? { ...x, nr, wenn: wenn[1] } : { ...x, nr });
     if (!innen && !z.startsWith('?')) { wahl = opt = null; }
     if ((m = z.match(/^==\s*(\S+)\s*(.*)$/))) { s = { id: m[1], titel: m[2], zeilen: [] }; szenen.push(s); }
     else if (z[0] === '@') { const [b, ...a] = z.slice(1).split(/\s+/); rein({ art: 'regie', b, a, rest: z.slice(1 + b.length).trim() }); }
     else if (z[0] === '>' || z[0] === '?') {
       const [t, f = ''] = z.slice(1).split('|').map(x => x.trim()), o = {}; f.split(/\s+/).filter(Boolean).forEach(x => { const [k, v] = x.split('='); o[k] = v ?? true; });
-      if (z[0] === '>') rein({ art: 'tippen', text: t, o }); else { opt = { text: t, frech: o.frech, danach: [], id: nr }; if (!wahl) { wahl = { art: 'wahl', liste: [] }; s.zeilen.push(wahl); } wahl.liste.push(opt); }
+      if (z[0] === '>') rein({ art: 'tippen', text: t, o }); else { opt = { text: t, frech: o.frech, o, danach: [], id: kennung('?', t) }; if (!wahl) { wahl = { art: 'wahl', liste: [] }; s.zeilen.push(wahl); } wahl.liste.push(opt); }
     } else if ((m = z.match(/^([A-ZÄÖÜ]+)(?:\s*\((\w+)\))?:\s*(.+)$/))) rein({ art: 'sag', wer: m[1], laune: m[2], text: m[3] });
     else warnen('Folge, Zeile ' + (nr + 1) + ' nicht verstanden: ' + z);
   });

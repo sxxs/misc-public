@@ -1,13 +1,13 @@
 // Trollchen 2 - level editor. Edits the same data format the built-in stages use.
 (function () {
 'use strict';
-const { TS, W, H, COLS, ROWS, Sim, isSolid, HZ } = TSim, R = TRender, A = TAudio, T = TGame, $ = id => document.getElementById(id);
+const { TS, W, H, COLS, ROWS, Sim, isSolid, HZ } = TSim, R = TRender, A = TAudio, M = MUSIK, T = TGame, $ = id => document.getElementById(id);
 const TOOLS = [
   ['bau', '#', 'Boden'], ['bau', '.', 'Radierer'], ['bau', 'S', 'Start'], ['bau', 'D', 'Tür'], ['bau', '^', 'Stachel'], ['bau', '~', 'Brösel'], ['bau', 'T', 'Trampolin'], ['bau', 'x', 'Schein-boden'], ['bau', 'o', 'Unsicht-bar'], ['bau', 'w', 'Papp-stachel'], ['bau', '(', 'Band ←'], ['bau', ')', 'Band →'], ['bau', 'K', 'Keks'],
   ['wer', 'guard', 'Wache'], ['wer', 'saw', 'Säge'], ['wer', 'shy', 'Höfliche Säge'], ['wer', 'nap', 'Schläfer'], ['wer', 'lift', 'Lift'], ['wer', 'klotz', 'Fall-klotz'], ['wer', 'fake', 'Papptür'], ['wer', 'sign', 'Schild'], ['wer', '.', 'Radierer'],
   ['fal', 'pop', 'Stachel poppt'], ['fal', 'hole', 'Falltür'], ['fal', 'wall', 'Mauer kommt'], ['fal', 'door', 'Tür flieht'], ['fal', 'grav', 'Kopf-stand'], ['fal', 'ctl', 'Links ist rechts'], ['fal', 'kick', 'Schleuder'], ['fal', 'dark', 'Licht aus'], ['fal', 'say', 'Spruch'], ['fal', '.', 'Radierer'],
 ];
-const TABS = [['bau', 'Bauen'], ['wer', 'Wer & was'], ['fal', 'Fallen'], ['set', 'Bühne']];
+const TABS = [['bau', 'Bauen'], ['wer', 'Wer & was'], ['fal', 'Fallen'], ['set', 'Welt']];
 const HELP = { guard: 'Wische den Weg der Wache. Sie jagt dich, wenn sie dich sieht.', saw: 'Wische den Weg der Säge.', shy: 'Wische den Weg. Sie fährt nur, wenn du dich bewegst.', nap: 'Tippe hin. Ein Sprung in der Nähe weckt die Wache.', lift: 'Wische den Weg des Lifts.', klotz: 'Tippe hin. Fällt, sobald du drunter läufst.', fake: 'Tippe hin. Sieht echt aus.', sign: 'Tippe hin und schreib was drauf.' };
 const ASK2 = { pop: 'Und wo kommen die Stacheln?', hole: 'Und wo geht der Boden weg?', wall: 'Und wo steht dann die Mauer?', door: 'Und wohin flieht die Tür?' };
 const WAITS = [['sofort', 0], ['gleich', 0.4], ['spät', 1.2]];
@@ -25,8 +25,8 @@ const free = p => { let i = 1; while (E.l.bodies.some(b => b.id === p + i)) i++;
 // ---- opening ----
 function open(level, fresh) {
   if (level || fresh) { E.l = level ? TShare.clean(level) : blank(); E.slot = -1; E.undo = []; if (level) { E.l.name = level.name.slice(0, 22) + ' (Kopie)'; } }
-  T.hideAll(); T.G.mode = 'editor'; T.G.fromEd = true; $('ed').hidden = false; $('hud').hidden = $('pad').hidden = true; $('eName').value = E.l.name; E.zone = E.drag = null; A.setWorld('menu'); A.pause(false); A.respawn(); A.near = 0;
-  E.sim = new Sim(E.l); R.level(E.sim, E.l.world); R.curtain = R.curtainTo = 0; R.marks = []; pal(); T.layout(); tip(fresh ? 'Wische auf die Bühne. Fallen gibt es im dritten Reiter.' : '');
+  T.hideAll(); T.G.mode = 'editor'; T.G.fromEd = true; $('ed').hidden = false; $('hud').hidden = $('pad').hidden = true; $('eName').value = E.l.name; E.zone = E.drag = null; $('cap').classList.remove('on'); M.want(0); A.pause(false); A.respawn(); A.near = 0;
+  E.sim = new Sim(E.l); R.level(E.sim, E.l.world); R.iris = R.irisTo = 0; R.marks = []; pal(); T.layout(); tip(fresh ? 'Wische ins Bild. Fallen gibt es im dritten Reiter.' : '');
 }
 function openOwn(i) { E.slot = i; E.l = T.save.own[i]; E.undo = []; open(); }
 
@@ -35,15 +35,15 @@ function icon(k) {
   const c = document.createElement('canvas'); c.width = c.height = 76; const g = c.getContext('2d'), w = R.world; g.scale(1.9, 1.9); g.translate(10, 14); const s = new Sim({ map: blank().map }), P = R.PAL[E.l.world], b = (o) => ({ x: 0, y: 0, w: 20, h: 20, m: 0, st: 0, dir: 1, dx: 0, skin: '', bx: 9, ...o });
   const box = (f, e) => { g.fillStyle = '#0003'; g.fillRect(2, 3, 20, 20); g.fillStyle = e; g.fillRect(0, 0, 20, 20); g.fillStyle = f; g.fillRect(0, 0, 20, 5); };
   const st = R.time; R.time = 0; g.lineWidth = 2;
-  if (k === '#') box(P.top, P.tile); else if (k === 'x') { g.globalAlpha = .75; box(P.top, P.tile); g.globalAlpha = 1; g.strokeStyle = '#3b1d17'; g.setLineDash([3, 3]); g.strokeRect(0, 0, 20, 20); }
-  else if (k === '.') { g.save(); g.rotate(-.5); g.fillStyle = '#f7a0b8'; g.fillRect(-4, 8, 22, 12); g.fillStyle = '#5b7fc9'; g.fillRect(8, 8, 11, 12); g.restore(); }
-  else if (k === 'o') { g.strokeStyle = '#3b1d17'; g.setLineDash([3, 3]); g.strokeRect(1, 1, 18, 18); }
+  if (k === '#') box(P.top, P.tile); else if (k === 'x') { g.globalAlpha = .75; box(P.top, P.tile); g.globalAlpha = 1; g.strokeStyle = '#0e1020'; g.setLineDash([3, 3]); g.strokeRect(0, 0, 20, 20); }
+  else if (k === '.') { g.save(); g.rotate(-.5); g.fillStyle = '#ff86b4'; g.fillRect(-4, 8, 22, 12); g.fillStyle = '#2fd6ff'; g.fillRect(8, 8, 11, 12); g.restore(); }
+  else if (k === 'o') { g.strokeStyle = '#0e1020'; g.setLineDash([3, 3]); g.strokeRect(1, 1, 18, 18); }
   else if (k === 'S') R.troll(g, 10, 21, { face: 1 }); else if (k === 'D') { g.translate(1, 6); g.scale(.86, .86); R.door(g, b({ k: 'door' }), s); } else if (k === 'fake') { g.translate(1, 6); g.scale(.86, .86); R.door(g, b({}), s, true); }
-  else if (k === '^' || k === 'pop') { R.spike(g, 0, 0, 0, 1); if (k === 'pop') { g.fillStyle = '#c4323a'; g.font = '900 12px system-ui'; g.fillText('↑', 5, -3); } } else if (k === 'w') R.spike(g, 0, 0, 0, .82, true);
+  else if (k === '^' || k === 'pop') { R.spike(g, 0, 0, 0, 1); if (k === 'pop') { g.fillStyle = '#7a4fd0'; g.font = '900 12px system-ui'; g.fillText('↑', 5, -3); } } else if (k === 'w') R.spike(g, 0, 0, 0, .82, true);
   else if ('~T()K'.includes(k)) { const m = Array(24).fill('.'.repeat(18)); m[0] = k + '.'.repeat(17); R.world = E.l.world; R.dynTiles(g, new Sim({ map: m }), 0); R.world = w; }
   else if (k === 'guard' || k === 'nap') R.guard(g, b({ k: 'guard', st: k === 'nap' ? 3 : 0, tm: 1e9, shy: 1 }), s); else if (k === 'saw' || k === 'shy') R.body(g, b({ k: 'saw', shy: k === 'shy' }), s);
   else if (k === 'lift') R.body(g, b({ k: 'block', skin: 'plank', x: -5, w: 30, y: 6, h: 10 }), s); else if (k === 'klotz') R.body(g, b({ k: 'block', skin: 'crusher', x: -3, y: -3, w: 26, h: 26 }), s);
-  else { const q = { sign: '▤', hole: '⇊', wall: '▥', door: '⇢', grav: '⇅', ctl: '⇄', kick: '⇧', dark: '☾', say: '❝' }[k]; g.fillStyle = '#5a1420'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.fillText(q, 10, 19); }
+  else { const q = { sign: '▤', hole: '⇊', wall: '▥', door: '⇢', grav: '⇅', ctl: '⇄', kick: '⇧', dark: '☾', say: '❝' }[k]; g.fillStyle = '#0e1020'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.fillText(q, 10, 19); }
   R.time = st; return c;
 }
 function pal() {
@@ -54,6 +54,7 @@ function pal() {
     const ed = f => () => { snap(); f(); changed(); pal(); };
     wide('Kulisse: ' + TLevels.WORLDS[E.l.world].name, 0, () => { snap(); E.l.world = (E.l.world + 1) % 6; changed(); R.level(E.sim, E.l.world); pal(); });
     wide('Sprung kippt', E.l.flip, ed(() => { E.l.flip ? delete E.l.flip : E.l.flip = 1; })); wide('Mond', E.l.gm, ed(() => { E.l.gm ? delete E.l.gm : E.l.gm = .5; })); wide('Runde Bühne', E.l.wrap, ed(() => { E.l.wrap ? delete E.l.wrap : E.l.wrap = 1; }));
+    wide(E.l.tip ? 'Tipp: ' + (E.l.tip.length > 16 ? E.l.tip.slice(0, 15) + '…' : E.l.tip) : 'Tipp schreiben', E.l.tip, async () => { const t = await T.ask('Welchen Tipp bekommt, wer nicht weiterkommt? Leer lassen heißt: keiner.', E.l.tip || ''); if (t === null) return; snap(); if (t.trim()) E.l.tip = t.trim().slice(0, 70); else delete E.l.tip; changed(); pal(); });
     wide('Code & Log', 0, () => T.openReport(E.l));
     wide('Leer machen', 0, async () => { if (await T.ask('Alles abbauen? Mit dem Pfeil oben kannst du es zurückholen.', null, 'Abbauen')) { snap(); const n = E.l.name; E.l = blank(); E.l.name = n; changed(); R.level(E.sim, E.l.world); pal(); } });
   } else {
@@ -86,7 +87,7 @@ const end = e => { if (e.pointerId !== pid) return; pid = null; const d = E.drag
 c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
 async function place(d) {
   const L = E.l, k = E.tool, q = rect(d), x = q[0], y = q[1], a = [Math.max(0, Math.min(17, d.a[0] | 0)), Math.max(0, Math.min(23, d.a[1] | 0))], b = [Math.max(0, Math.min(17, d.b[0] | 0)), Math.max(0, Math.min(23, d.b[1] | 0))], undo = () => { E.undo.pop(); };
-  if (L.bodies.length >= 24 || L.rules.length >= 24) { undo(); return tip('Mehr passt nicht auf die Bühne.'); }
+  if (L.bodies.length >= 24 || L.rules.length >= 24) { undo(); return tip('Mehr passt nicht ins Bild.'); }
   const done = t => { A.button(); changed(); tip(t || ''); };
   if (E.tab === 'fal') {
     const w = WAITS[E.wait][1];
@@ -110,8 +111,8 @@ async function place(d) {
 const ACT = { set: { '^': 'Stacheln', '.': 'weg', '#': 'Mauer' }, go: 'Tür', grav: '⇅', ctl: '⇄', kick: '⇧', dark: 'dunkel', say: 'Spruch', drop: 'Klotz', wake: 'weckt' };
 function over(g) {
   g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < COLS; i++) { g.moveTo(i * TS, 0); g.lineTo(i * TS, H); } for (let i = 1; i < ROWS; i++) { g.moveTo(0, i * TS); g.lineTo(W, i * TS); } g.stroke();
-  const fr = (q, col, label, dash) => { g.fillStyle = col.replace('1)', '.16)'); g.fillRect(q[0] * TS, q[1] * TS, q[2] * TS, q[3] * TS); g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash(dash ? [6, 4] : []); g.strokeRect(q[0] * TS + 1, q[1] * TS + 1, q[2] * TS - 2, q[3] * TS - 2); g.setLineDash([]); if (label) { g.font = '800 10px system-ui'; g.textAlign = 'left'; const w = g.measureText(label).width + 8; g.fillStyle = col; g.fillRect(q[0] * TS, q[1] * TS, w, 14); g.fillStyle = '#2a0d15'; g.fillText(label, q[0] * TS + 4, q[1] * TS + 10.5); } };
-  const L = E.l, on = 'rgba(255,214,70,1)', to = 'rgba(255,120,90,1)', line = (a, b, col) => { g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash([2, 5]); g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 26, b[0], b[1]); g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; };
+  const fr = (q, col, label, dash) => { g.fillStyle = col.replace('1)', '.16)'); g.fillRect(q[0] * TS, q[1] * TS, q[2] * TS, q[3] * TS); g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash(dash ? [6, 4] : []); g.strokeRect(q[0] * TS + 1, q[1] * TS + 1, q[2] * TS - 2, q[3] * TS - 2); g.setLineDash([]); if (label) { g.font = '12px T,system-ui'; g.textAlign = 'left'; const w = g.measureText(label).width + 8; g.fillStyle = col; g.fillRect(q[0] * TS, q[1] * TS, w, 14); g.fillStyle = '#0e1020'; g.fillText(label, q[0] * TS + 4, q[1] * TS + 10.5); } };
+  const L = E.l, on = 'rgba(201,255,63,1)', to = 'rgba(255,134,180,1)', line = (a, b, col) => { g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash([2, 5]); g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 26, b[0], b[1]); g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; };
   g.globalAlpha = E.tab === 'fal' ? 1 : .45; const mid = q => [(q[0] + (q[2] || 1) / 2) * TS, (q[1] + (q[3] || 1) / 2) * TS];
   for (const r of L.rules) { const z = r.on.slice(1), a = r.do[0], n = a[1] === 'set' ? ACT.set[a[3]] : ACT[a[1]] || ''; fr(z, on, n, 1); let t = null; if (a[1] === 'set') { t = a[2]; fr(t, to); } else if (a[1] === 'go') { t = [...a[3], 1, 1]; fr(t, to); } else if (a[1] === 'drop' || a[1] === 'wake') { const b = L.bodies.find(q => q.id === a[2]); if (b) t = b.at; } if (t) line(mid(z), mid(t), on); }
   g.globalAlpha = 1; for (const b of L.bodies) if (b.mv) line(mid(b.at), mid([...b.mv.to, b.at[2] || 1, b.at[3] || 1]), 'rgba(255,255,255,.8)');

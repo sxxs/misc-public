@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.3.1)
+├── ausreden/                  # Paper theatre typing game (v0.4.5)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Christmas cat jump & run (v6.2)
@@ -16,7 +16,7 @@ misc-public/
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
 ├── trollchen/                 # Troll platformer, version 1 (voice clips are shared with v2)
-├── trollchen2/                # Troll platformer with solver and editor (v2.2.0)
+├── trollchen2/                # Troll platformer with solver and editor (v3.1.1)
 ├── beach/                     # Sandcastle & tide simulation game (v1.0)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.3.1). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.4.5). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -63,6 +63,12 @@ Paper theatre typing game in episodes (v0.3.1). Physical keyboard required. Vani
 - The key to press is never lit up at once, only after hesitation (paper keyboard)
 - The hero never speaks aloud: that is the player
 - Music stays in the background: no walking bass, no flute-like leads (rejected by the user)
+- Sweating follows the player's own error rate (`merkTaste` in `speicher.js`): generous start, then two or three typos in a row or a tenth more than usual. Only the first miss at a letter counts
+- Progress is shown outside the dialogue, in the dry tone of the museum administration: a remark after each scene and the reviews (Woche, Monat, Jahr) in `rueckblick.js`. Every number is counted from the diary `profil().tage`, never invented
+- The story branches: answers set flags (`merke=wort`), `[wort]` / `[!wort]` make a line conditional, `@geh` jumps to a scene. Routes: Garderobe or Büro, stairs or Aufzug, lie or truth
+- Inside a strip (`.streifen`) never animate transform, opacity or filter: each letter would get its own graphics layer, and parts of the text went missing
+- Nobody speaks into the fanfare (`tuschRest` in `ton.js`)
+- A line is always typed to its last letter, nothing may cut it off (an intended cut looked like a bug)
 - The pause menu (Esc or button) is always reachable, progress is saved at every spoken line (`szene` + `zeile` in the profile). All waiting must go through `uhr.js`, which stops during the pause
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
@@ -74,9 +80,11 @@ Paper theatre typing game in episodes (v0.3.1). Physical keyboard required. Vani
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.3.1` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.4.5` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
-**Testing:** `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+**Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
+
+**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays three routes in a browser, about a minute, every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 
@@ -278,7 +286,7 @@ Family meal decider PWA (v1.10). Static, no server, no accounts.
 
 ### Trollchen 2
 
-Troll platformer (v2.2.0), vanilla JS without a build step. Deterministic simulation shared by game,
+Troll platformer (v3.1.1), vanilla JS without a build step. Deterministic simulation shared by game,
 editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or physics.
 
 ### Beach

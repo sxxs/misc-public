@@ -5,17 +5,22 @@
   python werkzeug/stimmen.py saetze.json <folder with models> <work folder>     # renders what is missing, checks it, writes stimmen/
 
 Models from huggingface.co: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign as `vd`, Qwen/Qwen3-TTS-12Hz-1.7B-Base as `base`.
-Every character is designed once from a description (stimmen/vorlage-*.mp3 keeps that reference), then all lines are cloned from it, so the voice stays the same.
+Every character is designed once from a description (werkzeug/vorlagen keeps that reference; check by ear and with a classifier that it is the right gender), then all lines are cloned from it, so the voice stays the same.
 """
 import concurrent.futures, difflib, json, os, re, subprocess, sys
 import numpy as np, scipy.signal as sig, soundfile as sf, torch
 K = 'wie in einem deutschen Kinderhörspiel.'
 FIGUREN = {
-  'BRÖMMEL': ('Ein älterer, bräsiger deutscher Nachtwächter, tiefe warme Bassstimme, gemütlich, etwas schwer von Begriff, wichtigtuerisch und misstrauisch, spricht langsam und mit komischem Ernst, ' + K, 'Halt! Wer ist da? Statuen reden nicht. Ach so. Das hätte man mir auch mal sagen können.'),
-  'SCHACHT': ('Eine vornehme, strenge deutsche Museumsdirektorin um die sechzig, helle, scharfe, sehr artikulierte Stimme, schnell, theatralisch, ungeduldig und herrisch, ' + K, 'Sie haben zehn Sekunden. Wer sind Sie? Endlich jemand mit Erfahrung! Sie sind eingestellt.'),
+  'BRÖMMEL': ('Eine vornehme, strenge deutsche Museumsdirektorin um die sechzig, helle, scharfe, sehr artikulierte Stimme, schnell, theatralisch, ungeduldig und herrisch, ' + K, 'Sie haben zehn Sekunden. Wer sind Sie? Endlich jemand mit Erfahrung! Sie sind eingestellt.'), # designed for the director, came out as a strict man: just right for the night guard
+  'SCHACHT': ("gender: Female. age: 50 years old. pitch: medium-high female pitch, slightly nasal. A haughty headmistress: icy, cutting, precise, bossy, raises her voice at questions, German children's radio play.", 'Sie haben zehn Sekunden. Wer sind Sie? Endlich jemand mit Erfahrung! Sie sind eingestellt.'),
   'KOWALKE': ('Ein alter, knurriger deutscher Hausmeister, sehr tiefe, raue, kratzige Stimme, müde, trocken und lässig, brummt mit Ruhrpott-Charme, ' + K, 'Na. Neu hier? Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war? Nie!'),
   'AUDIOGUIDE': ('Eine glatte, überfreundliche deutsche Frauenstimme wie eine Museumsführung vom Band, gleichmäßig, sachlich, professionell, mit einem Hauch Verachtung.', 'Hier sehen Sie einen Menschen, der gerade lügt. Das Ding ist nicht kaputt. Das Ding ist enttäuscht.'),
   'STATUE': ('Ein uralter, würdevoller römischer Kaiser, der Schnupfen hat: tiefe, verschnupfte, nasale, erschöpfte Männerstimme, sehr langsam, pathetisch und leidend, spricht Deutsch.', 'Entschuldigung. Ich war krank. Jetzt geht es mir wieder besser. Und wer sind Sie?')}
+AUSSPRACHE = {'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend', # what the model is told to say; as one word it says Zweit-ausend
+  'Das Wort nicht kann': 'Das Wort: „Nicht“ – kann'} # a quoted word needs a pause before and after it
+def laut(t):
+    for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
+    return t
 EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,'}
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
 saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
@@ -29,7 +34,7 @@ def sprechen(liste, saat):
     for w in FIGUREN:
         L = sorted((s for s in liste if s['wer'] == w), key=lambda s: len(s['text'])); v = L and m.create_voice_clone_prompt(ref_audio=ref(w), ref_text=FIGUREN[w][1])
         for i in range(0, len(L), 6):
-            g = L[i:i + 6]; torch.manual_seed(saat); W, sr = m.generate_voice_clone(text=[s['text'] for s in g], language=['German'] * len(g), voice_clone_prompt=v * len(g), max_new_tokens=160)
+            g = L[i:i + 6]; torch.manual_seed(saat); W, sr = m.generate_voice_clone(text=[laut(s['text']) for s in g], language=['German'] * len(g), voice_clone_prompt=v * len(g), max_new_tokens=160)
             for s, x in zip(g, W): sf.write(roh(s['id']), x, sr)
             print(w, i + len(g), '/', len(L), flush=True)
 def pruefen(liste): # compares a transcript with the text, returns what sounds wrong, is cut off or far too long
@@ -53,6 +58,9 @@ def ausgeben():
 
 if __name__ == '__main__':
     if nur == ['ausgeben']: ausgeben(); sys.exit()
+    for w in FIGUREN:
+        v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlagen', w.lower().replace('ö', 'oe') + '.flac')
+        if not os.path.exists(ref(w)) and os.path.exists(v): x, sr = sf.read(v); sf.write(ref(w), x, sr)
     fehlt = [w for w in FIGUREN if not os.path.exists(ref(w))]
     if fehlt:
         m = modell('vd')

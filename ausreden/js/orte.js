@@ -104,6 +104,43 @@ export const ORTE = {
     r.licht = { himmel: ['#c77f9c', '#2a1020', 1.35], warm: ['#ffb45e', 8, -2.6, 3.6, 2.2], kalt: ['#8fb9f0', 12, 2.2, 4.2, -.8], spot: ['#ffd9a0', 88], bg: '#180a12' };
     return r;
   },
+  garderobe() {
+    reseed(512); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#3f6b52'); for (let x = -10; x < 10; x += .8) { k.flat(x, 0, .1, 9, '#36604a'); k.flat(x + .4, 0, .03, 9, '#5b8a6c'); } k.flat(-10, 0, 20, 1.7, '#4a2f23'); for (let x = -10; x < 10; x += 1.1) { k.g.strokeStyle = '#34201a'; k.g.lineWidth = .05; k.g.strokeRect(x + .1, .25, .9, 1.2); } k.rect(-10, 1.66, 20, .14, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
+    boden(g, '#8c6a4a', '#6f5138');
+    // rail with coats; one place is free, somebody has taken it
+    put(g, card(14, 1, k => { k.rect(-6.8, .3, 13.6, .14, F.gold, { edge: .03 }); for (let x = -6.5; x < 7; x += 1.08) { k.g.strokeStyle = '#7d8a8a'; k.g.lineWidth = .05; k.g.beginPath(); k.g.arc(x, .42, .13, -.3, 3.5); k.g.stroke(); } }), 0, 4.1, -1.9);
+    const farben = ['#7b2a5c', '#2b4a7d', '#c93524', '#3a1f33', '#2f7f86', '#d99a1c', '#5d7a3a', '#5c4a48']; r.maentel = [];
+    for (let i = 0, x = -6.5; x < 7; x += 1.08, i++) {
+      if (Math.abs(x - 2.1) < .5) continue; const c = farben[i % 8], lang = 1.9 + (i * 7 % 5) * .28, m = gruppe(g, x, 4.35, -1.8 + (i % 2) * .12); r.maentel.push(m);
+      put(m, card(1.9, 3.6, k => { const u = 3.4 - lang; k.kurve([[-.62, u], [.62, u], [.56, 2.6], [.5, 3.05], [.12, 3.3], [-.12, 3.3], [-.5, 3.05], [-.56, 2.6]], c); for (const s of [-1, 1]) k.kurve([[s * .42, 3.05], [s * .68, 2.85], [s * .78, 1.9], [s * .52, 1.85], [s * .5, 2.5]], c); k.cut([[-.1, 3.28], [-.32, 3.1], [0, 2.6], [.32, 3.1], [.1, 3.28]], '#17161c', { edge: .02 }); if (i % 3 === 0) k.kurve([[-.36, 3.2], [.36, 3.2], [.42, 2.95], [-.42, 2.95]], F.creme, { edge: .025 }); if (i % 3 === 1) k.kurve([[.05, 3.1], [.25, 3.1], [.3, 2.1], [.1, 2.1]], F.gelb, { edge: .02 }); for (let y = 2.4; y > u + .3; y -= .35) k.dot(.06, y, .045, F.gold); }), 0, -3.4, 0);
+      put(m, card(.5, .5, k => { k.cut([[-.16, .05], [.16, .05], [.16, .32], [0, .42], [-.16, .32]], F.creme, { edge: .02 }); k.text(String(i + 1), 0, .11, .16, F.rot); }), .3, -1.25, .05);
+    }
+    // hat shelf
+    put(g, card(14, 1.5, k => { k.rect(-6.8, .05, 13.6, .16, '#4a2f23'); const hut = (x, c, h) => { k.kurve([[x - .3, .3], [x + .3, .3], [x + .26, h], [x - .26, h]], c); k.kurve([[x - .52, .2], [x + .52, .2], [x + .46, .36], [x - .46, .36]], c); k.line([[x - .28, .44], [x + .28, .44]], F.rot, .07); }; hut(-5, F.tusche, 1.15); hut(-3.4, '#8a5a34', .8); hut(-1.3, '#7b2a5c', .75); hut(3.4, '#2b4a7d', .85); hut(5.2, F.tusche, .9); k.kurve([[.1, .2], [1.1, .2], [1, .6], [.6, .85], [.2, .6]], F.rot); k.ell(.6, .92, .12, .12, F.creme, { n: 9 }); }), 0, 4.95, -2.2);
+    put(g, card(3.6, 1.3, k => { k.rect(-1.65, .08, 3.3, 1.08, F.creme); k.text('KEINE HAFTUNG', 0, .72, .26, F.rot); k.text('AUCH NICHT FÜR GEFÜHLE', 0, .36, .145); }), -4.6, .32, -2.75);
+    put(g, card(1.4, 2.4, k => { [[-.12, F.rot], [.05, F.tusche], [.2, '#2f7f86']].forEach(([x, c], i) => { k.kurve([[x - .06, .5], [x + .06, .5], [x + .1 + i * .07, 1.75], [x - .06 + i * .07, 1.8]], c, { edge: .03 }); k.g.strokeStyle = '#8a5a34'; k.g.lineWidth = .06; k.g.beginPath(); k.g.arc(x + .12 + i * .07, 1.92, .1, 3.1, 6.6); k.g.stroke(); }); k.kurve([[-.36, .05], [.36, .05], [.44, .95], [-.44, .95]], F.gold); k.line([[-.36, .5], [.36, .5]], '#6b430c', .04); }), 4.9, 0, -.4);
+    r.tick = n => { r.maentel.forEach((m, i) => { m.rotation.z = Math.sin(n * .05 + i * 1.7) * .012; }); };
+    r.licht = { himmel: ['#8fb59a', '#241a14', 1.15], warm: ['#ffb45e', 11, -3, 3.8, 2.2], kalt: ['#9fd0c0', 10, 3, 4.4, -.4], spot: ['#ffe2a0', 88], bg: '#0b1410' };
+    return r;
+  },
+  aufzug() {
+    reseed(608); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#1c1518'); }, { px: 40, solid: true, cast: false }), 0, 0, -3.4);
+    boden(g, '#7a2230', '#651a27');
+    // cabin: panelled walls, brass doors in the middle
+    put(g, card(11.6, 7, k => { k.rect(-5.6, .05, 11.2, 6.7, '#7d4629'); for (const x of [-5.3, -3.75, 2.35, 3.9]) { k.rect(x, .5, 1.4, 1.5, '#8f5533', { edge: .03 }); k.rect(x, 2.4, 1.4, 3.6, '#8f5533', { edge: .03 }); } k.rect(-5.6, 2.08, 11.2, .16, F.gold, { edge: .03, jit: .01 }); }, { solid: true }), 0, 0, -2.9);
+    put(g, card(4.6, 5.6, k => { k.rect(-2.15, .05, 4.3, 5.3, '#6b430c'); for (const s of [-1, 1]) { k.rect(s < 0 ? -1.95 : .04, .1, 1.91, 5, '#c98f2a', { edge: .03 }); k.rect(s < 0 ? -1.65 : .34, .6, 1.3, 1.6, '#d9a441', { edge: .025 }); k.rect(s < 0 ? -1.65 : .34, 2.6, 1.3, 2.1, '#d9a441', { edge: .025 }); } k.line([[0, .1], [0, 5.1]], '#4a2a08', .06); }), 0, 0, -2.75);
+    const z = r.zeiger = gruppe(g, 0, 5.55, -2.6); put(g, card(2.8, 1.5, k => { k.kurve([[-1.2, .08], [1.2, .08], [1.15, .8], [.5, 1.3], [-.5, 1.3], [-1.15, .8]], F.creme); ['K', 'E', '1', '2', '?'].forEach((t, i) => { const a = Math.PI * (1 - (i + .5) / 5); k.text(t, Math.cos(a) * .85, .2 + Math.sin(a) * .75, .2); }); }), 0, 5.4, -2.68);
+    put(z, card(.3, 1, k => k.cut([[-.05, 0], [.05, 0], [0, .72]], F.rot, { edge: .02 })), 0, 0, 0);
+    put(g, card(1.1, 2.3, k => { k.rect(-.42, .06, .84, 2.1, F.gold); ['?', '2', '1', 'E', 'K'].forEach((t, i) => { k.dot(0, 1.86 - i * .39, .15, i === 3 ? F.gelb : F.creme); k.text(t, 0, 1.8 - i * .39, .16); }); }), 3.05, 1.9, -2.55);
+    put(g, card(2.7, 1.5, k => { k.rect(-1.25, .08, 2.5, 1.25, F.creme); k.text('MAX. 4 PERSONEN', 0, .88, .19); k.text('ODER 1 DINO', 0, .52, .19, F.rot); k.text('(NICHT SPRINGEN)', 0, .24, .12); }), -3.75, 3.2, -2.7);
+    for (const s of [-1, 1]) put(g, card(1.7, 8, k => { k.rect(-.7, .02, 1.4, 7.8, '#5a301b'); k.rect(-.5, .4, 1, 6.6, '#6b3a22', { edge: .03 }); }), s * 5.9, 0, -.9);
+    const l = r.lampe = gruppe(g, 0, 7, -.4); put(l, card(3, 1.2, k => { k.kurve([[-1.2, .5], [1.2, .5], [.8, .1], [-.8, .1]], '#ffe9a6'); k.rect(-1.3, .5, 2.6, .14, F.gold); }, { glow: '#ffd878', glowI: .9, cast: false }), 0, -.7, 0);
+    r.tick = n => { z.rotation.z = Math.sin(n * .13) * .9 + (n % 9 === 0 ? .1 : 0); };
+    r.licht = { himmel: ['#c79a7a', '#2a1014', 1.2], warm: ['#ffc46a', 15, 0, 5, 2], kalt: ['#e6a0a0', 6, -4, 3, 1], spot: ['#ffe2b0', 80], bg: '#0f0a0c' };
+    return r;
+  },
   keller() {
     reseed(303); const g = new T.Group(), r = { g };
     put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#7c3f2a'); for (let y = 0, j = 0; y < 9; y += .48, j++) for (let x = -10.5 + (j % 2) * .5; x < 10; x += 1) k.flat(x + .03, y + .03, .94, .42, ['#8e4a30', '#83432c', '#95533a', '#743a27'][Math.random() * 4 | 0]); }, { px: 90, solid: true, cast: false }), 0, 0, -3);

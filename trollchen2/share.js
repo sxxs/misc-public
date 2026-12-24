@@ -13,7 +13,7 @@ function clean(l) {
   let S = 0, D = 0, K = 0;
   const map = l.map.map(r => Array.from({ length: 18 }, (_, i) => { let c = typeof r === 'string' && TILES.includes(r[i] || '?') ? r[i] : '.'; if (c === 'S' && S++) c = '.'; if (c === 'D' && D++) c = '.'; if (c === 'K' && K++) c = '.'; return c; }).join(''));
   const o = { name: str(l.name, 28) || 'Ohne Namen', world: num(l.world, 0, 5) | 0, map, bodies: [], rules: [], signs: [] };
-  for (const f of ['flip', 'wrap']) if (l[f]) o[f] = 1; if (l.gm) o.gm = num(l.gm, .2, 2, 1);
+  for (const f of ['flip', 'wrap']) if (l[f]) o[f] = 1; if (l.gm) o.gm = num(l.gm, .2, 2, 1); { const t = str(l.tip || (Array.isArray(l.tips) ? l.tips[0] : ''), 70); if (t) o.tip = t; }
   for (const b of (Array.isArray(l.bodies) ? l.bodies : []).slice(0, 24)) {
     if (!b || !KINDS.includes(b.k)) continue; const n = { id: id(b.id), k: b.k, at: box(b.at) };
     if (SKINS.includes(b.skin) && b.skin) n.skin = b.skin; for (const f of ['shy', 'nap', 'hide']) if (b[f]) n[f] = 1;
@@ -35,14 +35,14 @@ function clean(l) {
     }
     if (n.do.length) o.rules.push(n);
   }
-  for (const s of (Array.isArray(l.signs) ? l.signs : []).slice(0, 8)) if (s) o.signs.push({ at: pt(s.at), t: str(s.t, 26), ...(s.alt ? { alt: str(s.alt, 26) } : {}), ...(s.post ? { post: 1 } : {}) });
+  for (const s of (Array.isArray(l.signs) ? l.signs : []).slice(0, 8)) if (s) o.signs.push({ at: pt(s.at), t: str(s.t, 26), ...(str(s.alt, 26) ? { alt: str(s.alt, 26) } : {}), ...(s.post ? { post: 1 } : {}) });
   return o;
 }
 const b64 = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 function encode(l) {
   const c = clean(l), rle = c.map.join('').replace(/(.)\1{2,}/g, (m, ch) => ch + m.length + ';');
-  return '1' + b64(new TextEncoder().encode(JSON.stringify([c.name, c.world, rle, c.bodies, c.rules, c.signs, c.flip || 0, c.wrap || 0, c.gm || 0])));
+  return '1' + b64(new TextEncoder().encode(JSON.stringify([c.name, c.world, rle, c.bodies, c.rules, c.signs, c.flip || 0, c.wrap || 0, c.gm || 0].concat(c.tip ? [c.tip] : []))));
 }
 function decode(s) {
   try {
@@ -50,7 +50,7 @@ function decode(s) {
     const a = JSON.parse(new TextDecoder().decode(un64(s.slice(1)))); if (!Array.isArray(a) || typeof a[2] !== 'string') return null;
     let m = ''; a[2].replace(/(.)(?:(\d{1,3});)?/g, (_, ch, n) => { if (m.length <= 432) m += ch.repeat(n ? Math.min(432, +n) : 1); return ''; });
     if (m.length !== 432) return null;
-    return clean({ name: a[0], world: a[1], map: Array.from({ length: 24 }, (_, i) => m.slice(i * 18, i * 18 + 18)), bodies: a[3], rules: a[4], signs: a[5], flip: a[6], wrap: a[7], gm: a[8] });
+    return clean({ name: a[0], world: a[1], map: Array.from({ length: 24 }, (_, i) => m.slice(i * 18, i * 18 + 18)), bodies: a[3], rules: a[4], signs: a[5], flip: a[6], wrap: a[7], gm: a[8], tip: a[9] });
   } catch (e) { return null; }
 }
 const api = { clean, encode, decode };

@@ -3,7 +3,7 @@ import * as B from './buehne.js';
 import { fx, starte } from './ton.js';
 import { jetzt, pausiert } from './uhr.js';
 import { fluss, vorbereiten } from './musik.js';
-import { takt, merkAnschlag, merkGriff, sichern } from './speicher.js';
+import { takt, merkAnschlag, merkGriff, sichern, merkTaste, buchRichtig, buchFalsch, buche } from './speicher.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 export const GRIFFE = { nicht: 'stempel', nichts: 'stempel', immer: 'stempel', sch: 'besen', ver: 'besen', ung: 'besen', ich: 'blech', habe: 'blech', bin: 'blech', war: 'blech', hier: 'glocke', nur: 'glocke', das: 'glocke', die: 'glocke', der: 'glocke', ist: 'glocke', ein: 'glocke', und: 'glocke', schon: 'besen' };
@@ -32,8 +32,10 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- strips ---------- */
+// The paper with its shadow lies behind the text as an element of its own: cut-outs, filters and animated letters in one element made browsers lose parts of the text
+const papier = () => el('div', 'papier', '<i></i>');
 function streifen(text, { luecken = 0, cls = '', frech } = {}) {
-  const s = el('div', 'zettel streifen ' + cls + (text.length > 46 ? ' lang' : '')), p = el('div', 'p'); s.append(p); if (frech) s.append(el('span', 'frech', 'frech'));
+  const s = el('div', 'zettel streifen ' + cls + (text.length > 46 ? ' lang' : '')), p = el('div', 'p'); s.append(papier(), p); if (frech) s.append(el('span', 'frech', 'frech'));
   s.b = []; let w = null; const neuW = () => { w = el('span', 'w'); p.append(w); }; neuW();
   const inG = new Set(); finde(text).forEach(g => { for (let i = g.a; i < g.e; i++) inG.add(i); });
   [...text].forEach((c, i) => {
@@ -64,11 +66,14 @@ export function urteil(text, x = 50, y = 58) { const s = el('div', 'urteil'); s.
 function schnipsel(ch, wo, streif) { // flies off above the strip: it must never cover a letter that is still to be typed
   const r = wo.getBoundingClientRect(), s = el('div', 'schnipsel'); s.textContent = ch; s.style.left = r.left + 'px'; s.style.bottom = innerHeight - streif.getBoundingClientRect().top + 4 + 'px'; s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 300 - 150) + 'deg'); document.body.append(s); setTimeout(() => s.remove(), 760); }
 
-/* Type one line. o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), abbruch, ab, streifen */
+const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
+const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
+
+/* Type one line. o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), ab, streifen */
 export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
-    let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; const iv = [], zeit = [], sauber = []; if (i) { zeit[0] = t0; sauber[0] = true; }
+    let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; let heiss = false; const iv = [], zeit = [], sauber = []; if (i) { zeit[0] = t0; sauber[0] = true; }
     const griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(); let geholfen = false;
     const zeig = () => { s.b.forEach((b, k) => { b.classList.toggle('ok', k < i); b.classList.toggle('jetzt', k === i); if (k !== i) b.classList.remove('tipp'); }); status.erwartet = text[i] ?? null; status.text = text; };
     zeig();
@@ -77,17 +82,24 @@ export function tippe(text, o = {}) {
       if (e.key.length !== 1 || ende) return; const now = jetzt(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'";
       const gleich = ch === soll || (o.milde && ch.toLowerCase() === soll.toLowerCase());
       if (!gleich) {
-        if (ch.toLowerCase() === soll.toLowerCase()) { hinweis(e.getModifierState?.('CapsLock') ? 'Die <b>Feststelltaste</b> ist an. Einmal drücken!' : soll !== soll.toLowerCase() ? `Großes ${soll}: <b>⇧</b> festhalten und <b>${soll}</b> drücken` : 'Hier klein: <b>⇧</b> loslassen'); fx.falsch(); }
-        else { fehler++; falschAn++; sauber[i] = false; schnipsel(ch === ' ' ? '␣' : ch, s.b[i], s); s.b[i].classList.add('tipp'); fx.falsch(); B.st.sus = Math.min(.95, B.st.sus + (o.verdacht ? .025 : 0)); }
+        if (!start && ch === ' ') return; // a late press meant to skip the speech before
+        if (ch.toLowerCase() === soll.toLowerCase()) { hinweis(e.getModifierState?.('CapsLock') ? 'Die <b>Feststelltaste</b> ist an. Einmal drücken!' : soll !== soll.toLowerCase() ? `Großes ${soll}: <b>⇧</b> festhalten und <b>${soll}</b> drücken` : 'Hier klein: <b>⇧</b> loslassen'); fx.falsch(); if (!falschAn) buche('g'); }
+        else {
+          fehler++; falschAn++; sauber[i] = false; schnipsel(ch === ' ' ? '␣' : ch, s.b[i], s); s.b[i].classList.add('tipp'); fx.falsch(); 
+          // only the first miss at a letter counts: fast typists hit two or three more keys before they notice
+          if (falschAn === 1) {
+            buchFalsch(soll, ch, wortUm(text, i)); if (merkTaste(true)) { heiss = true; B.st.sus = o.verdacht === 2 ? B.st.sus + .2 : Math.max(B.st.sus + .15, .62); hinweis(SCHWITZ[Math.random() * SCHWITZ.length | 0]); } else B.st.sus += .05;
+          } else B.st.sus += .03;
+        }
         kette = 0; fluss.ziel *= .6; s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); H.impuls({ tilt: -.05, nod: -.03 }); if (falschAn > 1) hilf(); if (start) letzte = now; return;
       }
-      if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (falschAn === 0) merkAnschlag(ms); }
-      letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = 0; inPause = false; if (tastenAn) tasten(null); hinweis(o.fuss ?? '');
+      if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (falschAn === 0) merkAnschlag(ms); buchRichtig(soll, falschAn ? 0 : ms); }
+      if (!falschAn) merkTaste(false); letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = 0; inPause = false; if (tastenAn) tasten(null); hinweis(o.fuss ?? '');
       fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
-      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : .035)); i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
+      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
       const g = griffe.find(q => q.e === i);
       if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
-      if (o.abbruch && i >= o.abbruch) return schluss('abbruch'); if (i >= text.length) schluss('fertig');
+      if (i >= text.length) { buche('s'); schluss('fertig'); }
     };
     const hilf = () => { if (ende) return; geholfen = true; tasten(text[i]); s.b[i].classList.add('tipp'); };
     const weg = B.proBild(dt => {
@@ -117,7 +129,7 @@ export function waehle(liste, o = {}) {
 /* free text for the name plate */
 export function eingabe(max, beiAenderung) {
   return new Promise(r => {
-    let v = ''; const s = el('div', 'zettel streifen'), p = el('div', 'p'); s.append(p); $('#tippen').replaceChildren(s); const zeig = () => { p.textContent = ''; [...v].forEach(c => { const b = el('span', 'b ok'); b.textContent = c; p.append(b); }); p.append(el('span', 'b leer jetzt', ' ')); beiAenderung?.(v); status.erwartet = 'NAME'; }; zeig(); hinweis('Tipp deinen Namen und drück dann <b>Enter ⏎</b>');
+    let v = ''; const s = el('div', 'zettel streifen'), p = el('div', 'p'); s.append(papier(), p); $('#tippen').replaceChildren(s); const zeig = () => { p.textContent = ''; [...v].forEach(c => { const b = el('span', 'b ok'); b.textContent = c; p.append(b); }); p.append(el('span', 'b leer jetzt', ' ')); beiAenderung?.(v); status.erwartet = 'NAME'; }; zeig(); hinweis('Tipp deinen Namen und drück dann <b>Enter ⏎</b>');
     ziel = e => {
       if (e.key === 'Backspace') { v = v.slice(0, -1); fx.papier(.6); zeig(); } else if (e.key === 'Enter') { if (!v.trim()) { fx.falsch(); return; } ziel = null; hinweis(''); s.classList.add('fertig'); setTimeout(() => s.remove(), 260); status.erwartet = null; r(v.trim()); }
       else if (e.key.length === 1 && /[\p{L}0-9 \-]/u.test(e.key) && v.length < max) { v += v ? e.key : e.key.toUpperCase(); fx.taste(); B.fig.HELD.sagMund(B.mundFuer(e.key)); zeig(); }
