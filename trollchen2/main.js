@@ -79,7 +79,7 @@ const lkey = l => hash(l.map.join('') + JSON.stringify([l.bodies, l.rules]));
 const unpack = p => { const o = []; for (const [n, i] of p) for (let k = 0; k < n; k++) o.push(i); return o; };
 const fromProof = s => { const o = []; for (const c of s) for (let k = 0; k < STEP; k++) o.push(+c); return o; };
 function start(kind, idx, level, o = {}) {
-  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.demo = null; G.lastDie = ''; G.same = 0; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
+  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.demo = null; G.lastDie = ''; G.same = 0; G.tips = 0; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
   if (kind === 'story') { if (save.last !== idx) { save.last = idx; store(); } }
   logRun(); G.sim = null; const lk = lkey(level); if (!G.log || G.log.key !== lk) G.log = { key: lk, kind, idx, level, runs: [] };
   A.setWorld(G.world); A.deaths = 0; hideAll(); G.mode = 'play'; begin(); R.curtain = 1; R.curtainTo = 0;
@@ -95,14 +95,14 @@ function begin() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '2.2.0', errs = [];
+const VERSION = '2.3.0', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
 function runOf(s) { return { end: s.dead ? s.cause : s.won ? 'win' : 'offen', t: s.t, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, in: rle(G.rec) }; }
 function logRun() { const s = G.sim; if (!s || !G.log || G.demo || !G.rec.length || s.logged) return; s.logged = true; const q = runOf(s); if (q.end === 'offen') q.end = 'abbruch'; G.log.runs.push(q); if (G.log.runs.length > 8) G.log.runs.shift(); }
 function report(level, note) {
-  const L = G.log, s = G.sim, runs = L ? L.runs.slice() : [], pure = l => { const o = Object.assign({}, l); for (const k of ['ok', 'id']) delete o[k]; return o; };
+  const L = G.log, s = G.sim, runs = L ? L.runs.slice() : [], pure = l => { const o = Object.assign({}, l); for (const k of ['ok', 'id', 'tips']) delete o[k]; return o; };
   if (L && s && !G.demo && !s.logged && G.rec.length) runs.push(runOf(s));
   const o = { app: 'trollchen2', v: VERSION, date: new Date().toISOString(), note: note || '', kind: level ? 'editor' : L.kind, nr: !level && L.kind === 'story' ? L.idx + 1 : undefined, stuerze: G.deaths,
     screen: [innerWidth, innerHeight, devicePixelRatio], ua: navigator.userAgent, errors: errs.slice(), level: pure(level || L.level) };
@@ -120,7 +120,7 @@ function restart() { if (G.mode !== 'play') return; if (G.demo) return stopDemo(
 function hud() {
   const s = G.sim, bits = []; if (G.kind === 'tower') bits.push('♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 5 - G.hearts))); else bits.push(G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze');
   bits.push(fmt(s.t)); if (s.cookie) bits.push('Keks!'); $('hInfo').textContent = G.demo ? 'Vorführung' : bits.join(' · ');
-  $('bHint').hidden = !(G.deaths >= 8 || G.demo) || G.kind === 'tower'; $('bHint').textContent = G.demo ? 'Selber spielen' : 'Vormachen';
+  const show = G.deaths >= 8 && G.kind !== 'tower'; G.hint = G.demo ? 'demo' : show ? 'demo' : 'tip'; $('bHint').hidden = !(G.deaths >= 3 || G.demo); const ht = G.demo ? 'Selber spielen' : show ? 'Vormachen' : 'Tipp'; if ($('bHint').textContent !== ht) $('bHint').textContent = ht;
 }
 // "Vormachen": the commentator plays the proven solution
 function demo() {
@@ -129,11 +129,15 @@ function demo() {
   if (G.kind === 'story') return go(fromProof(TProof[G.idx].in)); if (G.solved) return go(G.solved);
   say('Moment. Ich probiere es kurz selbst.', 1); solve(G.level).then(r => { if (r.ok && r.valid) { G.solved = fromProof(r.inputs.join('')); go(G.solved); } else say('Ich finde gerade auch keinen Weg.', 1); });
 }
+// "Tipp": first a cryptic hint, on the second request a clearer one
+const NOTIP = { tower: ['Türme sind von oben nach unten leichter.', 'Schau erst, was sich bewegt. Dann beweg dich.', 'Ganz unten ist die Tür. Mehr weiß ich auch nicht.'], custom: ['Wer das gebaut hat, schweigt. Verdächtig.', 'Frag den, der es gebaut hat. Er lacht bestimmt gerade.', 'Dafür gibt es keinen Tipp. Nur Mitgefühl.'] };
+function tip() { const l = G.level, t = l.tips || (l.tip ? [l.tip] : null); if (t) return t[Math.min(G.tips++, t.length - 1)]; G.tips++; return pick('nt' + G.kind, NOTIP[G.kind === 'custom' ? 'custom' : 'tower']); }
+const tipLabel = () => G.tips === 1 && G.level.tips ? 'Noch ein Tipp' : 'Tipp';
 function stopDemo() { G.demo = null; G.mode = 'play'; begin(); }
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=2.2.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=2.3.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -216,7 +220,7 @@ function winCard(text, med, neu) {
 }
 function card(title, text, btns, html = '') {
   hideAll(); G.mode = 'card'; G.cardAt = performance.now(); $('cTitle').textContent = title; $('cText').textContent = text; $('medals').innerHTML = html; const box = $('cBtns'); box.textContent = '';
-  for (const [t, f, go] of btns) { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = t; b.onclick = () => { A.ui(); f(); }; box.append(b); } $('card').hidden = false;
+  for (const [t, f, go] of btns) { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = t; b.onclick = () => { A.ui(); f(b); }; box.append(b); } $('card').hidden = false;
 }
 // ---- tower ----
 function towerStart() { G.floor = 0; G.hearts = 5; G.seed = Math.floor(Math.random() * 1e6); towerLevel(); }
@@ -229,7 +233,7 @@ $('dIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDe
 
 // ---- screens ----
 function hideAll() { for (const i of ['card', 'map', 'ed']) $(i).hidden = true; $('hud').hidden = false; $('pad').hidden = false; release(); }
-function pause() { if (G.mode !== 'play' || G.sim.won) return; if (G.fromEd && G.kind === 'custom') { G.demo = null; return TEditor.open(); } A.pause(true); const t = G.level.name; card('Pause', G.kind === 'story' ? WORLDS[G.world].name + ': ' + t : t === 'Turm' ? 'Der Turm wartet.' : t, [['Weiter', resume, 1], ['Spielplan', () => { A.pause(false); map(); }]].concat(G.kind === 'tower' ? [] : [['Vormachen', () => { A.pause(false); hideAll(); G.mode = 'play'; demo(); }]]).concat([['Fehler melden', () => openReport()]])); G.mode = 'pause'; }
+function pause() { if (G.mode !== 'play' || G.sim.won) return; if (G.fromEd && G.kind === 'custom') { G.demo = null; return TEditor.open(); } A.pause(true); const t = G.level.name; card('Pause', G.kind === 'story' ? WORLDS[G.world].name + ': ' + t : t === 'Turm' ? 'Der Turm wartet.' : t, [['Weiter', resume, 1], [tipLabel(), b => { $('cText').textContent = tip(); b.textContent = tipLabel(); }], ['Spielplan', () => { A.pause(false); map(); }]].concat(G.kind === 'tower' ? [] : [['Vormachen', () => { A.pause(false); hideAll(); G.mode = 'play'; demo(); }]]).concat([['Fehler melden', () => openReport()]])); G.mode = 'pause'; }
 function resume() { A.pause(false); hideAll(); G.mode = 'play'; }
 function el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
 function map() {
@@ -250,7 +254,7 @@ function map() {
 }
 function dayStart() { const l = TTower.tower(TTower.daySeed(new Date())); l.world = TTower.daySeed(new Date()) % 6; start('day', 0, l); }
 function closeMap() { const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1 }); else start('story', n.id, n, { quiet: 1 }); }
-$('mBack').onclick = () => { A.init(); A.ui(); closeMap(); }; $('bMenu').onclick = () => { unlock(); G.demo ? (stopDemo(), pause()) : pause(); }; $('bRe').onclick = () => { unlock(); restart(); }; $('bHint').onclick = () => { unlock(); demo(); };
+$('mBack').onclick = () => { A.init(); A.ui(); closeMap(); }; $('bMenu').onclick = () => { unlock(); G.demo ? (stopDemo(), pause()) : pause(); }; $('bRe').onclick = () => { unlock(); restart(); }; $('bHint').onclick = () => { unlock(); if (G.hint === 'demo') return demo(); A.ui(); say(tip(), 1); hud(); };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight, cs = getComputedStyle($('pad')), sb = parseFloat(cs.bottom) || 0, st = parseFloat(getComputedStyle($('hud')).top) || 0, kb = document.body.classList.contains('keyb');
