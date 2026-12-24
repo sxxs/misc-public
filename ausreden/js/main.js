@@ -9,7 +9,7 @@ import { lies, stand, spieleFolge, anzahlAntworten } from './folge.js';
 import { spieleVerhoer, rang, frage } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 
-const VERSION = '0.2.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.3.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen;
 async function menue(liste) { // menu items are typed (or clicked), like everything else
   T.classList.add('menue'); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss: 'Lostippen oder anklicken' });
@@ -29,7 +29,7 @@ function griffZeilen() {
   const G = Object.entries(profil().griffe).filter(([, x]) => x.n >= 3).map(([g, x]) => ({ g, vor: x.erst[0], jetzt: x.best, n: x.n })).filter(x => x.vor > x.jetzt * 1.1).sort((a, b) => b.vor / b.jetzt - a.vor / a.jetzt).slice(0, 3); return G.map(x => [`„${x.g}“, ${x.n}-mal getippt`, `${zahl(x.vor)} → ${zahl(x.jetzt)}`]);
 }
 async function folge(ab) {
-  await spieleFolge(szenen, ab); R.tafel(R.unterzeile('Fortsetzung folgt', 'Wer ist hier eigentlich echt?', true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('schleich', true); const p = profil(), alle = anzahlAntworten(szenen);
+  await spieleFolge(szenen, ab); R.tafel(R.unterzeile('Fortsetzung folgt', 'Wer ist hier eigentlich echt?', true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('titel', true); const p = profil(), alle = anzahlAntworten(szenen);
   R.tafel(karte('MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), 'BEFÖRDERT', [['Beruf', 'Statue, Nachtwache, Führer'], ['Ausreden gefunden', `${p.wahl.length} von ${alle}`], ...griffZeilen()], p.wahl.length < alle ? 'Du hast noch nicht alle Ausreden probiert. Die anderen Antworten haben auch Folgen.' : 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.'));
   return (await menue(['Verhör', 'Nochmal', 'Hauptmenü']));
 }
@@ -37,7 +37,7 @@ async function verhoer() { const e = await spieleVerhoer(); await portrait(); R.
 
 async function hauptmenue() {
   for (; ;) {
-    R.stille(true); $('#stand').replaceChildren(); await R.vorhang(false); spiele('schleich'); const p = profil(), n = R.el('div', 'name-in'); n.textContent = `${name()} in:`; R.tafel(n, R.schriftzug('AUSREDEN'), R.unterzeile('Folge 1', 'Ich bin nicht hier')); if (p.szene) { const s = stand(szenen, p); $('#tafel .unter .p').append(R.el('small', 'stand', `Gespeichert: ${s.hier}, ${s.prozent} %`)); }
+    R.stille(true); $('#stand').replaceChildren(); await R.vorhang(false); spiele('titel'); const p = profil(), n = R.el('div', 'name-in'); n.textContent = `${name()} in:`; R.tafel(n, R.schriftzug('AUSREDEN'), R.unterzeile('Folge 1', 'Ich bin nicht hier')); if (p.szene) { const s = stand(szenen, p); $('#tafel .unter .p').append(R.el('small', 'stand', `Gespeichert: ${s.hier}, ${s.prozent} %`)); }
     imMenue = true;
     const L = []; if (p.szene) L.push('Weiter'); L.push(p.szene ? 'Neu anfangen' : 'Folge 1'); if (p.fertig || p.szene && p.szene !== 'nase') L.push('Verhör'); L.push('Anderer Name'); let w = await menue(L); R.tafel(); fx.wusch(1);
     if (w === 'Anderer Name') { const andere = namen().filter(x => x !== name()); const frei = []; for (const a of andere) if (!frei.some(f => f[0] === a[0]) && a[0] !== '+') frei.push(a); let neu = '+ Neu'; R.tafel(R.unterzeile('Personalabteilung', 'Wer sind Sie denn nun wirklich?', true)); const x = await menue([...frei.slice(0, 4), neu]); R.tafel(); if (x === neu) { gastModus(); w = 'Folge 1'; } else { waehleProfil(x); continue; } }
@@ -56,7 +56,7 @@ function pausenmenue() {
   if (pausiert()) return weiter(); pause(true); ac?.suspend(); const d = R.el('div'); d.id = 'pause'; const k = R.el('div', 'zettel'), p = R.el('div', 'p'); k.append(p); d.append(k);
   p.append(R.el('h2', '', 'Pause'), R.el('p', '', profil().szene ? 'Dein Fortschritt ist gespeichert.' : imMenue ? 'Musik und Ton einstellen' : 'Gespeichert wird, sobald du einen Namen hast.'));
   const knopf = (t, f, cls = '') => { const b = R.el('button', cls, t); b.type = 'button'; b.onclick = f; return b; }, r = R.el('div', 'knoepfe'), w = knopf('Weiterspielen <kbd>Esc</kbd>', weiter, 'haupt'); r.append(w); if (!imMenue) r.append(knopf('Zum Hauptmenü', () => location.reload())); p.append(r);
-  const m = R.el('div', 'wahlreihe'); m.append(R.el('span', '', 'Musik')); const zeig = () => m.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === welche())); for (const [n, x] of [...Object.entries(STUECKE), ['aus', { name: 'keine' }]]) { const b = knopf(x.name, () => { ac?.resume(); waehleStueck(n); zeig(); }); b.dataset.n = n; m.append(b); } zeig(); p.append(m);
+  const m = R.el('div', 'wahlreihe'); m.append(R.el('span', '', 'Musik')); const zeig = () => m.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === welche())); for (const [n, x] of [['wechsel', { name: 'abwechselnd' }], ...Object.entries(STUECKE), ['aus', { name: 'keine' }]]) { const b = knopf(x.name, () => { ac?.resume(); waehleStueck(n); zeig(); }); b.dataset.n = n; m.append(b); } zeig(); p.append(m);
   for (const [n, t] of [['musik', 'Musik'], ['stimme', 'Stimmen'], ['fx', 'Geräusche']]) { const l = R.el('label', 'regler', `<span>${t}</span>`), i = R.el('input'); i.type = 'range'; i.min = 0; i.max = 150; i.value = PEGEL[n] * 100; i.oninput = () => pegel(n, i.value / 100); l.append(i); p.append(l); }
   document.body.append(d); w.focus();
 }

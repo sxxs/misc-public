@@ -37,7 +37,7 @@ export class Figur {
     // upper arm and forearm with hand; pivots at shoulder and elbow
     const A = gruppe(this.body, x, y, z), w = o.w ?? .2;
     put(A, card(w * 3.4, len + .4, k => k.kurve([[-w, .1], [w, .1], [w * .9, len * .5], [w * .85, len + .28], [-w * .85, len + .28], [-w * .9, len * .5]], col)), 0, -len - .1, 0);
-    const E = gruppe(A, 0, -len + .05, .04);
+    const E = gruppe(A, 0, -len + .05, z < 0 ? .15 - z : .04); // an arm behind the body still bends in front of it, never in its plane
     const V = put(E, card(w * 5, len + .7, k => {
       k.kurve([[-w * .8, .42], [w * .8, .42], [w * .9, len + .5], [-w * .9, len + .5]], col);
       k.kurve([[-w * .95, .2], [-w * .3, .06], [w * .5, .06], [w * 1.05, .3], [w * .6, .55], [-w * .7, .55]], o.haut ?? F.haut);
@@ -245,7 +245,7 @@ export function guide(parent) {
 export function statue(parent) {
   const f = new Figur(parent, 'STATUE', { x: -2.1, z: .4, s: 1 }); f.headY = 2.45; f.kopfH = 4.4; const P1 = F.gips, P2 = F.gips2, B = f.body;
   put(B, card(2.6, 2.8, k => { k.kurve([[-.4, .03], [0, .03], [0, .3], [-.3, .3]], P2); k.kurve([[.05, .03], [.5, .03], [.36, .3], [.08, .3]], P2); k.kurve([[-.7, .15], [.7, .15], [.62, 1.2], [.8, 2.2], [.35, 2.6], [-.35, 2.6], [-.8, 2.2], [-.6, 1.2]], P1); [-.45, -.2, .05, .28, .5].forEach((x, i) => k.line([[x, .25], [x * .75, 1.3 + i * .08]], P2, .04)); k.kurve([[-.78, .95], [-.3, .9], [.4, 1.7], [.8, 2.3], [.4, 2.55], [-.2, 1.75], [-.76, 1.35]], '#d5dad2'); k.line([[.3, .6], [.42, .85], [.33, 1.05]], '#8f9b96', .02); }), 0, 0, 0);
-  f.arm('armL', -.72, 2.2, .2, .6, P1, { w: .17, haut: P1 }); f.arm('armR', .72, 2.2, .22, .6, P1, { w: .17, haut: P1 });
+  f.arm('armL', -.72, 2.2, .16, .6, P1, { w: .17, haut: P1 }); f.arm('armR', .72, 2.2, .22, .6, P1, { w: .17, haut: P1 });
   const H = f.head; H.position.set(0, 2.45, .1);
   put(H, card(1.9, 1.8, k => { k.kurve([[-.42, .1], [0, -.05], [.42, .1], [.56, .8], [.42, 1.35], [-.42, 1.35], [-.56, .8]], P1); for (let i = 0; i < 9; i++) k.ell(-.5 + i * .125, 1.3 + Math.sin(i / 8 * 3.14) * .16, .12, .12, '#d5dad2', { n: 9, edge: .02 }); }), 0, 0, 0);
   f.auge(-.2, .78, .16, '#c5cec8'); f.auge(.2, .78, .16, '#c5cec8'); f.braue(-.21, 1.03, .28, P2, .07); f.braue(.21, 1.03, .28, P2, .07); f.muender(0, .24, .72, .08);

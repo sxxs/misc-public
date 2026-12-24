@@ -56,12 +56,13 @@ function tasten(ch) {
   t.innerHTML = REIHEN.map((r, i) => `<div style="padding-left:${[0, .7, 1, 0][i]}em">${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}${[...r].map(k => `<span${an(k)}>${k === '<' ? '&lt;' : k === 'ß' ? 'ß' : k.toUpperCase()}</span>`).join('')}${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}</div>`).join('') + `<div style="justify-content:center"><span class="leer${ch === ' ' ? ' an' : ''}"></span></div>`;
   t.classList.add('da');
 }
-function stempelBild(text, k, art, wo) {
-  const r = wo.getBoundingClientRect(), s = el('div', 'stempel'); s.style.setProperty('--r', (Math.random() * 14 - 7) + 'deg'); s.append(text); if (k > 1) s.append(el('small', '', '×' + k)); const i = el('i'); i.style.background = FARBE[art]; s.append(i);
-  s.style.left = Math.min(innerWidth * .8, Math.max(innerWidth * .06, r.left - 40)) + 'px'; s.style.top = (r.top - innerHeight * (.125 + (k % 2) * .05)) + 'px'; $('#griffe').append(s); setTimeout(() => s.remove(), 880);
+function stempelBild(text, k, art, wo, streif) {
+  const r = wo.getBoundingClientRect(), oben = streif.getBoundingClientRect().top, s = el('div', 'stempel'); s.style.setProperty('--r', (Math.random() * 14 - 7) + 'deg'); s.append(text); if (k > 1) s.append(el('small', '', '×' + k)); const i = el('i'); i.style.background = FARBE[art]; s.append(i);
+  s.style.left = Math.min(innerWidth * .8, Math.max(innerWidth * .06, r.left - 40)) + 'px'; s.style.top = (oben - innerHeight * (.125 + (k % 2) * .05)) + 'px'; $('#griffe').append(s); setTimeout(() => s.remove(), 880);
 }
 export function urteil(text, x = 50, y = 58) { const s = el('div', 'urteil'); s.textContent = text; s.style.setProperty('--r', (Math.random() * 10 - 5) + 'deg'); s.style.left = x + 'vw'; s.style.top = y + 'vh'; s.style.translate = '-50% 0'; $('#griffe').append(s); setTimeout(() => s.remove(), 1380); }
-function schnipsel(ch, wo) { const r = wo.getBoundingClientRect(), s = el('div', 'schnipsel'); s.textContent = ch; s.style.left = r.left + 'px'; s.style.top = r.top - 10 + 'px'; s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 300 - 150) + 'deg'); document.body.append(s); setTimeout(() => s.remove(), 760); }
+function schnipsel(ch, wo, streif) { // flies off above the strip: it must never cover a letter that is still to be typed
+  const r = wo.getBoundingClientRect(), s = el('div', 'schnipsel'); s.textContent = ch; s.style.left = r.left + 'px'; s.style.bottom = innerHeight - streif.getBoundingClientRect().top + 4 + 'px'; s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 300 - 150) + 'deg'); document.body.append(s); setTimeout(() => s.remove(), 760); }
 
 /* Type one line. o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), abbruch, ab, streifen */
 export function tippe(text, o = {}) {
@@ -77,7 +78,7 @@ export function tippe(text, o = {}) {
       const gleich = ch === soll || (o.milde && ch.toLowerCase() === soll.toLowerCase());
       if (!gleich) {
         if (ch.toLowerCase() === soll.toLowerCase()) { hinweis(e.getModifierState?.('CapsLock') ? 'Die <b>Feststelltaste</b> ist an. Einmal drücken!' : soll !== soll.toLowerCase() ? `Großes ${soll}: <b>⇧</b> festhalten und <b>${soll}</b> drücken` : 'Hier klein: <b>⇧</b> loslassen'); fx.falsch(); }
-        else { fehler++; falschAn++; sauber[i] = false; schnipsel(ch === ' ' ? '␣' : ch, s.b[i]); fx.falsch(); B.st.sus = Math.min(.95, B.st.sus + (o.verdacht ? .025 : 0)); }
+        else { fehler++; falschAn++; sauber[i] = false; schnipsel(ch === ' ' ? '␣' : ch, s.b[i], s); s.b[i].classList.add('tipp'); fx.falsch(); B.st.sus = Math.min(.95, B.st.sus + (o.verdacht ? .025 : 0)); }
         kette = 0; fluss.ziel *= .6; s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); H.impuls({ tilt: -.05, nod: -.03 }); if (falschAn > 1) hilf(); if (start) letzte = now; return;
       }
       if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (falschAn === 0) merkAnschlag(ms); }
@@ -85,7 +86,7 @@ export function tippe(text, o = {}) {
       fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
       fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : .035)); i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
       const g = griffe.find(q => q.e === i);
-      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a]); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
+      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
       if (o.abbruch && i >= o.abbruch) return schluss('abbruch'); if (i >= text.length) schluss('fertig');
     };
     const hilf = () => { if (ende) return; geholfen = true; tasten(text[i]); s.b[i].classList.add('tipp'); };

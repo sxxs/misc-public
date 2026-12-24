@@ -52,8 +52,8 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 @keyframes blink { 60% { opacity: .25 } }
 @keyframes ruck { 30% { transform: translateX(-7px) } 70% { transform: translateX(6px) } }
 @keyframes taste { 50% { transform: translateY(3px) } }
-.schnipsel { position: fixed; font-size: clamp(24px, 3vw, 46px); background: var(--creme); color: var(--rot); padding: .05em .3em; clip-path: polygon(4% 0, 100% 9%, 92% 100%, 0 88%); animation: fall .75s cubic-bezier(.4, 0, .9, .6) forwards; pointer-events: none; z-index: 6; }
-@keyframes fall { to { transform: translate(var(--dx, 40px), 30vh) rotate(var(--r, 120deg)); opacity: .2 } }
+.schnipsel { position: fixed; font-size: clamp(24px, 3vw, 46px); background: var(--creme); color: var(--rot); padding: .05em .3em; clip-path: polygon(4% 0, 100% 9%, 92% 100%, 0 88%); animation: fall .75s cubic-bezier(.4, 0, .9, .6) forwards; pointer-events: none; z-index: 3; }
+@keyframes fall { 45% { transform: translate(calc(var(--dx) * .5), -46px) rotate(calc(var(--r) * .4)); opacity: 1 } to { transform: translate(var(--dx), -84px) rotate(var(--r)); opacity: 0 } }
 
 #griffe { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 .stempel { position: absolute; font: 400 clamp(26px, 4.1vw, 66px)/1 Bowlby, sans-serif; color: var(--creme); padding: .34em .55em .3em; animation: stempel .85s cubic-bezier(.15, 1.6, .4, 1) forwards; white-space: nowrap; filter: drop-shadow(0 6px 0 rgba(10, 5, 12, .4)); }
