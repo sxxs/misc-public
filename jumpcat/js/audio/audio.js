@@ -46,7 +46,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
   const s = {
     ctx: null, e: null, player: null, timer: 0, scene: 'title', want: 'title', door: 25, music, sfx, paused: false,
     mix: defaultMix(), gate: null, lastStar: -1, last: {}, late: 0, lastTick: 0, gap: 0, loadUntil: 0, busyUntil: 0, weather: 'klar', grey: 0,
-    faults: 0, clock: -1, clockAt: 0, probeAt: 0, probe: null,
+    faults: 0, clock: -1, clockAt: 0, probeAt: 0, probe: null, ear: null, mute: 0, rescues: 0,
   };
   s.mix.musicOff = !music;
 
@@ -90,6 +90,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
     s.e.sfxOn.gain.value = s.sfx ? 1 : 0;
     s.probe = s.ctx.createAnalyser(); s.probe.fftSize = 32;
     s.e.musicOn.connect(s.probe); s.e.sfxOn.connect(s.probe);
+    s.ear = s.ctx.createAnalyser(); s.ear.fftSize = 32; s.e.duck.connect(s.ear); s.mute = 0;   // hears the music alone
     s.player = null; s.drone = undefined; s.last = {}; s.lastStar = -1;
     s.weather = 'klar'; s.grey = 0;                              // update() sets the real weather again
   }
@@ -109,6 +110,10 @@ export function createAudio({ music = true, sfx = true } = {}) {
       s.probeAt = real;
       s.probe.getFloatTimeDomainData(probeData);
       if (!Number.isFinite(probeData[0])) { restart(false); return false; }
+      s.ear.getFloatTimeDomainData(probeData);                   // notes are playing, but not a trace arrives
+      const dead = !s.mix.musicOff && activeVoices(s.e) > 0 && probeData.every((x) => x === 0);
+      s.mute = dead ? s.mute + 1 : 0;
+      if (s.mute >= 4 && s.rescues < 5) { s.rescues++; restart(false); return false; }
     }
     return true;
   }

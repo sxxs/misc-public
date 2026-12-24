@@ -313,8 +313,12 @@ export function createEngine(ctx) {
 
   e.musicOn = gain(e, 1, bus);
   e.duck = gain(e, 1, e.musicOn);                                // dips under effects that would drown
-  e.mono = gain(e, 1, e.duck);
-  e.weatherLp = filter(e, 'lowpass', 16000, e.mono, -3);
+  // Grey weather is mono: a fade between two fixed paths. Never change channelCount on a running node:
+  // in Safari it falls silent for good.
+  e.stereo = gain(e, 1, e.duck);
+  e.mono = gain(e, 0, e.duck); e.mono.channelCount = 1; e.mono.channelCountMode = 'explicit';
+  e.weatherLp = filter(e, 'lowpass', 16000, e.stereo, -3);
+  e.weatherLp.connect(e.mono);
   e.musicSum = gain(e, 0.66, e.weatherLp);
   e.dyn = gain(e, 1, e.musicSum);                                // section dynamics
   e.rev = reverb(e, e.dyn, 0.72);
@@ -452,8 +456,8 @@ export function setWeather(e, weather, grey = 0, t = e.ctx.currentTime, tc = 0.2
   to(e.weatherLp.frequency, lp);
   to(e.revAmount.gain, weather === 'nebel' ? 1.4 : weather === 'frost' ? 1.35 : 1);
   for (const p of e.rev.fbs) to(p, weather === 'nebel' || weather === 'frost' ? 0.77 : 0.72);
-  const mono = weather === 'grau' ? 1 : 2;
-  if (e.mono.channelCount !== mono) { e.mono.channelCountMode = mono === 1 ? 'explicit' : 'max'; e.mono.channelCount = mono; }
+  to(e.stereo.gain, weather === 'grau' ? 0 : 1);
+  to(e.mono.gain, weather === 'grau' ? 1 : 0);
   for (const [id, on, level] of [['rain', weather === 'niesel', 0.05], ['wind', weather === 'sturm', 0.11]]) {
     if (on || e.loops[id]) to(loop(e, id).gain, on ? level : 0);
   }
