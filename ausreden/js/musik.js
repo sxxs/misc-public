@@ -1,6 +1,6 @@
 // Background music: one loop in two layers. `ruhig` plays all the time, `voll` fades in while the player types fluently.
 import { ac, bus } from './ton.js';
-const VERSION = '0.2.0', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
+const VERSION = '0.2.1', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
 export const STUECKE = { samtpfoten: { name: 'Samtpfoten' }, aufzug: { name: 'Falsches Stockwerk' }, nachtschicht: { name: 'Nachtschicht' }, flohmarkt: { name: 'Flohmarkt' } };
 export const fluss = { v: 0, ziel: 0, min: .25 };
 let wahl = localStorage.getItem('ausreden:musik') ?? 'nachtschicht', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};

@@ -9,7 +9,7 @@ import { lies, stand, spieleFolge, anzahlAntworten } from './folge.js';
 import { spieleVerhoer, rang, frage } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 
-const VERSION = '0.2.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.2.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen;
 async function menue(liste) { // menu items are typed (or clicked), like everything else
   T.classList.add('menue'); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss: 'Lostippen oder anklicken' });
