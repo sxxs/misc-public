@@ -1,16 +1,30 @@
 // Trollchen 2 - game loop, input, commentator, screens
 (function () {
 'use strict';
-const { Sim, TS, W, H, HZ, PW, PH, dareFail, dareWon } = TSim, { LEVELS, WORLDS } = TLevels, A = TAudio, R = TRender, $ = id => document.getElementById(id);
+const { Sim, TS, W, H, HZ, PW, PH, dareFail, dareWon } = TSim, { LEVELS, WORLDS } = TLevels, { UNTEN } = TUnten, A = TAudio, M = MUSIK, R = TRender, F = STIFT, $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search), DEBUG = Q.get('debug') === '1', STEP = 12;
 // ---- storage ----
 const KEY = 'trollchen2_v1';
-const save = Object.assign({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0, set: { music: true, sfx: true, voice: true, calm: false }, last: 0, skip: {}, dare: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+const save = Object.assign({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0, set: { music: true, sfx: true, voice: true, calm: false }, last: 0, skip: {}, dare: {}, fig: 1, sock: {}, down: {}, tally: {}, find: [], wait: 2, hop: '', spur: '' }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } };
 const now = new Date(), XMAS = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() < 7);
-const HATS = [['', 'ohne', -1], ['xmas', 'Weihnachten', -2], ['cone', '', 0], ['chef', '', 1], ['helm', '', 2], ['cap', '', 3], ['prop', '', 4], ['crown', '', 5], ['pants', 'für 3 Mutproben', -3, 3], ['heap', 'für alle Mutproben', -3, 99]];
+const HATS = [['', 'ohne', -1], ['xmas', 'Weihnachten', -2], ['cone', '', 0], ['chef', '', 1], ['helm', '', 2], ['cap', '', 3], ['prop', '', 4], ['crown', '', 5], ['pants', 'für 3 Mutproben', -3, 3], ['heap', 'für alle Mutproben', -3, 99], ['ente', 'Badeente', -4], ['topf', 'Kochtopf', -4], ['fisch', 'Fisch', -4], ['rolle', 'Klorolle', -4], ['poempel', 'Pömpel', -4]];
 const DARES = LEVELS.filter(l => l.dare), dares = () => DARES.filter(l => save.dare[l.id]).length;
-const worldDone = w => LEVELS.filter(l => l.world === w).every(l => save.done[l.id]), hatOk = h => h[2] === -1 || (h[2] === -2 ? XMAS : h[2] === -3 ? dares() >= Math.min(h[3], DARES.length) : worldDone(h[2]));
+const worldDone = w => LEVELS.filter(l => l.world === w).every(l => save.done[l.id]), hatOk = h => h[2] === -1 || (h[2] === -2 ? XMAS : h[2] === -4 ? save.find.includes('hut:' + h[0]) : h[2] === -3 ? dares() >= Math.min(h[3], DARES.length) : worldDone(h[2]));
+// ---- who can play, and what turns up by chance ----
+const DEEP = Object.keys(UNTEN).map(Number), upper = i => !!(save.done[i] && save.done[i].m & 2), pairs = () => DEEP.filter(i => upper(i) && save.sock[i]).length;
+const FIGS = [
+  { n: 'Rübe', f: 1, ok: () => true }, { n: 'Zottel', f: 0, how: 'kommt beim ersten Sockenpaar', ok: () => pairs() > 0, hi: 'Zottel ist da! Jemand hat ein Sockenpaar gefunden, da wird man neugierig.' },
+  { n: 'Klotz', f: 2, how: 'wohnt hinter dem Endgegner', ok: () => !!save.done[23], hi: 'Klotz spielt jetzt mit. Grumbold war sein Chef.' }, { n: 'Horst', f: 3, how: 'will erst alle sechs Sockenpaare', ok: () => pairs() >= DEEP.length, hi: 'Horst hat seine Socken wieder. Er spielt mit. In der Freizeit.' }];
+const figOk = q => DEBUG || q.ok(), figNow = () => { const q = FIGS.find(x => x.f === save.fig); return q && figOk(q) ? q.f : 1; };
+// Finds: every one turns up exactly once, after an irregular number of new achievements. No dates, no streaks, nothing expires.
+const FINDS = { 'hut:ente': 'eine Badeente. Für den Kopf.', 'hop:hupe': 'eine Hupe. Springen klingt jetzt anders.', 'hut:topf': 'ein Kochtopf. Riecht nach Suppe.', 'spur:klecks': 'nasse Farbe an den Füßen.', 'hut:fisch': 'ein Fisch. Er war vorher auch schon tot.', 'hop:pups': 'ein Geräusch. Du wirst es beim Springen hören. Alle werden es hören.', 'hut:rolle': 'eine Klorolle. Fast voll.', 'spur:staub': 'ein Staubwölkchen. Es läuft dir nach.', 'hut:poempel': 'ein Pömpel. Unbenutzt. Angeblich.', 'hop:quak': 'ein Quaken. Die Ente dazu fehlt.', 'spur:glut': 'heiße Sohlen.' };
+function luck(n) { const left = Object.keys(FINDS).filter(k => !save.find.includes(k)); if (!n || !left.length || --save.wait > 0) return ''; save.wait = 2 + (Math.random() * 4 | 0); const k = left[Math.random() * Math.min(5, left.length) | 0], [a, b] = k.split(':'); save.find.push(k); save[a === 'hut' ? 'hat' : a] = b; return 'Lag im Weg: ' + FINDS[k]; }
+const HOP = { hupe: () => { A.f('sawtooth', 233, 220, .16, .13); A.f('sawtooth', 294, 277, .16, .1); }, pups: () => { A.f('sawtooth', 95 + Math.random() * 30, 48, .2, .3); A.n(.16, 'lowpass', 420, 2, .3); }, quak: () => { A.f('square', 620, 380, .09, .13); A.f('sawtooth', 560, 330, .11, .12, .02); } };
+const hop = () => (save.find.includes('hop:' + save.hop) && HOP[save.hop] || (() => A.jump()))();
+// Which music: a hook per world, later worlds alternate with the older tracks
+const tune = i => (i >> 3) % 3, older = i => i >> 3 >= 3 && i % 2 === 0;
+const play = i => older(i) ? M.want(String(i >> 3)) : M.want(tune(i));
 const doneCount = () => LEVELS.filter(l => save.done[l.id]).length, open = i => DEBUG || i <= doneCount() + LEVELS.filter(l => save.skip[l.id] && !save.done[l.id]).length + 2;     // always up to three stages to choose from
 const fmt = t => (t / HZ).toFixed(1).replace('.', ',') + ' s', hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
 
@@ -50,7 +64,7 @@ function unlock() { A.init(); if (!unlocked && A.ctx) { unlocked = true; for (co
 
 // ---- commentator ----
 let capT = 0, lastSay = -9e9;
-function caption(t, sec) { $('cap').firstElementChild.textContent = t; $('cap').classList.add('on'); clearTimeout(capT); capT = setTimeout(() => $('cap').classList.remove('on'), (sec || Math.max(1.9, .9 + t.length * .055)) * 1000); }
+function caption(t, sec) { if (G.mode === 'editor') return; $('cap').firstElementChild.textContent = t; $('cap').classList.add('on'); clearTimeout(capT); capT = setTimeout(() => $('cap').classList.remove('on'), (sec || Math.max(1.9, .9 + t.length * .055)) * 1000); }
 A.onCaption = (t, d) => caption(t, d + .5);
 function say(t, force) { const n = performance.now(); if (!force && (n - lastSay < 2500 || A.busy())) return false; lastSay = n; if (!A.busy()) A.ahem(); caption(t); return true; }
 const decks = {}, pick = (k, list) => { if (!decks[k] || !decks[k].length) decks[k] = list.slice().sort(() => Math.random() - .5); return decks[k].pop(); };
@@ -66,10 +80,13 @@ const LINES = {
   idle: ['Du stehst. Ist das Taktik?', 'Lass dir Zeit. Die Tür wird nicht jünger.', 'Ich sag jetzt nichts.', 'Die Pausentaste ist oben rechts.'],
   kind: ['Du bist nah dran. Ehrlich.', 'Soll ich es vormachen? Steht oben beim Tipp.', 'Kurz durchatmen. Dann klappt das.'],
 };
+// the music follows the falls in rounds of 12: a semitone up at 3, 6 and 9, faster at 10, 11 and 12, then all over again
+const ROUND = 12, inRound = d => d ? (d - 1) % ROUND + 1 : 0;
 function deathTalk(s) {
   save.deaths++; const d = G.deaths, spot = s.cause + (s.x / 30 | 0) + ',' + (s.y / 30 | 0); G.same = spot === G.lastDie ? G.same + 1 : 0; G.lastDie = spot;
   if ([50, 100, 250, 500, 1000].includes(save.deaths)) return say(save.deaths + ' Stürze insgesamt. Ich hab mitgezählt, damit du nicht musst.', 1);
   if (d > 15 && d % 3) return;                    // silence is a joke too, and kinder
+  if (inRound(d) === 9 || d > ROUND && inRound(d) === 1) return;   // begin() has a line about the music
   if (d === 8) return say(LINES.kind[1], 1); if (d === 12 && canSkip()) return say('Überspringen geht auch. Oben beim Tipp. Ich verrate nichts.', 1); if (d > 12 && Math.random() < .5) return say(pick('kind', [LINES.kind[0], LINES.kind[2]]), 1);
   if (G.same === 2) return say(pick('same', LINES.same), 1);
   if (d === 1 || Math.random() < .5) { if (A.speak(d <= 3 ? 'death_1' : d <= 7 ? 'death_2' : d <= 12 ? 'death_3' : 'death_4')) return; }
@@ -81,33 +98,53 @@ const lkey = l => hash(l.map.join('') + JSON.stringify([l.bodies, l.rules]));
 const unpack = p => { const o = []; for (const [n, i] of p) for (let k = 0; k < n; k++) o.push(i); return o; };
 const fromProof = s => { const o = []; for (const c of s) for (let k = 0; k < STEP; k++) o.push(+c); return o; };
 function start(kind, idx, level, o = {}) {
-  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.demo = null; G.lastDie = ''; G.same = 0; G.tips = 0; G.dareGo = !!o.dare; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
+  G.trans = R.trans = null; G.top = level; G.under = !!(o.under && kind === 'story' && UNTEN[idx]); if (G.under) level = UNTEN[idx];
+  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.demo = null; G.lastDie = ''; G.same = 0; G.tips = 0; G.carry = 0; G.dareGo = !!o.dare; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
   if (kind === 'story') { if (save.last !== idx) { save.last = idx; store(); } }
-  logRun(); G.sim = null; const lk = lkey(level); if (!G.log || G.log.key !== lk) G.log = { key: lk, kind, idx, level, runs: [] };
-  A.setWorld(G.world); A.deaths = 0; hideAll(); G.mode = 'play'; begin(); R.curtain = 1; R.curtainTo = 0;
-  $('hName').textContent = kind === 'story' ? (idx + 1) + '. ' + level.name : kind === 'day' ? 'Tagesturm' : kind === 'tower' ? 'Etage ' + (G.floor * 3 + 1) + '–' + (G.floor * 3 + 3) : level.name;
+  logRun(); G.sim = null; newLog(); A.deaths = 0; M.mood(0, 0); hideAll(); $('cap').classList.remove('on'); G.mode = 'play';
+  if (G.under) M.want(tune(idx), 'unten'); else if (kind === 'story') play(idx); else if (kind === 'custom') M.want(1); else M.want(kind === 'day' ? 2 : ((G.floor | 0) + 1) % 3);
+  begin(); R.iris = 1; R.irisTo = 0; R.irisAt = [G.sim.x + 7, G.sim.y]; title();
   if (dareOn()) say('Mutprobe: ' + level.dare.t, 1);
-  if (!o.quiet && !dareOn() && kind === 'story' && idx > 0 && Math.random() < .3) setTimeout(() => { if (G.mode === 'play' && G.sim.t < 200) A.speak('levelStart'); }, 500);
-  layout();
+  if (!o.quiet && !dareOn() && kind === 'story' && idx > 0 && Math.random() < .3) setTimeout(() => { if (G.mode === 'play' && !G.trans && G.sim.t < 200) A.speak('levelStart'); }, 500);
+  // now and then somebody passes by in the background
+  R.gast = kind === 'story' && !G.under && idx > 1 && Math.random() < .16 ? { k: ['klo', 'ente', 'auge'][Math.random() * 3 | 0], t: -2 - Math.random() * 5, x: 90 + Math.random() * 180 } : null; layout();
 }
+function newLog() { const lk = lkey(G.level); if (!G.log || G.log.key !== lk) G.log = { key: lk, kind: G.kind, idx: G.idx, level: G.level, runs: [] }; }
+function title() { const { kind, level, idx } = G; $('hName').textContent = G.under ? level.name : kind === 'story' ? (idx + 1) + '. ' + level.name : kind === 'day' ? 'Tagesturm' : kind === 'tower' ? 'Etage ' + (G.floor * 3 + 1) + '–' + (G.floor * 3 + 3) : level.name; }
 function begin() {
-  logRun(); closeTip(); G.dareBad = false;
-  G.sim = new Sim(G.level); G.acc = 0; G.rec = []; G.over = 0; G.idleSaid = 0; R.level(G.sim, G.world); R.hat = G.hatNow = hatNow(); A.inv = false; A.near = 0; A.respawn();
-  let inp = null; const d = G.kind === 'story' && save.done[G.idx]; if (d && d.g && d.h === lkey(G.level)) inp = unpack(d.g);
+  logRun(); closeTip(); G.dareBad = false; G.trans = R.trans = null; document.body.classList.toggle('under', G.under);
+  G.sim = new Sim(G.level); G.acc = 0; G.rec = []; G.over = 0; G.idleSaid = 0; F.fig = figNow(); R.spur = save.find.includes('spur:' + save.spur) ? save.spur : ''; R.level(G.sim, G.world); R.hat = G.hatNow = hatNow(); A.inv = false; A.near = 0; A.respawn();
+  if (G.under) { R.tally = save.tally[G.idx] || 0; R.met = !!save.down[G.idx] && save.down[G.idx] > 1; if (G.carry & 2) for (let i = 0; i < G.sim.tiles.length; i++) if (G.sim.tiles[i] === 'K') G.sim.setTile(i, '.'); }
+  const n = inRound(G.deaths), up = Math.min(3, n / 3 | 0), was = A.shift; M.mood(up, Math.max(0, n - 9)); if (up !== was) { if (!up) say(pick('again', ['So. Von vorn. Die Musik tut, als wäre nichts gewesen.', 'Die Musik hat aufgegeben und fängt neu an. Du auch?', 'Zurück auf Anfang. Gilt nur für die Musik.']), 1); if (up === 3) say(pick('lift', ['Höher geht die Musik nicht. Du bist dran.', 'Noch höher, und nur Hunde hören mit.', 'Das war der letzte Halbton. Mehr hab ich nicht.']), 1); }
+  let inp = null; const d = G.kind === 'story' && !G.under && save.done[G.idx]; if (d && d.g && d.h === lkey(G.level)) inp = unpack(d.g);
   G.ghost = inp && !G.demo && !save.set.calm ? new Sim(G.level, { loud: false }) : null; G.gin = inp; hud();
+}
+// ---- the way down (through the scratched gap) and back up (by toilet) ----
+function dive(s) {
+  logRun(); G.over = 0; const up = R.snap({ sim: s, signs: G.level.signs, deaths: G.deaths }), from = s.x + PW / 2; G.carry = s.cookie ? 1 : 0; G.said.clear(); G.lastDie = ''; G.same = 0; G.tips = 0; R.marks = []; A.grav(false); A.f('sawtooth', 520, 38, .8, .16); M.stop(); $('cap').classList.remove('on');
+  save.down[G.idx] = (save.down[G.idx] || 0) + 1; store(); G.under = true; G.level = UNTEN[G.idx]; newLog(); begin(); title();
+  if (R.lv.mask && save.down[G.idx] === 1) R.scratchAt(G.sim.x, 60, 60, 50); const lo = R.snap({ sim: G.sim, hide: 1 }); G.trans = { k: 'dive', end: 1.1 }; R.trans = { k: 'dive', t: 0, up, lo, from, to: G.sim.x + PW / 2 }; R.under = true;
+}
+function flush(s) {
+  logRun(); if (G.demo) { stopDemo(); return say('So. Jetzt du.', 1); } const d = s.body('door'), a = G.level, top = new Sim(G.top), t = top.body('door'), from = [d.x + 12, d.y + 20]; if (s.cookie) G.carry |= 2; say(pick('klo', ['Ist das dein Ernst?', 'Bitte anschnallen.', 'Das bezahlt keine Versicherung.']), 1); A.win(); release();
+  const lo = R.snap({ sim: s, hide: 1 }), up = R.snap({ sim: top, signs: G.top.signs, deaths: 0 }); G.sim = s; G.level = a; R.stage(a, G.world, s); G.trans = { k: 'up', end: 2.1, sound: 0 }; R.trans = { k: 'up', t: 0, up, lo, from, to: [t.x + 10, Math.max(40, t.y + 12)], back: true };
+}
+function transEnd() {
+  const k = G.trans.k; G.trans = null; if (k === 'dive') { R.trans = null; M.want(tune(G.idx), 'unten'); say(save.down[G.idx] === 1 ? 'Hallo? Hörst du mich noch?' : pick('dive', ['Schon wieder hier unten.', 'Die Kratzer sind noch von dir.', 'Man gewöhnt sich an die Luft.']), 1); return; }
+  const [x, y] = R.trans.to; R.trans = null; G.under = false; document.body.classList.remove('under'); G.level = G.top; title(); G.sim = new Sim(G.top); R.level(G.sim, G.world); G.sim.won = true; G.via = 1; const b = G.sim.body('door'); if (b) b.gone = true; G.sim.x = x - 7; G.sim.y = y; R.puff(x, y, 40, ['#c9ff3f', '#7a4fd0', '#f4fff9'], 190, 60, 5, 1); R.word(['RUMMS!', 'KRACH!', 'SPLASH!'], x, y); R.shake = 12; A.thud(); A.paper(); play(G.idx); won(G.sim);
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '2.4.0', errs = [];
+const VERSION = '3.1.1', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
 function runOf(s) { return { end: s.dead ? s.cause : s.won ? 'win' : 'offen', t: s.t, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, in: rle(G.rec) }; }
 function logRun() { const s = G.sim; if (!s || !G.log || G.demo || !G.rec.length || s.logged) return; s.logged = true; const q = runOf(s); if (q.end === 'offen') q.end = 'abbruch'; G.log.runs.push(q); if (G.log.runs.length > 8) G.log.runs.shift(); }
 function report(level, note) {
-  const L = G.log, s = G.sim, runs = L ? L.runs.slice() : [], pure = l => { const o = Object.assign({}, l); for (const k of ['ok', 'id', 'tips']) delete o[k]; return o; };
+  const L = G.log, s = G.sim, runs = L ? L.runs.slice() : [], pure = l => { const o = Object.assign({}, l); for (const k of ['ok', 'id', 'tips', 'kritzel', 'strich', 'cols', 'horst']) delete o[k]; return o; };
   if (L && s && !G.demo && !s.logged && G.rec.length) runs.push(runOf(s));
-  const o = { app: 'trollchen2', v: VERSION, date: new Date().toISOString(), note: note || '', kind: level ? 'editor' : L.kind, nr: !level && L.kind === 'story' ? L.idx + 1 : undefined, stuerze: G.deaths,
+  const o = { app: 'trollchen2', v: VERSION, date: new Date().toISOString(), note: note || '', kind: level ? 'editor' : L.kind + (L.level.under ? '-unten' : ''), nr: !level && L.kind === 'story' ? L.idx + 1 : undefined, stuerze: G.deaths,
     screen: [innerWidth, innerHeight, devicePixelRatio], ua: navigator.userAgent, errors: errs.slice(), level: pure(level || L.level) };
   if (level && L && runs.length && lkey(level) !== L.key) { if (L.kind === 'custom') o.runLevel = pure(L.level); else runs.length = 0; }       // edited since the last test, or an unrelated stage
   o.runs = runs; return JSON.stringify(o);
@@ -119,28 +156,28 @@ function openReport(level) {
   $('rFile').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); a.href = u; a.download = 'trollchen2-log.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); st.textContent = 'Datei gespeichert: trollchen2-log.json'; };
   $('rClose').onclick = () => d.close(); d.showModal(); n.blur();
 }
-function restart() { if (G.mode !== 'play') return; if (G.demo) return stopDemo(); A.ui(); G.deaths += G.sim.t > 120 && !G.sim.dead && G.kind === 'tower' ? 1 : 0; begin(); }
+function restart() { if (G.mode !== 'play' || G.trans) return; if (G.demo) return stopDemo(); A.ui(); G.deaths += G.sim.t > 120 && !G.sim.dead && G.kind === 'tower' ? 1 : 0; begin(); }
 function hud() {
   const s = G.sim, bits = []; if (G.kind === 'tower') bits.push('♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 5 - G.hearts))); else if (!dareOn()) bits.push(G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze');
-  bits.push(fmt(s.t)); if (s.cookie) bits.push('Keks!'); const da = dareOn(); if (da) { bits.length = 0; bits.push(G.level.dare.t); } $('hInfo').textContent = G.demo ? 'Vorführung' : bits.join(' · '); $('hInfo').className = da ? G.dareBad ? 'dare bad' : 'dare' : '';
+  bits.push(fmt(s.t)); if (s.cookie || G.under && G.carry & 2) bits.push(G.under || G.level.unten ? 'Socke!' : 'Keks!'); const da = dareOn(); if (da) { bits.length = 0; bits.push(G.level.dare.t); } $('hInfo').textContent = G.demo ? 'Vorführung' : bits.join(' · '); $('hInfo').className = da ? G.dareBad ? 'dare bad' : 'dare' : '';
   $('bHint').hidden = G.sim.won && !G.demo; const ht = G.demo ? 'Selber spielen' : 'Tipp'; if ($('bHint').textContent !== ht) $('bHint').textContent = ht; $('bHint').classList.toggle('nudge', !G.demo && !G.tips && G.deaths >= 3);
 }
 // "Vormachen": the commentator plays the proven solution
 function demo() {
   if (G.demo) return stopDemo(); closeTip(); A.ui();
   const go = inp => { logRun(); G.demo = inp; hideAll(); G.mode = 'play'; begin(); say('Zuschauen. Nicht klatschen.', 1); };
-  if (G.kind === 'story') return go(fromProof(TProof[G.idx].in)); if (G.solved) return go(G.solved);
+  if (G.kind === 'story') return go(fromProof((G.under ? TProofU : TProof)[G.idx].in)); if (G.solved) return go(G.solved);
   say('Moment. Ich probiere es kurz selbst.', 1); solve(G.level).then(r => { if (r.ok && r.valid) { G.solved = fromProof(r.inputs.join('')); go(G.solved); } else say('Ich finde gerade auch keinen Weg.', 1); });
 }
 // ---- dares ----
 const dareOn = () => G.kind === 'story' && !!G.level.dare && !G.demo && !!(G.dareGo || (save.done[G.idx] && !save.dare[G.idx]));
 // "Tipp": a bubble that stops the stage. First a cryptic hint, then a clearer one, then the demo. Any game key closes it.
-const canSkip = () => G.kind === 'story' && G.deaths >= 10 && !save.done[G.idx] && G.idx < LEVELS.length - 1;
+const canSkip = () => G.kind === 'story' && !G.under && G.deaths >= 10 && !save.done[G.idx] && G.idx < LEVELS.length - 1;
 function closeTip() { G.tipOpen = false; $('tip').hidden = true; $('bHint').setAttribute('aria-expanded', 'false'); }
 function hintTap() { if (G.demo) return demo(); A.ui(); if (G.tipOpen && !moreTips()) return closeTip(); showTip(); }
 const moreTips = () => G.kind === 'tower' || G.kind === 'day' ? false : !!G.level.tips && G.tips < G.level.tips.length;
 function showTip() {
-  if (G.mode !== 'play' || G.sim.won) return; const t = tip(), box = $('tipBtns'); G.tipOpen = true; pressedSince = false; $('cap').classList.remove('on'); $('tipText').textContent = t; box.textContent = ''; $('tip').hidden = false; $('bHint').setAttribute('aria-expanded', 'true');
+  if (G.mode !== 'play' || G.sim.won || G.trans) return; const t = tip(), box = $('tipBtns'); G.tipOpen = true; $('tip').classList.toggle('low', G.sim.y < 170); pressedSince = false; $('cap').classList.remove('on'); $('tipText').textContent = t; box.textContent = ''; $('tip').hidden = false; $('bHint').setAttribute('aria-expanded', 'true');
   const add = (n, f, go) => { const b = el('button', 'btn' + (go ? ' go' : ''), n); b.onclick = () => { unlock(); f(); }; box.append(b); };
   if (moreTips()) add('Deutlicher', () => { A.ui(); showTip(); }, 1);
   if (G.kind !== 'tower' && (!moreTips() || G.deaths >= 5)) add('Vormachen', demo, !moreTips());
@@ -153,7 +190,7 @@ function stopDemo() { G.demo = null; G.mode = 'play'; begin(); }
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=2.4.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.1.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -165,8 +202,8 @@ function events(s) {
   for (const e of s.ev) {
     const P = R.PAL[G.world], cx = s.x + PW / 2, fy = s.g > 0 ? s.y + PH : s.y;
     switch (e[0]) {
-      case 'jump': A.jump(); R.squash = -.7; R.puff(cx, fy, 4, 'rgba(255,255,255,.7)', 30, 0, 3, .3); break;
-      case 'land': if (e[1] > 90) { A.land(e[1]); R.squash = Math.min(1, e[1] / 480); if (e[1] > 220) R.puff(cx, fy, 6, 'rgba(255,255,255,.7)', 46, 0, 3.4, .35); } break;
+      case 'jump': G.demo ? A.jump() : hop(); R.squash = -.6; R.puff(cx, fy, 4, G.under ? '#2fd6ff' : '#d3efe2', 40, 0, 3, .3); if (G.under) R.scratchAt(cx, fy, 8, 40); break;
+      case 'land': if (e[1] > 90) { A.land(e[1]); R.squash = Math.min(1, e[1] / 480); if (e[1] > 220) R.puff(cx, fy, 6, G.under ? ['#2fd6ff', '#d08bff'] : '#d3efe2', 60, 0, 3.4, .35); if (G.under) { R.scratchAt(cx, fy, Math.min(60, e[1] / 8), 40 + e[1] / 12); if (e[1] > 300) R.shake = Math.max(R.shake, 5); } } break;
       case 'bonk': A.bonk(); break;
       case 'spring': A.spring(); R.squash = -1; break;
       case 'kick': A.spring(); R.squash = -1; break;
@@ -176,67 +213,73 @@ function events(s) {
       case 'appear': A.button(); break;
       case 'crumble': A.crumble(); break;
       case 'ghost': (R.ghosted = R.ghosted || {})[e[2] * 18 + e[1]] = 1; break;
-      case 'fake': R.dirty = true; A.paper(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 6, e[3] === 'w' ? '#efe3c8' : [P.tile, P.top], 70, 60, 5, .6); break;
-      case 'cookie': A.cookie(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 12, ['#f0bd74', '#57301a', '#ffd447'], 90, 50, 4, .7); if (!G.demo && !G.said.has('k')) { G.said.add('k'); if (!save.cookieSaid) { save.cookieSaid = 1; say('Ein Keks. Behalten darfst du ihn erst an der Tür.'); } } break;
+      case 'fake': R.dirty = true; A.paper(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 6, e[3] === 'w' ? '#a99fe6' : [P.tile, P.top], 70, 60, 5, .6); break;
+      case 'cookie': A.cookie(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 12, ['#ff86b4', '#f4fff9', '#c9ff3f'], 90, 50, 4, .7); if (!G.demo && (G.under || G.level.unten)) { say(G.under ? (upper(G.idx) || G.carry & 1 ? 'Die zweite Socke! Also doch ein Paar.' : 'Eine Socke. Die andere hängt wohl oben.') : save.sock[G.idx] ? 'Da ist ja die andere!' : 'Eine Socke. Eine.', 1); } else if (!G.demo && !G.said.has('k')) { G.said.add('k'); if (!save.cookieSaid) { save.cookieSaid = 1; say('Ein Keks. Behalten darfst du ihn erst an der Tür.'); } } break;
       case 'move': if (e[1] === 'door') { A.hop(); A.troll(); } break;
-      case 'tp': A.hop(); R.puff(e[1] + 10, e[2] + 10, 8, '#ffd447'); R.puff(e[3] + 10, e[4] + 10, 8, '#ffd447'); break;
+      case 'tp': A.hop(); R.puff(e[1] + 10, e[2] + 10, 8, '#c9ff3f'); R.puff(e[3] + 10, e[4] + 10, 8, '#c9ff3f'); break;
       case 'thud': A.thud(); R.shake = 9; R.puff(e[1], e[2], 12, 'rgba(255,255,255,.8)', 90, 10, 5, .5); break;
       case 'grav': A.grav(e[1] < 0); A.inv = e[1] < 0; R.squash = -.8; R.flash = .7; R.dirty = true; break;
       case 'ctl': A.grav(e[1] > 0); R.flash = .7; break;
       case 'moon': A.grav(true); R.flash = .4; break;
       case 'alert': A.alert(); break;
-      case 'stomp': A.stomp(); R.puff(e[1], e[2], 9, '#ffd447', 80, 40, 4, .5); if (!save.stomp) { save.stomp = 1; say('Ein Hut ist kein Helm.'); } break;
+      case 'stomp': A.stomp(); R.puff(e[1], e[2], 9, '#c9ff3f', 80, 40, 4, .5); if (!save.stomp) { save.stomp = 1; say('Ein Hut ist kein Helm.'); } break;
       case 'press': if (!R.press[e[1]]) A.button(); R.press[e[1]] = 1; break;
-      case 'unlock': A.cookie(); R.dirty = true; R.puff(e[1], e[2], 10, '#ffd447'); break;
-      case 'poof': case 'fakedoor': A.paper(); R.puff(e[1], e[2] - 6, 16, ['#cfa871', '#ffce3a', '#8a5a12'], 100, 60, 6, .8); if (e[0] === 'fakedoor') A.troll(); break;
+      case 'unlock': A.cookie(); R.dirty = true; R.puff(e[1], e[2], 10, '#c9ff3f'); break;
+      case 'poof': case 'fakedoor': A.paper(); R.puff(e[1], e[2] - 6, 16, ['#a99fe6', '#0e1020', '#e4eeea'], 100, 60, 6, .8); if (e[0] === 'fakedoor') A.troll(); break;
       case 'shake': R.shake = e[1]; A.thud(); break;
       case 'dark': R.darkTo = e[1] ? 1 : 0; A.grav(false); break;
       case 'fakewin': A.fanfare(); R.confetti(); break;
-      case 'ghostmode': A.died(); setTimeout(() => A.respawn(), 500); R.spirit = true; R.puff(cx, s.y + 9, 14, '#fff', 80); R.dirty = true; break;
+      case 'ghostmode': A.died(); setTimeout(() => A.respawn(), 500); R.spirit = true; R.puff(cx, s.y + 9, 14, '#f4fff9', 80); R.dirty = true; break;
       case 'freeze': R.flash = .5; A.ui(); break;
       case 'voice': if (!G.demo && !G.said.has(e[1])) { G.said.add(e[1]); lastSay = performance.now(); if (!A.speak(e[1]) && e[1] === 'teleport') caption('Nope.'); } break;
       case 'say': if (!G.demo && !G.said.has(e[1])) { if (e[1] && say(e[1], 1)) G.said.add(e[1]); } break;
       case 'die': died(s); break;
-      case 'win': won(s); break;
+      case 'win': G.under ? flush(s) : won(s); return;
     }
   }
   s.ev.length = 0;
 }
+const PINK = '#ff5c93', BLOOD = [['#45d6cf', '#ff86b4'], ['#dcebf5', '#8f7bff'], [PINK, '#a82560'], ['#c9d4ff', '#c9ff3f']];
+const BELOW = ['Da führt jemand eine Liste.', 'Noch ein Strich. Ordentlich.', 'Die Wand reicht noch eine Weile.', 'Deine Kratzer sind noch da. Immerhin.', 'Unten kann man auch hinfallen. Gut zu wissen.'];
 function died(s) {
-  const x = s.x + PW / 2, y = Math.max(8, Math.min(H - 8, s.y + PH / 2)); R.shake = 11; R.puff(x, y, 22, ['#7ac75f', '#4f9440', '#fffdf6'], 150, 90, 6, .8); R.marks.push([Math.max(6, Math.min(W - 6, x)), y]); if (R.marks.length > 14) R.marks.shift();
+  if (G.kind === 'story' && !G.under && !G.demo && TSim.fellInto(s, G.level.unten)) { s.ev.length = 0; return dive(s); }
+  const x = s.x + PW / 2, y = Math.max(8, Math.min(H - 8, s.y + PH / 2)); R.shake = 11; R.puff(x, y, 22, BLOOD[F.fig].concat('#f4fff9'), 150, 90, 5, .8); if (!G.under) R.marks.push([Math.max(6, Math.min(W - 6, x)), y]); if (R.marks.length > 14) R.marks.shift();
   R.word(BANG[s.cause] || BANG.spike, x, y); G.over = performance.now(); pressedSince = false; if (G.demo) { A.fxDeath(); return; }
-  G.deaths++; A.deaths = G.deaths; A.died(); deathTalk(s); if (G.kind === 'tower') G.hearts--; navigator.vibrate?.(25); store(); hud();
+  G.deaths++; A.deaths = G.deaths; A.died(); if (G.under) { save.deaths++; save.tally[G.idx] = (save.tally[G.idx] || 0) + 1; R.scratchAt(x, y, 70, 74); R.addStroke(); if (A.ctx && A.sfx) M.V.scratch(A.ctx.currentTime + .28, 0, .13, A.fx); if (G.deaths % 2) say(pick('below', BELOW), 1); } else deathTalk(s); if (G.kind === 'tower') G.hearts--; navigator.vibrate?.(25); store(); hud();
 }
 const BANG = { spike: ['PIKS!', 'AUTSCH!', 'PIEKS!'], saw: ['RATSCH!', 'ZACK!', 'SÄÄÄG!'], fall: ['PLUMPS!', 'UUUPS!', 'TSCHÜSS!'], crush: ['PLATSCH!', 'FLACH!', 'MATSCH!'], guard: ['HAB DICH!', 'ERWISCHT!', 'HALT!'] };
-const MED = [['Geschafft', '<path d="M7 22V7q0-4 5-4t5 4v15z" fill="#5a3a10"/><circle cx="14.6" cy="13" r="1.3" fill="#ffcf5c"/>'], ['Keks', '<circle cx="12" cy="12" r="9" fill="#a3622a"/><g fill="#3b1d10"><circle cx="9" cy="9" r="1.5"/><circle cx="15" cy="10" r="1.5"/><circle cx="11" cy="15" r="1.5"/></g>'], ['Blitz', '<path d="M13 2L5 14h6l-1 8 9-13h-6z" fill="#c4323a"/>'], ['Mutprobe', '<path d="M4 13h16c0 5-3.500 8-8 8s-8-3-8-8z" fill="#5c1f2a"/><path d="M8.500 17h7v3.500a3.500 3 0 0 1-7 0z" fill="#ff5a8a"/><circle cx="8" cy="7" r="2.300" fill="#3b1d17"/><path d="M14 7.500q2-2.500 4 0" stroke="#3b1d17" stroke-width="2.200" fill="none"/>']];
+const MED = [['Geschafft', '<path d="M6 22V7l3-4h6l3 4v15z" fill="#c9ff3f"/><path d="M15 3l3 4v15h-5z" fill="#0e1020"/>'], ['Keks', '<circle cx="12" cy="12" r="9" fill="#f4fff9"/><path d="M5 11q2-6 7-6t7 6l-3 2-3 4-3-3z" fill="#ff86b4"/>'], ['Blitz', '<path d="M14 1L4 14h6l-2 9 11-14h-6z" fill="#2fd6ff"/>'], ['Mutprobe', '<path d="M3 11h18c0 6-4 9-9 9s-9-3-9-9z" fill="#0e1020"/><path d="M8.5 15h7v5.500a3.500 3 0 0 1-7 0z" fill="#ff86b4"/><circle cx="8" cy="6" r="2.600" fill="#0e1020"/><path d="M14 7q2-3 5 0" fill="none"/>']];
+const SOCK = '<path d="M3 3h6v9l5 3q2 4-2 5l-6-1q-3-2-3-5z" fill="#e58bd0"/>', SOCK2 = '<path d="M14 2h6v8l3 3q1 4-3 4l-4-1q-2-2-2-5z" fill="#ff8be0"/>';
+const medals = (i, m) => { const q = MED.map(x => x.slice()); if (LEVELS[i] && LEVELS[i].unten) { const both = m & 2 && save.sock[i]; q[1] = [both ? 'Sockenpaar' : 'Socke', (m & 2 || !save.sock[i] ? SOCK : '') + (save.sock[i] ? SOCK2 : '')]; } return q; };
 const parOf = i => Math.round(TProof[i].t * 1.45 + 0.8 * HZ);
+const note = t => { (G.notes = G.notes || []).push(t); };
 function won(s) {
   A.win(); A.near = 0; R.confetti(); release(); G.over = performance.now(); if (G.demo) return;
-  let text = '', med = null, neu = 0; G.dareNew = false;
+  let text = '', med = null, neu = 0; G.dareNew = false; const via = G.via; G.via = 0; const had = FIGS.map(q => q.ok());
   if (G.kind === 'story') {
-    const i = G.idx, d = save.done[i] || { m: 0, t: 1e9, d: 1e9 }, before = d.m, wasWorld = worldDone(G.world), par = parOf(i); if (d.h && d.h !== lkey(G.level)) { d.t = 1e9; delete d.g; } d.m |= 1 | (s.cookie ? 2 : 0) | (s.t <= par ? 4 : 0); neu = d.m & ~before; const rec = d.t < 1e9 && s.t < d.t;
-    if (s.t < d.t) { d.t = s.t; const g = []; for (const x of G.rec) { const l = g[g.length - 1]; if (l && l[1] === x) l[0]++; else g.push([1, x]); } d.g = g; d.h = lkey(G.level); } d.d = Math.min(d.d, G.deaths); save.done[i] = d; med = d.m; const da = G.level.dare; if (da) { if (!save.dare[i] && !G.dareBad && dareWon(s, da)) { save.dare[i] = 1; neu |= 8; G.dareNew = true; const n = dares(); if (n === 3) G.pants = 'Neu in der Garderobe: eine Unterhose. Für den Kopf.'; if (n === DARES.length) G.pants = 'Alle Mutproben! Der Preis liegt in der Garderobe. Er dampft.'; } if (save.dare[i]) med |= 8; }
-    text = (G.deaths ? (G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze') : 'Kein Sturz') + ' · ' + fmt(s.t) + (rec ? ' · Bestzeit!' : d.m & 4 ? '' : ' · Blitz ab ' + fmt(par)); if (!wasWorld && worldDone(G.world)) G.unlockHat = G.world;
+    const i = G.idx, d = save.done[i] || { m: 0, t: 1e9, d: 1e9 }, before = d.m, wasWorld = worldDone(G.world), par = parOf(i); if (d.h && d.h !== lkey(G.level)) { d.t = 1e9; delete d.g; } d.m |= 1 | (s.cookie || via && G.carry & 1 ? 2 : 0) | (!via && s.t <= par ? 4 : 0); neu = d.m & ~before; let more = 0; if (via && G.carry & 2 && !save.sock[i]) { save.sock[i] = 1; neu |= 2; more = 1; } const rec = !via && d.t < 1e9 && s.t < d.t;
+    if (!via && s.t < d.t) { d.t = s.t; const g = []; for (const x of G.rec) { const l = g[g.length - 1]; if (l && l[1] === x) l[0]++; else g.push([1, x]); } d.g = g; d.h = lkey(G.level); } d.d = Math.min(d.d, G.deaths); save.done[i] = d; med = d.m; const da = G.level.dare; if (da) { if (!via && !save.dare[i] && !G.dareBad && dareWon(s, da)) { save.dare[i] = 1; neu |= 8; G.dareNew = true; const n = dares(); if (n === 3) note('Neu im Schrank: eine Unterhose. Für den Kopf.'); if (n === DARES.length) note('Alle Mutproben! Der Preis liegt im Schrank. Er dampft.'); } if (save.dare[i]) med |= 8; }
+    if (via) { text = 'Durch den Hinterausgang.'; if (save.sock[i] && !upper(i)) text += '\nDie andere Socke hängt oben.'; else if (upper(i) && !save.sock[i]) text += '\nDie andere Socke liegt noch unten.'; else if (more) text += '\nEin Paar! ' + pairs() + ' von ' + DEEP.length + '.'; } else text = (G.deaths ? (G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze') : 'Kein Sturz') + ' · ' + fmt(s.t) + (rec ? ' · Bestzeit!' : d.m & 4 ? '' : ' · Blitz ab ' + fmt(par)); if (!wasWorld && worldDone(G.world)) note('Neuer Hut im Schrank!'); FIGS.forEach((q, k) => { if (!had[k] && q.ok()) { note(q.hi); G.newFig = q.f; } }); const l = i > 0 && luck((neu ? 1 : 0)); if (l) note(l);
   } else if (G.kind === 'day') { const k = String(TTower.daySeed(new Date())), o = save.day[k]; if (!o || s.t < o.t) save.day[k] = { t: s.t, d: o ? Math.min(o.d, G.deaths) : G.deaths }; for (const q of Object.keys(save.day).sort().slice(0, -30)) delete save.day[q]; text = G.deaths + (G.deaths === 1 ? ' Sturz · ' : ' Stürze · ') + fmt(s.t); }
   else if (G.kind === 'tower') { G.floor++; if (s.cookie && G.hearts < 5) G.hearts++; save.tower = Math.max(save.tower, G.floor * 3); }
   else { text = G.deaths + (G.deaths === 1 ? ' Sturz · ' : ' Stürze · ') + fmt(s.t); if (G.fromEd) TEditor.proven(); }
   store(); if (G.deaths === 0 && Math.random() < .5) say(pick('first', LINES.first), 1); else if (G.deaths > 14) say(pick('hard', LINES.hard), 1); else if (Math.random() < .75) A.speak('win');
-  setTimeout(() => { R.curtainTo = 1; setTimeout(() => winCard(text, med, neu), 260); }, 620);
+  const run = G.sim, d = s.body('door'); R.irisAt = d && !d.gone ? [d.x + 10, d.y + 8] : [s.x + 7, s.y + 9]; setTimeout(() => { if (G.sim !== run) return; R.irisTo = 1; setTimeout(() => { if (G.sim === run) winCard(text, med, neu, via); }, 300); }, via ? 900 : 620);
 }
-function winCard(text, med, neu) {
+function winCard(text, med, neu, via) {
   if (G.kind === 'tower') return towerNext();
   const last = G.kind === 'story' && G.idx === LEVELS.length - 1;
-  if (G.kind === 'story' && G.idx === 0 && !last && !save.seen) { save.seen = 1; store(); return start('story', 1, LEVELS[1]); }        // no dialog after the very first door
+  if (G.kind === 'story' && G.idx === 0 && !last && !save.seen && !G.notes) { save.seen = 1; store(); return start('story', 1, LEVELS[1]); }        // no dialog after the very first door
   const b = [];
-  if (G.kind === 'story') { if (!last) b.push(['Weiter', () => { const n = G.idx + 1; start('story', n, LEVELS[n]); }, 1]); const da = G.level.dare; if (da && !save.dare[G.idx]) { b.push(['Mutprobe', () => start('story', G.idx, G.level, { quiet: 1, dare: 1 })]); text += '\nMutprobe: ' + da.t; } else if (G.dareNew) text += '\nMutprobe bestanden: ' + da.t; if (G.pants) { text += '\n' + G.pants; G.pants = null; } b.push(['Nochmal', () => start('story', G.idx, G.level, { quiet: 1 })], ['Spielplan', map]); }
-  else if (G.kind === 'day') b.push(['Ergebnis teilen', shareDay, 1], ['Nochmal', () => start('day', 0, G.level)], ['Spielplan', map]);
-  else { if (G.fromEd) b.push(['Weiterbauen', () => TEditor.open(), 1]); else b.push(['Nachbauen', () => TEditor.open(G.level), 0], ['Spielplan', map]); b.push(['Nochmal', () => start('custom', 0, G.level)]); }
-  let title = last ? 'Vorhang.' : G.kind === 'day' ? 'Tagesturm geschafft' : pick('t', ['Geschafft.', 'Na also.', 'Drin.', 'Offen.', 'Tür zu, Affe tot.', 'Applaus.']);
-  if (last) text = 'Alle Bühnen gesehen. Du darfst jetzt stolz sein. Kurz.\n' + text; if (G.unlockHat != null) { text += ' · Neuer Hut im Spielplan!'; G.unlockHat = null; }
-  card(title, text, b, med == null ? '' : MED.slice(0, G.level.dare ? 4 : 3).map((m, i) => `<div class="medal ${med >> i & 1 ? 'got' : ''} ${neu >> i & 1 ? 'new' : ''}"><i><svg viewBox="0 0 24 24">${m[1]}</svg></i>${m[0]}</div>`).join(''));
+  if (G.kind === 'story') { if (!last) b.push(['Weiter', () => { const n = G.idx + 1; start('story', n, LEVELS[n]); }, 1]); const da = G.level.dare; if (da && !save.dare[G.idx]) { b.push(['Mutprobe', () => start('story', G.idx, G.level, { quiet: 1, dare: 1 })]); text += '\nMutprobe: ' + da.t; } else if (G.dareNew) text += '\nMutprobe bestanden: ' + da.t; b.push(['Nochmal', () => start('story', G.idx, G.level, { quiet: 1 })], ['Karte', map]); if (G.newFig != null) { const f = G.newFig; G.newFig = null; b.splice(1, 0, [FIGS.find(q => q.f === f).n + ' spielt', () => { save.fig = f; store(); const n = last ? G.idx : G.idx + 1; start('story', n, LEVELS[n]); }]); } }
+  else if (G.kind === 'day') b.push(['Ergebnis teilen', shareDay, 1], ['Nochmal', () => start('day', 0, G.level)], ['Karte', map]);
+  else { if (G.fromEd) b.push(['Weiterbauen', () => TEditor.open(), 1]); else b.push(['Nachbauen', () => TEditor.open(G.level), 0], ['Karte', map]); b.push(['Nochmal', () => start('custom', 0, G.level)]); }
+  let title = last ? 'Ende. Fast.' : via ? 'Wo warst du?' : G.kind === 'day' ? 'Tagesturm geschafft' : pick('t', ['Geschafft.', 'Na also.', 'Drin.', 'Offen.', 'Tür zu, Affe tot.', 'Applaus.']);
+  if (last) text = 'Alles gesehen. Du darfst jetzt stolz sein. Kurz.\n' + text; const notes = G.notes; G.notes = null;
+  card(title, text, b, med == null ? '' : medals(G.idx, med).slice(0, G.level.dare ? 4 : 3).map((m, i) => `<div class="medal ${med >> i & 1 ? 'got' : ''} ${neu >> i & 1 ? 'new' : ''}"><i><svg viewBox="0 0 24 24">${m[1]}</svg></i>${m[0]}</div>`).join(''), notes);
 }
-function card(title, text, btns, html = '') {
-  hideAll(); G.mode = 'card'; G.cardAt = performance.now(); $('cTitle').textContent = title; $('cText').textContent = text; $('medals').innerHTML = html; const box = $('cBtns'); box.textContent = '';
+function card(title, text, btns, html = '', notes) {
+  hideAll(); G.mode = 'card'; G.cardAt = performance.now(); $('cTitle').textContent = title; $('cText').textContent = text; $('medals').innerHTML = html; const nb = $('cNotes'); nb.textContent = ''; for (const t of notes || []) nb.append(el('p', '', t)); const box = $('cBtns'); box.textContent = '';
   for (const [t, f, go] of btns) { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = t; b.onclick = () => { A.ui(); f(b); }; box.append(b); } $('card').hidden = false;
 }
 // ---- tower ----
@@ -250,55 +293,84 @@ $('dIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDe
 
 // ---- screens ----
 function hideAll() { closeTip(); for (const i of ['card', 'map', 'ed']) $(i).hidden = true; $('hud').hidden = false; $('pad').hidden = false; release(); }
-function pause() { if (G.mode !== 'play' || G.sim.won) return; closeTip(); if (G.fromEd && G.kind === 'custom') { G.demo = null; return TEditor.open(); } A.pause(true); const t = G.level.name; card('Pause', G.kind === 'story' ? WORLDS[G.world].name + ': ' + t : t === 'Turm' ? 'Der Turm wartet.' : t, [['Weiter', resume, 1], ['Spielplan', () => { A.pause(false); map(); }]].concat([['Fehler melden', () => openReport()]])); G.mode = 'pause'; }
+function pause() { if (G.mode !== 'play' || G.sim.won || G.trans) return; closeTip(); if (G.fromEd && G.kind === 'custom') { G.demo = null; return TEditor.open(); } A.pause(true); const t = G.level.name; card('Pause', G.under ? 'Unter „' + G.top.name + '“. Oben weiß keiner, wo du bist.' : G.kind === 'story' ? WORLDS[G.world].name + ': ' + t : t === 'Turm' ? 'Der Turm wartet.' : t, [['Weiter', resume, 1], ['Karte', () => { A.pause(false); map(); }]].concat(G.under ? [['Wieder hoch', () => { A.pause(false); start('story', G.idx, LEVELS[G.idx], { quiet: 1 }); }]] : []).concat([['Fehler melden', () => openReport()]])); G.mode = 'pause'; }
 function resume() { A.pause(false); hideAll(); G.mode = 'play'; }
 function el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+// ---- the map: one ink picture per world with a path through it; below it whatever has been discovered down there ----
+const SPOT = [[12, 30], [37, 19], [62, 31], [87, 20], [87, 63], [62, 73], [37, 61], [12, 72]];
 function map() {
-  A.pause(false); hideAll(); G.mode = 'map'; $('hud').hidden = $('pad').hidden = true; $('map').hidden = false; A.setWorld('menu'); A.deaths = 0; const B = $('mBody'); B.textContent = '';
-  const m = Object.values(save.done).reduce((a, d) => a + (d.m & 1) + (d.m >> 1 & 1) + (d.m >> 2 & 1), 0); $('mStat').textContent = `${doneCount()} von ${LEVELS.length} Bühnen · ${m} von ${LEVELS.length * 3} Medaillen · ${dares()} von ${DARES.length} Mutproben · ${save.deaths === 1 ? '1 Sturz' : save.deaths + ' Stürze'}`;
+  A.pause(false); G.trans = R.trans = null; hideAll(); document.body.classList.remove('under'); G.under = R.under = false; G.mode = 'map'; M.mood(0, 0); $('hud').hidden = $('pad').hidden = true; $('map').hidden = false; A.deaths = 0; if (M.where === 'unten' || M.silent) M.want(tune(G.idx | 0)); F.fig = figNow(); const B = $('mBody'); B.textContent = '';
+  const m = Object.values(save.done).reduce((a, d) => a + (d.m & 1) + (d.m >> 1 & 1) + (d.m >> 2 & 1), 0), seen = DEEP.filter(i => save.down[i]).length; $('mStat').textContent = `${doneCount()} von ${LEVELS.length} Leveln · ${m} von ${LEVELS.length * 3} Medaillen` + (dares() ? ` · ${dares()} von ${DARES.length} Mutproben` : '') + (seen ? ` · ${pairs()} von ${DEEP.length} Sockenpaaren` : '') + ` · ${save.deaths === 1 ? '1 Sturz' : save.deaths + ' Stürze'}`;
   const sec = (h, p) => { const s = el('section', 'act'); s.append(el('h2', '', h), el('p', '', p)); B.append(s); return s; }, btn = (t, f, go) => { const b = el('button', 'btn' + (go ? ' go' : ''), t); b.onclick = () => { A.init(); A.ui(); f(); }; return b; };
-  const tw = sec('Trollturm', 'Drei Etagen, jeden Tag neu zusammengesetzt, für alle gleich. Oder endlos mit fünf Herzen.'), r = el('div', 'row'), day = save.day[String(TTower.daySeed(new Date()))]; r.append(btn(day ? 'Heute: ' + fmt(day.t) : 'Turm von heute', dayStart, !day), btn(save.tower ? 'Endlos (Rekord: ' + save.tower + ' Etagen)' : 'Endlos', towerStart)); tw.append(r);
+  const cur = G.kind === 'story' ? G.idx : save.last || 0, vw = Math.min(560, innerWidth - 20), vh = Math.round(Math.max(236, vw * .62)); let here = null;
   WORLDS.forEach((w, wi) => {
-    const s = sec((wi + 1) + '. ' + w.name, w.sub), g = el('div', 'grid'); LEVELS.filter(l => l.world === wi).forEach(l => {
-      const d = save.done[l.id], ok = open(l.id) || d, b = el('button', 'lv' + (ok ? '' : ' lock') + (l.id === G.idx && G.kind === 'story' ? ' cur' : '')); b.style.background = R.PAL[wi].dark; b.append(el('b', '', ok ? l.id + 1 : '?'), el('small', '', ok ? l.name.replace('Klassentreffen', 'Klassen\u00adtreffen') : 'verhüllt')); const e = el('em'); for (let k = 0; k < 3; k++) e.append(el('u', d && d.m >> k & 1 ? 'g' : '')); b.append(e); if (l.dare && d) { const q = el('i', 'dm' + (save.dare[l.id] ? ' got' : ''), save.dare[l.id] ? '★' : '!'); q.title = 'Mutprobe: ' + l.dare.t; b.append(q); }
-      b.onclick = () => { A.init(); if (!ok) { say('Erst die davor.', 1); return; } A.ui(); start('story', l.id, l); }; g.append(b); }); s.append(g);
+    const s = el('section', 'welt'), L = LEVELS.filter(l => l.world === wi), any = L.some(l => open(l.id) || save.done[l.id]), h = el('h2', '', (wi + 1) + '. ' + w.name); s.append(h, el('p', 'sub', any ? w.sub : 'Kommt noch.'));
+    const pan = el('div', 'pan' + (any ? '' : ' zu')); pan.style.height = vh + 'px'; const c = el('canvas'), g = R.panel(c, wi, vw, vh), pt = SPOT.map(q => [q[0] / 100 * vw, q[1] / 100 * vh]); F.world(wi); F.on(g, 1, 60 + wi, t => {
+      const way = F.smooth([[-30, pt[0][1] + 8], ...pt.slice(0, 4), [vw + 4, vh * .43], ...pt.slice(4), [-30, pt[7][1]]], 7).slice(6, -8); g.globalAlpha = .92; F.brush(way, 26, false, t.K); g.globalAlpha = 1; const n = L.filter(l => save.done[l.id]).length; F.brush(way, 3, false, '#56608e'); if (n) F.brush(way.slice(0, Math.max(3, Math.round(way.length * n / 8))), 6, false, t.hint);
+      for (const l of L) if (l.unten && save.down[l.id]) { const [x, y] = pt[l.id % 8]; for (let i = 0; i < 26; i++) { const a = x + F.rr(-15, 15); F.line([[a, y + 26], [a + F.rr(-3, 3), y + 30 + F.rr(6, 26)]], F.rr(.8, 2.2), false, ['#2fd6ff', '#22e0b0', '#d08bff', '#8dff6a'][i % 4]); } } });
+    c.style.width = vw + 'px'; c.style.height = vh + 'px'; pan.append(c);
+    L.forEach((l, k) => {
+      const d = save.done[l.id], ok = open(l.id) || d, b = el('button', 'lv' + (ok ? d ? ' ok' : ' neu' : ' lock') + (l.id === cur ? ' cur' : '')); b.style.left = SPOT[k][0] + '%'; b.style.top = SPOT[k][1] + '%'; b.append(el('b', '', ok ? l.id + 1 : '?')); const e = el('em'); if (ok) for (let q = 0; q < 3; q++) e.append(el('u', d && d.m >> q & 1 ? 'g' : '')); b.append(e);
+      const nm = el('small', '', ok ? l.name : ''); nm.style.left = Math.max(11, Math.min(89, SPOT[k][0])) + '%'; nm.style.top = `calc(${SPOT[k][1]}% + 27px)`; b.setAttribute('aria-label', ok ? (l.id + 1) + '. ' + l.name + (d ? ', geschafft' : '') : 'Level ' + (l.id + 1) + ', noch zu');
+      if (l.dare && d) { const q = el('i', 'dm' + (save.dare[l.id] ? ' got' : ''), save.dare[l.id] ? '★' : '!'); q.title = 'Mutprobe: ' + l.dare.t; b.append(q); }
+      b.onclick = () => { A.init(); if (!ok) { say('Erst die davor.', 1); return; } A.ui(); start('story', l.id, l); }; pan.append(b, nm);
+      if (l.id === cur) { const f = el('canvas', 'ich'); f.style.left = SPOT[k][0] + '%'; f.style.top = SPOT[k][1] + '%'; R.face(f, 60, 66, { z: 1.35, hat: hatNow() }); f.style.width = '60px'; f.style.height = '66px'; pan.append(f); here = s; } });
+    s.append(pan);
+    // discovered underworlds hang under their world and can be entered directly
+    for (const l of L) if (l.unten && save.down[l.id]) { const u = el('button', 'tief'), both = upper(l.id) && save.sock[l.id]; u.append(el('b', '', UNTEN[l.id].name), el('span', '', both ? 'Sockenpaar komplett' : save.sock[l.id] ? 'Eine Socke fehlt. Oben.' : upper(l.id) ? 'Eine Socke fehlt. Unten.' : 'Zwei Socken fehlen.')); u.setAttribute('aria-label', 'Unterwelt von ' + l.name); u.onclick = () => { A.init(); A.ui(); start('story', l.id, l, { under: 1, quiet: 1 }); }; s.append(u); }
+    B.append(s);
   });
-  const o = sec('Eigene Bühnen', 'Selber Fallen bauen und verschicken. Ich prüfe auf Wunsch, ob man das schaffen kann.'), nr = el('div', 'row'); nr.append(btn('Neues Level bauen', () => TEditor.open(null, true), 1)); o.append(nr);
+  const who = sec('Wer spielt?', 'Manche kommen erst, wenn etwas passiert ist.'), fr = el('div', 'figs'); FIGS.forEach(q => { const ok = figOk(q), b = el('button', 'ink' + (ok ? '' : ' nein')), c = el('canvas'); b.disabled = !ok; b.setAttribute('aria-pressed', figNow() === q.f); R.face(c, 80, 84, { z: 2.1, fig: q.f, hat: ok ? hatNow() : '' }); b.append(c, el('b', '', ok ? q.n : '???')); if (!ok) b.append(el('small', '', q.how)); b.onclick = () => { save.fig = q.f; store(); hop(); map2(); }; fr.append(b); }); who.append(fr);
+  const h = sec('Schrank', 'Hüte gibt es für fertige Welten und Mutproben. Der Rest liegt irgendwann im Weg.'), hr = el('div', 'hats'); HATS.forEach(q => { if (q[2] === -2 && !XMAS) return; if (q[2] === -4 && !hatOk(q)) return; const b = el('button', 'ink'); b.disabled = !hatOk(q); b.setAttribute('aria-pressed', hatNow() === q[0]); b.setAttribute('aria-label', q[1] || 'Hut aus Welt ' + (q[2] + 1)); const c = el('canvas'); R.face(c, 60, 70, { z: 1.45, hat: q[0] }); b.append(c); b.onclick = () => { save.hat = q[0]; store(); A.ui(); map2(); }; hr.append(b); }); h.append(hr);
+  const ex = el('div', 'row'); for (const [k, off, names] of [['hop', 'normal', { hupe: 'Hupe', pups: 'Pups', quak: 'Quak' }], ['spur', 'keine', { klecks: 'Farbe', staub: 'Staub', glut: 'Glut' }]]) { const have = Object.keys(names).filter(n => save.find.includes(k + ':' + n)); if (!have.length) continue; const all = [''].concat(have), b = btn((k === 'hop' ? 'Sprung: ' : 'Spur: ') + (names[save[k]] || off), () => { save[k] = all[(all.indexOf(save[k]) + 1) % all.length]; store(); if (k === 'hop') hop(); b.textContent = (k === 'hop' ? 'Sprung: ' : 'Spur: ') + (names[save[k]] || off); }); ex.append(b); } if (ex.children.length) h.append(ex);
+  const tw = sec('Trollturm', 'Drei Etagen, jeden Tag anders, für alle gleich. Oder endlos mit fünf Herzen.'), r = el('div', 'row'), day = save.day[String(TTower.daySeed(new Date()))]; r.append(btn(day ? 'Heute: ' + fmt(day.t) : 'Turm von heute', dayStart), btn(save.tower ? 'Endlos (Rekord: ' + save.tower + ' Etagen)' : 'Endlos', towerStart)); tw.append(r);
+  const o = sec('Eigene Level', 'Selber Fallen bauen und verschicken. Ich prüfe auf Wunsch, ob man das schaffen kann.'), nr = el('div', 'row'); nr.append(btn('Neues Level bauen', () => TEditor.open(null, true), 1)); o.append(nr);
   save.own.forEach((l, i) => { const q = el('div', 'own'); q.append(el('b', '', l.name), btn('Spielen', () => { G.fromEd = false; start('custom', 0, l); }), btn('Bauen', () => TEditor.openOwn(i)), btn('Löschen', async () => { if (await ask('„' + l.name + '“ wirklich löschen?', null, 'Löschen')) { save.own.splice(i, 1); store(); map(); } })); o.append(q); });
-  const h = sec('Garderobe', 'Für jede fertige Welt gibt es einen Hut. Für Mutproben etwas anderes.'), hr = el('div', 'hats'); HATS.forEach(q => { if (q[2] === -2 && !XMAS) return; const b = el('button'); b.disabled = !hatOk(q); b.setAttribute('aria-pressed', hatNow() === q[0]); b.setAttribute('aria-label', q[1] || 'Hut aus Welt ' + (q[2] + 1)); const c = el('canvas'); c.width = 112; c.height = 116; const g = c.getContext('2d'); g.scale(3, 3); R.troll(g, 18.6, 34, { hat: q[0], face: 1 }); b.append(c); b.onclick = () => { save.hat = q[0]; store(); A.ui(); hr.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }; hr.append(b); }); h.append(hr);
-  const e = sec('Technik', 'Ton und Wackeln.'), er = el('div', 'row'); for (const [k, n] of [['music', 'Musik'], ['sfx', 'Geräusche'], ['voice', 'Stimme'], ['calm', 'Ruhiges Bild']]) { const b = el('button', 'btn'), up = () => { b.textContent = n + ': ' + (save.set[k] ? 'an' : 'aus'); b.setAttribute('aria-pressed', !!save.set[k]); }; up(); b.onclick = () => { save.set[k] = !save.set[k]; if (k !== 'calm') A.set(k, save.set[k]); R.still = save.set.calm; store(); up(); A.ui(); }; er.append(b); } e.append(er);
-  $('map').scrollTop = 0; $('mBack').hidden = !G.level;
+  const e = sec('Technik', 'Ton und Wackeln.'), er = el('div', 'row'); for (const [k, n] of [['music', 'Musik'], ['sfx', 'Geräusche'], ['voice', 'Stimme'], ['calm', 'Ruhiges Bild']]) { const b = el('button', 'btn'), up = () => { b.textContent = n + ': ' + (save.set[k] ? 'an' : 'aus'); b.setAttribute('aria-pressed', !!save.set[k]); }; up(); b.onclick = () => { save.set[k] = !save.set[k]; if (k !== 'calm') A.set(k, save.set[k]); calm(); store(); up(); A.ui(); }; er.append(b); } e.append(er);
+  $('map').scrollTop = 0; if (here) $('map').scrollTop = Math.max(0, here.offsetTop - 90); $('mBack').hidden = !G.level;
 }
+const map2 = () => { const y = $('map').scrollTop; map(); $('map').scrollTop = y; };
+const calm = () => { R.still = save.set.calm || matchMedia('(prefers-reduced-motion:reduce)').matches; };
 function dayStart() { const l = TTower.tower(TTower.daySeed(new Date())); l.world = TTower.daySeed(new Date()) % 6; start('day', 0, l); }
-function closeMap() { const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1 }); else start('story', n.id, n, { quiet: 1 }); }
+function closeMap() { const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1, under: G.level.under }); else start('story', n.id, n, { quiet: 1 }); }
 $('mBack').onclick = () => { A.init(); A.ui(); closeMap(); }; $('bMenu').onclick = () => { unlock(); G.demo ? (stopDemo(), pause()) : pause(); }; $('bRe').onclick = () => { unlock(); restart(); }; $('bHint').onclick = () => { unlock(); hintTap(); }; $('tipX').onclick = () => { A.ui(); closeTip(); };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight, cs = getComputedStyle($('pad')), sb = parseFloat(cs.bottom) || 0, st = parseFloat(getComputedStyle($('hud')).top) || 0, kb = document.body.classList.contains('keyb');
-  if (G.mode === 'editor') { const b = $('edBot').getBoundingClientRect().height, t = $('edTop').getBoundingClientRect().height; R.size(vw, vh, t, b); } else { const land = !kb && vw > vh * 1.15; document.body.classList.toggle('land', land); if (land) R.size(vw, vh, 6 + st, 8 + sb); else R.size(vw, vh, 54 + st, kb ? 26 : 134 + sb); }
+  const side = G.mode === 'editor' && vw > vh * 1.15 && vh < 560; document.body.classList.toggle('side', side);
+  if (side) R.size(vw, vh, 6 + st, 6, $('edBot').getBoundingClientRect().width); else if (G.mode === 'editor') { const b = $('edBot').getBoundingClientRect().height, t = $('edTop').getBoundingClientRect().height; R.size(vw, vh, t, b); } else { const land = !kb && vw > vh * 1.15; document.body.classList.toggle('land', land); if (land) R.size(vw, vh, 8 + st, 8 + sb); else R.size(vw, vh, 58 + st, kb ? 20 : 134 + sb); }
   $('cap').style.top = R.oy + 10 + 'px'; $('tip').style.top = R.oy + 6 + 'px'; $('eTip').style.top = R.oy + 8 + 'px';
 }
 addEventListener('resize', layout);
+
+// below: the picture is scratched free along the way
+let hiss = 0;
+function below(s) {
+  if (R.follow(s) && A.ctx && A.sfx && R.time - hiss > .07) { hiss = R.time; A.nz(A.ctx.currentTime, .045, 'bandpass', 2200 + Math.random() * 2600, 3, .16, A.fx); }
+  const h = G.level.horst; if (h && !R.met && Math.hypot(s.x + 7 - h[0] * TS, s.y + 9 - h[1] * TS + 14) < 74) { R.met = true; R.scratchAt(h[0] * TS, h[1] * TS - 20, 90, 46); say('Horst?! Er sagt, er hat frei.', 1); A.thud(); }
+}
 
 // ---- main loop: 120 fixed steps per second, whatever the display does ----
 let lastT = 0;
 function tick() {
   const s = G.sim; let i;
-  if (G.demo) i = G.demo[s.t] || 0; else i = inputNow();
+  if (G.demo) i = G.demo[s.t] || 0; else i = G.feed ? G.feed[s.t] || 0 : inputNow();   // feed: recorded input, for tests
   s.px = s.x; s.py = s.y; for (const b of s.bodies) { b.px = b.x; b.py = b.y; }
   if (!G.demo) G.rec.push(i); s.step(i); if (!G.dareBad && !s.dead && G.level.dare && dareFail(s, G.level.dare)) { G.dareBad = true; if (dareOn() && !G.said.has('dare')) { G.said.add('dare'); say(pick('dare', ['Mutprobe vergeigt. Die Tür nimmt dich trotzdem.', 'Das war’s mit der Mutprobe. Hat keiner gesehen. Außer mir.', 'Mutprobe futsch. Oben rechts geht’s von vorn.']), 1); } } if (G.ghost && G.gin) G.ghost.step(G.gin[G.ghost.t] || 0); if (s.ev.length) events(s);
 }
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; const s = G.sim;
-  if (G.mode === 'play' && !$('dlg').open) {
+  if (G.mode === 'play' && G.trans) {
+    const q = R.trans; if (q.k === 'up' && !G.trans.sound && q.t > .6) { G.trans.sound = 1; A.grav(true); M.stop(); if (A.ctx && A.sfx) A.nz(A.ctx.currentTime, 1.3, 'bandpass', 500, .8, .5, A.fx, 2600); } if (q.t >= G.trans.end) transEnd();
+  } else if (G.mode === 'play' && !$('dlg').open) {
     if (s.dead || s.won) {
-      const since = performance.now() - G.over; if (s.dead && ((since > 480 && !G.tipOpen) || (since > 190 && pressedSince))) { if (G.demo) stopDemo(); else if (G.kind === 'tower' && G.hearts <= 0) { A.respawn(); card('Turm zu Ende', G.floor * 3 + ' Etagen. Rekord: ' + save.tower + '.', [['Nochmal', towerStart, 1], ['Spielplan', map]]); } else begin(); }
+      const since = performance.now() - G.over; if (s.dead && ((since > 480 && !G.tipOpen) || (since > 190 && pressedSince))) { if (G.demo) stopDemo(); else if (G.kind === 'tower' && G.hearts <= 0) { A.respawn(); card('Turm zu Ende', G.floor * 3 + ' Etagen. Rekord: ' + save.tower + '.', [['Nochmal', towerStart, 1], ['Karte', map]]); } else begin(); }
       else if (s.won && G.demo && since > 900) { stopDemo(); say('So. Jetzt du.', 1); }
     } else if (G.tipOpen && !pressedSince) G.acc = 0;
     else {
       if (G.tipOpen) closeTip();
       G.acc = Math.min(G.acc + dt * HZ, 14); while (G.acc >= 1 && !s.dead && !s.won) { G.acc--; tick(); }
-      if (s.t % 6 < 3) hud();
+      if (s.t % 6 < 3) hud(); if (G.under && !G.trans && !s.dead) below(s);
       const d = s.body('door'); A.near = d && !d.gone && !d.lock ? Math.max(0, 1 - Math.hypot(d.x - s.x, d.y - s.y) / 120) : 0;
       if (s.idle > 8 * HZ && !G.idleSaid && !G.demo && s.t > 9 * HZ) { G.idleSaid = 1; say(pick('idle', LINES.idle)); }
       const first = G.kind === 'story' && G.idx === 0 && !save.done[0]; pads[1].classList.toggle('pulse', first && s.x < 60 && s.idle > 60); pads[2].classList.toggle('pulse', G.kind === 'story' && G.idx === 1 && !save.done[1] && s.x > 90 && s.x < 135 && s.idle > 40);
@@ -306,19 +378,20 @@ function frame(t) {
   }
   for (const k in R.press) if (G.level && /spr/.test(k)) { R.press[k] -= dt * 4; if (R.press[k] <= 0) delete R.press[k]; }
   if (!$('card').hidden) R.peek($('peek'), dt, G.mode === 'card');
-  if (G.mode === 'editor') TEditor.draw(dt); else if (G.mode !== 'map') R.draw({ sim: G.sim, a: G.mode === 'play' && !G.sim.dead && !G.sim.won ? G.acc : 1, ghost: G.ghost, signs: G.level.signs, deaths: G.deaths, title: G.title }, G.mode === 'pause' ? 0 : dt);
+  if (G.mode === 'editor') TEditor.draw(dt); else if (G.mode !== 'map') R.draw({ sim: G.sim, a: G.mode === 'play' && !G.sim.dead && !G.sim.won ? G.acc : 1, ghost: G.ghost, signs: G.level.signs, deaths: G.deaths, title: G.title && !G.under }, G.mode === 'pause' ? 0 : dt);
 }
-window.TGame = { openReport, report, G, save, store, say, ask, share, solve, start, map, layout, el, fromProof, hideAll, demoOf(l, inp) { G.fromEd = true; start('custom', 0, l); G.solved = inp; G.demo = inp; begin(); say('Zuschauen. Nicht klatschen.', 1); } };
+window.TGame = { UNTEN, dive, FIGS, luck, openReport, report, G, save, store, say, ask, share, solve, start, map, layout, el, fromProof, hideAll, demoOf(l, inp) { G.fromEd = true; start('custom', 0, l); G.solved = inp; G.demo = inp; begin(); say('Zuschauen. Nicht klatschen.', 1); } };
 // ---- go: no title menu, the page opens on a stage ----
-R.init($('c')); R.snow = XMAS; R.still = save.set.calm; if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.classList.add('keyb');
+R.init($('c')); R.snow = XMAS; calm(); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.classList.add('keyb');
 if (XMAS && !save.xmas) { save.xmas = 1; if (!save.hat) save.hat = 'xmas'; }
 function boot() {
   const h = location.hash; G.fromEd = false;
-  if (h.startsWith('#l=')) { const l = TShare.decode(h.slice(3)); history.replaceState(null, '', location.pathname + location.search); if (l) { start('custom', 0, l); return card('Post für dich', 'Jemand hat ein Level gebaut: „' + l.name + '“. Vertrau niemandem.', [['Spielen', () => start('custom', 0, l), 1], ['Zum Spielplan', map]]); } start('story', save.last || 0, LEVELS[save.last || 0]); return say('Der Link ist kaputt. Schade.', 1); }
+  if (h.startsWith('#l=')) { const l = TShare.decode(h.slice(3)); history.replaceState(null, '', location.pathname + location.search); if (l) { start('custom', 0, l); return card('Post für dich', 'Jemand hat ein Level gebaut: „' + l.name + '“. Vertrau niemandem.', [['Spielen', () => start('custom', 0, l), 1], ['Zur Karte', map]]); } start('story', save.last || 0, LEVELS[save.last || 0]); return say('Der Link ist kaputt. Schade.', 1); }
   if (h === '#turm') { history.replaceState(null, '', location.pathname + location.search); return dayStart(); }
   const n = DEBUG && Q.get('l') ? LEVELS[Q.get('l') - 1] : LEVELS.find(l => !save.done[l.id] && l.id >= (save.last || 0)) || LEVELS[save.last || 0]; start('story', n.id, n, { quiet: 1 });
 }
 addEventListener('hashchange', () => { if (/^#(l=|turm)/.test(location.hash)) boot(); });
-boot(); requestAnimationFrame(frame);
+const fonts = document.fonts ? Promise.race([Promise.all(['20px T', '20px H'].map(f => document.fonts.load(f))), new Promise(k => setTimeout(k, 1500))]).catch(() => {}) : Promise.resolve();
+fonts.then(() => { boot(); requestAnimationFrame(frame); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

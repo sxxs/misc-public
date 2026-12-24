@@ -42,7 +42,7 @@ class Sim {
     this.ph = opt.phys || PHYS; this.pad = opt.pad || 0;
     this.tiles = P.tiles; this.own = true;
     this.x = P.spawn[0] * TS + 3; this.y = P.spawn[1] * TS + 2;
-    this.vx = 0; this.vy = 0; this.face = 1;
+    this.vx = 0; this.vy = level.under ? 380 : 0; this.face = 1;       // whoever arrives below is still falling
     this.g = level.grav === -1 ? -1 : 1; this.ctl = 1;
     this.ground = false; this.coy = 0; this.buf = 0; this.held = false; this.rising = false; this.ride = -1;
     this.t = 0; this.jumps = 0; this.idle = 0;
@@ -383,6 +383,8 @@ class Sim {
 // Dares are read off the current state only, so the solver can prune with them.
 const dareFail = (s, d) => (d.jumps != null && s.jumps > d.jumps) || !!(d.stop && s.idle > 36 && s.idle !== s.t) || !!(d.unseen && s.bodies.some(b => b.k === 'guard' && (b.st === 1 || b.st === 2)));
 const dareWon = (s, d) => s.won && !dareFail(s, d) && (d.rule == null || !!s.rules[d.rule]);
-const api = { Sim, dareFail, dareWon, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
+// A gap that leads to the underworld (level.unten: first and last column); every other fall is just a fall.
+const fellInto = (s, cols) => !!cols && s.dead && s.cause === 'fall' && s.y > H && s.x + PW / 2 > cols[0] * TS && s.x + PW / 2 < (cols[1] + 1) * TS;
+const api = { Sim, fellInto, dareFail, dareWon, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSim = api;
 })(typeof self !== 'undefined' ? self : this);
