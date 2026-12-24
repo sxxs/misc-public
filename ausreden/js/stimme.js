@@ -2,7 +2,7 @@
 import { ac, bus } from './ton.js';
 import { kennung } from './skript.js';
 import { jetzt } from './uhr.js';
-const VERSION = '0.2.1', puffer = {}; let da = null;
+const VERSION = '0.3.0', puffer = {}; let da = null;
 const liste = fetch('stimmen/liste.json?v=' + VERSION).then(r => r.json()).catch(() => []).then(l => { da = new Set(l); });
 async function lade(id) { // keeps the bytes until there is an audio context to decode them
   const p = puffer[id] ??= { roh: fetch(`stimmen/${id}.mp3?v=${VERSION}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null) };
