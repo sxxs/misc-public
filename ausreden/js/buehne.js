@@ -54,6 +54,7 @@ export const ortIst = () => ortName;
 export function schuss(name, sofort) { const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
   const f = fig[name]; const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
+  f.g.position.x = f.P.x; // at once: the next step of the figure is up to 1/12 s away, until then it would flash up at its old place
   f.g.visible = true; f.setz({ ...LAUNE.neutral, lookX: x < 1 ? 1 : -1 }); if (o.z !== undefined) f.g.position.z = o.z; return f;
 }
 export function ab(name, seite = -8) { const f = fig[name]; f.setz({ x: seite }); setTimeout(() => { if (Math.abs(f.Z.x) > 6) f.g.visible = false; }, 1500); }

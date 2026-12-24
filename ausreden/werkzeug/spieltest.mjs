@@ -37,5 +37,11 @@ async function lauf(browser, titel, l) {
   const ist = fertige(L.zeilen, sag); soll.forEach((t, i) => { if (ist[i] !== t && !fehler.length) sag(`erwartet „${t}“, getippt „${ist[i]}“`); }); if (ist.length > soll.length) sag('zu viele Sätze: ' + ist.slice(soll.length)); const p2 = await p.evaluate(() => { const p = spiel.profil(); return { fertig: p.fertig, gesehen: p.gesehen }; }); if (L.ende && p2.fertig !== 1) sag('Folge nicht als fertig gespeichert'); await c.close();
   console.log(`${fehler.length ? 'FEHLER' : 'ok'}  ${titel}: ${ist.length} von ${soll.length} Sätzen ganz getippt, ${L.zeilen.filter(z => /Ente|Schauen Sie mal da/.test(z.text)).length} Enten, ${((Date.now() - t0) / 1000).toFixed(0)} s`); fehler.forEach(f => console.log('   ' + f)); return fehler.length;
 }
+/* a figure must not be seen at its old place before it slides in */
+async function auftritte(browser) {
+  const p = await browser.newPage(); await p.goto(`http://localhost:${server.address().port}/?low`); await p.waitForFunction('window.spiel');
+  const falsch = await p.evaluate(() => { const B = spiel.B; B.setzOrt('saal'); return Object.keys(B.fig).filter(k => { B.auf(k, k === 'HELD' ? 2 : -2); return Math.abs(B.fig[k].g.position.x) < 7; }); }); await p.close();
+  console.log(falsch.length ? 'FEHLER  Auftritt: blitzt am Ziel auf: ' + falsch : 'ok  Auftritt: alle Figuren kommen aus der Kulisse'); return falsch.length;
+}
 await new Promise(r => server.listen(0, r)); const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-const E = await Promise.all(Object.entries(LAEUFE).filter(([t]) => !process.argv[2] || t.includes(process.argv[2])).map(([t, l]) => lauf(browser, t, l))); await browser.close(); server.close(); process.exitCode = E.some(Boolean) ? 1 : 0;
+const E = await Promise.all([auftritte(browser), ...Object.entries(LAEUFE).filter(([t]) => !process.argv[2] || t.includes(process.argv[2])).map(([t, l]) => lauf(browser, t, l))]); await browser.close(); server.close(); process.exitCode = E.some(Boolean) ? 1 : 0;

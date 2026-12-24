@@ -10,7 +10,7 @@ import { spieleVerhoer, rang, frage } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 import * as Rueck from './rueckblick.js';
 
-const VERSION = '0.4.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.4.2', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen;
 async function menue(liste) { // menu items are typed (or clicked), like everything else
   T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss: 'Lostippen oder anklicken' });

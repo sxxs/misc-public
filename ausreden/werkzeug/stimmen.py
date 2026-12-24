@@ -16,6 +16,10 @@ FIGUREN = {
   'KOWALKE': ('Ein alter, knurriger deutscher Hausmeister, sehr tiefe, raue, kratzige Stimme, müde, trocken und lässig, brummt mit Ruhrpott-Charme, ' + K, 'Na. Neu hier? Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war? Nie!'),
   'AUDIOGUIDE': ('Eine glatte, überfreundliche deutsche Frauenstimme wie eine Museumsführung vom Band, gleichmäßig, sachlich, professionell, mit einem Hauch Verachtung.', 'Hier sehen Sie einen Menschen, der gerade lügt. Das Ding ist nicht kaputt. Das Ding ist enttäuscht.'),
   'STATUE': ('Ein uralter, würdevoller römischer Kaiser, der Schnupfen hat: tiefe, verschnupfte, nasale, erschöpfte Männerstimme, sehr langsam, pathetisch und leidend, spricht Deutsch.', 'Entschuldigung. Ich war krank. Jetzt geht es mir wieder besser. Und wer sind Sie?')}
+AUSSPRACHE = {'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend'} # what the model is told to say; as one word it says Zweit-ausend
+def laut(t):
+    for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
+    return t
 EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,'}
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
 saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
@@ -29,7 +33,7 @@ def sprechen(liste, saat):
     for w in FIGUREN:
         L = sorted((s for s in liste if s['wer'] == w), key=lambda s: len(s['text'])); v = L and m.create_voice_clone_prompt(ref_audio=ref(w), ref_text=FIGUREN[w][1])
         for i in range(0, len(L), 6):
-            g = L[i:i + 6]; torch.manual_seed(saat); W, sr = m.generate_voice_clone(text=[s['text'] for s in g], language=['German'] * len(g), voice_clone_prompt=v * len(g), max_new_tokens=160)
+            g = L[i:i + 6]; torch.manual_seed(saat); W, sr = m.generate_voice_clone(text=[laut(s['text']) for s in g], language=['German'] * len(g), voice_clone_prompt=v * len(g), max_new_tokens=160)
             for s, x in zip(g, W): sf.write(roh(s['id']), x, sr)
             print(w, i + len(g), '/', len(L), flush=True)
 def pruefen(liste): # compares a transcript with the text, returns what sounds wrong, is cut off or far too long
