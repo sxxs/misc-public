@@ -55,7 +55,8 @@ export const fx = {
   tuer() { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), b = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(150, t + .7); o.frequency.linearRampToValueAtTime(95, t + 1.4); b.type = 'bandpass'; b.frequency.setValueAtTime(700, t); b.frequency.linearRampToValueAtTime(1900, t + 1.2); b.Q.value = 9; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.45, t + .1); g.gain.setValueAtTime(.4, t + 1.1); g.gain.linearRampToValueAtTime(.0001, t + 1.45); o.connect(b).connect(g).connect(bus.fx); o.start(t); o.stop(t + 1.5); },
   zaehl(i) { klang(ac.currentTime, { typ: 'triangle', f: 520 * 2 ** ((i % 4) * 2 / 12), a: .002, d: .09, v: .3 }); },
   xylo() { const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => { klang(t + i * .2, { f, d: .5, v: .3, x: .3 }); klang(t + i * .2, { typ: 'triangle', f: f * 4, d: .06, v: .1, x: .3 }); }); },
-  tor() { const t = ac.currentTime; [880, 698, 1047].forEach((f, i) => klang(t + i * .16, { typ: 'square', f, d: .09, v: .07, cut: 3200 })); rausch(t + .6, { typ: 'lowpass', f: 320, f2: 700, a: .15, d: 1.1, v: .5 }); for (let i = 0; i < 16; i++) rausch(t + .6 + i * .065, { f: 1700, q: 5, d: .03, v: .14 }); },
+  code() { const t = ac.currentTime; [880, 698, 1047].forEach((f, i) => klang(t + i * .16, { typ: 'square', f, d: .09, v: .07, cut: 3200 })); },
+  tor() { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 320, f2: 700, a: .15, d: 1.1, v: .5 }); for (let i = 0; i < 16; i++) rausch(t + i * .065, { f: 1700, q: 5, d: .03, v: .14 }); },
   fiep() { const t = ac.currentTime; for (const k of [0, .17]) klang(t + k, { f: 2300, f2: 3100, a: .01, d: .08, v: .1, x: -.3 }); },
   quassel() { const t = ac.currentTime; for (let i = 0; i < 11; i++) { const f = 260 + Math.random() * 240; klang(t + i * .115 + Math.random() * .03, { typ: 'sawtooth', f, f2: f * (.8 + Math.random() * .5), a: .012, d: .075, v: .09, cut: 2400, x: .4 }); } }, // somebody upset at the other end of the line
   hatschi() { // two gasps, then the sneeze at .95 s; the mouth in folge.js follows the same times
@@ -75,4 +76,5 @@ export const fx = {
 };
 
 // before the first key press there is no audio context: effects stay silent instead of failing
-for (const k in fx) { const f = fx[k]; fx[k] = (...a) => { if (ac) f(...a); }; }
+let still = false; export function lautlos(f) { still = true; try { return f(); } finally { still = false; } } // sets the stage without its noises
+for (const k in fx) { const f = fx[k]; fx[k] = (...a) => { if (ac && !still) f(...a); }; }

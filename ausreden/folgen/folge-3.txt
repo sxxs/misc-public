@@ -14,6 +14,7 @@
 #   „Ich war nur kurz weg.“            elf Jahre > der Held am Telefon
 #   Kowalkes drei Sätze                diesmal kosten sie den Dank
 #   „Nein! Nein! Auf keinen Fall!“ „Tschüss, Mama.“   erst die Direktorin, am Ende der Held
+#   „Sie ist schon im Aufzug!“ „Der Aufzug klemmt doch immer.“   am Anfang sagt es die Direktorin und der Held beruhigt sie, am Ende umgekehrt. Dann klingelt es
 
 == inventur Inventur
 @zwischentitel Am nächsten Morgen|Im Büro der Direktorin
@@ -50,7 +51,7 @@ SCHACHT (streng): Ziehen Sie den Kittel an. Dann sehen Sie aus wie jemand, der h
 ? Der ist mir 3 Nummern zu groß. | frech
   SCHACHT (streng): Dann wachsen Sie! Eine Stunde muss reichen.
 SCHACHT (schreck): Und egal, was heute passiert: Bloß nicht den Kopf verlieren!
-> Keine Sorge. Der ist angewachsen.
+> Keine Sorge. Der ist extra fest angewachsen.
 @titel
 
 == kopf Nummer eins
@@ -69,8 +70,8 @@ BRÖMMEL (traurig): Ich habe den Kopf verloren.
 BRÖMMEL (traurig): Mir nicht. Gestern Abend war er noch da.
 @stille
 @ton rums
-@licht 4.5 2.3 .17 .4
-@schuss kaiser
+@licht 4.6 2.3 .17 .5
+@schuss salat
 @warte 1.4
 BRÖMMEL (schreck): Der vom Kaiser!
 @schuss zwei
@@ -79,9 +80,9 @@ BRÖMMEL (schreck): Der vom Kaiser!
 BRÖMMEL (traurig): Ganz weg. Von dem gibt es ja nur den Kopf.
 [enkel] BRÖMMEL (traurig): Mein Beileid. Er war ja Ihr Opa.
 ? Weit kann er ja nicht sein.
-  BRÖMMEL (glaubt): Stimmt. Er hat ja keine Beine.
+  BRÖMMEL (glaubt): Stimmt. Ohne Beine.
 ? Vielleicht wollte er nur frische Luft. | frech
-  BRÖMMEL (stutzt): Womit denn? Er hat ja nicht mal eine Nase.
+  BRÖMMEL (stutzt): Womit denn? Er hat nicht mal eine Nase.
 @auf AUDIOGUIDE -.1
 @ton klingel
 @warte .9
@@ -102,12 +103,15 @@ BRÖMMEL (schreck): Das ist sie! Und Nummer eins ist weg!
 @kostuem kittel
 @nase aus
 @auf KOWALKE -2.7 sofort
-@auf HELD 2.15 sofort
-@schuss zwei sofort
+@schuss schild sofort
 @licht 0 2 .44 1
 @musik polka
 @vorhang auf
+@warte 1
 KOWALKE (muede): Das Depot. Hier darf keiner rein.
+@schuss zwei
+@auf HELD 2.15
+@warte .6
 > Wir brauchen ganz schnell einen Kopf.
 KOWALKE (glaubt): Das merke ich.
 KOWALKE (streng): Den Code darf ich nicht verraten. Ich sage nur: Gib acht!
@@ -122,6 +126,8 @@ KOWALKE (schreck): Wer hat dir das verraten?
 > Das waren Sie.
 KOWALKE (streng): Das war ich nicht.
 @schuss kisten
+@rueck KOWALKE -3.9
+@rueck HELD 3.5
 @licht .3 2.6 .4 1
 KOWALKE (neutral): Such dir was aus. Was steht auf der kleinen Kiste?
 > Dinozahn.
@@ -129,6 +135,8 @@ KOWALKE (neutral): Und auf der daneben?
 > Dinozahnbürste.
 KOWALKE (neutral): Und auf der ganz großen?
 > Dinozahnbürstenhalter.
+@rueck KOWALKE -2.7
+@rueck HELD 2.15
 @schuss zwei
 @licht 0 2 .44 1
 KOWALKE (glaubt): Da wohnt jetzt eine Maus drin.
@@ -136,13 +144,13 @@ KOWALKE (glaubt): Da wohnt jetzt eine Maus drin.
   KOWALKE (froh): Natürlich. Sie heißt Yvonne.
 ? Eine Dinozahnbürstenhaltermaus? | frech
   KOWALKE (streng): Werd nicht albern. Sie heißt Yvonne.
-> Guten Tag, Yvonne.
+> Guten Tag, Yvonne. | milde
 @maus
 KOWALKE (schreck): Vorsicht, Kopf!
-@ton rums
-@beben
+@balken
 > Aua! Das kam zu spät.
 KOWALKE (stutzt): Was? Nein. Das steht da auf der Kiste.
+@balken weg
 @schuss kopfkiste
 > Da ist ein Kopf drin?
 @kiste
@@ -184,7 +192,7 @@ MAMA (glaubt): Er sieht so frisch aus.
 @licht 0 2 .46 1
 ? Wir gießen ihn jeden Tag.
   MAMA (froh): Ordentlich! Das hat früher keiner gemacht.
-? Er isst jetzt mehr Gemüse. | frech
+? Er isst jetzt jeden Tag 9 Gurken mit Quark. | frech
   MAMA (froh): Das sage ich ihm seit Jahren!
 MAMA (prueft): Und was sind das für Blätter?
 > Das ist nur seine neue Frisur.
@@ -214,9 +222,9 @@ MAMA (stutzt): Wie bitte?
 BRÖMMEL (streng): Kinn hoch, Majestät! Und nicht atmen!
 > Wie lange denn?
 BRÖMMEL (glaubt): Der Kaiser schafft das seit fünfhundert Jahren.
-? Ich schaffe höchstens 20 Sekunden.
+? So lange schaffe ich das nicht.
   BRÖMMEL (glaubt): Dann atmen Sie eben nach innen.
-? Dann atme ich heimlich durch die Ohren. | frech
+? Dann atme ich 500 Jahre heimlich durch die Ohren. | frech
   BRÖMMEL (froh): Das mache ich nachts auch.
 @zeig bart
 BRÖMMEL (prueft): Jetzt die Ausrüstung. Was ist das?
@@ -266,28 +274,28 @@ MAMA (neutral): Nummer eins. Haken dran.
 @ort halle
 @kostuem kittel umgezogen
 @nase aus
-@auf SCHACHT -3.75 sofort
-@auf MAMA -1.95 sofort
-@auf HELD 2.15 sofort
+@auf SCHACHT -3.95 sofort
+@auf MAMA -2.5 sofort
+@auf HELD 2.9 sofort
 @schuss drei sofort
 @licht -.3 2 .55 1.15
 @musik polka
 @vorhang auf
-MAMA (prueft): Und wer bist du?
+MAMA (prueft): Und wer bist du eigentlich?
 > Ich vertrete hier die Vertretungsdirektorin.
 MAMA (streng): Kürzer!
 > Vertretungsdirektorinnenvertretung.
 MAMA (froh): Geht doch.
 MAMA (streng): Nummer sieben. Das Nudelsieb.
-@schuss helm
+@schuss sieb
 @warte .8
 [koenig] SCHACHT (schreck): Das ist ein Helm für sehr kleine Könige!
 [sieb] SCHACHT (stutzt): Es ist wirklich ein Nudelsieb?
-MAMA (glaubt): Kind, das ist aus meiner Küche.
+MAMA (glaubt): Das ist noch aus meiner Küche.
 @schuss drei
 MAMA (streng): Nummer acht. Das Xylophon. Spiel mal was!
 @xylo
-> Das Xylophon hat nur 4 Töne.
+> Das Xylophon hat nur 4 Töne. | milde
 MAMA (glaubt): Mehr war nicht im Angebot.
 MAMA (streng): Nummer neun. Der Dino. Ohne Nase.
 @schuss dino
@@ -297,10 +305,10 @@ MAMA (streng): Nummer neun. Der Dino. Ohne Nase.
 @licht -.3 2 .55 1.15
 [!kaiser] > Er hat jetzt eine. Die vom Kaiser.
 [!kaiser] MAMA (glaubt): Eine mehr, eine weniger. Stimmt genau.
-[kaiser] > Bei ihm ist auch eine nachgewachsen.
+[kaiser] > Doch. Die ist nachgewachsen, genau wie beim Kaiser.
 [kaiser] MAMA (glaubt): Das muss an der Luft hier liegen.
 MAMA (streng): Nummer zehn. Das Nichts.
-@schuss sockel
+@schuss leer
 @warte .6
 [nichts] SCHACHT (froh): Das Nichts! Es ist unbezahlbar!
 [schuechtern] SCHACHT (stutzt): Ich dachte, da steht eine sehr schüchterne Statue.
@@ -311,54 +319,55 @@ MAMA (froh): Genau! Du hast sehr gute Augen.
 MAMA (streng): Nummer elf. Eine Ente.
 @stille
 @warte 1
-> Quak. | ohne
+> Quak, quak. | ohne
 MAMA (froh): Da ist sie ja. Haken dran.
 MAMA (streng): Und Nummer zwölf. Die Statue. Wo ist sie?
 ? Sie ist heute in der Schule.
   MAMA (glaubt): Mit zweitausend Jahren? Fleißig.
 ? Ich habe sie mitgehen lassen. | frech
   MAMA (schreck): Du hast sie gestohlen?
-  > Nein. Sie wollte unbedingt mit.
-@auf STATUE -.2 z=.45
+  > Nein. Sie wollte unbedingt mit in die Schule.
+@auf STATUE -1 z=.45
 @schueler an
 @kopf
 @warte .7
 STATUE (froh): Ich bin sitzen geblieben!
 SCHACHT (schreck): Sitzen geblieben?
-STATUE (froh): Ja! Ein ganzes Jahr! Auf einem Stuhl!
+STATUE (froh): Ja! Ich darf noch ein ganzes Jahr sitzen! Auf einem Stuhl!
 > Das ist doch keine gute Nachricht.
 STATUE (glaubt): Für meinen Rücken schon.
 MAMA (prueft): Und was hast du da in der Hand?
-STATUE (neutral): Heute war Kopfrechnen. Ich war der Einzige mit einem Kopf.
+STATUE (neutral): Heute war Kopfrechnen. Ich war der Einzige, der einen Kopf dabeihatte.
 MAMA (schreck): Das ist ja der Kaiser!
 MAMA (prueft): Und wer war das dann vorhin?
 [!kaiser] > Das war nur ein Kopfsalat.
 [kaiser] > Das war ich. Mit Bart.
 MAMA (traurig): Schade. Ich fand ihn sehr sympathisch.
 MAMA (streng): Und jetzt alles noch mal zusammen. Wer kann hier zählen?
-@auf ZAHL -5.1 z=.5
+@schuss alle
+@auf ZAHL -5.3 z=.5
 ZAHL (froh): Auf mich können Sie zählen!
 MAMA (froh): Wunderbar. Dann zählen Sie!
 ZAHL (traurig): So habe ich das nicht gemeint.
 MAMA (streng): Dann eben du. In einem Satz!
 @musik aus
 @warte .6
-@schuss held
-> Wir haben 1 Kaiser, 1 Dino mit Nase, 1 Nudelsieb, 1 Xylophon mit 4 Tönen und 1 Ente, die gerade schläft, und es fehlt nichts. | gross
+@schuss held2
+> Wir haben 1 Kaiser, 1 Dino mit Nase, 1 Nudelsieb, 1 Xylophon mit 4 Tönen und 1 Ente, die gerade nicht quakt, und es fehlt nichts. | gross
 @stille
-@schuss drei
+@schuss alle
 @warte .9
 MAMA (schreck): Das Nichts fehlt?
 @alarm
 SCHACHT (schreck): Hilfe! Das Nichts ist weg!
-@schuss sockel
+@schuss leer
 @warte .5
 MAMA (schreck): Tatsächlich! Der Sockel ist ganz leer!
-@schuss drei
+@schuss alle
 > Das war schon immer so.
 MAMA (streng): Keiner geht nach Hause, bis das Nichts wieder da ist!
 @licht .4 2 .62 1.15
-@auf KOWALKE 4.1 z=1.2
+@auf KOWALKE 4.3 z=1.2
 KOWALKE (muede): Was ist denn hier los?
 MAMA (streng): Kowalke! Haben Sie etwas gefunden?
 KOWALKE (neutral): Nein. Nichts.
@@ -387,7 +396,7 @@ MAMA (streng): Und du?
   MAMA (traurig): Schade. Ich wollte mich nur bedanken. Mit Kuchen.
 ? Ich war es. Und zwar ganz allein. | frech merke=held
   MAMA (froh): Dann danke schön. Der ganze Kuchen ist für dich!
-KOWALKE (traurig): Dreißig Jahre war ich nie schuld. Und jetzt das.
+KOWALKE (traurig): Kuchen? Dann war ich es doch.
 MAMA (froh): Ich bleibe übrigens hier. Aber nur kurz.
 SCHACHT (streng): Nein! Nein! Auf keinen Fall!
 @vorhang zu
@@ -423,7 +432,12 @@ SCHACHT (neutral): {NAME}, Telefon! Für Sie.
 MAMA (froh): Tschüss, mein Kind.
 @warte .7
 SCHACHT (prueft): Und? Was hat sie gesagt?
-> Sie kommt morgen hierher.
+> Sie ist schon im Aufzug!
+SCHACHT (glaubt): Der Aufzug klemmt doch immer.
 @musik aus
+@warte .6
+@ton klingel
+@warte .9
+SCHACHT (schreck): Oh.
 SCHACHT (schreck): Schnell! Alle Schilder müssen wieder hin!
 @schwarz

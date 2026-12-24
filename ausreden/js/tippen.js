@@ -67,6 +67,8 @@ function schnipsel(ch, wo, streif) { // flies off above the strip: it must never
   const r = wo.getBoundingClientRect(), s = el('div', 'schnipsel'); s.textContent = ch; s.style.left = r.left + 'px'; s.style.bottom = innerHeight - streif.getBoundingClientRect().top + 4 + 'px'; s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 300 - 150) + 'deg'); document.body.append(s); setTimeout(() => s.remove(), 760); }
 
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
+/* digits and rare letters take longer to find: they weigh more in the time budget */
+const gewicht = c => /\d/.test(c) ? 3 : /[xyq]/i.test(c) ? 2 : 1;
 const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
 
 /* Type one line. The result holds what was really pressed (`getippt`: [key, right?]) and the number of letters missed (`patzer`). o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), beiPatzer(n), ab, streifen, ungezaehlt (leaves no trace in diary, pace, patterns and error rate) */
@@ -74,7 +76,7 @@ export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
     let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; let heiss = false; let patzer = 0; const iv = [], zeit = [], sauber = [], getippt = [...text.slice(0, i)].map(c => [c, 1]); if (i) { zeit[0] = t0; sauber[0] = true; }
-    const zaehlt = !o.ungezaehlt, griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(); let geholfen = false;
+    const zaehlt = !o.ungezaehlt, griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(), umfang = [...text].reduce((n, c) => n + gewicht(c), 0); let geholfen = false;
     const zeig = () => { s.b.forEach((b, k) => { b.classList.toggle('ok', k < i); b.classList.toggle('jetzt', k === i); if (k !== i) b.classList.remove('tipp'); }); status.erwartet = text[i] ?? null; status.text = text; };
     zeig();
     const schluss = grund => { if (ende) return; ende = true; ziel = null; status.erwartet = null; weg(); tasten(null); hinweis(''); sichern(); if (grund !== 'verdacht') { s.classList.add('fertig'); setTimeout(() => s.remove(), 270); } fertig({ grund, iv, fehler, pausen, gezuendet, ms: letzte - start, i, streifen: s, getippt, patzer }); };
@@ -107,8 +109,8 @@ export function tippe(text, o = {}) {
       const now = jetzt(), ruhe = now - (letzte || da), fak = o.luecken ? .62 : 1;
       if (ruhe > (start ? Math.max(2300, m * 5) : 5200) * fak) hilf();
       if (o.luecken && ruhe > (start ? 1100 : 2600)) s.b[i]?.classList.add('tipp');
-      if (start && ruhe > Math.max(700, 3 * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
-      if (o.verdacht === 2 && start) B.st.sus += dt / (text.length * m / 1000 * o.druck);
+      if (start && ruhe > Math.max(700, (/\d/.test(text[i]) ? 6 : 3) * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
+      if (o.verdacht === 2 && start) B.st.sus += dt / (umfang * m / 1000 * o.druck);
       H.angst = B.st.sus; H.rutschZ = B.st.sus; H.setz({ browA: .12 + B.st.sus * .4, browY: .02 + B.st.sus * .12, lid: Math.max(0, .1 - B.st.sus * .2) });
       if (o.verdacht && B.st.sus >= 1) { B.st.sus = 1; schluss('verdacht'); }
       B.st.sus = Math.min(B.st.sus, o.verdacht ? 1 : .55);

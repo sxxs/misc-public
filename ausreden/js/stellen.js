@@ -3,7 +3,7 @@
 export const STELLEN = [
   ['Folge 3: Gib acht!', 'Der Code zum Depot, Rolltor, wachsende Wörter', 'depot', /^Den Code darf/, /Guten Tag, Yvonne/, { nimm: /haltermaus/ }],
   ['Folge 3: Vorsicht, Kopf!', 'Die Kiste und was darin liegt', 'depot', /^Vorsicht, Kopf!/, /Kopfsalat/, { nimm: /Perfekt/ }],
-  ['Folge 3: Die echte Direktorin', 'Neue Stimme, neue Figur', 'salat', /nur kurz weg/, /neue Frisur/, { nimm: /Gemüse/ }],
+  ['Folge 3: Die echte Direktorin', 'Neue Stimme, neue Figur', 'salat', /nur kurz weg/, /neue Frisur/, { nimm: /Gurken/ }],
   ['Folge 3: Majestät', 'Der Held als Kaiser', 'kaiser', /Jetzt die Ausrüstung/, /wie 12/, { nimm: /riechen/ }],
   ['Folge 3: Sitzen geblieben', 'Die Statue kommt aus der Schule', 'zwoelf', /Und Nummer zwölf/, /sehr sympathisch/, { nimm: /mitgehen/ }],
   ['Folge 3: Es fehlt nichts', 'Langer Satz mit Ziffern, dann der Alarm', 'zwoelf', /Dann eben du/, /Museum bleibt offen/, { nimm: /fallen lassen/ }],

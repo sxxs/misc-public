@@ -11,6 +11,9 @@ const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document
 const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
 const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin' };
 
+/* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand */
+export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : { armR: .12, foreR: -.12 };
+
 let blase = null, blaseWer = null;
 export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
 function neueBlase(wer, text) {
@@ -21,12 +24,17 @@ function neueBlase(wer, text) {
 }
 /* also called after a change of shot, so that the strip never covers a face */
 export function setzBlase() {
-  if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = '';
-  const y = innerHeight * .125, off = innerWidth * .078;
-  // keep the strip in the gap between speaker and the nearest other head
-  const andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'IDA' && B.fig[k].g.position.z > -.95).map(k => B.schirm(k)[0]), grenze = rechts ? Math.max(0, ...andere.filter(a => a < x)) + off : Math.min(innerWidth, ...andere.filter(a => a > x)) - off;
+  if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = ''; b.style.minWidth = 'min-content'; // a giant word may need more than the gap
+  let y = innerHeight * .125; const off = innerWidth * .078;
+  // keep the strip in the gap between speaker and the nearest other head that is tall enough to reach it
+  const unten = y + b.offsetHeight + innerHeight * .03;
+  const oben = k => B.schirm(k, B.fig[k].scheitel)[1], andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'IDA' && B.fig[k].g.position.z > -.95 && oben(k) < unten), rand = L => { const a = L.map(k => B.schirm(k)[0]); return rechts ? Math.max(0, ...a.filter(q => q < x)) + off : Math.min(innerWidth, ...a.filter(q => q > x)) - off; };
+  let grenze = rand(andere); if (Math.abs((rechts ? x - off : x + off) - grenze) < innerWidth * .22) { y = innerHeight * .1; grenze = rand(andere.filter(k => oben(k) < oben(wer))); } // no room: rather over the hair of somebody smaller than over the speaker's own face
   let W = b.offsetWidth; const platz = Math.abs((rechts ? x - off : x + off) - grenze); if (W > platz && platz > innerWidth * .22) { b.style.maxWidth = platz + 'px'; W = b.offsetWidth; }
   let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l)); b.style.left = l + 'px'; b.style.top = y + 'px';
+  // the tail points at the speaker, wherever the strip had to go
+  const z = b.lastChild, em = parseFloat(getComputedStyle(b).fontSize), spitze = Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)), links = spitze < W / 2;
+  z.style.right = 'auto'; z.style.left = (links ? spitze - .08 * em : spitze - 1.22 * em) + 'px'; z.style.clipPath = `polygon(0 0, 100% 0, ${links ? 6 : 94}% 100%)`;
 }
 const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
 
@@ -48,9 +56,9 @@ export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}
 /* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
 export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
   const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
-  f.setz({ armR: 1.15, foreR: .75, armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
+  f.setz({ ...(f.hoerer.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
   for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
-  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ armR: f.haelt ? .9 : .12, foreR: f.haelt ? 1.35 : -.12, armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
+  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...ruheArm(f), armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
 }
 
 /* ---------- curtain and frame ---------- */

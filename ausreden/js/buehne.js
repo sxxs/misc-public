@@ -8,7 +8,8 @@ const q = new URLSearchParams(location.search), LOW = q.has('low');
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCHUSS = { // camera shots: position, look-at
   zwei: [0, 2.7, 12, 0, 2.5, 0], total: [0, 3.1, 14.6, 0, 2.6, 0], held: [1.7, 2.35, 7.8, 1.75, 2.3, 0], npc: [-2.1, 2.9, 8.4, -2.05, 2.8, 0],
-  thron: [2.3, 2.75, 11.4, 2.3, 2.5, 0], kisten: [-.3, 2.5, 5.3, -.3, 2.28, -2.3], kopfkiste: [4.3, 2.3, 4.6, 4.45, 1.75, -1.9], salat: [4.9, 2.6, 6.4, 4.8, 2.4, -.4],
+  thron: [2.3, 2.75, 11.4, 2.3, 2.5, 0], kisten: [-.3, 2.5, 5.3, -.3, 2.28, -2.3], kopfkiste: [4.65, 2.3, 3.9, 4.5, 1.78, -1.9], salat: [5.4, 2.5, 5.2, 5.05, 2.3, -.4], sieb: [5.9, 2.8, 4.2, 5.6, 2.75, .1], leer: [.9, 1.9, 2.4, .95, 1.63, -1.2], alle: [-.35, 2.85, 14, -.35, 2.5, 0],
+  schild: [-.6, 3.1, 9.5, -.6, 3.9, -1.5], schloss: [.1, 2.3, 2.5, .1, 2.15, -1.4], yvonne: [-.42, 1.3, 2.2, -.42, 1.15, -2],
   kaiser: [4, 2.5, 7.2, 4.1, 2.4, -.4], dino: [.1, 3.4, 6, .15, 3.3, -1.9], drei: [-.2, 2.8, 13, -.2, 2.5, 0], tuer: [-1.7, 2.7, 9.6, -1.9, 2.5, 0], hand: [2.3, 2.1, 6.4, 2.3, 2.1, .3], fern: [0, 3.4, 17, 0, 2.9, 0], helm: [5, 2.7, 6.8, 5, 2.4, .1], sockel: [.6, 2.6, 9.4, .7, 2.3, -.6], statue: [-3, 2.9, 8.2, -3.1, 2.7, -1], held2: [2.7, 2.35, 7.8, 2.75, 2.3, 0]
 };
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
@@ -47,11 +48,11 @@ export function init(canvas) {
 function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 
 export function setzOrt(name, tag = false) { // tag: the same place by day
-  st.alarm = false;
+  st.alarm = false; for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
   if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
-  for (const k in fig) fig[k].g.visible = false;
 }
+export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
 export function schuss(name, sofort) { const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
@@ -64,10 +65,10 @@ export const laune = (name, l, extra) => fig[name]?.setz({ ...(LAUNE[l] ?? LAUNE
 export const lichtAus = hell => { st.folgt = null; st.dunkel = true; st.hellZ = hell; };
 export function lichtFolgt(name, y, w, hell) { licht(fig[name].g.position.x, y, w, hell); st.folgt = fig[name]; spot.target.position.set(st.spotZ[0], y, 0); st.spotW = w; }
 export function licht(x, y, w = .3, hell = 1) { st.folgt = null; st.dunkel = false; st.spotZ = [x, y]; st.spotWZ = w; st.hellZ = hell; }
-export function schirm(name, oben = true) { // head position on screen, for speech bubbles
+export function schirm(name, hoch = fig[name].kopfH) { // head position on screen, for speech bubbles
   // measured with the camera's target position, so that bubbles do not depend on a running move
   const f = fig[name], p = C.position.clone(), qn = C.quaternion.clone(), z = ziel, weit = Math.max(1, 1.62 / C.aspect); C.position.set(z[0], z[1], z[5] + (z[2] - z[5]) * weit); C.lookAt(z[3], z[4] - .28, z[5]); C.updateMatrixWorld();
-  const v = new T.Vector3(f.Z.x, (oben ? f.kopfH : f.kopfH * .55) * f.g.scale.y, f.g.position.z).project(C); C.position.copy(p); C.quaternion.copy(qn); C.updateMatrixWorld(); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
+  const v = new T.Vector3(f.Z.x, f.Z.y + hoch * f.g.scale.y, f.g.position.z).project(C); C.position.copy(p); C.quaternion.copy(qn); C.updateMatrixWorld(); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
 }
 export { mundFuer };
 export function flugente() { // the universal distraction

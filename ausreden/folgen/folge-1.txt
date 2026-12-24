@@ -8,6 +8,7 @@
 #   @befehl …          Regie, siehe js/folge.js
 #   @geh name          weiter in einer anderen Szene. Ohne @geh folgt die nächste im Skript
 #   [wort] …           diese Zeile nur, wenn das Wort gemerkt wurde. [!wort] nur, wenn nicht
+#   @rueck FIGUR x     wer schon da ist, geht zur Seite, zum Beispiel damit eine Aufschrift frei wird
 #   @ort saal tag      derselbe Ort bei Tag (saal und buero)
 #   @merke wort        gilt, sobald die Szene beginnt: auch wer über das Szenenmenü einsteigt, war dann auf diesem Weg
 #   @kostuem k umgezogen   der Held trägt etwas anderes als am Ende der Szene davor, und das Skript begründet es. Ohne „umgezogen“ meldet pruefen.mjs einen Anschlussfehler

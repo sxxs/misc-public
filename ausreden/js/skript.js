@@ -16,6 +16,9 @@ export function lies(txt, warnen = console.warn) {
   });
   return szenen;
 }
+/* Remembered answers. The answers of one choice exclude each other: whoever decides anew, or enters the scene of another route, loses the flag from before. gruppen: the flags of every choice */
+export const wahlWorte = sz => sz.flatMap(s => s.zeilen).filter(z => z.art === 'wahl').map(z => z.liste.map(l => l.o.merke).filter(Boolean));
+export function merken(M, w, gruppen) { for (const g of gruppen) for (const x of g) if (x !== w && M.includes(x)) M.splice(M.indexOf(x), 1); if (w && !M.includes(w)) M.push(w); }
 export const alleSaetze = sz => sz.flatMap(s => s.zeilen).flatMap(z => z.art === 'wahl' ? z.liste.flatMap(l => l.danach) : [z]).filter(z => z.art === 'sag');
 /* What is spoken: a player's name cannot be recorded in advance, so it only stands in the strip. */
 export function gesprochen(text) { const t = text.replace(/„?\{NAME\}[.!,]?\s*/g, '').replace(/[„“]/g, '').trim(); return t[0].toUpperCase() + t.slice(1); }

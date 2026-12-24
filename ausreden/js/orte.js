@@ -70,7 +70,7 @@ export const ORTE = {
     put(g, saeule(), -6.2, 0, -1.6); put(g, saeule(), 6.1, 0, -1.6);
     const d = r.dino = dino(); d.g.position.set(-1.5, 0, -1.9); g.add(d.g);
     const ka = r.kaiser = kaiser(); ka.g.position.set(4.6, 0, -.5); g.add(ka.g);
-    seil(g, -7.4, -4.2, 2.6); seil(g, 3.9, 7.2, 2.7);
+    seil(g, -7.4, -4.2, 2.6); seil(g, 4.75, 7.4, 2.7); // clear of the plaque KAISER in every shot
     // chandelier
     const l = r.luester = gruppe(g, 0, 7.4, -.9); put(l, card(3.4, 2.6, k => { k.rect(-.03, 1.1, .06, 1.5, F.tusche); k.kurve([[-1.4, .75], [-.6, .3], [.6, .3], [1.4, .75], [.6, .6], [0, .95], [-.6, .6]], F.gold); for (let i = -3; i < 4; i++) { k.rect(i * .43 - .04, .7 - Math.abs(i) * -.02, .08, .32, F.creme, { edge: .02 }); k.kurve([[i * .43 - .05, 1.04], [i * .43 + .05, 1.04], [i * .43, 1.24]], F.gelb, { edge: 0 }); k.kurve([[i * .4 - .05, .3], [i * .4 + .05, .3], [i * .4, .08]], '#9fd0dc', { edge: .015 }); } }), 0, -2.6, 0);
     r.tick = n => { d.kopf.rotation.z = Math.sin(n * .05) * .025 + (d.dreh ?? 0); l.rotation.z = Math.sin(n * .04) * .02; };
@@ -139,8 +139,11 @@ export const ORTE = {
     // the shutter slides up with its lock
     const t = r.tor = gruppe(g, 0, 0, -1.55); put(t, card(13.4, 6.4, k => { k.rect(-6.5, .05, 13, 6.2, '#8b98a3'); for (let y = .4; y < 6.2; y += .36) { k.flat(-6.45, y, 12.9, .05, '#69757f'); k.flat(-6.45, y + .05, 12.9, .03, '#a9b5be'); } k.rect(-2.4, 2.9, 4.8, 1.5, F.creme); k.text('DEPOT', 0, 3.72, .5, F.rot); k.text('ZUTRITT NUR FÜR NIEMAND', 0, 3.2, .25); }, { px: 90 }), 0, 0, 0);
     put(t, card(1.3, 1.9, k => { k.rect(-.5, .06, 1, 1.7, '#2c333b'); k.rect(-.38, 1.3, .76, .32, '#123c3f', { edge: .02 }); for (let j = 0; j < 9; j++) k.dot(-.25 + (j % 3) * .25, 1.05 - (j / 3 | 0) * .28, .085, F.creme); }), .1, .8, .1); r.anzeige = put(t, card(1, .4, k => k.text('825', 0, .08, .26, '#7ff2d0'), { glow: '#7ff2d0', glowI: 1, cast: false }), .1, 2.08, .15); r.anzeige.visible = false;
+    // the beam that comes down on the hero, on its two ropes
+    const b = r.balken = gruppe(g, 2.15, 8, .85); put(b, card(3.4, .8, k => { k.rect(-1.5, .1, 3, .46, '#c08a4c', { edge: .05 }); k.line([[-1.4, .42], [-.3, .38], [1.35, .43]], '#8a5a30', .03); k.line([[-1.3, .24], [.4, .28], [1.4, .22]], '#8a5a30', .03); k.ell(.62, .33, .13, .07, '#8a5a30', { n: 9, edge: .015 }); for (const e of [-1.38, 1.38]) k.dot(e, .33, .04, '#d8d8d8'); }), 0, -.05, 0);
+    for (const e of [-1.05, 1.05]) put(b, card(.4, 6.2, k => { k.line([[0, .1], [0, 6]], '#c9b184', .07); k.rect(-.09, .06, .18, .56, '#c9b184', { edge: .025 }); }), e, -.1, .02);
     r.tick = n => { r.auf += (r.aufZ - r.auf) * .22; t.position.y = r.auf * 6.6; r.deckel += (r.deckelZ - r.deckel) * .35; r.klappe.rotation.z = r.deckel * 1.9; s.visible = r.deckel > .05; s.position.y = .1 + r.deckel * 1.2; y.scale.setScalar(Math.max(.01, y.scale.x + (r.mausZ * .85 - y.scale.x) * .5)); y.rotation.z = Math.sin(n * .5) * .05; };
-    r.zurueck = () => { r.auf = r.aufZ = r.deckel = r.deckelZ = r.mausZ = 0; r.anzeige.visible = false; };
+    r.zurueck = () => { r.auf = r.aufZ = r.deckel = r.deckelZ = r.mausZ = 0; r.anzeige.visible = false; b.position.y = 8; b.rotation.z = 0; };
     r.licht = { himmel: ['#a9bccb', '#1f2329', 1.4], warm: ['#ffc46a', 13, -3.4, 4.2, 2.2], kalt: ['#8fc4f0', 11, 3.4, 4.4, .2], spot: ['#ffe2b0', 82], bg: '#0c1014' };
     return r;
   },
