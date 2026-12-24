@@ -9,10 +9,13 @@ import { ladeSaetze } from './stimme.js';
 export { lies } from './skript.js';
 import { alleSaetze } from './skript.js';
 import { MOMENT, WEITER, extraSaetze } from './texte.js';
-import { profil, name, waehleProfil, sichern } from './speicher.js';
+import { profil, name, waehleProfil, sichern, buche, beruhigt, neueSitzung } from './speicher.js';
+import { befund } from './rueckblick.js';
 import { schildText, LAUNE } from './figuren.js';
 import { regieKostuem } from './kostuem.js';
 
+const merke = w => { const M = profil().merk ??= []; if (w && !M.includes(w)) M.push(w); };
+const gilt = z => { if (!z.wenn) return true; const nicht = z.wenn[0] === '!', da = (profil().merk ?? []).includes(nicht ? z.wenn.slice(1) : z.wenn); return nicht ? !da : da; };
 export const anzahlAntworten = sz => sz.flatMap(s => s.zeilen).filter(z => z.art === 'wahl').reduce((n, z) => n + z.liste.length, 0);
 
 const H = () => B.fig.HELD, fuell = t => t.replaceAll('{NAME}', name());
@@ -32,7 +35,7 @@ const regie = {
   nase: a => { const an = a[0] === 'an'; H().nase.visible = an; H().haelt = an; H().setz(an ? { armR: .9, foreR: 1.35 } : { armR: .12, foreR: -.12 }); if (an) fx.klatsch(); },
   kostuem: a => regieKostuem(a[0]),
   muetze: () => { const f = H(); f.kranz.visible = f.sockel.visible = f.schild.visible = false; f.muetze.visible = true; f.impuls({ sq: -.12, nod: -.1 }); fx.klatsch(); },
-  schluessel: () => fx.klingel(),
+  schluessel: () => fx.klingel(), beben: () => B.beben(1.4), nummer: () => { H().nummer.visible = true; H().impuls({ sq: -.06 }); fx.stempel(); },
   async suchlicht() { // the torch looks for the player
     for (const [x, y, w] of [[-4.3, 2.8, .13], [4.6, 2.4, .13], [.1, 3.6, .12], [2.15, 2.6, .14]]) { B.licht(x, y, w, .4); await warte(.62); } H().setz({ ...LAUNE.schreck, lookX: -1 }); B.licht(2.15, 2.1, .22, .55); await warte(.35);
   },
@@ -41,12 +44,13 @@ const regie = {
     await R.sag('BRÖMMEL', 'froh', '{NAME}. Ein guter Name für eine Statue.', { weiter: true });
   },
   async titel() { R.stille(); await R.vorhang(false); await R.titelBild(name(), 'Folge 1', 'Ich bin nicht hier'); },
-  async zwischentitel(a, rest) { const [k, g] = rest.split('|'); await R.zwischentitel(k, g); },
+  async zwischentitel(a, rest) { const [k, g] = rest.split('|'); const b = befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); neueSitzung(); await R.zwischentitel(k, g); },
   async klebt() { const f = H(); B.licht(2.1, 2, .1, .02); B.st.spotAus = true; await warte(.7); f.nase.visible = false; f.haelt = false; f.setz({ armR: .12, foreR: -.12 }); fx.splat(); B.beben(1); await warte(.9); const d = B.st.ort().dino; d.nase.visible = true; d.auge.visible = true; B.schuss('dino', true); B.licht(.1, 3.5, .2, .5); B.st.spotAus = false; fx.tusch(); await warte(1.6); d.auge.visible = false; await warte(.16); d.auge.visible = true; fx.klingel(); await warte(1.1); B.licht(.6, 2.2, .3, .5); B.schuss('zwei'); },
   async hatschi() { const f = B.fig.STATUE; f.setz({ tilt: .2, lean: .1, lid: 0 }); fx.hatschi(); for (const m of ['a', 'zu', 'a']) { f.sagMund(m); await warte(.25); } f.sagMund('a'); f.sofort({ tilt: -.3, lean: -.14, lid: 1 }); B.beben(2.4); B.konfetti(24); await warte(.25); f.sagMund('zu'); await warte(.7); },
   async schwarz() { spiele(null, true); fx.rums(); R.stille(true); await R.vorhang(false, true); await warte(1.1); }
 };
 async function ablenkung() { // suspicion is full: throw a duck
+  buche('e'); beruhigt();
   const f = H(); fx.rums(); B.beben(1.5); const o = Object.keys(B.fig).filter(k => k !== 'HELD' && k !== 'AUDIOGUIDE' && B.fig[k].g.visible), wer = o[0]; if (wer) { await R.sag(wer, 'streng', MOMENT[wer]); }
   B.st.sus = .75; await tippe(['Da! Eine Ente!', 'Schauen Sie mal da!', 'Oh! Eine Ente mit Schal!'][Math.random() * 3 | 0], { verdacht: 0, milde: true, fuss: 'Schnell ablenken!' }); R.stille(); B.flugente(); fx.quak(); for (const k of o) B.laune(k, 'stutzt', { lookX: -1, lookY: .8, tilt: .12 }); f.setz({ lookX: -.8, lookY: .7 }); await warte(1); for (const k of o) B.fig[k].setz({ lookX: 1, tilt: -.12 }); await warte(1); fx.quak(); if (wer) await R.sag(wer, 'glaubt', WEITER, { weiter: true }); for (const k of o) B.fig[k].setz({ lookX: 1, lookY: 0, tilt: 0 }); B.st.sus = 0;
 }
@@ -65,24 +69,28 @@ const $ = s => document.querySelector(s);
 async function zeile(z, naechste) {
   if (z.art === 'regie') { const f = regie[z.b]; if (!f) return console.warn('Unbekannter Regiebefehl', z.b); await f(z.a, z.rest); }
   else if (z.art === 'sag') await R.sag(z.wer, z.laune, z.text, { weiter: !naechste || !['tippen', 'wahl'].includes(naechste.art) && !(naechste.art === 'regie' && ['schuss', 'name', 'licht'].includes(naechste.b) && z.dannAntwort) });
-  else if (z.art === 'tippen') await spieleZeile(z, z.o);
-  else if (z.art === 'wahl') { const w = await waehle(z.liste.map(l => ({ text: fuell(l.text), frech: l.frech }))); const l = z.liste[w.k], p = profil(); if (!p.wahl.includes(l.id)) p.wahl.push(l.id); await spieleZeile(l, {}, w); for (let i = 0; i < l.danach.length; i++) await zeile(l.danach[i], l.danach[i + 1]); }
+  else if (z.art === 'tippen') { merke(z.o.merke); await spieleZeile(z, z.o); }
+  else if (z.art === 'wahl') { const w = await waehle(z.liste.map(l => ({ text: fuell(l.text), frech: l.frech }))); const l = z.liste[w.k], p = profil(); if (!p.wahl.includes(l.id)) p.wahl.push(l.id); merke(l.o.merke); await spieleZeile(l, l.o, w); for (let i = 0; i < l.danach.length; i++) await zeile(l.danach[i], l.danach[i + 1] ?? naechste); }
 }
 /* Rebuild the stage in the middle of a scene: only commands that change how things look, without waiting. */
-const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi', 'suchlicht', 'schluessel', 'name', 'titel', 'zwischentitel', 'schwarz', 'held']);
+const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi', 'suchlicht', 'schluessel', 'name', 'titel', 'zwischentitel', 'schwarz', 'held', 'beben', 'geh']);
 function vorspulen(zeilen) {
-  for (const z of zeilen) if (z.art === 'regie' && !LEISE.has(z.b)) {
+  for (const z of zeilen) if (z.art === 'regie' && gilt(z) && !LEISE.has(z.b)) {
     if (z.b === 'auf') regie.auf([z.a[0], z.a[1], 'sofort', ...z.a.slice(2)]); else if (z.b === 'schuss') B.schuss(z.a[0], true); else if (z.b === 'ab') B.fig[z.a[0]].g.visible = false;
     else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
   }
 }
 export async function spieleFolge(szenen, ab) { // ab: { szene, zeile } from the store, or null for the beginning
-  B.st.spotAus = false; B.st.sus = 0; const von = Math.max(0, szenen.findIndex(s => s.id === ab?.szene)); ladeSaetze(extraSaetze().filter(x => x.text === WEITER || x.text === MOMENT[x.wer] || x.text.startsWith('{')));
+  B.st.spotAus = false; B.st.sus = 0; neueSitzung(); beruhigt(); if (!ab?.zeile) profil().merk = []; const von = Math.max(0, szenen.findIndex(s => s.id === ab?.szene)); ladeSaetze(extraSaetze().filter(x => x.text === WEITER || x.text === MOMENT[x.wer] || x.text.startsWith('{')));
   for (let i = von; i < szenen.length; i++) {
-    const s = szenen[i], start = i === von && ab?.zeile && ab.zeile < s.zeilen.length ? ab.zeile : 0, merk = j => { if (i) { profil().szene = s.id; profil().zeile = j; sichern(); } }; merk(start); hinweis(''); ladeSaetze(alleSaetze([s])).then(() => szenen[i + 1] && ladeSaetze(alleSaetze([szenen[i + 1]])));
-    s.zeilen.forEach((z, j) => { if (z.art === 'sag') { let k = j + 1; while (s.zeilen[k]?.art === 'regie' && ['schuss', 'licht', 'name'].includes(s.zeilen[k].b)) k++; z.dannAntwort = ['tippen', 'wahl'].includes(s.zeilen[k]?.art) || s.zeilen[j + 1]?.b === 'name'; } });
+    const s = szenen[i], start = i === von && ab?.zeile && ab.zeile < s.zeilen.length ? ab.zeile : 0, merk = j => { if (i) { profil().szene = s.id; profil().zeile = j; sichern(); } }; merk(start); hinweis(''); ladeSaetze(alleSaetze([s])); const G = profil().gesehen ??= []; if (i && !G.includes(s.id)) G.push(s.id); let geh = null;
+    s.zeilen.forEach((z, j) => { if (z.art === 'sag') { let k = j + 1; while (s.zeilen[k] && (!gilt(s.zeilen[k]) || s.zeilen[k].art === 'regie' && ['schuss', 'licht', 'name'].includes(s.zeilen[k].b))) k++; z.dannAntwort = ['tippen', 'wahl'].includes(s.zeilen[k]?.art) || s.zeilen[j + 1]?.b === 'name'; } });
     if (start) { vorspulen(s.zeilen.slice(0, start)); await R.vorhang(true); }
-    for (let j = start; j < s.zeilen.length; j++) { if (s.zeilen[j].art === 'sag') merk(j); await zeile(s.zeilen[j], s.zeilen[j + 1]); }
+    for (let j = start; j < s.zeilen.length && geh === null; j++) {
+      const z = s.zeilen[j]; if (!gilt(z)) continue; if (z.art === 'regie' && z.b === 'geh') { geh = szenen.findIndex(x => x.id === z.a[0]); continue; }
+      if (z.art === 'sag') merk(j); await zeile(z, s.zeilen.slice(j + 1).find(gilt));
+    }
+    const E = (profil().merk ?? []).includes('ehrlich') ? 'ende-ehrlich' : 'ende-luege'; if (s.id === 'luege' && !profil().gesehen.includes(E)) profil().gesehen.push(E); if (geh !== null && geh >= 0) i = geh - 1;
   }
   const p = profil(); p.fertig++; p.szene = null; p.zeile = 0; sichern();
 }

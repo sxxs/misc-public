@@ -3,9 +3,11 @@
 # So wird eine Folge geschrieben:
 #   == name Titel      neue Szene. Gespeichert wird bei jedem gesprochenen Satz
 #   FIGUR (laune): …   jemand spricht. Launen: neutral glaubt stutzt prueft streng schreck froh traurig muede
-#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | abbruch=9
-#   ? Text | frech     Antwort zur Wahl. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
+#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | abbruch=9  | merke=wort
+#   ? Text | frech     Antwort zur Wahl, auch mit gross und merke=wort. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
 #   @befehl …          Regie, siehe js/folge.js
+#   @geh name          weiter in einer anderen Szene. Ohne @geh folgt die nächste im Skript
+#   [wort] …           diese Zeile nur, wenn das Wort gemerkt wurde. [!wort] nur, wenn nicht
 #   {NAME}             Name des Spielers (wird angezeigt, aber nicht mitgesprochen)
 #
 # Nach Änderungen an gesprochenen Sätzen: Stimmen neu erzeugen, siehe werkzeug/LIESMICH.md. Sätze ohne Aufnahme bleiben stumm.
@@ -55,7 +57,7 @@ BRÖMMEL (prueft): Und was haben Sie da in der Hand?
 @schuss zwei
 ? Das ist meine Nase. Ich habe immer eine zweite dabei.
   BRÖMMEL (glaubt): Sehr vernünftig. Ich habe immer eine zweite Hose dabei.
-? Eine Nase. Sie ist mir nur zugelaufen. | frech
+? Eine Nase. Sie ist mir nur zugelaufen. | frech merke=zugelaufen
   BRÖMMEL (froh): Süß. Aber nicht füttern, sonst bleibt sie.
 @stille
 @ton rums
@@ -72,7 +74,7 @@ BRÖMMEL (schreck): Moment! Dem Kaiser fehlt die Nase!
 BRÖMMEL (prueft): Und warum passt Ihre Nase genau in sein Gesicht?
 ? Nasen sehen doch immer gleich aus.
   BRÖMMEL (traurig): Meine nicht. Meine ist von meiner Mutter.
-? Weil ich sein Enkel bin. | frech
+? Weil ich sein Enkel bin. | frech merke=enkel
   BRÖMMEL (glaubt): Ach! Das erklärt auch die Frisur.
 @auf AUDIOGUIDE -.1
 @ton klingel
@@ -83,9 +85,66 @@ AUDIOGUIDE: Hier sehen Sie einen Menschen, der gerade lügt.
 ? Ich bin kein Mensch. Ich bin aus Stein. | frech
   AUDIOGUIDE: Hier sehen Sie einen Stein, der gerade lügt.
 BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
+? Gut. Ich komme mit.
+  BRÖMMEL (glaubt): Eine Statue, die mitkommt. Sehr praktisch.
+? Moment, ich muss kurz weg. | frech merke=mantel
+  BRÖMMEL (glaubt): Natürlich. Die Garderobe ist gleich links.
 @ton rums
 @vorhang zu
+[mantel] @zwischentitel Zwei Minuten später|In der Garderobe
+[mantel] @geh garderobe
 @zwischentitel Etwas später|Im Büro der Direktorin
+@geh buero
+
+== garderobe In der Garderobe
+@ort garderobe
+@kostuem mantel
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht 1.9 2.1 .3 .75
+@musik schleich
+@vorhang auf
+@warte .7
+@auf BRÖMMEL -2.7
+@licht 0 2.1 .42 1
+BRÖMMEL (prueft): Hallo? Ist hier jemand?
+> Nein. Hier hängen nur Mäntel.
+BRÖMMEL (glaubt): Dann ist ja gut.
+@warte .5
+BRÖMMEL (stutzt): Moment. Mäntel reden nicht.
+> Ich schon. Aber nur bei Regen.
+BRÖMMEL (prueft): Und wem gehören Sie?
+? Dem Kaiser. Er friert so leicht.
+  BRÖMMEL (glaubt): Kein Wunder. Von dem gibt es ja nur den Kopf.
+? Niemandem. Ich bin ein freier Mantel. | frech
+  BRÖMMEL (traurig): Beneidenswert. Ich bin fest angestellt.
+BRÖMMEL (neutral): Jeder Mantel braucht eine Nummer. Sie sind die Dreizehn.
+@nummer
+> Ich bin nicht die Dreizehn. Ich bin nur die Vertretung.
+BRÖMMEL (glaubt): Von der Zwölf? Das erklärt einiges.
+@auf SCHACHT -.2 z=-.9
+SCHACHT (streng): Brömmel! Warum reden Sie mit der Garderobe?
+BRÖMMEL (traurig): Der Mantel hat angefangen.
+SCHACHT (prueft): Ein Mantel, der nachts arbeitet? Was kann er denn?
+? Ich kann sehr gut nur so rumhängen.
+  SCHACHT (froh): Genau wie das übrige Personal. Aber freiwillig!
+? Mich kann man sogar wenden. | frech
+  SCHACHT (froh): Zwei Mitarbeiter zum Preis von einem!
+SCHACHT (froh): Sie sind eingestellt. Ab heute sind Sie die Nachtwache.
+@schuss held
+@muetze
+@konfetti
+@ton tusch
+@warte 1.4
+@schuss zwei
+BRÖMMEL (schreck): Aber die Nachtwache bin doch ich!
+SCHACHT (streng): Dann sind Sie jetzt eben die Vertretung.
+BRÖMMEL (traurig): Von wem?
+SCHACHT (glaubt): Von dem Mantel.
+@warte .5
+@vorhang zu
+@zwischentitel Noch etwas später|Ganz unten im Keller
+@geh keller
 
 == buero Bei der Direktorin
 @ort buero
@@ -149,7 +208,7 @@ KOWALKE (glaubt): Schön. Satz zwei.
 > Das war schon immer so.
 KOWALKE (prueft): Und Satz drei. Der ist nur für Profis.
 > Dafür bin ich nicht zuständig.
-KOWALKE (froh): Hast du das „nicht“ gehört? Das kann deine Hand schon fast allein.
+KOWALKE (froh): Merkst du was? Das Wort „nicht“ kann deine Hand schon fast allein.
 KOWALKE (streng): Jetzt mal zack, zack! Wer hat das Licht angelassen?
 > Das war ich nicht. | luecken=1 ohne
 KOWALKE (streng): Warum tropft das Rohr?
@@ -166,6 +225,51 @@ KOWALKE (stutzt): Der hat gestern gezwinkert.
 @ton alarm
 @warte 1.2
 KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
+? Dann nehme ich die Treppe.
+  KOWALKE (glaubt): Kluges Kind. Der Aufzug hat nämlich Gefühle.
+? Ich fahre lieber mit dem Aufzug. | frech merke=aufzug
+  KOWALKE (stutzt): Mutig. Da ist vor zwanzig Jahren mal einer eingestiegen.
+@vorhang zu
+[aufzug] @zwischentitel Währenddessen|Im Aufzug
+[aufzug] @geh aufzug
+@zwischentitel Jetzt wird es ernst|Die große Lüge
+@geh luege
+
+== aufzug Im Aufzug
+@ort aufzug
+@kostuem wache
+@nase an
+@auf AUDIOGUIDE -1.7 sofort
+@auf HELD 1.7 sofort
+@schuss zwei sofort
+@licht 0 2.2 .42 1
+@musik tango
+@vorhang auf
+@warte .5
+AUDIOGUIDE: Sie haben den Aufzug gewählt. Das war ein Fehler.
+> Das war schon immer so.
+@ton rums
+@beben
+@licht 0 2.2 .36 .45
+@warte 1
+AUDIOGUIDE: Wir stecken fest. Bitte genießen Sie die Aussicht.
+? Hier gibt es doch gar kein Fenster.
+  AUDIOGUIDE: Das steht auch in allen Bewertungen.
+? Dafür bin ich nicht zuständig. | frech
+  AUDIOGUIDE: Das hat der letzte Fahrgast auch gesagt. Er war sehr nett.
+AUDIOGUIDE: Der Aufzug fährt weiter, wenn jemand etwas Nettes zu ihm sagt.
+? Du bist der schönste Aufzug im ganzen Haus.
+  AUDIOGUIDE: Er ist der einzige. Aber er freut sich trotzdem.
+? Ich mag dich, auch wenn du klemmst. | frech
+  AUDIOGUIDE: So etwas Schönes hat ihm noch nie jemand gesagt.
+@ton klingel
+@licht 0 2.2 .42 1
+@warte .7
+AUDIOGUIDE: Und jetzt etwas Nettes zu mir.
+> Du bist nicht kaputt. Du bist nur ehrlich. | merke=nett
+AUDIOGUIDE: Das speichere ich. Für schlechte Tage.
+@ton klingel
+@warte .5
 @vorhang zu
 @zwischentitel Jetzt wird es ernst|Die große Lüge
 
@@ -182,16 +286,29 @@ KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 @musik verhoer
 @vorhang auf
 BRÖMMEL (streng): Da! Die Nase! In der Hand!
-AUDIOGUIDE: Hier sehen Sie, wie es jetzt richtig peinlich wird.
+[!nett] AUDIOGUIDE: Hier sehen Sie, wie es jetzt richtig peinlich wird.
+[nett] AUDIOGUIDE: Ich habe nichts gesehen. Ich bin ein Audioguide.
+[zugelaufen] BRÖMMEL (glaubt): Die ist doch nur zugelaufen. Ich habe sie schon gestreichelt.
+[enkel] BRÖMMEL (glaubt): Das ist aber der Enkel vom Kaiser. Man sieht es an der Frisur.
+[enkel] SCHACHT (streng): Der Kaiser hatte keine Kinder. Nur Schulden.
+[mantel] SCHACHT (prueft): Waren Sie vorhin nicht noch ein Mantel?
+[mantel] > Nur bei Regen. | ohne
 SCHACHT (streng): {NAME}! Erklären Sie das. Und zwar in einem Satz.
 @musik aus
 @warte .7
 @schuss held
-> Das war ich nicht, das war schon immer so, dafür bin ich nicht zuständig, und außerdem bin ich nur die Vertretung. | gross
+? Das war ich nicht, das war schon immer so, dafür bin ich nicht zuständig, und außerdem bin ich nur die Vertretung. | gross
+? Ich war es. Ich habe die Nase abgebrochen. | frech merke=ehrlich
 @schuss drei
 @stille
-SCHACHT (traurig): Das war der schönste Satz, den ich je gehört habe.
-BRÖMMEL (traurig): Darf ich den abschreiben?
+[!ehrlich] SCHACHT (traurig): Das war der schönste Satz, den ich je gehört habe.
+[!ehrlich] BRÖMMEL (traurig): Darf ich den abschreiben?
+[ehrlich] @warte 1.2
+[ehrlich] BRÖMMEL (schreck): Das hat hier noch nie jemand gesagt.
+[ehrlich] SCHACHT (prueft): So eine schlechte Ausrede habe ich ja noch nie gehört.
+[ehrlich] > Das ist keine Ausrede. Das ist die Wahrheit.
+[ehrlich] SCHACHT (stutzt): Die Wahrheit? Hier? Im Museum?
+[ehrlich] BRÖMMEL (glaubt): So frech lügt nur ein Profi.
 @ton tusch
 @konfetti
 @musik schleich

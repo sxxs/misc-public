@@ -87,5 +87,5 @@ export async function titelBild(name, klein, gross) {
   const n = el('div', 'name-in'); n.textContent = `${name} in:`; const t = schriftzug('AUSREDEN'); tafel(n, t, unterzeile(klein, gross)); for (let i = 0; i < 8; i++) setTimeout(() => fx.klatsch(), 420 + i * 70); setTimeout(() => fx.tusch(), 1050);
   await warte(.6); await wartetAufTaste(4300); t.classList.add('weg'); fx.wusch(1); await warte(.55); tafel();
 }
-export async function zwischentitel(klein, gross) { tafel(unterzeile(klein, gross, true)); await wartetAufTaste(1700); tafel(); }
+export async function zwischentitel(klein, gross, ms = 1700) { const u = unterzeile(klein, gross, true); if (gross.length > 40) u.classList.add('lang'); tafel(u); await wartetAufTaste(ms); tafel(); }
 export { wartetAufTaste, warte, el };
