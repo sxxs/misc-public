@@ -13,12 +13,12 @@ import { probe } from './probe.js';
 import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 
-const VERSION = '0.5.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.5.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
-async function menue(liste, fuss = 'Lostippen oder anklicken') { // menu items are typed (or clicked), like everything else
+async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click); menu items are typed (or clicked), like everything else
   T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss });
-  if (w.t0) { await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true }); } else w.streifen.remove(); T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
+  if (w.t0) bei.fertig?.(await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true, beiPatzer: bei.patzer })); else { w.streifen.remove(); bei.fertig?.(null); } T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
 }
 const zahl = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
 function karte(kopf, titel, stempel, zeilen, text) {
@@ -94,7 +94,7 @@ async function los() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && !pausiert() && !imMenue && ac) pausenmenue(); });
   window.spiel = { B, R, status, profil, szenen, frage, Rueck, T: { spieleVerhoer } }; // for tests and tinkering
   if (matchMedia('(hover: none) and (pointer: coarse)').matches) { const h = R.el('div', 'zettel handy'); h.append(R.el('div', 'p', 'Halt! Für dieses Stück brauchst du eine richtige Tastatur. Komm am Laptop wieder.')); R.tafel(h); await R.wartetAufTaste(1e9); R.tafel(); }
-  const q = new URLSearchParams(location.search); if (q.has('probe')) return probe(szenen);
+  const q = new URLSearchParams(location.search); if (q.has('probe')) return probe(szenen, menue);
   if (q.has('folge') && name() !== 'NIEMAND') { await klopfen(); await abend('f', null, folgeNr(+q.get('folge'))); } // direct link to an episode
   if (name() === 'NIEMAND' && namen().length === 0) { await klopfen(); await abend('f', null, FOLGEN[0]); }
   await hauptmenue();
