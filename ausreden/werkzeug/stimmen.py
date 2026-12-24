@@ -7,7 +7,7 @@
 Models from huggingface.co: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign as `vd`, Qwen/Qwen3-TTS-12Hz-1.7B-Base as `base`.
 Every character is designed once from a description (stimmen/vorlage-*.mp3 keeps that reference), then all lines are cloned from it, so the voice stays the same.
 """
-import difflib, json, os, re, subprocess, sys
+import concurrent.futures, difflib, json, os, re, subprocess, sys
 import numpy as np, scipy.signal as sig, soundfile as sf, torch
 K = 'wie in einem deutschen Kinderhörspiel.'
 FIGUREN = {
@@ -40,14 +40,19 @@ def pruefen(liste): # compares a transcript with the text, returns what sounds w
         if q < .8 or d > 1.6 + len(s['text']) * .13: schlecht.append(s); print('%.2f %.1fs' % (q, d), s['wer'], s['id'], s['text'], '->', t.strip(), flush=True)
     return schlecht
 def ausgeben():
-    for s in saetze:
-        f = EXTRA.get(s['wer'], '') + 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,loudnorm=I=-18:TP=-2:LRA=11'
+    def eins(s):
+        x, sr = sf.read(roh(s['id'])); n = sr // 50; e = np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1)); d = max(.2, (e > .03 * e.max()).sum() / 50); cps = len(s['text']) / d # characters per second without pauses
+        ruhig = f'atempo={max(.82, 21 / cps):.3f},' if cps > 21 and s['wer'] != 'AUDIOGUIDE' else '' # some short lines come out hasty
+        f = ruhig + EXTRA.get(s['wer'], '') + 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,loudnorm=I=-18:TP=-2:LRA=11'
+        if ruhig: print('ruhiger', '%.1f' % cps, s['wer'], s['text'])
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', roh(s['id']), '-af', f, '-ar', '24000', '-ac', '1', '-b:a', '48k', f"{ZIEL}/{s['id']}.mp3"], check=True)
+    with concurrent.futures.ThreadPoolExecutor(4) as p: list(p.map(eins, saetze))
     ids = [s['id'] for s in saetze]; json.dump(sorted(ids), open(f'{ZIEL}/liste.json', 'w'))
     for f in os.listdir(ZIEL):
         if f.endswith('.mp3') and f[:-4] not in ids and not f.startswith('vorlage'): os.remove(f'{ZIEL}/{f}')
 
 if __name__ == '__main__':
+    if nur == ['ausgeben']: ausgeben(); sys.exit()
     fehlt = [w for w in FIGUREN if not os.path.exists(ref(w))]
     if fehlt:
         m = modell('vd')
@@ -55,6 +60,6 @@ if __name__ == '__main__':
         del m
     offen = [s for s in saetze if s['id'] in nur or not os.path.exists(roh(s['id']))]; saat = 7
     if offen: sprechen(offen, saat)
-    offen = pruefen(saetze)
+    offen = pruefen(offen)
     while offen and saat < 10: saat += 1; sprechen(offen, saat); offen = pruefen(offen)
     ausgeben(); print('fertig, weiterhin auffällig:', [s['text'] for s in offen])
