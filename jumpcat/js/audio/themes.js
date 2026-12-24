@@ -290,13 +290,13 @@ const detlef = phases({ tr: -5, bpm: 126, bar: 3, phaseBpm: 6 }, [
   fill('G7 Cm', 'B4/.5 B4/.5 A4/.5 G4/1.5 Eb5/.5 Eb5/.5 D5/.5 C5/1.5', { q: v('brass', 0, 0.8), pattern: 'oompah3', wood: true }),
   // 1: the tuba tries the cat's tune and means to be menacing
   ...only(1, sec('d1', { ...M34.a, b: null, k: null, bass: null }, { a: [v('tuba', -12, 1), v('brass', -12, 0.6)], pattern: 'oompah3', wood: true, dyn: 0.6 })),
-  ...only(2, talk(M34, 'g1', { lead: v('zither', 0, 0.9), tree: [v('tuba', -12, 0.9), v('brass', -12, 0.5)], pizz: v('tuba', 0, 0.6), arco: null, tip: 'oompah3' }, { wood: true, dyn: 0.75 })),
+  ...only(2, talk(M34, 'g1', { lead: v('zither', 0, 0.9), tree: [v('tuba', -12, 0.9), v('brass', -12, 0.5)], pizz: v('tuba', 0, 0.6), arco: null, tip: 'oompah3' }, { wood: true, tacet: 0, dyn: 0.95 })),
   ...only(3, sec('d3', { ...M34.a, k: null }, { a: [v('brass', 0, 0.8), v('zither', 12, 0.4)], b: v('strings', -12, 1), bass: TUBA, pattern: 'oompah3', wood: true, dyn: 1 })),
 ]);
 const gans = phases({ tr: 5, bpm: 138, bar: 4, phaseBpm: 6 }, [
   fill('F/G', 'C4/.5 D4/.5 E4/.5 F4/.5 G4/.5 G4/.5 G4/.5 G4/.5', { q: v('organ', 0, 0.9), pattern: 'polka' }),
   ...only(1, sec('g1', { ...C44.a, b: null, k: null }, { a: v('organ', 0, 0.85), bass: PIZZ, pattern: 'polka', dyn: 0.6 })),
-  ...only(2, talk(C44, 'g1', { lead: v('organ', 0, 0.85), tree: v('brass', -12, 0.9), pizz: PIZZ, arco: PIZZ, tip: 'polka' }, { dyn: 0.75, pattern: 'polka' })),
+  ...only(2, talk(C44, 'g1', { lead: v('organ', 0, 0.85), tree: v('brass', -12, 0.9), pizz: PIZZ, arco: PIZZ, tip: 'polka' }, { dyn: 0.75, tacet: 0, pattern: 'polka' })),
   ...only(2, sec('g2k', { ...C44.a, b: null }, { a: v('organ', 0, 0.85), k: v('brass', -12, 0.8), bass: PIZZ, pattern: 'polka', dyn: 0.8 })),
   ...only(3, sec('g3', { ...C44.a, k: null }, { a: [v('organ', 0, 0.85), v('zither', 0, 0.5)], b: [v('brass', -12, 0.8), v('strings', -12, 0.6)], bass: PIZZ, pattern: 'polka', bells: true, dyn: 1 })),
 ]);
@@ -304,14 +304,14 @@ const march = (m) => ({ ...m, a: m.a && dotted(m.a) });
 const Mdot = { a: march(M44.a), g1: { q: march(M44.g1.q), r: M44.g1.r, fight: march(M44.g1.fight) } };
 const nuss = phases({ tr: 2, bpm: 120, bar: 4 }, [
   fill('Fm/Cm Ddim/G7', 'C4/1 C4/1 G4/1 G4/1 Ab4/1 Ab4/1 G4/2', { q: [v('brass', 0, 0.7), v('box', 12, 0.4)], pattern: 'march' }),
-  ...only(1, talk(Mdot, 'g1', { lead: v('brass', 0, 0.75), tree: v('strings', -12, 1), pizz: PIZZ, arco: ARCO, tip: 'march' }, { pattern: 'march', dyn: 0.65 })),
+  ...only(1, talk(Mdot, 'g1', { lead: v('brass', 0, 0.75), tree: v('strings', -12, 1), pizz: PIZZ, arco: ARCO, tip: 'march' }, { pattern: 'march', tacet: 0, dyn: 0.7 })),
   ...only(2, sec('n2', { ...Mdot.a, b: null }, { a: v('brass', 0, 0.8), k: v('strings', -12, 1), bass: PIZZ, pattern: 'march', dyn: 0.8 })),
   ...only(3, sec('n3', { ...Mdot.a, k: null }, { a: [v('brass', 0, 0.8), v('box', 12, 0.4)], b: v('strings', -12, 1), bass: PIZZ, pattern: 'march', bells: true, dyn: 0.85 })),
 ]);
 const saugi = phases({ tr: 4, bpm: 176, bar: 4 }, [
   fill('Cm Cm', 'G4/1 G4/1 G4/2 G4/1 G4/1 G4/2', { q: v('box', 12, 0.9), pattern: 'techno' }),
   ...only(1, sec('s1', { chords: AUG.a.chords, a: AUG.heads }, { a: v('organ', 0, 0.85), pattern: 'techno', dyn: 0.6 })),
-  ...only(2, talk(AUG, 'g1', { lead: v('organ', 0, 0.85), tree: v('strings', -12, 1), tip: 'techno' }, { pattern: 'techno', dyn: 0.8 })),
+  ...only(2, talk(AUG, 'g1', { lead: v('organ', 0, 0.85), tree: v('strings', -12, 1), tip: 'techno' }, { pattern: 'techno', tacet: 0, dyn: 0.8 })),
   ...only(3, sec('s3', { ...AUG.a, k: null, bass: null }, { a: [v('organ', 0, 0.85), v('zither', 0, 0.5)], b: v('strings', -12, 1), pattern: 'techno', dyn: 0.85 })),
   // the lap of honour: the carol ends, the cat rides
   ...only(4, sec('lap', { chords: 'Eb Cm', q: 'G4/1 Bb4/1 Eb4/1.5 F4/.5 G4/4' }, { q: v('box', 12, 0.9), pattern: 'techno', bells: true, dyn: 0.9 })),
@@ -322,7 +322,7 @@ const TREE = [v('strings', 0, 0.8), v('strings', -12, 0.9)], PAW = v('box', 12, 
 const baum = phases({ tr: -3, bpm: 100, bar: 4, phaseBpm: 4, start: 0 }, [
   fill('G7/Cm Cm', 'G4/1 C5/.75 C5/.25 C5/1 D5/1 Eb5/.75 Eb5/.25 Eb5/1.5 -/1.5', { q: v('strings', 0, 1), pattern: 'hymn' }),
   ...only(1, sec('t1', { ...M44.a, a: M44.heads, k: null }, { a: PAW, b: TREE, bass: ARCO, pattern: 'hymn', dyn: 0.7 })),
-  ...only(2, talk(M44, 'g2', { lead: PAW, tree: TREE, pizz: PIZZ, arco: ARCO, tip: 'tiptoe' }, { dyn: 0.75 })),
+  ...only(2, talk(M44, 'g2', { lead: PAW, tree: TREE, pizz: PIZZ, arco: ARCO, tip: 'tiptoe' }, { tacet: 0, dyn: 0.8 })),
   ...only(2, sec('t2', { ...M44.a, a: M44.odd, k: null }, { a: PAW, b: TREE, bass: ARCO, pattern: 'hymn', dyn: 0.85 })),
   ...only(3, sec('t3', { ...M44.a, b: null }, { a: [v('box', 12, 0.8), v('zither', 0, 0.6)], k: v('strings', -12, 1), bass: PIZZ, pattern: 'march', dyn: 0.85 })),
   ...only(3, sec('t4', { ...M44.a, k: null }, { a: [v('box', 12, 0.8), v('zither', 0, 0.6)], b: TREE, bass: PIZZ, pattern: 'hymn', bells: true, dyn: 1 })),

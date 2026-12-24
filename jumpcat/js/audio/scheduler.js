@@ -11,7 +11,7 @@ export const defaultMix = () => ({
   weather: 'klar', grey: 0, combo: 0, lives: 9, minze: false, tier: 0, phase: 1, neujahr: false, acc: true, lead: true, musicOff: false,
 });
 
-export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix() } = {}) {
+export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix(), begin = null } = {}) {
   const score = scoreOf(id);
   const rnd = seeded(score.sections.length * 131 + id.length);
   const p = {
@@ -21,6 +21,7 @@ export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix() } = 
   const ok = (sec, pass) => holds(sec.when, { ...mix, pass: pass % 3 });
   const from = mix.intro === false ? Math.max(score.start, score.loopFrom) : score.start;
   p.sec = score.sections.slice(from).find((x, i) => ok(x, p.pass) || (from + i === 0 && x.when === 'never')) || score.sections[from];
+  if (begin) p.sec = score.sections.find((x) => x.name === begin && ok(x, p.pass)) || p.sec;   // e.g. the full theme after a boss
   // per-song balance between gated melody and the rest (dB)
   const [lv, av] = score.mix || [0, 0];
   e.lead.gain.setValueAtTime(Math.pow(10, lv / 20), at);
@@ -81,7 +82,7 @@ export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix() } = 
 
   function emit(ev, t, spb, barBeat) {
     if (mix.musicOff) return;
-    if (ev.voice) { if (mix.lead && (!mix.voices || mix.voices.includes(ev.voice.name))) { if (ev.voice.name !== 'bass' || mix.lives > 1) emitNote(ev, t, spb, barBeat); } return; }
+    if (ev.voice) { if (mix.lead && (!mix.voices || mix.voices.includes(ev.voice.name))) { if (ev.voice.name !== 'bass' || mix.lives > 1 || p.sec.pattern === 'none') emitNote(ev, t, spb, barBeat); } return; }
     if (!mix.acc) return;
     const i = ev.i;
     if (mix.weather === 'niesel' && i === 'brush') return;
@@ -163,6 +164,8 @@ export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix() } = 
       p.heart += 1;
     }
   };
+
+  p.skip = () => { p.t += GRID * 60 / p.bpm(); p.pos = Math.min(p.pos + GRID, p.sec.bar - GRID); };   // leave out the window that failed
 
   // Where the song is at context time t: { beat (inside the section), sec, spb, beats (since the start) }.
   p.beatAt = (t) => {

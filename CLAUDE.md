@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.5.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.0)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.1)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
@@ -126,7 +126,7 @@ Retro math learning game with troll mechanics.
 
 ### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Jump & run in a knitted-jumper look (v2.0.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.0.1, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events

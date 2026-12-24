@@ -7,6 +7,7 @@ import { SFX, SFX_NAMES } from './sfx.js';
 export { SFX_NAMES, ARR };
 const droneHz = (gap) => 220 + Math.max(0, Math.min(1, (170 - gap) / 130)) * 900;
 const noop = () => {};
+const BOSSES = new Set(['detlef', 'gans', 'nuss', 'saugi', 'baum']);
 
 // The gate over theme A: `base` without stars, fully open for 1.5 beats after each star.
 function createGate(e) {
@@ -45,6 +46,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
   const s = {
     ctx: null, e: null, player: null, timer: 0, scene: 'title', want: 'title', door: 25, music, sfx, paused: false,
     mix: defaultMix(), gate: null, lastStar: -1, last: {}, late: 0, lastTick: 0, gap: 0, loadUntil: 0, busyUntil: 0, weather: 'klar', grey: 0,
+    faults: 0, clock: -1, clockAt: 0, probeAt: 0, probe: null,
   };
   s.mix.musicOff = !music;
 
@@ -62,7 +64,9 @@ export function createAudio({ music = true, sfx = true } = {}) {
       }
       fadeMusic(s.e, at, 0.35);
     }
-    s.player = createPlayer(s.e, id, { door: s.door, at: at + (fill ? 0.4 : 0), mix: s.mix });
+    // a boss is beaten: straight into the full theme, no hushed introduction
+    const won = s.player && BOSSES.has(s.player.id) && /^ch\d$/.test(id);
+    s.player = createPlayer(s.e, id, { door: s.door, at: at + (fill ? 0.4 : 0), mix: s.mix, begin: won ? 'AB' : null });
     if (fill && !s.mix.musicOff) {
       const c = s.player.chord(0, s.player.sec);
       [0, 1, 2, 0].forEach((k, i) => {
@@ -78,8 +82,48 @@ export function createAudio({ music = true, sfx = true } = {}) {
     s.player.advance(at + 0.7);
   }
 
+  // The music must never stay away: whatever breaks, it starts again.
+  function build() {                                             // mix graph on the current context
+    s.e = createEngine(s.ctx);
+    s.gate = createGate(s.e);
+    s.e.musicOn.gain.value = s.music ? 1 : 0;
+    s.e.sfxOn.gain.value = s.sfx ? 1 : 0;
+    s.probe = s.ctx.createAnalyser(); s.probe.fftSize = 32;
+    s.e.musicOn.connect(s.probe); s.e.sfxOn.connect(s.probe);
+    s.player = null; s.drone = undefined; s.last = {}; s.lastStar = -1;
+    s.weather = 'klar'; s.grey = 0;                              // update() sets the real weather again
+  }
+  function restart(fresh) {
+    const old = s.ctx, was = s.e;
+    if (fresh) {                                                 // the device clock stands still: new context, the next touch wakes it
+      s.ctx = new AC(); s.ctx.resume().catch(noop);
+      old.close().catch(noop);
+    } else { was.musicOn.disconnect(); was.sfxOn.disconnect(); }
+    s.clock = -1; s.faults = 0;
+    build(); switchTo(s.want);
+  }
+  const probeData = new Float32Array(32);
+  function healthy(real) {
+    if (s.ctx.currentTime !== s.clock) { s.clock = s.ctx.currentTime; s.clockAt = real; } else if (real - s.clockAt > 1500) { restart(true); return false; }
+    if (real - s.probeAt > 1000) {                               // one broken number in a filter silences everything behind it
+      s.probeAt = real;
+      s.probe.getFloatTimeDomainData(probeData);
+      if (!Number.isFinite(probeData[0])) { restart(false); return false; }
+    }
+    return true;
+  }
+
   function tick() {
-    if (!s.ctx || s.ctx.state !== 'running' || !s.player) return;
+    if (!s.ctx || s.ctx.state !== 'running' || !s.player) { s.clock = -1; return; }
+    try {
+      if (healthy(performance.now())) schedule();
+    } catch (err) {                                              // a note failed: move on; failing again and again: start over
+      console.warn('music', err);
+      s.player.skip();
+      if (++s.faults > 5) restart(false);
+    }
+  }
+  function schedule() {
     const real = performance.now();
     // Look ahead 0.12 s; after a long gap at least twice that gap for a while, and more while a scene starts.
     const gap = s.lastTick ? (real - s.lastTick) / 1000 : 0;
@@ -92,7 +136,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
     s.late += s.player.late - before;
   }
   function startTimer() {
-    if (!s.timer) { s.lastTick = 0; s.timer = setInterval(tick, 25); }
+    if (!s.timer) { s.lastTick = 0; s.clock = -1; s.timer = setInterval(tick, 25); }
   }
   function stopTimer() { clearInterval(s.timer); s.timer = 0; }
 
@@ -109,10 +153,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
     unlock() {
       if (!s.ctx) {
         try { s.ctx = new AC({ latencyHint: 'interactive' }); } catch { try { s.ctx = new AC(); } catch { return; } }
-        s.e = createEngine(s.ctx);
-        s.gate = createGate(s.e);
-        s.e.musicOn.gain.value = s.music ? 1 : 0;
-        s.e.sfxOn.gain.value = s.sfx ? 1 : 0;
+        build();
         for (const type of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(type, wake, { capture: true, passive: true });
         switchTo(s.want);
       }
