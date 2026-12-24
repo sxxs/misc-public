@@ -6,7 +6,7 @@ export const STELLEN = [
   ['Folge 2: Die Ente', 'Ida lügt zum ersten Mal', 'fuehrung', /Mit wem redest/, /doch nur ausgedacht/],
   ['Folge 2: Stillhalten!', 'Niesen im Schulbus', 'bus', /Fünfundzwanzig/, /keiner eine Statue/],
   ['Folge 2: Das Fundbüro', 'Regal vier und Regal sieben', 'fund', /Mitnehmen darf/, /^@alarm/],
-  ['Folge 2: Die Verkleidung fällt', 'Langer Satz, dann knickt der Lehrer ein', 'finale', /Welches Kind/, /Ich bin nur die Vertretung/, { merk: ['koenig', 'nichts', 'fund'] }],
+  ['Folge 2: Die Verkleidung fällt', 'Langer Satz, dann knickt der Lehrer ein', 'finale', /Welches Kind/, /Ich heiße nur so/, { merk: ['koenig', 'nichts', 'fund'] }],
   ['Folge 2: Der Test', 'Ende „Klasse“', 'schule', /schreiben wir den Test/, /wieder eine Zwei/, { merk: ['koenig'] }],
   ['Der Audioguide fährt herein', 'Kein Aufblitzen am Ziel', 'nase', /^@auf AUDIOGUIDE/, /ist doch kaputt/],
   ['„Zweitausend Jahre“', 'Aussprache der Direktorin', 'buero', /Krank\? Was hat sie/, /Sie hat Rücken/],

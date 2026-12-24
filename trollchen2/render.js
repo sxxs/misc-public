@@ -246,6 +246,9 @@ const R = {
     for (const b of vis) if (b.k === 'block' || b.k === 'spike') this.body(g, b, s);
     for (const b of vis) if (b.k !== 'block' && b.k !== 'spike' && b.k !== 'deco') this.body(g, b, s);
     if (v.ghost && !v.ghost.dead && !v.ghost.won) this.troll(g, v.ghost.x + PW / 2, v.ghost.g > 0 ? v.ghost.y + PH : v.ghost.y, { alpha: .34, tint: 'rgba(244,255,249,.7)', face: v.ghost.face, g: v.ghost.g, run: Math.abs(v.ghost.vx) > 20 && v.ghost.ground ? 1 : 0 });
+    if (v.horst) this.guard(g, v.horst, s);
+    for (const f of v.film || []) if (!f.s.dead && !f.s.won) this.troll(g, f.s.x + PW / 2, f.s.g > 0 ? f.s.y + PH : f.s.y, { alpha: .72, face: f.s.face, g: f.s.g, hat: this.hat, run: Math.abs(f.s.vx) > 20 && f.s.ground ? 1 : 0, air: f.s.ground ? 0 : 1 });
+    for (const b of vis) if (b.hang) { g.setLineDash([5, 7]); P.line([[b.x + b.w / 2, b.y + b.h + 4], [b.x + b.w / 2, H]], 2.4, false, PINK); g.setLineDash([]); }
     if (!s.dead && !v.edit && !v.hide) this.player(g, s, lerp, dt);
     if (this.dark > .01 || this.darkTo) { this.dark += (this.darkTo - this.dark) * Math.min(1, dt * 5); this.night(g, s, vis); }
     for (const r of real) { r[0].x = r[1]; r[0].y = r[2]; }

@@ -96,7 +96,7 @@ export function tippe(text, o = {}) {
       if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (zaehlt) { if (falschAn === 0) merkAnschlag(ms); buchRichtig(soll, falschAn ? 0 : ms); } }
       if (!falschAn && zaehlt) merkTaste(false); letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = 0; inPause = false; if (tastenAn) tasten(null); hinweis(o.fuss ?? '');
       getippt.push([soll, 1]); fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
-      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
+      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i, text);
       const g = griffe.find(q => q.e === i);
       if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { if (zaehlt) merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
       if (i >= text.length) { if (zaehlt) buche('s'); schluss('fertig'); }
@@ -117,9 +117,9 @@ export function tippe(text, o = {}) {
 }
 
 /* Two or more answers: the first letter decides. */
-export function waehle(liste, o = {}) {
+export function waehle(liste, o = {}) { // o.anders(f): f(x) ends the choice from outside, the result is then { k: -1, x }
   return new Promise(r => {
-    const box = $('#tippen'); const S = liste.map(l => { const s = streifen(l.text, { cls: 'wahl ' + (o.cls ?? ''), frech: l.frech }); s.querySelector('.p').prepend(el('span', 'anfang', l.text[0])); s.title = ''; return s; }); box.replaceChildren(...S);
+    const box = $('#tippen'); o.anders?.(x => { ziel = null; status.erwartet = null; box.replaceChildren(); r({ k: -1, x }); }); const S = liste.map(l => { const s = streifen(l.text, { cls: 'wahl ' + (o.cls ?? ''), frech: l.frech }); s.querySelector('.p').prepend(el('span', 'anfang', l.text[0])); s.title = ''; return s; }); box.replaceChildren(...S);
     status.erwartet = liste.map(l => l.text[0]); status.text = liste.map(l => l.text); hinweis(o.fuss ?? 'Tipp den ersten Buchstaben der Antwort, die du nehmen willst.');
     const nimm = (k, t0) => { ziel = null; S.forEach((s, j) => { if (j !== k) { s.classList.add('fertig'); setTimeout(() => s.remove(), 250); } }); hinweis(''); const s = S[k]; s.classList.remove('wahl'); s.querySelector('.anfang').remove(); s.querySelector('.frech')?.remove(); r({ k, streifen: s, t0 }); };
     ziel = e => { if (e.key.length !== 1) return; const k = liste.findIndex(l => l.text[0].toLowerCase() === e.key.toLowerCase()); if (k < 0) { fx.falsch(); S.forEach(s => { s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); }); return; } fx.taste(); nimm(k, jetzt()); };

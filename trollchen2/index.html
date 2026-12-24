@@ -8,13 +8,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trollchen 2">
-<meta name="description" content="Ein Jump-and-Run, das schummelt. 48 Level, zwölf Unterwelten, ein täglicher Turm und ein Level-Editor.">
+<meta name="description" content="Ein Jump-and-Run, das schummelt. 48 Level, zwölf Unterwelten, ein täglicher Turm, ein Duell gegen Horst und ein Level-Editor.">
 <title>Trollchen 2</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="fonts.css?v=3.2.1">
-<link rel="stylesheet" href="style.css?v=3.2.1">
+<link rel="stylesheet" href="fonts.css?v=3.3.1">
+<link rel="stylesheet" href="style.css?v=3.3.1">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -44,6 +44,7 @@
     <div id="cNotes"></div>
     <div id="medals"></div>
     <div class="row" id="cBtns"></div>
+    <div id="cSet"></div>
   </div>
 </div>
 
@@ -68,19 +69,25 @@
 </div>
 <dialog id="dlg"><form method="dialog"><p id="dText"></p><input id="dIn" maxlength="70" autocomplete="off"><div class="row"><button class="btn" value="no" id="dNo">Abbrechen</button><button class="btn go" value="ok" id="dOk">OK</button></div></form></dialog>
 
+<dialog id="akte"><h2>Unfallakte</h2><p id="aName"></p><div id="aList" aria-live="polite"></div><p id="aSign">Horst, Wachdienst</p><div class="row"><button class="btn go" id="aNext">Umblättern</button><button class="btn" id="aClose">Zuklappen</button></div></dialog>
+<input type="file" id="stand" accept=".json,application/json" hidden aria-label="Spielstand laden">
+
 <dialog id="rep"><p><b>Fehler melden</b></p><textarea id="rNote" maxlength="500" rows="3" placeholder="Was ist passiert? (muss nicht)" aria-label="Was ist passiert?"></textarea><p id="rStat" aria-live="polite"></p><textarea id="rOut" rows="4" readonly hidden aria-label="Code zum Kopieren"></textarea><div class="row"><button class="btn go" id="rCopy">Kopieren</button><button class="btn" id="rFile">Als Datei</button><button class="btn" id="rClose">Schließen</button></div></dialog>
 
-<script src="sim.js?v=3.2.1"></script>
-<script src="levels.js?v=3.2.1"></script>
-<script src="tower.js?v=3.2.1"></script>
-<script src="unten.js?v=3.2.1"></script>
-<script src="proof.js?v=3.2.1"></script>
-<script src="audio.js?v=3.2.1"></script>
-<script src="musik.js?v=3.2.1"></script>
-<script src="stift.js?v=3.2.1"></script>
-<script src="render.js?v=3.2.1"></script>
-<script src="share.js?v=3.2.1"></script>
-<script src="main.js?v=3.2.1"></script>
-<script src="editor.js?v=3.2.1"></script>
+<script src="sim.js?v=3.3.1"></script>
+<script src="levels.js?v=3.3.1"></script>
+<script src="tower.js?v=3.3.1"></script>
+<script src="unten.js?v=3.3.1"></script>
+<script src="proof.js?v=3.3.1"></script>
+<script src="stimme.js?v=3.3.1"></script>
+<script src="akte.js?v=3.3.1"></script>
+<script src="duell.js?v=3.3.1"></script>
+<script src="audio.js?v=3.3.1"></script>
+<script src="musik.js?v=3.3.1"></script>
+<script src="stift.js?v=3.3.1"></script>
+<script src="render.js?v=3.3.1"></script>
+<script src="share.js?v=3.3.1"></script>
+<script src="main.js?v=3.3.1"></script>
+<script src="editor.js?v=3.3.1"></script>
 </body>
 </html>

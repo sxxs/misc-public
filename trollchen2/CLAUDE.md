@@ -11,7 +11,8 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `solver.js`: sucht einen Weg in der echten Simulation, in Node und als Web Worker
 - `proof.js`: **generiert**, je Level und Unterwelt (`TProofU`) ein gefundener Lösungsweg (für „Vormachen“ und die Blitz-Zeit)
 - `tower.js`: 18 Etagen-Bausteine, zufällig gestapelt (Tagesturm: Datum als Seed)
-- `audio.js`: Musik und Geräusche (Web Audio), Kommentator. Die Sprachclips liegen in `../trollchen/speech/`
+- `audio.js`: Musik und Geräusche (Web Audio), Kommentator. Die alten Sprachclips liegen in `../trollchen/speech/`, neue in `stimme/`
+- `stimme.js`: welche Sätze eine Aufnahme haben. `akte.js`: Unfallakte. `duell.js`: „Horsts Kekse“ (Räume, Fallen, Computer-Horst), ohne DOM
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
 - `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Karte, Freispielen. `editor.js`: Editor
@@ -29,6 +30,33 @@ node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im 
 Geprüft wird jedes Level zweimal: normal und mit einer ungeschickten Figur (95 % Tempo, 97 % Sprungkraft,
 größere Trefferfläche). Außerdem muss der Keks erreichbar sein.
 Der Prüfer beweist nur „schaffbar“. „Keinen Weg gefunden“ heißt nicht „unmöglich“.
+
+`node tools/verify-duell.js` prüft die sechs Räume von „Horsts Kekse“, `node tools/verify-duell.js 4 2` lässt zusätzlich in Raum 2 einen Testspieler gegen Horst antreten.
+
+## Stimme
+
+Der Erzähler ist mit ElevenLabs aufgenommen: 77 kurze Clips aus Version 1 und alle festen Sätze aus Version 2 (`stimme/`). Neue Sätze sind Textblasen, bis es eine Aufnahme gibt.
+Stimme: „Chris Beck - Witty, Energetic and Bright“ (`SfAtBxtKeIJ5PJmhPaty`), Modell `eleven_v3`, stability 0.5, similarity 0.75, style 0.2. Das sind die Standardwerte in `tools/aufnehmen.mjs`. Modell und Werte der alten Clips sind nicht überliefert, diese hier sind nach Gehör gewählt.
+Nach dem Aufnehmen gegenhören: Selten nuschelt ein Clip oder macht eine lange Pause. Dann `--nochmal "Text"` und neu aufnehmen.
+`tools/saetze.js` sammelt alle Sätze aus den Quelltexten, `tools/aufnehmen.mjs` nimmt die fehlenden auf (Anleitung oben in der Datei) und trägt sie in `stimme.js` ein.
+Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn neu aufnehmen, sonst ist er wieder stumm. Danach Version erhöhen.
+
+- Eine Stimme für alles, keine zweite daneben. Sätze mit wechselnden Zahlen bleiben stumm
+- Es spricht immer nur ein Clip. Levelsätze (`say(t, 1, 1)`) lösen andere ab, allgemeine Sätze unterbrechen keinen Levelsatz
+- Kein Satz verrät eine Falle, bevor sie zuschlägt
+
+## Horsts Kekse
+
+Einer holt fünf Kekse nacheinander, Horst stellt Fallen: Tippen in die Luft ergibt einen Stachel, auf den Boden ein Loch, ganz oben einen Klotz. Zu zweit (nach jeder Schicht wird getauscht) oder gegen den Computer.
+Jede Falle kündigt sich an, kostet einen Punkt (Klotz zwei) und verschwindet wieder. Neben Start und Tür geht nichts. Es gibt keine Medaillen. Ein zweiter laufender Spieler wäre ein anderes Spiel: Prüfer, Geist und Vorführung kennen genau eine Figur.
+
+## Spieler, Akte, Pannenfilm
+
+- Mehrere Spieler je Gerät: `trollchen2_leute` führt die Liste, der erste behält den Schlüssel `trollchen2_v1`. Wechseln lädt die Seite neu. „Sichern“ schreibt eine Datei, „Laden“ legt daraus einen neuen Spieler an (`gelesen` lässt nur Bekanntes durch: neue Felder im Spielstand dort eintragen)
+- Eigene Level der anderen Spieler stehen unter „Eigene Level“ zum Reinfallen, der Erbauer sieht, wer wie oft gestürzt ist (`trollchen2_opfer`)
+- Die Unfallakte (`akte.js`) zeigt nur gezählte Zahlen, höchstens drei Einträge je Blatt, keine Diagramme
+- Pannenfilm: `G.takes` hält die Eingaben der letzten Versuche, `film()` spielt alle gleichzeitig neben dem Siegerlauf ab
+- Der Trommelwirbel vor der Tür kommt zufällig, mit und ohne Falle dahinter, damit er nichts verrät
 
 ## Kacheln
 
