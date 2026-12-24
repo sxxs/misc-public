@@ -45,7 +45,7 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 
 Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.0.0
+**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.0.1
 
 - Eine Taste: springen, länger halten, doppelt springen
 - Jedes Türchen neu gewürfelt, mit eigenem Wetter und eigener Aufgabe
@@ -69,9 +69,9 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.1.1
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.2.0
 
-- 48 Level in 6 Welten und 6 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
+- 48 Level in 6 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm
 - Level-Editor mit Wachen, Fallen, Prüfer und Verschicken per Link
 - PWA (installierbar, offline-fähig)

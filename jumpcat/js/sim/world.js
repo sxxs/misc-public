@@ -71,7 +71,8 @@ function makePlan(world, door, x, y) {
   const { weather, weather2 } = rollWeather(world, door);
   const mercy = world.door === door ? world.mercy : mercyFor(world);
   // bosses keep their own pace; heat only reaches the ordinary doors
-  const heat = (boss ? 0 : world.door === door ? world.heat : nextHeat(world)) - world.ease;
+  const warm = boss ? 0 : world.door === door ? world.heat : nextHeat(world);
+  const heat = (door <= 5 ? warm * 0.7 : warm) - world.ease;   // the first chapter warms up more gently
   const d = Math.max(0, Math.min(D_MAX, dOf(door) * mercy + heat));
   let v = speedOf(d);
   if (boss) v = BOSSES[boss].speed(d);

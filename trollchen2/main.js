@@ -15,7 +15,7 @@ const worldDone = w => LEVELS.filter(l => l.world === w).every(l => save.done[l.
 const DEEP = Object.keys(UNTEN).map(Number), upper = i => !!(save.done[i] && save.done[i].m & 2), pairs = () => DEEP.filter(i => upper(i) && save.sock[i]).length;
 const FIGS = [
   { n: 'Rübe', f: 1, ok: () => true }, { n: 'Zottel', f: 0, how: 'kommt beim ersten Sockenpaar', ok: () => pairs() > 0, hi: 'Zottel ist da! Jemand hat ein Sockenpaar gefunden, da wird man neugierig.' },
-  { n: 'Klotz', f: 2, how: 'wohnt hinter dem Endgegner', ok: () => !!save.done[23], hi: 'Klotz spielt jetzt mit. Grumbold war sein Chef.' }, { n: 'Horst', f: 3, how: 'will erst alle sechs Sockenpaare', ok: () => pairs() >= DEEP.length, hi: 'Horst hat seine Socken wieder. Er spielt mit. In der Freizeit.' }];
+  { n: 'Klotz', f: 2, how: 'wohnt hinter dem Endgegner', ok: () => !!save.done[23], hi: 'Klotz spielt jetzt mit. Grumbold war sein Chef.' }, { n: 'Horst', f: 3, how: 'will erst sechs Sockenpaare', ok: () => pairs() >= 6, hi: 'Horst hat seine Socken wieder. Er spielt mit. In der Freizeit.' }];
 const figOk = q => DEBUG || q.ok(), figNow = () => { const q = FIGS.find(x => x.f === save.fig); return q && figOk(q) ? q.f : 1; };
 // Finds: every one turns up exactly once, after an irregular number of new achievements. No dates, no streaks, nothing expires.
 const FINDS = { 'hut:ente': 'eine Badeente. Für den Kopf.', 'hop:hupe': 'eine Hupe. Springen klingt jetzt anders.', 'hut:topf': 'ein Kochtopf. Riecht nach Suppe.', 'spur:klecks': 'nasse Farbe an den Füßen.', 'hut:fisch': 'ein Fisch. Er war vorher auch schon tot.', 'hop:pups': 'ein Geräusch. Du wirst es beim Springen hören. Alle werden es hören.', 'hut:rolle': 'eine Klorolle. Fast voll.', 'spur:staub': 'ein Staubwölkchen. Es läuft dir nach.', 'hut:poempel': 'ein Pömpel. Unbenutzt. Angeblich.', 'hop:quak': 'ein Quaken. Die Ente dazu fehlt.', 'spur:glut': 'heiße Sohlen.' };
@@ -135,7 +135,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.1.1', errs = [];
+const VERSION = '3.2.0', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -190,7 +190,7 @@ function stopDemo() { G.demo = null; G.mode = 'play'; begin(); }
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.1.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.2.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
