@@ -25,7 +25,8 @@ const NOTEN = r => { const f = r.fehler, p = r.pausen; if (!f && !p) return ['Ei
 
 const GRUND = { HELD: .3, 'BRÖMMEL': .7, SCHACHT: .5, KOWALKE: .5, AUDIOGUIDE: -.3, STATUE: .4, IDA: .5, ZAHL: .2, KLASSE: -.9 }; // depth on stage
 const regie = {
-  ort: a => B.setzOrt(a[0]),
+  ort: a => { B.setzOrt(a[0]); if (a[0] === 'saal') { const d = B.st.ort().dino; d.nase.visible = folge.nr > 1; d.auge.visible = false; } }, // since the end of episode 1 the dinosaur wears the emperor's nose
+  merke: a => merke(a[0]), rucksack: a => { H().traeger.visible = a[0] === 'an'; },
   auf: a => { const zahl = (k, sonst) => { const x = a.find(y => y.startsWith(k + '=')); return x ? +x.slice(2) : sonst; }, f = B.auf(a[0], +a[1], { sofort: a[2] === 'sofort', z: zahl('z', GRUND[a[0]]), y: zahl('y', 0) }); if (a[0] === 'STATUE') f.schueler.forEach(m => { m.visible = false; }); if (a[0] === 'BRÖMMEL') { const l = B.ortIst() === 'saal' && !a.includes('ohnelampe'); f.lampe.visible = l; f.setz(l ? { armR: 1.15, foreR: .42 } : { armR: .3, foreR: .3 }); } if (a[2] !== 'sofort') fx.wusch(1); return f; },
   ab: a => { B.ab(a[0], +(a[1] ?? -8)); fx.wusch(0); },
   schuss: a => { B.schuss(a[0], a[1] === 'sofort'); R.setzBlase(); },
@@ -87,9 +88,9 @@ function vorspulen(zeilen) {
     else if (z.b === 'kratzer') spiele(null, true); else if (z.b === 'alarm') B.st.alarm = true; else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
   }
 }
-export async function spieleFolge(szenen, ab, f = FOLGEN[0]) { // ab: { szene, zeile } from the store, or null for the beginning
-  folge = f;
-  B.st.spotAus = false; B.st.sus = 0; neueSitzung(); beruhigt(); if (!ab?.zeile) profil().merk = ab ? [...folge.vorgabe] : []; const von = Math.max(0, szenen.findIndex(s => s.id === ab?.szene)); ladeSaetze(extraSaetze().filter(x => x.text === WEITER || x.text === MOMENT[x.wer] || x.text.startsWith('{')));
+export async function spieleFolge(szenen, ab, f = FOLGEN[0]) { // ab: { szene, zeile, weiter } from the store (weiter: go on where it stopped, with all answers), or null for the beginning
+  folge = f; H().traeger.visible = f.nr === 1; // in episode 2 the statue has the backpack
+  B.st.spotAus = false; B.st.sus = 0; neueSitzung(); beruhigt(); if (!ab?.zeile && !ab?.weiter) profil().merk = ab ? [...folge.vorgabe] : []; const von = Math.max(0, szenen.findIndex(s => s.id === ab?.szene)); ladeSaetze(extraSaetze().filter(x => x.text === WEITER || x.text === MOMENT[x.wer] || x.text.startsWith('{')));
   for (let i = von; i < szenen.length; i++) {
     const s = szenen[i], start = i === von && ab?.zeile && ab.zeile < s.zeilen.length ? ab.zeile : 0, merk = j => { if (i || folge.nr > 1) { profil().folge = folge.nr; profil().szene = s.id; profil().zeile = j; sichern(); } }; merk(start); hinweis(''); ladeSaetze(alleSaetze([s])); const G = profil().gesehen ??= []; if ((i || folge.nr > 1) && !G.includes(s.id)) G.push(s.id); let geh = null;
     s.zeilen.forEach((z, j) => { if (z.art === 'sag') { let k = j + 1; while (s.zeilen[k] && (!gilt(s.zeilen[k]) || s.zeilen[k].art === 'regie' && ['schuss', 'licht', 'name'].includes(s.zeilen[k].b))) k++; z.dannAntwort = ['tippen', 'wahl'].includes(s.zeilen[k]?.art) || s.zeilen[j + 1]?.b === 'name'; } });

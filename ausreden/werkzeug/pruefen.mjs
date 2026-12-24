@@ -8,15 +8,34 @@ import { DING, WO, WEIL, THEMEN, extraSaetze } from '../js/texte.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
 /* Walks through an episode like folge.js does; waehler(liste, nr) returns the index of the answer. Returns every line the player has to type, in full. */
-export function weg(szenen, waehler) {
-  const M = new Set(), tippt = [], besucht = []; let nr = 0; const gilt = z => !z.wenn || (z.wenn[0] === '!' ? !M.has(z.wenn.slice(1)) : M.has(z.wenn));
+export function weg(szenen, waehler, akte = []) { // akte: remembered from the episode before. ablauf: all lines and commands in the order they happen
+  const M = new Set(), tippt = [], besucht = [], ablauf = []; let nr = 0; const hat = w => M.has(w) || akte.includes(w), gilt = z => !z.wenn || (z.wenn[0] === '!' ? !hat(z.wenn.slice(1)) : hat(z.wenn));
   for (let i = 0; i < szenen.length; i++) {
-    if (besucht.length > 50) throw Error('Endlosschleife: ' + besucht.slice(0, 8)); besucht.push(szenen[i].id);
+    if (besucht.length > 50) throw Error('Endlosschleife: ' + besucht.slice(0, 8)); besucht.push(szenen[i].id); ablauf.push({ art: 'szene', id: szenen[i].id });
     for (const z of szenen[i].zeilen) {
-      if (!gilt(z)) continue; if (z.art === 'regie' && z.b === 'geh') { i = szenen.findIndex(s => s.id === z.a[0]) - 1; break; }
-      const l = z.art === 'wahl' ? z.liste[waehler(z.liste, nr++)] : z; if (l.o?.merke) M.add(l.o.merke); if (l.o) tippt.push(l.text); for (const d of l.danach ?? []) if (d.art === 'tippen') tippt.push(d.text);
+      if (!gilt(z)) continue; if (z.art === 'regie' && z.b === 'merke') M.add(z.a[0]); if (z.art === 'regie' && z.b === 'geh') { i = szenen.findIndex(s => s.id === z.a[0]) - 1; break; }
+      const l = z.art === 'wahl' ? z.liste[waehler(z.liste, nr++)] : z; if (l.o?.merke) M.add(l.o.merke); ablauf.push(l === z ? z : { art: 'tippen', text: l.text, o: l.o }, ...(l.danach ?? [])); if (l.o) tippt.push(l.text); for (const d of l.danach ?? []) if (d.art === 'tippen') tippt.push(d.text);
     }
-  } return { tippt, besucht, merk: [...M] };
+  } return { tippt, besucht, ablauf, merk: [...M] };
+}
+/* Continuity. Whoever says the first must have heard, on every route, the second before it */
+const VORHER = [[/^Schon wieder einer zu viel/, /^Fünfundzwanzig/], [/wieder eine Zwei/, /eine Zwei in Mathe/], [/^Ach, die ist das/, /abgegeben: eine Direktorin/], [/nicht noch ein Mantel/, /^Hier hängen nur Mäntel|^Nein. Hier hängen/], [/^Zieh den Mantel aus/, /ein freier Mantel|so rumhängen|sogar wenden/], [/ist nett. Das habe ich gespeichert/, /^Das speichere ich/], [/so viele Schulden/, /^Der Kaiser hatte keine Kinder/], [/^Schon wieder so eine schlechte/, /noch nie gehört/], [/^Satz drei! Du hast/, /^Und Satz drei/], [/Enkel vom Kaiser/, /sein Enkel/], [/nur zugelaufen. Ich/, /mir nur zugelaufen/], [/^Man muss nur laut genug lügen/, /^Man muss nur laut genug lügen/]];
+const EINMAL = [/So eine schlechte Ausrede habe ich ja noch nie/, /^Fünfundzwanzig/];
+/* What the hero wears and holds. A scene must begin the way the one before ended, unless the script gives a reason (`umgezogen`) */
+export function anschluss(ablauf, sag) {
+  let an = 'aus', nase = false, szene = '', erste = true, gehoert = [];
+  for (const z of ablauf) {
+    if (z.art === 'szene') { szene = z.id; continue; }
+    if (z.art === 'regie') {
+      if (z.b === 'kostuem') { const k = z.a[0]; if (k !== an && !erste && z.a[1] !== 'umgezogen') sag(`Anschluss: Szene ${szene} zeigt „${k}“, vorher trug der Held „${an}“`); an = k; erste = false; if (k === 'aus') nase = false; }
+      else if (z.b === 'muetze') an = an === 'mantel' ? 'mantelwache' : 'wache'; else if (z.b === 'klebt') nase = false;
+      else if (z.b === 'nase') { const n = z.a[0] === 'an'; if (n !== nase && szene !== 'nase') sag(`Anschluss: Szene ${szene}: Nase ${n ? 'plötzlich in der Hand' : 'plötzlich weg'}`); nase = n; }
+    } else if (z.text) {
+      for (const [a, b] of VORHER) if (z.art === 'sag' && a.test(z.text) && !gehoert.some(t => b.test(t))) sag(`Anschluss: „${z.text}“ in ${szene}, aber „${b.source}“ kam auf diesem Weg nicht vor`);
+      for (const e of EINMAL) if (z.art === 'sag' && e.test(z.text) && gehoert.some(t => e.test(t))) sag(`Anschluss: „${z.text}“ kommt zweimal vor`);
+      gehoert.push(z.text); if (z.o?.verkleidung) an = 'statue'; if (z.o?.enthuellung) an = 'aus';
+    }
+  }
 }
 if (process.argv[1]?.endsWith('pruefen.mjs')) {
   const fehler = [], sag = (d, t) => fehler.push(d + ': ' + t), da = new Set(JSON.parse(text('stimmen/liste.json'))), folge = text('js/folge.js'), block = folge.slice(folge.indexOf('const regie = {'), folge.indexOf('async function ablenkung')), befehle = new Set(['geh', ...[...block.matchAll(/(?:^\s+|, )(?:async )?([a-zäöü]+)(?:: |\()/gm)].map(m => m[1])]);
@@ -41,6 +60,9 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   for (const t of TAETER) for (const k of ['a1', 'a2', 'az']) { const [a, b] = t[k]; if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (b.length <= a.length) sag('Verhör', `die freche Antwort ist nicht länger: ${b}`); }
   for (const w of REIHE) if (TAETER.filter(t => t.wer === w).length < 3) sag('Verhör', `zu wenige Schuldige bei ${w}`);
   for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
+  // both episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
+  const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = w.merk; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
+  for (const [a] of VORHER) if (!teile.flatMap(alleSaetze).some(z => a.test(z.text))) sag('pruefen.mjs', `Anschlussregel ohne Satz: ${a.source}`);
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;
 }

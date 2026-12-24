@@ -4,7 +4,7 @@ export const FOLGEN = [
   { nr: 1, wort: 'Erste Folge', datei: 'folge-1.txt', titel: 'Ich bin nicht hier', vorgabe: [], frage: 'Wer ist hier eigentlich echt?', beruf: 'Statue, Nachtwache, Führer', stempel: 'BEFÖRDERT',
     kurz: { nase: 'Nase', garderobe: 'Garderobe', buero: 'Büro', keller: 'Keller', aufzug: 'Aufzug', luege: 'Lüge' },
     wege: [['garderobe', 'In der Garderobe hängt ein Mantel, der dich nie kennengelernt hat.'], ['aufzug', 'Der Aufzug fragt, warum nie jemand mit ihm fährt.'], ['ende-ehrlich', 'Die Wahrheit hast du noch nicht probiert. Verständlich.'], ['buero', 'Die Direktorin wartet noch auf deinen Besuch.'], ['ende-luege', 'Die ganz große Lüge fehlt noch in deiner Akte.']] },
-  { nr: 2, wort: 'Zweite Folge', datei: 'folge-2.txt', titel: 'Bitte nichts glauben', vorgabe: ['koenig', 'nichts'], frage: 'Wer liegt eigentlich in Regal sieben?', beruf: 'Kind, vermutlich', stempel: 'GEZÄHLT',
+  { nr: 2, wort: 'Zweite Folge', datei: 'folge-2.txt', titel: 'Bitte nichts glauben', vorgabe: ['koenig', 'nichts'], frage: 'Wo war die echte Direktorin elf Jahre lang?', beruf: 'Kind, vermutlich', stempel: 'GEZÄHLT',
     kurz: { morgen: 'Morgen', fuehrung: 'Führung', bus: 'Bus', fund: 'Regal', finale: 'Nichts', schule: 'Schule', bleibt: 'Ida', wechsel: 'Wechsel', anruf: 'Telefon' },
     wege: [['bus', 'Im Schulbus sitzt jemand auf deinem Platz.'], ['fund', 'Im Fundbüro wurdest du schon abgegeben.'], ['schule', 'In der Klasse fehlt noch jemand. Zahl hat nichts gemerkt.'], ['bleibt', 'Im Museum wäre noch ein Sockel frei.'], ['wechsel', 'Die Statue würde sich auch mal abwechseln.']] }
 ];

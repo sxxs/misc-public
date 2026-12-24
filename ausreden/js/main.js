@@ -14,7 +14,7 @@ import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 import { sammlung, neue, meldung } from './sammlung.js';
 
-const VERSION = '0.7.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.7.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click), bei.ungezaehlt, bei.buchstabe(share, n, text), bei.anders(f) as in waehle; menu items are typed (or clicked), like everything else
@@ -63,7 +63,7 @@ async function hauptmenue() {
     if (w === 'Rückblick') { await rueckblick(); continue; }
     if (w === 'Anderer Name') { const andere = namen().filter(x => x !== name()); const frei = []; for (const a of andere) if (!frei.some(q => q[0] === a[0]) && a[0] !== '+') frei.push(a); const neu = '+ Neu'; R.tafel(R.unterzeile('Personalabteilung', 'Wer sind Sie denn nun wirklich?', true)); const x = await menue([...frei.slice(0, 4), neu]); R.tafel(); if (x !== neu) { waehleProfil(x); continue; } gastModus(); }
     if (w === 'Folgen') { f = await welcheFolge('Was wird heute gegeben?'); if (!f) continue; }
-    if (w === 'Weiter') { f = alt; ab = { szene: p.szene, zeile: p.zeile }; }
+    if (w === 'Weiter') { f = alt; ab = { szene: p.szene, zeile: p.zeile, weiter: true }; }
     if (w === 'Szenen') {
       f = await welcheFolge('Aus welcher Folge?'); if (!f) continue; const K = f.kurz, da = Object.keys(K).filter(gesehen), zu = Object.keys(K).length - da.length; R.tafel(R.unterzeile(zu ? `Noch ${zu === 1 ? 'eine Tür' : zu + ' Türen'} verschlossen` : 'Alle Türen offen', 'Wohin soll es gehen?', true)); const x = await menue([...da.map(k => K[k]), 'Zurück']); R.tafel(); if (x === 'Zurück') continue; ab = { szene: da.find(k => K[k] === x), zeile: 0 };
     }

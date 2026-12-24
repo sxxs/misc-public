@@ -8,6 +8,8 @@
 #   @befehl …          Regie, siehe js/folge.js
 #   @geh name          weiter in einer anderen Szene. Ohne @geh folgt die nächste im Skript
 #   [wort] …           diese Zeile nur, wenn das Wort gemerkt wurde. [!wort] nur, wenn nicht
+#   @merke wort        gilt, sobald die Szene beginnt: auch wer über das Szenenmenü einsteigt, war dann auf diesem Weg
+#   @kostuem k umgezogen   der Held trägt etwas anderes als am Ende der Szene davor, und das Skript begründet es. Ohne „umgezogen“ meldet pruefen.mjs einen Anschlussfehler
 #   {NAME}             Name des Spielers (wird angezeigt, aber nicht mitgesprochen)
 #
 # Nach Änderungen an gesprochenen Sätzen: Stimmen neu erzeugen, siehe werkzeug/LIESMICH.md. Sätze ohne Aufnahme bleiben stumm.
@@ -97,8 +99,9 @@ BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
 @geh buero
 
 == garderobe In der Garderobe
+@merke mantel
 @ort garderobe
-@kostuem mantel
+@kostuem mantel umgezogen
 @auf HELD 2.15 sofort
 @schuss zwei sofort
 @licht 1.9 2.1 .3 .75
@@ -191,7 +194,8 @@ SCHACHT (glaubt): Von der Vertretung.
 
 == keller Im Keller
 @ort keller
-@kostuem wache
+[mantel] @kostuem mantelwache
+[!mantel] @kostuem wache
 @nase an
 @auf KOWALKE -2.7 sofort
 @auf HELD 2.15 sofort
@@ -200,6 +204,10 @@ SCHACHT (glaubt): Von der Vertretung.
 @musik polka
 @vorhang auf
 KOWALKE (muede): Na. Neu hier?
+[mantel] KOWALKE (streng): Zieh den Mantel aus. Hier regnet es nur aus dem Rohr.
+[mantel] @ton wusch
+[mantel] @kostuem wache umgezogen
+[mantel] @warte .6
 KOWALKE (neutral): Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war?
 > Immer? | ohne
 KOWALKE (froh): Nie! Weil ich die drei Sätze kann. Satz eins.

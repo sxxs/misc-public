@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.7.0)
+├── ausreden/                  # Paper theatre typing game (v0.7.1)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.2)
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.7.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.7.1). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -68,6 +68,7 @@ Paper theatre typing game in episodes (v0.7.0). Physical keyboard required. Vani
 - The story branches: answers set flags (`merke=wort`), `[wort]` / `[!wort]` make a line conditional, `@geh` jumps to a scene. Routes: Garderobe or Büro, stairs or Aufzug, lie or truth
 - Inside a strip (`.streifen`) never animate transform, opacity or filter: each letter would get its own graphics layer, and parts of the text went missing
 - Nobody speaks into the fanfare (`tuschRest` in `ton.js`)
+- Continuity on every route: a scene begins in the costume the one before ended in; if not, the script gives a reason and says `@kostuem k umgezogen`. Lines that refer back are recorded in variants behind `[flag]`, and `VORHER` / `EINMAL` in `werkzeug/pruefen.mjs` say what must have been heard before. Every optional scene sets its own flag with `@merke`, because it can be entered from the menu
 - The interrogation remembers: whoever gets the blame returns in follow-up questions, a trap question (the file is turned over), the statement and, with the next interrogator or in a later session (`profil().verhoer`), as a witness. A wrong answer in the trap costs no nose but a longer lie. Short answers are safe, bold ones (`frech`) count double. In `faelle.js` the joke belongs behind the last key: into `q2`, `r` and `z`, and `r` must fit both answers
 - A line is always typed to its last letter, nothing may cut it off (an intended cut looked like a bug)
 - The pause menu (Esc or button) is always reachable, progress is saved at every spoken line (`szene` + `zeile` in the profile). All waiting must go through `uhr.js`, which stops during the pause
@@ -82,7 +83,7 @@ Paper theatre typing game in episodes (v0.7.0). Physical keyboard required. Vani
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.7.0` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.7.1` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
 
