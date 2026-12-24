@@ -8,10 +8,10 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.4.5)
+├── ausreden/                  # Paper theatre typing game (v0.5.1)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Christmas cat jump & run (v6.2)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.4.5). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.5.1). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -64,7 +64,7 @@ Paper theatre typing game in episodes (v0.4.5). Physical keyboard required. Vani
 - The hero never speaks aloud: that is the player
 - Music stays in the background: no walking bass, no flute-like leads (rejected by the user)
 - Sweating follows the player's own error rate (`merkTaste` in `speicher.js`): generous start, then two or three typos in a row or a tenth more than usual. Only the first miss at a letter counts
-- Progress is shown outside the dialogue, in the dry tone of the museum administration: a remark after each scene and the reviews (Woche, Monat, Jahr) in `rueckblick.js`. Every number is counted from the diary `profil().tage`, never invented
+- Progress is shown outside the dialogue, in the dry tone of the museum administration: a remark after each scene and the reviews (Woche, Monat, Jahr) as an exhibition about the player in `ausstellung.js`: hand-made exhibits drawn from the counted numbers, true useless knowledge (`wissen.js`), at the exit an excuse for the typos that is filed (`profil().recht`) and comes back later. Typos in the excuse itself are commented on while typing (`PROTOKOLL`) and the excuse is quoted exactly as typed. No tables, no bar charts (rejected by the user as too technical). Every number is counted from the diary `profil().tage`, never invented
 - The story branches: answers set flags (`merke=wort`), `[wort]` / `[!wort]` make a line conditional, `@geh` jumps to a scene. Routes: Garderobe or Büro, stairs or Aufzug, lie or truth
 - Inside a strip (`.streifen`) never animate transform, opacity or filter: each letter would get its own graphics layer, and parts of the text went missing
 - Nobody speaks into the fanfare (`tuschRest` in `ton.js`)
@@ -73,18 +73,19 @@ Paper theatre typing game in episodes (v0.4.5). Physical keyboard required. Vani
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
 **Files:**
-- `folgen/folge-1.txt` - script of the episode; the format is explained at its top, commands are in `regie` in `folge.js`
+- `folgen/folge-1.txt`, `folge-2.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
+- Episode 2 depends on returning lines: a sentence is planted casually and comes back where it fits unexpectedly, best from somebody else's mouth. The plan is at the top of `folge-2.txt`; keep to it in further episodes. Answers of earlier episodes (`profil().akte`) may change what others say, never what the player types
 - `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
 - `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
 - `ton.js` synthesised effects and volumes, `stimme.js` recorded voices (`stimmen/<key>.mp3`) with lip sync, `musik.js` two-layer loops (`musik/<piece>-ruhig|voll.mp3`), the second layer follows the typing flow
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.4.5` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.5.1` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
 
-**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays three routes in a browser, about a minute, every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays six routes in a browser, about two minutes, `"Folge 2"` as argument plays only that episode, every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 
@@ -123,47 +124,24 @@ Retro math learning game with troll mechanics.
 - Falling blocks gameplay
 - Audio feedback (correct/wrong/game over)
 
-### JumpCat (Weihnachts-Katzen Jump)
+### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Christmas-themed jump & run game with a cat (v6.2).
+Jump & run in a knitted-jumper look (v2.0.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
-**Core Mechanics:**
-- Double/Triple-jump mechanic
-- Coin collection as primary score system
-- Combo system (5x, 10x, 20x) for consecutive coins
-- Up to 3 extra lives (hearts)
-- Dynamic world themes (change at 10/20/30/40 internal points)
+**Rules to keep:**
+- `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
+- Every generated door must be passable: `node --test jumpcat/test/*.test.mjs` plays 200 runs with a perfect bot. `node jumpcat/test/curve.mjs [runs]` shows how far players of different precision get
+- Runs start with 3 lives, 9 at most. Difficulty adapts through `world.heat` (up after clean doors, down after a lost life)
+- Visual language: good things are round, bob and have a golden halo; what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
+- Good things sit at running height or at the end of a star arc, never next to a hazard
+- The cat must stand out while running; only the pause hides her (hat and eyes stay visible)
+- No bells as bass; bells play from about C5 upwards
 
-**Power-ups:**
-- ❄️ Slow-Mo - Slows game speed
-- 🚀 Speed - Increases game speed
-- ❤️ Heart - Extra life (max 3)
-- 🎁 Gift - Multi-bonus (slow + life + 20 coins)
-- ⬆️ Triple Jump - 3 jumps instead of 2
-- 🪽 Glide - Reduced gravity when falling
-- 😼 Catnip Rage - Grow large, destroy candles
+**Files:** `js/shared` constants, balance, all German texts (`texts.js`); `js/sim` generator, bosses, bot; `js/art` drawing on four small canvases (1 px = 1 stitch), knitted by one WebGL pass (`knit.js`); `js/audio` Web Audio synthesis, themes in `themes.js`, format at the top of `arrange.js`; `js/shell` input, HUD, screens, save (`localStorage` key `jumpcat:v2`)
 
-**Platform Types (unlocked progressively):**
-- Normal platforms (score 0+)
-- Shaking platforms (score 12+)
-- Moving platforms (score 15+)
-- Crumbling platforms (score 25+) - break when standing too long
-- Ice platforms (score 35+) - slippery physics
-- Bouncy platforms (score 45+) - catapult jump
+**Versioning:** `VERSION` in `js/shared/const.js`, then `node jumpcat/tools/stamp.mjs` (writes import map, cache list and version params; also run it after adding or renaming files, `--check` verifies)
 
-**Boss Fight (30 coins):**
-- Evil Snowman boss appears at 30 collected coins
-- Jump + tap throws snowballs at boss
-- Boss shoots snowballs back
-- 5 hit points to defeat
-- Snowball throwing has 0.3s cooldown
-
-**Technical:**
-- Single-file architecture (all in index.html)
-- Cache-busting via URL parameter redirect (`?v=6.2`)
-- Generative Christmas music (Web Audio API)
-- localStorage for highscore (coin-based)
-- Combo text animations and visual effects
+**Testing:** `?debug`, `seed`, `door`, `weather`, `boss`, `lives`, `bot=0.05`, `mute`; `gallery.html` shows all drawings, `audiotest.html` all music
 
 ### Neon Mind (Panic Edition)
 

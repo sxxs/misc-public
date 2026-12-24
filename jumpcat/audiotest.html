@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JumpCat Hörprobe</title>
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.4 ui-rounded, system-ui, sans-serif; background: #F4EDE0; color: #232B33; }
+  h2 { font-size: 17px; margin: 18px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, label.chk { min-height: 44px; padding: 0 14px; font: inherit; border: 2px solid #232B33; border-radius: 10px; background: #FFF8EC; color: inherit; cursor: pointer; }
+  button.on { background: #1F4A3D; color: #FFF8EC; }
+  label.chk { display: flex; align-items: center; gap: 6px; }
+  #star { min-width: 240px; min-height: 72px; background: #F2B544; font-weight: 800; }
+  #stats { font: 13px/1.4 ui-monospace, monospace; white-space: pre; margin-top: 12px; }
+  input[type=range] { vertical-align: middle; }
+</style>
+</head>
+<body>
+<h1>Hörprobe</h1>
+<p>Erst ein Lied antippen. Stern: Knopf, Leertaste oder S.</p>
+<div class="row"><button id="star">★ Stern</button></div>
+<h2>Lieder</h2><div class="row" id="songs"></div>
+<h2>Wetter</h2><div class="row" id="weather"></div>
+<label>Grau <input id="grey" type="range" min="0" max="1" step="0.05" value="1"></label>
+<h2>Ebenen</h2>
+<div class="row">
+  <button data-combo="0" class="on">Kombo 0</button><button data-combo="5">Kombo 5</button><button data-combo="10">Kombo 10</button>
+  <label class="chk"><input type="checkbox" id="low"> letztes Leben</label>
+  <label class="chk"><input type="checkbox" id="minze"> Katzenminze</label>
+  <label class="chk"><input type="checkbox" id="neujahr"> Neujahr</label>
+  <label class="chk"><input type="checkbox" id="auto"> Sterne automatisch</label>
+  <label class="chk"><input type="checkbox" id="music" checked> Musik</label>
+  <label class="chk"><input type="checkbox" id="sfx" checked> Geräusche</label>
+  <button id="pause">Pause</button>
+</div>
+<p>
+  <label>Boss-Phase (4 = danach) <input id="phase" type="range" min="1" max="4" value="1"></label>
+  <label>Baum-Stufe <input id="tier" type="range" min="0" max="3" value="0"></label>
+  <label>Saugi-Abstand <input id="gap" type="range" min="40" max="170" value="170"></label>
+  <label>Türchen (bestimmt den Durchgang, mit dem ein Lied anfängt) <input id="door" type="number" min="1" max="99" value="1"></label>
+</p>
+<h2>Geräusche</h2><div class="row" id="fx"></div>
+<div id="stats"></div>
+<script type="module">
+  import { createAudio, SFX_NAMES, ARR } from './js/audio/audio.js';
+  const a = createAudio();
+  const $ = (s) => document.querySelector(s);
+  const BOSSES = ['detlef', 'gans', 'nuss', 'saugi', 'baum'];
+  const state = { id: 'ch1', weather: 'klar', combo: 0, paused: false };
+  window.audio = a;
+
+  const world = () => {
+    const boss = BOSSES.includes(state.id) ? state.id : null;
+    const tier = +$('#tier').value;
+    return {
+      chapter: boss ? 1 : +state.id.slice(2), door: +$('#door').value, weather: state.weather, grey: +$('#grey').value,
+      combo: state.combo, lives: $('#low').checked ? 1 : 3, cat: { big: $('#minze').checked ? 1 : 0 },
+      eggs: { neujahr: $('#neujahr').checked },
+      boss: boss && { id: boss, state: boss === 'saugi' && +$('#phase').value === 4 ? 'lap' : 'idle', hp: boss === 'baum' ? 3 - tier : 3, phase: boss === 'baum' ? tier + 1 : +$('#phase').value, gap: +$('#gap').value },
+    };
+  };
+  const isRun = () => BOSSES.includes(state.id) || state.id.startsWith('ch');
+  function choose(id) {
+    a.unlock();
+    state.id = id;
+    a.scene(isRun() ? 'run' : id);
+    a.update(world());
+    for (const b of $('#songs').children) b.classList.toggle('on', b.dataset.id === id);
+  }
+  const button = (parent, text, fn) => {
+    const b = document.createElement('button');
+    b.textContent = text; b.onclick = () => fn(b);
+    $(parent).append(b);
+    return b;
+  };
+  for (const id of Object.keys(ARR)) button('#songs', id, () => choose(id)).dataset.id = id;
+  for (const w of ['klar', 'schnee', 'nebel', 'niesel', 'grau', 'eis', 'sturm', 'frost', 'tau', 'polar']) {
+    const b = button('#weather', w, () => {
+      a.unlock(); state.weather = w;
+      for (const x of $('#weather').children) x.classList.toggle('on', x === b);
+    });
+    if (w === 'klar') b.classList.add('on');
+  }
+  for (const b of document.querySelectorAll('[data-combo]')) b.onclick = () => {
+    state.combo = +b.dataset.combo;
+    for (const x of document.querySelectorAll('[data-combo]')) x.classList.toggle('on', x === b);
+  };
+  const star = (value = 1) => { a.unlock(); a.onEvent({ type: 'star', value, combo: state.combo }, world()); };
+  $('#star').addEventListener('pointerdown', () => star());
+  addEventListener('keydown', (e) => {
+    if (!e.repeat && (e.code === 'Space' || e.code === 'KeyS')) { e.preventDefault(); star(); }
+  });
+  const VARIANTS = {
+    land: [['land', {}], ['land Eis', { ice: true }]],
+    goal: [['goal', { win: true }], ['goal verfehlt', { win: false }]],
+    drop: [['drop Eiszapfen', { skin: 'zapfen' }], ['drop Knödel', { skin: 'knoedel' }]],
+    pickup: [['pickup Milch', { id: 'milch' }], ['pickup Karton', { id: 'karton' }]],
+    combo: [['combo 5', { n: 5 }], ['combo 20', { n: 20 }]],
+    boss: ['intro', 'tell', 'attack', 'hit', 'miss', 'phase', 'end', 'done'].map((step) => ['boss ' + step, { step }]),
+  };
+  for (const name of SFX_NAMES) {
+    if (name === 'star') continue;
+    for (const [label, info] of VARIANTS[name] || [[name, {}]]) {
+      button('#fx', label, () => { a.unlock(); a.onEvent({ type: name, force: 0.7, ...info }, world()); });
+    }
+  }
+  $('#music').onchange = (e) => a.setMusic(e.target.checked);
+  $('#sfx').onchange = (e) => a.setSfx(e.target.checked);
+  $('#pause').onclick = () => {
+    state.paused = !state.paused;
+    state.paused ? a.pause() : a.resume();
+    $('#pause').classList.toggle('on', state.paused);
+  };
+  setInterval(() => { if ($('#auto').checked && !state.paused) star(); }, 480);
+  const frame = () => {
+    if (isRun()) a.update(world());
+    const s = a.stats;
+    $('#stats').textContent = `Zustand ${s.state} · Lied ${s.song ?? '-'} · Teil ${s.section ?? '-'} · Stimmen ${s.voices} (max ${s.peak ?? 0}, gestrichen ${s.dropped ?? 0}) · verspätet ${s.late}`;
+    requestAnimationFrame(frame);
+  };
+  frame();
+</script>
+</body>
+</html>

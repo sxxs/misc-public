@@ -1,0 +1,412 @@
+# Folge 2: Bitte nichts glauben
+#
+# Format: siehe folge-1.txt. Merkwörter aus Folge 1 gelten hier weiter (enkel, nett ...), aber nur bei gesprochenen Zeilen.
+#
+# Was wiederkommt, und wo es dann überraschend passt:
+#   „Warum?“                              Ida fragt den Helden > Lehrer und Direktorin brechen daran zusammen > letztes Wort des Helden
+#   die Schilder (Helm, Nichts)           Ausrede > hängt an der Wand > kommt im Test dran, der Held fällt durch
+#   Kowalkes drei Sätze aus Folge 1       der Lehrer benutzt sie, ohne sie je gelernt zu haben
+#   „Ich bin nur die Vertretung.“         alle anderen sind es auch
+#   „Sie hat Rücken“, „Tschüss, Mama“     Folge 1: Ausrede und Telefon > die echte Direktorin
+#   „Da! Eine Ente!“                      die Ablenkung aus dem Spiel, diesmal von Ida, die nie lügt
+#   „Halt! Wer ist da?“ „Niemand.“        der allererste Satz
+
+== morgen Kurz vor neun
+@ort halle
+@kostuem wache
+@nase aus
+@musik traum
+@auf STATUE -2.4 sofort
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht 0 2.1 .42 1
+@vorhang auf
+STATUE (prueft): Vertretung? Für wen?
+> Für Sie. Sie waren doch krank.
+STATUE (stutzt): Ach. Und was haben Sie hier die ganze Zeit gemacht?
+> Eigentlich habe ich nur rumgestanden.
+STATUE (froh): Genau wie ich! Und? Wie war es?
+? Es war langweilig, aber sehr gemütlich.
+  STATUE (glaubt): Das sagt der Kaiser auch. Und der hat nicht mal Beine.
+? Mir sind die Füße eingeschlafen. | frech
+  STATUE (glaubt): Mir auch. Vor tausend Jahren.
+STATUE (traurig): Ich stehe hier seit zweitausend Jahren. Ich möchte nur einmal sitzen.
+@ton klingel
+@warte .8
+STATUE (schreck): Wer kommt da?
+> Das ist nur die Schulklasse.
+STATUE (prueft): Schule? Was macht man da?
+? Natürlich lernen. Und man muss still sein.
+  STATUE (froh): Das kann ich! Das kann ich sehr gut!
+? Eigentlich sitzt man da nur rum. | frech
+  STATUE (froh): Sitzen? Den ganzen Tag? Mit einem Stuhl?
+@ab STATUE
+@warte 1
+@titel
+
+== fuehrung Die Führung
+@ort halle
+@kostuem wache
+@nase aus
+@auf KLASSE -4.4 sofort
+@auf STATUE -3.15 sofort z=-1.3
+@schueler an
+@auf ZAHL -1.95 sofort
+@auf IDA -.25 sofort
+@auf HELD 2.15 sofort
+@schuss drei sofort
+@licht -1 2 .55 1.15
+@musik polka
+@vorhang auf
+ZAHL (streng): Kinder! Nichts anfassen! Durchzählen!
+@zaehlen
+ZAHL (froh): Vierundzwanzig. Alle da.
+IDA (prueft): Nein. Einer fehlt.
+ZAHL (streng): Ida! Erzähl nicht immer so was.
+? Natürlich sind alle da.
+  IDA (streng): Du hast gar nicht gezählt.
+? Eigentlich fehlt wirklich jemand. | frech
+  ZAHL (glaubt): Unmöglich. Ich heiße Zahl.
+@auf SCHACHT 3.8 z=-.8
+SCHACHT (froh): {NAME}, fangen Sie an! Alles, was Sie sagen, kommt auf ein Schild.
+> Also gut. Hier sehen Sie etwas sehr Altes.
+@schuss helm
+IDA (prueft): Und was ist das?
+? Das ist ein Helm für sehr kleine Könige. | merke=koenig
+? Eigentlich ist das ein Nudelsieb. | frech merke=sieb
+@schild
+@schuss drei
+IDA (prueft): Warum?
+[koenig] > Weil Könige früher noch sehr klein waren.
+[sieb] > Weil Ritter früher immer Nudeln dabei hatten.
+IDA (prueft): Warum?
+[koenig] > Weil es damals noch kein Gemüse gab.
+[sieb] > Weil man ohne Nudeln nicht kämpfen kann.
+[enkel] SCHACHT (glaubt): Das muss stimmen. Der Kaiser ist ja der Opa.
+ZAHL (froh): Sehr gut! Das kommt in den Test.
+@schuss dino
+@licht .1 3 .3 .7
+IDA (stutzt): Und warum hat der Dino eine Nase aus Gips?
+? Natürlich aus Gips. Echte Nasen sind sehr teuer.
+  IDA (prueft): Meine war umsonst.
+? Er hat seine eigene leider verloren. | frech
+  IDA (prueft): Dann soll er mal im Fundbüro fragen.
+@zwinkern
+IDA (schreck): Der Dino hat gerade gezwinkert!
+@schuss drei
+@licht -1 2 .55 1.15
+> Das war schon immer so.
+ZAHL (streng): Ida! Erzähl nicht immer so was.
+@schuss sockel
+IDA (prueft): Und was ist das?
+? Das ist eine sehr schüchterne Statue. | merke=schuechtern
+? Nichts. Aber das Nichts ist sehr alt. | frech merke=nichts
+@schild
+@schuss drei
+[nichts] SCHACHT (glaubt): Das Nichts! Ich habe mich immer gefragt, was da steht.
+[schuechtern] SCHACHT (glaubt): Ach! Darum habe ich sie noch nie gesehen.
+SCHACHT (streng): Keiner fasst das an! Es ist unbezahlbar.
+@ab SCHACHT 8
+ZAHL (neutral): Zehn Minuten Pause!
+@ab ZAHL
+@ab KLASSE
+@ab STATUE
+@musik schleich
+@schuss zwei
+@licht .8 1.9 .34 .8
+@warte .8
+IDA (prueft): Du arbeitest gar nicht hier. Du sitzt in Mathe hinter mir.
+> Ich bin nicht hier.
+IDA (traurig): Gestern habe ich gesagt, dass du fehlst. Keiner hat mir geglaubt.
+IDA (streng): Ich sage immer die Wahrheit. Und du lügst. Und dir glauben sie alles!
+? Das ist eigentlich ziemlich ungerecht.
+  IDA (prueft): Eigentlich?
+? Man muss nur laut genug lügen. | frech merke=laut
+  IDA (glaubt): Aha. Das merke ich mir.
+IDA (stutzt): Auf deinem Platz sitzt jetzt ein Neuer. Er ist sehr blass.
+? Dann muss ich sofort in den Bus! | merke=bus
+? Gibt es hier ein Fundbüro für Kinder? | frech merke=fund
+@auf ZAHL -3.2
+ZAHL (streng): Ida! Mit wem redest du da?
+IDA (schreck): Da! Eine Ente!
+@ente
+ZAHL (glaubt): Tatsächlich. Mit Schal.
+IDA (stutzt): Die habe ich mir doch nur ausgedacht!
+@vorhang zu
+[fund] @zwischentitel Zwei Treppen tiefer|Im Fundbüro
+[fund] @geh fund
+@zwischentitel Zwei Minuten später|Im Schulbus
+
+== bus Im Schulbus
+@ort bus
+@kostuem wache
+@nase aus
+@auf STATUE -2.4 sofort
+@schueler an
+@auf HELD 2.7 sofort
+@schuss zwei sofort
+@licht 0 2 .42 1
+@musik tango
+@vorhang auf
+STATUE (froh): Besetzt.
+> Das ist eigentlich mein Platz.
+STATUE (glaubt): Sitzen ist wunderbar. Man sitzt. Und dann sitzt man weiter.
+? Aber das ist auch mein Rucksack!
+  STATUE (froh): Da war ein Brot drin. Es war älter als ich.
+? Natürlich. Aber irgendwann tut der Hintern weh. | frech
+  STATUE (glaubt): Meiner nicht. Der ist aus Marmor.
+STATUE (froh): Ich habe sogar schon eine Zwei in Mathe.
+> Aber ich hatte da immer eine Fünf!
+STATUE (traurig): Ich weiß. Alle waren sehr überrascht.
+@auf ZAHL -.35 z=-.8
+ZAHL (streng): Ruhe im Bus! Durchzählen!
+@zaehlen
+ZAHL (schreck): Fünfundzwanzig? Das ist einer zu viel!
+ZAHL (prueft): Wer von euch beiden ist eine Statue?
+? Natürlich der da. Er ist doch aus Stein!
+  STATUE (traurig): Ich bin nur sehr blass.
+? Ich nicht. Ich habe nur mal so gearbeitet. | frech
+  ZAHL (glaubt): Ach, ein Praktikum. Sehr schön.
+ZAHL (streng): Ganz einfach. Statuen bewegen sich nicht. Also: Stillhalten!
+@musik aus
+@warte 1.6
+@hatschi
+ZAHL (froh): Gesundheit! Du bist also ein Kind.
+ZAHL (streng): Dann bist du die Statue.
+> Aber ich bewege mich doch auch!
+ZAHL (glaubt): Dann ist hier eben keiner eine Statue. Schade.
+@alarm
+ZAHL (schreck): Alarm! Alle zurück ins Museum!
+@vorhang zu
+@zwischentitel Eine Minute später|Die Schilder
+@geh finale
+
+== fund Im Fundbüro
+@ort fund
+@kostuem wache
+@nase aus
+@auf KOWALKE -2.9 sofort
+@auf IDA .2 sofort
+@auf HELD 2.6 sofort
+@schuss zwei sofort
+@licht 0 2 .44 1
+@musik tango
+@vorhang auf
+KOWALKE (muede): Fundbüro. Was habt ihr verloren?
+? Meinen Platz in der Klasse.
+  KOWALKE (neutral): Plätze haben wir nicht. Nur Schirme.
+? Eigentlich mich selbst. | frech
+  KOWALKE (glaubt): Das haben viele. Regal vier.
+KOWALKE (prueft): Gestern kam ein Kind rein. Rot. Redet viel. Fundort: auf dem Sockel.
+> Das bin ich!
+KOWALKE (streng): Das kann jeder sagen. Mitnehmen darf es nur, wer es beschreiben kann.
+IDA (prueft): Es kann nicht rechnen. Es vergisst alles. Und es lügt.
+> Das stimmt überhaupt nicht!
+IDA (froh): Sehen Sie?
+KOWALKE (glaubt): Passt genau.
+@ton stempel
+KOWALKE (neutral): Fehlt nur noch die Unterschrift vom Lehrer.
+? Und wenn er nicht unterschreibt?
+  KOWALKE (neutral): Dann gehörst du nach einem Jahr dem Museum. Wie die Schirme.
+? Dafür ist er bestimmt nicht zuständig. | frech
+  KOWALKE (froh): Satz drei! Du hast gut aufgepasst.
+KOWALKE (stutzt): Moment. Hier steht noch was. Vor elf Jahren abgegeben: eine Direktorin.
+IDA (stutzt): Warum?
+KOWALKE (muede): Hat keiner vermisst.
+> Aber wir haben doch eine Direktorin!
+KOWALKE (stutzt): Stimmt. Komisch.
+@kratzer
+@alarm
+KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
+@vorhang zu
+@zwischentitel Eine Minute später|Die Schilder
+
+== finale Die Schilder
+@ort halle
+@kostuem wache
+@nase aus
+@auf KLASSE -5.4 sofort
+@auf AUDIOGUIDE -1.5 sofort
+@auf BRÖMMEL .95 sofort z=-1.1 y=1.02 ohnelampe
+@auf STATUE -3.75 sofort z=-1.4
+@schueler an
+@auf SCHACHT -2 sofort
+@auf IDA -.25 sofort
+@auf HELD 2.9 sofort
+@schuss sockel sofort
+@licht .6 2.8 .4 1
+@musik schleich
+@vorhang auf
+[nichts] SCHACHT (schreck): Das Nichts ist weg! Da steht jetzt etwas!
+[nichts] AUDIOGUIDE: Hier sahen Sie nichts. Jetzt sehen Sie Brömmel.
+[schuechtern] SCHACHT (schreck): Die schüchterne Statue! Man kann sie plötzlich sehen!
+[schuechtern] AUDIOGUIDE: Das ist keine Statue. Das ist Brömmel. Er wäre gern eine.
+BRÖMMEL (traurig): Ich bin doch jetzt die Vertretung.
+@schuss drei
+@licht -.4 2 .55 1.15
+SCHACHT (froh): Egal! Hören Sie nur, was hier alles an der Wand steht!
+[koenig] SCHACHT (glaubt): „Ein Helm für sehr kleine Könige.“ Wie wahr!
+[sieb] SCHACHT (glaubt): „Eigentlich ist das ein Nudelsieb.“ Wie wahr!
+IDA (streng): Das ist alles gelogen!
+SCHACHT (streng): Kind, es hängt an der Wand. Also stimmt es.
+@ab AUDIOGUIDE
+@auf ZAHL -4.75 z=.6
+ZAHL (streng): Ida! Erzähl nicht immer so was. Durchzählen!
+@zaehlen
+ZAHL (schreck): Schon wieder einer zu viel!
+@schuss statue
+@hatschi
+SCHACHT (schreck): Das ist ja meine Statue! In der Schule!
+STATUE (glaubt): Ich bin nur die Vertretung.
+@schuss drei
+SCHACHT (prueft): Vertretung? Für wen?
+STATUE (froh): Für das Kind da.
+SCHACHT (streng): {NAME}! Welches Kind?
+@musik aus
+@warte .7
+@schuss held2
+> Ich bin das Kind, das gestern vergessen wurde, und ich habe mir alles nur ausgedacht, aber eigentlich war es sehr schön. | gross enthuellung
+@kostuem aus
+@stille
+@schuss drei
+@warte .8
+SCHACHT (prueft): So eine schlechte Ausrede habe ich ja noch nie gehört.
+IDA (streng): Das ist die Wahrheit! Herr Zahl hat ein Kind vergessen.
+ZAHL (schreck): Das war ich nicht.
+IDA (streng): Warum?
+ZAHL (schreck): Das war schon immer so.
+IDA (streng): Warum?
+ZAHL (schreck): Dafür bin ich nicht zuständig!
+@auf KOWALKE 4.9 z=-.8
+KOWALKE (traurig): Alle drei Sätze. Und das ganz ohne Unterricht.
+IDA (streng): Warum?
+ZAHL (traurig): Weil ich die Kinder gar nicht kenne! Ich bin nur die Vertretung.
+@ton rums
+@beben
+@warte .6
+IDA (prueft): Und warum glauben Sie immer alles?
+SCHACHT (streng): Weil ich die Direktorin bin!
+IDA (prueft): Warum?
+SCHACHT (traurig): Na gut. Ich bin auch nur die Vertretung. Seit elf Jahren. Die echte hat Rücken.
+STATUE (glaubt): Das kommt vom Stehen.
+[fund] KOWALKE (glaubt): Ach, die ist das. Regal sieben.
+@auf AUDIOGUIDE 1.35 z=-.2
+@ton klingel
+@warte .6
+AUDIOGUIDE: Hier sehen Sie sehr viele Menschen. Keiner ist zuständig.
+[nett] AUDIOGUIDE: Aber eine Person hier ist nett. Das habe ich gespeichert.
+@musik tango
+STATUE (prueft): Und wer von uns geht jetzt in die Schule?
+? Natürlich gehe ich zurück in die Klasse. | merke=klasse
+  ZAHL (froh): Vierundzwanzig! Endlich stimmt es!
+? Eigentlich bleibe ich lieber im Museum. | frech merke=museum
+  IDA (glaubt): Dann zähle ich ab jetzt für dich mit.
+? Wir wechseln uns einfach ab. | merke=wechsel
+  STATUE (froh): Montags kann ich nicht. Da habe ich Rücken.
+@konfetti
+@ton tusch
+@warte 1.4
+@vorhang zu
+[klasse] @zwischentitel Am nächsten Morgen|Im Schulbus
+[klasse] @geh schule
+[museum] @zwischentitel Einen Monat später|Im Museum
+[museum] @geh bleibt
+@zwischentitel In der Nacht zum Montag|Im Museum
+@geh wechsel
+
+== schule Zurück in der Klasse
+@ort bus
+@kostuem aus
+@auf ZAHL -2.2 sofort
+@auf HELD 2.1 sofort
+@schuss zwei sofort
+@licht 0 2 .42 1
+@musik polka
+@vorhang auf
+ZAHL (streng): Heute schreiben wir den Test. Frage eins!
+[koenig] ZAHL (prueft): Warum waren Könige früher so klein?
+[sieb] ZAHL (prueft): Was hatten Ritter früher immer dabei?
+> Das weiß keiner. Das habe ich mir nur ausgedacht.
+[koenig] ZAHL (froh): Falsch! Weil es damals noch kein Gemüse gab.
+[sieb] ZAHL (froh): Falsch! Nudeln!
+> Aber das ist doch von mir!
+ZAHL (streng): Abgeschrieben hast du auch noch? Fünf. Setzen.
+@auf STATUE -.1 z=-.8
+@schueler an
+STATUE (froh): Ich habe wieder eine Zwei.
+@warte .6
+@vorhang zu
+@geh anruf
+
+== bleibt Im Museum geblieben
+@ort halle
+@kostuem statue
+@nase aus
+@auf KLASSE -4.6 sofort
+@auf ZAHL -2.6 sofort
+@auf IDA -.6 sofort
+@auf HELD 2.15 sofort
+@schuss drei sofort
+@licht -.3 2 .5 1.1
+@musik polka
+@vorhang auf
+ZAHL (prueft): Ida, und was ist das hier?
+IDA (froh): Das ist ein Kind für sehr kleine Museen.
+@ton stempel
+ZAHL (stutzt): Warum?
+[koenig] IDA (froh): Weil es damals noch kein Gemüse gab.
+[sieb] IDA (froh): Weil man ohne Nudeln nicht kämpfen kann.
+ZAHL (froh): Sehr gut! Das kommt in den Test.
+> Ida! Erzähl nicht immer so was.
+[laut] IDA (froh): Man muss nur laut genug lügen.
+[!laut] IDA (froh): Lügen ist eigentlich ganz leicht.
+@warte .5
+@vorhang zu
+@geh anruf
+
+== wechsel Immer abwechselnd
+@ort saal
+@kostuem statue
+@nase aus
+@auf STATUE -1.9 sofort
+@schueler an
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht .7 2.1 .36 .5
+@musik traum
+@vorhang auf
+STATUE (muede): Morgen schreiben wir Mathe. Hast du gelernt?
+> Eigentlich bist du morgen dran.
+STATUE (traurig): Morgen ist Montag. Da habe ich Rücken.
+> Das ist doch nur eine Ausrede!
+STATUE (froh): Die habe ich von dir.
+@auf BRÖMMEL -4.7
+BRÖMMEL (streng): Halt! Wer ist da?
+> Niemand.
+BRÖMMEL (glaubt): Dann ist ja gut.
+@warte .5
+@vorhang zu
+
+== anruf Der Anruf
+@zwischentitel Spät am Abend|Im Büro der Direktorin
+@ort buero
+@kostuem wache
+@nase aus
+@auf SCHACHT -2.85 sofort
+@telefon an
+@schuss npc sofort
+@licht -2 2.1 .3 .9
+@musik tango
+@vorhang auf
+SCHACHT (streng): Nein! Nein! Auf keinen Fall!
+SCHACHT (traurig): Mama, denk doch an deinen Rücken!
+SCHACHT (schreck): Was heißt, du kommst morgen zurück?
+@telefon aus
+@auf HELD 2.2
+@schuss zwei
+@licht 0 2.1 .42 1
+SCHACHT (schreck): {NAME}! Schnell! Alle Schilder müssen weg!
+@musik aus
+@warte .4
+> Warum? | ohne
+@schwarz

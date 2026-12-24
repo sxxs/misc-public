@@ -10,12 +10,15 @@ import { spieleVerhoer, rang, frage } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 import * as Rueck from './rueckblick.js';
 import { probe } from './probe.js';
+import { FOLGEN } from './folgen.js';
+import { ausstellung, automat, nachspiel } from './ausstellung.js';
 
-const VERSION = '0.4.5', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
-let szenen;
-async function menue(liste) { // menu items are typed (or clicked), like everything else
-  T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss: 'Lostippen oder anklicken' });
-  if (w.t0) { await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true }); } else w.streifen.remove(); T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
+const VERSION = '0.5.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+let szenen; // scenes per episode number
+const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
+async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click); menu items are typed (or clicked), like everything else
+  T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss });
+  if (w.t0) bei.fertig?.(await tippe(liste[w.k], { ab: 1, t0: w.t0, streifen: w.streifen, milde: true, beiPatzer: bei.patzer })); else { w.streifen.remove(); bei.fertig?.(null); } T.classList.remove('menue'); T.replaceChildren(); hinweis(''); return liste[w.k];
 }
 const zahl = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
 function karte(kopf, titel, stempel, zeilen, text) {
@@ -30,33 +33,39 @@ async function portrait() { // photo for the staff card, taken behind the closed
 function griffZeilen() {
   const G = Object.entries(profil().griffe).filter(([, x]) => x.n >= 3).map(([g, x]) => ({ g, vor: x.erst[0], jetzt: x.best, n: x.n })).filter(x => x.vor > x.jetzt * 1.1).sort((a, b) => b.vor / b.jetzt - a.vor / a.jetzt).slice(0, 3); return G.map(x => [`„${x.g}“, ${x.n}-mal getippt`, `${zahl(x.vor)} → ${zahl(x.jetzt)}`]);
 }
-// optional routes and what the staff card says while one is missing
 const gesehen = w => (profil().gesehen ?? []).includes(w);
-const WEGE = [['garderobe', 'In der Garderobe hängt ein Mantel, der dich nie kennengelernt hat.'], ['aufzug', 'Der Aufzug fragt, warum nie jemand mit ihm fährt.'], ['ende-ehrlich', 'Die Wahrheit hast du noch nicht probiert. Verständlich.'], ['buero', 'Die Direktorin wartet noch auf deinen Besuch.'], ['ende-luege', 'Die ganz große Lüge fehlt noch in deiner Akte.']];
-const KURZ = { nase: 'Nase', garderobe: 'Garderobe', buero: 'Büro', keller: 'Keller', aufzug: 'Aufzug', luege: 'Lüge' };
 async function rueckblick() {
-  let art = null; for (; ;) {
-    if (!art) R.tafel(R.unterzeile('Archiv', 'Was hast du da eigentlich getippt?', true)); else { if (art === 'Jahr') for (const [k, g] of Rueck.auftakt()) await R.zwischentitel(k, g, 6000); R.tafel(Rueck.karte(art)); }
-    const x = await menue(['Woche', 'Monat', 'Jahr', 'Zurück']); R.tafel(); if (x === 'Zurück') return; art = x;
+  for (; ;) {
+    R.tafel(R.unterzeile('Sonderausstellung', 'Alles über dich. Leider.', true)); const x = await menue(['Woche', 'Monat', 'Jahr', 'Unnützes', 'Zurück']); R.tafel(); if (x === 'Zurück') return;
+    if (x === 'Unnützes') await automat(R.tafel, menue); else await ausstellung(x, R.tafel, menue);
   }
 }
-async function folge(ab) {
-  await spieleFolge(szenen, ab); const b = Rueck.befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); R.tafel(R.unterzeile('Fortsetzung folgt', 'Wer ist hier eigentlich echt?', true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('titel', true); const p = profil(), alle = anzahlAntworten(szenen);
-  R.tafel(karte('MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), 'BEFÖRDERT', [['Beruf', 'Statue, Nachtwache, Führer'], ['Ausreden gefunden', `${p.wahl.length} von ${alle}`], ['Wege gefunden', `${WEGE.filter(w => gesehen(w[0])).length} von ${WEGE.length}`], ...griffZeilen()], WEGE.find(w => !gesehen(w[0]))?.[1] ?? (p.wahl.length < alle ? 'Du warst überall. Aber gesagt hast du noch nicht alles.' : 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.')));
-  return (await menue(['Verhör', 'Nochmal', 'Hauptmenü']));
+async function folge(ab, f = FOLGEN[0]) {
+  const S = szenen[f.nr]; await spieleFolge(S, ab, f); const b = Rueck.befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); R.tafel(R.unterzeile('Fortsetzung folgt', f.frage, true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('titel', true);
+  const p = profil(), ids = new Set(S.flatMap(s => s.zeilen).flatMap(z => z.art === 'wahl' ? z.liste.map(l => l.id) : [])), alle = anzahlAntworten(S), da = p.wahl.filter(x => ids.has(x)).length;
+  R.tafel(karte('MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), f.stempel, [['Beruf', f.beruf], ['Ausreden gefunden', `${da} von ${alle}`], ['Wege gefunden', `${f.wege.filter(w => gesehen(w[0])).length} von ${f.wege.length}`], ...griffZeilen()], f.wege.find(w => !gesehen(w[0]))?.[1] ?? (da < alle ? 'Du warst überall. Aber gesagt hast du noch nicht alles.' : 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.')));
+  const n = FOLGEN.find(x => x.nr === f.nr + 1); return menue([...(n ? [n.wort] : []), 'Verhör', 'Nochmal', 'Hauptmenü']);
+}
+/* plays an episode, then whatever is chosen on the staff card, until somebody wants the main menu */
+async function abend(modus, ab, f) {
+  for (; ;) { const e = modus === 'v' ? await verhoer() : await folge(ab, f); R.tafel(); ab = null; imMenue = false; if (e === 'Hauptmenü') return; if (e === 'Verhör') modus = 'v'; const n = FOLGEN.find(x => x.wort === e); if (n) { f = n; modus = 'f'; } }
 }
 async function verhoer() { neueSitzung(); const e = await spieleVerhoer(); const b = Rueck.befund(); await portrait(); R.tafel(karte('MUSEUM FÜR FAST ALLES · VERHÖRPROTOKOLL', `${e.punkte} ${e.punkte === 1 ? 'Ausrede' : 'Ausreden'}`, e.rekord ? 'REKORD' : '', [['Name', name()], ['Dienstgrad', e.rang], ['Bestleistung', profil().best], ...griffZeilen()], b ? b[1] : '')); return (await menue(['Nochmal', 'Hauptmenü'])); }
 
 async function hauptmenue() {
   for (; ;) {
-    R.stille(true); $('#stand').replaceChildren(); await R.vorhang(false); spiele('titel'); const p = profil(), n = R.el('div', 'name-in'); n.textContent = `${name()} in:`; R.tafel(n, R.schriftzug('AUSREDEN'), R.unterzeile('Folge 1', 'Ich bin nicht hier')); if (p.szene) { const s = stand(szenen, p); $('#tafel .unter .p').append(R.el('small', 'stand', `Gespeichert: ${s.hier}, ${s.prozent} %`)); }
+    const p = profil(), alt = folgeNr(p.folge), neueste = p.szene ? alt : p.fertig ? FOLGEN.at(-1) : FOLGEN[0]; R.stille(true); $('#stand').replaceChildren(); await R.vorhang(false); spiele('titel'); const n = R.el('div', 'name-in'); n.textContent = `${name()} in:`; R.tafel(n, R.schriftzug('AUSREDEN'), R.unterzeile('Folge ' + neueste.nr, neueste.titel)); if (p.szene) { const s = stand(szenen[alt.nr], p); $('#tafel .unter .p').append(R.el('small', 'stand', `Gespeichert: ${s.hier}, ${s.prozent} %`)); }
     imMenue = true;
-    const L = []; if (p.szene) L.push('Weiter'); L.push(p.szene ? 'Neu anfangen' : 'Folge 1'); if (p.fertig || p.szene && p.szene !== 'nase') L.push('Verhör'); if (p.fertig) L.push('Szenen'); if (Object.keys(p.tage ?? {}).length) L.push('Rückblick'); L.push('Anderer Name'); let w = await menue(L); R.tafel(); fx.wusch(1);
-    if (w === 'Anderer Name') { const andere = namen().filter(x => x !== name()); const frei = []; for (const a of andere) if (!frei.some(f => f[0] === a[0]) && a[0] !== '+') frei.push(a); let neu = '+ Neu'; R.tafel(R.unterzeile('Personalabteilung', 'Wer sind Sie denn nun wirklich?', true)); const x = await menue([...frei.slice(0, 4), neu]); R.tafel(); if (x === neu) { gastModus(); w = 'Folge 1'; } else { waehleProfil(x); continue; } }
+    const L = []; if (p.szene) L.push('Weiter'); L.push(p.fertig ? 'Folgen' : p.szene ? 'Neu anfangen' : 'Folge 1'); if (p.fertig || p.szene && p.szene !== 'nase') L.push('Verhör'); if (p.fertig) L.push('Szenen'); if (Object.keys(p.tage ?? {}).length) L.push('Rückblick'); L.push('Anderer Name'); const w = await menue(L); R.tafel(); fx.wusch(1); let f = FOLGEN[0], ab = null;
+    const welcheFolge = async t => { R.tafel(R.unterzeile('Spielplan', t, true)); const x = await menue([...FOLGEN.map(q => q.wort), 'Hauptmenü']); R.tafel(); return FOLGEN.find(q => q.wort === x); };
     if (w === 'Rückblick') { await rueckblick(); continue; }
-    let ziel = null; if (w === 'Szenen') { const da = szenen.filter(s => KURZ[s.id] && gesehen(s.id)), zu = szenen.filter(s => KURZ[s.id] && !gesehen(s.id)).length; R.tafel(R.unterzeile(zu ? `Noch ${zu === 1 ? 'eine Tür' : zu + ' Türen'} verschlossen` : 'Alle Türen offen', 'Wohin soll es gehen?', true)); const x = await menue([...da.map(s => KURZ[s.id]), 'Zurück']); R.tafel(); if (x === 'Zurück') continue; ziel = Object.keys(KURZ).find(k => KURZ[k] === x); }
-    imMenue = false; let ab = ziel ? { szene: ziel, zeile: 0 } : w === 'Weiter' ? { szene: p.szene, zeile: p.zeile } : null, modus = w === 'Verhör' ? 'v' : 'f';
-    for (; ;) { const e = modus === 'v' ? await verhoer() : await folge(ab); R.tafel(); ab = null; imMenue = false; if (e === 'Hauptmenü') break; if (e === 'Verhör') modus = 'v'; }
+    if (w === 'Anderer Name') { const andere = namen().filter(x => x !== name()); const frei = []; for (const a of andere) if (!frei.some(q => q[0] === a[0]) && a[0] !== '+') frei.push(a); const neu = '+ Neu'; R.tafel(R.unterzeile('Personalabteilung', 'Wer sind Sie denn nun wirklich?', true)); const x = await menue([...frei.slice(0, 4), neu]); R.tafel(); if (x !== neu) { waehleProfil(x); continue; } gastModus(); }
+    if (w === 'Folgen') { f = await welcheFolge('Was wird heute gegeben?'); if (!f) continue; }
+    if (w === 'Weiter') { f = alt; ab = { szene: p.szene, zeile: p.zeile }; }
+    if (w === 'Szenen') {
+      f = await welcheFolge('Aus welcher Folge?'); if (!f) continue; const K = f.kurz, da = Object.keys(K).filter(gesehen), zu = Object.keys(K).length - da.length; R.tafel(R.unterzeile(zu ? `Noch ${zu === 1 ? 'eine Tür' : zu + ' Türen'} verschlossen` : 'Alle Türen offen', 'Wohin soll es gehen?', true)); const x = await menue([...da.map(k => K[k]), 'Zurück']); R.tafel(); if (x === 'Zurück') continue; ab = { szene: da.find(k => K[k] === x), zeile: 0 };
+    }
+    imMenue = false; await abend(w === 'Verhör' ? 'v' : 'f', ab, f);
   }
 }
 async function klopfen() { // three knocks open a theatre evening, and unlock the sound
@@ -76,16 +85,18 @@ function pausenmenue() {
 }
 function weiter() { $('#pause')?.remove(); document.activeElement?.blur(); pause(false); ac?.resume(); }
 async function los() {
+  Rueck.mitNachspiel(nachspiel);
   await Promise.all([document.fonts.load('20px Bowlby'), document.fonts.load('700 20px Atkinson')]); R.einrichten();
   try { B.init($('#buehne')); } catch (e) { R.tafel(R.unterzeile('Bühne kaputt', 'Dieser Browser kann leider kein WebGL.', true)); console.error(e); return; }
-  szenen = lies(await (await fetch('folgen/folge-1.txt?v=' + VERSION)).text());
+  szenen = Object.fromEntries(await Promise.all(FOLGEN.map(async f => [f.nr, lies(await (await fetch(`folgen/${f.datei}?v=${VERSION}`)).text())])));
   let leise = localStorage.getItem('ausreden:stumm') === '1'; const tb = $('#ton'), zeig = () => { tb.textContent = leise ? 'Ton aus' : 'Ton an'; stumm(leise); }; tb.onclick = () => { leise = !leise; localStorage.setItem('ausreden:stumm', leise ? '1' : '0'); zeig(); tb.blur(); }; addEventListener('keydown', () => setTimeout(zeig, 0), { once: true }); zeig();
   addEventListener('pause', pausenmenue); $('#menue').onclick = e => { e.currentTarget.blur(); pausenmenue(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && !pausiert() && !imMenue && ac) pausenmenue(); });
   window.spiel = { B, R, status, profil, szenen, frage, Rueck, T: { spieleVerhoer } }; // for tests and tinkering
   if (matchMedia('(hover: none) and (pointer: coarse)').matches) { const h = R.el('div', 'zettel handy'); h.append(R.el('div', 'p', 'Halt! Für dieses Stück brauchst du eine richtige Tastatur. Komm am Laptop wieder.')); R.tafel(h); await R.wartetAufTaste(1e9); R.tafel(); }
-  if (new URLSearchParams(location.search).has('probe')) return probe(szenen);
-  if (name() === 'NIEMAND' && namen().length === 0) { await klopfen(); const e = await folge(null); R.tafel(); if (e === 'Verhör') { while (await verhoer() === 'Nochmal'); } else if (e === 'Nochmal') await folge(null); }
+  const q = new URLSearchParams(location.search); if (q.has('probe')) return probe(szenen, menue);
+  if (q.has('folge') && name() !== 'NIEMAND') { await klopfen(); await abend('f', null, folgeNr(+q.get('folge'))); } // direct link to an episode
+  if (name() === 'NIEMAND' && namen().length === 0) { await klopfen(); await abend('f', null, FOLGEN[0]); }
   await hauptmenue();
 }
 los();

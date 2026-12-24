@@ -1,0 +1,237 @@
+// The fourteen door challenges: each builds a chain with the placers and names its goal.
+import { Y_RANGE, REWARD, preOf, postOf } from '../shared/balance.js';
+import { int, range, shuffle } from '../shared/rng.js';
+import * as G from './generator.js';
+
+const collect = (goal, total) => ({ mode: 'collect', goal, total });
+const survive = (total) => ({ mode: 'survive', goal: total, total });
+const solids = (B) => B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid' && !p.hazard);
+const count = (B, type) => B.entities.filter((e) => e.type === type).length;
+
+// Plain chain with a star arc over every gap: the fallback, and the base of 'bogen'.
+export function buildPlain(B) {
+  while (!G.filled(B)) G.addNext(B, {});
+  for (const g of B.gaps) G.arc(B, g);
+  return collect(Math.ceil(0.5 * B.stars), B.stars);
+}
+
+function bogen(B) {
+  G.fill(B);
+  const n = B.gaps.length > 6 ? 4 : 5;
+  for (const g of B.gaps) G.arc(B, g, n, { goal: 1 });
+  for (const p of shuffle(B.r, solids(B))) if (B.stars < 20) G.line(B, p, 3, { goal: 1 });
+  const total = B.entities.filter((e) => e.type === 'star' && e.goal).length;
+  return collect(Math.ceil(0.7 * total), total);
+}
+
+// challenges that need her concentration keep only a third of the hazards
+const fewer = (B) => (B.door > 10 ? Math.ceil(B.hazLeft / 3) : 0);
+
+function schubsen(B) {
+  B.hazLeft = Math.min(2, fewer(B));
+  B.features = B.features.filter((f) => f !== 'tasse' && f !== 'cap');
+  G.fill(B, { widthMul: 1.1 });
+  // cups stand at the far end, so a platform with a hazard can carry one too
+  const spots = () => B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid');
+  while (spots().length < 6) G.addNext(B, { w: G.widthFor(B) * 1.1 });
+  const want = int(B.r, 6, 8);
+  for (const p of spots().slice(0, want)) G.cup(B, p);
+  const n = count(B, 'tasse');
+  return collect(Math.min(5, n), n);
+}
+
+function lawine(B) {
+  const n = int(B.r, 5, 7);
+  B.hazLeft = Math.min(B.hazLeft, B.door > 10 ? 2 : 1);              // the long roof row keeps the door under 21 s
+  G.addNext(B, { kind: 'solid', w: B.v });
+  for (let i = 0; i < n; i++) {
+    const p = G.addNext(B, { kind: 'cap' });
+    G.line(B, p, 3);
+    p.busy = true;
+  }
+  G.addNext(B, { w: 1.2 * B.v });
+  G.fill(B);
+  return survive(n);
+}
+
+function vogel(B) {
+  B.hazLeft = Math.ceil(B.hazLeft * 0.6);
+  G.fill(B, { minSecs: 1.5 });
+  const spots = solids(B);
+  let n = 0;
+  for (const p of spots) if (n < 8) { G.bird(B, p); n++; p.busy = true; }
+  for (const p of spots) if (n < 8 && p.w > 1.45 * B.v) { G.bird(B, p, p.x + p.w * 0.2); n++; }
+  for (const p of B.platforms) if (n < 8 && p.role === 'normal' && (p.hazard || p.kind === 'branch' || p.kind === 'cap')) { G.bird(B, p, p.x + p.w * 0.22); n++; }
+  for (const p of B.platforms) if (n < 8 && p.role === 'normal' && p.w > 2.5 * B.v) { G.bird(B, p, p.x + p.w * 0.7); n++; }
+  while (n < 8) { const p = G.addNext(B, { w: 1.5 * B.v }); G.bird(B, p); n++; p.busy = true; }
+  return collect(Math.min(5, n), n);
+}
+
+function markise(B) {
+  const n = 5;
+  G.addNext(B, { w: B.v });
+  for (let i = 0; i < n; i++) {
+    G.addNext(B, { kind: 'bounce' });
+    const p = G.addNext(B, { kind: 'solid', w: 0.95 * B.v + 120 });
+    G.star(B, p.x + 0.12 * B.v, p.y - 150);
+    G.star(B, p.x + 0.12 * B.v + 34, p.y - 140);
+  }
+  G.fill(B);
+  return collect(5, n);
+}
+
+function lichter(B) {
+  G.fill(B);
+  const list = B.platforms.filter((p) => p.role === 'normal');
+  for (const p of list) p.bulb = 1;
+  return collect(list.length - 1, list.length);
+}
+
+function karton(B) {
+  const widths = [1.0, 0.85, 0.7, 0.6, 0.5, 0.42, 0].map((s) => Math.max(60, s * B.v));
+  const spacing = 0.95 * B.v;
+  const total = widths.reduce((s, w) => s + w + spacing, 0) + 0.5 * B.v;
+  const base = G.addNext(B, { w: total });
+  base.busy = true;
+  let x = base.x + 1.0 * B.v;
+  widths.forEach((w, i) => {
+    B.put(x, base.y - 34, w, 'karton');
+    if (i < 6) { B.group++; for (let k = 0; k < 2; k++) G.star(B, x + w + 0.3 * B.v + k * 34, base.y - 10); }
+    x += w + spacing;
+  });
+  G.fill(B);
+  return collect(5, 7);
+}
+
+function naschen(B) {
+  B.hazLeft = fewer(B);
+  const times = [];
+  let t = 1.0;
+  for (let i = 0; i < 8; i++) { times.push(t); t += range(B.r, 1.2, 1.5); }
+  const base = G.addNext(B, { w: (times[7] + 0.9) * B.v });
+  base.busy = true;
+  for (const s of times) {
+    const x = base.x + s * B.v;
+    B.ent('teig', x, base.y, 24, 18, { platId: base.id });
+    B.group++;
+    G.star(B, x - 20, base.y - 66); G.star(B, x + 20, base.y - 66);
+  }
+  G.fill(B);
+  return { mode: 'avoid', goal: 1, total: 8 };
+}
+
+function punkt(B) {
+  G.fill(B);
+  const path = [], hidden = [];
+  const start = B.platforms[0];
+  path.push({ x: start.x + start.w * 0.6, y: start.y - 12 });
+  for (const g of B.gaps) {
+    const pts = G.jumpPath(B, g);
+    if (pts[0].x > path[path.length - 1].x) path.push({ x: pts[0].x, y: g.prev.y - 12 });
+    const before = B.entities.length;
+    G.arc(B, g, 4, { goal: 1 });
+    hidden.push(...B.entities.splice(before));
+    for (let i = 6; i < pts.length; i += 8) if (pts[i].x > path[path.length - 1].x) path.push({ x: pts[i].x, y: pts[i].y - 12 });
+    const end = pts[pts.length - 1];
+    if (end.x > path[path.length - 1].x) path.push({ x: end.x, y: g.next.y - 12 });
+  }
+  hidden.sort((a, b) => a.x - b.x);
+  B.hidden = hidden.reduce((s, e) => s + e.value, 0);
+  B.ent('punkt', path[0].x, path[0].y, 12, 12, { path, stars: hidden, i: 0 });
+  return collect(Math.ceil(0.65 * hidden.length), hidden.length);
+}
+
+function gurke(B) {
+  for (let i = 0; i < 4; i++) {
+    const p = G.addNext(B, { w: 1.55 * B.v, gapScale: 0.5 });
+    p.busy = true;
+    const x = p.x + p.w * 0.27;
+    B.ent('gurke', x, p.y, 34, 12, { platId: p.id });
+    B.group++;
+    for (let k = -1; k <= 1; k++) G.star(B, x + 0.48 * B.v + k * 34, p.y - 205);
+  }
+  G.fill(B);
+  return collect(3, 4);
+}
+
+function zapfen(B) {
+  B.hazLeft = 0;
+  const n = int(B.r, 6, 8);
+  let placed = 0;
+  while (placed < n) {
+    // she floats further under the polar lights, so the first icicle stands further in
+    const lead = Math.max(preOf(B.d), B.ctx.weather === 'polar' || B.ctx.weather2 === 'polar' ? 1.0 : 0.75) * B.v + 11, tail = postOf(B.d) * B.v + 11;
+    const two = n - placed >= 2;
+    const p = G.addNext(B, { w: Math.max(2.6 * B.v, lead + tail + (two ? 1.25 * B.v : 0)) });
+    p.busy = true;
+    G.dropHazard(B, p.x + lead, p, { goal: 1 });
+    placed++;
+    if (two) { G.dropHazard(B, p.x + lead + 1.25 * B.v, p, { goal: 1 }); placed++; }
+  }
+  G.fill(B);
+  return survive(n);
+}
+
+function schlitten(B) {
+  G.addNext(B, { w: 1.2 * B.v });
+  const vs = 1.25 * B.v;
+  const sled = G.addNext(B, { kind: 'sled', w: 6 * vs });
+  sled.sled = true;
+  sled.busy = true;
+  let n = 0;
+  for (let t = 1.3; t <= 4.9; t += 1.3) {
+    B.ent('post', sled.x + t * vs, sled.y, 40, 20, { platId: sled.id, skin: 'huegel', goal: 1 });
+    B.group++;
+    G.star(B, sled.x + t * vs, sled.y - 70);
+    n++;
+  }
+  G.fill(B);
+  return survive(n);
+}
+
+function stapel(B) {
+  G.addNext(B, { y: Y_RANGE[1], w: 0.9 * B.v });
+  for (let i = 0; i < 10; i++) {
+    const p = G.addNext(B, { kind: 'stapel', y: B.last.y + (i < 5 ? -42 : 42), w: 0.66 * B.v, gapScale: 0.7 });
+    p.busy = true;
+    G.arc(B, B.gaps[B.gaps.length - 1], 2);
+  }
+  G.addNext(B, { w: 0.9 * B.v });
+  G.fill(B);
+  return survive(10);
+}
+
+function kerzen(B) {
+  B.hazLeft = 0;
+  for (const n of [1, 1, 2, 2, 3, 4]) {
+    const w = 14 * n + 6;
+    const lead = preOf(B.d) * B.v + w / 2, tail = postOf(B.d) * B.v + w / 2;
+    const p = G.addNext(B, { w: Math.max(2.4 * B.v, lead + tail), gapScale: 0.6 });
+    p.busy = true;
+    B.ent('post', p.x + lead + range(B.r, 0, p.w - lead - tail), p.y, w, 34, { platId: p.id, skin: 'kerzen', n, goal: 1, rule: 'pp' });
+  }
+  G.fill(B);
+  return survive(6);
+}
+
+export const BUILDERS = { bogen, schubsen, lawine, vogel, markise, lichter, karton, naschen, punkt, gurke, zapfen, schlitten, stapel, kerzen };
+
+// Called every step, and once more with `end` when the door is over.
+export function goalStep(world, end = false) {
+  const ch = world.challenge;
+  if (!ch.id || ch.state !== 'open') return;
+  let win = null;
+  if (ch.mode === 'collect') {
+    if (ch.count >= ch.goal) win = true;
+    else if (end) win = false;
+  } else if (ch.mode === 'avoid') {
+    if (ch.count > ch.goal) win = false;
+    else if (end) win = true;
+  } else if (end) win = !world.touched;
+  if (win === null) return;
+  ch.state = win ? 'won' : 'lost';
+  const stars = win ? REWARD.goal : 0;
+  world.stars += stars;
+  if (win) { world.cat.mood = 'smug'; world.cat.moodT = 1.2; }
+  world.events.push({ type: 'goal', id: ch.id, win, stars });
+}

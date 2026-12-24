@@ -1,6 +1,6 @@
 // Background music: one loop in two layers. `ruhig` plays all the time, `voll` fades in while the player types fluently.
 import { ac, bus } from './ton.js';
-const VERSION = '0.4.5', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
+const VERSION = '0.5.1', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
 export const STUECKE = { gassenhauer: { name: 'Ich war’s nicht!' }, schleicher: { name: 'Der Schleicher' }, bergkoenig: { name: 'Bergkönig auf Socken' }, habanera: { name: 'Habanera' } };
 const SZENE = { titel: 'gassenhauer', traum: 'schleicher', schleich: 'schleicher', tango: 'habanera', polka: 'gassenhauer', verhoer: 'bergkoenig' }; // mood in the script -> piece
 export const fluss = { v: 0, ziel: 0, min: .25 };
