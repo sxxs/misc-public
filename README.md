@@ -8,7 +8,7 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater zum Tippen. Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.3.0 (Durchstich mit einer Folge)
+**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.3.1 (Durchstich mit einer Folge)
 
 - Braucht eine richtige Tastatur
 - Folge 1 „Ich bin nicht hier“ und danach das endlose „Verhör“
