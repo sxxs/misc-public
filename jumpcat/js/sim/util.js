@@ -1,5 +1,4 @@
 // Small helpers shared by the sim modules.
-import { MAX_LIVES } from '../shared/const.js';
 export const emit = (world, type, data = {}) => { world.events.push({ type, ...data }); };
 
 export function addEnt(world, type, x, y, w, h, extra = {}) {
@@ -14,13 +13,18 @@ export function addPlat(world, x, y, w, kind = 'solid', extra = {}) {
   return p;
 }
 
-export const HAZARDS = new Set(['post', 'drop', 'pulse', 'welle', 'kugel']);
+export const HAZARDS = new Set(['post', 'drop', 'pulse', 'welle', 'kugel', 'haenger']);
 
-export function addStars(world, n) { world.stars += n; }
+// Modifiers double or halve what she earns; halves are carried over to the next star.
+export function addStars(world, n) {
+  const sum = n * world.starMul + world.starCarry, whole = Math.floor(sum);
+  world.starCarry = sum - whole;
+  world.stars += whole;
+}
 
 export function addLives(world, n) {
   const before = world.lives;
-  world.lives = Math.min(MAX_LIVES, world.lives + n);
+  world.lives = Math.min(world.maxLives, world.lives + n);
   return world.lives - before;
 }
 

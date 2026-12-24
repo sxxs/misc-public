@@ -1,5 +1,6 @@
 // Sky (flat yarn bands, Fair Isle borders, moon, aurora ...) and the weather falling in front.
 import { Y, chapterYarn, box, dot, disc, ellipse, line, motif, canvasOf, rand, MOTIFS } from './yarn.js';
+import { PLACES } from './places.js';
 
 const mod = (a, b) => ((a % b) + b) % b;
 
@@ -50,7 +51,34 @@ function cloud(g, x, y, w, col, hi) {
   box(g, x - w / 2 + 4, y + 2, w - 8, 1, hi);
 }
 
+// A place brings its own light: five sky yarns, a sun or moon, stars and clouds, or a wall indoors.
+function placeSky(g, env) {
+  const { ch, cols, rows, H, t, scroll, storm, place } = env;
+  const spec = PLACES[place], c = { ...chapterYarn(ch), id: 0, sky: spec.sky };
+  const key = `p${place}|${cols}|${rows}|${H}`;
+  if (key !== skyKey) { skyKey = key; skyImg = canvasOf(cols, rows, (on) => (spec.wall ? spec.wall(on, cols, rows, H) : bands(on, c, cols, rows, H))); }
+  g.drawImage(skyImg, 0, 0);
+  if (spec.indoor) return;
+  const top = env.hud + 4;
+  if (spec.stars) {
+    const r = rand(place * 9);
+    for (let i = 0; i < spec.stars; i++) {
+      const x = mod(r() * cols * 1.3 - scroll * 0.02, cols), y = r() * H * 0.8, tw = Math.sin(t * 2 + i * 1.7);
+      dot(g, x, y, tw > 0.6 || i % 4 === 0 ? Y.white : c.band);
+      if (i % 11 === 0 && tw > 0.5) { dot(g, x - 1, y, c.band); dot(g, x + 1, y, c.band); dot(g, x, y - 1, c.band); dot(g, x, y + 1, c.band); }
+    }
+  }
+  if (spec.orb) {
+    const [fx, fy, r, col] = spec.orb;
+    disc(g, Math.round(cols * fx), Math.round(top + 16 + (H - top - 40) * fy), r, col);
+  }
+  if (spec.clouds) for (let i = 0; i < 4; i++) cloud(g, mod(i * 101 + t * 1.6 - scroll * 0.05, cols + 110) - 55, top + 24 + (i % 3) * 22, 38 + (i % 3) * 16, spec.clouds, spec.sky[2]);
+  border(g, c, top, cols, scroll * 0.05, t, storm ? 2 : 0);
+  if (env.polar) aurora(g, cols, top, t);
+}
+
 export function drawSky(g, env) {
+  if (env.place) return placeSky(g, env);
   const { ch, cols, rows, H, t, scroll, storm } = env;
   const c = chapterYarn(ch);
   g.drawImage(skyCanvas(ch, cols, rows, H), 0, 0);

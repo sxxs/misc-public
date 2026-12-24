@@ -1,6 +1,7 @@
 // Everything that lies, stands, hangs or flies in the world (spec 3.4), as pixel-set sprites.
 // drawThing(g, e, world, now, k): (0, 0) is the entity's anchor stitch (bottom centre).
 import { Grid, putGrid, sprite, put, line, text, memo } from './sprite.js';
+import { canvasOf, rand } from './yarn.js';
 
 const R = Math.round;
 const P = {
@@ -435,6 +436,113 @@ function post(g, e, world, now) {
   }
 }
 
+// ---------- hanging hazards: "stay down" ----------
+// (0, 0) is the middle of the lower edge. A flat row of bright points marks the line she must stay
+// under; above it the dark mass of the chapter's thing, and above that only quiet strings.
+// Everything is baked once per look and width, so a frame costs one drawImage.
+const HANG_TALL = 240, HANG_PAD = 4;
+const hangs = memo(24);
+const HANG = [                  // dark mass, its light, tooth, tooth tip, strings
+  ['#233E66', '#4F7FB0', '#6FB7DE', '#FFF6E8', '#5B6C90'],   // icicles from a gutter
+  ['#4A2A1C', '#7A4A2E', '#8F8C99', '#FFF6E8', '#6A6676'],   // toasting forks
+  ['#2A2418', '#4E5A2C', '#6E3A2C', '#FFD9C0', '#4A4428'],   // bramble
+  ['#1E2A2A', '#7E1F25', '#A9A7B8', '#FFF6E8', '#2F4A44'],   // torn string lights
+  ['#143D2E', '#2F7A50', '#1C5A47', '#FFE0C4', '#6A2838'],   // holly wreath
+  ['#1E2440', '#44406E', '#5A5766', '#FFF6E8', '#3C4468'],   // tangle of fairy lights
+];
+function bakeHanger(ch, W, low, tall) {
+  const [dark, lite, tooth, tip, string] = HANG[ch - 1];
+  const cw = W + 2 * HANG_PAD, hh = tall + 10, ay = tall + 2;       // ay: canvas row of the lowest point
+  const n = Math.max(3, R(W / 5)), pitch = W / n, at = (i) => R((i + 0.5) * pitch);
+  const r = rand(ch * 131 + W);
+  const mass = canvasOf(cw, hh, (g) => {
+    g.translate(HANG_PAD, ay);
+    const box = (x, y, w, h, c) => { g.fillStyle = c; const x0 = Math.max(0, x), x1 = Math.min(W, x + w); if (x1 > x0) g.fillRect(x0, y, x1 - x0, h); };
+    const top = -22;
+    if (ch === 1) {                     // gutter, then an ice curtain
+      box(0, top, W, 3, '#5A5766'); box(0, top, W, 1, '#C9C6D0');
+      box(0, -19, W, 10, dark);
+      for (let i = 0; i < n; i++) { box(at(i) - 1, -19, 1, 7 + (i % 3) * 2, lite); box(at(i) + 2, -19, 1, 2, '#BFE8F7'); }
+    } else if (ch === 2) {              // a rail full of forks
+      box(0, top, W, 3, lite); box(0, top + 2, W, 1, dark);
+      for (let i = 0; i < n; i++) { box(at(i) - 1, -19, 3, 8, dark); box(at(i), -19, 1, 8, lite); box(at(i) - 2, -11, 5, 3, '#5A5766'); }
+      box(0, -13, W, 2, dark);
+    } else if (ch === 3) {              // thorny canes, woven
+      for (let x = 0; x < W; x++) for (const [y0, a, f, c] of [[-18, 3, 0.45, dark], [-14, 3, 0.62, lite], [-11, 2, 0.38, dark]]) {
+        const y = y0 + R(Math.sin(x * f + y0) * a);
+        box(x, y, 1, 4, c);
+        if (x % 7 === (y0 & 3)) { box(x, y - 2, 1, 2, tooth); box(x + 1, y + 4, 1, 2, tooth); }
+      }
+      box(0, -10, W, 2, dark);
+    } else if (ch === 4) {              // sagging cables with broken bulbs
+      for (let x = 0; x < W; x++) {
+        const sag = Math.abs(Math.sin((x / pitch) * 1.3));
+        box(x, -20 + R(sag * 5), 1, 3, dark); box(x, -14 + R(sag * 3), 1, 2, dark);
+      }
+      for (let i = 0; i < n; i++) { const c = i % 2 ? '#1C5A47' : lite; box(at(i) - 2, -13, 5, 5, c); box(at(i) - 1, -15, 3, 2, '#5A5766'); box(at(i) - 1, -12, 1, 2, '#F5A3B4'); }
+      box(0, -10, W, 1, dark);
+    } else if (ch === 5) {              // holly
+      box(0, -19, W, 10, dark);
+      for (let x = 2; x < W; x += 6) for (const y of [-19, -13]) {
+        const o = y === -13 ? 3 : 0;
+        for (let j = -3; j <= 3; j++) box(x + o + j, y - 3 + Math.abs(j), 1, 7 - 2 * Math.abs(j) + (Math.abs(j) === 3 ? 2 : 0), lite);
+        box(x + o - 3, y, 7, 1, dark);
+      }
+      for (let x = 5; x < W; x += 13) { box(x, -16, 2, 2, '#B5332E'); box(x + 2, -15, 2, 2, '#B5332E'); }
+    } else {                            // a hopeless tangle
+      box(0, -15, W, 7, dark);
+      g.fillStyle = lite;
+      for (let i = 0; i < n + 3; i++) {
+        const cx = R(r() * (W - 10)) + 5, cy = -15 + R(r() * 4 - 2), rx = 4 + R(r() * 4);
+        for (let a = 0; a < 6.3; a += 0.12) box(cx + R(Math.cos(a) * rx), cy + R(Math.sin(a) * 4), 1, 1, i % 2 ? lite : dark);
+      }
+      for (let i = 0; i < n; i++) box(at(i) + 1, -13 - ((i * 5) % 7), 2, 2, ['#B5332E', '#35618E', '#2F8F5B'][i % 3]);
+    }
+    // the danger line: a level bar and level points, the brightest part, the same in every chapter
+    box(0, -9, W, 1, '#B5332E'); box(0, -8, W, 1, '#FFE0C4'); box(0, -7, W, 1, '#FF8A4E');
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < 7; j++) {
+        const half = j < 2 ? 2 : j < 5 ? 1 : 0;
+        box(at(i) - half, -6 + j, 2 * half + 1, 1, j > 3 ? tip : tooth);
+      }
+    }
+  });
+  const tint = (colour) => canvasOf(cw, hh, (g) => { g.drawImage(mass, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(0, 0, cw, hh); });
+  const ink = tint('#0E0914'), rim = tint('#FF7A3C');
+  return canvasOf(cw, hh, (g) => {
+    // strings first: thin and dim, so that they do not hide the scene
+    for (let x = 6; x < W - 2; x += W < 24 ? Math.max(6, W - 11) : R((W - 12) / Math.max(1, R(W / 16)))) {
+      for (let y = ay - 23; y > ay - tall; y--) {
+        const sway = ch === 3 || ch === 6 ? R(Math.sin(y * 0.14 + x) * 1.6) : 0;
+        if (y % 6 >= (ch < 3 ? 3 : 4)) continue;        // broken lines: chain links, ribbon, stalk
+        g.fillStyle = string; g.fillRect(HANG_PAD + x + sway, y, 1, 1);
+      }
+    }
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && Math.abs(dx) + Math.abs(dy) < 4) g.drawImage(rim, dx, dy);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) g.drawImage(ink, dx, dy);
+    g.drawImage(mass, 0, 0);
+    if (low) {                          // "down!", on the dark mass: nothing may hang below the edge
+      const x = HANG_PAD + R(W / 2);
+      g.fillStyle = '#0E0914'; g.fillRect(x - 6, ay - 21, 13, 11);
+      g.fillStyle = '#FFF6E8';
+      g.fillRect(x - 1, ay - 20, 3, 4);
+      for (let d = -4; d <= 4; d++) g.fillRect(x + d, ay - 16, 1, 5 - Math.abs(d));
+    }
+  });
+}
+function hanger(g, e, world, now, k) {
+  const unit = k.unit || 3, ch = Math.min(6, Math.max(1, world.chapter || 1));
+  const W = Math.max(12, R(e.w / unit)), tall = e.h >= 150 ? HANG_TALL : Math.max(30, R(e.h / unit));
+  const c = hangs(`${ch}|${W}|${e.low ? 1 : 0}|${tall}`, () => bakeHanger(ch, W, e.low, tall));
+  const ay = tall + 2;
+  g.drawImage(c, -HANG_PAD - (W >> 1), -ay - 3);   // the rim's lowest row lands just above e.y
+  if (ch === 4 && !k.reduced) {        // sparks from the broken bulbs
+    const t = Math.floor(now * 11 + e.id);
+    g.fillStyle = '#FFF6E8';
+    for (let i = 0; i < 2; i++) { const x = ((t * 13 + i * 29) % (W - 4)) - (W >> 1) + 2, y = -3 + ((t + i) % 4); g.fillRect(x, y - 1, 1, 3); g.fillRect(x - 1, y, 3, 1); }
+  }
+}
+
 export function drawThing(g, e, world, now, k = {}) {
   if (e.state === 'gone') return;
   const bob = k.reduced ? 0 : R(Math.sin(now * 3 + e.id));
@@ -449,6 +557,7 @@ export function drawThing(g, e, world, now, k = {}) {
     case 'milch': case 'karton': case 'minze': case 'lametta':
       return putGrid(g, medallion(e.type), 0, 0);
     case 'faden': return e.state === 'used' ? undefined : faden(g, e, now, k.reduced);
+    case 'haenger': return hanger(g, e, world, now, k);
     case 'post':
       if (e.state === 'smashed') return;
       return post(g, e, world, now);
@@ -503,4 +612,51 @@ export function drawThing(g, e, world, now, k = {}) {
     }
     default:
   }
+}
+
+// ---------- the fork: two doors, each with a sign that shows what lies behind it ----------
+const MOD_MOTIF = {
+  glatt:   ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....'],
+  nebel:   ['.........', '######...', '.........', '..#######', '.........', '#######..', '.........', '...######', '.........'],
+  eilig:   ['..#####..', '.#..#..#.', '#...#...#', '#...#...#', '#.###...#', '#.......#', '#.......#', '.#.....#.', '..#####..'],
+  kerzen:  ['....#....', '...##....', '...###...', '....#....', '...###...', '...###...', '...###...', '...###...', '..#####..'],
+  broesel: ['.###.....', '#####.##.', '####..###', '###..####', '.##.####.', '.........', '..#....#.', '.....#...', '#......#.'],
+  tief:    ['....#....', '....#....', '....#....', '..#####..', '.#######.', '.#######.', '.#######.', '..#####..', '.........'],
+  leicht:  ['......###', '....#####', '...######', '..######.', '.##.###..', '.#####...', '.###.....', '.#.......', '#........'],
+  magnet:  ['###...###', '###...###', '.........', '###...###', '###...###', '###...###', '####.####', '.#######.', '..#####..'],
+  sieben:  ['#########', '#.......#', '#.......#', '.#.....#.', '.#######.', '.#######.', '.#######.', '..#####..', '..#####..'],
+  ruhe:    ['#####....', '...#.....', '..#......', '.#.......', '#####....', '....#####', '......#..', '.....#...', '....#####'],
+};
+const FORK = { top: ['#2F5C9E', '#1F3F74', '#4A7CC0'], bottom: ['#B5332E', '#7F1F22', '#D4524A'] };
+
+// Anchor: the middle of the door's foot. `open` 0..1 swings the leaf away and lets warm light out.
+export function drawForkDoor(g, mod, side, open = 0, now = 0) {
+  const [wood, dark, light] = FORK[side] || FORK.top;
+  const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  // frame with a round arch
+  const arch = (half, top, c) => {
+    for (let y = top; y < 0; y++) {
+      const d = y - top, r = d < half ? Math.round(Math.sqrt(half * half - (half - d) * (half - d))) : half;
+      rect(-r, y, 2 * r + 1, 1, c);
+    }
+  };
+  arch(12, -28, '#E9DCC4'); arch(10, -26, '#4A3020'); arch(9, -25, open ? '#FFD774' : wood);
+  if (open) { rect(-6, -17, 12, 17, '#FFE9A8'); }
+  const leaf = Math.round(19 * (1 - open * 0.8));
+  if (leaf > 0) {
+    g.save(); g.beginPath(); g.rect(-9, -28, leaf, 28); g.clip();
+    arch(9, -25, wood);
+    for (const x of [-5, 0, 5]) rect(x, -22, 1, 22, dark);
+    rect(-9, -5, 19, 2, dark); rect(-8, -21, 1, 21, light);
+    g.restore();
+    rect(-9 + leaf - 3, -8, 2, 2, '#FFD45C');
+  }
+  rect(-13, -1, 27, 2, '#8E8494');
+  // the sign hangs on the door, so that two doors above each other never cover each other's sign;
+  // it swings a little so the eye finds it
+  const by = -25 + Math.round(Math.sin(now * 3 + (side === 'top' ? 0 : 2)));
+  rect(-8, by - 1, 17, 17, '#26212F'); rect(-7, by, 15, 15, '#FFF4DC');
+  rect(-7, by + 13, 15, 2, wood); rect(-7, by, 15, 1, wood);
+  const rows = MOD_MOTIF[mod];
+  if (rows) rows.forEach((r, j) => { for (let i = 0; i < 9; i++) if (r[i] === '#') rect(-4 + i, by + 3 + j, 1, 1, dark); });
 }

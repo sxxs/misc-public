@@ -1,10 +1,13 @@
 // Weather: which weather a door gets, and what it does while the cat runs through it.
 import { DT, chapterOf, BOSS_DOORS } from '../shared/const.js';
-import { WEATHER, WEATHER_BAG } from '../shared/balance.js';
+import { WEATHER, WEATHER_BAG, FOG } from '../shared/balance.js';
 import { hash, makeRng, shuffle, rnd, pick } from '../shared/rng.js';
 import { emit } from './util.js';
 
 export const isBossDoor = (door) => !!BOSS_DOORS[door] || (door >= 30 && door % 6 === 0);
+
+// doors that show something new for the first time: never in fog
+const FIRST_USE = [2, 3, 6, 7];
 
 // The whole sequence depends on the seed only, so it can be rebuilt up to any door.
 const cache = new Map();
@@ -24,7 +27,7 @@ function sequence(seed, door, heiligabend) {
     }
     const ch = chapterOf(d);
     const prevHarsh = s.prev && WEATHER[s.prev].harsh;
-    const ok = (id) => WEATHER[id].minDoor <= d && id !== s.prev && !(prevHarsh && WEATHER[id].harsh);
+    const ok = (id) => WEATHER[id].minDoor <= d && !(id === 'nebel' && FIRST_USE.includes(d)) && id !== s.prev && !(prevHarsh && WEATHER[id].harsh);
     const r = makeRng(hash(seed, d, 'weather'));
     let bag = s.bags[ch] || [];
     if (!bag.some(ok)) {
@@ -72,9 +75,20 @@ export function applyWeather(world, plan) {
   world.iciclesT = 1;
 }
 
+// How far ahead of the cat one can see (u); Infinity without fog, eased over about a second.
+function sight(world, foggy) {
+  if (foggy) {
+    const k = Math.max(0, Math.min(1, (world.speed - FOG.vSlow) / (FOG.vFast - FOG.vSlow)));
+    world.fogSight = world.speed * (FOG.slow + (FOG.fast - FOG.slow) * k);
+  }
+  world.fog = Math.max(0, Math.min(1, world.fog + (foggy ? DT : -DT) / FOG.secs));
+  world.sight = world.fog > 0 ? FOG.far + (world.fogSight - FOG.far) * world.fog : Infinity;
+}
+
 export function stepWeather(world) {
   const c = world.cat;
   const has = (id) => world.weather === id || world.weather2 === id;
+  sight(world, !world.boss && has('nebel'));
   if (!world.boss) {
     if (has('niesel')) {
       c.wet = Math.min(1, c.wet + DT / 3);

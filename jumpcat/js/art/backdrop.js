@@ -1,6 +1,7 @@
 // Parallax strips (far, mid, near), their moving details and the jumper's hem.
 // Everything is in stitches. A strip is SW wide, seamless, with the horizon at row HY of its canvas.
 import { Y, chapterYarn, box, dot, poly, ellipse, disc, line, motif, canvasOf, rand, MOTIFS } from './yarn.js';
+import { PLACES } from './places.js';
 
 export const SW = 400;
 const HY = 150, SH = 190;
@@ -8,7 +9,7 @@ export const PARALLAX = { far: 0.12, mid: 0.3, near: 0.55 };
 const HORIZON = { far: -6, mid: 40, near: 132 };        // world u relative to the platform line
 
 // ---------- building blocks (y = 0 is the strip's horizon, negative is up) ----------
-function gable(g, x, base, w, h, wall, roof, win, o = {}) {
+export function gable(g, x, base, w, h, wall, roof, win, o = {}) {
   const rh = Math.round(w * (o.pitch || 0.45));
   box(g, x, base - h, w, h + 30, wall);
   poly(g, [[x - 3, base - h], [x + w / 2, base - h - rh], [x + w + 3, base - h]], roof);
@@ -28,7 +29,7 @@ function schwibbogen(g, x, y) {                       // candle arch in a lit wi
   box(g, x - 7, y - 10, 15, 12, '#2B2030');
   motif(g, ['....fffff....', '..ff..y..ff..', '.f..y.y.y..f.', '.f..w.w.w..f.', 'f...w.w.w...f', 'fbbbbbbbbbbbf'], x - 6, y - 6, '#D99A55', { y: '#FFE27A', w: Y.cream, b: '#B7763F' });
 }
-function fir(g, x, base, h, c, dark, snow) {
+export function fir(g, x, base, h, c, dark, snow) {
   const tiers = 4;
   box(g, x - 1, base - 4, 3, 12, '#4A2F21');
   for (let i = tiers - 1; i >= 0; i--) {
@@ -38,12 +39,12 @@ function fir(g, x, base, h, c, dark, snow) {
     if (snow) poly(g, [[x + 0.5, top], [x + w * 0.5, top + h * 0.16], [x + w * 0.2, top + h * 0.13], [x - w * 0.1, top + h * 0.18], [x - w * 0.5, top + h * 0.15]], snow);
   }
 }
-function bareTree(g, x, base, h, c) {
+export function bareTree(g, x, base, h, c) {
   box(g, x, base - h * 0.6, 2, h * 0.6 + 8, c);
   for (const [a, b, d, e] of [[0, 0.45, -0.3, 0.72], [1, 0.5, 0.32, 0.8], [0, 0.6, -0.16, 0.98], [1, 0.6, 0.14, 1.0], [0, 0.3, -0.34, 0.45], [1, 0.34, 0.3, 0.55]]) line(g, x + a, base - h * b, x + d * h, base - h * e, c);
 }
 const hill = (g, cx, base, rx, ry, c) => ellipse(g, cx, base, rx, ry, c);
-function bunting(g, x0, x1, y, sag, colours, wire) {
+export function bunting(g, x0, x1, y, sag, colours, wire) {
   const n = Math.max(2, Math.round((x1 - x0) / 6));
   let px = x0, py = y;
   for (let i = 1; i <= n; i++) {
@@ -54,12 +55,12 @@ function bunting(g, x0, x1, y, sag, colours, wire) {
   }
 }
 const BULBS = ['#FFD75E', '#FF7A6B', '#86E0B0', '#8FC8FF'];
-function gnome(g, x, base, coat) {
+export function gnome(g, x, base, coat) {
   motif(g, ['....h....', '...hh....', '...hhh...', '..hhhhh..', '.hhhhhhh.', '..fefef..', '.bbbnbbb.', '.cbbbbbc.', 'ccbbbbbcc', 'f.ccbcc.f', '..cc.cc..', '..kk.kk..'], x - 4, base - 12, null,
     { h: '#B5332E', f: '#E8B28C', e: Y.ink, n: '#E08A7A', b: Y.white, c: coat, k: '#3A2A20' });
   box(g, x - 1, base - 13, 3, 1, Y.white);
 }
-function snowman(g, x, base) {
+export function snowman(g, x, base) {
   disc(g, x, base - 7, 8, Y.snow); disc(g, x, base - 19, 6, Y.snow); disc(g, x, base - 29, 4.5, Y.snow);
   box(g, x - 4, base - 38, 9, 6, Y.ink); box(g, x - 6, base - 33, 13, 2, Y.ink);
   dot(g, x - 2, base - 30, Y.ink); dot(g, x + 1, base - 30, Y.ink); box(g, x, base - 28, 6, 2, Y.orange);
@@ -67,7 +68,7 @@ function snowman(g, x, base) {
   for (let i = 0; i < 3; i++) dot(g, x, base - 21 + i * 4, Y.ink);
   line(g, x - 6, base - 20, x - 13, base - 27, '#6B4528'); line(g, x + 6, base - 20, x + 13, base - 24, '#6B4528');
 }
-function sledge(g, x, base) {
+export function sledge(g, x, base) {
   motif(g, ['..wwwwwwwwwwww.', '..b..b....b..b.', '..b..b....b..b.', 'r.rrrrrrrrrrrrr', 'r............r.', '.rrrrrrrrrrrrr.'], x, base - 6, null, { w: '#C9925A', b: '#8A5532', r: '#A92F35' });
 }
 
@@ -387,6 +388,58 @@ export function preloadStrips(ch) {
 }
 export const stripStats = () => ({ count: cache.size, bytes: cache.size * SW * SH * 4 });
 
+// ---------- places: one per ordinary door ----------
+const HW = 176, HH = 168, HX = 88, HY2 = 160;     // the landmark's canvas and its ground point
+const places = new Map();                         // id -> { far, hero, near }, the last few only
+function piece(id, name) {
+  let set = places.get(id);
+  if (!set) {
+    if (places.size >= 3) places.delete(places.keys().next().value);
+    places.set(id, set = {});
+  }
+  if (!set[name]) {
+    const spec = PLACES[id], hero = name === 'hero';
+    set[name] = canvasOf(hero ? HW : SW, hero ? HH : SH, (g) => {
+      for (const dx of hero ? [0] : [-SW, 0, SW]) { g.setTransform(1, 0, 0, 1, hero ? HX : dx, hero ? HY2 : HY); spec[name](g); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = spec.veil;
+      g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    });
+  }
+  return set[name];
+}
+// built ahead in three small portions, a while apart, so that no frame is late
+export function preloadPlace(id) {
+  if (!PLACES[id]) return;
+  ['far', 'hero', 'near'].forEach((name, i) => setTimeout(() => piece(id, name), i * 400));
+}
+function drawPlace(g, id, cam, view, unit, cols, rows, t, env) {
+  const spec = PLACES[id];
+  const level = (layer) => Math.round((view.ground + HORIZON[layer] - cam.y * PARALLAX[layer]) / unit);
+  const strips = (name, y) => {
+    const off = ((Math.floor((cam.x * PARALLAX[name]) / unit) % SW) + SW) % SW;
+    const lean = env.storm && name === 'near' ? Math.round(3 + Math.sin(t * 2.3) * 1.5) : 0;
+    for (let x = -off; x < cols; x += SW) {
+      if (lean) for (let j = 0; j < SH; j += 8) g.drawImage(piece(id, name), 0, j, SW, 8, x + Math.round(lean * Math.max(0, HY - j) / 60), y - HY + j, SW, 8);
+      else g.drawImage(piece(id, name), x, y - HY);
+    }
+  };
+  const far = level('far'), mid = level('mid'), near = level('near');
+  strips('far', far);
+  // the landmark drifts slowly past: it starts a little right of the middle when the door opens
+  const period = Math.max(236, cols + 90);
+  const x = Math.round(cols * 0.56 - (env.travel * 0.055) / unit);
+  const at = ((x + HX) % period + period) % period - HX;
+  for (let px = at - period; px < cols + HX; px += period) if (px > -HX) g.drawImage(piece(id, 'hero'), px - HX, mid - HY2 + 6);
+  box(g, 0, mid + 5, cols, Math.max(0, rows - mid - 5), spec.ground);
+  box(g, 0, mid + 5, cols, 1, spec.groundHi);
+  const s = Math.floor((cam.x * 0.3) / unit);
+  for (let i = -((s % 23 + 23) % 23); i < cols; i += 23) { box(g, i, mid + 4, 9, 1, spec.groundHi); box(g, i + 11, mid + 11, 7, 1, spec.groundHi); }
+  strips('near', near);
+  if (near - HY + SH < rows) box(g, 0, near - HY + SH, cols, rows - (near - HY + SH), spec.nearCol);
+}
+
 // ---------- moving parts ----------
 function ferris(g, cx, cy, t, c) {
   const R = 40, a0 = t * 0.25;
@@ -463,6 +516,7 @@ function dynamic(g, ch, layer, ox, oy, t, env) {   // ox, oy: screen position of
 
 // Draws the three strips. cam: { x, y } in u, unit = u per stitch, sx = screen offset of the stage in stitches.
 export function drawParallax(g, ch, cam, view, unit, cols, rows, t, env = {}) {
+  if (env.place) return drawPlace(g, env.place, cam, view, unit, cols, rows, t, env);
   const c = chapterYarn(ch);
   for (const layer of ['far', 'mid', 'near']) {
     const f = PARALLAX[layer], img = strip(ch, layer);

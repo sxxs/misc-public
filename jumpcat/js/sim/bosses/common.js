@@ -1,5 +1,5 @@
 // What all five bosses share: talking to the outside, taking damage, winning.
-import { REWARD, BOSS_LIVES } from '../../shared/balance.js';
+import { REWARD, BOSS_LIVES, MODES } from '../../shared/balance.js';
 import { emit, addStars, addLives, setMood, HAZARDS } from '../util.js';
 
 export const say = (world, step) => emit(world, 'boss', { id: world.boss.id, step, x: world.cat.x + world.boss.x, y: world.boss.y });
@@ -29,7 +29,8 @@ export function win(world) {
   go(world.boss, 'done');
   world.phase = 'run';
   addStars(world, REWARD.boss);
-  if (world.door <= 24) addLives(world, BOSS_LIVES);            // in the endless part there are no more spares
+  // no spares in the endless part; on the street only for a fight without a scratch
+  if (world.door <= 24 && (world.boss.clean || !MODES[world.mode].cleanBossOnly)) addLives(world, BOSS_LIVES);
   setMood(world, 'smug', 1.2);
   say(world, 'done');
 }

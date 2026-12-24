@@ -1,7 +1,7 @@
 // The cat: input, running, jumping, landing, hits and the mitten rescue.
 import { DT, PHYS as P } from '../shared/const.js';
 import { airStep } from './physics.js';
-import { SPEED_MAX } from '../shared/balance.js';
+import { MODES } from '../shared/balance.js';
 import { emit, addPlat, setMood, HAZARDS } from './util.js';
 import { onLand } from './land.js';
 
@@ -25,7 +25,7 @@ function targetSpeed(world) {
   let v = world.speed;
   if (p && p.ice) v *= P.iceV;
   if (c.sled) v *= 1.25;
-  return world.door > 24 ? Math.min(SPEED_MAX, v) : v;
+  return world.door > 24 ? Math.min(MODES[world.mode].speedMax, v) : v;
 }
 
 function startAir(world) {
@@ -85,7 +85,7 @@ export function stepCat(world, input) {
   c.coyote = Math.max(0, c.coyote - DT);
   if (c.vy < 0 && !c.held && !c.bounced) c.cut = true;
   const yBefore = c.y;
-  const gm = world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
+  const gm = world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
   let inPuff = false;
   for (const e of world.entities) if (e.type === 'puff' && Math.abs(c.x - e.x) <= e.w / 2 && c.y <= e.y && c.y >= e.y - e.h) { inPuff = true; break; }
   if (inPuff && c.held) {                                   // updraft: she floats up while held
@@ -131,6 +131,7 @@ function land(world, yBefore) {
 // A life is gone (hit or fall). Returns false if the game ended.
 export function loseLife(world) {
   world.lives -= 1;
+  world.maxLives = Math.max(world.baseLives, Math.min(world.maxLives, world.lives));   // a fork life above the cap is spent for good
   world.doorLosses += 1;
   if (world.boss) world.boss.clean = false;
   if (world.lives <= 0) {

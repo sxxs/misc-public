@@ -1,11 +1,12 @@
 // Door plans: one platform chain plus placers. No DOM, deterministic per (seed, door).
 import { DT, PHYS as P, BOSS_DOORS, chapterOf } from '../shared/const.js';
 import { DOOR_SECS, THRESH_SECS, WEATHER, CHALLENGE, Y_RANGE, gapMin, gapVar, shareOf, widthOf, widthVar, dyOf,
-  hazardsOf, hardOf, preOf, postOf, capDelay, CAP_REST,
-  pairOf, waveOf, stackOf, stackShareOf } from '../shared/balance.js';
+  hazardsOf, hardOf, capDelay, CAP_REST, MODES,
+  pairOf, waveOf, stackOf, stackShareOf, preOf, postOf, SHAPES, SHAPE, FORK, ENDLESS, squeezeOf } from '../shared/balance.js';
 import { hash, makeRng, rnd, range, int, pick, shuffle } from '../shared/rng.js';
 import { T } from '../shared/texts.js';
 import { airStep, reach } from './physics.js';
+import { pre, post, idleHanger, planPhrase, placePhrase, pruneLures, hitsHanger } from './phrases.js';
 import { BUILDERS, buildPlain } from './challenges.js';
 import { buildBaum, BAUM_SPEED } from './baum-plan.js';
 export { BAUM_SPEED };
@@ -13,9 +14,8 @@ import { HAZARDS } from './util.js';
 
 const TAP = 0.07, BOUNCE_W = 120;
 export const SHARE_CAP = 0.76;
-const MAX_SECS = 15.2;
+export const MAX_SECS = 14.5;
 export const WAVE_WAKE = 1.6;          // s of running: a waiting wave starts to roll at this distance
-const PAIR_SPACE = 1.0;               // s between two hazards on one platform
 // how far a wave rolls before she meets it
 const waveDrift = (v) => 60 * WAVE_WAKE * v / (v + 60);
 
@@ -28,10 +28,11 @@ function newBuilder(ctx, attempt) {
   const chapter = chapterOf(ctx.door);
   const share = [ctx.weather, ctx.weather2].reduce((s, w) => s * (w ? WEATHER[w].share : 1), 1);
   const B = {
-    ctx, r, v: ctx.speed, d: ctx.d, door: ctx.door, heat: ctx.heat, hard: hardOf(ctx.door, ctx.heat), chapter, share,
+    ctx, r, m: MODES[ctx.mode], v: ctx.speed, d: ctx.d, door: ctx.door, heat: ctx.heat, hard: hardOf(ctx.door, ctx.heat), chapter, share,
     platforms: [], entities: [], zones: [], gaps: [], nextId: 1,
     last: null, hazLeft: 0, hazTotal: 0, puffGap: false, gusts: new Map(), gapIndex: 0, afterTail: false,
     features: [], featureRate: 0, stars: 0, group: 0,
+    shape: SHAPE[SHAPES[ctx.place]] || SHAPE.rolling, mods: ctx.mods, free: 0,
   };
   B.ent = (type, x, y, w, h, extra = {}) => {
     const e = { id: B.nextId++, type, x, y, w, h, state: 'idle', t: 0, skin: '', platId: 0, ...extra };
@@ -56,6 +57,27 @@ export function newY(B, up = true) {
 }
 
 export const widthFor = (B) => B.v * widthOf(B.d) * range(B.r, widthVar[0], widthVar[1]);
+const times = (B, id) => B.mods.filter((m) => m === id).length;
+const endless = (B) => Math.max(0, B.door - 24);
+
+// Height of the next free platform, after the shape of the place.
+function shapeY(B) {
+  const y = B.last.y, step = 38 + int(B.r, 0, 8);
+  switch (B.shape.y) {
+    case 'flat': return Math.max(Y_RANGE[0] + 110, Math.min(0, y));
+    case 'up': return y - step < Y_RANGE[0] ? Y_RANGE[1] : y - step;
+    case 'down': return y + step > Y_RANGE[1] ? Y_RANGE[0] + 30 : y + step;
+    case 'zigzag': return y > -50 ? -95 : 0;
+    default: return newY(B);
+  }
+}
+
+// A second floor above a quiet platform: stars for who jumps up, the easy way stays below.
+function deck(B, p) {
+  const x = p.x + 0.35 * B.v, w = Math.min(p.w - 1.3 * B.v, 2.2 * B.v);
+  if (w < 0.6 * B.v) return;
+  line(B, B.put(x, p.y - 104, w, 'solid', { role: 'deck' }), 5);
+}
 
 // Append the next platform of the chain; the gap follows from the kind of the one before.
 export function addNext(B, { kind = 'solid', w, y = newY(B), noGap = false, gapScale = 1 } = {}) {
@@ -87,12 +109,12 @@ export function addNext(B, { kind = 'solid', w, y = newY(B), noGap = false, gapS
     if (prev.x + prev.w + 10 - from <= limit) x = Math.max(x, prev.x + prev.w + 10);
   }
   let width = w ?? widthFor(B);
-  if (kind === 'cap') width = v * (capDelay(B.door) + CAP_REST);
+  if (kind === 'cap') width = v * (capDelay(B.door) * B.m.capMul + CAP_REST);
   if (kind === 'bounce') width = BOUNCE_W;
   if (prev.kind === 'bounce') width = Math.max(width, 1.1 * v + BOUNCE_W);
   if (B.afterTail || prev.sled) width = Math.max(width, (prev.sled ? 1.5 : 1.0) * v);
   const p = B.put(x, y, width, kind);
-  if (kind === 'cap') Object.assign(p, { jo: v * (0.1 + 0.75 * capDelay(B.door)), crack: 0 });   // jo: where she should be gone
+  if (kind === 'cap') Object.assign(p, { jo: v * (0.1 + 0.75 * capDelay(B.door) * B.m.capMul), crack: 0 });   // jo: where she should be gone
   if (!noGap) {
     B.gaps.push({ from: prev.id, to: p.id, gap: x - (prev.kind === 'cap' ? prev.x + prev.jo : prev.x + prev.w), dy, max, prev, next: p });
     if (gust) B.zones.push({ x0: prev.x + prev.w - 60, x1: x + 60, kind: gust });
@@ -108,6 +130,8 @@ export const filled = (B) => B.last.x + B.last.w - B.startX >= DOOR_SECS * B.v;
 // Kind of the next free platform: chapter features mixed into solid ground.
 function featureKind(B, i) {
   if (B.last.kind === 'bounce') return 'solid';
+  if (times(B, 'broesel') && rnd(B.r) < 0.35 * times(B, 'broesel')) return 'cap';
+  if (B.shape.feature && rnd(B.r) < B.shape.rate) return B.shape.feature;
   const f = B.features.filter((k) => k !== 'puff' && k !== 'tasse');
   if (!f.length || (B.featureRate >= 1 ? i < 2 : rnd(B.r) >= B.featureRate)) return 'solid';
   return pick(B.r, f);
@@ -115,30 +139,52 @@ function featureKind(B, i) {
 
 // Fill the door with ordinary platforms; hazards and features are spread over them.
 export function fill(B, { minSecs = 0, widthMul = 1, onPlatform = null } = {}) {
-  let i = 0, guard = 0;
+  let i = 0, guard = 0, short = false;
+  // after a hanger at the end of a platform the gap is short: she has to jump late, not far
+  const S = B.shape;
+  const behind = (kind, w) => {
+    const gapScale = S.gap ?? 1;
+    return addNext(B, short ? { kind, w, gapScale: 0.4, y: Math.max(newY(B), B.last.y - 20) } : { kind, w, gapScale, y: shapeY(B) });
+  };
   while ((!filled(B) || B.hazLeft > 0) && guard++ < 40) {
     const widest = Math.max(30, 14 * maxStack(B) + 6);             // the widest thing a hazard can be
-    const hazardTime = (preOf(B.d) + postOf(B.d)) * B.v + widest + 4;
+    const hazardTime = pre(B) + post(B) + widest + 4;
     const left = Math.max(0, DOOR_SECS * B.v - (B.last.x + B.last.w - B.startX));
     const rest = Math.ceil(left / (hazardTime + 0.4 * B.v));
     const safeStart = B.last.kind !== 'bounce' && !B.afterTail && !B.last.sled;
     // a door with a long special section keeps fewer hazards rather than running too long
     const used = B.last.x + B.last.w - B.startX + 0.6 * B.v;   // with the gap before it
-    if (used + hazardTime > MAX_SECS * B.v) B.hazLeft = 0;
-    const hazard = B.hazLeft > 0 && safeStart && (i > 0 || B.hazLeft >= rest);
-    let w = Math.max(widthFor(B) * widthMul, minSecs * B.v);
-    let kind = 'solid';
-    const pairTime = hazardTime + PAIR_SPACE * B.v + widest + 4;
-    const pair = hazard && B.hazLeft > 1 && used + pairTime <= MAX_SECS * B.v && rnd(B.r) < pairOf(B.hard);
-    if (hazard) w = Math.max(w, pair ? pairTime : hazardTime);
-    else kind = featureKind(B, i);
-    const p = addNext(B, { kind, w });
-    if (hazard) placeHazard(B, p, pair);
-    else if (onPlatform) onPlatform(p, i);
+    const limit = MAX_SECS * B.v;
+    if (used + hazardTime > limit) B.hazLeft = 0;
+    // some shapes keep a few platforms quiet, as long as the hazards still fit in
+    const quiet = S.free && B.free < S.free && used + (B.hazLeft + 1) * hazardTime < limit;
+    const hazard = B.hazLeft > 0 && safeStart && !quiet && (i > 0 || B.hazLeft >= rest);
+    B.free = hazard ? 0 : B.free + 1;
+    // never shorter than one can take off from again
+    let w = Math.max((S.even ? B.v * widthOf(B.d) : widthFor(B)) * widthMul * (S.w ?? 1), minSecs * B.v, 0.75 * B.v);
+    let kind = 'solid', count = 1;
+    const phrase = hazard ? planPhrase(B, used) : null;
+    if (phrase) w = Math.max(phrase.w, minSecs * B.v);
+    else if (hazard) {
+      const more = (n) => hazardTime + (n - 1) * (B.m.pairSpace * B.v + widest + 4);
+      const fits = (n) => B.hazLeft >= n && used + more(n) <= limit;
+      if (fits(2) && rnd(B.r) < pairOf(B.hard) + B.m.pair + ENDLESS.pair * endless(B)) count = 2;
+      if (count === 2 && fits(3) && rnd(B.r) < B.m.triple) count = 3;
+      w = Math.max(w, more(count));
+    } else kind = featureKind(B, i);
+    const p = behind(kind, w);
+    short = !!phrase?.late;
+    if (phrase) placePhrase(B, p, phrase);
+    else if (hazard) placeHazard(B, p, count);
+    else {
+      if (onPlatform) onPlatform(p, i);
+      if (S.deck && kind === 'solid' && !p.busy) { deck(B, p); p.hanger = true; }
+      else idleHanger(B, p);
+    }
     i++;
   }
   // the next door starts flush with a plain platform
-  if (B.last.kind !== 'solid') addNext(B, { kind: 'solid', w: Math.max(widthFor(B), B.v) });
+  if (short || B.last.kind !== 'solid') behind('solid', Math.max(widthFor(B), B.v));
 }
 
 // ---------------------------------------------------------------- placers
@@ -209,27 +255,34 @@ export function figure(B, p) {
   for (const [dx, dy] of f) star(B, x0 + dx, p.y - 10 - dy);
 }
 
-function postHazard(B, x, p, extra = {}) {
+export function postHazard(B, x, p, extra = {}) {
   return B.ent('post', x, p.y, 26, 34, { platId: p.id, ...extra });
 }
 export function dropHazard(B, x, p, extra = {}) {
   return B.ent('drop', x, p.y - 190, 22, 34, { platId: p.id, state: 'hang', y0: p.y - 190, landY: p.y, ...extra });
 }
 
-const maxStack = (B) => Math.max(0, Math.floor((stackOf(B.door, B.heat) * B.v - 6) / 14));
+// Widest candle stack. The seconds count her own width too: that matters at slow speeds.
+export const maxStack = (B) => {
+  const early = B.door <= 5;                                   // the first chapter stays gentle
+  const cap = early ? B.m.earlyCap : Math.min(Math.max(B.m.stackCap, ENDLESS.stackCap), B.m.stackCap + ENDLESS.stack * endless(B));
+  const secs = Math.min(cap, stackOf(B.door, B.heat) + 0.045 + (early ? 0 : B.m.stack));
+  return Math.max(0, Math.floor((secs * B.v - 24) / 14));
+};
 
 function oneHazard(B, p, lo, hi) {
   const types = ['post'];
   if (B.door >= 6) types.push('drop');
   if (B.door >= 8) types.push('pulse');
   types.push('post', 'post', 'post');                             // candle rows are what one has to aim for
+  for (let i = 0; i < 6 * times(B, 'kerzen'); i++) types.push('post');
   if (B.door > 24) types.push('post', 'post', 'post', 'post', 'post', 'post', 'post', 'post', 'post');   // and the endless part is made of candle rows
   // the hotter the run, and late in the calendar, the more candle rows
   const extra = B.door <= 5 ? 0 : Math.max(0, Math.round(B.heat * 8)) + (B.door >= 20 ? 3 : B.door > 10 ? 1 : 0);
-  for (let i = 0; i < extra; i++) types.push('post');
-  const type = rnd(B.r) < waveOf(B.hard) ? 'welle' : pick(B.r, types);
+  for (let i = 0; i < extra + B.m.posts + ENDLESS.posts * endless(B); i++) types.push('post');
+  const type = rnd(B.r) < waveOf(B.hard) * B.m.wave ? 'welle' : pick(B.r, types);
   const most = maxStack(B);
-  const n = type === 'post' && most > 1 && rnd(B.r) < stackShareOf(B.hard) ? int(B.r, Math.max(2, most - 1), most) : 0;
+  const n = type === 'post' && most > 1 && rnd(B.r) < stackShareOf(B.hard) + B.m.posts * 0.02 ? int(B.r, Math.max(2, most - (B.m.posts ? 0 : 1)), most) : 0;
   const w = n ? 14 * n + 6 : type === 'post' || type === 'welle' ? 26 : type === 'drop' ? 22 : 30;
   const x = range(B.r, lo + w / 2, Math.max(lo + w / 2, hi - w / 2));
   if (type === 'post') postHazard(B, x, p, n ? { rule: 'pp', w, n, skin: 'kerzen' } : { rule: 'pp' });
@@ -240,13 +293,14 @@ function oneHazard(B, p, lo, hi) {
   return x;
 }
 
-export function placeHazard(B, p, pair = false) {
-  const lo = p.x + preOf(B.d) * B.v;
-  const hi = p.x + p.w - postOf(B.d) * B.v;
-  const room = pair ? PAIR_SPACE * B.v : 0;
-  // two on one platform: the first close to the landing, the second a jump further on
-  const first = oneHazard(B, p, lo, hi - room);
-  if (pair && B.hazLeft > 0) oneHazard(B, p, Math.max(lo, first + room), hi);
+export function placeHazard(B, p, count = 1) {
+  let lo = p.x + pre(B);
+  const hi = p.x + p.w - post(B);
+  // several on one platform: the first close to the landing, each further one a jump later
+  for (let k = count - 1; k >= 0 && B.hazLeft > 0; k--) {
+    const x = oneHazard(B, p, lo, hi - k * B.m.pairSpace * B.v);
+    lo = Math.max(lo, x + B.m.pairSpace * B.v);
+  }
   p.hazard = true;
 }
 
@@ -260,7 +314,7 @@ export const heap = (B, p, x) => B.ent('haufen', x, p.y, 50, 16, { platId: p.id,
 
 // Good things keep at least 0.6 s of running between themselves and anything that hurts.
 export const clearOfHazards = (entities, x, y, v) => !entities.some((e) => HAZARDS.has(e.type)
-  && Math.abs((e.type === 'drop' ? e.landY : e.y) - y) < 60 && Math.abs((e.meet ?? e.x) - x) - e.w / 2 - 15 < 0.6 * v);
+  && Math.abs((e.type === 'drop' ? e.landY : e.type === 'haenger' ? e.py : e.y) - y) < 60 && Math.abs((e.meet ?? e.x) - x) - e.w / 2 - 15 < 0.6 * v);
 
 const free = (B) => B.platforms.filter((p) => p.role === 'normal' && !p.hazard && p.kind === 'solid' && p.w >= 120 && !p.busy);
 
@@ -314,6 +368,7 @@ function puffs(B) {
   if (!B.features.includes('puff')) return;
   let k = 0;
   for (const g of B.gaps) {
+    if (g.prev.hanger || g.next.hanger) continue;               // no updraft near something hanging
     if (rnd(B.r) >= (B.featureRate >= 1 && k === 0 ? 1 : 0.4)) continue;
     const x = (g.prev.x + g.prev.w + g.next.x) / 2;
     const y = Math.max(g.prev.y, g.next.y) + 40;
@@ -331,9 +386,15 @@ function cups(B) {
 
 function weatherTouches(B) {
   const ctx = B.ctx, r = B.r;
+  if (times(B, 'glatt') || B.shape.ice) {
+    // not under a candle row: the extra pace would make the jump over it impossible
+    const rows = new Set(B.entities.filter((e) => e.skin === 'kerzen').map((e) => e.platId));
+    for (const p of B.platforms) if (p.kind === 'solid' && p.role === 'normal' && !rows.has(p.id)) p.ice = true;
+  }
   if (has(ctx, 'eis')) {
     const list = shuffle(r, B.platforms.filter((p) => p.kind !== 'bounce' && p.kind !== 'karton' && p.role !== 'threshold'));
-    list.slice(0, Math.round(list.length * 0.6)).forEach((p) => { p.ice = true; });
+    const rows = new Set(B.entities.filter((e) => e.skin === 'kerzen' && e.n > 4).map((e) => e.platId));
+    list.slice(0, Math.round(list.length * 0.6)).forEach((p) => { p.ice = B.door <= 24 || !rows.has(p.id); });
   }
 }
 
@@ -376,13 +437,27 @@ function setup(B, featured) {
 function finish(B, challenge) {
   const xEnd = B.last.x + B.last.w;
   return {
-    door: B.door, xStart: B.ctx.x, xEnd,
+    door: B.door, xStart: B.ctx.x, xEnd, squeeze: squeezeOf(B.door),
     cardText: B.boss ? T.boss[B.boss].card : T.challenge[challenge.id]?.card ?? '',
     platforms: B.platforms, entities: B.entities, zones: B.zones, challenge,
-    boss: B.boss || null, taxi: !!B.ctx.taxi, weather: B.ctx.weather, weather2: B.ctx.weather2 || null,
+    boss: B.boss || null, mode: B.ctx.mode, taxi: !!B.ctx.taxi, weather: B.ctx.weather, weather2: B.ctx.weather2 || null,
     speed: B.v, d: B.d, stars: B.entities.reduce((s, e) => s + (e.type === 'star' ? e.value : 0), 0) + (B.hidden || 0),
     meta: { gaps: B.gaps.map((g) => ({ from: g.prev.id, to: g.next.id, gap: g.gap, dy: g.dy, max: g.max })) },
   };
+}
+
+// The first part of a fork door: flat and safe, with a ledge as the upper path. The course behind it is
+// only built once she has chosen.
+export function planFork(ctx) {
+  const B = newBuilder({ mods: [], place: null, mode: 'stube', eggs: {}, weather: 'klar', ...ctx }, 'fork');
+  const v = B.v, at = ctx.x + FORK.at * v;
+  const floor = B.put(ctx.x, ctx.y, (FORK.at + FORK.after) * v, 'solid', { role: 'threshold' });
+  B.put(at - 0.8 * v, ctx.y - FORK.deck, 1.2 * v, 'solid', { role: 'fork' });
+  B.last = floor;
+  const plan = finish(B, { ...NO_CHALLENGE });
+  plan.xEnd = ctx.x + floor.w;
+  plan.fork = { x: at, yTop: ctx.y - FORK.deck, yBottom: ctx.y };
+  return plan;
 }
 
 // A long quiet floor with the robot vacuum on it. Riding it is optional.
@@ -419,7 +494,7 @@ function build(ctx, attempt) {
     return finish(B, { id: null, count: 0, state: 'open', ...result });
   }
   const id = ctx.challenge;
-  B.hazLeft = hazardsOf(B.door, B.heat);
+  B.hazLeft = Math.max(0, hazardsOf(B.door, B.heat, B.ctx.mode) + 2 * times(B, 'kerzen') + Math.min(ENDLESS.hazards, Math.floor(endless(B) / 3)) - (ctx.ruhe ? 3 : 0));
   setup(B, !!ctx.feature);
   if (ctx.taxi) taxiStretch(B);
   const result = BUILDERS[id](B);
@@ -430,12 +505,13 @@ function build(ctx, attempt) {
   cups(B);
   extras(B);
   weatherTouches(B);
-  for (const p of B.platforms) { delete p.hazard; delete p.busy; delete p.sled; }
-  return finish(B, { id, count: 0, state: 'open', ...result });
+  const goal = pruneLures(B, id, result);
+  for (const p of B.platforms) { delete p.hazard; delete p.busy; delete p.sled; delete p.hanger; }
+  return finish(B, { id, count: 0, state: 'open', ...goal });
 }
 
 export function planDoor(ctx) {
-  const c = { weather: 'klar', weather2: null, eggs: {}, item: null, heat: 0, taxi: false, challenge: 'bogen', feature: true, ...ctx };
+  const c = { mode: 'stube', place: null, mods: [], ruhe: false, noHanger: false, weather: 'klar', weather2: null, eggs: {}, item: null, heat: 0, taxi: false, challenge: 'bogen', feature: true, ...ctx };
   if (c.challenge && !CHALLENGE[c.challenge]) c.challenge = 'bogen';
   for (let attempt = 0; attempt < 8; attempt++) {
     const plan = build(c, attempt);
@@ -460,7 +536,7 @@ const GOALS = new Set(['star', 'tasse', 'vogel', 'teig', 'gurke']);
 
 export function checkPlan(plan) {
   const bad = [];
-  const v = plan.speed, d = plan.d;
+  const v = plan.speed, d = plan.d, m = MODES[plan.mode || 'stube'];
   const byId = new Map(plan.platforms.map((p) => [p.id, p]));
   for (const g of plan.meta.gaps) {
     const a = byId.get(g.from), b = byId.get(g.to);
@@ -475,6 +551,15 @@ export function checkPlan(plan) {
   }
   const haz = [];
   for (const e of plan.entities) {
+    if (e.type === 'haenger') {
+      for (const g of plan.meta.gaps) if (hitsHanger(jumpPath({ v }, { prev: byId.get(g.from), next: byId.get(g.to) }), e)) bad.push(`hanger ${e.id} above the arc after ${g.from}`);
+      for (const o of plan.entities) {
+        if (o === e || !HAZARDS.has(o.type) || (e.phrase && o.phrase === e.phrase)) continue;
+        const oy = o.type === 'drop' ? o.landY : o.type === 'haenger' ? o.py : o.y;
+        if (Math.abs((o.meet ?? o.x) - e.x) < e.w / 2 + o.w / 2 + 0.6 * v && Math.abs(oy - e.py) < 60) bad.push(`hanger ${e.id} crowds ${o.id}`);
+      }
+      continue;
+    }
     if (!HAZARDS.has(e.type)) continue;
     haz.push(e);
     const p = byId.get(e.platId);
@@ -482,12 +567,12 @@ export function checkPlan(plan) {
     const x = e.meet ?? e.x;                             // a rolling one counts where she meets it
     const left = x - e.w / 2 - p.x, right = p.x + p.w - x - e.w / 2;
     if (left < 40 || right < 40) bad.push(`hazard ${e.id} near a platform end`);
-    if (e.rule === 'pp' && (left < preOf(d) * v - 0.5 || right < postOf(d) * v - 0.5)) bad.push(`hazard ${e.id} pre/post`);
+    if (e.rule === 'pp' && (left < preOf(d) * m.pre * plan.squeeze * v - 0.5 || right < postOf(d) * m.post * plan.squeeze * v - 0.5)) bad.push(`hazard ${e.id} pre/post`);
   }
   const at = (e) => e.meet ?? e.x;
   haz.sort((a, b) => at(a) - at(b));
-  for (let i = 1; i < haz.length; i++) if (at(haz[i]) - at(haz[i - 1]) < 0.9 * v) bad.push(`hazards ${haz[i - 1].id}/${haz[i].id} too close`);
-  if (plan.boss !== 'baum') for (const p of plan.platforms) if (p.y < Y_RANGE[0] - 0.5 || p.y > Y_RANGE[1] + 0.5) bad.push(`platform ${p.id} y ${p.y}`);
+  for (let i = 1; i < haz.length; i++) if (at(haz[i]) - at(haz[i - 1]) < (m.pairSpace - 0.1) * v) bad.push(`hazards ${haz[i - 1].id}/${haz[i].id} too close`);
+  if (plan.boss !== 'baum') for (const p of plan.platforms) if (p.role !== 'deck' && p.y < Y_RANGE[0] - 0.5 || p.y > Y_RANGE[1] + 0.5) bad.push(`platform ${p.id} y ${p.y}`);
   if (plan.challenge.id) {
     for (const e of plan.entities) {
       if (!GOALS.has(e.type)) continue;

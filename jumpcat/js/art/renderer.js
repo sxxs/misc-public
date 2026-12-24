@@ -1,16 +1,18 @@
 // Puts the knitted picture together: back (sky, parallax, hem), world (platforms and things),
 // actor (cat, boss), front (weather, cuffs). Reads the world, never writes it.
 import { lerp } from '../shared/balance.js';
+import { PHYS } from '../shared/const.js';
 import { createKnit } from './knit.js';
 import { chapterYarn, box, motif, canvasOf, Y } from './yarn.js';
 import { text } from './sprite.js';
 import { drawCat, drawMitten } from './cat.js';
-import { drawThing } from './things.js';
+import { drawThing, drawForkDoor } from './things.js';
 import { drawBoss } from './bosses.js';
 import { createParticles } from './particles.js';
 import { drawPlatform } from './platforms.js';
 import { drawSky, drawFront, drawCuffs } from './sky.js';
-import { drawParallax, drawHem, preloadStrips, stripStats } from './backdrop.js';
+import { drawParallax, drawHem, preloadStrips, preloadPlace, stripStats } from './backdrop.js';
+import { PLACES } from './places.js';
 import { drawPocket, drawTitleScene, drawFinaleScene } from './scenes.js';
 
 export function createRenderer(canvas, opts = {}) {
@@ -18,6 +20,7 @@ export function createRenderer(canvas, opts = {}) {
   const particles = createParticles({ reduced: !!opts.reduced });
   let view = null, last = null, shake = 0, lastChapter = 0, ms = 0;
   const stats = { ms: 0, sprites: 0, particles: 0 };
+  let placeDoor = 0, placeX = 0;
   let lastX = 0, blur = 1, hiddenSince = null;
 
   // Hazards and the cat are drawn on a small scratch sheet first, then get a stitched rim: warm
@@ -31,6 +34,7 @@ export function createRenderer(canvas, opts = {}) {
   // per look (type, skin, state) from the pixels on the scratch sheet.
   const spikeCache = new Map();
   let pale = false;                           // the ground behind is light (fog)
+  let fork = null;                            // the last fork seen
   function spikesFor(key) {
     let list = spikeCache.get(key);
     if (list) return list;
@@ -68,22 +72,45 @@ export function createRenderer(canvas, opts = {}) {
       }
     }
   }
-  const halos = new Map();                    // soft pulsing golden discs behind good things
-  function halo(r) {
-    let c = halos.get(r);
-    if (!c) {
-      c = canvasOf(2 * r + 3, 2 * r + 3, (g) => {
-        for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
-          const d = Math.hypot(x, y);
-          if (d > r + 0.5 || d < r - 2.5) continue;
-          if (d > r - 1 ? (x + y) & 1 : (x & 1) || (y & 1)) continue;
-          g.fillStyle = d > r - 1.5 ? '#FFD45C' : '#FFF1B8';
-          g.fillRect(x + r + 1, y + r + 1, 1, 1);
-        }
-      });
-      halos.set(r, c);
-    }
-    return c;
+  // Rays mean "good": short pale-gold strokes around a good thing, one stitch free from its rim.
+  // How far the thing reaches in eight directions is measured once per look.
+  const reachCache = new Map();
+  const DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
+  const MID = { star: 5, faden: 5, vogel: 5, punkt: 4 };
+  function reachFor(key, paint, mid) {
+    let r = reachCache.get(key);
+    if (r) return r;
+    raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.clearRect(0, 0, PW, PH);
+    raw.g.setTransform(1, 0, 0, 1, AX, AY); paint(raw.g); raw.g.setTransform(1, 0, 0, 1, 0, 0);
+    const d = raw.g.getImageData(0, 0, PW, PH).data;
+    r = DIRS.map(([c, s]) => {
+      const solid = (n) => { const x = Math.round(AX + c * n), y = Math.round(AY - mid + s * n); return x >= 0 && x < PW && y >= 0 && y < PH && d[(y * PW + x) * 4 + 3] > 127; };
+      if (solid(15) || solid(14)) return 0;            // something long sticks out here (the thread): no ray
+      for (let n = 13; n > 0; n--) if (solid(n)) return n;
+      return 6;
+    });
+    if (reachCache.size > 100) reachCache.clear();
+    reachCache.set(key, r);
+    return r;
+  }
+  function rays(g, x, y, reach, now, id, near, grounded, reduced) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    DIRS.forEach(([c, s], i) => {
+      if (!reach[i] || (grounded && s > 0.5)) return;
+      // towards a neighbour there is no ray, so that stars in an arc stay apart
+      for (const [nx, ny] of near) {
+        const dx = nx - x, dy = ny - y, dist = Math.hypot(dx, dy);
+        if (dist > 0.5 && dist < 2 * reach[i] + 14 && (dx * c + dy * s) / dist > 0.7) return;
+      }
+      const long = reduced || (Math.floor(now * 1.4 + id * 0.5) + i) % 2 === 0;
+      const from = reach[i] + 3, len = long ? 5 : 3;           // rim (1) + one free stitch
+      const wide = i & 1 ? 2 : 1;                              // a diagonal of single stitches would fall apart
+      for (let n = 0; n < len; n++) {
+        const px = Math.round(x + c * (from + n)), py = Math.round(y + s * (from + n));
+        g.fillStyle = 'rgba(30,18,40,.45)'; g.fillRect(px + 1, py + 1, wide, 1);
+        g.fillStyle = n === 0 ? '#FFF6CC' : '#FFDF7A'; g.fillRect(px, py, wide, 1);
+      }
+    });
   }
   let masks = null;                          // full-size copies per group, for the contrast check only
   function rimmed(target, x, y, paint, colour, { around = RING, alpha = 1, mask = null, outer = null, jag = null } = {}) {
@@ -158,7 +185,33 @@ export function createRenderer(canvas, opts = {}) {
     else if (e.type === 'boss' && (e.step === 'hit' || e.step === 'attack')) shake = Math.max(shake, 0.5);
   }
 
-  function draw(world, cam, v, { alpha = 1, now = 0, reduced = false, focus = 0 } = {}) {
+  // Is she under (or about to be under) something hanging that she is not running into? Then she
+  // ducks: `duck` 0, 0.5 (in between) or 1. `clamp` 0..1 also holds the drawing below `edge`, for the
+  // top of a short hop under a high one. Read from the entities only; a hit keeps the normal pose.
+  const FLAT_TOP = 20;                        // stitches from the edge's row down to her feet, at least
+  function duckFor(world, unit) {
+    const c = world.cat, res = { duck: 0, clamp: 0, edge: 0 };
+    if (c.big > 0 || c.state === 'carried' || c.state === 'scene') return res;
+    const v = Math.max(150, c.vx || 0), front = c.x + 18 * unit, back = c.x - 27 * unit;
+    for (const e of world.entities) {
+      if (e.type !== 'haenger' || e.state !== 'idle' || e.hit) continue;
+      const ahead = e.x - e.w / 2 - 3 * unit - front, past = back - (e.x + e.w / 2 + 3 * unit);
+      if (ahead > 0.25 * v || past > 0.07 * v) continue;
+      const py = e.py ?? e.y + (e.low ? 64 : 118), height = py - c.y;
+      if (c.grounded) { if (Math.abs(height) > 6) continue; }
+      else {                                  // in the air: only if this hop stays clear of it
+        const rise = c.vy < 0 ? (c.vy * c.vy) / (2 * (c.held ? PHYS.gHold : PHYS.gCut)) : 0;
+        if (height < -6 || height + rise + PHYS.catH >= py - e.y) continue;
+      }
+      const level = ahead > 0.2 * v || past > 0 ? 0.5 : 1;
+      if (level <= res.duck) continue;
+      res.duck = level; res.edge = e.y;
+      res.clamp = ahead > 0 ? Math.max(0, 1 - ahead / (0.2 * v)) : past > 0 ? Math.max(0, 1 - past / (0.07 * v)) : 1;
+    }
+    return res;
+  }
+
+  function draw(world, cam, v, { alpha = 1, now = 0, reduced = false, focus = 0, wear = null } = {}) {
     watch(last === null ? 0 : now - last);
     if (v !== view) resize(v);
     const t0 = performance.now();
@@ -178,7 +231,16 @@ export function createRenderer(canvas, opts = {}) {
     const amp = !reduced && shake > 0 ? Math.round(shake * 2) : 0;
     if (amp) { io += Math.round(Math.sin(now * 61) * amp); jo += Math.round(Math.cos(now * 47) * amp); }
     const storm = has('sturm');
+    // every ordinary door has a place of its own; the next one is built while this one is running
+    const want = world.place === undefined ? world.door : world.place;   // null: a boss, no place
+    const place = !world.boss && PLACES[want] ? want : null;
+    if (world.door !== placeDoor || camX < placeX - 40) {
+      placeDoor = world.door; placeX = camX;
+      if (world.place === undefined || world.place === world.door) setTimeout(preloadPlace, 3000, world.door + 1);
+    }
+    const sightSt = Number.isFinite(world.sight) ? catX / unit - camX / unit + (cam.anchor * v.w) / unit + wing + world.sight / unit : 1e5;
     const env = {
+      place, travel: camX - placeX,
       ch, t: now, cols, rows, unit, reduced, storm, weather: world.weather, weather2: world.weather2,
       ice: has('eis'), polar: has('polar'), grey: has('grau'), door: world.door,
       H: Math.round((v.ground - camY * 0.12) / unit), scroll: camX / unit,
@@ -189,7 +251,7 @@ export function createRenderer(canvas, opts = {}) {
     // The scenery is soft anyway: it is knitted again at most 30 times a second, and the weather in
     // front of it on the other frames.
     const tick = Math.floor(now * 30 + 0.01);
-    const bKey = `${tick}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
+    const bKey = `${tick}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
     const layers = ['world', 'actor'];
     const redrawBack = bKey !== backKey;
     if (redrawBack) layers.push('back');
@@ -231,36 +293,52 @@ export function createRenderer(canvas, opts = {}) {
       if (masks) at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world.weather === 'nebel' ? { ...world, weather: 'klar' } : world, now, kk), masks.plat.g);
     }
     if (storm) streaks(g, world, catX, now, sx, sy, unit);
+    // the two doors of a fork stay where they are once one is taken, until they have left the screen
+    if (world.fork) fork = world.fork;
+    if (fork) {
+      const gap = fork.x - world.cat.x;
+      if (gap < -600 || gap > 2500) fork = null;
+      else for (const [side, y] of [['top', fork.yTop], ['bottom', fork.yBottom]]) {
+        const near = Math.abs(world.cat.y - y) < Math.abs(world.cat.y - (side === 'top' ? fork.yBottom : fork.yTop));
+        const open = near ? Math.max(0, Math.min(1, (70 - gap) / 50)) : 0;
+        rimmed(g, sx(fork.x), sy(y), (on) => drawForkDoor(on, fork[side], side, open, reduced ? 0 : now), '#FFFFFF', { around: RING.slice(0, 4) });
+      }
+    }
     const grey = has('grau') ? world.grey : 0;
-    pale = has('nebel');
+    pale = has('nebel') || sightSt < 9000;
     const near = world.entities.filter((e) => e.state !== 'gone' && seen(e.x - 120, e.x + 120));
     // One visual language. Good: golden halo, pale gold rim, gentle bobbing, sparkles. Bad: red-orange
     // jagged rim, trembling, a "!" when it comes into view. Neutral: a thin white rim, nothing else.
     const order = { neutral: 0, bad: 1, good: 2 };
     near.sort((p, q) => order[classOf(p)] - order[classOf(q)]);
+    const mids = (e) => MID[e.type] ?? 8;
+    const goods = near.filter((e) => classOf(e) === 'good').map((e) => [sx(e.x), sy(e.y) - mids(e)]);
     for (const e of near) {
       const cls = classOf(e), x = sx(e.x), y = sy(e.y), paint = (on) => drawThing(on, e, world, now, kk);
-      if (cls === 'bad') {
+      if (e.type === 'haenger') {
+        // its shadow on the ground shows how far it reaches; the thing itself is baked, rim and all
+        const gy = sy(e.py ?? e.y + (e.low ? 64 : 118)), half = Math.round(e.w / unit / 2);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.fillStyle = 'rgba(14,9,20,.5)'; g.fillRect(x - half, gy, 2 * half, 3);
+        for (let i = -half - 2; i < half + 2; i++) g.fillRect(x + i, gy + 3 + (i & 1), 1, 1);
+        const jit = reduced ? 0 : (Math.floor(now * 14) + e.id) % 3 === 0 ? 1 : 0;
+        at(x + jit, y, paint);
+        if (masks) { const m = masks.haz.g; m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.beginPath(); m.rect(0, y - 26, m.canvas.width, 36); m.clip(); at(x + jit, y, paint, m); m.restore(); }
+      } else if (cls === 'bad') {
         const jit = reduced ? 0 : (Math.floor(now * 14) + e.id) % 3 === 0 ? 1 : 0;
         rimmed(g, x + jit, y, paint, '#0E0914', { mask: 'haz', outer: '#FFA071', jag: `${e.type}|${e.skin}|${e.state}|${world.chapter}|${e.size || ''}|${e.n || ''}` });
       } else if (cls === 'good') {
         const star = e.type === 'star';
         const bob = reduced || e.state === 'flying' || e.type === 'faden' ? 0 : Math.round(Math.sin(now * 4 + e.id * 0.9) * 1.6);
-        const pulse = reduced ? 0 : Math.floor(now * 2.5 + e.id * 0.3) % 2;
-        const mid = e.type === 'faden' ? 5 : star ? 6 : e.type === 'vogel' ? 5 : 8;
+        const mid = mids(e);
         if (grey > 0 && star) g.globalAlpha = 0.8;      // marker: the shader keeps the colour
-        const h = halo((star ? 8 : 11) + pulse);
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.drawImage(h, x - (h.width >> 1), y - mid - (h.height >> 1) + bob);
+        const reach = reachFor(`${e.type}|${e.skin}|${e.value >= 2 ? 2 : 1}|${world.chapter}|${e.n || ''}`, paint, mid);
+        rays(g, x, y - mid + bob, reach, now, e.id, goods, e.type === 'haufen' || e.type === 'faden', reduced);
         if (star) {
           at(x, y + bob, paint);
           if (masks) at(x, y + bob, paint, masks.star.g);
         } else rimmed(g, x, y + bob, paint, '#FFE7A0');
         g.globalAlpha = 1;
-        if (!reduced && !star && (now * 1.7 + e.id) % 1 < 0.35) {
-          const dx = ((e.id * 7) % 3 - 1) * 10 + 6, dy = -mid - 8 - (e.id % 3) * 2;
-          box(g, x + dx, y + dy - 1, 1, 3, '#FFFFFF'); box(g, x + dx - 1, y + dy, 3, 1, '#FFFFFF');
-        }
       } else if (e.type === 'puff' || e.type === 'schirm') at(x, y, paint);
       else {
         const wob = e.type === 'tasse' && !reduced && e.state === 'idle' ? Math.round(Math.sin(now * 9 + e.id) * 0.8) : 0;
@@ -271,12 +349,12 @@ export function createRenderer(canvas, opts = {}) {
       if (classOf(e) !== 'bad') continue;
       let t = warned.get(e.id);
       if (t === undefined) {
-        if (sx(e.x) > wing + stage - 4 || sx(e.x) < wing) continue;
+        if (sx(e.x) > Math.min(wing + stage - 4, sightSt - 16) || sx(e.x) < wing) continue;
         if (warned.size > 300) warned.clear();
         warned.set(e.id, t = now);
       }
       if (now - t > 0.5 || now < t) continue;
-      const x = sx(e.x), y = sy(e.y - e.h) - 12;
+      const x = sx(e.x), y = e.type === 'haenger' ? sy(e.y) - 27 : sy(e.y - e.h) - 12;
       box(g, x - 4, y - 8, 9, 11, '#0E0914'); box(g, x - 3, y - 7, 7, 9, '#E8321E');
       box(g, x - 1, y - 6, 3, 4, '#FFF6E8'); box(g, x - 1, y - 1, 3, 2, '#FFF6E8');
     }
@@ -297,10 +375,12 @@ export function createRenderer(canvas, opts = {}) {
     if (focus < 0.3) hiddenSince = null; else if (hiddenSince === null) hiddenSince = now;
     const hidden = hiddenSince === null ? 0 : now - hiddenSince;
     const wag = hidden > 3 && (hidden - 3) % 3 < 0.7 && !reduced ? (Math.floor(now * 9) % 2 ? 1 : -1) : 0;
-    rimmed(a, catSX, catSY, (on) => {
-      drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag });
+    const low = duckFor(world, unit);
+    const shift = low.clamp ? Math.round(Math.max(0, sy(low.edge) + FLAT_TOP - catSY) * low.clamp) : 0;
+    rimmed(a, catSX, catSY + shift, (on) => {
+      drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck });
       if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
-    }, '#FFFFFF', { around: RING.slice(0, 4) });
+    }, '#FFFFFF', { around: RING.slice(0, 4), outer: pale ? '#241634' : null });   // on pale fog: a dark line too
     particles.draw(a, world, 'front', { unit, now, reduced, sx: (x) => catSX + Math.round((x - catX) / unit), sy });
 
     // ---- front ----
@@ -323,7 +403,7 @@ export function createRenderer(canvas, opts = {}) {
     lastX = camX;
     blur += (0.6 + Math.min(1, speed / 320) * 0.9 - blur) * Math.min(1, dt * 4 || 1);
     const f2 = Math.max(0, Math.min(1, focus));
-    k.present({ changed: layers, reveal: poked ? Math.min(1, (pokeUntil - now) * 4) : 0, focus: f2, blur, hemRow, haze: chapterYarn(ch).haze, catBox: [catSX - 26, catSY - 32 - fy, catSX + 20, catSY + 2 - fy], grey, fog: has('nebel') ? 0.82 : 0, fogCol: chapterYarn(ch).fog, time: reduced ? 0 : now, wave: storm && !reduced ? 1 : 0, glitter: has('frost') || has('eis') ? 1 : 0 });
+    k.present({ changed: layers, reveal: poked ? Math.min(1, (pokeUntil - now) * 4) : 0, focus: f2, blur, hemRow, haze: (place && PLACES[place].haze) || chapterYarn(ch).haze, catBox: [catSX - 26, catSY - 32 - fy, catSX + 20, catSY + 2 - fy], grey, knee: (place && PLACES[place].knee) || 0.45, sight: sightSt, lamp: [catSX, catSY - 10 - fy], fog: has('nebel') || sightSt < 9000 ? 0.82 : 0, fogCol: chapterYarn(ch).fog, time: reduced ? 0 : now, wave: storm && !reduced ? 1 : 0, glitter: has('frost') || has('eis') ? 1 : 0 });
     ms = performance.now() - t0;
     stats.grid = { fx, fy, px: k.px, cols, rows };
     stats.ms = ms;
@@ -333,7 +413,7 @@ export function createRenderer(canvas, opts = {}) {
   }
   let frontAt = 0;
 
-  const HAZARDS = new Set(['post', 'drop', 'welle']);
+  const HAZARDS = new Set(['post', 'drop', 'welle', 'haenger']);
   const GOOD = new Set(['star', 'milch', 'karton', 'minze', 'lametta', 'haufen', 'vogel', 'punkt', 'faden']);
   const warned = new Map();                   // hazard id -> when it came into view
   function classOf(e) {
@@ -365,7 +445,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   // Title and finale use their own still camera.
-  function scene(v, t, fn) {
+  function scene(v, t, fn, wear = null) {
     if (v !== view) resize(v);
     backKey = frontKey = '';
     const unit = k.unit;
@@ -373,13 +453,13 @@ export function createRenderer(canvas, opts = {}) {
     for (const l of ['back', 'world', 'actor', 'front']) k.setOffset(l, 0, 0);
     const wing = wingOf(), stage = stageOf();
     const env = { t, cols: k.cols, rows: k.rows, unit, wing, stage, view: v, reduced: !!opts.reduced,
-      drawCat, drawThing, hud: Math.round((v.css.safe?.t || 0) / v.scale / unit) };
+      drawCat: (g, cat, world, now, o) => drawCat(g, cat, world, now, { ...o, wear }), drawThing, hud: Math.round((v.css.safe?.t || 0) / v.scale / unit) };
     fn(env);
     if (wing > 0) drawCuffs(k.g.front, 1, wing, stage, k.cols, k.rows);
     k.present({ time: t, focus: 1 });
   }
-  const drawTitle = (v, state) => scene(v, state.now || 0, (env) => drawTitleScene(k.g, env, state));
-  const drawFinale = (v, t, state) => scene(v, t, (env) => drawFinaleScene(k.g, env, t, state || {}));
+  const drawTitle = (v, state) => scene(v, state.now || 0, (env) => drawTitleScene(k.g, env, state), state.wear);
+  const drawFinale = (v, t, state) => scene(v, t, (env) => drawFinaleScene(k.g, env, t, state || {}), state?.wear);
 
   return {
     get masks() { return masks; },

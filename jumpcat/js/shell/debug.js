@@ -5,6 +5,7 @@ export function readParams(search) {
   const p = {
     debug: q.has('debug'), mute: q.has('mute'), low: q.has('low'),
     seed: num('seed'), door: num('door'), lives: num('lives'), hour: num('hour'), bot: num('bot'),
+    mode: ['stube', 'strasse'].includes(q.get('mode')) ? q.get('mode') : null,
     weather: q.get('weather'), challenge: q.get('challenge'), boss: q.get('boss'), date: q.get('date'),
   };
   // Any of these skips title and story and never writes save data.

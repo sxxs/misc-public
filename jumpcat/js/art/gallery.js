@@ -10,7 +10,7 @@ import { createKnit } from './knit.js';
 import { drawMouse } from './scenes.js';
 import { drawPlatform } from './platforms.js';
 import { chapterYarn, box, Y, CH } from './yarn.js';
-import { drawCat } from './cat.js';
+import { drawCat, drawWear, WEAR_IDS } from './cat.js';
 import { drawThing } from './things.js';
 import { drawBoss } from './bosses.js';
 import { text } from './sprite.js';
@@ -85,7 +85,25 @@ function catalogue(r, world, view, kinds) {
       row.forEach(([type, extra], i) => world.entities.push(ent(type, (i + 0.5) * col, y - (type === 'star' || type === 'vogel' || type === 'punkt' ? 4 : 0), 24, 24, { id: 100 + j * 10 + i, skin: '', ...(extra || {}) })));
     });
   }
+  if (!kinds) {                  // hanging hazards: two low widths and a high one, each over its own ground
+    const y = 180;
+    world.platforms.push(plat(8, y, view.w - 16, 'solid', { door: world.door, skin: 0, role: 'normal' }));
+    [[0.15, 40, true], [0.45, 130, true], [0.82, 85, false]].forEach(([at, w, low], i) => world.entities.push(ent('haenger', at * view.w, y - (low ? 64 : 118), w, 96, { id: 200 + i, low, skin: '' })));
+  }
   for (const now of [5, 5.2]) r.draw(world, cam, view, { alpha: 1, now });
+}
+
+// ?scene=wardrobe: all garments as the wardrobe screen draws them, plus their silhouettes
+function wardrobe() {
+  document.body.style.cssText = 'margin:0;background:#33527A';
+  main.remove();
+  for (const locked of [false, true]) for (const id of [null, ...WEAR_IDS]) {
+    const c = document.createElement('canvas');
+    c.width = 138; c.height = 120; c.title = id || 'bare';
+    c.style.cssText = 'display:inline-block;width:138px;height:120px';
+    document.body.append(c);
+    drawWear(c, id, { locked });
+  }
 }
 
 // ---------- full frames ----------
@@ -312,7 +330,8 @@ const sheets = {
   },
 };
 
-if (['chapter', 'weather', 'boss', 'door', 'scene'].some((k) => q.has(k))) fullFrame();
+if (q.get('scene') === 'wardrobe') wardrobe();
+else if (['chapter', 'weather', 'boss', 'door', 'scene'].some((k) => q.has(k))) fullFrame();
 else {
   const nav = document.createElement('p');
   nav.innerHTML = ['cats', 'platforms', 'things', 'bosses', 'frames', 'contrast'].map((s) => `<a href="?sheet=${s}">${s}</a>`).join('')

@@ -45,10 +45,11 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 
 Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.0.2
+**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.1.0
 
 - Eine Taste: springen, länger halten, doppelt springen
-- Jedes Türchen neu gewürfelt, mit eigenem Wetter und eigener Aufgabe
+- Jedes Türchen neu gewürfelt, mit eigenem Ort, Wetter und eigener Aufgabe
+- Zwei Schwierigkeitsgrade, eine Tagesstrecke, Wunschzettel und Kleiderschrank
 - Fünf Bosse, vom Schneemann bis zum Baum
 - Musik mit eigenen Themen, im Browser erzeugt
 - PWA (installierbar, offline spielbar)

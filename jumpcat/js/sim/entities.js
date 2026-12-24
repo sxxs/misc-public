@@ -116,7 +116,7 @@ function dropStep(world, e) {
 
 function deadly(e) {
   switch (e.type) {
-    case 'post': return e.state === 'idle';
+    case 'post': case 'haenger': return e.state === 'idle';
     case 'drop': return e.state === 'fall' || e.state === 'lying';
     case 'pulse': return e.state === 'on';
     case 'welle': return e.state === 'idle';
@@ -152,6 +152,7 @@ function hazard(world, e) {
 
 export function stepEntities(world) {
   const c = world.cat;
+  if (world.mods.includes('magnet')) c.tinsel = Math.max(c.tinsel, 0.5);   // statically charged
   const active = c.state !== 'carried' && c.state !== 'scene';
   const list = world.entities;
   for (let i = 0; i < list.length; i++) {
@@ -191,7 +192,7 @@ export function stepEntities(world) {
         if (active) hazard(world, e);
         break;
       }
-      case 'post':
+      case 'post': case 'haenger':
         if (active) hazard(world, e);
         break;
       case 'welle':

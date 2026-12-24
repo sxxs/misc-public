@@ -55,6 +55,7 @@ const EYES = {
   slit: ['...', '...', 'EEE', '...'],
   shut: ['...', '...', 'E.E', '.E.'],          // happy, content
   flat: ['...', '...', 'EEE', '...'],
+  up: ['GE.', 'EE.', 'SS.', '...'],            // at whatever hangs above her
 };
 
 function face(G, hx, hy, p) {
@@ -129,6 +130,90 @@ function tailDraw(G, t, p) {
   });
 }
 
+// ---------- the wardrobe ----------
+// A garment dresses the body only; head and hat stay as they are. Each has a pattern over the body
+// (u, v from its top left corner), a sleeve colour, and something of its own: a shape that changes the
+// silhouette (bow, spikes, antenna, cushion corners ...).
+const GARB = {
+  '1': '#D8372C', '2': '#8E1E28', '3': '#2F9A5C', '4': '#1C5A47', '5': '#3E6AC0', '6': '#232C66', '7': '#FFD23C', '8': '#F0822E',
+  '9': '#A86A34', a: '#6E4024', c: '#F6EEDD', e: '#A8AEBC', f: '#5A5E6E', g: '#FFC83D', i: '#9CE4F2', j: '#8B5BD6', k: '#221C2C',
+  m: '#E5609A', o: '#C8A030', q: '#E0B070', u: '#FFFFFF', v: '#38C8B0',
+};
+Object.assign(PALETTE, GARB); Object.assign(SOOTY, GARB);
+const M = (a, b) => ((a % b) + b) % b;
+const star5 = (G, x, y, c) => G.stamp(['..c..', 'ccccc', '.ccc.', '.c.c.'].map((r) => r.replaceAll('c', c)), x, y);
+const bow = (G, x, y, c, knot) => { G.stamp(['cc...cc', 'ccc.ccc', 'cccXccc', 'cc.X.cc', '..c.c..'].map((r) => r.replaceAll('c', c).replaceAll('X', knot)), x, y); };
+const neckScarf = (G, o, c1, c2, len) => {
+  for (let i = 0; i < 12; i++) G.rect(o.hx + 1 + i, o.hy + 10, 1, 2, M(i, 4) < 2 ? c1 : c2);
+  for (let i = 0; i < len; i++) G.rect(o.hx - i, o.hy + 10 + R(Math.sin(i * 0.8) * 1.2) + (i >> 2), 1, 3, M(i, 4) < 2 ? c1 : c2);
+};
+const WEAR = {
+  karton: { box: true },
+  ringel: { pat: (u, v) => (M(v, 4) < 2 ? '1' : 'c'), sleeve: '1', extra: (G, o) => { for (let i = 0; i < 11; i++) G.rect(o.hx + 2 + i, o.hy + 10, 1, 2, i % 2 ? '1' : 'c'); } },
+  norweger: { pat: (u, v) => (v === 1 || v === 7 ? 'c' : M(u + v, 6) === 0 || M(u - v, 6) === 0 ? 'c' : '5'), sleeve: '5', extra: (G, o) => { G.rect(o.hx + 2, o.hy + 10, 11, 2, 'c'); for (let i = 0; i < 11; i += 2) G.set(o.hx + 2 + i, o.hy + 11, '5'); } },
+  rentier: { pat: (u, v, o) => (v > o.h * 0.6 && u > 3 ? 'c' : M(u * 3 + v * 5, 11) === 0 ? 'q' : '9'), sleeve: '9', extra: (G, o) => { G.stamp(['.cc', 'ccc', '99.'], o.x0 - 2, o.y0 - 2); for (let i = 0; i < 10; i++) G.set(o.hx + 2 + i, o.hy + 10, '1'); G.rect(o.hx + 6, o.hy + 11, 3, 3, 'g'); G.set(o.hx + 7, o.hy + 12, 'k'); } },
+  elfe: { pat: (u, v) => (v > 5 && M(u + v, 2) === 0 ? '4' : '3'), sleeve: '3', extra: (G, o) => { for (let i = 0; i < 6; i++) { G.stamp(['111', '111', '.1.'], o.hx - 1 + i * 3, o.hy + 9 + (i % 2)); G.set(o.hx + i * 3, o.hy + 12 + (i % 2), 'g'); } G.rect(o.x0, o.y0 + 5, o.w, 1, 'k'); G.rect(o.x0 + 4, o.y0 + 4, 3, 3, 'g'); } },
+  schnee: { grow: 1.6, pat: () => 'u', sleeve: 'u', extra: (G, o) => { for (const v of [2, 5, 8]) G.rect(o.x0 + 4, o.y0 + v, 2, 2, 'k'); neckScarf(G, o, '1', '1', 6); for (let i = 0; i < 9; i++) G.set(o.x0 + 1 - (i >> 1), o.y0 + 2 - i, 'a'); G.set(o.x0 - 4, o.y0 - 4, 'a'); G.set(o.x0 - 3, o.y0 - 7, 'a'); } },
+  keks: { pat: (u, v, o) => (v === R(1.5 + Math.abs(M(u, 4) - 2)) || v === o.h - 2 ? 'u' : M(u * 5 + v * 3, 13) === 0 ? '1' : '9'), sleeve: '9', extra: (G, o) => { G.stamp(['.11.11.', '1111111', '1111111', '.11111.', '..111..', '...1...'], o.x0 - 1, o.y0 - 5); G.set(o.x0 + 1, o.y0 - 4, 'u'); } },
+  kugel: { grow: 2.6, pat: (u, v, o) => (v === R(o.h / 2) || v === R(o.h / 2) + 1 ? 'g' : u < o.w * 0.4 && v < o.h * 0.35 && u > 2 && v > 1 ? 'u' : '1'), sleeve: '2', extra: (G, o) => { G.rect(o.x0 + 2, o.y0 - 3, 5, 3, 'g'); G.stamp(['ggg', 'g.g', 'g.g'], o.x0 + 3, o.y0 - 6); } },
+  karo: { pat: (u, v) => { const a = M(u, 6) < 3, b = M(v, 6) < 3; return a && b ? '2' : a || b ? '1' : 'k'; }, sleeve: '1', extra: (G, o) => { G.stamp(['uuuu.....uuuu', '.uuu.....uuu.', '..uu.....uu..'], o.hx + 1, o.hy + 10); } },
+  stern: { pat: (u, v) => ((M(u, 6) === 2 && M(v, 5) === 2) ? 'u' : (M(u, 6) === 5 && M(v, 5) === 4) ? '7' : '6'), sleeve: '6', extra: (G, o) => { star5(G, o.x0 - 1, o.y0 - 5, '7'); G.set(o.x0 + 7, o.y0 - 4, '7'); G.set(o.x0 - 4, o.y0 + 1, '7'); } },
+  gans: { grow: 2, pat: (u, v) => (M(v, 4) === 0 ? 'e' : M(u + (v >> 2) * 3, 7) === 0 ? 'e' : 'c'), sleeve: 'c', extra: (G, o) => { for (const [x, y] of [[-4, -1], [-6, 2], [-5, 5]]) G.stamp(['..cc', 'ccce', '.ee.'], o.x0 + x, o.y0 + y); G.rect(o.hx + 2, o.hy + 10, 12, 2, '8'); } },
+  nuss: { pat: (u, v, o) => (u === R(o.w * 0.45) && v % 3 === 1 ? 'g' : v === o.h - 4 ? 'k' : v > o.h - 4 ? '5' : M(u - 2, 6) === 0 && v % 3 === 1 ? 'g' : '1'), sleeve: '1', extra: (G, o) => { G.stamp(['ggggg', 'ggggg', 'g.g.g'], o.x0, o.y0 - 2); G.rect(o.x0 + 1, o.y0 - 3, 3, 1, 'g'); G.rect(o.hx + 3, o.hy + 10, 9, 2, 'k'); G.rect(o.hx + 6, o.hy + 10, 3, 2, 'g'); } },
+  saugi: { grow: 1, pat: (u, v, o) => (v === 0 || u === 0 || v === o.h - 1 ? 'f' : v === 3 && u % 3 === 1 ? (u % 2 ? 'v' : '1') : v > 4 && v % 2 && u > 2 && u < 9 ? 'f' : 'e'), sleeve: 'f', extra: (G, o) => { for (let i = 0; i < 7; i++) G.set(o.x0 + 2, o.y0 - 1 - i, 'e'); G.stamp(['.11.', '1u11', '.11.'], o.x0, o.y0 - 10); G.stamp(['ee..ee', '.eeee.', '..ee..'], o.x0 - 6, o.y0 + 2); } },
+  baum: { grow: 1, pat: (u, v) => (M(u * 2 + v * 5, 17) === 0 ? '1' : M(u * 5 + v * 2, 19) === 0 ? 'g' : M(v + Math.abs(M(u, 4) - 2), 4) === 0 ? '4' : '3'), sleeve: '4', extra: (G, o) => { for (let i = 0; i < 3; i++) G.poly([[o.x0 - 3 + i * 4, o.y0 + 2], [o.x0 + 1 + i * 4, o.y0 - 7 + i], [o.x0 + 5 + i * 4, o.y0 + 2]], i % 2 ? '4' : '3'); star5(G, o.x0 - 1, o.y0 - 11, '7'); G.poly([[o.x0, o.y0 + 3], [o.x0 - 7, o.y0 + 9], [o.x0 + 2, o.y0 + 9]], '3'); } },
+  schal: { extra: (G, o) => neckScarf(G, o, 'j', 'g', 17) },
+  oma: { grow: 1.4, pat: (u, v) => (M(u + v, 2) ? 'o' : M(u * 3 + v, 7) === 0 ? 'a' : 'o'), sleeve: 'o', extra: (G, o) => { for (let i = 0; i < 12; i++) { const a = Math.PI * (0.55 + i * 0.13), x = o.cx + Math.cos(a) * (o.rx + 1.6), y = o.cy + Math.sin(a) * (o.ry + 1.6); G.set(R(x), R(y), 'o'); G.set(R(x + Math.cos(a) * 1.6), R(y + Math.sin(a) * 1.6), 'o'); } G.rect(o.hx + 2, o.hy + 10, 11, 2, 'a'); } },
+  geschenk: { square: 1, pat: (u, v, o) => (Math.abs(u - R(o.w * 0.35)) <= 1 || Math.abs(v - R(o.h * 0.5)) <= 0 ? '7' : M(u, 4) === 0 && M(v, 4) === 2 ? 'u' : '5'), sleeve: '5', extra: (G, o) => { bow(G, o.x0 + 1, o.y0 - 5, '7', '8'); G.rect(o.x0 - 4, o.y0 - 2, 3, 4, 'c'); G.set(o.x0 - 1, o.y0, '7'); } },
+  mond: { pat: (u, v) => (M(u * 7 + v * 11, 23) === 0 ? 'u' : '6'), sleeve: '6', extra: (G, o) => { G.stamp(['..777', '.77..', '77...', '77...', '.77..', '..777'], o.x0 + 2, o.y0 + 1); G.poly([[o.x0 + 1, o.y0 + 1], [o.x0 - 9, o.y0 - 3], [o.x0 - 6, o.y0 + 7], [o.x0 + 1, o.y0 + 5]], '6'); G.set(o.x0 - 5, o.y0 + 1, 'u'); G.set(o.x0 - 2, o.y0 + 4, '7'); } },
+  zebra: { pat: (u, v) => (M(u + R(Math.sin(v * 0.9) * 1.4), 4) < 2 ? 'k' : 'e'), sleeve: 'e', extra: (G, o) => { G.poly([[o.hx + 1, o.hy + 10], [o.hx + 13, o.hy + 10], [o.hx + 6, o.hy + 16]], '1'); G.set(o.hx + 6, o.hy + 12, 'u'); G.set(o.hx + 9, o.hy + 11, 'u'); } },
+  regen: { grow: 1.4, pat: (u, v, o) => (u === R(o.w * 0.5) && v % 3 === 1 ? '6' : v === o.h - 2 ? '8' : '7'), sleeve: '7', extra: (G, o) => { G.poly([[o.x0 + 3, o.y0 + 1], [o.x0 - 5, o.y0 - 3], [o.x0 - 2, o.y0 + 5]], '7'); G.rect(o.hx + 1, o.hy + 10, 12, 2, '7'); G.rect(o.x0 - 1, o.y0 + o.h - 1, o.w + 2, 2, '7'); } },
+  kuechen: { pat: (u, v, o) => (u > o.w * 0.3 ? (v > o.h * 0.45 && u > o.w * 0.45 && u < o.w * 0.75 && v < o.h * 0.8 ? '1' : M(u, 3) === 0 && v < 3 ? '1' : 'u') : null), extra: (G, o) => { bow(G, o.x0 - 3, o.y0 + 1, '1', '2'); G.rect(o.x0 + 3, o.y0 + 2, o.w - 3, 1, '1'); for (let i = 0; i < o.w; i += 2) G.set(o.x0 + 3 + i, o.y0 + o.h - 1, 'u'); } },
+  kissen: { square: 2, pat: (u, v, o) => (u < 2 || v < 2 || u > o.w - 3 || v > o.h - 3 ? '2' : Math.abs(u - o.w / 2) + Math.abs(v - o.h / 2) < 4 ? 'g' : 'm'), sleeve: 'm', extra: (G, o) => { for (const [x, y] of [[-2, -2], [o.w - 1, -2], [-2, o.h - 1], [o.w - 1, o.h - 1]]) G.stamp(['ggg', 'ggg', 'g.g'], o.x0 + x, o.y0 + y); } },
+  polar: { pat: (u, v) => ['v', '3', 'i', 'j', '5'][M(Math.floor((v + Math.sin(u * 0.6) * 2) / 2), 5)], sleeve: 'v', extra: (G, o) => { for (let i = 0; i < 14; i++) G.rect(o.x0 + 2 - i, o.y0 + R(Math.sin(i * 0.55) * 2) - (i >> 1), 1, 5, ['v', '3', 'i', 'j'][(i >> 1) % 4]); } },
+  gold: { pat: (u, v) => (M(u + v, 3) === 0 ? 'u' : M(u - v, 4) === 0 ? '8' : 'g'), sleeve: 'g', extra: (G, o) => { for (let i = 0; i < 9; i++) { const x = o.x0 - 3 + i * 2; for (let j = 0; j < 4 + (i % 3) * 2; j++) G.set(x + (j % 2), o.y0 + 5 + j, j % 3 ? 'g' : '7'); } for (const [x, y] of [[-4, -3], [1, -5], [-6, 2]]) G.stamp(['.u.', 'u7u', '.u.'], o.x0 + x, o.y0 + y); } },
+  koenig: { grow: 1.2, pat: (u, v, o) => (v >= o.h - 3 ? (M(u, 3) === 0 && v === o.h - 2 ? 'k' : 'u') : '2'), sleeve: '2', extra: (G, o) => { G.poly([[o.x0 + 3, o.y0 - 1], [o.x0 - 11, o.y0 + 8], [o.x0 - 8, o.y0 + 11], [o.x0 + 2, o.y0 + 7]], '1'); for (let i = 0; i < 12; i++) G.set(o.x0 - 10 + i, o.y0 + 11 - (i >> 2), i % 3 ? 'u' : 'k'); G.stamp(['g..g..g', 'gg.g.gg', 'ggggggg', 'g1g5g1g'], o.x0 - 2, o.y0 - 5); for (let i = 0; i < 11; i += 2) G.set(o.hx + 2 + i, o.hy + 10 + (i > 2 && i < 8 ? 1 : 0), 'g'); } },
+};
+export const WEAR_IDS = Object.keys(WEAR);
+
+// the body as the garment sees it
+function fit(w, bx, by, rx, ry, hx, hy) {
+  const g = w.grow || (w.square ? w.square : 0.8);
+  const x0 = Math.floor(bx - rx - g), y0 = Math.floor(by - ry - g);
+  const x1 = Math.ceil(bx + rx + g), y1 = Math.ceil(by + ry + (w.grow ? g * 0.4 : 0.4));
+  return { cx: bx, cy: by, rx: rx + g, ry: ry + g, x0, y0, w: x1 - x0, h: y1 - y0, hx, hy };
+}
+function dress(G, w, o) {
+  if (!w.pat) return;
+  for (let v = 0; v < o.h; v++) for (let u = 0; u < o.w; u++) {
+    const x = o.x0 + u, y = o.y0 + v;
+    const ex = (x + 0.5 - o.cx) / o.rx, ey = (y + 0.5 - o.cy) / o.ry;
+    if (w.square ? u + v < 1 : ex * ex + ey * ey > 1) continue;
+    const c = w.pat(u, v, o);
+    if (c) G.set(x, y, c);
+  }
+}
+function sleeves(G, w, legs) {                // the near legs are dressed down to above the paws
+  if (w.sleeve) for (const [h, q] of legs) G.curve(h, [(h[0] * 3 + q[0]) / 4, (h[1] * 3 + q[1]) / 4], [(h[0] + q[0]) / 2, (h[1] + q[1]) / 2], 1.2, 1.2, w.sleeve);
+}
+
+// The wardrobe screen: the standing cat, bare (id null) or dressed, in whole pixel steps, centred.
+export function drawWear(canvas, id, { locked = false } = {}) {
+  const p = { pose: 'stand', frame: 0, eyes: 'open', ears: 'up', mouth: '', puff: false, low: false, tinsel: false, sooty: false, sleepy: false, box: false, wiggle: 0, tailLift: 0, bx: -11, by: -2, big: false };
+  if (id && WEAR[id]) { p.wear = id; if (WEAR[id].box) p.box = true; }
+  const s = spriteOf(p);
+  const W = 46, H = 40, tmp = document.createElement('canvas');
+  tmp.width = W; tmp.height = H;
+  const t = tmp.getContext('2d');
+  putGrid(t, s, 27, 36);
+  if (locked) { t.globalCompositeOperation = 'source-in'; t.fillStyle = '#54466A'; t.fillRect(0, 0, W, H); }
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  const n = Math.max(1, Math.floor(Math.min(canvas.width / W, canvas.height / H)));
+  g.imageSmoothingEnabled = false;
+  g.drawImage(tmp, (canvas.width - W * n) >> 1, (canvas.height - H * n) >> 1, W * n, H * n);
+}
+
 // ---------- poses ----------
 // body [cx, cy, rx, ry]; near / far legs [hip, paw]; head top-left; tail [from, control, to, hook]
 const RUN_PAWS = [                          // near front, far front, near back, far back
@@ -185,6 +270,8 @@ function compose(p) {
   if (p.low) { tail[1] = [-16, -9]; tail[2] = [-15, -1]; tail[3] = [-17, 0]; }
   if (p.pose !== 'loaf' && p.pose !== 'curl') tailDraw(G, tail, p);
   if (po.legs && !p.box) for (const [h, q] of po.legs.far) leg(G, h, q, 'S');
+  const garb = p.wear && !p.box ? WEAR[p.wear] : null;
+  const size = garb && fit(garb, bx + wig, by, rx, ry, hx, hy);
   if (!p.box) {
     G.ellipse(bx + wig, by, rx, ry, 'W', { rim: ['W', 'S'] });
     for (let x = R(bx - rx) + 1; x < bx + rx - 1; x++) {       // belly shade
@@ -193,6 +280,7 @@ function compose(p) {
     }
     if (po.legs) for (const [h, q] of po.legs.near) leg(G, h, q, 'W');
     if (po.paws) for (const [x, y] of po.paws) G.stamp(['WWWW', 'WWWS'], x, y - 1, { rim: ['W', 'S'] });
+    if (garb) { dress(G, garb, size); if (po.legs) sleeves(G, garb, po.legs.near); }
     if (p.pose === 'loaf' || p.pose === 'curl') tailDraw(G, tail, p);
   } else {
     // cardboard box, four paws trotting below it
@@ -222,6 +310,7 @@ function compose(p) {
   face(G, hx, hy, p);
   band(G, hx + 3, hy - 1, 9);
   bobble(G, bobX, bobY);
+  if (garb?.extra) garb.extra(G, size);
   if (po.lick) {                             // the washing paw goes in front of the face
     const [a, z] = po.lick;
     G.curve(a, [a[0] + 5, a[1] - 1], [z[0], z[1]], 2.2, 2.4, 'K');
@@ -237,6 +326,55 @@ function compose(p) {
   return G;
 }
 
+// Ducking under a low hanging thing: belly on the floor, ears and hat laid back, eyes up at the
+// spikes. `duck` 0.5 is the in-between frame. Whatever still sticks out above the line (antenna, tree,
+// crown) is folded back, so every garment fits underneath: at most 17 stitches with the outline.
+function composeFlat(p) {
+  const full = p.duck >= 1, G = new Grid(64, 46, 40, 36);
+  const hx = -1, hy = full ? -11 : -14, cap = full ? -15 : -20;
+  const bx = -5, by = full ? -4.6 : -6.2, rx = full ? 10 : 9, ry = full ? 3.6 : 4;
+  const run = RUN_PAWS[p.frame % 4], garb = p.wear && !p.box ? WEAR[p.wear] : null;
+  const paws = [[run[0][0] + 1, 0], [run[1][0] + 1, 0], [run[2][0] - 2, 0], [run[3][0] - 2, 0]];
+  const hips = [[2, by + 1], [1, by], [-10, by + 1], [-9, by]];
+  const up = p.frame % 2;
+  if (!p.box) {
+    tailDraw(G, [[bx - rx + 2, by - 1], [-20, by + 1], [-23, by - 3 - up]], { ...p, puff: false, big: false });
+    leg(G, hips[1], paws[1], 'S'); leg(G, hips[3], paws[3], 'S');
+    G.ellipse(bx, by, rx, ry, 'W', { rim: ['W', 'S'] });
+    leg(G, hips[0], paws[0], 'W'); leg(G, hips[2], paws[2], 'W');
+    if (garb) {
+      dress(G, garb, fit(garb, bx, by, rx, ry, hx, hy - 2));
+      sleeves(G, garb, [[hips[0], paws[0]], [hips[2], paws[2]]]);
+    }
+  } else {                                   // the box, squashed, flaps out to the sides
+    for (const [x] of [paws[0], paws[2]]) G.rect(R(x * 0.8) - 1, -2, 3, 2, 'W');
+    const top = full ? -8 : -10;
+    G.rect(-15, top, 23, -1 - top, 'b');
+    G.rect(-15, -2, 23, 1, 'd'); G.rect(-15, top, 1, -1 - top, 'h'); G.rect(7, top, 1, -1 - top, 'd'); G.rect(-6, top, 4, -1 - top, 'h');
+    G.rect(-20, top - 1, 5, 2, 'h'); G.rect(8, top - 1, 5, 2, 'b');
+  }
+  G.curve([hx + 9, hy - 1], [hx + 3, hy - (full ? 3 : 6)], [hx - 3, hy - 1 - up], 2.3, 1.2, 'R', { rim: ['W', 'S'] });
+  G.stamp(EAR_FLAT, hx - 4, hy + 1, { rim: ['W', 'S'] });
+  G.stamp(EAR_FLAT, hx + 11, hy + 1, { flip: true, rim: ['W', 'S'] });
+  G.stamp(HEAD, hx, hy, { rim: ['W', 'S'] });
+  face(G, hx, hy, p);
+  band(G, hx + 3, hy - 1, 9);
+  bobble(G, hx - 3, hy - 1 - up);
+  if (garb?.extra) garb.extra(G, fit(garb, bx, by, rx, ry, hx, hy - 2));
+  const line0 = G.oy + cap, floor = G.oy;    // rows above `cap` lie down backwards; nothing below the floor
+  for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
+    const c = G.c[y][x];
+    if (c === '.' || (y >= line0 && y < floor)) continue;
+    G.c[y][x] = '.';
+    if (y >= floor) continue;
+    const nx = x - (line0 - y), ny = line0 + (x & 1);
+    if (nx >= 1 && G.c[ny][nx] === '.') G.c[ny][nx] = c;
+  }
+  G.outline('K');
+  for (const [x, y] of [[14, 6], [15, 6], [16, 5], [14, 8], [15, 9]]) G.set(hx + x, hy + y, 'S');
+  return G;
+}
+
 // Catnip rage: a second, larger drawing of her.
 function composeRage(p) {
   const G = new Grid(72, 64, 40, 54);
@@ -247,6 +385,8 @@ function composeRage(p) {
   tailDraw(G, [[-14, by - 2], [-27, by - 1], [-24, by - 15 + (p.frame % 2) * 2], [-18, by - 17]], { ...p, puff: true });
   leg(G, [2, by], ff, 'S', 1.9); leg(G, [-11, by], fb, 'S', 1.9);
   G.ellipse(-5, by, 11.5, 6.5, 'W');
+  const garb = WEAR[p.wear]?.box ? null : WEAR[p.wear], size = garb && fit(garb, -5, by, 11.5, 6.5, hx, hy + 5);
+  if (garb) dress(G, garb, size);
   for (let x = -14; x < 5; x++) G.set(x, R(by + 5.5), 'S');
   for (let x = -14; x < -3; x += 3) G.set(x, R(by - 7), 'W');           // bristling back
   leg(G, [3, by + 1], nf, 'W', 1.9); leg(G, [-12, by + 1], nb, 'W', 1.9);
@@ -264,12 +404,13 @@ function composeRage(p) {
   G.rect(hx + 3, hy + 9, 3, 2, 'P');
   band(G, hx + 5, hy - 2, 12, true);
   bobble(G, bobX, bobY, true);
+  if (garb?.extra) garb.extra(G, size);
   G.outline('K');
   for (const [x, y] of [[23, 8], [24, 7], [25, 7], [23, 11], [24, 11], [25, 12]]) G.set(hx + x, hy + y, 'S');
   return G;
 }
 
-const spriteOf = (p) => cache(JSON.stringify(p), () => (p.big ? composeRage(p) : compose(p)).sprite(p.sooty ? SOOTY : PALETTE));
+const spriteOf = (p) => cache(JSON.stringify(p), () => (p.big ? composeRage(p) : p.duck ? composeFlat(p) : compose(p)).sprite(p.sooty ? SOOTY : PALETTE));
 
 // ---------- motion memory (rendering only) ----------
 // One cat, one memory. (Title and finale hand in a fresh object every frame, so it cannot hang on the object.)
@@ -345,6 +486,12 @@ export function drawCat(g, cat, world, now, k = {}) {
   if (k.hide) {                             // the hiding game: eyes wide open, now and then a flick of the tail
     p.eyes = 'wide'; p.sleepy = false; p.hide = true;
     if (k.wag) p.wag = k.wag;
+  }
+  if (k.wear && WEAR[k.wear]) { p.wear = k.wear; if (WEAR[k.wear].box && !p.big && p.pose !== 'sit' && p.pose !== 'carried') p.box = true; }
+  if (k.duck && !p.big) {                   // (with catnip she smashes through, no need to duck)
+    p.duck = k.duck; p.pose = 'run'; p.frame = Math.floor((cat.x || 0) / 17) & 3; p.flipY = false; delete p.flipY;
+    p.eyes = 'up'; p.mouth = 'ek'; p.puff = false; p.tailUp = false; p.sleepy = false; p.bx = 0; p.by = 0;
+    p.box = !!(cat.box || WEAR[k.wear]?.box);
   }
   const s = spriteOf(p);
   let mask = null;

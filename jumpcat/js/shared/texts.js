@@ -1,7 +1,7 @@
 // All German strings. Coders do not write German anywhere else.
 export const T = {
   title: 'Weihnachts-Katzen', subtitle: 'Türchen für Türchen',
-  start: 'Los!', chapters: 'Kapitel', back: 'Zurück', locked: 'Noch zu', resume: 'Weiter', restart: 'Von vorn', toTitle: 'Zum Baum',
+  start: 'Los!', chapters: 'Kapitel', endless: 'Endlos ab Türchen 25', back: 'Zurück', locked: 'Noch zu', resume: 'Weiter', restart: 'Von vorn', toTitle: 'Zum Baum',
   music: 'Musik', sfx: 'Geräusche', on: 'an', off: 'aus', pause: 'Pause', pauseSub: 'Sie putzt sich so lange.', pauseSeek: 'Wo ist sie denn?',
   hintTap: 'Tippen: springen', hintHold: 'Halten: höher', hintDouble: 'In der Luft: nochmal',
   best: (door, stars) => `Weitestes Türchen: ${door} · Meiste Sterne: ${stars}`,
@@ -30,8 +30,16 @@ export const T = {
   rescue: ['Na komm.', 'Hopp, hoch da.', 'Schon wieder du.', 'Vorsicht, Pfötchen.', 'So geht das nicht.'],
   hit: ['Autsch.', 'Fauch!', 'Frechheit.'],
   combo: { 5: '5 am Stück', 10: '10! +5', 20: '20! +10' },
+  // the two ways to play; the choice stands on the title and is remembered
+  mode: {
+    stube: { name: 'Stubenkatze', sub: 'gemütlich' },
+    strasse: { name: 'Straßenkatze', sub: 'schwer' },
+    pick: 'Schwierigkeit', asStube: 'Als Stubenkatze',
+  },
   // shown once per player when a thing comes up for the first time (key = entity type, skin or platform kind)
   first: {
+    gabel: 'Zwei Türen: oben oder unten?',
+    haenger: 'Hängt tief: unten bleiben!', haengerHoch: 'Nur kurz hüpfen!',
     hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Einfach vorbeilaufen: schubs!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
     vogel: 'Vögel: hinspringen!', haufen: 'Schneehaufen: durchlaufen!', schirm: 'Drunter durch: trocken!', cap: 'Das bröselt. Weg da!', bounce: 'Halten: höher hüpfen',
     ice: 'Eis: schneller!', puff: 'Halten: schweben', drop: 'Fällt gleich!', faden: 'Zieh am Faden!', saugi: 'Aufsteigen, bitte.',
@@ -55,6 +63,56 @@ export const T = {
     bauch: 'Bauch ist eine Falle.', heiligabend: 'Weiße Weihnachten fällt aus. Wie immer.', nikolaus: 'Stiefel raus!', silvester: 'Same procedure.',
     neujahr: 'Kater-Edition', juli: 'Es ist Juli. Die Katze findet das auch seltsam.', herbst: 'Lebkuchen gibt’s ja auch schon.',
     nacht: 'Drei Uhr nachts. Zeit zu rennen.', tastatur: 'Sie läuft über die Tastatur.', schlitten: 'Mütze verloren?',
+  },
+  // every ordinary door is a place of its own (shown on the door card)
+  place: {
+    1: 'Vorgarten', 2: 'Schneemannwiese', 3: 'Garagendächer', 4: 'Spielplatz',
+    6: 'Glühweingasse', 7: 'Riesenrad', 8: 'Backstube', 9: 'Karussell',
+    11: 'Waldrand', 12: 'Zugefrorener See', 13: 'Futterkrippe', 14: 'Eishöhle',
+    16: 'Ziegeldächer', 17: 'Sternwarte', 18: 'Schornsteine', 19: 'Kirchturm',
+    21: 'Kinderzimmer', 22: 'Küche', 23: 'Dachboden',
+  },
+  // Today's run: one course per date, the same on every device
+  daily: {
+    name: 'Heute', sub: 'Jeden Tag eine neue Strecke, für alle dieselbe.', start: 'Heute laufen', again: 'Nochmal heute',
+    best: (door, stars) => `Heute: Türchen ${door} · ${stars} Sterne`, none: 'Heute noch nicht gelaufen',
+    days: (n) => (n === 1 ? '1 Tag gelaufen' : `${n} Tage gelaufen`), share: 'Ergebnis teilen', copied: 'Kopiert.',
+    text: (date, mode, door, stars) => `Weihnachts-Katzen, ${date}, ${mode}: Türchen ${door}, ${stars} Sterne. Und du?`,
+  },
+  // Fork in the endless part: two doors, each with a price and a gain, which stay for the rest of the run
+  fork: {
+    top: 'Oben', bottom: 'Unten', active: 'Gilt ab jetzt',
+    mod: {
+      glatt:   { name: 'Alles glatt',      sub: 'Eis überall. Sterne doppelt.' },
+      nebel:   { name: 'Dicke Suppe',      sub: 'Immer Nebel. Sterne doppelt.' },
+      eilig:   { name: 'Kurz vor sechs',   sub: 'Schneller. +1 Leben.' },
+      kerzen:  { name: 'Lichterfest',      sub: 'Mehr Kerzen. +1 Leben.' },
+      broesel: { name: 'Alter Keks',       sub: 'Mehr bröselt. +1 Leben.' },
+      tief:    { name: 'Tief gehängt',     sub: 'Mehr hängt herab. Sterne doppelt.' },
+      leicht:  { name: 'Federleicht',      sub: 'Weitere Sprünge. Weitere Lücken.' },
+      magnet:  { name: 'Statisch geladen', sub: 'Sterne kleben. -1 Leben.' },
+      sieben:  { name: 'Glas Milch',       sub: '+2 Leben. Sterne halb.' },
+      ruhe:    { name: 'Mittagsschlaf',    sub: 'Drei Türchen gemütlich. Sterne halb.' },
+    },
+  },
+  // Wishes: three are open at a time, each one fulfilled knits a jumper
+  wish: {
+    title: 'Wunschzettel', open: 'Offen', done: (n, m) => `Erfüllt: ${n} von ${m}`, got: 'Wunsch erfüllt!', all: 'Alles erfüllt. Die Katze wünscht sich nichts. Außer Futter.',
+    item: {
+      rein1: 'Ein Türchen, alle Sterne', drei: 'Drei Türchen ohne Kratzer am Stück', kombo30: '30 Sterne am Stück', schubs25: '25 Dinge runterschubsen',
+      detlef: 'Detlef ohne Kratzer besiegen', gans: 'Die Gans ohne Kratzer besiegen', nuss: 'Den Nussknacker ohne Kratzer besiegen', saugi: 'Saugi ohne Kratzer besiegen', baum: 'Den Baum ohne Kratzer fällen',
+      einfach: 'Ein Türchen ohne Doppelsprung', milch0: 'Türchen 10 ohne Milch erreichen', nebel: 'Drei Nebeltürchen ohne Kratzer', sturm: 'Ein Sturmtürchen ohne Kratzer', gurke10: '10 Gurken erschrecken',
+      fahrt: 'Auf Saugi mitfahren', leben9: 'Neun Leben haben', kapitel: 'Ein ganzes Kapitel ohne Leben zu verlieren', bescherung: 'Zur Bescherung kommen', tuer30: 'Türchen 30 erreichen', tuer40: 'Türchen 40 erreichen',
+      heute3: 'An drei Tagen die Strecke von heute laufen', heute7: 'An sieben Tagen die Strecke von heute laufen', gabel5: 'Fünf Mal eine Tür gewählt', strasse10: 'Als Straßenkatze Türchen 10 erreichen', strasse24: 'Als Straßenkatze zur Bescherung kommen',
+    },
+  },
+  wardrobe: {
+    title: 'Kleiderschrank', none: 'Ohne', locked: 'Noch Wolle', wear: 'Anziehen', count: (n, m) => `${n} von ${m} gestrickt`, unlocked: (name) => `Fertig gestrickt: ${name}`,
+    item: {
+      karton: 'Pappkarton', ringel: 'Ringelpulli', norweger: 'Norweger', rentier: 'Rentier', elfe: 'Wichtel', schnee: 'Schneemann', keks: 'Lebkuchen', kugel: 'Christbaumkugel',
+      karo: 'Karohemd', stern: 'Sternenhimmel', gans: 'Gänsedaunen', nuss: 'Nussknacker', saugi: 'Roboter', baum: 'Tannenbaum', schal: 'Omas Schal', oma: 'Kratzt ein bisschen',
+      geschenk: 'Eingewickelt', mond: 'Nachtkatze', zebra: 'Streuner', regen: 'Friesennerz', kuechen: 'Schürze', kissen: 'Sofakissen', polar: 'Polarlicht', gold: 'Goldlametta', koenig: 'König der Straße',
+    },
   },
   rotate: 'Hochkant oder quer, ihr ist das egal.', offline: 'Offline. Der Katze reicht das.',
   aria: { jump: 'Spielfeld. Tippen oder Leertaste zum Springen.', pause: 'Pause', music: 'Musik an oder aus', sfx: 'Geräusche an oder aus' },

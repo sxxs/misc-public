@@ -30,9 +30,30 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   right.append(goal, soundBtn, pauseBtn);
   row.append(left, right);
   const slot = el('div', 'slot');
+  // the two doors of a fork (high and low, like the doors) and the modifiers that apply
+  const forkTop = el('div', 'fork top'), forkBot = el('div', 'fork bot'), modRow = el('div', 'mods');
+  let shownFork = '', shownMods = '';
+  function forkAndMods(world) {
+    const f = world.fork, key = f ? `${f.top}|${f.bottom}` : '';
+    if (key !== shownFork) {
+      shownFork = key;
+      for (const [box, side] of [[forkTop, 'top'], [forkBot, 'bottom']]) {
+        const m = f && T.fork.mod[f[side]];
+        box.innerHTML = m ? `${ICON.mod[f[side]] || ''}<span><b>${esc(T.fork[side])}: ${esc(m.name)}</b><small>${esc(m.sub)}</small></span>` : '';
+        box.classList.toggle('on', !!m);
+      }
+      root.classList.toggle('forking', !!f);
+      if (f) { live.textContent = ['top', 'bottom'].map((s) => `${T.fork[s]}: ${T.fork.mod[f[s]]?.name}. ${T.fork.mod[f[s]]?.sub}`).join(' '); }
+    }
+    const mods = (world.mods || []).filter((id) => T.fork.mod[id]);
+    if (mods.join() !== shownMods) {
+      shownMods = mods.join();
+      modRow.innerHTML = mods.map((id) => `<span title="${esc(T.fork.mod[id].name)}">${ICON.mod[id] || ''}</span>`).join('');
+    }
+  }
   const live = el('div', 'sr-only');
   live.setAttribute('aria-live', 'polite');
-  root.append(row, slot, live);
+  root.append(row, slot, forkTop, forkBot, modRow, live);
 
   let cur = null;          // { prio, until, html, cls }
   let waiting = [];        // items that may wait for the slot
@@ -65,12 +86,13 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   }
   const toast = (text, opts) => show('toast', `<div>${esc(text)}</div>`, opts);
 
-  function card(e) {
+  function card(e, place) {
     const what = e.boss ? T.boss[e.boss].card : T.challenge[e.challenge]?.card;
     const weather = [e.weather, e.weather2].filter(Boolean).map((w) => T.weather[w]).join(' + ');
     const line = [weather, what].filter(Boolean).join(' · ');
-    show('doorcard', `<div class="num">${e.door}</div><div class="sub">${esc(line)}</div>`,
-      { prio: PRIO.card, dur: 1.7, speak: `${T.door(e.door)}. ${line}` });
+    const where = e.boss ? '' : T.place[place] || '';
+    show('doorcard', `<div class="head"><b class="num">${e.door}</b>${where ? `<b class="place">${esc(where)}</b>` : ''}</div><div class="sub">${esc(line)}</div>`,
+      { prio: PRIO.card, dur: 1.7, speak: `${T.door(e.door)}. ${[where, line].filter(Boolean).join('. ')}` });
   }
 
   // One-time explanations wait for their turn; only a shown one counts as seen.
@@ -155,12 +177,22 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   return {
     root,
     toast, show,
+    // The street cat carries a small paw on the ball of wool.
+    setMode(mode) {
+      const street = mode === 'strasse';
+      lives.classList.toggle('strasse', street);
+      let paw = lives.querySelector('.paw');
+      if (street && !paw) { paw = el('span', 'paw', ICON.paw); paw.title = T.mode.strasse.name; lives.append(paw); }
+      if (!street) paw?.remove();
+      shown.lives = null;
+    },
     setSound(on) { soundBtn.innerHTML = on ? ICON.sound : ICON.mute; soundBtn.setAttribute('aria-pressed', String(on)); },
     // Show the three movement hints of door 1.
     setHints(on) { hints = on ? { hold: false, double: false } : null; platSeen = 0; lastPlat = 0; if (on) toast(T.hintTap, { prio: PRIO.hint, dur: 2.4, wait: 4 }); },
     reset() {
       cur = null; waiting = []; boss = null; t = 0; hints = null; lastSpoken = '';
       firsts = []; lastFirst = -Infinity; setHeat(0);
+      forkAndMods({});
       shown = { lives: null, stars: null, goal: null }; paint();
     },
     // Test helper: put an arbitrary door card / boss bubble into the slot.
@@ -173,7 +205,8 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
             pumpFirst(world);
           }
           break;
-        case 'door': card(e); break;
+        case 'door': card(e, world?.place ?? e.door); break;
+        case 'fork': if (e.step === 'taken' && T.fork.mod[e.id]) toast(`${T.fork.active}: ${T.fork.mod[e.id].name}`, { prio: PRIO.goal, dur: 2, wait: 3 }); break;
         case 'goal': { const c = T.challenge[e.id] || T.challenge[world.challenge?.id]; if (c) toast(e.win ? c.win : c.fail, { prio: PRIO.goal, wait: 2 }); break; }
         case 'pickup': if (T.pickup[e.id]) toast(T.pickup[e.id]); break;
         case 'hit': if (!e.box && e.lives > 0) toast(T.hit[Math.floor(Math.random() * T.hit.length)]); break;
@@ -198,10 +231,11 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
         const next = waiting.shift();
         put({ ...next, until: t + next.dur });
       }
-      if (shown.lives !== world.lives) { shown.lives = world.lives; setText(lives, String(world.lives)); lives.setAttribute('aria-label', T.livesLeft(world.lives)); }
+      if (shown.lives !== world.lives) { shown.lives = world.lives; setText(lives, String(world.lives)); lives.setAttribute('aria-label', T.livesLeft(world.lives) + (lives.classList.contains('strasse') ? `, ${T.mode.strasse.name}` : '')); }
       if (shown.stars !== world.stars) { shown.stars = world.stars; setText(stars, String(world.stars)); }
       setHeat(world.heat || 0);
       goalChip(world);
+      forkAndMods(world);
       pumpFirst(world);
       bossBubble(world);
       if (hints) {

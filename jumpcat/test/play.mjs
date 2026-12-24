@@ -2,8 +2,8 @@
 import { createWorld, step, drainEvents, continueEndless } from '../js/sim/world.js';
 import { createBot } from '../js/sim/bot.js';
 
-export function play({ seed = 1, sigma = 0, startDoor = 1, retry = 0, until = 24, maxTime = 1200, force, bot, onStep, endless = false } = {}) {
-  const world = createWorld({ seed, startDoor, force, retry });
+export function play({ seed = 1, sigma = 0, startDoor = 1, retry = 0, mode, until = 24, maxTime = 1200, force, bot, onStep, endless = false } = {}) {
+  const world = createWorld({ seed, startDoor, force, retry, mode });
   drainEvents(world);
   const player = bot || createBot({ sigma, seed });
   const doors = [];

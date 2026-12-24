@@ -6,7 +6,24 @@ Ein Jump & Run im Strickpulli-Look. Die Katze hat den Weihnachtsbaum umgeworfen,
 
 ## Was ist das
 
-Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen ist eine neu gewürfelte Strecke mit Wetter und Aufgabe (Sternenbogen, Runterschubsen, Dachlawine, Vogeljagd und weitere). Sie startet mit drei Leben und kann bis zu neun sammeln. Sterne sammeln; nach Türchen 24 geht es endlos weiter.
+Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen ist eine neu gewürfelte Strecke mit Wetter und Aufgabe (Sternenbogen, Runterschubsen, Dachlawine, Vogeljagd und weitere). Sie startet mit drei Leben; die Stubenkatze kann bis zu neun sammeln, die Straßenkatze höchstens drei behalten. Sterne sammeln; nach Türchen 24 geht es endlos weiter.
+
+## Zwei Spielweisen
+
+Der Schalter auf dem Titelbild wird gemerkt.
+
+- **Stubenkatze** (gemütlich): die Voreinstellung.
+- **Straßenkatze** (schwer): deutlich anspruchsvoller. Im Spiel an der Pfote am Wollknäuel zu erkennen.
+
+Bestwerte und erreichte Kapitel zählen getrennt. Was die Straßenkatze erreicht, ist auch für die Stubenkatze offen, umgekehrt nicht. Trophäen, Christbaumschmuck und Entdeckungen gelten für beide.
+
+## Nach dem Kalender
+
+- **Heute:** jeden Tag eine neue Strecke, für alle dieselbe. Bestwert je Datum und Spielweise (60 Tage gespeichert), gezählt werden gelaufene Tage, es gibt keine Serie, die reißen kann. „Ergebnis teilen“ gibt den Ergebnistext mit der Adresse des Spiels weiter.
+- **Wunschzettel:** 25 Wünsche, drei sind jeweils offen. Jeder erfüllte strickt ein Kleidungsstück.
+- **Kleiderschrank:** antippen zum Anziehen.
+- **Kapitel:** Starttürchen 1, 6, 11, 16, 21; wer die Bescherung erreicht hat, kann direkt ab Türchen 25 endlos laufen.
+- **Gabelungen** (endloser Teil und „Heute“): zwei Türen mit Preis und Gewinn; die gewählte Regel gilt für den Rest des Laufs.
 
 ## Steuerung
 
@@ -51,7 +68,7 @@ Noten und Formen stehen in `js/audio/themes.js`, das Format ist am Anfang von `j
 
 ## Debug-Parameter
 
-`?debug` (Anzeige, ohne Service Worker), `seed`, `door`, `weather`, `challenge`, `boss`, `lives`, `date=2026-07-01`, `hour=3`, `bot=0.05` (Zeitfehler in s), `mute`, `low`.
+`?debug` (Anzeige, ohne Service Worker), `seed`, `door`, `weather`, `challenge`, `boss`, `lives`, `mode=strasse`, `date=2026-07-01`, `hour=3`, `bot=0.05` (Zeitfehler in s), `mute`, `low`.
 
 Mit `seed`, `door`, `weather`, `challenge`, `boss` oder `bot` startet das Spiel direkt und speichert nichts. In der Konsole steht `window.spiel` bereit (`goto(door)`, `setWeather(id)`, `step(n)`, `kill()`, `bot(sigma)`).
 

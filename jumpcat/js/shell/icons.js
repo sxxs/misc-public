@@ -38,11 +38,37 @@ ICON.thread = svg(thread);
 ICON.flame = svg('<path fill="none" stroke="#E8791A" stroke-width="2.6" stroke-linecap="round" d="M9 21c-6-6 5-8 2-17 8 6 0 9 6 11 3 1 3-2 3-3 1 5-1 8-4 9"/>');
 ICON.first = {
   hazard: svg('<path fill="#F1E9DA" stroke="#B5332E" stroke-width="2.6" stroke-linejoin="round" d="M12 3l10 18H2z"/><path stroke="#232B33" stroke-width="2.6" stroke-linecap="round" d="M12 10v4M12 18v.1"/>'),
-  item: svg('<circle cx="12" cy="12" r="11" fill="#F2B544" opacity=".55"/><path fill="#8A4B2A" d="M12 4l2.3 4.8 5.2.6-3.8 3.6 1 5.2-4.700-2.600-4.7 2.6 1-5.2-3.8-3.600 5.200-.600z"/>'),
+  item: svg('<path stroke="#F2B544" stroke-width="2" stroke-linecap="round" d="M12 1v2.500M12 20.500V23M1 12h2.500M20.500 12H23M4.200 4.200l1.800 1.800M18 18l1.800 1.800M19.800 4.200L18 6M6 18l-1.800 1.800"/><path fill="#8A4B2A" d="M12 5.500l1.900 4 4.300.5-3.200 3 .9 4.300-3.900-2.100-3.900 2.100.9-4.300-3.200-3 4.300-.5z"/>'),
   tasse: ICON.schubsen, gurke: ICON.gurke, teig: ICON.naschen, vogel: ICON.vogel, cap: ICON.lawine, bounce: ICON.markise, drop: ICON.zapfen, faden: ICON.thread,
   haufen: svg('<path fill="#fff" stroke="#232B33" stroke-width="1.2" d="M2 19c2-6 5-7 7-5 1-7 8-7 9 0 3-1 4 2 4 5z"/>'),
   schirm: svg('<path fill="#B5332E" d="M2 12a10 9 0 0120 0z"/><path fill="none" stroke="#232B33" stroke-width="2" stroke-linecap="round" d="M12 12v7a2.500 2.500 0 01-5 0"/>'),
   ice: svg('<path stroke="#2F6E9E" stroke-width="2.2" stroke-linecap="round" d="M12 3v18M4 7.500l16 9M20 7.500l-16 9"/>'),
   puff: svg('<path fill="#8D877E" d="M5 18a4 4 0 010-8 5 5 0 019-3 4 4 0 016 6 3 3 0 01-1 5z"/>'),
   saugi: svg('<ellipse cx="12" cy="14" rx="10" ry="6" fill="#6E6A64" stroke="#232B33"/><circle cx="9" cy="13" r="1.700" fill="#7CF0C0"/><circle cx="15" cy="13" r="1.700" fill="#7CF0C0"/>'),
+};
+
+// A paw print: marks the chosen way to play and the street cat in the HUD.
+ICON.paw = svg('<g fill="currentColor"><ellipse cx="12" cy="16.5" rx="6" ry="5"/><circle cx="4.5" cy="11" r="2.6"/><circle cx="9" cy="6" r="2.6"/><circle cx="15" cy="6" r="2.6"/><circle cx="19.5" cy="11" r="2.6"/></g>');
+// something hanging low: stay down
+ICON.first.haenger = svg('<path stroke="#232B33" stroke-width="2" d="M7 2v7"/><circle cx="7" cy="13" r="4.5" fill="#B5332E"/><path fill="none" stroke="#1F3A63" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M17 7v12m-4-4l4 4 4-4"/>');
+// a small hop only
+ICON.first.haengerHoch = svg('<path stroke="#232B33" stroke-width="2" d="M12 1v4"/><circle cx="12" cy="8" r="3.5" fill="#B5332E"/><path fill="none" stroke="#1F3A63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M3 21c3-9 15-9 18 0m0 0l-4.5-1.5M21 21l1-4.8"/>');
+
+// The title's menu, the wardrobe fallback and the modifiers of the endless part.
+const line = (d, extra = '') => `<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="${d}"${extra}/>`;
+ICON.chapters = svg(line('M5 3h14v18H5zM5 12h14M12 3v18'));
+ICON.wishes = svg(line('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'));
+ICON.jumper = svg('<path fill="currentColor" d="M8 3l4 2 4-2 6 5-3 4-2-1v10H7V11l-2 1-3-4z"/>');
+ICON.today = svg(line('M4 6h16v15H4zM4 10h16M8 3v5M16 3v5') + '<circle cx="12" cy="15.5" r="2.5" fill="currentColor"/>');
+ICON.mod = {
+  glatt: svg(line('M3 18h18M6 14l5-8 3 5 2-3 3 6')),
+  nebel: svg(line('M4 7h12M7 12h14M3 17h13')),
+  eilig: svg('<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/>' + line('M12 7v5H8')),
+  kerzen: svg('<path fill="currentColor" d="M9 11h6v10H9zM12 2c3 3 3 6 0 7-3-1-3-4 0-7z"/>'),
+  broesel: svg(line('M4 9h7l1 4-2 3M14 9h6M4 9v4h5M20 9v4h-5') + '<circle cx="11" cy="20" r="1.6" fill="currentColor"/><circle cx="16" cy="18" r="1.6" fill="currentColor"/>'),
+  tief: svg(line('M12 2v9') + '<circle cx="12" cy="16" r="5" fill="currentColor"/>'),
+  leicht: svg(line('M5 20c2-10 8-15 15-16-1 9-6 14-13 14M7 18l7-7')),
+  magnet: svg(line('M6 4v8a6 6 0 0012 0V4M6 8h3M15 8h3M9 4v8a3 3 0 006 0V4')),
+  sieben: svg(line('M7 3h10l-2 18H9zM8 10h8')),
+  ruhe: svg(line('M5 6h6l-6 7h6M13 13h6l-6 7h6')),
 };

@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.5.2)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Knitted Christmas cat jump & run (v2.0.2)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.1.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
@@ -126,13 +126,17 @@ Retro math learning game with troll mechanics.
 
 ### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Jump & run in a knitted-jumper look (v2.0.2, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.1.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
 - Every generated door must be passable: `node --test jumpcat/test/*.test.mjs` plays 200 runs with a perfect bot. `node jumpcat/test/curve.mjs [runs]` shows how far players of different precision get
-- Runs start with 3 lives, 9 at most. Difficulty adapts through `world.heat` (up after clean doors, down after a lost life)
-- Visual language: good things are round, bob and have a golden halo; what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
+- Runs start with 3 lives. Two modes, table `MODES` in `balance.js`: `stube` (cosy, default, 9 lives at most) and `strasse` (hard, 3 at most). Difficulty adapts through `world.heat` (up after clean doors, down after a lost life)
+- Jumping must not always be right: `haenger` hang from above, below low ones she stays on the ground (the drawn cat ducks), below high ones only a short hop fits
+- Every ordinary door is a place of its own (`world.place`, `T.place`, `js/art/places.js`) with its own course shape (`SHAPES`); two doors must never look alike
+- Fog limits sight (`world.sight`, about 1 s ahead); drawing and bot obey it, and she runs slower
+- Long play: today's run (`daily`, seeded by date, the same on every device, own records), 25 wishes (`js/shell/wishes.js`) that each knit a garment, forks (`js/sim/forks.js`) with lasting modifiers from door 26 on and before each chapter of today's run
+- Visual language: good things are round, bob and have thin golden rays (no ring, it blurred the stars); what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
 - Good things sit at running height or at the end of a star arc, never next to a hazard
 - The cat must stand out while running; only the pause hides her (hat and eyes stay visible)
 - No bells as bass; bells play from about C5 upwards
@@ -142,7 +146,7 @@ Jump & run in a knitted-jumper look (v2.0.2, a rewrite of the old v6.2). One act
 
 **Versioning:** `VERSION` in `js/shared/const.js`, then `node jumpcat/tools/stamp.mjs` (writes import map, cache list and version params; also run it after adding or renaming files, `--check` verifies)
 
-**Testing:** `?debug`, `seed`, `door`, `weather`, `boss`, `lives`, `bot=0.05`, `mute`; `gallery.html` shows all drawings, `audiotest.html` all music
+**Testing:** `?debug`, `seed`, `door`, `weather`, `boss`, `lives`, `mode=strasse`, `bot=0.05`, `mute`; `gallery.html` shows all drawings, `audiotest.html` all music
 
 ### Neon Mind (Panic Edition)
 

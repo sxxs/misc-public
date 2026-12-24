@@ -4,11 +4,14 @@ import { DT, PHYS as P } from '../shared/const.js';
 import { makeRng, rnd } from '../shared/rng.js';
 import { airStep, reach } from './physics.js';
 import { swoopHeight } from './bosses/gans.js';
+import { hangerHit } from './phrases.js';
 
 const HOLDS = [0.07, 0.16, 0.5];
 const BIRD_LEAD = 0.27;
 
-export function createBot({ sigma = 0, seed = 1 } = {}) {
+const gravity = (world) => (world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1);
+
+export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
   const r = makeRng((seed * 7919 + 13) >>> 0);
   const errors = new Map();
   let holdUntil = -1, airPress = null, lastT = 0;
@@ -24,7 +27,13 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     if (t < lastT) { errors.clear(); airPress = null; holdUntil = -1; }
     lastT = t;
     let pressed = 0;
-    const press = (hold) => { pressed = 1; holdUntil = t + hold; };
+    // every planned jump is checked against what hangs over the way
+    const press = (wish) => {
+      const hold = c.state === 'run' && world.phase === 'run' ? holdFor(world, wish, false) : wish;
+      if (hold === undefined) return false;
+      pressed = 1; holdUntil = t + hold;
+      return true;
+    };
     if (c.state === 'run') { airPress = null; ground(world, press); }
     else if (c.state === 'air') air(world, press);
     else airPress = null;
@@ -42,7 +51,7 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     const c = world.cat;
     const b = { y: c.y, vy: double ? -P.dbl : c.vy, bounced: double ? false : c.bounced };
     let x = c.x, t = 0;
-    const gm = world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
+    const gm = gravity(world);
     while (t < 3) {
       const before = b.y;
       airStep(b, t < held, gm);
@@ -60,9 +69,31 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     return null;
   }
 
+  // Would a jump from here (second = the air jump) run her head into something hanging?
+  function bonks(world, hold, second) {
+    const c = world.cat, list = world.entities.filter((e) => e.type === 'haenger' && e.state === 'idle' && e.x > c.x - 100 && e.x < c.x + Math.min(450, world.sight + e.w));
+    if (!list.length) return false;
+    const gm = gravity(world);
+    // the air jump is pressed a moment from now
+    const wait = second ? 0.035 : 0;
+    const b = { y: c.y, vy: second ? c.vy : -P.jump, bounced: false };
+    const vx = Math.max(second ? c.vxAir : c.vx, 50);
+    for (let t = 0, x = c.x; t < 1.2; t += DT) {
+      const before = b.y;
+      if (second && t >= wait && t - DT < wait) b.vy = -P.dbl;
+      airStep(b, t < wait + hold, gm); x += vx * DT;
+      if (list.some((e) => hangerHit(e, x, b.y))) return true;
+      // once she has a floor under her again, it is over
+      if (b.vy > 0 && (world.platforms.some((p) => p.state !== 'gone' && x + P.halfW >= p.x && x - P.halfW <= p.x + p.w && before <= p.y && b.y >= p.y) || b.y > c.groundY + 200)) return false;
+    }
+    return false;
+  }
+  // The wished hold if it stays clear, else another one that does (none: wait).
+  const holdFor = (world, wish, second) => [wish, 0.07, 0.16, 0.5, 0.01].find((h) => !bonks(world, h, second));
+
   const lethalAt = (world, l) => world.entities.some((e) => (e.type === 'post' || e.type === 'drop' || e.type === 'berg')
     && e.state !== 'gone' && e.state !== 'smashed' && Math.abs((e.type === 'drop' ? e.landY : e.y) - l.p.y) < 4
-    && l.x + P.halfW > e.x - e.w / 2 && l.x - P.halfW < e.x + e.w / 2);
+    && l.x + P.halfW + 0.09 * world.cat.vx > e.x - e.w / 2 && l.x - P.halfW < e.x + e.w / 2);   // or too close before it to take off again
 
   function air(world, press) {
     const c = world.cat;
@@ -75,12 +106,16 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     const l = landing(world, false, held);
     if (l && !lethalAt(world, l)) return;
     let hold = 0.4;
-    const long = landing(world, true, 0.4);
-    if (!long || lethalAt(world, long)) {
-      const short = landing(world, true, 0.07);
-      if (short) hold = 0.07;
+    const safe = (h) => { const x = landing(world, true, h); return x && !lethalAt(world, x); };
+    if (!safe(0.4)) {
+      const other = [0.2, 0.07, 0.6].find(safe);
+      if (other) hold = other;
+      else if (landing(world, true, 0.07)) hold = 0.07;
+      else if (c.vy < 450) return;                        // no second jump would help yet: fall a bit first
     }
-    airPress = { at: world.time + 0.03 + Math.abs(err('air' + Math.round(c.x / 40))), hold };
+    const clear = holdFor(world, hold, true);
+    if (clear === undefined) return;
+    airPress = { at: world.time + 0.03 + Math.abs(err('air' + Math.round(c.x / 40))), hold: clear };
   }
 
   function ground(world, press) {
@@ -94,7 +129,7 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     for (let grew = true; grew;) {
       grew = false;
       for (const q of plats) {
-        if (q !== last && q.kind !== 'karton' && q.kind !== 'wippe' && q.state !== 'gone' && Math.abs(q.y - last.y) < 2
+        if (q !== last && q.role !== 'deck' && q.role !== 'fork' && q.kind !== 'karton' && q.kind !== 'wippe' && q.state !== 'gone' && Math.abs(q.y - last.y) < 2
           && q.x <= edge + 2 && q.x + q.w > edge + 2) { edge = q.x + q.w; last = q; grew = true; }
       }
     }
@@ -103,12 +138,15 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     const crumbling = p.kind === 'cap' && p.state === 'armed';
 
     if (b && b.state !== 'done' && boss(world, press)) return;
+    // the upper path: hop onto the ledge in time
+    const f = world.fork;
+    if (f && fork === 'top' && c.y > f.yTop + 4 && c.x > f.x - 0.62 * v) { press(0.5); return; }
 
     // things to jump over
     let first = null, second = null, tasse = false;
     for (const e of world.entities) {
       const ex = e.x - c.x;
-      if (ex < -30 || ex > 700 || e.state === 'gone' || e.state === 'smashed') continue;
+      if (ex < -30 || ex > 700 || ex - e.w / 2 > world.sight || e.state === 'gone' || e.state === 'smashed') continue;
       let speed = 0, hold = 0.12, lead = 0.23;
       if (e.type === 'post') {
         // candle stacks: a full jump, centred over the whole width
@@ -117,6 +155,7 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
       }
       else if (e.type === 'drop') { if (Math.abs(e.landY - c.y) > 30) continue; }
       else if (e.type === 'pulse') { hold = 0.4; lead = 0.25; }
+      else if (e.type === 'haenger') continue;
       else if (e.type === 'welle') speed = e.wake ? 0 : 60;
       else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = 40; }
       else if (e.type === 'berg') { if (e.state !== 'idle') continue; }
@@ -169,14 +208,14 @@ export function createBot({ sigma = 0, seed = 1 } = {}) {
     let next = null;
     for (const q of plats) {
       if (q === p || q === last || q.kind === 'karton' || q.kind === 'wippe' || q.state === 'gone' || q.state === 'falling') continue;
-      if (q.x + q.w > edge + 8 && q.x > c.x - 20 && (!next || q.x < next.x)) next = q;
+      if (q.role !== 'deck' && q.role !== 'fork' && q.x <= c.x + world.sight && q.x + q.w > edge + 8 && q.x > c.x - 20 && (!next || q.x < next.x)) next = q;
     }
     if (!next || (next.x <= edge + 1 && Math.abs(next.y - c.y) < 2)) return;
     let lead = Math.min(30 + 0.06 * v, 0.4 * p.w);
-    if (tasse) lead = 14;
+    if (tasse || next.kind === 'bounce') lead = 14;                 // an awning is narrow: take off late
     if (!due && (c.x < edge - lead + late * v || c.landT < late)) return;
     const need = next.x - c.x;
-    const gm = world.weather === 'polar' ? P.polarG : 1;
+    const gm = gravity(world);
     let hold = 0.5;
     for (const h of HOLDS) {
       const d = reach(v, next.y - c.y, { hold: h, gm });

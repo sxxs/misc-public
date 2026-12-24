@@ -1,5 +1,6 @@
 // The fourteen door challenges: each builds a chain with the placers and names its goal.
-import { Y_RANGE, REWARD, preOf, postOf } from '../shared/balance.js';
+import { Y_RANGE, REWARD, preOf } from '../shared/balance.js';
+import { pre, post } from './phrases.js';
 import { int, range, shuffle } from '../shared/rng.js';
 import * as G from './generator.js';
 
@@ -28,7 +29,8 @@ function bogen(B) {
 const fewer = (B) => (B.door > 10 ? Math.ceil(B.hazLeft / 3) : 0);
 
 function schubsen(B) {
-  B.hazLeft = Math.min(2, fewer(B));
+  // late in the calendar the cups stand in harm's way
+  B.hazLeft = B.door >= 20 ? Math.min(6, 2 * fewer(B)) : Math.min(2, fewer(B));
   B.features = B.features.filter((f) => f !== 'tasse' && f !== 'cap');
   G.fill(B, { widthMul: 1.1 });
   // cups stand at the far end, so a platform with a hazard can carry one too
@@ -37,7 +39,7 @@ function schubsen(B) {
   const want = int(B.r, 6, 8);
   for (const p of spots().slice(0, want)) G.cup(B, p);
   const n = count(B, 'tasse');
-  return collect(Math.min(5, n), n);
+  return collect(Math.min(B.ctx.mode === 'strasse' ? 4 : 5, n), n);    // the street leaves less room for birds
 }
 
 function lawine(B) {
@@ -55,8 +57,8 @@ function lawine(B) {
 }
 
 function vogel(B) {
-  B.hazLeft = Math.ceil(B.hazLeft * 0.6);
-  G.fill(B, { minSecs: 1.5 });
+  B.hazLeft = Math.ceil(B.hazLeft * (B.door <= 5 ? 0.35 : 0.6));
+  G.fill(B, { minSecs: 1.35 });
   const spots = solids(B);
   let n = 0;
   for (const p of spots) if (n < 8) { G.bird(B, p); n++; p.busy = true; }
@@ -64,7 +66,7 @@ function vogel(B) {
   for (const p of B.platforms) if (n < 8 && p.role === 'normal' && (p.hazard || p.kind === 'branch' || p.kind === 'cap')) { G.bird(B, p, p.x + p.w * 0.22); n++; }
   for (const p of B.platforms) if (n < 8 && p.role === 'normal' && p.w > 2.5 * B.v) { G.bird(B, p, p.x + p.w * 0.7); n++; }
   while (n < 8) { const p = G.addNext(B, { w: 1.5 * B.v }); G.bird(B, p); n++; p.busy = true; }
-  return collect(Math.min(5, n), n);
+  return collect(Math.min(B.ctx.mode === 'strasse' ? 4 : 5, n), n);    // the street leaves less room for birds
 }
 
 function markise(B) {
@@ -121,6 +123,7 @@ function naschen(B) {
 }
 
 function punkt(B) {
+  B.hazLeft = Math.ceil(B.hazLeft * (B.ctx.mode === 'strasse' ? 0.2 : 0.3));   // the dot wants watching
   G.fill(B);
   const path = [], hidden = [];
   const start = B.platforms[0];
@@ -160,7 +163,7 @@ function zapfen(B) {
   let placed = 0;
   while (placed < n) {
     // she floats further under the polar lights, so the first icicle stands further in
-    const lead = Math.max(preOf(B.d), B.ctx.weather === 'polar' || B.ctx.weather2 === 'polar' ? 1.0 : 0.75) * B.v + 11, tail = postOf(B.d) * B.v + 11;
+    const lead = Math.max(preOf(B.d), B.ctx.weather === 'polar' || B.ctx.weather2 === 'polar' || B.mods.includes('leicht') ? 1.0 : 0.75) * B.v + 11, tail = post(B) + 11;
     const two = n - placed >= 2;
     const p = G.addNext(B, { w: Math.max(2.6 * B.v, lead + tail + (two ? 1.25 * B.v : 0)) });
     p.busy = true;
@@ -205,7 +208,7 @@ function kerzen(B) {
   B.hazLeft = 0;
   for (const n of [1, 1, 2, 2, 3, 4]) {
     const w = 14 * n + 6;
-    const lead = preOf(B.d) * B.v + w / 2, tail = postOf(B.d) * B.v + w / 2;
+    const lead = pre(B) + w / 2, tail = post(B) + w / 2;
     const p = G.addNext(B, { w: Math.max(2.4 * B.v, lead + tail), gapScale: 0.6 });
     p.busy = true;
     B.ent('post', p.x + lead + range(B.r, 0, p.w - lead - tail), p.y, w, 34, { platId: p.id, skin: 'kerzen', n, goal: 1, rule: 'pp' });
