@@ -1,6 +1,6 @@
 // Network first, cache as fallback - new versions arrive on the next online start.
-const CACHE = 'trollchen2-2.3.0';
-const CORE = ['./', 'index.html', 'style.css?v=2.3.0', 'manifest.json', 'icon-192.png'].concat(['sim', 'levels', 'tower', 'proof', 'audio', 'render', 'share', 'main', 'editor', 'solver'].map(f => f + '.js?v=2.3.0'));
+const CACHE = 'trollchen2-2.4.0';
+const CORE = ['./', 'index.html', 'style.css?v=2.4.0', 'manifest.json', 'icon-192.png'].concat(['sim', 'levels', 'tower', 'proof', 'audio', 'render', 'share', 'main', 'editor', 'solver'].map(f => f + '.js?v=2.4.0'));
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('trollchen2-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

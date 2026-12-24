@@ -42,10 +42,10 @@ const LEVELS = [
     { on: ['zone', 9, 0, 9, 24], do: [[0, 'set', [6, 16, 2, 1], '^']] },
     { on: ['zone', 11, 0, 7, 24], do: [[0, 'voice', 'spike'], [0, 'set', [14, 16, 2, 1], '^']] },
   ] },
-{ name: 'Zwei Türen', map: M({ 16: '.S..............D.', 17: '#########......###', 18: '#########......###', 19: '#########......###', 20: '#########......###', 21: '#########.K....###', 22: '#########TTTTTT###' }, 23),
-  bodies: [{ id: 'papp', k: 'fake', at: [7, 16], skin: 'card' }, { id: 'steg', k: 'block', at: [9, 17, 6, 1], hide: 1, skin: 'plank' }],
-  signs: [{ at: [8, 13.6], t: 'BEIDE TÜREN SIND ECHT', post: 1 }],
-  rules: [{ on: ['touch', 'papp'], do: [[0, 'voice', 'teleport'], [0.25, 'go', 'steg', [9, 17], 4], [1, 'say', 'Pappe. Aber stabil.']] }] },
+{ name: 'Zwei Türen', map: M({ 13: '..........K.......', 14: '...###............', 16: '.S..............D.', 17: '#######........###', 18: '#######........###', 19: '#######........###', 20: '#######........###', 21: '#######........###', 22: '#######^^^^^^^^###' }, 23),
+  bodies: [{ id: 'papp', k: 'fake', at: [4, 13], skin: 'card' }, { id: 'steg', k: 'block', at: [7, 17, 8, 1], hide: 1, skin: 'plank' }],
+  signs: [{ at: [10, 9.6], t: 'BEIDE TÜREN SIND ECHT' }],
+  rules: [{ on: ['touch', 'papp'], do: [[0, 'voice', 'teleport'], [0.25, 'go', 'steg', [7, 17], 4], [1, 'say', 'Pappe. Aber stabil.']] }] },
 { name: 'Abkürzung', map: M({ 5: '..((((((((((((((..', 6: '...............#..', 7: '...............#..', 8: '...............#..', 9: '...............#..', 10: '...............#..', 11: '.........K.....#..', 12: '...............#..', 13: '...............#..', 14: '.S.......^..^.D#..', 15: '######..########..', 16: '######..########..', 17: '######..########..', 18: '######............', 19: '######............', 20: '######............', 21: '################..', 22: '################..' }, 23),
   bodies: [{ id: 'lift', k: 'block', at: [16, 21, 2, 1], skin: 'lift' }],
   signs: [{ at: [8, 19], t: 'ABKÜRZUNG →' }],
@@ -71,8 +71,8 @@ const LEVELS = [
   signs: [{ at: [3, 14.3], t: 'EINLASS NUR ZU FUSS', alt: 'GEHEN. NICHT HÜPFEN.', post: 1 }],
   rules: [
     { on: ['air'], rep: 1, do: [[0, 'go', 'door', [14, 11], 22]] },
-    { on: ['ground'], rep: 1, do: [[0.1, 'go', 'door', [14, 16], 16]] },
-    { on: ['jump', 3], do: [[0, 'say', 'Du springst, sie springt. Fällt dir was auf?']] },
+    { on: ['ground'], rep: 1, do: [[0.1, 'go', 'door', [14, 16], 3]] },
+    { on: ['jump', 2], do: [[0, 'say', 'Du springst, sie springt. Fällt dir was auf?']] },
   ] },
 
 // ===== 2 Treppenhaus ====================================================
@@ -123,11 +123,11 @@ const LEVELS = [
 
 // ===== 3 Maschinenraum ==================================================
 { name: 'Höfliche Säge', map: M({ 12: '........K.........', 16: '.S..............D.' }, 17),
-  bodies: [{ id: 's', k: 'saw', at: [5, 16], shy: 1, mv: { m: 'patrol', to: [13, 16], sp: 6 } }],
+  bodies: [{ id: 's', k: 'saw', at: [5, 16], shy: 1, mv: { m: 'patrol', to: [9, 16], sp: 7 } }, { id: 's2', k: 'saw', at: [13, 16], shy: 1, mv: { m: 'patrol', to: [9, 16], sp: 9 } }],
   signs: [{ at: [11, 14.3], t: 'RECHTS VOR LINKS', post: 1 }],
   rules: [
-    { on: ['idle', 2.5], do: [[0, 'say', 'Nach dir.']] },
-    { on: ['idle', 5], do: [[0, 'say', 'Nein, wirklich. Nach dir.']] },
+    { on: ['idle', 0.6], do: [[0, 'say', 'Nach dir.']] },
+    { on: ['idle', 3], do: [[0, 'say', 'Nein, wirklich. Nach dir.']] },
   ] },
 { name: 'Verfolger', map: M({ 5: '.............#####', 6: '.............#....', 7: '.............#....', 8: '.............#....', 9: '.............#....', 10: '.............#....', 11: '......K......#....', 12: '.............#....', 13: '.............#....', 14: '.............#....', 15: '.....##......#....', 16: '.............#....', 17: '.............#....', 18: '........###..#....', 19: '.............#....', 20: '..S..........#..D.' }, 21),
   bodies: [{ id: 's', k: 'saw', at: [0, 20], hide: 1 }],
@@ -186,9 +186,9 @@ const LEVELS = [
     { on: ['touch', 'knopf'], do: [[0, 'say', 'Kannst du lesen? Nur Personal.']] },
     { on: ['bodyin', 'w', 2, 16, 1, 1], do: [[0, 'press', 'knopf'], [0.1, 'unlock', 'door'], [0.3, 'say', 'Horst hat aufgemacht. Danke, Horst.']] },
   ] },
-{ name: 'Schlafmütze', map: M({ 13: '......K...........', 16: '.S.............D..' }, 17),
+{ name: 'Schlafmütze', map: M({ 13: '...K...######.....', 14: '.......######.....', 15: '.......######.....', 16: '.S.............D..' }, 17),
   bodies: [{ id: 'w', k: 'guard', at: [9, 16], nap: 1, mv: { m: 'guard', to: [8, 16], sp: 2.5 } }],
-  signs: [{ at: [6, 10], t: 'PSSST!' }],
+  signs: [{ at: [9, 10], t: 'PSSST! HORST SCHLÄFT' }],
   rules: [
     { on: ['jump', 1], do: [[0.1, 'wake', 'w'], [0.2, 'say', 'Toll. Jetzt ist er wach.']] },
     { on: ['near', 'door', 3], do: [[0, 'wake', 'w'], [0, 'shake', 4], [0.1, 'say', 'Knaaarz. Die Tür war das.']] },
@@ -226,7 +226,7 @@ const LEVELS = [
     { on: ['time', 0], do: [[0, 'ctl', -1], [0.2, 'voice', 'flip']] },
     { on: ['zone', 9, 0, 9, 24], do: [[0, 'ctl', 1], [0.2, 'say', 'Wieder normal. Du hattest dich gerade gewöhnt.']] },
   ] },
-{ name: 'Kipp', flip: 1, map: M({ 5: F, 6: F, 7: F, 8: '............#.....', 9: '............#.....', 10: '............#.....', 11: '.......#....#.....', 12: '.......#..K.#.....', 13: '.......#..........', 14: '.......#..........', 15: '.......#..........', 16: '.S.....#........D.' }, 17),
+{ name: 'Kipp', flip: 1, map: M({ 5: F, 6: F, 7: F, 8: '..........^^#.....', 9: '............#.....', 10: '............#.....', 11: '.......#....#.....', 12: '.......#..K.#.....', 13: '.......#..........', 14: '.......#..........', 15: '.......#..........', 16: '.S.....#^.....^.D.' }, 17),
   signs: [{ at: [3, 14.3], t: 'OBEN: SIEHE UNTEN', post: 1 }],
   rules: [{ on: ['jump', 1], do: [[0.1, 'say', 'Springen heißt hier umziehen.']] }] },
 { name: 'Mondsprung', map: M({ 8: '........#########.', 9: '........^^^^^^^^^.', 13: '................K.', 16: '.S...............D', 17: '#####..###....####', 18: '#####..###....####', 19: '#####..###....####', 20: '#####..###....####', 21: '#####..###....####', 22: '#####..###....####', 23: '#####..###....####' }),
@@ -314,11 +314,11 @@ const TIPS = [
   ['Wer wegläuft, kommt auch irgendwo an.', 'Schau mal links.'],
   ['Die Lücke ist anhänglich.', 'Früher springen, als nötig scheint.'],
   ['Stehen bleiben ist hier die Falle.', 'Erst hinter dir, dann vor dir. Beim letzten Mal springen.'],
-  ['Auch eine falsche Tür öffnet etwas.', 'Lauf in die Papptür. Pappe trägt.'],
+  ['Auch eine falsche Tür öffnet etwas.', 'Rauf zur Papptür. Pappe trägt.'],
   ['Das Schild meint es gut. Mehr auch nicht.', 'Oben bleiben. Über die Lücke, dann über die Stacheln.'],
   ['Runter ist auch eine Richtung.', 'Lass dich fallen. Unten links tut sich was.'],
   ['Verbote sind hier Wegbeschreibungen.', 'Drück.'],
-  ['Sie macht dir alles nach.', 'Nach dem Stachel nicht mehr springen.'],
+  ['Sie macht dir alles nach.', 'Nach dem Stachel stehen bleiben, bis sie unten ist.'],
   ['Wer ganz oben ankommt, war zu lange drin.', 'Auf halber Höhe nach rechts aussteigen.'],
   ['Zwei von drei Pfeilen sagen die Wahrheit.', 'Unten links. Die Stacheln dort sind aus Pappe.'],
   ['Was oben hängt, kommt auch mal runter.', 'Fast bis zur Tür, dann hinterherspringen.'],
@@ -327,7 +327,7 @@ const TIPS = [
   ['Aller guten Dinge sind drei.', 'Dreimal aufs Trampolin. Das dritte Mal zählt.'],
   ['Was dich erschlagen wollte, trägt dich auch.', 'Klotz fallen lassen, draufklettern, zur Tür.'],
   ['Diese Treppe kommt zu dir.', 'Rechts, links, rechts. Den Rest macht der Boden.'],
-  ['Sie hat es nur eilig, wenn du es eilig hast.', 'Stehen bleiben, zielen, drüberspringen.'],
+  ['Sie haben es nur eilig, wenn du es eilig hast.', 'Stehen bleiben, zielen, drüberspringen. Zweimal.'],
   ['Dein Feind hat den Schlüssel. Er weiß es nur nicht.', 'Lock die Säge an die Wand. Du weichst nach oben aus.'],
   ['Manche Türen drehen nur eine Runde.', 'Auf dem Band bleiben. Sie kommt von links zurück.'],
   ['Was fliegt, das trägt.', 'Auf den Geschossen nach rechts hüpfen.'],
@@ -337,7 +337,7 @@ const TIPS = [
   ['Er ist unbesiegbar. Aber nicht schwindelfrei.', 'Zurückbleiben und warten. Sein Balken wird deine Brücke.'],
   ['Eine Mütze ist kein Helm.', 'Spring ihm auf den Kopf.'],
   ['Nur Personal. Dann hol halt Personal.', 'Lass dich jagen, quer über den Knopf.'],
-  ['Wer hüpft, der weckt.', 'An ihm vorbeigehen. Erst am Ende rennen.'],
+  ['Wer hüpft, der weckt.', 'Nicht springen. An ihm vorbeigehen, am Ende rennen.'],
   ['Die Leiter trägt Schnurrbart.', 'Auf seinen Kopf springen, kurz vor der Wand.'],
   ['Drei Wachen, zwei Mutige.', 'Der ganz unten tut dir nichts.'],
   ['Merk dir was, solange das Licht brennt.', 'Die Stufen gehen im Zickzack. Wo Licht wandert, ist Horst.'],
@@ -360,7 +360,19 @@ const TIPS = [
   ['Diesmal meinen es die Schilder ernst.', 'Knopf überspringen, links runter, zur Papptür.'],
   ['Sie will dasselbe wie du.', 'Unten stehen bleiben. Sie kommt schon.'],
 ];
-LEVELS.forEach((l, i) => { l.world = i >> 3; l.id = i; l.tips = TIPS[i]; });
+// Optional dares, checked by sim.dareFail/dareWon and proven by tools/verify.js. Shown once a stage is done.
+// jumps: at most n, stop: never stand still, unseen: no guard notices you, rule: this rule must have fired
+const DARES = {
+  2: { t: 'Fall in die Lücke!', rule: 1 },
+  8: { t: 'Höchstens 1 Sprung', jumps: 1 },
+  17: { t: 'Nie stehen bleiben', stop: 1 },
+  19: { t: 'Kein einziger Sprung', jumps: 0 },
+  20: { t: 'Höchstens 2 Sprünge', jumps: 2 },
+  25: { t: 'Horst sieht dich nicht', unseen: 1 },
+  27: { t: 'Kein einziger Hopser', jumps: 0 },
+  31: { t: 'Erst zur Attrappe!', rule: 0 },
+};
+LEVELS.forEach((l, i) => { if (DARES[i + 1]) l.dare = DARES[i + 1]; l.world = i >> 3; l.id = i; l.tips = TIPS[i]; });
 
 const api = { WORLDS, LEVELS, M };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TLevels = api;
