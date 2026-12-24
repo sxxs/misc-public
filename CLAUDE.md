@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.1.0)
+├── ausreden/                  # Paper theatre typing game (v0.2.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Christmas cat jump & run (v6.2)
@@ -51,23 +51,27 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.1.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.2.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
 **Rules to keep:**
 - Reading is free: the clock starts with the first key. Suspicion (`B.st.sus`) rises only in pauses inside a sentence, relative to the player's own pace (`takt()`)
 - The key to press is never lit up at once, only after hesitation (paper keyboard)
+- The hero never speaks aloud: that is the player
+- Music stays in the background: no walking bass, no flute-like leads (rejected by the user)
+- The pause menu (Esc or button) is always reachable, progress is saved at every spoken line (`szene` + `zeile` in the profile). All waiting must go through `uhr.js`, which stops during the pause
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
 **Files:**
 - `folgen/folge-1.txt` - script of the episode; the format is explained at its top, commands are in `regie` in `folge.js`
-- `folge.js` parser and player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
+- `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
 - `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
-- `ton.js` effects and babble voices, `musik.js` sequencer whose layers follow the typing flow
+- `ton.js` synthesised effects and volumes, `stimme.js` recorded voices (`stimmen/<key>.mp3`) with lip sync, `musik.js` two-layer loops (`musik/<piece>-ruhig|voll.mp3`), the second layer follows the typing flow
+- `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.1.0` in all import map entries of `index.html` and `VERSION` in `main.js`
+**Versioning:** bump `0.2.0` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
 **Testing:** `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 

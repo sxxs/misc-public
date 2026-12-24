@@ -1,0 +1,60 @@
+"""Renders the character voices in advance with Qwen3-TTS (Apache 2.0). Runs on a CPU (about 5 s of work per second of speech).
+
+  pip install torch qwen-tts soundfile faster-whisper scipy
+  node werkzeug/saetze.mjs > saetze.json
+  python werkzeug/stimmen.py saetze.json <folder with models> <work folder>     # renders what is missing, checks it, writes stimmen/
+
+Models from huggingface.co: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign as `vd`, Qwen/Qwen3-TTS-12Hz-1.7B-Base as `base`.
+Every character is designed once from a description (stimmen/vorlage-*.mp3 keeps that reference), then all lines are cloned from it, so the voice stays the same.
+"""
+import difflib, json, os, re, subprocess, sys
+import numpy as np, scipy.signal as sig, soundfile as sf, torch
+K = 'wie in einem deutschen Kinderhörspiel.'
+FIGUREN = {
+  'BRÖMMEL': ('Ein älterer, bräsiger deutscher Nachtwächter, tiefe warme Bassstimme, gemütlich, etwas schwer von Begriff, wichtigtuerisch und misstrauisch, spricht langsam und mit komischem Ernst, ' + K, 'Halt! Wer ist da? Statuen reden nicht. Ach so. Das hätte man mir auch mal sagen können.'),
+  'SCHACHT': ('Eine vornehme, strenge deutsche Museumsdirektorin um die sechzig, helle, scharfe, sehr artikulierte Stimme, schnell, theatralisch, ungeduldig und herrisch, ' + K, 'Sie haben zehn Sekunden. Wer sind Sie? Endlich jemand mit Erfahrung! Sie sind eingestellt.'),
+  'KOWALKE': ('Ein alter, knurriger deutscher Hausmeister, sehr tiefe, raue, kratzige Stimme, müde, trocken und lässig, brummt mit Ruhrpott-Charme, ' + K, 'Na. Neu hier? Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war? Nie!'),
+  'AUDIOGUIDE': ('Eine glatte, überfreundliche deutsche Frauenstimme wie eine Museumsführung vom Band, gleichmäßig, sachlich, professionell, mit einem Hauch Verachtung.', 'Hier sehen Sie einen Menschen, der gerade lügt. Das Ding ist nicht kaputt. Das Ding ist enttäuscht.'),
+  'STATUE': ('Ein uralter, würdevoller römischer Kaiser, der Schnupfen hat: tiefe, verschnupfte, nasale, erschöpfte Männerstimme, sehr langsam, pathetisch und leidend, spricht Deutsch.', 'Entschuldigung. Ich war krank. Jetzt geht es mir wieder besser. Und wer sind Sie?')}
+EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,'}
+ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
+saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
+roh = lambda i: f'{arbeit}/{i}.wav'; ref = lambda w: f'{arbeit}/vorlage-{w}.wav'; wort = lambda t: re.sub(r'[^a-zäöüß ]', '', t.lower())
+
+def modell(n):
+    from qwen_tts import Qwen3TTSModel
+    return Qwen3TTSModel.from_pretrained(f'{modelle}/{n}', device_map='cpu', dtype=torch.float32)
+def sprechen(liste, saat):
+    m = modell('base')
+    for w in FIGUREN:
+        L = sorted((s for s in liste if s['wer'] == w), key=lambda s: len(s['text'])); v = L and m.create_voice_clone_prompt(ref_audio=ref(w), ref_text=FIGUREN[w][1])
+        for i in range(0, len(L), 6):
+            g = L[i:i + 6]; torch.manual_seed(saat); W, sr = m.generate_voice_clone(text=[s['text'] for s in g], language=['German'] * len(g), voice_clone_prompt=v * len(g), max_new_tokens=160)
+            for s, x in zip(g, W): sf.write(roh(s['id']), x, sr)
+            print(w, i + len(g), '/', len(L), flush=True)
+def pruefen(liste): # compares a transcript with the text, returns what sounds wrong, is cut off or far too long
+    from faster_whisper import WhisperModel
+    m = WhisperModel('small', device='cpu', compute_type='int8'); schlecht = []
+    for s in liste:
+        x, sr = sf.read(roh(s['id'])); t = ' '.join(a.text for a in m.transcribe(sig.resample_poly(x, 2, 3).astype(np.float32), language='de', beam_size=2)[0]); q = difflib.SequenceMatcher(None, wort(s['text']).replace(' ', ''), wort(t).replace(' ', '')).ratio(); d = len(x) / sr
+        if q < .8 or d > 1.6 + len(s['text']) * .13: schlecht.append(s); print('%.2f %.1fs' % (q, d), s['wer'], s['id'], s['text'], '->', t.strip(), flush=True)
+    return schlecht
+def ausgeben():
+    for s in saetze:
+        f = EXTRA.get(s['wer'], '') + 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,loudnorm=I=-18:TP=-2:LRA=11'
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', roh(s['id']), '-af', f, '-ar', '24000', '-ac', '1', '-b:a', '48k', f"{ZIEL}/{s['id']}.mp3"], check=True)
+    ids = [s['id'] for s in saetze]; json.dump(sorted(ids), open(f'{ZIEL}/liste.json', 'w'))
+    for f in os.listdir(ZIEL):
+        if f.endswith('.mp3') and f[:-4] not in ids and not f.startswith('vorlage'): os.remove(f'{ZIEL}/{f}')
+
+if __name__ == '__main__':
+    fehlt = [w for w in FIGUREN if not os.path.exists(ref(w))]
+    if fehlt:
+        m = modell('vd')
+        for w in fehlt: torch.manual_seed(1); x, sr = m.generate_voice_design(text=FIGUREN[w][1], language='German', instruct=FIGUREN[w][0]); sf.write(ref(w), x[0], sr)
+        del m
+    offen = [s for s in saetze if s['id'] in nur or not os.path.exists(roh(s['id']))]; saat = 7
+    if offen: sprechen(offen, saat)
+    offen = pruefen(saetze)
+    while offen and saat < 10: saat += 1; sprechen(offen, saat); offen = pruefen(offen)
+    ausgeben(); print('fertig, weiterhin auffällig:', [s['text'] for s in offen])

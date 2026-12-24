@@ -1,7 +1,8 @@
 // Typing engine: strips, own-pace suspicion, combos ("Griffe"), late key hints. It never lights up the next key at once.
 import * as B from './buehne.js';
-import { silbe, fx, ac, starte } from './ton.js';
-import { fluss, grundton, vorbereiten } from './musik.js';
+import { fx, starte } from './ton.js';
+import { jetzt, pausiert } from './uhr.js';
+import { fluss, vorbereiten } from './musik.js';
 import { takt, merkAnschlag, merkGriff, sichern } from './speicher.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
@@ -24,6 +25,7 @@ addEventListener('keydown', e => {
   if (ersteTaste) { ersteTaste = false; starte(); setTimeout(vorbereiten, 0); }
   if (e.ctrlKey || e.metaKey || e.altKey && e.key.length !== 1) return;
   if (['Tab', 'Escape'].includes(e.key)) { if (e.key === 'Escape') dispatchEvent(new Event('pause')); return; }
+  if (pausiert()) return;
   if ([' ', 'Backspace', "'", '/', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) e.preventDefault();
   if (e.repeat || ['Shift', 'CapsLock', 'Dead', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
   if (ziel) ziel(e); else if (ueberspringen) { const f = ueberspringen; ueberspringen = null; f(e); }
@@ -66,12 +68,12 @@ export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
     let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; const iv = [], zeit = [], sauber = []; if (i) { zeit[0] = t0; sauber[0] = true; }
-    const griffe = finde(text), H = B.fig.HELD, m = takt(), da = performance.now(); let geholfen = false;
+    const griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(); let geholfen = false;
     const zeig = () => { s.b.forEach((b, k) => { b.classList.toggle('ok', k < i); b.classList.toggle('jetzt', k === i); if (k !== i) b.classList.remove('tipp'); }); status.erwartet = text[i] ?? null; status.text = text; };
     zeig();
     const schluss = grund => { if (ende) return; ende = true; ziel = null; status.erwartet = null; weg(); tasten(null); hinweis(''); sichern(); if (grund !== 'verdacht') { s.classList.add('fertig'); setTimeout(() => s.remove(), 270); } fertig({ grund, iv, fehler, pausen, gezuendet, ms: letzte - start, i, streifen: s }); };
     ziel = e => {
-      if (e.key.length !== 1 || ende) return; const now = performance.now(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'";
+      if (e.key.length !== 1 || ende) return; const now = jetzt(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'";
       const gleich = ch === soll || (o.milde && ch.toLowerCase() === soll.toLowerCase());
       if (!gleich) {
         if (ch.toLowerCase() === soll.toLowerCase()) { hinweis(e.getModifierState?.('CapsLock') ? 'Die <b>Feststelltaste</b> ist an. Einmal drücken!' : soll !== soll.toLowerCase() ? `Großes ${soll}: <b>⇧</b> festhalten und <b>${soll}</b> drücken` : 'Hier klein: <b>⇧</b> loslassen'); fx.falsch(); }
@@ -80,15 +82,16 @@ export function tippe(text, o = {}) {
       }
       if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (falschAn === 0) merkAnschlag(ms); }
       letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = 0; inPause = false; if (tastenAn) tasten(null); hinweis(o.fuss ?? '');
-      silbe('HELD', soll, undefined, { v: .6, h: i / text.length - .3 }); fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
+      fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
       fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : .035)); i++; zeig(); o.beiBuchstabe?.(i / text.length, i);
       const g = griffe.find(q => q.e === i);
-      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette, grundton()); stempelBild(g.g, kette, art, s.b[g.a]); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
+      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a]); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
       if (o.abbruch && i >= o.abbruch) return schluss('abbruch'); if (i >= text.length) schluss('fertig');
     };
     const hilf = () => { if (ende) return; geholfen = true; tasten(text[i]); s.b[i].classList.add('tipp'); };
     const weg = B.proBild(dt => {
-      const now = performance.now(), ruhe = now - (letzte || da), fak = o.luecken ? .62 : 1;
+      if (pausiert()) return;
+      const now = jetzt(), ruhe = now - (letzte || da), fak = o.luecken ? .62 : 1;
       if (ruhe > (start ? Math.max(2300, m * 5) : 5200) * fak) hilf();
       if (o.luecken && ruhe > (start ? 1100 : 2600)) s.b[i]?.classList.add('tipp');
       if (start && ruhe > Math.max(700, 3 * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
@@ -106,7 +109,7 @@ export function waehle(liste, o = {}) {
     const box = $('#tippen'); const S = liste.map(l => { const s = streifen(l.text, { cls: 'wahl ' + (o.cls ?? ''), frech: l.frech }); s.querySelector('.p').prepend(el('span', 'anfang', l.text[0])); s.title = ''; return s; }); box.replaceChildren(...S);
     status.erwartet = liste.map(l => l.text[0]); status.text = liste.map(l => l.text); hinweis(o.fuss ?? 'Tipp den ersten Buchstaben der Antwort, die du nehmen willst.');
     const nimm = (k, t0) => { ziel = null; S.forEach((s, j) => { if (j !== k) { s.classList.add('fertig'); setTimeout(() => s.remove(), 250); } }); hinweis(''); const s = S[k]; s.classList.remove('wahl'); s.querySelector('.anfang').remove(); s.querySelector('.frech')?.remove(); r({ k, streifen: s, t0 }); };
-    ziel = e => { if (e.key.length !== 1) return; const k = liste.findIndex(l => l.text[0].toLowerCase() === e.key.toLowerCase()); if (k < 0) { fx.falsch(); S.forEach(s => { s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); }); return; } silbe('HELD', e.key); fx.taste(); nimm(k, performance.now()); };
+    ziel = e => { if (e.key.length !== 1) return; const k = liste.findIndex(l => l.text[0].toLowerCase() === e.key.toLowerCase()); if (k < 0) { fx.falsch(); S.forEach(s => { s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); }); return; } fx.taste(); nimm(k, jetzt()); };
     if (o.klick) S.forEach((s, k) => { s.onclick = () => { if (ersteTaste) { ersteTaste = false; starte(); vorbereiten(); } nimm(k, 0); }; });
   });
 }
@@ -116,7 +119,7 @@ export function eingabe(max, beiAenderung) {
     let v = ''; const s = el('div', 'zettel streifen'), p = el('div', 'p'); s.append(p); $('#tippen').replaceChildren(s); const zeig = () => { p.textContent = ''; [...v].forEach(c => { const b = el('span', 'b ok'); b.textContent = c; p.append(b); }); p.append(el('span', 'b leer jetzt', ' ')); beiAenderung?.(v); status.erwartet = 'NAME'; }; zeig(); hinweis('Tipp deinen Namen und drück dann <b>Enter ⏎</b>');
     ziel = e => {
       if (e.key === 'Backspace') { v = v.slice(0, -1); fx.papier(.6); zeig(); } else if (e.key === 'Enter') { if (!v.trim()) { fx.falsch(); return; } ziel = null; hinweis(''); s.classList.add('fertig'); setTimeout(() => s.remove(), 260); status.erwartet = null; r(v.trim()); }
-      else if (e.key.length === 1 && /[\p{L}0-9 \-]/u.test(e.key) && v.length < max) { v += v ? e.key : e.key.toUpperCase(); fx.taste(); silbe('HELD', e.key); B.fig.HELD.sagMund(B.mundFuer(e.key)); zeig(); }
+      else if (e.key.length === 1 && /[\p{L}0-9 \-]/u.test(e.key) && v.length < max) { v += v ? e.key : e.key.toUpperCase(); fx.taste(); B.fig.HELD.sagMund(B.mundFuer(e.key)); zeig(); }
     };
   });
 }

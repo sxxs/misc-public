@@ -1,18 +1,20 @@
 // Direction: speech, performance of typed lines, curtain, title boards.
 import * as B from './buehne.js';
-import { silbe, tempo, fx, ac, an } from './ton.js';
+import { fx, an } from './ton.js';
+import { warte, nach } from './uhr.js';
+import { sprich, still } from './stimme.js';
+import { name } from './speicher.js';
 import { paint, F, rnd } from './papier.js';
 import { aufUeberspringen, status } from './tippen.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
-export const warte = s => new Promise(r => setTimeout(r, s * 1000));
-const wartetAufTaste = ms => new Promise(r => { const t = setTimeout(() => { aufUeberspringen(null); status.weiter = false; r(); }, ms); status.weiter = true; aufUeberspringen(() => { clearTimeout(t); status.weiter = false; r(); }); });
+const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
 const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: '???' };
 
 let blase = null, blaseWer = null;
 export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
 function neueBlase(wer, text) {
-  stille(true); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : ''));
+  stille(true); still(); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : ''));
   if (wer !== 'HELD') { const w = el('span', 'wer'); w.textContent = NAMEN[wer] ?? wer; b.append(w); }
   const p = el('div', 'p'); b.append(p); const sp = [...text].map(c => { const s = el('span', 'zu'); s.textContent = c; p.append(s); return s; }); b.append(el('span', 'zipfel'));
   $('#blasen').append(b); blase = b; blaseWer = wer; setzBlase(); return sp;
@@ -28,22 +30,25 @@ export function setzBlase() {
 }
 const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
 
-/* A supporting character speaks. weiter: another spoken line follows, so leave time to read. */
-export async function sag(wer, laune, text, { weiter = false } = {}) {
-  const f = B.fig[wer]; if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: f.Z.x > 1 ? -1 : 1 }); f.redet = true;
-  const sp = neueBlase(wer, text); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; const frage = text.endsWith('?'), je = 34 * tempo(wer); fx.papier(.7);
-  for (let i = 0; i < sp.length; i++) {
-    sp[i].className = ''; if (schnell) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { if (i % 2 === 0 || /[aeiouäöü]/i.test(c)) { if (an()) silbe(wer, c, undefined, { h: frage ? (i / sp.length) * 1.3 - .4 : .3 - i / sp.length * .7 }); f.sagMund(B.mundFuer(c)); if (i % 4 === 0) f.impuls({ nod: .03, tilt: (Math.random() - .5) * .05, foreL: (Math.random() - .5) * .35 }); } }
-    else f.sagMund('zu'); await warte((/[.!?]/.test(c) ? 230 : c === ',' ? 130 : je) / 1000);
+/* A supporting character speaks. The letters appear with the recording; without one they appear at reading pace. weiter: another spoken line follows, so leave time to read. */
+export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}) {
+  const text = roh.replaceAll('{NAME}', name()), f = B.fig[wer]; if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: f.Z.x > 1 ? -1 : 1 }); f.redet = true;
+  const sp = neueBlase(wer, text); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; fx.papier(.5);
+  const ton = await sprich(wer, roh, wer === 'HELD' ? .2 : -.2), stumm = (sp.length * 34 + 200) / 1000; let i = 0, zeit = 0, takt = 0, mund = 0;
+  for (; ;) {
+    const s = ton?.stand(), p = schnell ? 1 : ton ? s.anteil * 1.04 + .02 : zeit / stumm, bis = Math.min(sp.length, Math.ceil(p * sp.length)); for (; i < bis; i++) sp[i].className = '';
+    if (schnell || (ton ? s.fertig : zeit >= stumm)) break; const c = text[Math.max(0, i - 1)], offen = ton ? s.laut > .13 : /[a-zäöüß]/i.test(c);
+    if (zeit >= mund) { mund = zeit + .085; f.sagMund(offen ? B.mundFuer(c) : 'zu'); if (offen && ++takt % 4 === 1) f.impuls({ nod: .03, tilt: (Math.random() - .5) * .05, foreL: (Math.random() - .5) * .35 }); }
+    await warte(.03); zeit += .03;
   }
-  f.sagMund('zu'); f.redet = false; aufUeberspringen(null); status.weiter = false;
-  if (weiter) await wartetAufTaste(650 + text.length * 40);
+  for (; i < sp.length; i++) sp[i].className = ''; f.sagMund('zu'); f.redet = false; aufUeberspringen(null); status.weiter = false; if (schnell) still();
+  if (weiter) await wartetAufTaste(schnell ? 500 + text.length * 40 : kurz ? 250 : ton ? 650 : 650 + text.length * 40);
 }
 /* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
 export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
   const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
   f.setz({ armR: 1.15, foreR: .75, armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
-  for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { silbe('HELD', c, undefined, { v: .95, h: .5 - i / sp.length }); f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
+  for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
   f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ armR: f.haelt ? .9 : .12, foreR: f.haelt ? 1.35 : -.12, armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
 }
 
@@ -83,4 +88,4 @@ export async function titelBild(name, klein, gross) {
   await warte(.6); await wartetAufTaste(4300); t.classList.add('weg'); fx.wusch(1); await warte(.55); tafel();
 }
 export async function zwischentitel(klein, gross) { tafel(unterzeile(klein, gross, true)); await wartetAufTaste(1700); tafel(); }
-export { wartetAufTaste, el };
+export { wartetAufTaste, warte, el };

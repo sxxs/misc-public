@@ -1,14 +1,16 @@
 # Folge 1: Ich bin nicht hier
 #
 # So wird eine Folge geschrieben:
-#   == name            neue Szene (Speicherpunkt)
+#   == name Titel      neue Szene. Gespeichert wird bei jedem gesprochenen Satz
 #   FIGUR (laune): …   jemand spricht. Launen: neutral glaubt stutzt prueft streng schreck froh traurig muede
 #   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | abbruch=9
 #   ? Text | frech     Antwort zur Wahl. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
 #   @befehl …          Regie, siehe js/folge.js
-#   {NAME}             Name des Spielers
+#   {NAME}             Name des Spielers (wird angezeigt, aber nicht mitgesprochen)
+#
+# Nach Änderungen an gesprochenen Sätzen: Stimmen neu erzeugen, siehe werkzeug/LIESMICH.md. Sätze ohne Aufnahme bleiben stumm.
 
-== prolog
+== prolog Nachts im Museum
 @ort saal
 @kostuem aus
 @musik traum
@@ -36,7 +38,7 @@ BRÖMMEL (neutral): Und wie heißt die Vertretung?
 @name
 @titel
 
-== nase
+== nase Die Nase
 @ort saal
 @kostuem statue
 @auf BRÖMMEL -2.75 sofort
@@ -85,7 +87,7 @@ BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
 @vorhang zu
 @zwischentitel Etwas später|Im Büro der Direktorin
 
-== buero
+== buero Bei der Direktorin
 @ort buero
 @kostuem statue
 @nase an
@@ -128,7 +130,7 @@ SCHACHT (glaubt): Von der Vertretung.
 @vorhang zu
 @zwischentitel Noch etwas später|Ganz unten im Keller
 
-== keller
+== keller Im Keller
 @ort keller
 @kostuem wache
 @nase an
@@ -167,7 +169,7 @@ KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 @vorhang zu
 @zwischentitel Jetzt wird es ernst|Die große Lüge
 
-== luege
+== luege Die große Lüge
 @ort saal
 @kostuem wache
 @nase an
