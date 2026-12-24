@@ -42,6 +42,11 @@ Der Prüfer beweist nur „schaffbar“. „Keinen Weg gefunden“ heißt nicht 
 Wachen: `k: 'guard'`, `mv: { m: 'guard', to: [x, y] }`. Sie pendeln, erschrecken kurz, wenn sie
 Trollchen sehen, und rennen dann los. Ein Sprung auf den Kopf macht sie kurz benommen.
 
+## Schilder
+
+`signs: [{ at: [x, y], t, alt, post: 1 }]`: `alt` ersetzt den Text ab fünf Stürzen, `post` stellt das Schild auf einen Pfahl.
+Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. Schilder ändern nichts am Spiel.
+
 ## Sonst
 
 - `?debug=1` schaltet alle Level frei, `?debug=1&l=26` springt zu einem Level

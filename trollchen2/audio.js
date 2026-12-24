@@ -47,7 +47,7 @@ const A = {
     const g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     const filt = (type, f, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
     this.master = g(0.8, c.destination);
-    const makeup = g(1.25, this.master), comp = c.createDynamicsCompressor();
+    const makeup = g(.5, this.master), comp = c.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .15; comp.connect(makeup);
     this.mus = g(this.music ? .62 : 0, comp); this.duck = g(1, this.mus);
     this.eq = c.createBiquadFilter(); this.eq.type = 'peaking'; this.eq.frequency.value = 1800; this.eq.gain.value = 0; this.eq.connect(this.duck);
@@ -60,7 +60,7 @@ const A = {
     const len = c.sampleRate * 1.2 | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const rv = c.createConvolver(); rv.buffer = ir; rv.connect(this.lp); this.rev = g(.16, rv); this.mel.connect(this.rev);
-    this.fx = g(this.sfx ? .7 : 0, this.master); this.vb = g(this.voice ? 1 : 0, this.master);
+    this.fx = g(this.sfx ? 1 : 0, this.master); this.vb = g(this.voice ? 1 : 0, this.master);
     const nb = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // persistent pad: three voices, two saws each
     this.padG = g(.045, this.mel); this.padF = filt('lowpass', 900, .7, this.padG); this.pad = [];
@@ -192,7 +192,7 @@ const A = {
     return true;
   },
   ahem() { this.f('sawtooth', 130, 105, .09, .07); this.f('sawtooth', 120, 95, .12, .07, .13); },
-  set(k, v) { this[k] = v; if (!this.ctx) return; const n = { music: [this.mus, .62], sfx: [this.fx, .7], voice: [this.vb, 1] }[k]; n[0].gain.setTargetAtTime(v ? n[1] : 0, this.now(), .02); if (k === 'voice' && !v && this.src) try { this.src.stop(); } catch (e) {} },
+  set(k, v) { this[k] = v; if (!this.ctx) return; const n = { music: [this.mus, .62], sfx: [this.fx, 1], voice: [this.vb, 1] }[k]; n[0].gain.setTargetAtTime(v ? n[1] : 0, this.now(), .02); if (k === 'voice' && !v && this.src) try { this.src.stop(); } catch (e) {} },
 };
 document.addEventListener('visibilitychange', () => { if (A.ctx) document.hidden ? A.ctx.suspend() : A.ctx.resume().catch(() => {}); });
 window.TAudio = A;
