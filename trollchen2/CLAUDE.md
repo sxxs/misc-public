@@ -35,7 +35,9 @@ Der Prüfer beweist nur „schaffbar“. „Keinen Weg gefunden“ heißt nicht 
 
 ## Stimme
 
-Der Erzähler ist mit ElevenLabs aufgenommen (78 kurze Clips aus Version 1). Alle anderen Sätze sind Textblasen, bis es eine Aufnahme gibt.
+Der Erzähler ist mit ElevenLabs aufgenommen: 77 kurze Clips aus Version 1 und alle festen Sätze aus Version 2 (`stimme/`). Neue Sätze sind Textblasen, bis es eine Aufnahme gibt.
+Stimme: „Chris Beck - Witty, Energetic and Bright“ (`SfAtBxtKeIJ5PJmhPaty`), Modell `eleven_v3`, stability 0.5, similarity 0.75, style 0.2. Das sind die Standardwerte in `tools/aufnehmen.mjs`. Modell und Werte der alten Clips sind nicht überliefert, diese hier sind nach Gehör gewählt.
+Nach dem Aufnehmen gegenhören: Selten nuschelt ein Clip oder macht eine lange Pause. Dann `--nochmal "Text"` und neu aufnehmen.
 `tools/saetze.js` sammelt alle Sätze aus den Quelltexten, `tools/aufnehmen.mjs` nimmt die fehlenden auf (Anleitung oben in der Datei) und trägt sie in `stimme.js` ein.
 Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn neu aufnehmen, sonst ist er wieder stumm. Danach Version erhöhen.
 
