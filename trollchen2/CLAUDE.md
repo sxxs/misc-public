@@ -50,7 +50,12 @@ Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. 
 ## Tipps
 
 `TIPS` in `levels.js`: je Level zwei Texte, erst kryptisch, dann deutlicher. Ändert sich ein Level, den Tipp mitprüfen.
-Knopf in der Pause immer, oben ab drei Stürzen; ab acht steht dort „Vormachen“. Eigene Level haben `tip` (im Editor, Reiter Bühne).
+Der Knopf oben ist immer da und hält das Spiel an: kryptisch, dann deutlicher, dann „Vormachen“, ab zehn Stürzen „Überspringen“ (`save.skip`). Eigene Level haben `tip` (im Editor, Reiter Bühne).
+
+## Mutproben
+
+`DARES` in `levels.js`: freiwillige Zusatzaufgabe für ein Level (`jumps`, `stop`, `unseen`, `rule`), geprüft von `dareFail`/`dareWon` in `sim.js`.
+Beide lesen nur den aktuellen Zustand, deshalb kann der Prüfer sie beweisen. Sichtbar erst, wenn das Level geschafft ist. Preise: zwei Hüte.
 
 ## Fehlerberichte
 

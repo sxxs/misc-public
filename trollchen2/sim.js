@@ -380,6 +380,9 @@ class Sim {
   }
 }
 
-const api = { Sim, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
+// Dares are read off the current state only, so the solver can prune with them.
+const dareFail = (s, d) => (d.jumps != null && s.jumps > d.jumps) || !!(d.stop && s.idle > 36 && s.idle !== s.t) || !!(d.unseen && s.bodies.some(b => b.k === 'guard' && (b.st === 1 || b.st === 2)));
+const dareWon = (s, d) => s.won && !dareFail(s, d) && (d.rule == null || !!s.rules[d.rule]);
+const api = { Sim, dareFail, dareWon, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSim = api;
 })(typeof self !== 'undefined' ? self : this);

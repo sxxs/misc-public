@@ -1,7 +1,7 @@
 // Search over the real simulation. Runs in Node (tools/verify.js) and as a Web Worker (editor).
 (function (root) {
 'use strict';
-const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=2.3.0'), root.TSim));
+const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=2.4.0'), root.TSim));
 const { Sim, PHYS, TS, L, R, J, HZ } = S;
 const STEP = 12;                                 // every key state is held for at least 0.1 s, like a thumb
 const INPUTS = [0, L, R, J, L | J, R | J, 'wait'], WAIT = 5;   // 'wait': stand still for half a second
@@ -53,12 +53,12 @@ function solve(level, opt = {}) {
   return r;
 }
 function search(level, opt) {
-  const goal = opt.goal || 'door', max = opt.max, w = opt.w;
+  const dare = opt.dare, goal = opt.goal || 'door', max = opt.max, w = opt.w;
   const start = opt.from ? opt.from.clone() : new Sim(level, { loud: false, ...(opt.clumsy ? CLUMSY : {}) });
   start.loud = false;
   level._k = S.parse(level).cookie;
-  start.usesIdle = (level.rules || []).some(r => r.on[0] === 'idle');
-  start.usesJumps = (level.rules || []).some(r => r.on[0] === 'jump');
+  start.usesIdle = (level.rules || []).some(r => r.on[0] === 'idle') || !!(dare && dare.stop);
+  start.usesJumps = (level.rules || []).some(r => r.on[0] === 'jump') || !!(dare && dare.jumps != null);
   const open = new Heap(), seen = new Set(), visits = new Map();
   // 'new': prefer places (tile + fired rules) that were rarely seen so far. Finds lifts and detours that lead away from the door.
   const F = w !== 'new' ? s => s.t + w * dist(s, goal) / PHYS.run * HZ : s => {
@@ -74,11 +74,11 @@ function search(level, opt) {
     for (const i of INPUTS) {
       const c = s.clone(); c.door = c.body('door');
       const len = i === 'wait' ? STEP * WAIT : STEP, inp = i === 'wait' ? 0 : i;
-      for (let k = 0; k < len && !c.dead && !c.won; k++) c.step(inp);
-      if (c.dead) continue;
+      let bad = false; for (let k = 0; k < len && !c.dead && !c.won && !bad; k++) { c.step(inp); bad = !!dare && S.dareFail(c, dare); }
+      if (c.dead || bad) continue;
       const node = { f: 0, s: null, p: n, i };
       if (c.won) {
-        if (goal === 'cookie' && !c.cookie) continue;
+        if (goal === 'cookie' && !c.cookie || dare && !S.dareWon(c, dare)) continue;
         const inputs = []; for (let q = node; q.p; q = q.p) if (q.i === 'wait') inputs.push(0, 0, 0, 0, 0); else inputs.push(q.i);
         return { ok: true, inputs: inputs.reverse(), ticks: c.t, nodes, cookie: c.cookie };
       }
