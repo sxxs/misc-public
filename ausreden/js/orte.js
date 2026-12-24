@@ -1,0 +1,147 @@
+// Locations: each returns a group plus its light mood. All props are paper.
+import * as T from 'three';
+import { card, put, gruppe, F, reseed } from './papier.js';
+import { nase } from './figuren.js';
+
+const boden = (g, a, b, z = 5.2) => {
+  const fl = card(20, 9, k => { for (let i = 0; i < 20; i++) for (let j = 0; j < 9; j++) k.flat(i - 10, j, 1.01, 1.01, (i + j) % 2 ? a : b); for (let i = 0; i < 20; i++) k.line([[i - 10, 0], [i - 10, 9]], 'rgba(0,0,0,.25)', .02); for (let j = 0; j < 9; j++) k.line([[-10, j], [10, j]], 'rgba(0,0,0,.25)', .02); }, { px: 64, solid: true });
+  fl.rotation.x = -Math.PI / 2; put(g, fl, 0, 0, z); fl.castShadow = false; return fl;
+};
+const rahmen = (w, h, draw, gold = F.gold) => card(w + .7, h + .7, k => {
+  const W = w / 2 + .24, H = h + .56; k.cut([[-W, .08], [W, .08], [W, H], [-W, H]], gold, { edge: .06 });
+  k.g.save(); const p = k.cut([[-w / 2, .32], [w / 2, .32], [w / 2, h + .32], [-w / 2, h + .32]], '#7fb0a0', { edge: .04, jit: .015 }); k.g.clip(p); k.g.translate(0, .32); draw(k); k.g.restore();
+  for (const [x, y] of [[-W, .08], [W, .08], [W, H], [-W, H]]) k.ell(x * .97, y + (y < 1 ? .06 : -.06), .11, .11, '#f0bb3e', { n: 6, edge: .02 });
+});
+
+export function dino() {
+  // skeleton with its own blinking eye; the nose spot is exposed for the finale
+  const g = new T.Group(), b = F.knochen, o = { edge: .045 };
+  put(g, card(6.4, 4.6, k => {
+    k.kurve([[-3.05, 2.5], [-2.2, 1.95], [-1.4, 1.95], [-1.2, 2.2], [-2, 2.25], [-3, 2.75]], b, o);
+    for (let i = 0; i < 5; i++) k.kurve([[-2.7 + i * .3, 2.42 - i * .07], [-2.56 + i * .3, 2.42 - i * .07], [-2.6 + i * .3, 2.8 - i * .06], [-2.72 + i * .3, 2.8 - i * .06]], b, o);
+    const bein = (x, s) => { k.kurve([[x - .15, 1.1], [x + .15, 1.05], [x + .3 * s, 2.1], [x - .1, 2.15]], b, o); k.kurve([[x - .22, .2], [x + .02, .2], [x + .16, 1.2], [x - .1, 1.2]], b, o); k.kurve([[x - .3, .04], [x + .42, .04], [x + .1, .32], [x - .22, .3]], b, o); };
+    bein(-1.15, 1); bein(.35, .8);
+    for (let i = 0; i < 6; i++) { const x = -.95 + i * .26; k.kurve([[x, 2.25], [x + .13, 2.25], [x + .24, 1.7], [x + .1, 1.25 + Math.abs(i - 2.5) * .08], [x, 1.3 + Math.abs(i - 2.5) * .08], [x + .1, 1.75]], b, o); }
+    k.kurve([[-1.35, 2.1], [.6, 2.15], [.75, 2.4], [-.2, 2.52], [-1.3, 2.42]], b, o);
+    k.kurve([[.4, 2.12], [.75, 2.2], [1.45, 3.35], [1.2, 3.55], [.55, 2.6]], b, o);
+    for (let i = 0; i < 4; i++) k.ell(.62 + i * .22, 2.62 + i * .28, .13, .11, b, { n: 8, edge: .03 });
+  }), 0, 0, 0);
+  const kopf = gruppe(g, 1.35, 3.35, .06);
+  put(kopf, card(2.4, 1.6, k => {
+    k.kurve([[-.35, .2], [.2, .08], [1.02, .1], [1.05, .3], [.3, .38], [-.3, .5]], b, o);
+    k.kurve([[-.5, .5], [-.1, .42], [1.1, .42], [1.16, .72], [.7, .98], [.2, 1.3], [-.35, 1.25], [-.6, .9]], b, o);
+    for (let i = 0; i < 6; i++) { k.cut([[.28 + i * .13, .47], [.39 + i * .13, .47], [.33 + i * .13, .3]], F.creme, { edge: .015 }); }
+    k.dot(.02, .9, .19, '#241a22'); k.dot(.86, .7, .055, '#241a22');
+  }), 0, -.5, 0);
+  const auge = put(kopf, card(.3, .3, k => k.dot(0, .15, .07, F.gelb), { glow: F.gelb, glowI: 1.2, cast: false }), .04, .26, .04); auge.visible = false;
+  const n = put(kopf, nase(), .98, .08, .08); n.visible = false; n.scale.setScalar(1.25);
+  return { g, kopf, auge, nase: n };
+}
+
+function kaiser() {
+  const g = new T.Group();
+  put(g, card(1.8, 1.7, k => { k.cut([[-.62, .05], [.62, .05], [.62, .22], [.46, .3], [.46, 1.35], [.62, 1.42], [.62, 1.58], [-.62, 1.58], [-.62, 1.42], [-.46, 1.35], [-.46, .3], [-.62, .22]], '#a9b7b4'); [-.24, 0, .24].forEach(x => k.line([[x, .35], [x, 1.3]], '#87979a', .05)); k.rect(-.4, .62, .8, .3, F.gold, { edge: .025 }); k.text('KAISER', 0, .7, .165); }), 0, 0, 0);
+  const kopf = gruppe(g, 0, 1.55, .05);
+  put(kopf, card(2, 2.2, k => {
+    k.kurve([[-.75, .04], [.75, .04], [.6, .5], [.25, .62], [-.25, .62], [-.6, .5]], F.gips); k.kurve([[-.3, .4], [.3, .4], [.3, .8], [-.3, .8]], F.gips2);
+    k.ell(-.55, 1.2, .1, .17, F.gips); k.ell(.55, 1.2, .1, .17, F.gips);
+    k.kurve([[-.4, .6], [0, .48], [.4, .6], [.52, 1.2], [.4, 1.75], [-.4, 1.75], [-.52, 1.2]], F.gips);
+    k.kurve([[-.5, 1.62], [0, 1.72], [.5, 1.62], [.46, 1.98], [0, 2.1], [-.46, 1.98]], F.gips2); for (let i = -4; i < 5; i++) k.ell(i * .12, 1.68 + (4 - Math.abs(i)) * .015, .08, .13, i % 2 ? '#93a59b' : '#aab9af', { n: 8, edge: .02 });
+    k.dot(-.19, 1.27, .1, '#f7f7ef', .07); k.dot(.19, 1.27, .1, '#f7f7ef', .07); k.line([[-.33, 1.4], [-.08, 1.35]], '#8d9b97', .05); k.line([[.33, 1.4], [.08, 1.35]], '#8d9b97', .05);
+    k.line([[-.18, .8], [0, .76], [.18, .8]], '#76837f', .045); k.kurve([[-.12, .92], [.1, .9], [.13, 1.04], [.05, 1.2], [-.04, 1.18], [-.13, 1.03]], F.pappe, { edge: .03, shade: .5 }); k.line([[-.06, .97], [.05, 1.1]], '#7d5a35', .02); k.line([[.04, .95], [-.03, 1.12]], '#7d5a35', .02);
+  }), 0, 0, 0);
+  return { g, kopf };
+}
+const saeule = () => card(1.6, 7.6, k => { k.rect(-.62, .04, 1.24, .4, '#a9b7b4'); k.rect(-.42, .4, .84, 6.6, '#c3cec9'); [-.24, 0, .24].forEach(x => k.line([[x, .55], [x, 6.8]], '#94a5a4', .07)); k.rect(-.62, 6.9, 1.24, .4, '#a9b7b4'); });
+const fenster = (w = 1.7, h = 3) => card(w + .4, h + .4, k => { // moonlit window
+  const W = w / 2; k.kurve([[-W - .12, .06], [W + .12, .06], [W + .14, h * .8], [0, h + .5], [-W - .14, h * .8]], '#20363f');
+  k.kurve([[-W + .06, .22], [W - .06, .22], [W - .04, h * .76], [0, h + .24], [-W + .04, h * .76]], '#6fa3c4', { edge: .02, shade: .3 });
+  k.dot(W * .25, h * .66, .27, '#fdf3cf'); k.dot(W * .25 - .1, h * .66 + .07, .05, '#e6d7a4'); k.dot(W * .25 + .08, h * .66 - .09, .07, '#e6d7a4');
+  k.kurve([[-W, .22], [W, .22], [W, .7], [.3, 1], [-.2, .72], [-.6, .95]], '#2c5570', { edge: .015 }); k.line([[0, .2], [0, h + .2]], '#20363f', .08); k.line([[-W, h * .45], [W, h * .45]], '#20363f', .08);
+}, { glow: '#8fb9dc', glowI: .38, cast: false });
+const seil = (g, x0, x1, z) => { // rope barrier, close to the lens
+  const post = x => put(g, card(.6, 1.7, k => { k.ell(0, .12, .24, .09, F.gold); k.rect(-.05, .14, .1, 1.2, F.gold); k.ell(0, 1.42, .12, .12, '#f0bb3e', { n: 9 }); }), x, 0, z);
+  post(x0); post(x1); const w = x1 - x0; put(g, card(w, .9, k => { const G = k.g; G.lineCap = 'round'; for (const [c, l] of [['#5e1320', .13], ['#a1202f', .09]]) { G.strokeStyle = c; G.lineWidth = l; G.beginPath(); G.moveTo(-w / 2 + .05, .75); G.quadraticCurveTo(0, -.35, w / 2 - .05, .75); G.stroke(); } }), (x0 + x1) / 2, .55, z + .02);
+};
+
+export const ORTE = {
+  saal() {
+    reseed(77); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, F.petrol); for (let x = -10; x < 10; x += 1.1) { k.flat(x, 0, .55, 9, F.petrol2); for (let y = 2.2; y < 9; y += 1.3) { k.g.save(); k.g.translate(x + .82, y); k.g.rotate(.785); k.flat(-.09, -.09, .18, .18, '#2d7371'); k.g.restore(); } } k.flat(-10, 0, 20, 1.45, F.aubergine); for (let x = -10; x < 10; x += 1.4) { k.g.strokeStyle = '#54303f'; k.g.lineWidth = .05; k.g.strokeRect(x + .14, .3, 1.12, .9); } k.rect(-10, 1.42, 20, .14, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
+    boden(g, '#6a3a50', '#432038');
+    put(g, rahmen(1.5, 1.9, k => { k.flat(-1, 0, 2, 2, '#c7a25a'); k.kurve([[-.7, 0], [.7, 0], [.5, .75], [-.5, .75]], F.rot); k.ell(0, 1.05, .36, .44, '#f0c49a'); k.kurve([[-.5, 1.3], [.5, 1.3], [.3, 1.8], [-.3, 1.8]], F.tusche); k.kurve([[-.4, .9], [0, .82], [.4, .9], [.55, 1.08], [0, .96], [-.55, 1.08]], '#3b2018', { edge: .02 }); k.dot(-.12, 1.15, .05, F.tusche); k.dot(.14, 1.15, .05, F.tusche); }), -4.5, 2.15, -2.85);
+    put(g, rahmen(1.7, 1.15, k => { k.flat(-1, 0, 2, 1.2, '#f4b14e'); k.dot(.45, .85, .15, '#fff0b8'); k.cut([[-1, 0], [-.4, .8], [0, .3], [.3, .55], [1, 0]], '#3a1736'); k.kurve([[-.1, .02], [.42, .02], [.36, .22], [.2, .36], [-.02, .28]], F.creme, { edge: .02 }); k.dot(.26, .24, .02, F.tusche); }), 5.4, 3.6, -2.85);
+    put(g, rahmen(.9, 1.15, k => { k.flat(-1, 0, 2, 2, '#e8dcc0'); k.text('?', 0, .22, .95, F.rot); }), -2.75, 3.75, -2.85);
+    put(g, fenster(), 3.0, 2.05, -2.92);
+    put(g, saeule(), -6.2, 0, -1.6); put(g, saeule(), 6.1, 0, -1.6);
+    const d = r.dino = dino(); d.g.position.set(-1.5, 0, -1.9); g.add(d.g);
+    const ka = r.kaiser = kaiser(); ka.g.position.set(4.6, 0, -.5); g.add(ka.g);
+    seil(g, -7.4, -4.2, 2.6); seil(g, 3.9, 7.2, 2.7);
+    // chandelier
+    const l = r.luester = gruppe(g, 0, 7.4, -.9); put(l, card(3.4, 2.6, k => { k.rect(-.03, 1.1, .06, 1.5, F.tusche); k.kurve([[-1.4, .75], [-.6, .3], [.6, .3], [1.4, .75], [.6, .6], [0, .95], [-.6, .6]], F.gold); for (let i = -3; i < 4; i++) { k.rect(i * .43 - .04, .7 - Math.abs(i) * -.02, .08, .32, F.creme, { edge: .02 }); k.kurve([[i * .43 - .05, 1.04], [i * .43 + .05, 1.04], [i * .43, 1.24]], F.gelb, { edge: 0 }); k.kurve([[i * .4 - .05, .3], [i * .4 + .05, .3], [i * .4, .08]], '#9fd0dc', { edge: .015 }); } }), 0, -2.6, 0);
+    r.tick = n => { d.kopf.rotation.z = Math.sin(n * .05) * .025 + (d.dreh ?? 0); l.rotation.z = Math.sin(n * .04) * .02; };
+    r.licht = { himmel: ['#4f86a0', '#3a1736', 1.25], warm: ['#ff9d5c', 10, -3.4, 3, 2.6], kalt: ['#7fb4e6', 14, 3.2, 4.4, -.6], spot: ['#ffe2a0', 105], bg: '#071317' };
+    return r;
+  },
+  buero() {
+    reseed(191); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#8a3558'); for (let x = -10; x < 10; x += .9) for (let y = 1.6; y < 9; y += .9) { const s = ((x * 10 + y * 10) | 0) % 2; k.g.save(); k.g.translate(x + (Math.round(y / .9) % 2) * .45, y); k.dot(0, 0, .2, '#73284a', .28); k.dot(0, .02, .08, '#b5557a', .14); k.g.restore(); } k.flat(-10, 0, 20, 1.5, '#3b1c2c'); k.rect(-10, 1.46, 20, .13, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
+    boden(g, '#8a5a34', '#74481f');
+    const ich = (k, hut) => { k.flat(-2, 0, 4, 3, '#1f5a5a'); k.kurve([[-.6, 0], [.6, 0], [.4, .5], [-.4, .5]], '#7b2a5c'); k.kurve([[-.4, .4], [.4, .4], [.55, 1.1], [.4, 1.7], [-.4, 1.7], [-.55, 1.1]], '#d8dbe6'); k.ell(0, .82, .22, .32, '#f3c39c'); k.dot(-.08, .88, .03, F.tusche); k.dot(.08, .88, .03, F.tusche); k.line([[-.07, .66], [.07, .66]], F.rot, .04); hut?.(k); };
+    put(g, rahmen(1.35, 1.7, k => ich(k)), -4.55, 2.2, -2.85);
+    put(g, rahmen(1, 1.3, k => { k.g.scale(.75, .75); ich(k, q => q.kurve([[-.5, 1.3], [.5, 1.3], [.1, 1.95]], F.rot)); }), -2.9, 3.5, -2.85);
+    put(g, rahmen(1.7, 1.2, k => { ich(k, q => { q.kurve([[-.36, .84], [-.02, .84], [-.06, .98], [-.32, .98]], F.tusche, { edge: 0 }); q.kurve([[.36, .84], [.02, .84], [.06, .98], [.32, .98]], F.tusche, { edge: 0 }); }); }), 4.7, 2.5, -2.85);
+    put(g, fenster(2.1, 3.1), .4, 1.85, -2.92);
+    // shelves of files
+    put(g, card(2.6, 5.4, k => { k.rect(-1.15, .05, 2.3, 5.2, '#4a2a1c'); for (let j = 0; j < 5; j++) { k.flat(-1, .3 + j, 2, .82, '#24120e'); let x = -.98; while (x < .82) { const w = .12 + Math.random() * .12, h = .5 + Math.random() * .25; k.rect(x, .3 + j, w, h, ['#c93524', '#d99a1c', '#2f7f86', '#e6dcc0', '#5d7a3a'][Math.random() * 5 | 0], { edge: .015, jit: .01 }); x += w + .02; } k.rect(-1.08, .2 + j, 2.16, .1, '#6b3f2a', { edge: .02 }); } }), -6.2, 0, -2.1);
+    // desk in front of the director
+    const t = r.tisch = gruppe(g, -2.95, 0, 1.25);
+    put(t, card(4, 1.9, k => { k.rect(-1.75, .05, 3.5, 1.35, '#6b3a22'); [-1.2, 0, 1.2].forEach(x => { k.rect(x - .48, .22, .96, .9, '#7d4629', { edge: .025 }); k.dot(x, .68, .06, F.gold); }); k.rect(-1.9, 1.34, 3.8, .2, '#8a5030'); }), 0, 0, 0);
+    put(t, card(1.2, 1.7, k => { for (let i = 0; i < 12; i++) k.rect(-.42 + (Math.random() - .5) * .16, .05 + i * .115, .84, .11, i % 4 === 1 ? '#f5d27a' : F.creme, { edge: .012 }); }), -1.32, 1.5, -.06);
+    put(t, card(1.1, .8, k => { k.kurve([[-.4, .05], [.4, .05], [.3, .38], [-.3, .38]], F.rot); k.ell(0, .2, .12, .12, F.creme, { n: 10, edge: .02 }); k.kurve([[-.5, .4], [-.24, .36], [0, .48], [.24, .36], [.5, .4], [.46, .62], [0, .66], [-.46, .62]], F.rot); }), 1.25, 1.5, .02);
+    put(t, card(1.3, .4, k => { k.cut([[-.55, .05], [.55, .05], [.48, .32], [-.48, .32]], F.gold); k.text('CHEFIN', 0, .11, .17); }), .05, 1.5, .08);
+    put(g, card(1.6, 2.6, k => { k.kurve([[-.35, .05], [.35, .05], [.45, .7], [-.45, .7]], '#b7572f'); [[0, 1.5, 0], [-.4, 1.3, .6], [.4, 1.3, -.6], [-.25, 1.8, .3], [.25, 1.85, -.3]].forEach(([x, y, a]) => { k.g.save(); k.g.translate(x * .7, y * .85); k.g.rotate(a); k.kurve([[0, -.75], [.16, 0], [0, .75], [-.16, 0]], '#3f7d4a', { edge: .025 }); k.g.restore(); }); }), 5, 0, -.5);
+    r.licht = { himmel: ['#c77f9c', '#2a1020', 1.35], warm: ['#ffb45e', 8, -2.6, 3.6, 2.2], kalt: ['#8fb9f0', 12, 2.2, 4.2, -.8], spot: ['#ffd9a0', 88], bg: '#180a12' };
+    return r;
+  },
+  keller() {
+    reseed(303); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#7c3f2a'); for (let y = 0, j = 0; y < 9; y += .48, j++) for (let x = -10.5 + (j % 2) * .5; x < 10; x += 1) k.flat(x + .03, y + .03, .94, .42, ['#8e4a30', '#83432c', '#95533a', '#743a27'][Math.random() * 4 | 0]); }, { px: 90, solid: true, cast: false }), 0, 0, -3);
+    boden(g, '#5b5348', '#4b443c');
+    const rohr = '#4f7f7a';
+    put(g, card(16, 2.4, k => { k.rect(-8, 1.35, 16, .42, rohr); k.rect(-8, .5, 16, .26, '#b98142'); for (let x = -7; x < 8; x += 2.3) { k.rect(x, 1.25, .26, .62, '#3c625e'); k.rect(x + 1, .42, .18, .42, '#8c5f2d'); } }), 0, 4.6, -2.7);
+    put(g, card(1, 5, k => { k.rect(-.21, .05, .42, 4.8, rohr); [1, 2.6, 4].forEach(y => k.rect(-.31, y, .62, .24, '#3c625e')); }), 5.7, 0, -2.5);
+    // boiler with a face-like furnace door
+    const o = r.ofen = gruppe(g, -5, 0, -1.7);
+    put(o, card(3, 4.4, k => { k.kurve([[-1.2, .3], [1.2, .3], [1.3, 1], [1.25, 3.2], [.8, 4.1], [-.8, 4.1], [-1.25, 3.2], [-1.3, 1]], '#5c4a48'); k.rect(-1, .05, .3, .4, F.tusche); k.rect(.7, .05, .3, .4, F.tusche); k.ell(-.5, 3, .26, .26, F.creme); k.line([[-.5, 3], [-.38, 3.16]], F.rot, .04); k.ell(.5, 3, .26, .26, F.creme); k.line([[.5, 3], [.36, 2.9]], F.rot, .04); for (let i = 0; i < 12; i++) k.dot(Math.cos(i / 12 * 6.28) * 1.1, 2.1 + Math.sin(i / 12 * 6.28) * 1.6, .045, '#8b7672'); }), 0, 0, 0);
+    r.glut = put(o, card(1.8, 1.3, k => { k.kurve([[-.7, .1], [.7, .1], [.75, .7], [.4, 1.05], [-.4, 1.05], [-.75, .7]], '#ff7a2a'); k.kurve([[-.4, .14], [.4, .14], [.3, .5], [.08, .85], [-.1, .5], [-.3, .6]], F.gelb, { edge: 0 }); [-.45, -.15, .15, .45].forEach(x => k.line([[x, .1], [x, 1]], '#2a1c1c', .06)); }, { glow: '#ff8a3a', glowI: 1.1, cast: false }), 0, .75, .05);
+    // shelf with spare parts for statues
+    put(g, card(3.6, 3.9, k => {
+      [0.1, 1.35, 2.6].forEach(y => k.rect(-1.65, y, 3.3, .13, '#6b4a2c')); k.rect(-1.7, .05, .13, 3.5, '#543819'); k.rect(1.57, .05, .13, 3.5, '#543819');
+      const kopf = (x, y, s) => { k.kurve([[x - .26 * s, y], [x + .26 * s, y], [x + .33 * s, y + .45 * s], [x + .2 * s, y + .8 * s], [x - .2 * s, y + .8 * s], [x - .33 * s, y + .45 * s]], F.gips, { edge: .03 }); k.dot(x - .1 * s, y + .48 * s, .035, '#7d8a86'); k.dot(x + .12 * s, y + .48 * s, .035, '#7d8a86'); k.line([[x - .07, y + .2 * s], [x + .1, y + .22 * s]], '#7d8a86', .025); };
+      kopf(-1.15, 1.48, 1); kopf(-.35, 1.48, .85); kopf(1.1, 2.73, .95);
+      [-1.2, -.85, -.5].forEach((x, i) => k.kurve([[x - .12, 2.73], [x + .12, 2.73], [x + .1, 3.2], [x + .17, 3.42], [x - .05, 3.5], [x - .12, 3.2]], i % 2 ? F.gips2 : F.gips, { edge: .025 }));
+      k.rect(.15, 1.48, 1.15, .62, '#c08a4c'); k.text('NASEN', .72, 1.68, .24); k.rect(-1.3, .23, 1.1, .75, '#a9743b'); k.text('ARME', -.75, .5, .24); k.rect(.1, .23, 1.2, .6, '#c08a4c'); k.text('SONSTIGES', .7, .45, .145);
+    }), 3.7, 0, -2.2);
+    put(g, card(1.2, 1.2, k => { k.kurve([[-.36, .05], [.36, .05], [.48, .8], [-.48, .8]], '#c9d0d0'); k.g.strokeStyle = '#7d8a8a'; k.g.lineWidth = .04; k.g.beginPath(); k.g.arc(0, .8, .42, 0, Math.PI); k.g.stroke(); k.kurve([[-.44, .7], [.44, .7], [.46, .82], [-.46, .82]], '#5a93a0', { edge: .015 }); }), -.55, 0, -1.2);
+    // swinging bulb
+    const b = r.birne = gruppe(g, .1, 6.4, .3); put(b, card(1.2, 3, k => { k.line([[0, 3], [0, .62]], F.tusche, .04); k.rect(-.1, .5, .2, .2, '#4c4c52', { edge: .02 }); }), 0, -3, 0); put(b, card(.9, .9, k => k.kurve([[-.09, .72], [.09, .72], [.2, .4], [0, .12], [-.2, .4]], '#ffe9a6', { edge: .02 }), { glow: '#ffd878', glowI: 1.4, cast: false }), 0, -3.15, .03);
+    r.tick = n => { b.rotation.z = Math.sin(n * .09) * .13; r.glut.material.emissiveIntensity = .9 + Math.sin(n * .7) * .15 + Math.random() * .2; };
+    r.licht = { himmel: ['#a9764c', '#241318', 1.2], warm: ['#ff7a30', 17, -4.6, 1.5, 1], kalt: ['#ffd070', 11, .4, 4, 1.6], spot: ['#ffd68a', 80], bg: '#120a08' };
+    return r;
+  },
+  verhoer() {
+    reseed(404); const g = new T.Group(), r = { g };
+    put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#20303c'); for (let x = -10; x < 10; x += 2.2) { k.g.strokeStyle = '#16232d'; k.g.lineWidth = .06; k.g.strokeRect(x, 0, 2.2, 9); } k.flat(-10, 0, 20, 1.2, '#141b22'); }, { px: 80, solid: true, cast: false }), 0, 0, -3);
+    boden(g, '#2c3640', '#232b34');
+    put(g, card(6.2, 2.9, k => { k.rect(-2.9, .1, 5.8, 2.6, '#0e151b'); k.rect(-2.7, .3, 5.4, 2.2, '#34596a', { edge: .02, shade: .4 }); // one-way mirror with silhouettes
+      const s = '#1d3743'; k.kurve([[-2, .3], [-.8, .3], [-.9, 1], [-1.2, 1.2], [-1.6, 1.2], [-1.9, 1]], s, { edge: 0 }); k.ell(-1.4, 1.5, .3, .38, s, { edge: 0 }); k.kurve([[.6, .3], [1.6, .3], [1.5, 1.05], [1.2, 1.2], [1, 1.2], [.7, 1.05]], s, { edge: 0 }); k.kurve([[.8, 1.2], [1.4, 1.2], [1.6, 1.8], [1.1, 2.4], [.6, 1.8]], s, { edge: 0 }); k.line([[-2.5, .6], [-1.2, 2.4]], 'rgba(255,255,255,.12)', .2); k.line([[-2, .5], [-.9, 2.1]], 'rgba(255,255,255,.08)', .1); }), 0, 2.1, -2.8);
+    put(g, card(2.4, 1.6, k => { k.rect(-1.05, .08, 2.1, 1.35, F.creme); k.text('GELOGEN', 0, .95, .25, F.rot); k.text('WIRD HIER NUR', 0, 1.24, .135); k.text('NACH VORSCHRIFT', 0, .62, .135); k.dot(-.95, 1.33, .04, F.rot); k.dot(.95, 1.33, .04, F.rot); }), 4.9, 2.6, -2.8);
+    const t = r.tisch = gruppe(g, -.3, 0, 1.3); put(t, card(6, 1.3, k => { k.rect(-2.7, .85, 5.4, .22, '#74808a'); k.rect(-2.5, .05, .2, .85, '#4c5963'); k.rect(2.3, .05, .2, .85, '#4c5963'); }), 0, 0, 0);
+    put(t, card(.7, .7, k => { k.kurve([[-.2, .05], [.2, .05], [.22, .42], [-.22, .42]], F.creme); k.text('BOSS', 0, .18, .12, F.rot); k.g.strokeStyle = F.creme; k.g.lineWidth = .05; k.g.beginPath(); k.g.arc(.23, .24, .1, -1.5, 1.5); k.g.stroke(); }), 1.1, 1.05, .05);
+    const l = r.lampe = gruppe(g, -.2, 7.6, .8); put(l, card(3, 4, k => { k.line([[0, 4], [0, .9]], F.tusche, .05); k.kurve([[-1, .12], [1, .12], [.35, .85], [-.35, .85]], '#3f6b52'); k.kurve([[-.3, .02], [.3, .02], [.3, .2], [-.3, .2]], '#ffe9a6', { edge: 0 }); }), 0, -4, 0);
+    r.tick = n => { l.rotation.z = Math.sin(n * .11) * .12; };
+    r.licht = { himmel: ['#5b87a6', '#10141c', .95], warm: ['#ffcf6a', 17, -.2, 3.9, 1.8], kalt: ['#5fd0c5', 8, 4, 3, -.8], spot: ['#fff0bc', 85], bg: '#080c11' };
+    return r;
+  }
+};

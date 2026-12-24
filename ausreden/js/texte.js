@@ -1,0 +1,29 @@
+// Sentence material of the interrogation and all lines outside the script.
+// [nominative, accusative]
+export const DING = [['ein sehr höflicher Waschbär', 'einen sehr höflichen Waschbären'], ['eine Ente mit Hut'], ['mein böser Zwilling', 'meinen bösen Zwilling'], ['ein Gespenst aus Bremen'], ['der Hund von nebenan', 'den Hund von nebenan'], ['eine sehr große Maus'], ['ein Pirat ohne Schiff', 'einen Piraten ohne Schiff'], ['ein Käse mit Gefühlen', 'einen Käse mit Gefühlen'], ['ein ganz kleiner Drache', 'einen ganz kleinen Drachen'], ['eine schlecht gelaunte Ziege'], ['ein Huhn mit Ausweis'], ['meine Oma'], ['ein Taucher im Urlaub', 'einen Taucher im Urlaub'], ['eine Schildkröte in Eile'], ['ein Brot mit eigener Meinung'], ['der Weihnachtsmann', 'den Weihnachtsmann'], ['ein Zauberer auf Probe', 'einen Zauberer auf Probe'], ['eine Wolke, die sich verlaufen hat'], ['ein beleidigter Pinguin', 'einen beleidigten Pinguin'], ['eine Nudel mit Plan']];
+export const WO = ['im Schrank', 'bei meiner Oma', 'auf dem Dach', 'unter dem Bett', 'in der Badewanne', 'in einem Karton', 'beim Zahnarzt', 'im Aquarium', 'auf einem Kamel', 'in einer sehr langen Schlange', 'nicht da'];
+export const WEIL = ['mein Hamster das so will', 'ich sonst nicht schlafen kann', 'heute Dienstag ist', 'das in meiner Familie so ist', 'der Arzt das gesagt hat', 'ich eine Wette verloren habe', 'es im Internet stand', 'mir keiner gesagt hat, dass das nicht geht', 'der Mond so komisch schaut', 'ich ein Künstler bin'];
+export const THEMEN = [
+  { f: ['Wer hat den Kuchen gegessen?', 'Wer hat dem Kaiser einen Bart gemalt?', 'Wer hat im Brunnen gebadet?', 'Wer hat das Mammut rasiert?', 'Wer hat den Alarm ausgelöst?', 'Wer hat hier gepupst?', 'Wer hat die Ritter umgeworfen?'], a: ['Das war ich nicht. Das war {n}.', 'Ich habe nichts gemacht. Es war {n}.', 'Ich nicht. Aber da war {n}.', 'Das kann ich nicht sagen. Vielleicht war es {n}.'] },
+  { f: ['Was ist in Ihrer Tasche?', 'Was bewegt sich da in Ihrem Rucksack?', 'Was haben Sie unter der Mütze?', 'Was verstecken Sie da?'], a: ['Das ist nur {n}.', 'Das ist nichts. Und wenn doch, ist es {n}.', 'Ich habe immer {a} dabei.', 'Nichts. Ich habe hier nur {a}.'] },
+  { f: ['Wo waren Sie gestern um acht?', 'Wo waren Sie, als das Licht ausging?', 'Wo waren Sie die ganze Zeit?'], a: ['Ich war {o}.', 'Da war ich {o}. Und das ist nicht verboten.', 'Ich bin nicht hier gewesen. Ich war {o}.'] },
+  { f: ['Warum sind Ihre Schuhe nass?', 'Warum tragen Sie einen falschen Bart?', 'Warum riecht es hier nach Käse?', 'Warum reden Sie mit dem Dino?', 'Warum laufen Sie rückwärts?'], a: ['Das ist nur so, weil {w}.', 'Das mache ich immer, weil {w}.', 'Ich darf das, weil {w}.'] },
+  { f: ['Sind Sie etwa nervös?', 'Haben Sie etwas zu verbergen?', 'Kennen wir uns?', 'Sagen Sie die Wahrheit?'], a: ['Nein. Ich sehe immer so aus.', 'Das ist nicht mein Gesicht. Das ist nur geliehen.', 'Ich bin nicht hier. Ich bin nur die Vertretung.', 'Ja. Aber nur, wenn keiner fragt.', 'Dafür bin ich nicht zuständig.'] }
+];
+export const JA = ['Hm. Das kann stimmen.', 'Schon wieder!', 'Ach, der Klassiker.', 'Das erklärt einiges.', 'Mein Schwager sagt das auch.', 'Das schreibe ich auf.', 'Gut. Weiter.', 'Na schön.'];
+export const NEIN = ['Ha! Erwischt!', 'Das glaubt Ihnen kein Mensch!', 'Sie schwitzen ja!', 'Das hat sogar der Dino gemerkt!'];
+
+export const START = 'So. Jetzt mal alles von vorn. Und zwar flott.';
+// Kowalke is on first-name terms with everybody
+const DU = {
+  'Was ist in Ihrer Tasche?': 'Was ist in deiner Tasche?', 'Was bewegt sich da in Ihrem Rucksack?': 'Was bewegt sich da in deinem Rucksack?', 'Was haben Sie unter der Mütze?': 'Was hast du unter der Mütze?', 'Was verstecken Sie da?': 'Was versteckst du da?',
+  'Wo waren Sie gestern um acht?': 'Wo warst du gestern um acht?', 'Wo waren Sie, als das Licht ausging?': 'Wo warst du, als das Licht ausging?', 'Wo waren Sie die ganze Zeit?': 'Wo warst du die ganze Zeit?',
+  'Warum sind Ihre Schuhe nass?': 'Warum sind deine Schuhe nass?', 'Warum tragen Sie einen falschen Bart?': 'Warum trägst du einen falschen Bart?', 'Warum reden Sie mit dem Dino?': 'Warum redest du mit dem Dino?', 'Warum laufen Sie rückwärts?': 'Warum läufst du rückwärts?',
+  'Sind Sie etwa nervös?': 'Bist du etwa nervös?', 'Haben Sie etwas zu verbergen?': 'Hast du etwas zu verbergen?', 'Sagen Sie die Wahrheit?': 'Sagst du die Wahrheit?', 'Das glaubt Ihnen kein Mensch!': 'Das glaubt dir kein Mensch!', 'Sie schwitzen ja!': 'Du schwitzt ja!'
+};
+export const fuerWen = (t, wer) => wer === 'KOWALKE' ? DU[t] ?? t : t;
+export const saetzeVon = wer => [...THEMEN.flatMap(t => t.f), ...JA, ...NEIN].map(t => ({ wer, text: fuerWen(t, wer) })).concat(wer === 'BRÖMMEL' ? [{ wer, text: START }] : []);
+// spoken outside the script, in the rescue scene
+export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!' };
+export const WEITER = 'Schon wieder die. Wo waren wir?';
+export const extraSaetze = () => [...['BRÖMMEL', 'SCHACHT', 'KOWALKE'].flatMap(saetzeVon), ...Object.entries(MOMENT).map(([wer, text]) => ({ wer, text })), ...Object.keys(MOMENT).map(wer => ({ wer, text: WEITER })), { wer: 'BRÖMMEL', text: '{NAME}. Ein guter Name für eine Statue.' }];
