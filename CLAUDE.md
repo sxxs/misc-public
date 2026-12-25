@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.10.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.1)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.3.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
@@ -134,7 +134,7 @@ Retro math learning game with troll mechanics.
 
 ### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Jump & run in a knitted-jumper look (v2.2.1, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.3.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
@@ -151,7 +151,11 @@ Jump & run in a knitted-jumper look (v2.2.1, a rewrite of the old v6.2). One act
 - `sw.js` serves `?v=` files from the cache only with an exact match and never mixes versions; `js/shell/update.js` reloads on the title only
 - Shared results are links `#heute=date.mode.door.stars` (`js/shell/share.js`); every `STARS_PER_BOX` (115) stars give a cardboard box
 - Long play: today's run (`daily`, seeded by date, the same on every device, own records), 25 wishes (`js/shell/wishes.js`) that each knit a garment, forks (`js/sim/forks.js`) with lasting modifiers from door 26 on and before each chapter of today's run
-- Visual language: good things are round, bob and have thin golden rays (no ring, it blurred the stars); what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
+- Visual language: being recognised at a glance comes before the knitted look. Good things sit centred with clear space in a calm light frame (round or rounded square); only stars have rays; a life is a heart, nothing else is one. Hazards keep their natural bright colours and get a red spiky rim plus the red "!" sign, which never stands on anything harmless. Tasty things are collected, never avoided. Things, cat and signs are smooth shapes on layers of their own, only the world behind is knitted. Functional platforms look the same in every chapter
+- Pushing (`tasse`) only in doors whose task it is; the first thing falls without any input, and the fall must be visible
+- A whole row of stars and all stars of a door pay (`ROW`, `REWARD.allstars`); stars that depend on luck do not count (`optional`)
+- Second lane in the sky (`js/sim/sky.js`): hidden trial, `?sky=1` opens door 4 with it and never touches the save. With it off, courses are bit-identical (`test/sky.test.mjs`)
+- New fields of the world need a default in `restore` (`world.js`), otherwise runs saved by older versions break
 - Good things sit at running height or at the end of a star arc, never next to a hazard
 - The cat must stand out while running; only the pause hides her (hat and eyes stay visible)
 - No bells as bass; bells play from about C5 upwards

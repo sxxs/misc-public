@@ -1,6 +1,6 @@
 // Shell: fixed-step loop, game states, screens, saving.
 import { VERSION, DT, BOSS_DOORS, CHAPTERS, START_DOORS, chapterOf } from './shared/const.js';
-import { REWARD, ROW } from './shared/balance.js';
+import { REWARD, ROW, SKY } from './shared/balance.js';
 import { T } from './shared/texts.js';
 import { computeView, makeCam, updateCam, toScreen } from './shared/view.js';
 import * as sim from './sim/world.js';
@@ -288,6 +288,7 @@ function force() {
   if (params.weather) f.weather = params.weather;
   if (params.challenge) f.challenge = params.challenge;
   if (params.lives !== null) f.lives = params.lives;
+  if (params.sky) f.sky = true;
   return f;
 }
 const bossDoor = (id) => Number(Object.keys(BOSS_DOORS).find((d) => BOSS_DOORS[d] === id)) || null;
@@ -330,7 +331,7 @@ function startRun(door, extra = {}, daily = null, saved = null, dare = null) {
     : createWorld({ seed, startDoor: door, retry: streak.n, mode: way, eggs: flags, force: { ...force(), ...extra } });
   seed = world.seed;
   tracker = createTracker(data, { mode: way, startDoor: door });
-  bot = params.bot !== null ? createBot({ sigma: params.bot, seed }) : null;
+  bot = params.bot !== null ? createBot({ sigma: params.bot, seed, fork: params.lane }) : null;
   // after "Weiter" a restart goes back to the start of the chapter, not to the door she is at
   run = { start: saved ? Math.max(...START_DOORS.filter((d) => d <= door)) : door, door: 0, daily, gifts: [], mode: way, trophy: null, dare: saved?.dare ?? (dare && { door: dare.door, stars: dare.stars }), prevBest: daily ? dailyBest(data, daily, way)?.stars ?? 0 : recordFor(data, way).bestStars, sleigh: false };
   hud.setMode(way);
@@ -642,13 +643,13 @@ window.spiel = {
     for (let i = 0; i < 20 && world.phase !== 'over'; i++) { world.cat.invuln = 0; world.cat.box = false; hurt(world, 'debug'); }
     for (const e of drainEvents(world)) { renderer.onEvent(e, world); audio.onEvent(e, world); hud.onEvent(e, world); onEvent(e); }
   },
-  bot(sigma) { bot = sigma === null || sigma === undefined ? null : createBot({ sigma, seed }); },
+  bot(sigma) { bot = sigma === null || sigma === undefined ? null : createBot({ sigma, seed, fork: params.lane }); },
 };
 
 /* ---------- start ---------- */
 resize();
 if (params.direct) {
-  startRun(params.door ?? (params.boss ? bossDoor(params.boss) : null) ?? 1);
+  startRun(params.door ?? (params.boss ? bossDoor(params.boss) : null) ?? (params.sky ? SKY.doors[0] : 1));
 } else {
   showTitle();
   const dare = params.debug ? null : readDare();

@@ -1,5 +1,6 @@
 // A scripted player for tests and balancing. It only looks 700 u ahead, like a player would,
 // and every planned moment is off by a normally distributed error with the given sigma.
+import { touchable } from './sky.js';
 import { DT, PHYS as P } from '../shared/const.js';
 import { makeRng, rnd } from '../shared/rng.js';
 import { airStep, reach } from './physics.js';
@@ -59,6 +60,27 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     return { down, pressed };
   }
 
+  // the platforms of the lane it wants: stair and clouds only when it goes up
+  const open = (world, p) => (world.sky && fork !== 'top' ? p.role !== 'stair' && p.role !== 'sky' && p.role !== 'down' || world.cat.lane === 'sky' : touchable(world.cat, p));
+
+  // Up the stair: take off so that she comes down in the middle of the next step.
+  function climb(world, press) {
+    const c = world.cat, s = world.sky, v = Math.max(c.vx, 50);
+    if (!s || fork !== 'top') return false;
+    // the way down needs no jump: from the last cloud on she just runs
+    const here = world.platforms.find((q) => q.id === c.platId);
+    if (here && ((here.role === 'sky' && here.x + here.w >= s.join - 2) || (here.role === 'down'))) return true;
+    if (c.lane === 'sky' || c.x < s.x0 || c.x > s.join) return false;
+    let next = null;
+    for (const q of world.platforms) {
+      if ((q.role === 'stair' || q.role === 'sky') && q.y < c.y - 20 && q.y > c.y - 130 && q.x + q.w > c.x + 30 && (!next || q.x < next.x)) next = q;
+    }
+    if (!next) return false;
+    const from = next.x + Math.min(next.w, 0.42 * v) * 0.45 - reach(v, next.y - c.y, { hold: 0.5, gm: gravity(world) });
+    if (c.x >= from) press(0.5);
+    return true;
+  }
+
   // Where would she come down? held = seconds the button stays held, double = press the second jump now.
   function landing(world, double, held) {
     const c = world.cat;
@@ -73,7 +95,7 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
       x += c.vxAir * f * DT; t += DT;
       if (b.vy > 0) {
         for (const p of world.platforms) {
-          if (p.state === 'falling' || p.state === 'gone' || x + P.halfW < p.x || x - P.halfW > p.x + p.w) continue;
+          if (!open(world, p) || p.state === 'falling' || p.state === 'gone' || x + P.halfW < p.x || x - P.halfW > p.x + p.w) continue;
           if ((before <= p.y && b.y >= p.y) || (b.y > p.y && b.y - p.y <= P.ledge)) return { p, x, t };
         }
         if (b.y > c.groundY + 400) return null;
@@ -145,7 +167,7 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     for (let grew = true; grew;) {
       grew = false;
       for (const q of plats) {
-        if (q !== last && q.role !== 'deck' && q.role !== 'fork' && q.kind !== 'karton' && q.kind !== 'wippe' && q.state !== 'gone' && Math.abs(q.y - last.y) < 2
+        if (q !== last && q.role !== 'deck' && q.role !== 'fork' && open(world, q) && q.kind !== 'karton' && q.kind !== 'wippe' && q.state !== 'gone' && Math.abs(q.y - last.y) < 2
           && q.x <= edge + 2 && q.x + q.w > edge + 2) { edge = q.x + q.w; last = q; grew = true; }
       }
     }
@@ -154,6 +176,7 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     const crumbling = p.kind === 'cap' && p.state === 'armed';
 
     if (b && b.state !== 'done' && boss(world, press)) return;
+    if (climb(world, press)) return;
     // the upper path: hop onto the ledge in time
     const f = world.fork;
     if (f && fork === 'top' && c.y > f.yTop + 4 && c.x > f.x - 0.62 * v) { press(0.5); return; }
@@ -224,7 +247,7 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     let next = null;
     for (const q of plats) {
       if (q === p || q === last || q.kind === 'karton' || q.kind === 'wippe' || q.state === 'gone' || q.state === 'falling') continue;
-      if (q.role !== 'deck' && q.role !== 'fork' && q.x <= c.x + world.sight && q.x + q.w > edge + 8 && q.x > c.x - 20 && (!next || q.x < next.x)) next = q;
+      if (open(world, q) && q.role !== 'deck' && q.role !== 'fork' && q.x <= c.x + world.sight && q.x + q.w > edge + 8 && q.x > c.x - 20 && (!next || q.x < next.x)) next = q;
     }
     if (!next || (next.x <= edge + 1 && Math.abs(next.y - c.y) < 2)) return;
     let lead = Math.min(30 + 0.06 * v, 0.4 * p.w);

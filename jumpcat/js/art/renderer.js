@@ -451,7 +451,12 @@ export function createRenderer(canvas, opts = {}) {
     // The scenery is soft anyway: it is knitted again at most 30 times a second, and the weather in
     // front of it on the other frames.
     const tick = Math.floor(now * 30 + 0.01);
-    const bKey = `${tick}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
+    // how far above the clouds the picture is: the lower lane fades out, the upper one in
+    const high = world.sky ? Math.max(0, Math.min(1, (-camY - 170) / 180)) : 0;
+    // the way down belongs to the upper lane: there for her up there (and behind her once she has used it)
+    const downShown = !!world.sky && !world.sky.fell && (world.cat.lane === 'sky' || catY < -20 && catX > (world.sky.join ?? 0));
+    const laneAlpha = (o) => (o.role === 'down' ? (downShown ? 1 : 0) : !world.sky || o.role === 'stair' || o.role === 'join' ? 1 : (o.role === 'sky' || o.lane === 'sky' ? high : 1 - high));
+    const bKey = `${tick}|${high.toFixed(2)}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
     const layers = ['world', 'things', 'actor'];
     const redrawBack = bKey !== backKey;
     if (redrawBack) layers.push('back');
@@ -471,6 +476,7 @@ export function createRenderer(canvas, opts = {}) {
       const hemY = Math.max(112, Math.min(178, v.h - v.ground - 30));
       hemRow = Math.round((v.ground + hemY - camY) / unit);
       drawHem(b, ch, Math.floor((camX * 1.15) / unit), hemRow, cols, rows, now);
+      if (high > 0) drawHigh(b, high, camX / unit, cols, rows, v.ground / unit);
     }
     if (masks) for (const m of Object.values(masks)) m.g.clearRect(0, 0, cols, rows);
 
@@ -489,8 +495,14 @@ export function createRenderer(canvas, opts = {}) {
     const tree = world.boss && world.boss.id === 'baum';
     if (tree) at(sx(world.cat.x + world.boss.x), sy(world.boss.y), () => drawBoss(g, world.boss, world, now, kk));
     for (const p of world.platforms) {
-      if (!seen(p.x, p.x + p.w)) continue;
+      if (!seen(p.x, p.x + p.w) || laneAlpha(p) < 0.04) continue;
+      g.globalAlpha = laneAlpha(p);
+      if (p.role === 'stair' || p.role === 'down' || (p.role === 'sky' && p.kind !== 'cap')) {
+        const look = p.kind === 'bounce' ? 'bounce' : p.sink ? 'sink' : p.role === 'down' ? 'stair' : p.role;
+        at(sx(p.x), sy(p.y), (on) => drawStep(on, Math.round(p.w / unit), look)); g.globalAlpha = 1; continue;
+      }
       at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world, now, kk));
+      g.globalAlpha = 1;
       if (masks) at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world.weather === 'nebel' ? { ...world, weather: 'klar' } : world, now, kk), masks.plat.g);
     }
     if (storm) streaks(g, world, catX, now, sx, sy);
@@ -507,7 +519,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     const grey = has('grau') ? world.grey : 0;
     pale = has('nebel') || sightSt < 9000;
-    const near = world.entities.filter((e) => e.state !== 'gone' && seen(e.x - 120, e.x + 120));
+    const near = world.entities.filter((e) => e.state !== 'gone' && seen(e.x - 120, e.x + 120) && laneAlpha(e) > 0.5);
     // One visual language. Good: golden halo, pale gold rim, gentle bobbing, sparkles. Bad: red-orange
     // jagged rim, trembling, a "!" when it comes into view. Neutral: a thin white rim, nothing else.
     const order = { neutral: 0, bad: 1, good: 2 };
@@ -572,6 +584,7 @@ export function createRenderer(canvas, opts = {}) {
     }
     const pk = { unit, now, reduced, sx, sy };
     particles.draw(g, world, 'back', pk);
+    if (world.sky?.hint) drawFeathers(g, world, sx, sy, camY - v.ground);
 
         // ---- actors ----
     const a = k.g.actor;
@@ -592,7 +605,8 @@ export function createRenderer(canvas, opts = {}) {
     const shift = low.clamp ? Math.round(Math.max(0, sy(low.edge) + FLAT_TOP - catSY) * low.clamp) : 0;
     rimmed(a, catSX, catSY + shift, (on) => {
       drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck, paw });
-      if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
+      if (world.cat.carry?.sail) drawHat(on, now);
+      else if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
     }, sinceHit < 0.07 ? '#E8321E' : '#FFFFFF', { outer: pale ? '#241634' : null, flash: sinceHit < 0.07,   // on pale fog: a dark line too
       crop: world.cat.big > 0 || world.cat.state === 'carried' ? WHOLE : [AX - 48, AY - 56, 86, 72] });
     for (let i = bites.length - 1; i >= 0; i--) {
@@ -637,6 +651,62 @@ export function createRenderer(canvas, opts = {}) {
 
   const HAZARDS = new Set(['post', 'drop', 'welle', 'haenger']);
   const GOOD = new Set(['star', 'milch', 'karton', 'minze', 'lametta', 'vogel', 'punkt', 'faden', 'teig']);
+  // Placeholder pictures for the sky lane, until the art is there.
+  function drawHigh(g, a, scroll, cols, rows, ground) {
+    g.globalAlpha = a;
+    box(g, 0, 0, cols, rows, '#5E86C8');
+    box(g, 0, Math.round(rows * 0.55), cols, rows, '#7BA3DA');
+    for (let i = 0; i < 9; i++) {
+      const w = 26 + (i * 13) % 22, x = Math.round((((i * 71 - scroll * (0.12 + (i % 3) * 0.05)) % (cols + 60)) + cols + 60) % (cols + 60)) - 50;
+      const y = Math.round(((i * 0.37) % 1) * rows * 0.9) + 6;
+      box(g, x, y, w, 6, '#B9D0EE'); box(g, x + 5, y - 4, w - 14, 4, '#B9D0EE'); box(g, x + 9, y - 7, Math.round(w / 3), 3, '#B9D0EE');
+    }
+    g.globalAlpha = 1;
+  }
+  function drawStep(g, w, role) {
+    if (role === 'bounce') {
+      box(g, 0, 0, w, 4, '#FFB7C9'); box(g, 2, 4, w - 4, 2, '#E8809C');
+      for (let x = 4; x < w - 5; x += 9) { box(g, x, 6, 5, 2, '#FFF8EC'); box(g, x + 1, 8, 3, 2, '#E8809C'); }
+    } else if (role === 'sink') {
+      box(g, 0, 0, w, 6, '#D5DCF2'); box(g, 3, 6, w - 6, 3, '#A9B4DA');
+      for (let x = 6; x < w - 6; x += 12) { box(g, x, 10, 3, 2, '#A9B4DA'); box(g, x + 1, 13, 1, 3, '#A9B4DA'); }
+    } else if (role === 'sky') {
+      box(g, 0, 0, w, 7, '#FFF8EC'); box(g, 2, 7, w - 4, 3, '#D9E2F5');
+      for (let x = 3; x < w - 8; x += 11) box(g, x, 9, 8, 3, '#D9E2F5');
+      box(g, 0, 7, w, 1, '#B4C2E4');
+    } else {
+      box(g, 0, 0, w, 2, '#FFF4D6'); box(g, 0, 2, w, 5, '#E3A447'); box(g, 1, 7, w - 2, 1, '#8A5532');
+      for (let x = 4; x < w - 3; x += 8) box(g, x, 3, 2, 3, '#B9793F');
+    }
+  }
+  // two feathers drifting down from above: there is something up there
+  function drawFeathers(g, world, sx, sy, top) {
+    const age = world.time - world.sky.hint.t;
+    for (let i = 0; i < 2; i++) {
+      const t = age - i * 0.45;
+      if (t < 0 || t > 5) continue;
+      const x = sx(world.sky.hint.x + i * 90 + Math.sin(t * 2.6 + i * 2) * 26), y = sy(top + 40 + t * 95);
+      const tilt = Math.sin(t * 2.6 + i * 2) > 0 ? 1 : -1;
+      for (let k = 0; k < 11; k++) {
+        const wide = k < 2 || k > 8 ? 1 : k < 4 || k > 6 ? 2 : 3;
+        box(g, x + tilt * (k >> 1) - wide - 1, y + k - 1, 2 * wide + 3, 3, '#3A2A4A');
+      }
+      for (let k = 0; k < 11; k++) {
+        const wide = k < 2 || k > 8 ? 1 : k < 4 || k > 6 ? 2 : 3;
+        box(g, x + tilt * (k >> 1) - wide, y + k, 2 * wide + 1, 1, k % 3 ? '#FFF8EC' : '#FFD75E');
+      }
+    }
+  }
+
+  // her hat, open like a parachute
+  function drawHat(g, now) {
+    const s = Math.round(Math.sin(now * 5));
+    const rows = [[-6, 12], [-11, 22], [-14, 28], [-16, 32]];
+    rows.forEach(([x, w], i) => box(g, x + s, -64 + i * 3, w, 3, i % 2 ? '#F6EFE0' : '#C8332F'));
+    box(g, -3 + s, -69, 6, 5, '#F6EFE0');
+    for (let i = 0; i < 16; i++) { box(g, -15 + s + Math.round(i * 0.55), -52 + i * 1.6, 1, 2, '#F6EFE0'); box(g, 15 + s - Math.round(i * 0.55), -52 + i * 1.6, 1, 2, '#F6EFE0'); }
+  }
+
   function classOf(e) {
     if (GOOD.has(e.type)) return e.state === 'used' ? 'neutral' : 'good';
     if (e.state === 'smashed' || e.state === 'eaten' || e.state === 'gone') return 'neutral';

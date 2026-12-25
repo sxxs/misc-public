@@ -8,6 +8,8 @@ import { T } from '../shared/texts.js';
 import { airStep, reach } from './physics.js';
 import { pre, post, idleHanger, planPhrase, placePhrase, pruneLures, hitsHanger } from './phrases.js';
 import { BUILDERS, buildPlain } from './challenges.js';
+import { buildSky } from './sky.js';
+export { BUILDERS };
 import { buildBaum, BAUM_SPEED } from './baum-plan.js';
 export { BAUM_SPEED };
 import { HAZARDS } from './util.js';
@@ -520,8 +522,8 @@ function finish(B, challenge) {
     door: B.door, xStart: B.ctx.x, xEnd, squeeze: squeezeOf(B.door),
     cardText: B.boss ? T.boss[B.boss].card : T.challenge[challenge.id]?.card ?? '',
     platforms: B.platforms, entities: B.entities, zones: B.zones, challenge,
-    boss: B.boss || null, mode: B.ctx.mode, taxi: !!B.ctx.taxi, weather: B.ctx.weather, weather2: B.ctx.weather2 || null,
-    speed: B.v, d: B.d, stars: B.entities.reduce((s, e) => s + (e.type === 'star' ? e.value : 0), 0) + (B.hidden || 0),
+    boss: B.boss || null, ...(B.sky ? { sky: B.sky } : {}), mode: B.ctx.mode, taxi: !!B.ctx.taxi, weather: B.ctx.weather, weather2: B.ctx.weather2 || null,
+    speed: B.v, d: B.d, stars: B.entities.reduce((s, e) => s + (e.type === 'star' && e.lane !== 'sky' ? e.value : 0), 0) + (B.hidden || 0),
     meta: { gaps: B.gaps.map((g) => ({ from: g.prev.id, to: g.next.id, gap: g.gap, dy: g.dy, max: g.max })) },
   };
 }
@@ -576,8 +578,8 @@ function build(ctx, attempt) {
   const id = ctx.challenge;
   B.hazLeft = Math.max(0, hazardsOf(B.lvl, B.heat, B.ctx.mode) + 2 * times(B, 'kerzen') + Math.floor(ENDLESS.hazards * endless(B)) - (ctx.ruhe ? 3 : 0));
   setup(B, !!ctx.feature);
-  if (ctx.taxi) taxiStretch(B);
-  const result = BUILDERS[id](B);
+  if (ctx.taxi && !ctx.sky) taxiStretch(B);
+  const result = ctx.sky ? buildSky(B) : BUILDERS[id](B);
   // boss arenas are flat ground at height 0, so the door before one ends there
   if (needsGround(ctx)) endOnGround(B);
   capPosts(B);
@@ -654,7 +656,7 @@ export function checkPlan(plan) {
   const single = haz.filter((e) => !e.clu || e.clu === e.id);
   single.sort((a, b) => at(a) - at(b));
   for (let i = 1; i < single.length; i++) if (at(single[i]) - at(single[i - 1]) < (m.pairSpace - 0.1) * v) bad.push(`hazards ${single[i - 1].id}/${single[i].id} too close`);
-  if (plan.boss !== 'baum') for (const p of plan.platforms) if (p.role !== 'deck' && p.y < Y_RANGE[0] - 0.5 || p.y > Y_RANGE[1] + 0.5) bad.push(`platform ${p.id} y ${p.y}`);
+  if (plan.boss !== 'baum') for (const p of plan.platforms) if (p.role !== 'deck' && p.role !== 'stair' && p.role !== 'sky' && p.role !== 'down' && p.y < Y_RANGE[0] - 0.5 || p.y > Y_RANGE[1] + 0.5) bad.push(`platform ${p.id} y ${p.y}`);
   if (plan.challenge.id) {
     for (const e of plan.entities) {
       if (!GOALS.has(e.type)) continue;

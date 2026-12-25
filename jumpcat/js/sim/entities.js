@@ -176,6 +176,8 @@ export function stepEntities(world) {
         if (active && touches(c, e, 10)) collectStar(world, e);
         else if (!e.missed && e.x < c.x - 60) {
           e.missed = true;
+          // a star of the other lane is not one she missed
+          if (world.sky && e.x >= world.sky.x0 && e.x < world.sky.end && (e.lane === 'sky') !== (world.cat.lane === 'sky')) continue;
           if (e.door === world.door && !e.optional) world.doorStars.missed += 1;
           if (e.of >= ROW.min && !e.optional) world.rowStreak = 0;
           if (active && world.combo > 0) {

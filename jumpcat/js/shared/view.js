@@ -23,8 +23,13 @@ export function updateCam(cam, world, dt) {
   cam.anchor += ((saugi ? VIEW.saugiAnchor : VIEW.anchor) - cam.anchor) * k;
   cam.minW += ((saugi ? VIEW.saugiW : VIEW.minW) - cam.minW) * k;
   cam.x = c.x;                                                // cat stays at anchor * view.w
-  const ty = c.groundY * (baum ? 1 : 0.6) + Math.min(0, c.y - c.groundY + 170) * 0.8;
-  cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 5));
+  // on the way up and above the clouds the camera keeps her where she always is
+  const high = world.sky ? Math.max(0, Math.min(1, (-c.groundY - 60) / 240)) : 0;
+  const sail = c.carry && c.carry.sail;
+  const ty = sail ? c.y * (0.6 + 0.4 * Math.max(0, Math.min(1, (-c.y - 60) / 240)))
+    : c.groundY * (baum ? 1 : 0.6 + 0.4 * high) + Math.min(0, c.y - c.groundY + 170) * 0.8
+      + (high > 0 ? Math.max(0, c.y - c.groundY - 30) * high : 0);   // up there it follows her down, too
+  cam.y += (ty - cam.y) * (1 - Math.exp(-dt * (sail ? 8 : 5)));
   cam.shake = Math.max(0, cam.shake - dt * 2.5);
 }
 // World -> CSS px. a = interpolation 0..1 between the previous and the current step.

@@ -8,6 +8,7 @@ import { stepPlatforms, stepEntities } from './entities.js';
 import { rollWeather, applyWeather, stepWeather, isBossDoor } from './weather.js';
 import { goalStep } from './challenges.js';
 import { planDoor, planFork, bossFor } from './generator.js';
+import { hasSky, skyStep, laneOf } from './sky.js';
 import { isForkDoor, offer, take, setStarMul } from './forks.js';
 import { placeFor } from './places.js';
 import { BOSSES } from './bosses/index.js';
@@ -78,6 +79,8 @@ function makePlan(world, door, x, y, content = false) {
   const mods = boss ? [] : world.mods;
   let { weather, weather2 } = rollWeather(world, door);
   if (mods.includes('nebel') && weather !== 'nebel') { weather = 'nebel'; weather2 = null; }
+  // the stair has to be seen from afar
+  if (!boss && hasSky(world, door)) { if (weather === 'nebel') weather = 'klar'; if (weather2 === 'nebel') weather2 = null; }
   const ruhe = !boss && door <= world.ruheUntil;
   const lvl = levelOf(door, world.daily);
   const mercy = world.door === door ? world.mercy : mercyFor(world);
@@ -98,7 +101,8 @@ function makePlan(world, door, x, y, content = false) {
   const featured = !boss;
   const item = itemFor(world.seed, door, world.daily ? m.maxLives : world.lives, world.milkDoor, m);
   const force = world.force.challenge;
-  const paths = !content && isForkDoor(world, door) ? offer(world, door) : null;
+  const sky = !boss && hasSky(world, door);
+  const paths = !content && !sky && isForkDoor(world, door) ? offer(world, door) : null;
   if (paths) {
     const fork = planFork({ seed: world.seed, door, lvl, daily: !!world.daily, x, y, d, heat, speed: v, weather, weather2, mode: world.mode });
     Object.assign(fork.fork, paths);
@@ -107,8 +111,8 @@ function makePlan(world, door, x, y, content = false) {
   }
   const plan = planDoor({
     place: placeFor(world.seed, door, !!world.daily), mods, ruhe, lvl, daily: !!world.daily,
-    seed: world.seed, door, x, y, d, heat, speed: v, taxi: !boss && door === taxiDoor(world.seed), weather, weather2, boss,
-    challenge: boss ? null : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
+    sky, seed: world.seed, door, x, y, d, heat, speed: v, taxi: !boss && door === taxiDoor(world.seed), weather, weather2, boss,
+    challenge: boss ? null : sky ? 'bogen' : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
     feature: featured, item, eggs: world.eggs, mode: world.mode, noHanger: !!world.force.noHanger,
   });
   if (item === 'milch') world.milkDoor = door;
@@ -128,7 +132,7 @@ function markStars(plan) {
 
 // The stars the door holds: her share of them is world.doorStars.
 function countStars(world) {
-  const mine = (s) => s.door === world.door && !s.optional;
+  const mine = (s) => s.door === world.door && !s.optional && s.lane !== 'sky';
   let total = 0;
   for (const e of world.entities) {
     if (e.type === 'star' && mine(e)) total += 1;
@@ -144,7 +148,7 @@ function countCups(world) {
 // Every last star of a door is worth something.
 function allStars(world) {
   const s = world.doorStars;
-  if (s.total < ALLSTARS_MIN || s.have < s.total) return;
+  if (s.total < ALLSTARS_MIN || s.have < s.total || world.sky?.fell) return;
   addStars(world, REWARD.allstars);
   emit(world, 'allstars', { n: s.total });
 }
@@ -167,7 +171,7 @@ function addPlan(world, plan) {
   world.next = {
     door: plan.door, xStart: plan.xStart, xEnd: plan.xEnd, challenge: plan.challenge, weather: plan.weather, weather2: plan.weather2,
     d: plan.d, speed: plan.speed, boss: plan.boss, stars: plan.stars, mercy: plan.mercy, cardText: plan.cardText, taxi: plan.taxi,
-    fork: plan.fork || null,
+    fork: plan.fork || null, ...(plan.sky ? { sky: plan.sky } : {}),
   };
 }
 
@@ -193,6 +197,8 @@ function enterDoor(world) {
   world.place = placeFor(world.seed, n.door, !!world.daily);
   world.floaty = !n.boss && world.mods.includes('leicht');
   world.fork = n.fork;
+  // nothing of the sky lane exists in a run without it
+  if (n.sky || world.sky) { world.sky = n.sky ? { ...n.sky } : null; world.cat.lane = 'low'; world.cat.stair = false; }
   setStarMul(world);
   world.rowGot = {};
   world.doorStars = { have: 0, total: n.boss ? 0 : countStars(world), missed: 0 };
@@ -259,6 +265,11 @@ function restore(snap) {
   const world = JSON.parse(JSON.stringify(snap));
   delete world.snap;
   world.sight ??= Infinity;
+  world.boxStars ??= 0;                                     // runs saved by 2.2 do not know rows and full doors yet
+  world.rowGot ??= {};
+  world.rowStreak ??= 0;
+  world.doorStars ??= { have: 0, total: 0, missed: 0 };
+  world.cups ??= { n: 0, of: countCups(world) };
   world.events = [];
   emit(world, 'door', doorEvent(world));
   if (world.fork) emit(world, 'fork', { step: 'open' });
@@ -316,12 +327,13 @@ export function step(world, input = IDLE) {
   stepWeather(world);
   stepCat(world, input);
   if (world.phase === 'over') return;
+  skyStep(world);
   stepEntities(world);
   if (world.phase === 'over') return;
   if (world.fork && c.x >= world.fork.x) choose(world);
   goalStep(world);
   if (world.tick % 12 === 0) firsts(world);
-  if (c.state !== 'carried' && c.state !== 'ride' && c.state !== 'scene' && c.y > c.groundY + P.killBelow) rescue(world);
+  if (c.state !== 'carried' && c.state !== 'ride' && c.state !== 'scene' && c.lane !== 'sky' && c.y > c.groundY + P.killBelow) rescue(world);
   if (world.phase === 'over') return;
   doors(world);
   if (world.tick % 30 === 0) tidy(world);
@@ -338,10 +350,10 @@ function firsts(world) {
   const tell = (key, x, y) => { if (!world.seen[key]) { world.seen[key] = true; emit(world, 'first', { key, x, y }); } };
   for (const e of world.entities) {
     const key = e.type === 'haenger' && !e.low ? 'haengerHoch' : FIRST_ENT[e.type];
-    if (key && e.state !== 'gone' && e.x >= c.x && e.x <= far) tell(key, e.x, e.y);
+    if (key && e.state !== 'gone' && (laneOf(e) === 'sky') === (c.lane === 'sky') && e.x >= c.x && e.x <= far) tell(key, e.x, e.y);
   }
   for (const p of world.platforms) {
-    if (p.x + p.w < c.x || p.x > far) continue;
+    if (p.x + p.w < c.x || p.x > far || (p.role === 'sky') !== (c.lane === 'sky')) continue;
     const x = Math.max(p.x, c.x);
     if (p.kind === 'cap' || p.kind === 'bounce') tell(p.kind, x, p.y);
     else if (p.skin === 'saugi') tell('saugi', x, p.y);

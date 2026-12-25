@@ -160,6 +160,18 @@ export const CARD_SECS = 1.7;
 export const REWARD = { goal: 10, boss: 20, lifeEnd: 10, umbrella: 3, schubs: 2, allstars: 15 };
 export const ROW = { n: 5, min: 4, bonus: 3, max: 6 };      // stars in a row; bonus for a whole row, one more per row in a streak
 export const ALLSTARS_MIN = 10;                             // stars a door must hold for the bonus
+// The sky lane (trial: off except with ?sky=1). Times are seconds of running, heights in u.
+export const SKY = {
+  on: false, doors: [4],
+  before: 0.2, upper: [4.6, 5.8],                      // share of the door before the stair
+  lead: 0.6, steps: 4, pitch: 0.64, tread: 0.42, rise: 90, height: 450,
+  drop: 0.38, join: 2.4,             // the way down, and the floor both lanes share
+  fall: 175, sail: 1.0,              // below the clouds by this much: the hat opens
+  // what the clouds are like, in turn; heights in u against the middle one
+  pattern: ['sink', 'bounce', 'high', 'crumble', 'low', 'high'], lift: 68, gap: [0.45, 0.66],
+  pad: 0.62, fling: 85, sinkRate: 65, sinkMax: 150,
+  rich: 1.3,                         // stars above, against the same stretch of an ordinary door
+};
 export const STARS_PER_BOX = 115;                         // every so many stars: a cardboard box (shield)
 // a jump that counts against a boss: off the ground after at least this long, and no second jump
 export const RUNUP = 0.25;
