@@ -1,7 +1,8 @@
 // The episodes: script, title, what the menus and the staff card say about them. No DOM.
 // wort: typed in the programme (Spielplan), all with different first letters, none with Z. kurz: the scenes on the page of the episode, no first letter twice, none with H, V or Z
 // vorgabe: remembered answers when somebody starts in the middle; wege: optional routes with a hint for the staff card while one is missing
-export const FOLGEN = [
+// probt: true hides an episode from home, programme and staff card. It then plays only on the rehearsal stage and with ?vorschau in the address
+export const ALLE = [
   { nr: 1, wort: 'Nase', datei: 'folge-1.txt', titel: 'Ich bin nicht hier', vorgabe: [], frage: 'Wer ist hier eigentlich echt?', beruf: 'Statue, Nachtwache, Führer', stempel: 'BEFÖRDERT',
     kurz: { nase: 'Nase', garderobe: 'Garderobe', buero: 'Büro', keller: 'Keller', aufzug: 'Aufzug', luege: 'Lüge' },
     wege: [['garderobe', 'In der Garderobe hängt ein Mantel, der dich nie kennengelernt hat.'], ['aufzug', 'Der Aufzug fragt, warum nie jemand mit ihm fährt.'], ['ende-ehrlich', 'Die Wahrheit hast du noch nicht probiert. Verständlich.'], ['buero', 'Die Direktorin wartet noch auf deinen Besuch.'], ['ende-luege', 'Die ganz große Lüge fehlt noch in deiner Akte.']] },
@@ -14,5 +15,9 @@ export const FOLGEN = [
   { nr: 4, wort: 'Post', datei: 'folge-4.txt', titel: 'Betreff: Alles in Ordnung', vorgabe: ['mechaniker'], frage: 'Was will der Dino?', beruf: 'Absender (an alle)', stempel: 'GESENDET', kurz: { elternabend: 'Klingel', post: 'Post', eimer: 'Eimer', mechaniker: 'Mechaniker', kammer: 'Besenkammer', grill: 'Grill', empfang: 'Treffer', antwort: 'Antwort' }, wege: [['mechaniker', 'Im Aufzug sucht eine Mutter noch einen Mechaniker.'], ['kammer', 'In der Besenkammer wäre noch Platz für eine automatische Antwort.']] },
   { nr: 5, wort: 'Druckfehler', datei: 'folge-5.txt', titel: 'Druckfehler', vorgabe: ['diktat'], frage: 'Wie lange ist kurz, wenn man ein Dino ist?', beruf: 'Zeuge/Schildermaler (nur kurz)', stempel: 'AMTLICH',
     kurz: { doch: 'Doch', fundbuero: 'Fundbüro', diktat: 'Büro', zeuge: 'Stein', eingang: 'Eingang', neun: 'Neun Uhr', kurzweg: 'Weg' },
-    wege: [['diktat', 'Die Direktorin kann zwei Sachen gleichzeitig. Das müsste mal jemand aufschreiben.'], ['zeuge', 'Im Depot schweigt ein Zeuge. Du könntest für ihn reden.']] }
+    wege: [['diktat', 'Die Direktorin kann zwei Sachen gleichzeitig. Das müsste mal jemand aufschreiben.'], ['zeuge', 'Im Depot schweigt ein Zeuge. Du könntest für ihn reden.']] },
+  { nr: 6, probt: true, wort: 'Gleich', datei: 'folge-6.txt', titel: 'Gleich hier', vorgabe: ['nummern'], frage: 'Wer räumt den Ausgang, wenn draußen alle verwandt sind?', beruf: 'Fachkraft für gleich', stempel: 'ANGESTELLT',
+    kurz: { warten: 'Kurz', gleich: 'Gleich', nummern: 'Nummern', schwanz: 'Schwanz', grund: 'Tafel', dran: 'Dran', ente: 'Ente' },
+    wege: [['nummern', 'Es sind noch Nummern übrig. Man müsste sie nur aufrufen.'], ['schwanz', 'Am hinteren Ende der Schlange war noch keiner von uns.']] }
 ];
+export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

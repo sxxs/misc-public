@@ -217,3 +217,9 @@ body[data-ort=namen] #tippen { z-index: 11; bottom: auto; top: calc(50vh + var(-
 #pause kbd { font: inherit; font-size: .75em; opacity: .7; margin-left: .3em; }
 #pause .knoepfe, #pause .wahlreihe { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; margin-bottom: 1.1em; } #pause .wahlreihe span, #pause .regler span { width: 6em; }
 #pause a { color: inherit; } #pause .regler { display: flex; align-items: center; min-height: 40px; } #pause input { flex: 1; accent-color: var(--rot); height: 32px; }
+/* episode 6, own words: one piece of plain text that gets smaller with its length (font-size, no transform); the field that takes the keys lies invisible in the strip, input methods open their window there */
+#tippen .streifen.eigen { animation: none; max-width: none; }
+.streifen.eigen > .p { white-space: pre; } .streifen.eigen.voll { max-width: 88vw; } .streifen.eigen.voll > .p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.streifen .eigentext { color: #2f62b8; unicode-bidi: isolate; }
+.schreibfeld { position: absolute; right: .6em; bottom: .3em; width: 1px; height: 1em; padding: 0; border: 0; outline: 0; font: inherit; background: none; opacity: 0; }
+.randnotiz { position: absolute; left: 50%; bottom: calc(100% + .25em); translate: -50% 0; white-space: nowrap; font-size: clamp(15px, 1.45vw, 22px); background: var(--creme); color: var(--tusche); padding: .2em .7em; rotate: .8deg; }

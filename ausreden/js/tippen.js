@@ -22,6 +22,8 @@ let ziel = null, ersteTaste = true, ueberspringen = null, flucht = null; // fluc
 export const status = { erwartet: null, text: '' };
 export const aufUeberspringen = f => { ueberspringen = f; };
 let blaettern = null; export const beimBlaettern = f => { blaettern = f; }; // f: called when a key turns the page
+export const eile = () => { const f = ueberspringen; ueberspringen = null; f?.(); }; // as if somebody had pressed a key to skip the speech
+let schreibt = null; export const aufSchreiben = f => { schreibt = f; }; // own words (schreiben.js): gets every key first, returns whether it has used it
 let wartend = [];
 /* AltGr, or Option on a Mac: some systems report it as Ctrl + Alt. Everything else with Ctrl, Alt or Cmd belongs to the browser */
 const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
@@ -33,11 +35,12 @@ const klemmt = () => $('#klemmt'); // the note that asks for a reload (index.htm
 const alt = e => !MAC && e.altKey && !altGr(e);
 addEventListener('keydown', e => {
   if (klemmt()) return; wach();
+  if (schreibt && !pausiert() && schreibt(e, altGr(e))) return; // own words: before the line about input fields below, their field is one
   if (e.metaKey || e.ctrlKey && !altGr(e) || e.altKey && e.key.length !== 1) return;
   if (['Tab', 'Escape'].includes(e.key)) { if (e.key === 'Escape' && !e.repeat) { if (flucht && !pausiert()) flucht(); else dispatchEvent(new Event('pause')); } return; }
   if (pausiert() || auf(e, 'input, textarea, select')) return;
   if (e.key === 'Enter' && auf(e, KNOPF)) { const s = auf(e, '.streifen'); if (s && !e.repeat) { e.preventDefault(); s.click(); } return; } // buttons and links do it by themselves
-  if ([' ', 'Backspace', "'", '/', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) e.preventDefault();
+  if ([' ', ':', 'Backspace', "'", '/', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) e.preventDefault();
   if (e.repeat || ['Shift', 'CapsLock', 'Dead', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
   if (ziel) ziel(e); else if (ueberspringen) { const f = ueberspringen; ueberspringen = null; blaettern?.(); f(e); }
 });

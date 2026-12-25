@@ -81,7 +81,7 @@ let rettung; function verloren(e) { e.preventDefault(); if (!pausiert() && docum
 
 export function setzOrt(name, tag = false) { // tag: the same place by day
   st.alarm = false; tafelWeg(); for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
-  for (const f of raeumer) f(); Fl.zurueck(); regen(name === 'eingang'); vonVorn(); frei = Infinity; if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
+  for (const f of raeumer) f(); Fl.zurueck(); regen(name === 'eingang' && !tag); vonVorn(); frei = Infinity; if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
 }
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head

@@ -14,6 +14,7 @@ const BILDER = {
   'folge-3': { folge: 3, szene: 'zwoelf', ab: /Und Nummer zwölf/, sek: 1, kamera: [.35, 2.4, 9.7, .35, 2.1, -.3], stell: ({ fig }) => { for (const k of ['SCHACHT', 'MAMA']) fig[k].setz({ lookX: 1, lookY: -.6 }); fig.HELD.setz({ lookX: 1, lookY: .4, sweat: 1 }); } },
   'folge-4': { folge: 4, szene: 'empfang', ab: /./, sek: 3, kamera: [-.15, 2.7, 12.6, -.15, 2.15, 0] },
   'folge-5': { folge: 5, szene: 'doch', ab: /Und wer hat mich nass/, sek: 3, kamera: [-.3, 2.6, 10.8, -.3, 2.4, 0] },
+  'folge-6': { folge: 6, szene: 'dran', ab: /Der ist noch gar nicht dran/, sek: 3, kamera: [-.7, 2.9, 12, -.7, 2.75, -.6] },
   verhoer: { sek: 5, kamera: [.15, 2.6, 11.2, .15, 2.4, 0] }
 };
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png' };
@@ -32,7 +33,7 @@ async function stelle({ folge, szene, ab, sek, kamera, stell }) {
   const zeile = folge ? await (async () => { const { lies } = await import('../js/skript.js'), s = lies(fs.readFileSync(path.join(WURZEL, `folgen/folge-${folge}.txt`), 'utf8')).find(x => x.id === szene), i = s.zeilen.findIndex(z => ab.test(z.text ?? '')); if (i < 0) throw Error(`${szene}: ${ab} not found`); return i; })() : 0;
   const p = { iv: Array(60).fill(230), fertig: 3, fertig2: 1, fertig3: 1, fertig4: 1, fertig5: 1, best: 9, gesehen: ['nase'], tage: {}, lauf: folge ? { [folge]: { szene, zeile, merk: ['depot', 'mechaniker', 'diktat'], quer: false } } : {}, zuletzt: folge ?? null };
   await g.addInitScript(x => { localStorage.setItem('ausreden:v1', x); localStorage.setItem('ausreden:stumm', '1'); }, JSON.stringify({ schema: 2, wer: '?', profile: { '?': p } }));
-  await g.goto(URL0 + '?low'); await g.locator('.streifen.menue', { hasText: folge ? 'Weiter' : 'Verhör' }).first().click({ timeout: 40000 });
+  await g.goto(URL0 + '?low&vorschau'); await g.locator('.streifen.menue', { hasText: folge ? 'Weiter' : 'Verhör' }).first().click({ timeout: 40000 });
   await g.waitForFunction(() => document.querySelector('#vorhang').classList.contains('auf'), null, { timeout: 40000 }); await g.waitForTimeout(sek * 1000);
   if (stell) await g.evaluate(`(${stell})({ B: spiel.B, fig: spiel.B.fig })`); await g.waitForTimeout(700);
   return { g, kamera };

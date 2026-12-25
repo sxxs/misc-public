@@ -18,7 +18,7 @@ function umziehen(p) {
 const art = x => x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x;
 function heil(p) { // fills up what is missing or of the wrong kind
   const n = neu(), x = { ...n, ...p }; for (const k in n) if (n[k] !== null && art(x[k]) !== art(n[k])) x[k] = n[k];
-  x.wahl = x.wahl.filter(w => typeof w === 'string'); /* answers used to be stored as line numbers */ umziehen(x); return x;
+  x.wahl = x.wahl.filter(w => typeof w === 'string'); /* answers used to be stored as line numbers */ umziehen(x); for (const k of ['eigen', 'reaktion']) if (!objekt(x[k])) delete x[k]; return x;
 }
 /* what is stored now, or null. Damaged text is put aside before anything overwrites it */
 function datei() {
@@ -35,10 +35,10 @@ export const namen = () => Object.keys(d.profile);
 let fest = false; export const ohneSpeichern = () => { fest = true; }; // rehearsals leave no trace
 /* The same player in two tabs: takes over what the other tab has changed since (fremd against alt) and this one has not */
 const LISTEN = ['gesehen', 'wahl', 'behauptet', 'gemeldet']; // these only ever grow. Not the answers of a run, which exclude each other
-function dazu(mein, fremd, alt, oben = true) {
+function dazu(mein, fremd, alt, oben = true, ganz = false) { // ganz: entries are taken as a whole (own words: text, group and number belong together)
   for (const k of new Set([...Object.keys(mein), ...Object.keys(fremd)])) {
     const m = J(mein[k]), f = J(fremd[k]), a = J(alt[k]); if (f === a || f === m) continue;
-    if (m === a) { if (f === undefined) delete mein[k]; else mein[k] = fremd[k]; } else if (k === 'best') mein[k] = Math.max(mein[k], fremd[k]); else if (oben && LISTEN.includes(k) && Array.isArray(mein[k]) && Array.isArray(fremd[k])) mein[k] = [...new Set([...mein[k], ...fremd[k]])]; else if (objekt(mein[k]) && objekt(fremd[k])) dazu(mein[k], fremd[k], objekt(alt[k]) ? alt[k] : {}, false);
+    if (m === a) { if (f === undefined) delete mein[k]; else mein[k] = fremd[k]; } else if (k === 'best') mein[k] = Math.max(mein[k], fremd[k]); else if (oben && LISTEN.includes(k) && Array.isArray(mein[k]) && Array.isArray(fremd[k])) mein[k] = [...new Set([...mein[k], ...fremd[k]])]; else if (!ganz && objekt(mein[k]) && objekt(fremd[k])) dazu(mein[k], fremd[k], objekt(alt[k]) ? alt[k] : {}, false, k === 'eigen');
   }
 }
 const merkeStand = D => { basis = J(D.profile[d.wer]); bekannt = new Map(Object.entries(D.profile).map(([n, p]) => [n, p.id])); };
@@ -66,6 +66,9 @@ export function waehleProfil(n) {
   if (frisch) { d.profile[n] = Object.assign(gast, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }); gast = neu(); basis = undefined; bekannt.delete(n); } else basis = J(d.profile[n]);
   sichern(); if (frisch && !fest) try { navigator.storage?.persist?.()?.catch?.(() => { }); } catch { }
 }
+/* Own words of episode 6, in the profile: eigen { was: { t: text, g: group, n: number of the neutral reaction }, warum, wer } and reaktion { was: number of the last neutral one }. Rehearsals keep them for themselves, so that one place can show what was written at another */
+let probiert = {}; const worte = () => fest ? probiert : profil(); export const eigenes = lu => worte().eigen?.[lu] ?? null, letzteReaktion = lu => worte().reaktion?.[lu] ?? 0;
+export function merkEigenes(lu, e) { const w = worte(); w.eigen = { ...w.eigen, [lu]: e }; if (e.n) w.reaktion = { ...w.reaktion, [lu]: e.n }; sichern(); }
 export function gastModus() { d.wer = null; gast = neu(); }
 export function loesche(n) {
   if (fest) return false; const D = datei() ?? d; delete D.profile[n]; if (D.wer === n) D.wer = null; const wer = d.wer === n ? null : d.wer, ich = wer && d.profile[wer]; const ok = schreiben(KEY, J(D)); d = { ...D, profile: { ...D.profile, ...(ich ? { [wer]: ich } : {}) }, wer }; if (!wer) gast = neu(); bekannt.delete(n); try { localStorage.removeItem(KEY + ':defekt'); } catch { } return ok; // the copy of a damaged save may still hold the name
