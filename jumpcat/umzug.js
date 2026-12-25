@@ -1,10 +1,10 @@
 /* The move from github.io to dielaufkatze.de. A classic script in the head: it runs before the game reads its save.
    Old address: goes to the new one and hands over what is stored here, behind the # (that part never reaches a server). Nothing is deleted here.
    New address: unpacks it into window.UMZUG; js/shell/save.js (adopt) cleans it and adds it to what is there, once.
-   LIVE = false stops the forwarding, before the move and should the new address ever be down for long. */
+   LIVE = false stops the forwarding, should the new address ever be down for long. */
 (function () {
   'use strict';
-  var LIVE = false, ALT = 'sxxs.github.io', NEU = 'https://dielaufkatze.de/', KEY = 'jumpcat:v2', VOR = '#umzug=', LINK = /^#heute=/;
+  var LIVE = true, ALT = 'sxxs.github.io', NEU = 'https://dielaufkatze.de/', KEY = 'jumpcat:v2', VOR = '#umzug=', LINK = /^#heute=/;
   var h = location.hash;
   if (location.hostname === ALT) {
     if (!LIVE) return;
