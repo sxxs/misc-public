@@ -6,19 +6,24 @@ import { sprich, still } from './stimme.js';
 import { name } from './speicher.js';
 import { paint, F, rnd } from './papier.js';
 import { aufUeberspringen, status } from './tippen.js';
+import { machPlatz } from './flaechen.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
-const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter' };
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino' };
 
 /* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand, the broom on the floor */
 export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : f.besen.visible ? { armR: .5, foreR: .55 } : { armR: .12, foreR: -.12 };
 
+/* what is spoken stands in curly quotation marks, what is written keeps the straight ones */
+export const zeichen = t => t.replace(/"([^"]*)"/g, '„$1“');
+/* from episode 5 on a tail that sticks out sideways ends beside the face, not on the glasses */
+export const augenFrei = { an: false };
 let blase = null, blaseWer = null;
-export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
-function neueBlase(wer, text) {
-  stille(true); still(); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : ''));
-  if (wer !== 'HELD') { const w = el('span', 'wer'); w.textContent = NAMEN[wer] ?? wer; b.append(w); }
+export function stille(sofort) { machPlatz(false); if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
+function neueBlase(wer, text, art) { // art: 'dino', the audioguide reads out what the dinosaur has typed
+  text = zeichen(text); const f = B.fig[wer], tel = f.amTelefon; stille(true); still(); machPlatz(true); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : '') + (art ? ' ' + art : '') + (tel ? ' telefon' : ''));
+  if (wer !== 'HELD') { const w = el('span', 'wer'); w.textContent = (tel ? 'Dr. von Schacht, am Telefon' : NAMEN[wer] ?? wer) + (art === 'dino' ? ' (für den Dino)' : ''); b.append(w); }
   const p = el('div', 'p'); b.append(p); const sp = [...text].map(c => { const s = el('span', 'zu'); s.textContent = c; p.append(s); return s; }); b.append(el('span', 'zipfel'));
   $('#blasen').append(b); blase = b; blaseWer = wer; setzBlase(); return sp;
 }
@@ -37,12 +42,12 @@ export function setzBlase() {
   const z = b.lastChild, em = parseFloat(getComputedStyle(b).fontSize), naeher = Object.keys(B.fig).some(k => { const t = l + Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)); return k !== wer && B.fig[k].g.visible && Math.abs(B.schirm(k)[0] - t) < Math.abs(x - t); });
   if (naeher && oben(wer) > y + b.offsetHeight + .5 * em) l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, rechts ? x - W + 1.9 * em : x - 1.9 * em)); // somebody else stands closer to the tail: right above the speaker's head then
   // how badly a strip would sit: covered faces and hair, a tail that ends nearer to somebody else. The tail hangs from the lower edge or, beside a tall head, sticks out sideways
-  const ich = kopf(wer), leute = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && !['KLASSE', 'ELTERN'].includes(k) && Math.abs(B.fig[k].Z.x) < 7).map(kopf), deckt = (l, y, w, h, q, a, e) => Math.max(0, Math.min(l + w, q.x + q.r) - Math.max(l, q.x - q.r)) * Math.max(0, Math.min(y + h, e) - Math.max(y, a)) / (2 * q.r * Math.max(1, e - a));
+  const ich = kopf(wer), leute = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && !['KLASSE', 'ELTERN'].includes(k) && Math.abs(B.fig[k].Z.x) < 7).map(kopf).map(q => augenFrei.an && q.k === 'DINO' ? { ...q, r: q.r * 1.7, stirn: q.haar, schwer: 1.8 } : q), schutz = augenFrei.an ? (B.st.ort()?.schutz ?? []).map(([x0, x1, y0, y1, z, schwer = wer === 'KOWALKE' ? 5 : 1.5]) => { const [a, u] = B.punkt(x0, y0, z), [c, o] = B.punkt(x1, y1, z); return { x: (a + c) / 2, r: (c - a) / 2, o, u, schwer }; }) : [], deckt = (l, y, w, h, q, a, e) => Math.max(0, Math.min(l + w, q.x + q.r) - Math.max(l, q.x - q.r)) * Math.max(0, Math.min(y + h, e) - Math.max(y, a)) / (2 * q.r * Math.max(1, e - a));
   const weit = (q, s, t) => Math.hypot(Math.max(0, Math.abs(q.x - s) - q.r * .5), Math.max(0, q.haar - t, t - q.kinn)), enden = (l, y, w, h) => { const u = [[l + Math.max(1.28 * em, Math.min(w - 1.28 * em, x - l)), y + h + .85 * em, 0]], s = x < l ? -1 : x > l + w ? 1 : 0; if (s && ich.augen < y + h + 1.5 * em) u.push([s < 0 ? l - .85 * em : l + w + .85 * em, Math.max(y + .7 * em, Math.min(y + h - .45 * em, ich.augen)), s]); return u; };
-  const maengel = (l, y, w, h, nurUnten) => { let n = deckt(l, y, w, h, ich, ich.stirn, ich.kinn) * 9 + deckt(l, y, w, h, ich, ich.haar, ich.stirn) * .9, best = null; for (const q of leute) n += deckt(l, y, w, h, q, q.stirn, q.kinn) * 4 + deckt(l, y, w, h, q, q.haar, q.stirn) * .5; for (const e of enden(l, y, w, h)) { if (nurUnten && e[2]) continue; const d = weit(ich, e[0], e[1]), v = d / innerWidth * 6 + (leute.some(q => d + 4 > weit(q, e[0], e[1]) * .8) ? 3 : 0); if (!best || v < best.v) best = { v, e }; } return { n: n + best.v, e: best.e }; };
-  let h = b.offsetHeight, seite = 0, spitzeY = 0; const jetzig = maengel(l, y, W, h, true).n, hoch = h > innerHeight * .24; if (jetzig > 1.6 || hoch) { // the usual place is bad: look for the best one, also with other proportions
-    let gut = null; const vorher = l, breite = b.style.maxWidth; for (const m of [b.style.maxWidth, innerWidth * .24 + 'px', innerWidth * .3 + 'px', innerWidth * .46 + 'px', innerWidth * .58 + 'px']) { b.style.maxWidth = m; const w = b.offsetWidth, hh = b.offsetHeight; for (const yy of [.1, .125]) for (let i = 0; i <= 70; i++) { const ll = innerWidth * .035 + (innerWidth * .93 - w) * i / 70, q = maengel(ll, innerHeight * yy, w, hh), n = q.n + Math.abs(ll - vorher) / innerWidth * .6 + hh / innerHeight * 3; if (!gut || n < gut.n) gut = { n, l: ll, y: innerHeight * yy, m, e: q.e }; } }
-    if (hoch || gut.n < jetzig - 1) { ({ l, y } = gut); [, spitzeY, seite] = gut.e; } b.style.maxWidth = hoch || gut.n < jetzig - 1 ? gut.m : breite; W = b.offsetWidth; h = b.offsetHeight; // hardly better, as with a speaker outside the picture: stay
+  const maengel = (l, y, w, h, nurUnten) => { let n = deckt(l, y, w, h, ich, ich.stirn, ich.kinn) * 9 + deckt(l, y, w, h, ich, ich.haar, ich.stirn) * .9, best = null; for (const q of leute) n += deckt(l, y, w, h, q, q.stirn, q.kinn) * (augenFrei.an ? 7 : 4) * (q.schwer ?? 1) + deckt(l, y, w, h, q, q.haar, q.stirn) * (augenFrei.an ? 1.2 : .5); for (const q of schutz) n += deckt(l, y, w, h, q, q.o, q.u) * q.schwer; for (const e of enden(l, y, w, h)) { if (nurUnten && e[2]) continue; const d = weit(ich, e[0], e[1]), v = d / innerWidth * 6 + (augenFrei.an && e[2] ? Math.max(0, 1 - Math.abs(e[0] - ich.x) / ich.r) * 6 : 0) + (leute.some(q => d + 4 > weit(q, e[0], e[1]) * .8) ? 3 : 0); if (!best || v < best.v) best = { v, e }; } return { n: n + best.v, e: best.e }; };
+  let h = b.offsetHeight, seite = 0, spitzeY = 0; const jetzig = maengel(l, y, W, h, true).n, hoch = h > innerHeight * .24; const ab = augenFrei.an ? .7 : 1.6, besser = augenFrei.an ? .4 : 1; if (jetzig > ab || hoch) { // the usual place is bad: look for the best one, also with other proportions
+    let gut = null; const vorher = l, breite = b.style.maxWidth; for (const m of [b.style.maxWidth, ...augenFrei.an ? [innerWidth * .175 + 'px'] : [], innerWidth * .24 + 'px', innerWidth * .3 + 'px', innerWidth * .46 + 'px', innerWidth * .58 + 'px']) { b.style.maxWidth = m; const w = b.offsetWidth, hh = b.offsetHeight; const tief = (ich.haar - hh - 1.05 * em) / innerHeight; /* right above somebody small */ for (const yy of augenFrei.an && tief > .13 && tief < .45 ? [.1, .125, tief] : [.1, .125]) for (let i = 0; i <= 70; i++) { const ll = innerWidth * .035 + (innerWidth * .93 - w) * i / 70; if (yy === tief && leute.some(q => deckt(ll, innerHeight * yy, w, hh, q, q.stirn, q.kinn) > .04)) continue; const q = maengel(ll, innerHeight * yy, w, hh), n = q.n + Math.abs(ll - vorher) / innerWidth * .6 + hh / innerHeight * 3; if (!gut || n < gut.n) gut = { n, l: ll, y: innerHeight * yy, m, e: q.e }; } }
+    if (hoch || gut.n < jetzig - besser) { ({ l, y } = gut); [, spitzeY, seite] = gut.e; } b.style.maxWidth = hoch || gut.n < jetzig - besser ? gut.m : breite; W = b.offsetWidth; h = b.offsetHeight; // hardly better, as with a speaker outside the picture: stay
   }
   b.style.left = l + 'px'; b.style.top = y + 'px';
   // the tail points at the speaker, wherever the strip had to go
@@ -55,8 +60,10 @@ const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.
 /* A supporting character speaks. The letters appear with the recording; without one they appear at reading pace. weiter: another spoken line follows, so leave time to read. */
 export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}) {
   const rest = tuschRest(); if (rest > .05) await warte(rest); // never speak into the fanfare
-  const text = roh.replaceAll('{NAME}', name()), f = B.fig[wer]; if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: f.Z.x > 1 ? -1 : 1 }); f.redet = true;
-  const sp = neueBlase(wer, text); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; fx.papier(.5);
+  const text = roh.replaceAll('{NAME}', name()), f = B.fig[wer], dino = wer === 'AUDIOGUIDE' && laune === 'dino'; B.fig.AUDIOGUIDE.kralle(dino);
+  if (dino) { stille(); let halt = false; aufUeberspringen(() => { halt = true; }); status.weiter = true; for (const k in B.fig) if (B.fig[k].g.visible && !k.startsWith('DINO')) B.fig[k].setz({ lookX: Math.sign(-6 - B.fig[k].Z.x) }); const D = B.fig.DINO.g.visible ? B.fig.DINO : B.fig.DINOKOPF; await D.tippt('kurz', () => halt); aufUeberspringen(null); status.weiter = false; } // first the claw, then the voice
+  if (laune) B.laune(wer, laune); mag(wer); f.setz({ lookX: !f.amTelefon && f.Z.x > 1 ? -1 : 1 }); f.redet = true;
+  const sp = neueBlase(wer, text, dino ? 'dino' : ''); let schnell = false; aufUeberspringen(() => { schnell = true; }); status.weiter = true; fx.papier(.5);
   const ton = await sprich(wer, roh, wer === 'HELD' ? .2 : -.2), stumm = (sp.length * 34 + 200) / 1000; let i = 0, zeit = 0, takt = 0, mund = 0;
   for (; ;) {
     const s = ton?.stand(), p = schnell ? 1 : ton ? s.anteil * 1.04 + .02 : zeit / stumm, bis = Math.min(sp.length, Math.ceil(p * sp.length)); for (; i < bis; i++) sp[i].className = '';
@@ -70,9 +77,9 @@ export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}
 /* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
 export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
   const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
-  f.setz({ ...(f.hoerer.visible || f.besen.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
+  f.setz({ ...(f.hoerer.visible || f.besen.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), ...(f.traegt ? {} : { armL: -.75, foreL: -.5 }), lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
   for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
-  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...ruheArm(f), armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
+  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...ruheArm(f), ...(f.traegt ? {} : { armL: -.12, foreL: .12 }), lean: 0, browA: .1, browY: 0, lid: .1 });
 }
 
 /* ---------- curtain and frame ---------- */

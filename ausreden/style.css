@@ -21,6 +21,8 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 .blase.rechts { transform-origin: 88% 110%; } .blase.rechts .wer { left: auto; right: .8em; } .blase.rechts .zipfel { left: auto; right: 1.2em; clip-path: polygon(0 0, 100% 0, 94% 100%); }
 .blase.ich .p, .blase.ich .zipfel { background: var(--gelb); }
 .blase.geraet .p, .blase.geraet .zipfel { background: #123c3f; color: #8ff7d8; }
+.blase.dino .p { box-shadow: inset 0 0 0 .17em #f3e6c8; } .blase.dino .wer { background: #f3e6c8; color: var(--tusche); } .blase.dino .zipfel { background: #f3e6c8; }
+.blase.telefon .p { --z: .62em; background: #e3d3ee; padding-block: 1em 1.05em; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--z) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--z) 51% repeat-x; } .blase.telefon .zipfel { background: #e3d3ee; bottom: -.6em; } .blase.telefon .wer { background: #7b2a5c; }
 .blase .zu { opacity: 0; }
 .blase.weg { animation: weg .16s ease-in forwards; }
 @keyframes klatsch { from { transform: scale(.6) rotate(-5deg); opacity: 0 } }

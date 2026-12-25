@@ -1,0 +1,534 @@
+# Folge 5: Druckfehler
+#
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 4.
+#
+# Das Problem in einem Satz: Um neun kommt die Schulklasse, aber der Dino stellt sich nicht hinter ein Schild, auf dem er ausgestorben ist.
+# Er ist weder einsam noch wütend, sondern korrekt: Was geschrieben steht, muss stimmen. Und wenn es stimmt, hält er sich daran. Deshalb wird jeder Rettungsversuch wörtlich genommen.
+#
+# Neu zum Tippen:
+#   ( )   Szene 1, auf dem Schild. Was nur nebenbei dastehen soll, kommt garantiert heraus. Gesprochen nur einmal (Weg diktat, freche Antwort), und dort hört es jemand
+#   "     Szene 2, im Formular. Das hat jemand gesagt, und mit Stempel gilt es. Getippt wird immer das gerade Zeichen (⇧ und 2). Gesprochen nur einmal (Weg zeuge), als wörtliches Zitat
+#   /     Szene 4, nur geschrieben (Formular, Arbeitsblatt). Wer sich nicht entscheidet, bekommt beides. Wer es vorliest, sagt „Schrägstrich“
+#   -     mit Leerzeichen als Gedankenstrich: Unterbrechung oder Sinneswandel. Kein neues Zeichen
+# Neu an der Aufgabe: Der Held schreibt auch Schilder und Formulare. Solche Zeilen haben `ohne`, und davor steht @schuss schildchen, formular oder guide.
+#
+# AUDIOGUIDE (dino): Der Dino hat getippt, der Audioguide liest es vor. Vorweg klackert es, siehe buehne.md. Selbst spricht der Dino nur dreimal: „Doch.“ „Dann stimmt das Schild nicht.“ „Gleich.“
+# Neue Figuren: DINO. Stumm: drei Omas, der Stein, die Ente.
+#
+# Doppeldeutig, und wo es zündet:
+#   „gleich“                          beruhigt die Mutter > „Wie lange ist gleich?“ > „Gleich war vor acht Stunden.“ > das letzte Wort der Folge, und es sagt der Dino
+#   „Doch.“                           die Nachricht vom Dino > „Schade, dass er nicht selbst reden kann.“
+#   „Ich war nur kurz weg.“           66 Millionen Jahre > die Lösung für die Klammer > eine Auskunft, wo er gerade ist
+#   löschen                           ein Feuer > die Dinosaurier
+#   „der ist noch warm“               Weg diktat: der Grill > der Dino, amtlich
+#   „Höchstens noch drei Würstchen“   Weg diktat: Mama am Grill > was der Dino frisst > die leichte Antwort, und Schacht widerlegt sich selbst
+#   „Klammern liest sowieso keiner.“  Weg diktat: ein guter Grund > gelesen wird nur die Klammer > am Eingang noch einmal
+#   „Nein! Nein! Auf keinen Fall!“    Weg diktat: Mama am Telefon > die amtliche Antwort auf die Frage, ob der Dino ausgestorben ist
+#   streichen                         Weg diktat: durchstreichen > rosa anstreichen > „Hier wird nichts gestrichen!“ gilt auch für das Formular
+#   „ein bisschen weg“                Weg diktat, frech: eine Ausrede > er steckt halb draußen in der Tür
+#   Kowalkes drei Sätze               Weg zeuge: die Aussage eines Steins, und jeder Satz passt. „Das war schon immer so.“ kommt auf beiden Wegen um neun Uhr: Ausrede > für Kowalke der Beweis, dass das Schild falsch war
+#   „Also beides.“                    für eine Tür stimmt das > für den Dino auch, und zwar sofort. Das Bild sagt es, keiner erklärt es
+#   „Das kommt in den Test.“          Lehrer als Futter > „Ausgestorben“ > „Kinder, das kommt nicht in den Test!“
+#   „Was da steht, daran halte ich mich.“  klingt nach Hilfe > deshalb geht er
+#   „hinten anstellen“                hinten ist innen
+#   „Bitte stillhalten“               gilt dem Dino > alle anderen halten still
+#   „Eine Ente!“                      Ablenkung > Beweis > Reisebegleitung
+#   Druckfehler                       behauptet der Dino > bestätigt Kowalke
+
+== doch Doch
+@zwischentitel Genau jetzt|Nachts in der großen Halle
+@ort halle
+@grill kalt
+@kostuem kittel
+@besen an
+@nase aus
+@schildchen schmutzig
+@auf MUTTER -8.6 sofort z=-.8
+@auf DINO -2.7 sofort nass
+@auf AUDIOGUIDE 3.95 sofort z=-.5
+@auf HELD 2.5 sofort
+@schuss zwei sofort
+@licht 2.6 2 .3 .35
+@musik traum
+@vorhang auf
+AUDIOGUIDE: Was bisher geschah: ein Grill, zwanzig Eimer, ein nasser Dino.
+AUDIOGUIDE: Sie haben ihm geschrieben: Ich bin zurzeit nicht da. Er schreibt: Doch.
+MUTTER (froh): Kommst du?
+> Ich bin gleich da, ich muss nur noch fegen!
+@schuss total
+@licht -.4 2.6 .6 .95
+@musik schleich
+@tippt
+@warte .8
+AUDIOGUIDE: Er tippt. Ich lese vor. Einer muss ja reden.
+AUDIOGUIDE (dino): Wie lange ist gleich?
+MUTTER (muede): Das weiß bei uns keiner.
+AUDIOGUIDE (dino): Und wer hat mich nass gemacht?
+? Das war nur ein Versehen.
+  AUDIOGUIDE (dino): Das hat der Stein vom Himmel auch gesagt.
+? Wir wollten das nicht - wir wollten Sie nur löschen! | frech
+  AUDIOGUIDE (dino): Das hat schon mal einer versucht. Mit einem Stein vom Himmel.
+@zeigt schildchen
+AUDIOGUIDE (dino): Bisher stand ich immer dahinter. Was steht da unten so klein?
+@schuss schildchen
+> (ausgestorben) | milde ohne
+@warte .6
+AUDIOGUIDE: Klammer auf. Ausgestorben. Klammer zu.
+@schuss total
+@besen aus
+AUDIOGUIDE (dino): Seit wann?
+> Schon seit 66 Millionen Jahren.
+AUDIOGUIDE (dino): Das hätte man mir auch mal sagen können.
+> Das ist nicht so wichtig - das steht nur in Klammern.
+@tippt lange
+AUDIOGUIDE (dino): Ich bin ausgestorben, und es ist nicht so wichtig?
+AUDIOGUIDE (dino): Das ist ein Druckfehler. Solange er da steht, stelle ich mich nicht wieder hin.
+@schildchen held
+AUDIOGUIDE: Um neun kommt eine Schulklasse. Sie möchte einen Dino sehen.
+> Das schaffen wir bis 9!
+AUDIOGUIDE (dino): Neun Millionen Jahre? Das reicht.
+@titel
+
+== fundbuero Ein Wort zu viel
+@ort fund
+@kostuem kittel
+@nase aus
+@formular antrag
+@auf KOWALKE -2.9 sofort
+@auf AUDIOGUIDE .2 sofort z=-.5
+@auf HELD 2.6 sofort
+@schildchen held
+@schuss zwei sofort
+@licht -.4 2 .52 1
+@musik tango
+@vorhang auf
+KOWALKE (muede): Fundbüro. Was habt ihr verloren?
+> Nichts. Wir wollen nur ein Wort loswerden.
+@schildchen tisch
+KOWALKE (prueft): „Ausgestorben“. Und? Ist er das?
+AUDIOGUIDE (dino): Nein.
+KOWALKE (glaubt): Das sehe ich. Du blinkst ja noch.
+AUDIOGUIDE: Nicht ich. Er. Ich lese nur vor.
+@licht -1.1 2.4 .62 1.1
+@dinokopf an
+@warte .7
+KOWALKE (neutral): Ach so. Der Große.
+KOWALKE (streng): Dann schreib auf, was er sagt. In Gänsefüßchen.
+@dinokopf sucht
+AUDIOGUIDE (dino): Hier war eine Gans?
+@schuss formular
+> Er sagt: "Nein." | milde ohne
+@schuss zwei
+KOWALKE (prueft): Und der Grund?
+AUDIOGUIDE (dino): Ich war nur kurz weg.
+@schuss formular
+> Er sagt: "Ich war nur kurz weg." | ohne
+@schuss zwei
+KOWALKE (neutral): Gut. Was hier steht, das gilt. Sobald der Stempel drauf ist.
+@dinokopf nickt
+AUDIOGUIDE (dino): Sehr vernünftig.
+KOWALKE (streng): Den Stempel gibt es erst, wenn ein Zeuge sagt, dass das Wort nicht stimmt.
+KOWALKE (neutral): Eine, die hier alles weiß. Oder einer, der dabei war.
+? Dann frage ich schnell die Direktorin. | merke=diktat
+  KOWALKE (muede): Die telefoniert. Seit gestern.
+? Ich verhöre den Stein, denn der war dabei! | frech merke=zeuge
+  KOWALKE (glaubt): Regal sechs. Der liegt da nur so rum.
+@vorhang zu
+[zeuge] @zwischentitel Zwei Treppen tiefer|Im Depot
+[zeuge] @geh zeuge
+@zwischentitel Drei Treppen höher|Im Büro der Direktorin
+
+== diktat Wort für Wort
+@merke diktat
+@ort buero
+@kostuem kittel
+@nase aus
+@formular aussage
+@auf SCHACHT -2.85 sofort
+@telefon an
+@auf AUDIOGUIDE .6 sofort z=-.5
+@auf HELD 2.7 sofort
+@schuss zwei sofort
+@licht -.4 2.2 .52 1.05
+@musik tango
+@vorhang auf
+@hoerer mama
+SCHACHT (streng): Nein, Mama! Finger weg vom Grill!
+> Ich habe hier ein Formular. Haben Sie kurz Zeit?
+@hoerer diktat
+SCHACHT (streng): Nein. Aber ich kann zwei Sachen gleichzeitig.
+AUDIOGUIDE: Zeugenaussage. Frage: Ist der Dino ausgestorben?
+SCHACHT (glaubt): Aber natürlich. Schreiben Sie alles mit. Wort für Wort!
+SCHACHT (streng): Was ich zu Mama sage, kommt in Klammern. Klammern liest sowieso keiner.
+SCHACHT (neutral): Unser Dino ist alt.
+@hoerer mama
+SCHACHT (schreck): Der ist noch warm, Mama!
+@schuss formular
+> Unser Dino ist alt (der ist noch warm, Mama). | milde ohne
+@schuss zwei
+@hoerer diktat
+SCHACHT (neutral): Er frisst nichts mehr.
+@hoerer mama
+SCHACHT (streng): Höchstens noch drei Würstchen!
+@schuss formular
+> Er frisst nichts mehr (höchstens noch 3 Würstchen). | ohne
+@schuss zwei
+@hoerer diktat
+SCHACHT (glaubt): Und jetzt das Wichtigste. Er ist …
+@hoerer mama
+SCHACHT (streng): Nein! Nein! Auf keinen Fall!
+@hoerer diktat
+SCHACHT (neutral): … ausgestorben. Punkt.
+@schuss formular
+> Er ist (Nein! Nein! Auf keinen Fall!) ausgestorben. | ohne
+@schuss zwei
+SCHACHT (froh): Sehen Sie? Zwei Sachen gleichzeitig!
+AUDIOGUIDE: Zusammenfassung. Der Dino ist alt, aber noch warm.
+AUDIOGUIDE: Ausgestorben? Nein. Nein. Auf keinen Fall.
+@schuss formular
+@formular stempel
+@warte .8
+@schuss zwei
+SCHACHT (schreck): Das habe ich nie gesagt!
+> Sie haben doch gesagt: Wort für Wort!
+SCHACHT (streng): Dann streichen Sie das! Alles streichen!
+@hoerer mama
+SCHACHT (stutzt): Was? Rosa?
+SCHACHT (streng): Nein, Mama! Hier wird nichts gestrichen!
+@schuss formular
+> Sie sagt: "Hier wird nichts gestrichen!" | ohne
+@formular stempel
+@schuss zwei
+@telefon aus
+SCHACHT (schreck): Das war doch zu Mama! Das gehört in Klammern!
+AUDIOGUIDE: Zu spät. Es hat schon Gänsefüßchen.
+@warte .5
+SCHACHT (prueft): Um neun kommt die Klasse. Steht der Dino denn auf seinem Platz?
+? Ja, er hat nur noch ein bisschen Hunger.
+  SCHACHT (stutzt): Der frisst doch nichts mehr!
+  AUDIOGUIDE: Höchstens noch drei Würstchen.
+? Natürlich steht er da (er ist nur ein bisschen weg). | frech merke=bisschen
+  SCHACHT (prueft): Habe ich da eine Klammer gehört?
+  AUDIOGUIDE: Nur eine kleine.
+@vorhang zu
+@zwischentitel Um sieben Uhr früh|Am Eingang. Es regnet, aber nur draußen
+@geh eingang
+
+== zeuge Der Zeuge
+@merke zeuge
+@ort depot
+@tor offen
+@kostuem kittel
+@nase aus
+@formular protokoll
+@stein verhoer
+@auf BRÖMMEL -1.75 sofort lampe
+@auf AUDIOGUIDE 4.3 sofort z=-.5
+@auf HELD 2.6 sofort
+@dinokopf an
+@schuss zwei sofort
+@licht .7 1.9 .4 .9
+@musik schleich
+@vorhang auf
+BRÖMMEL (streng): Wo waren Sie vor sechsundsechzig Millionen Jahren?
+@schuss stein
+@stille
+@warte 1.6
+@schuss zwei
+BRÖMMEL (muede): Er sagt nichts. Kein einziges Wort.
+> Das ist er? Der ist ja ganz klein!
+AUDIOGUIDE (dino): Er war mal größer.
+BRÖMMEL (streng): Schreiben Sie mit! Wer ist der Zeuge?
+@schuss formular
+> Zeuge: ein Stein (klein und sehr still) | ohne
+@schuss zwei
+BRÖMMEL (prueft): Klein und still. Sehr verdächtig.
+BRÖMMEL (streng): Haben Sie die Dinos ausgelöscht?
+> Er sagt ganz leise: "Das war ich nicht."
+BRÖMMEL (streng): Lauter!
+@stein faellt
+@warte .5
+@auf KOWALKE .75 z=-.6
+@warte .5
+BRÖMMEL (prueft): Und warum fallen Sie dauernd irgendwo runter?
+@schuss formular
+> Er sagt: "Das war schon immer so." | ohne
+@schuss zwei
+BRÖMMEL (prueft): Und wer macht jetzt das Loch wieder zu?
+@schuss formular
+> "Dafür bin ich nicht zuständig." | ohne
+@schuss zwei
+@warte .5
+KOWALKE (froh): Den stelle ich ein.
+AUDIOGUIDE (dino): Er war es nicht? Dann bin ich auch nicht ausgestorben.
+@formular stempel
+BRÖMMEL (prueft): Soll er zurück ins Regal?
+? Ja, aber bitte ganz vorsichtig.
+  BRÖMMEL (glaubt): Stimmt. Beim letzten Mal war danach alles weg.
+? Nein, er kommt mit, denn nur er war dabei! | frech merke=stein
+  BRÖMMEL (glaubt): Gut. Aber diesmal wird er getragen.
+@vorhang zu
+@zwischentitel Um sieben Uhr früh|Am Eingang. Es regnet, aber nur draußen
+
+== eingang Eingang
+@ort eingang
+@kostuem kittel
+@nase aus
+@formular rueckseite
+@schildchen klammer
+[stein] @stein tisch
+@auf KOWALKE -4.6 sofort z=.5
+@auf DINO 2.35 sofort z=-.7
+@auf AUDIOGUIDE 2.55 sofort z=.7
+@auf HELD 3.7 sofort
+@schuss draussen sofort
+@licht aus 1
+@musik polka
+@vorhang auf
+KOWALKE (froh): So. Das Wort ist ab.
+@schuss schildchen
+@warte 1.6
+@schuss tuerweit
+AUDIOGUIDE (dino): Danke. Dann stelle ich mich wieder hin.
+@zeigt oben
+KOWALKE (muede): Moment. Erst die Rückseite vom Formular. Wo sind wir hier?
+@stille
+@warte .8
+@schuss formular
+> Eingang/Ausgang | milde ohne
+@schuss draussen
+KOWALKE (glaubt): Eingang Schrägstrich Ausgang. Also beides. Stimmt.
+@schuss tuerweit
+KOWALKE (neutral): Jetzt der Dino. Wer lebendig ist, muss raus. Tiere sind hier verboten.
+> Raus? Aber um 9 kommt doch die Klasse!
+KOWALKE (neutral): Nur wer ausgestorben ist, darf drinbleiben. Also: Was ist er?
+@blickt zurueck
+AUDIOGUIDE (dino): Bitte schreiben Sie nichts Falsches.
+@schuss formular
+> ausgestorben/lebendig | ohne
+@blickt vor
+@schuss draussen
+KOWALKE (neutral): Ausgestorben Schrägstrich lebendig. Auch gut.
+@formular stempel
+@warte .4
+@schuss tuerweit
+@klemmt
+@warte .7
+> So war das doch nicht gemeint!
+KOWALKE (glaubt): Aber so war es geschrieben.
+AUDIOGUIDE (dino): Vorne lebendig, hinten ausgestorben. Jetzt stimmt es.
+@omas warten
+> Halt! Bitte alle hinten anstellen!
+@omas durch
+AUDIOGUIDE: Drei Besucher. Dauer: vier Sekunden. Es hat ihnen gefallen.
+@ton klingel
+AUDIOGUIDE: Die Direktorin fragt: Ist alles in Ordnung?
+@schuss guide
+> Alles in Ordnung (er klemmt nur in der Tür). | ohne
+@senden
+@schuss tuerweit
+AUDIOGUIDE: Gesendet. Sie hat nur die Klammer gelesen.
+@auf SCHACHT 2.35 z=-1.15
+[bisschen] SCHACHT (schreck): Das nennen Sie ein bisschen weg?
+[!bisschen] SCHACHT (schreck): Was heißt hier nur?
+SCHACHT (schreck): In zwei Stunden kommt die Klasse! Tun Sie was!
+? Einfach alle zusammen schieben!
+  SCHACHT (froh): Alle schieben! Aber vorsichtig, der ist alt!
+? Alle schieben! Nein, ziehen - oder doch schieben! | frech
+  AUDIOGUIDE (dino): Bitte entscheiden Sie sich.
+@schieben
+@ab SCHACHT 8
+@musik aus
+@auf MUTTER 5 z=.5
+@kissen arm
+@warte .9
+MUTTER (muede): Gleich war vor acht Stunden.
+MUTTER (prueft): Aha. Und wohin will er?
+@stille
+@blicke HELD
+@warte 1.1
+> Das hat ihn noch keiner gefragt. Wohin wollen Sie denn?
+AUDIOGUIDE (dino): Zurück.
+MUTTER (froh): Dann bitte einmal rückwärts.
+@musik polka
+@rueckwaerts
+AUDIOGUIDE: Piep. Piep. Piep.
+@warte .4
+@formular stempel
+@schildchen held
+KOWALKE (streng): Erledigt. Aber eine leere Klammer darf hier nicht hängen. Bis neun muss da etwas Richtiges rein.
+AUDIOGUIDE (dino): Gut. Was da steht, daran halte ich mich.
+@vorhang zu
+@zwischentitel Um neun|Der Dino hat versprochen, sich nicht zu bewegen
+
+== neun Neun Uhr
+@ort halle tag
+@kostuem kittel
+@nase aus
+@formular blatt
+@schildchen sockel
+@auf DINO -2.35 sofort z=-1.35 sockel
+@auf KLASSE -5.3 sofort
+@auf ZAHL -3.3 sofort
+@auf IDA -1.3 sofort
+@auf SCHACHT 1.6 sofort z=-.5
+@auf AUDIOGUIDE 3.85 sofort z=-.4
+@auf HELD 2.75 sofort
+@schuss alle sofort
+@licht -.3 2.4 .62 1.15
+@musik polka
+@vorhang auf
+ZAHL (froh): Kinder! Das ist ein Dinosaurier!
+SCHACHT (froh): Der Audioguide liest vor, was Sie schreiben. Bitte etwas Schönes!
+@wackelt
+@schuss guide
+> Das hier ist unser Dino (bitte stillhalten). | ohne
+@senden
+@schuss alle
+AUDIOGUIDE: Das hier ist unser Dino. Klammer auf. Bitte stillhalten. Klammer zu.
+@musik aus
+@licht -.8 3.7 .28 .74
+@starr an
+@warte 1.8
+ZAHL (schreck): Wie lange noch?
+> Doch nicht Sie! Nur der da hinten!
+@starr aus
+@licht -.3 2.4 .62 1.15
+@musik polka
+ZAHL (froh): Ach so. Dann das Arbeitsblatt! Frage eins: Was hat er früher gefressen?
+@schuss formular
+> Blätter/Lehrer | ohne
+@schuss alle
+ZAHL (glaubt): Blätter Schrägstrich Lehrer. Das kommt in den Test.
+@rueck ZAHL -4.35
+IDA (prueft): Und was kommt hier in die leere Klammer?
+ZAHL (neutral): Ausgestorben. Das kommt auch in den Test.
+[diktat] SCHACHT (stutzt): Moment. Ich habe schriftlich das Gegenteil gesagt.
+[!diktat] @auf BRÖMMEL -2.7 ohnelampe z=.6
+[!diktat] @stein samt
+[!diktat] BRÖMMEL (streng): Moment! Der Täter streitet alles ab.
+ZAHL (streng): Dinosaurier gibt es nicht mehr!
+[!diktat] @ab BRÖMMEL -9
+@musik schleich
+@rueck IDA -3.2
+@absteigen
+@warte .5
+> Da! Schauen Sie! Eine Ente!
+@landung
+@warte .8
+IDA (froh): Da sitzt ja noch einer!
+ZAHL (stutzt): Das ist eine Ente.
+IDA (froh): Eben. Enten sind auch nur Dinos.
+ZAHL (streng): Ida! Erzähl nicht immer so was.
+SCHACHT (prueft): Hängt das irgendwo an der Wand?
+@schildchen weiss
+@schuss schildchen
+> Ida sagt: "Enten sind auch nur Dinos." | ohne
+@schuss alle
+@auf KOWALKE 5.05 z=0
+@rueck HELD 2.5
+@auf AUDIOGUIDE 3.85 z=.4
+@licht .4 2.4 .68 1.15
+@haengt
+SCHACHT (glaubt): Es hängt an der Wand. Also stimmt es.
+IDA (streng): Es hat auch vorher schon gestimmt.
+AUDIOGUIDE (dino): Sie haben Omas Füße.
+AUDIOGUIDE (dino): Gibt es noch mehr von uns?
+IDA (froh): Ungefähr fünfzig Milliarden.
+@tippt lange
+AUDIOGUIDE (dino): Und keiner hat angerufen?
+@warte 1
+> Hier ist doch immer besetzt!
+ZAHL (schreck): Kinder, das kommt nicht in den Test!
+KOWALKE (prueft): Seit wann laufen hier eigentlich Dinos herum?
+> Das war schon immer so.
+KOWALKE (glaubt): Dann war es wirklich ein Druckfehler. Und was kommt jetzt in die Klammer?
+@musik aus
+@stille
+@blicke HELD
+@warte 1
+@schuss held2
+> Er war nicht ausgestorben, er war nur kurz weg, und jetzt ist er wieder da, und wer das nicht glaubt, der kann ja die Ente fragen! | gross
+@stille
+@schuss alle
+@warte .6
+@ton quak
+@warte .5
+@konfetti
+@ton tusch
+@musik polka
+@warte 1.4
+KOWALKE (neutral): Hängt gleich.
+@ab KOWALKE 8
+@aufsteigen
+ZAHL (traurig): Schade, dass er nicht selbst reden kann.
+@musik aus
+@stille
+@schuss dino
+@warte .7
+DINO (neutral): Doch.
+@warte 1.2
+@schuss alle
+AUDIOGUIDE: Und wofür lese ich dann die ganze Nacht vor?
+@vorhang zu
+@zwischentitel Zehn Minuten später|Das Schild hängt
+
+== kurzweg Nur kurz weg
+@ort halle tag
+@kostuem kittel
+@nase aus
+@schildchen kurz
+@haengt
+@auf KLASSE -5 sofort
+@auf ZAHL -3.55 sofort
+@auf SCHACHT 1.45 sofort z=-.5
+@auf KOWALKE 2.4 sofort z=-.3
+@auf AUDIOGUIDE 4.1 sofort z=-.2
+@auf MUTTER 4.8 sofort z=.3
+@kissen arm
+@auf HELD 3.4 sofort
+@schuss alle sofort
+@licht -.3 2.4 .62 1.1
+@musik traum
+@vorhang auf
+SCHACHT (schreck): Wo ist der Dino?
+KOWALKE (neutral): Steht doch auf dem Schild.
+@schuss schildchen
+@warte 2.2
+@schuss alle
+> Ich habe aber noch viel mehr gesagt!
+KOWALKE (muede): Mehr ging nicht in die Klammer.
+@auf KLASSE -3.8 sofort
+@auf ZAHL -2.1 sofort
+@auf SCHACHT -.7 sofort z=-.5
+@auf KOWALKE .7 sofort z=-.3
+@auf AUDIOGUIDE 3.2 sofort z=-.2
+@auf HELD 2.1 sofort
+@auf DINO -5.6 sofort z=-1.3
+@koffer
+@licht -3 2.7 .74 1.15
+@schuss abreise sofort
+> Halt - Sie müssen doch hierbleiben!
+@blickt zurueck
+DINO (neutral): Dann stimmt das Schild nicht.
+> Aber hier warten doch alle auf Sie!
+@ton quak
+@warte .5
+AUDIOGUIDE: Sie sagt: Die Familie auch.
+@blickt vor
+ZAHL (froh): Nur kurz weg? Dann warten wir so lange. Kinder, setzen!
+@setzen
+> Und wann sind Sie wieder da?
+@musik aus
+@blickt zurueck
+@warte .8
+DINO (neutral): Gleich.
+@blickt vor
+@ab DINO
+@warte 1.7
+@stille
+@licht 4 1.9 .6 .9
+@schuss mutter
+@kissen schlaf
+@warte 1.8
+@schwarz

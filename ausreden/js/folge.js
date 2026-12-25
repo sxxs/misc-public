@@ -14,6 +14,8 @@ import { befund } from './rueckblick.js';
 import { schildText, LAUNE, SITZ, nachricht } from './figuren.js';
 import { regieKostuem } from './kostuem.js';
 import { FOLGEN } from './folgen.js';
+import * as D from './druckfehler.js';
+import * as Fl from './flaechen.js';
 
 let gruppen = []; const merke = (w, g = gruppen.filter(x => x.includes(w))) => merken(profil().merk ??= [], w, g);
 /* what is remembered from the episodes before this one: akten[2] and so on, akte is that of episode 1 */
@@ -25,38 +27,42 @@ export const anzahlAntworten = sz => sz.flatMap(s => s.zeilen).filter(z => z.art
 const H = () => B.fig.HELD, fuell = t => t.replaceAll('{NAME}', name());
 const NOTEN = r => { const f = r.fehler, p = r.pausen; if (!f && !p) return ['Eiskalt gelogen', 'Oscarreif', 'Glaubwürdig'][Math.random() * 3 | 0]; if (f + p <= 2) return ['Fast wahr', 'Geht durch', 'Klingt amtlich'][Math.random() * 3 | 0]; return ['Schwitzig, aber gut', 'Knapp', 'Naja. Aber charmant'][Math.random() * 3 | 0]; };
 
-const GRUND = { HELD: .3, 'BRÖMMEL': .7, SCHACHT: .5, KOWALKE: .5, AUDIOGUIDE: -.3, STATUE: .4, IDA: .5, ZAHL: .2, KLASSE: -.9, MAMA: .55, MUTTER: .5, ELTERN: -1 }; // depth on stage
+const GRUND = { HELD: .3, 'BRÖMMEL': .7, SCHACHT: .5, KOWALKE: .5, AUDIOGUIDE: -.3, STATUE: .4, IDA: .5, ZAHL: .2, KLASSE: -.9, MAMA: .55, MUTTER: .5, ELTERN: -1, DINO: -.7, DINOKOPF: -1 }; // depth on stage
 /* Episode 4. zack: the stage is being set, nothing may wait or move. Behind the closed curtain it is the same */
 let zack = false; const zu = () => zack || !$('#vorhang').classList.contains('auf');
 /* The message being written: on the computer or on the audioguide, whichever fills the picture */
 let geraet = null; const post = { an: '', betreff: '', text: '' };
 const zeigPost = () => { const c = geraet === 'pc'; if (!geraet) return; nachricht(c ? B.st.ort().schirm : B.fig.AUDIOGUIDE.anzeige, [c ? 'An: ' + post.an : post.an, post.betreff, post.text].filter((t, i) => !i || t)); };
-function schreibPost(text, i) { if (!geraet) return; const t = text.slice(0, i); if (/^Betreff:/.test(text)) post.betreff = t; else if (text.includes('@')) post.an = t; else post.text = t; zeigPost(); }
+function schreibPost(text, i) { if (Fl.offen()) return Fl.schreibe(Fl.offen(), text, i); if (!geraet) return; const t = text.slice(0, i); if (/^Betreff:/.test(text)) post.betreff = t; else if (text.includes('@')) post.an = t; else post.text = t; zeigPost(); }
+const NAH5 = { alle: [-.1, 3, 14.2, -.1, 2.8, 0], held2: [1.1, 3.02, 12.3, 1.1, 2.86, 0] }; // room for a duck at the top
 const einstellung = name => { // some shots depend on where somebody stands; the two writing machines are switched on and off here
-  const g = B.fig.AUDIOGUIDE, o = B.st.ort(); geraet = name === 'bildschirm' ? 'pc' : name === 'guide' ? 'guide' : null; g.schreibt(geraet === 'guide'); if (geraet) zeigPost(); if (geraet) R.stille(); if (folge.nr === 4 && name === 'statue') return [-2.35, 2.65, 7.4, -2.3, 2.6, 0]; if (folge.nr === 4 && name === 'held2') return [2.75, 3, 7.9, 2.75, 3.2, 0]; if (name !== 'guide') return name; const x = g.Z.x, z = g.g.position.z; return [x, 2.36, z + 2.15, x, 2.42, z];
+  const g = B.fig.AUDIOGUIDE, o = B.st.ort(); geraet = name === 'bildschirm' ? 'pc' : name === 'guide' ? 'guide' : null; g.schreibt(geraet === 'guide'); if (geraet) zeigPost(); if (geraet || Fl.FLAECHEN.includes(name)) R.stille(); if (folge.nr === 5 && name === 'dino') { const d = B.fig.DINO, x = d.Z.x + d.kopfX() - .45, y = d.Z.y + d.kopfPos[1] + .55; return [x, y, 5.6, x, y, d.g.position.z]; } if (folge.nr === 5 && NAH5[name]) return NAH5[name]; if (folge.nr === 4 && name === 'statue') return [-2.35, 2.65, 7.4, -2.3, 2.6, 0]; if (folge.nr === 4 && name === 'held2') return [2.75, 3, 7.9, 2.75, 3.2, 0]; if (name !== 'guide') return name; const x = g.Z.x, z = g.g.position.z; return [x, 2.36, z + 2.15, x, 2.42, z];
 };
 const rennt = async (art, bis) => { // the parents run past, from the lift to the hall; resolves at x = bis, the rest happens in passing
   const f = B.fig.ELTERN, s = B.fig.SCHACHT, ort = B.ortIst(); R.stille(); f.satz(art); f.rennt = true; f.g.position.z = 1.35; f.sofort({ x: -9.5, y: 0 }); f.g.position.x = -9.5; f.g.visible = true; f.setz({ lookX: 1 }); fx.trappel(); if (art === 'hund') fx.wuff();
   let los; const da = new Promise(r => { los = r; }); (async () => { let mit = false; for (let x = -9.5; x < 9.6 && B.ortIst() === ort; x += .62) { f.sofort({ x }); if (x >= bis) los(); if (art === 'hund' && s.g.visible && (mit ||= x > s.P.x - .4)) { s.sofort({ x: x + .4, ...LAUNE.schreck, armL: -2.2, foreL: -.6, armR: 2.2, foreR: .6, y: Math.abs(Math.sin(x * 2)) * .3 }); s.sagMund('a'); } await warte(art === 'hund' ? 1 / 14 : 1 / 12); } f.rennt = false; f.g.visible = false; if (mit && B.ortIst() === ort) { s.g.visible = false; s.sagMund('zu'); s.sofort({ y: 0, armL: -.5, foreL: 1.5, armR: .3, foreR: -.6 }); } los(); })(); return da;
 };
 const regie = {
-  ort: a => { geraet = null; R.stille(true); Object.assign(post, { an: '', betreff: '', text: '' }); B.setzOrt(a[0], a[0] === 'halle' && folge.nr === 4 ? 'abend' : a[1] === 'tag'); if (a[0] === 'saal') { const d = B.st.ort().dino; d.nase.visible = folge.nr > 1; d.auge.visible = false; regie.sockel(['voll']); } if (a[0] === 'halle') B.st.ort().xylo.visible = folge.nr === 3; B.st.ort().zurueck?.(); }, // since the end of episode 1 the dinosaur wears the emperor's nose
+  ort: a => { geraet = null; R.stille(true); Object.assign(post, { an: '', betreff: '', text: '' }); B.setzOrt(a[0], a[0] === 'halle' && folge.nr === 4 ? 'abend' : a[0] === 'halle' && folge.nr === 5 ? a[1] === 'tag' ? 'heute' : 'nacht' : a[1] === 'tag'); if (a[0] === 'saal') { const d = B.st.ort().dino; d.nase.visible = folge.nr > 1; d.auge.visible = false; regie.sockel(['voll']); } if (a[0] === 'halle') B.st.ort().xylo.visible = folge.nr === 3; B.st.ort().zurueck?.(); if (folge.nr === 5) { grundhaltung(); if (a[0] === 'fund') D.schirme(false); } }, // since the end of episode 1 the dinosaur wears the emperor's nose
   merke: a => merke(a[0]), rucksack: a => { H().traeger.visible = a[0] === 'an'; },
-  auf: a => { const zahl = (k, sonst) => { const x = a.find(y => y.startsWith(k + '=')); return x ? +x.slice(2) : sonst; }, f = B.auf(a[0], +a[1], { sofort: a[2] === 'sofort', z: zahl('z', GRUND[a[0]]), y: zahl('y', 0) }); if (a[0] === 'BRÖMMEL') { regie.zeig(['nichts']); f.eimer.visible = false; } if (a[0] === 'ZAHL') { f.sieb.visible = false; f.trocken(true); f.scheitel = 4.9; f[a[2] === 'sofort' ? 'sofort' : 'setz']({ armL: -.3, foreL: 1, armR: .25, foreR: -.2 }); } if (a[0] === 'KOWALKE') f.mopp.visible = !H().besenbart.visible && !H().besen.visible; /* the hero may have it */ if (a[0] === 'MUTTER') { f.handy.visible = f.eimer.visible = false; f.kipp = 0; f.setz({ armL: -.38, foreL: .5, armR: .2, foreR: -.1 }); } if (a[0] === 'ELTERN') { f.rennt = false; f.klatscht = 0; f.satz('warten'); } if (a[0] === 'AUDIOGUIDE') f.schreibt(false); if (a[0] === 'STATUE') { f.kopf.visible = f.stuhl.visible = false; f.sofort({ armL: -.25, foreL: .4, armR: .3, foreR: -.3 }); f.schueler.forEach(m => { m.visible = false; }); } if (a[0] === 'BRÖMMEL') { const l = B.ortIst() === 'saal' && !a.includes('ohnelampe'); f.lampe.visible = l; f.setz(l ? { armR: 1.15, foreR: .42 } : { armR: .3, foreR: .3 }); } if (a[2] !== 'sofort') fx.wusch(1); return f; },
+  auf: a => { const zahl = (k, sonst) => { const x = a.find(y => y.startsWith(k + '=')); return x ? +x.slice(2) : sonst; }, f = B.auf(a[0], +a[1], { sofort: a[2] === 'sofort', z: zahl('z', GRUND[a[0]]), y: zahl('y', 0) }); if (a[0] === 'BRÖMMEL') { regie.zeig(['nichts']); f.eimer.visible = false; } if (a[0] === 'ZAHL') { f.sieb.visible = false; f.trocken(true); f.scheitel = 4.9; f[a[2] === 'sofort' ? 'sofort' : 'setz']({ armL: -.3, foreL: 1, armR: .25, foreR: -.2 }); } if (a[0] === 'KOWALKE') { f.mopp.visible = !H().besenbart.visible && !H().besen.visible && !(folge.nr === 5 && B.ortIst() !== 'fund'); /* the hero may have it */ if (B.ortIst() === 'eingang') D.stempelHand('KOWALKE', true); } if (a[0] === 'MUTTER') { f.handy.visible = f.eimer.visible = false; f.kipp = 0; f.setz({ armL: -.38, foreL: .5, armR: .2, foreR: -.1 }); } if (a[0] === 'ELTERN') { f.rennt = false; f.klatscht = 0; f.satz('warten'); } if (a[0] === 'AUDIOGUIDE') f.schreibt(false); if (a[0] === 'STATUE') { f.kopf.visible = f.stuhl.visible = false; f.sofort({ armL: -.25, foreL: .4, armR: .3, foreR: -.3 }); f.schueler.forEach(m => { m.visible = false; }); } if (a[0] === 'BRÖMMEL') { const l = B.ortIst() === 'saal' && !a.includes('ohnelampe') || a.includes('lampe'); f.lampe.visible = l; const tief = l && B.ortIst() === 'depot'; f.lampeW = tief ? -.62 : 0; f.lampe.position.set(...tief ? [-.48, .05] : [.28, -.34], .06); f.setz(tief ? { armR: 1.75, foreR: .1 } : l ? { armR: 1.15, foreR: .42 } : { armR: .3, foreR: .3 }); } if (a[0] === 'DINO') { if (B.ortIst() === 'eingang') { f.dreh(-1); f.haengt = .7; } if (a.includes('nass')) f.nass(true); if (a.includes('sockel')) D.aufSockel(); } if (a[2] !== 'sofort') fx.wusch(1); return f; },
   rueck: a => { B.fig[a[0]].setz({ x: +a[1] }); fx.wusch(0); return warte(.35); }, // somebody on stage steps aside
   ab: a => { B.ab(a[0], +(a[1] ?? (a[0] === 'ELTERN' ? -10.5 : -8))); fx.wusch(0); },
-  schuss: a => { B.schuss(einstellung(a[0]), a[1] === 'sofort'); R.setzBlase(); },
+  schuss: async a => { // the form at the door lies outside on the table: it flies in before a line and back after it
+    const auf = Fl.FLAECHEN.includes(a[0]), vor = Fl.offen(), flug = !zu() && B.ortIst() === 'eingang'; if (a[0] === 'formular' && B.ortIst() === 'eingang') D.zeigt('nichts', zu()); if (flug && a[0] === 'formular') { R.stille(); await D.blattFlug('held'); } B.schuss(einstellung(a[0]), a[1] === 'sofort'); R.setzBlase(); if (auf) D.beimSchreiben(a[0]);
+    if (vor === 'formular' && !auf) { D.nachDemSchreiben(zu()); if (flug) await D.blattFlug('tisch'); }
+  },
   // `aus`: no spotlight, `FIGUR y breite hell`: the spotlight comes on with that character and follows it
   licht: a => a[0] === 'aus' ? B.lichtAus(+(a[1] ?? .3)) : B.fig[a[0]] ? B.lichtFolgt(a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)) : B.licht(+a[0], +a[1], +(a[2] ?? .3), +(a[3] ?? 1)),
   musik: a => { fluss.ziel = .2; spiele(a[0] === 'aus' ? null : a[0], a[0] === 'aus'); },
   kratzer: () => { kratzer(); B.beben(.8); return warte(.42); }, alarm: a => { if (a[0] === 'aus') { B.st.alarm = false; return; } fx.alarm(); B.st.alarm = true; B.beben(1.2); return warte(2.15); }, ton: a => fx[a[0]]?.(), warte: a => warte(+a[0]), vorhang: a => R.vorhang(a[0] === 'auf'), stille: () => R.stille(),
-  konfetti: () => B.konfetti(), telefon: a => { const f = B.fig.SCHACHT; f.hoerer.visible = a[0] === 'an'; f.setz(a[0] === 'an' ? { armR: 1.9, foreR: 1.15 } : { armR: .3, foreR: -.6 }); if (a[0] !== 'an') fx.stempel(); },
+  konfetti: () => B.konfetti(), telefon: a => { const f = B.fig.SCHACHT; f.hoerer.visible = a[0] === 'an'; f.setz(a[0] === 'an' ? { armR: 1.9, foreR: 1.15 } : { armR: .3, foreR: -.6 }); D.hoerer(null); if (a[0] !== 'an') fx.stempel(); },
   held: a => H().setz(a[0] === 'schreck' ? { ...LAUNE.schreck, lookX: 0, armR: 1.9, foreR: .8, armL: -1.9, foreL: -.8 } : { ...LAUNE.neutral, ...R.ruheArm(H()), armL: -.12, foreL: .12 }),
   nase: a => { const an = a[0] === 'an'; H().nase.visible = an; H().haelt = an; H().setz(R.ruheArm(H())); if (an) fx.klatsch(); },
   // episode 3
   sockel: a => { const k = B.st.ort().kaiser; k.echt.visible = a[0] === 'voll'; k.salat.visible = a[0] === 'salat'; }, // what stands on the emperor's pedestal: voll, leer, salat, held
-  tor: async () => { // first the code, readable on its own, then the shutter
-    const o = B.st.ort(); R.stille(); B.schuss('schloss'); await warte(.75); o.anzeige.visible = true; fx.code(); await warte(1.3); B.schuss('zwei'); await warte(.45); o.aufZ = 1; fx.tor(); await warte(1.4);
+  tor: async a => { // first the code, readable on its own, then the shutter. offen: it is up already
+    const o = B.st.ort(); if (a[0] === 'offen') { o.anzeige.visible = true; o.auf = o.aufZ = 1; return; } R.stille(); B.schuss('schloss'); await warte(.75); o.anzeige.visible = true; fx.code(); await warte(1.3); B.schuss('zwei'); await warte(.45); o.aufZ = 1; fx.tor(); await warte(1.4);
   },
   balken: async a => { // a beam on two ropes comes down on the hero's head and stays there until `weg`
     const b = B.st.ort().balken, f = H(), fahrt = async Y => { for (const y of Y) { b.position.y = y; await warte(.07); } };
@@ -74,6 +80,7 @@ const regie = {
   computer: a => { const o = B.st.ort(); o.computer.visible = true; o.leuchtet(a[0] === 'an'); },
   senden: async a => { // the message becomes a letter. verschluckt: the first letter falls out of the computer before
     const o = B.st.ort(), pc = !!o.computer?.visible, g = B.fig.AUDIOGUIDE, weg = () => { post.betreff = post.text = ''; if (a[0]) post.an = post.an.replace(/^h/, '') || 'alle@museum'; zeigPost(); }; if (zack) return weg(); await warte(.25);
+    if (B.ortIst() === 'eingang') { post.text = post.text.replace(/^[^(]*|[^)]*$/g, ''); zeigPost(); fx.klingel(); await warte(1); } // this is all that is read at the other end
     if (a[0]) {
       const t = post.an, h = o.h; o.adresse(t); await warte(.8); o.adresse(t, true); h.position.set(o.hx, o.hy - .12, .1); h.scale.setScalar(o.gross / .3); h.visible = true; fx.wackel(); for (const r of [.22, -.28, .34, -.38, .3]) { h.rotation.z = r; await warte(1 / 12); }
       let v = .02; for (let i = 0; i < 6; i++) { v -= .055; h.position.y += v; h.position.x += .02; h.position.z = .4; h.rotation.z -= .34; h.scale.multiplyScalar(1.12); await warte(1 / 12); if (i === 1) fx.plopp(); } fx.klatsch(); for (const [x, y] of [[.07, .16], [.07, .06], [.06, -.12], [.05, -.3], [.05, -.55]]) { h.position.x += x; h.position.y += y; h.rotation.z -= .5; await warte(1 / 12); } h.visible = false;
@@ -93,7 +100,7 @@ const regie = {
   eimer: a => { const f = B.fig[a[0]]; f.eimer.visible = true; f.setz({ armR: .3, foreR: .3 }); },
   dino: a => { const o = B.st.ort(); o.nass.visible = true; o.dinass.visible = a[0] === 'nass'; if (a[0] === 'nass') { if (!zu()) fx.wasser(); return; } R.stille(); o.dino.g.visible = false; o.spur.visible = o.umriss.visible = true; },
   grill: a => { // an: with sausages; leer: they are gone; vergessen: one is left and turns black; kalt: rolled aside
-    const o = B.st.ort(), w = a[0], da = o.grillX < 9; o.belegt(w); if (w === 'leer') { if (!zu()) fx.papier(); return; } o.grillX = w === 'kalt' ? 4.75 : 4.25; if (da && w !== 'kalt') return; if (zu()) { o.grill.position.x = o.grillX; o.grill.visible = true; } else { fx.wusch(1); fx.zisch(); } },
+    const o = B.st.ort(), w = a[0], da = o.grillX < 9; o.belegt(w); if (w === 'leer') { if (!zu()) fx.papier(); return; } o.grillX = w === 'kalt' ? folge.nr === 5 ? 5.25 : 4.75 : 4.25; if (da && w !== 'kalt') return; if (zu()) { o.grill.position.x = o.grillX; o.grill.visible = true; } else { fx.wusch(1); fx.zisch(); } },
   rauch: a => { const o = B.st.ort(), an = a[0] === 'an'; o.rauchZ = an ? 1 : 0; if (zack) o.wolken.forEach(m => { m.userData.s = o.rauchZ; }); else if (an) fx.zisch(); },
   stuhl: () => { const f = B.fig.STATUE; f.stuhl.visible = true; f.sofort({ y: -SITZ, armL: -.35, foreL: .8, armR: .35, foreR: -.8 }); },
   handy: a => { const f = B.fig.MUTTER, an = a[0] === 'an'; f.handy.visible = an; f.setz(an ? { armR: 2.75, foreR: .2, lookY: .8 } : { armR: .2, foreR: -.1, lookY: 0 }); },
@@ -105,6 +112,28 @@ const regie = {
   nass: a => { const f = B.fig[a[0]]; f.trocken(false); f.setz({ ...LAUNE.muede, armR: .5, foreR: -.2, armL: -.5, foreL: .3 }); },
   blicke: a => { for (const k in B.fig) if (k !== a[0] && B.fig[k].g.visible) B.fig[k].setz({ ...LAUNE.neutral, lid: .02, lookX: Math.sign(B.fig[a[0]].Z.x - B.fig[k].Z.x) }); const f = B.fig[a[0]]; f.setz({ ...LAUNE.schreck, lookX: -.6, lookY: 0 }); if (!zu()) fx.klatsch(); },
   schatten: async () => { const { schatten: s, lid } = B.st.ort(), h = H(), E = [2.4, 1.3]; s.visible = true; lid.visible = false; if (zack) { s.position.set(E[0], E[1], 1.25); lid.visible = true; return; } h.setz({ ...LAUNE.neutral, lookX: -1 }); for (let i = 0; i <= 20; i++) { const p = i / 20; s.position.set(-7 + (E[0] + 7) * (1 - (1 - p) ** 2), E[1] + .5 * (1 - p), 1.25); if (i === 13) h.setz({ ...LAUNE.schreck, lookX: -1, lookY: 1 }); await warte(1 / 12); } await warte(.35); for (const an of [true, false, true]) { lid.visible = an; if (an) fx.klingel(); await warte(an ? .3 : .12); } },
+  // episode 5, see druckfehler.js
+  schildchen: a => D.schildchen(a[0], zu()),
+  haengt: () => D.haengt(zu()),
+  formular: a => D.formular(a[0], name(), zu()),
+  hoerer: a => { if (!zu()) R.stille(); return D.hoerer(a[0], zu()); }, // nobody else's words hang over the call
+  tippt: a => zu() ? null : (R.stille(), B.fig.DINO.tippt(a[0] === 'lange' ? 'lang' : 'kurz')),
+  zeigt: a => D.zeigt(a[0], zu()),
+  blickt: a => D.blickt(a[0], zu()),
+  dinokopf: a => D.dinokopf(a[0], zu()),
+  stein: a => { if (a[0] === 'faellt') { R.stille(); Fl.eintrag('Er sagt ganz leise: "Das war ich nicht."'); } return D.stein(a[0], zu()); }, // what was said aloud before enters the report by itself
+  klemmt: () => { R.stille(); return D.klemmt(zu()); },
+  omas: a => { if (a[0] === 'warten') R.stille(); return D.omas(a[0], zu()); },
+  schieben: () => { R.stille(); return D.schieben(zu()); },
+  kissen: a => D.kissen(a[0], zu()),
+  rueckwaerts: () => { R.stille(); return D.rueckwaerts(zu()); },
+  wackelt: () => D.wackelt(zu()),
+  starr: a => { if (!zu()) R.stille(); return D.starr(a[0] === 'an', zu()); },
+  absteigen: () => { R.stille(); return D.absteigen(zu()); },
+  landung: () => { R.stille(); return D.landung(zu()); },
+  aufsteigen: () => { R.stille(); return D.aufsteigen(zu()); },
+  koffer: () => D.koffer(),
+  setzen: () => D.setzen(zu()),
   schild: () => R.schild(gesagt), schueler: () => B.fig.STATUE.schueler.forEach(m => { m.visible = true; }), // the statue wears the backpack
   async zaehlen() { const f = B.fig.ZAHL, k = B.fig.KLASSE; R.stille(); f.setz({ armR: 1.35, foreR: .5 }); for (let i = 0; i < 12; i++) { fx.zaehl(i); k.huepf(i * 3); f.impuls({ foreR: .25, nod: .03 }); f.setz({ lookX: i % 2 ? .6 : -.8 }); await warte(.11); } f.setz({ armR: .25, foreR: -.2 }); await warte(.3); },
   async ente() { R.stille(); B.flugente(); fx.quak(); for (const k in B.fig) if (B.fig[k].g.visible) B.fig[k].setz({ ...LAUNE.stutzt, lookX: -1, lookY: .8 }); await warte(1); for (const k in B.fig) B.fig[k].setz({ lookX: 1 }); await warte(1); fx.quak(); },
@@ -124,13 +153,13 @@ const regie = {
 };
 async function ablenkung() { // suspicion is full: throw a duck
   buche('e'); beruhigt();
-  const f = H(); fx.rums(); B.beben(1.5); const o = Object.keys(B.fig).filter(k => k !== 'HELD' && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'ELTERN' && B.fig[k].g.visible), wer = o[0]; if (wer) { await R.sag(wer, 'streng', MOMENT[wer]); }
-  B.st.sus = .75; await tippe(['Da! Eine Ente!', 'Schauen Sie mal da!', 'Oh! Eine Ente mit Schal!'][Math.random() * 3 | 0], { verdacht: 0, milde: true, fuss: 'Schnell ablenken!' }); R.stille(); B.flugente(); fx.quak(); for (const k of o) B.laune(k, 'stutzt', { lookX: -1, lookY: .8, tilt: .12 }); f.setz({ lookX: -.8, lookY: .7 }); await warte(1); for (const k of o) B.fig[k].setz({ lookX: 1, tilt: -.12 }); await warte(1); fx.quak(); if (wer) await R.sag(wer, 'glaubt', WEITER, { weiter: true }); for (const k of o) B.fig[k].setz({ lookX: 1, lookY: 0, tilt: 0 }); B.st.sus = 0;
+  const f = H(); fx.rums(); B.beben(1.5); const o = Object.keys(B.fig).filter(k => k !== 'HELD' && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'ELTERN' && !k.startsWith('DINO') && B.fig[k].g.visible && !B.fig[k].eis && Math.abs(B.fig[k].Z.x) < 6.5), wer = o[0]; /* neither a statue nor somebody who only calls in from outside */ if (wer) { await R.sag(wer, 'streng', MOMENT[wer]); }
+  B.st.sus = .75; const ente = ['Schauen Sie mal da!', 'Oh! Eine Ente mit Schal!', 'Da! Eine Ente!']; await tippe(ente[Math.random() * (folge.nr === 5 ? 2 : 3) | 0], { verdacht: 0, milde: true, fuss: 'Schnell ablenken!' }); R.stille(); B.flugente(); fx.quak(); for (const k of o) B.laune(k, 'stutzt', { lookX: -1, lookY: .8, tilt: .12 }); f.setz({ lookX: -.8, lookY: .7 }); await warte(1); for (const k of o) B.fig[k].setz({ lookX: 1, tilt: -.12 }); await warte(1); fx.quak(); if (wer) await R.sag(wer, 'glaubt', WEITER, { weiter: true }); for (const k of o) B.fig[k].setz({ lookX: 1, lookY: 0, tilt: 0 }); B.st.sus = 0;
 }
 async function spieleZeile(z, o, vor) {
   schreibPost(z.text, 0); const text = gesagt = fuell(z.text), prolog = o.milde; let r = null, ab = vor ? 1 : 0, s = vor?.streifen, iv = [], ente = false; // one duck per sentence at most: a long first word would otherwise start over for ever
   for (; ;) {
-    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, verdacht: prolog || o.gross || o.ohne || ente ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: (p, n, t) => { schreibPost(t, n); if (o.verkleidung) H().verkleide(p * 1.04); if (o.enthuellung) { H().verkleide(1 - p * 1.04); if (p > .5) H().muetze.visible = false; } if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
+    r = await tippe(text, { luecken: +(o.luecken ?? 0), milde: o.milde, unten: folge.nr === 5 && !!(Fl.offen() || geraet), verdacht: prolog || o.gross || o.ohne || ente ? 0 : 1, ab, streifen: s, t0: vor?.t0, fuss: '', beiBuchstabe: (p, n, t) => { schreibPost(t, n); if (o.verkleidung) H().verkleide(p * 1.04); if (o.enthuellung) { H().verkleide(1 - p * 1.04); if (p > .5) H().muetze.visible = false; } if (o.gross) { fluss.min = .3 + p * .7; if (p > .12 && !regie.an) { regie.an = 1; spiele('schleich', true); } } } });
     iv = iv.concat(r.iv); if (r.grund !== 'verdacht') break; s = null; ente = true; $('#tippen').replaceChildren(); await ablenkung(); ab = text.lastIndexOf(' ', r.i - 1) + 1; if (r.i - ab > 12) ab = r.i; vor = { t0: jetzt() };
     if (ab >= text.length) break; // continue the same line at the word where it stopped, a giant word right where it stopped
     s = null; if (ab) { const rest = text.slice(ab); z = { ...z, text: rest }; const x = await tippe(rest, { verdacht: 0, luecken: +(o.luecken ?? 0) }); iv = iv.concat(x.iv); r.fehler += x.fehler; break; }
@@ -141,22 +170,25 @@ async function spieleZeile(z, o, vor) {
 const $ = s => document.querySelector(s);
 async function zeile(z, naechste) {
   if (z.art === 'regie') { const f = regie[z.b]; if (!f) return console.warn('Unbekannter Regiebefehl', z.b); await f(z.a, z.rest); }
-  else if (z.art === 'sag') await R.sag(z.wer, z.laune, z.text, { weiter: !naechste || !['tippen', 'wahl'].includes(naechste.art) && !(naechste.art === 'regie' && ['schuss', 'name', 'licht'].includes(naechste.b) && !['bildschirm', 'guide'].includes(naechste.a[0]) && z.dannAntwort) });
+  else if (z.art === 'sag') await R.sag(z.wer, z.laune, z.text, { weiter: !naechste || !['tippen', 'wahl'].includes(naechste.art) && !(naechste.art === 'regie' && ['schuss', 'name', 'licht'].includes(naechste.b) && !['bildschirm', 'guide', ...Fl.FLAECHEN].includes(naechste.a[0]) && z.dannAntwort) });
   else if (z.art === 'tippen') { merke(z.o.merke); await spieleZeile(z, z.o); }
   else if (z.art === 'wahl') { const w = await waehle(z.liste.map(l => ({ text: fuell(l.text), frech: l.frech }))); const l = z.liste[w.k], p = profil(); if (!p.wahl.includes(l.id)) p.wahl.push(l.id); merke(l.o.merke, [z.liste.map(x => x.o.merke).filter(Boolean)]); await spieleZeile(l, l.o, w); for (let i = 0; i < l.danach.length; i++) await zeile(l.danach[i], l.danach[i + 1] ?? naechste); }
 }
 /* Rebuild the stage in the middle of a scene: only commands that change how things look, without waiting. */
-const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi', 'suchlicht', 'schluessel', 'name', 'titel', 'zwischentitel', 'schwarz', 'held', 'beben', 'geh', 'schild', 'zaehlen', 'ente', 'zwinkern', 'maus', 'xylo']);
+const LEISE = new Set(['ton', 'warte', 'vorhang', 'stille', 'konfetti', 'hatschi', 'suchlicht', 'schluessel', 'name', 'titel', 'zwischentitel', 'schwarz', 'held', 'beben', 'geh', 'schild', 'zaehlen', 'ente', 'zwinkern', 'maus', 'xylo', 'tippt', 'wackelt', 'schieben']);
 const vorspulen = zeilen => { zack = true; try { stelle(zeilen); } finally { zack = false; } };
 const stelle = zeilen => lautlos(() => {
-  for (const z of zeilen) if (z.art === 'regie' && gilt(z) && !LEISE.has(z.b)) {
+  for (const z of zeilen) if (z.art === 'tippen' && gilt(z) && Fl.offen()) Fl.schreibe(Fl.offen(), fuell(z.text), z.text.length); else if (z.art === 'regie' && gilt(z) && !LEISE.has(z.b)) {
     if (z.b === 'auf') regie.auf([z.a[0], z.a[1], 'sofort', ...z.a.slice(2)]); else if (z.b === 'schuss') regie.schuss([z.a[0], 'sofort']); else if (z.b === 'ab') B.fig[z.a[0]].g.visible = false; else if (z.b === 'rueck') B.fig[z.a[0]].sofort({ x: +z.a[1] });
     else if (z.b === 'tor') { const o = B.st.ort(); o.anzeige.visible = true; o.auf = o.aufZ = 1; } else if (z.b === 'kiste') { const o = B.st.ort(); o.deckel = o.deckelZ = 1; } else if (z.b === 'balken') { const weg = z.a[0] === 'weg'; B.st.ort().balken.position.y = weg ? 8 : B.BALKEN; H().sofort({ sq: weg ? 0 : -.1 }); }
     else if (z.b === 'kratzer') spiele(null, true); else if (z.b === 'alarm') B.st.alarm = z.a[0] !== 'aus'; else if (z.b === 'klebt') { regie.nase(['aus']); const d = B.st.ort().dino; d.nase.visible = d.auge.visible = true; } else regie[z.b](z.a, z.rest);
   }
 });
+/* The pose every figure has when nobody has touched it. Episode 5 bends arms that the others never set: put back before each of its scenes and as soon as it is over */
+let GRUNDPOSE = null; const grundhaltung = () => { for (const k in GRUNDPOSE) { const f = B.fig[k]; D.starr(false, true); f.sofort(GRUNDPOSE[k]); f.sagMund('zu'); f.redet = false; } };
+export const aufraeumen = () => { if (folge.nr === 5) grundhaltung(); };
 export async function spieleFolge(szenen, ab, f = FOLGEN[0]) { // ab: { szene, zeile, weiter } from the store (weiter: go on where it stopped, with all answers), or null for the beginning
-  folge = f; gruppen = wahlWorte(szenen); H().sofort({ sq: 0 }); H().traeger.visible = f.nr === 1; // in episode 2 the statue has the backpack
+  if (folge.nr === 5) grundhaltung(); GRUNDPOSE ??= Object.fromEntries(Object.keys(B.fig).map(k => [k, { ...B.fig[k].Z }])); folge = f; R.augenFrei.an = f.nr >= 5; gruppen = wahlWorte(szenen); H().sofort({ sq: 0 }); H().traeger.visible = f.nr === 1; // in episode 2 the statue has the backpack
   const P = profil(); if (!ab?.weiter) P.quer = !!ab; // quer: started somewhere in the middle, also when it is continued later. Such a run fills an empty file but never overwrites the one of a whole evening
   if (P.fertig2 && !P.akten?.[2] && P.merk?.some(w => ['klasse', 'museum', 'wechsel'].includes(w))) (P.akten ??= {})[2] = [...P.merk]; // episode 2 was finished before this was kept
   B.st.spotAus = false; B.st.sus = 0; neueSitzung(); beruhigt(); if (!ab?.zeile && !ab?.weiter) profil().merk = ab ? [...folge.vorgabe] : []; const von = Math.max(0, szenen.findIndex(s => s.id === ab?.szene)); ladeSaetze(extraSaetze().filter(x => x.text === WEITER || x.text === MOMENT[x.wer] || x.text.startsWith('{')));
@@ -170,6 +202,7 @@ export async function spieleFolge(szenen, ab, f = FOLGEN[0]) { // ab: { szene, z
     }
     const E = (profil().merk ?? []).includes('ehrlich') ? 'ende-ehrlich' : 'ende-luege'; if (s.id === 'luege' && !profil().gesehen.includes(E)) profil().gesehen.push(E); if (geh !== null && geh >= 0) i = geh - 1;
   }
+  if (folge.nr === 5) { if (zu()) grundhaltung(); R.augenFrei.an = false; } // in the rehearsal stage the curtain may still be open: aufraeumen() then
   const p = profil(); if (folge.nr > 1) { p['fertig' + folge.nr] = (p['fertig' + folge.nr] ?? 0) + 1; p.akten ??= {}; if (!p.quer || !p.akten[folge.nr]) p.akten[folge.nr] = [...p.merk]; } else { p.fertig++; if (!p.quer || !p.akte) p.akte = [...p.merk]; } p.szene = null; p.zeile = 0; sichern();
 }
 /* share of the lines already played, for the menu */

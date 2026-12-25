@@ -15,7 +15,7 @@ Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in
 | 1, 2 | häufige Wörter, kurze Sätze, Punkt und Komma | Ausreden im Museum |
 | 3 | Ziffern, lange Wörter, seltene Buchstaben (x, y, q) | Inventur |
 | 4 | `!` `?` `:` `-` und `@` | Nachrichten an alle, Schilder, Elternabend |
-| 5 (Idee) | Anführungszeichen, Klammern, `/` | Der Dino antwortet |
+| 5 | `( )` `"` `/`, dazu der Gedankenstrich ` - ` | Der Dino will, dass auf seinem Schild etwas Richtiges steht |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -29,6 +29,30 @@ Aus Folge 4 gelernt:
 - Ein Bindestrich steht nur, wo ihn die Rechtschreibung verlangt.
 - Ein versetztes Satzzeichen kann selbst der Witz sein: „Kommt nicht! Alle sind krank!“ und „Kommt! Nicht alle sind krank!“
 
+Aus Folge 5 gelernt:
+
+- Neue Zeichen bekommen ihren ersten Auftritt dort, wo sie im Alltag stehen: die Klammer auf dem Schild, das Zitat im Protokoll, der Schrägstrich im Formular. Erst danach nimmt sie jemand wörtlich.
+- Drei Zeichen in einer Folge gehen, wenn jedes eine eigene Wirkung hat und die Einführungen Szenen auseinanderliegen.
+- Klammern und Anführungszeichen gibt es doppelt. Wer `(` und `)` verwechselt oder `'` statt `"` drückt, bekommt einen Hinweis, keinen Tippfehler. Weil diese Zeichen auf den Tasten stehen, leuchtet nichts vor dem Zögern auf.
+- Hinweise zur Tastatur können falsch sein, wenn sie nicht deutsch ist. Nach dem dritten vergeblichen Versuch sagt das Spiel deshalb nur noch: Such das Zeichen.
+
+## Gesprochen oder geschrieben?
+
+Jeder getippte Satz ist entweder gesprochen (Sprechblase) oder geschrieben (Bildschirm, Schild, Formular). Das entscheidet, welche Zeichen vorkommen dürfen.
+
+| Zeichen | Gesprochen | Geschrieben |
+|---|---|---|
+| `. , ! ?` | ja, man hört sie | ja |
+| `:` und `-` im Wort | ja | ja |
+| ` - ` als Gedankenstrich | ja, als Pause oder Abbruch | ja |
+| `"` | nur wenn jemand wörtlich zitiert wird: Er sagt: "Nein." | ja |
+| `( )` | sehr selten, nur als hörbar nachgeschobene Bemerkung | ja, das ist ihr Platz |
+| `/` und `@` | nie | nur dort |
+
+- Geschriebenes erscheint beim Tippen Buchstabe für Buchstabe auf dem Schild, Formular oder Bildschirm. Die Figuren reagieren auf das, was dort steht.
+- Spricht jemand über ein Zeichen oder liest es vor, sagt er seinen Namen: „Schrägstrich“, „Klammer auf“, „Klammeraffe“. Sparsam, höchstens ein paarmal je Folge, und möglichst mit einem Witz.
+- Der Streifen zeigt genau, was die Taste liefert: gerade Anführungszeichen `"` (⇧ und 2) und den einfachen Strich `-`. Typografische Zeichen verlangt das Spiel nie. In der Sprechblase setzt das Spiel daraus „ “, wie im Buch.
+
 ## Humor: das Erkennungsmerkmal
 
 Skurrile Situationen und Sätze, die in einem anderen Zusammenhang wiederkommen und dort überraschend passen.
@@ -41,6 +65,40 @@ Skurrile Situationen und Sätze, die in einem anderen Zusammenhang wiederkommen 
 
 Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den Arm nehmen (die Statue verliert Arme), durchgefallen (Prüfung, Stuhl), Satz (drei Sätze, einen Satz machen), aufgeschlagen (Buch, Knie), Noten (Musik, Schule), eine Eins stehen haben.
 
+## Handwerk: was in Folge 3 bis 5 getragen hat
+
+**Aufbau**
+
+- Das Problem passt in einen Satz und steht in der ersten halben Minute fest („Die Mutter darf den Lehrer nicht treffen“).
+- Jeder Rettungsversuch des Helden macht es schlimmer, und zwar durch das, was gerade getippt wurde. Der getippte Satz treibt also die Handlung und kommentiert sie nicht nur.
+- Das neue Zeichen löst selbst etwas aus: Das verschluckte H macht aus halle@museum die Adresse alle@museum.
+- Alle Figuren handeln vernünftig, nur aus ihrer Sicht. Niemand macht absichtlich Witze.
+- Zwei Wege von etwa gleicher Güte laufen wieder zusammen. 35 bis 45 getippte Sätze je Weg sind die Obergrenze.
+- Das Ende beantwortet die Frage der Folge und stellt mit wenigen Worten eine neue („Betreff: Doch.“).
+
+**Bauarten von Pointen**
+
+| Bauart | Beispiel |
+|---|---|
+| Ein Satz wechselt die Bedeutung | „Darf Herrn Zahl nicht treffen“: begegnen, dann werfen, dann ein Eimer Wasser |
+| Ein Satz wechselt den Mund | „Ich bin zurzeit nicht da.“: automatische Antwort, der Lehrer im Schrank, der Held an den Dino |
+| Ein Gespräch läuft mit vertauschten Rollen noch einmal | „Der Aufzug klemmt doch immer.“ |
+| Jemand nimmt etwas wörtlich | Anhang: drei Omas und ein Hund stehen vor der Tür |
+| Ein Zeichen kippt den Sinn | „Kommt! Nicht alle sind krank!“ |
+| Ein Gegenstand wechselt die Aufgabe | Der Besen ist erst Bart, dann Besen |
+| Falscher Alarm, dann echter | „Bitte alles sofort löschen!“ „Die Nachricht hatten wir schon.“ |
+| Der Beweis spricht gegen den Helden | „Bei uns ist nie alles in Ordnung.“ |
+| Jemand hält sich genau an das, was geschrieben steht | „ausgestorben/lebendig“: Der Dino steckt halb draußen in der Tür |
+| Der Rettungsversuch gelingt zu gut | Auf dem Schild steht „nur kurz weg“. Also geht er |
+
+**Genau hinschauen**
+
+- Der Witz liegt auf dem letzten Wort. Danach kommt keine Erklärung, nur eine kurze Pause.
+- Die Vorbereitung muss beim ersten Mal selbst einen Zweck haben. Merkt man ihr an, dass sie vorbereitet, ist die Pointe verraten.
+- Das Bild muss zum Doppelsinn passen: Bei „Die sind alle“ ist der Grill leer.
+- Gesprochene Pointen müssen beim Hören funktionieren. Was man nur lesen kann, gehört auf ein Schild, einen Bildschirm oder in den getippten Satz.
+- Die Vertretung aus Folge 1 und 2 ist als Witz verbraucht. Muster dürfen wiederkehren, aber nicht in zwei Folgen nacheinander an derselben Stelle.
+
 ## Selbst erfundene Ausreden (offen)
 
 Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber billig, wenn alle dieselbe Antwort bekommen. Es lohnt sich erst, wenn die Figuren erkennbar auf den Inhalt eingehen:
@@ -52,5 +110,5 @@ Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber bil
 
 ## Ideen
 
-- Folge 5: Der Dino antwortet. Folge 4 endet damit, dass er weg ist, nasse Spuren hinterlässt und auf „Ich bin zurzeit nicht da.“ mit „Doch.“ antwortet. Er hat die Nachricht an alle gelesen und fragt, wer ihn nass gemacht hat. Offen: Was will er? Zitate (Wer hat was gesagt?) bringen die Anführungszeichen, geflüsterte Bemerkungen die Klammern. Der Held hat am Anfang den Besen in der Hand.
+- Folge 6: Wen besucht ein Dino mit fünfzig Milliarden Verwandten zuerst? Währenddessen sitzt die Klasse vor dem leeren Sockel und wartet, denn auf dem Schild steht ja, dass er nur kurz weg ist.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
