@@ -289,13 +289,18 @@ button:focus-visible, .btn:focus-visible { box-shadow: 0 0 0 3px var(--nacht), 0
 .over .tell, .over .act { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 .over .tell p, .over .tell .gains { max-width: 100%; }
 .screen.over .card .result { font-size: 22px; font-weight: 800; }
+.over .act .btn.big { min-width: 0; line-height: 1.15; }
+.over .act .btn.big small { display: block; font-size: 15px; font-weight: 700; }
 .over .record canvas { width: 45px; height: 28px; margin: -4px 0; }
 @media (max-height: 620px) and (orientation: portrait) { .over .tell, .over .act { gap: 6px; } .over .gain { padding: 4px 10px; font-size: 14px; } }
 @media (orientation: landscape) and (max-height: 720px) {
-  .screen.over .card, .screen:not(.pause):not(.sheet).over .card { width: min(100%, 660px); flex-flow: row nowrap; align-items: center; justify-content: center; gap: 22px; padding: 22px; }
-  .over .tell { flex: 1 1 0; }
-  .over .act { flex: 0 0 auto; }
-  .over .act .btn.big { min-width: 0; }
+  .screen.over .card, .screen:not(.pause):not(.sheet).over .card { width: min(100%, 660px); flex-flow: row nowrap; align-items: center; justify-content: center; gap: 26px; padding: 24px 28px; }
+  /* one left edge for everything that is told, one width for everything that can be pressed */
+  .over .tell { flex: 1 1 0; align-items: flex-start; text-align: left; }
+  .over .tell .gains, .over .tell .next { justify-content: flex-start; }
+  .over .act { flex: 0 0 250px; align-items: stretch; }
+  .over .act .row { flex-wrap: nowrap; }
+  .over .act .row .btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; }
 }
 @media (max-width: 374px) { .screen.over .card .result { font-size: 19px; } }
 @media (orientation: portrait) { .over .act { margin-top: 6px; } }
