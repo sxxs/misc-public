@@ -15,7 +15,7 @@ Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in
 | 1, 2 | häufige Wörter, kurze Sätze, Punkt und Komma | Ausreden im Museum |
 | 3 | Ziffern, lange Wörter, seltene Buchstaben (x, y, q) | Inventur |
 | 4 | `!` `?` `:` `-` und `@` | Nachrichten an alle, Schilder, Elternabend |
-| 5 (Idee) | Anführungszeichen, Klammern, `/` | Der Dino antwortet |
+| 5 | `( )` `"` `/`, dazu der Gedankenstrich ` - ` | Der Dino will, dass auf seinem Schild etwas Richtiges steht |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -28,6 +28,23 @@ Aus Folge 4 gelernt:
 - Das `!` nutzt sich ab. Es gehört zu Panik, Befehlen und Schildern, trockene Sätze enden mit einem Punkt.
 - Ein Bindestrich steht nur, wo ihn die Rechtschreibung verlangt.
 - Ein versetztes Satzzeichen kann selbst der Witz sein: „Kommt nicht! Alle sind krank!“ und „Kommt! Nicht alle sind krank!“
+
+## Gesprochen oder geschrieben?
+
+Jeder getippte Satz ist entweder gesprochen (Sprechblase) oder geschrieben (Bildschirm, Schild, Formular). Das entscheidet, welche Zeichen vorkommen dürfen.
+
+| Zeichen | Gesprochen | Geschrieben |
+|---|---|---|
+| `. , ! ?` | ja, man hört sie | ja |
+| `:` und `-` im Wort | ja | ja |
+| ` - ` als Gedankenstrich | ja, als Pause oder Abbruch | ja |
+| `"` | nur wenn jemand wörtlich zitiert wird: Er sagt: "Nein." | ja |
+| `( )` | sehr selten, nur als hörbar nachgeschobene Bemerkung | ja, das ist ihr Platz |
+| `/` und `@` | nie | nur dort |
+
+- Geschriebenes erscheint beim Tippen Buchstabe für Buchstabe auf dem Schild, Formular oder Bildschirm. Die Figuren reagieren auf das, was dort steht.
+- Spricht jemand über ein Zeichen oder liest es vor, sagt er seinen Namen: „Schrägstrich“, „Klammer auf“, „Klammeraffe“. Sparsam, höchstens ein paarmal je Folge, und möglichst mit einem Witz.
+- Der Streifen zeigt genau, was die Taste liefert: gerade Anführungszeichen `"` (⇧ und 2) und den einfachen Strich `-`. Typografische Zeichen verlangt das Spiel nie. In der Sprechblase setzt das Spiel daraus „ “, wie im Buch.
 
 ## Humor: das Erkennungsmerkmal
 
