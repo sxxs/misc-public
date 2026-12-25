@@ -18,7 +18,7 @@ export const T = {
     markise:   { card: 'Markisen',          goal: 'Hüpfer',     win: 'Boing.',               fail: 'Halb so boing.' },
     lichter:   { card: 'Lichterkette',      goal: 'Lampen',     win: 'Alle an. Wirklich.',   fail: 'Eine ist immer kaputt.' },
     karton:    { card: 'Karton-Parcours',   goal: 'Kartons',    win: 'Passt.',               fail: 'Zu klein. Gibt’s nicht.' },
-    naschen:   { card: 'Nicht naschen!',    goal: 'Genascht',   win: 'Na gut, eins.',        fail: 'Der Teig ist alle.' },
+    naschen:   { card: 'Nasch alles auf!',    goal: 'Genascht',   win: 'Kein Krümel übrig.',        fail: 'Da liegt noch was.' },
     punkt:     { card: 'Roter Punkt',       goal: 'Sterne',     win: 'Fast gehabt.',         fail: 'Wo ist er hin?' },
     gurke:     { card: 'Gurke!',            goal: 'Gurken',     win: 'Nie wieder Gurke.',    fail: 'Gurke ignoriert.' },
     zapfen:    { card: 'Eiszapfen',         goal: 'Zapfen',     win: 'Nichts abbekommen.',   fail: 'Aua. Eis.' },
@@ -26,10 +26,10 @@ export const T = {
     stapel:    { card: 'Geschenkestapel',   goal: 'Stapel',     win: 'War Glas drin?',       fail: 'Vorsicht, zerbrochen.' },
     kerzen:    { card: 'Kerzenallee',       goal: 'Kerzen',     win: 'Nichts angesengt.',    fail: 'Riecht komisch.' },
   },
-  pickup: { milch: 'Milch! +1 Leben', karton: 'Sitzt. Passt.', minze: 'Katzenminze!!!', lametta: 'Früher war mehr Lametta.' },
+  pickup: { milch: 'Herz! +1 Leben', karton: 'Sitzt. Passt.', minze: 'Katzenminze!!!', lametta: 'Früher war mehr Lametta.' },
   rescue: ['Na komm.', 'Hopp, hoch da.', 'Schon wieder du.', 'Vorsicht, Pfötchen.', 'So geht das nicht.'],
   hit: ['Autsch.', 'Fauch!', 'Frechheit.'],
-  combo: { 5: '5 am Stück', 10: '10! +5', 20: '20! +10' },
+  row: (plus, streak) => (streak > 1 ? `${streak} Reihen! +${plus}` : `Ganze Reihe! +${plus}`), allStars: (plus) => `Alle Sterne! +${plus}`,
   // the two ways to play; the choice stands on the title and is remembered
   mode: {
     stube: { name: 'Stubenkatze', sub: 'gemütlich' },
@@ -40,7 +40,7 @@ export const T = {
   first: {
     gabel: 'Zwei Türen: oben oder unten?',
     haenger: 'Hängt tief: unten bleiben!', haengerHoch: 'Nur kurz hüpfen!',
-    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Nicht springen: runterschubsen!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
+    hazard: 'Rotes !: Drüber springen!', item: 'Hell umrahmt: einsammeln!', tasse: 'Nicht springen: runterschubsen!', gurke: 'Reinlaufen und hui!', teig: 'Kekse! Alle naschen!',
     vogel: 'Vögel: hinspringen!', haufen: 'Schneehaufen: durchlaufen!', schirm: 'Drunter durch: trocken!', cap: 'Das bröselt. Weg da!', bounce: 'Halten: höher hüpfen',
     ice: 'Eis: schneller!', puff: 'Halten: schweben', drop: 'Fällt gleich!', faden: 'Zieh am Faden!', saugi: 'Aufsteigen, bitte.',
   },
@@ -80,7 +80,7 @@ export const T = {
     finale: 'Bescherung geschafft. Der Baum liegt trotzdem. Die Katze war’s.', share: 'Teilen',
   },
   // A milk bottle's worth of stars: every 100 stars she gets a cardboard box
-  starBox: '100 Sterne: ein Karton!',
+  starBox: 'Viele Sterne: ein Karton!',
   // every ordinary door is a place of its own (shown on the door card)
   place: {
     1: 'Vorgarten', 2: 'Schneemannwiese', 3: 'Garagendächer', 4: 'Spielplatz',
@@ -108,7 +108,7 @@ export const T = {
       tief:    { name: 'Tief gehängt',     sub: 'Mehr hängt herab. Sterne doppelt.' },
       leicht:  { name: 'Federleicht',      sub: 'Weitere Sprünge. Weitere Lücken.' },
       magnet:  { name: 'Statisch geladen', sub: 'Sterne kleben. -1 Leben.' },
-      sieben:  { name: 'Glas Milch',       sub: '+2 Leben. Sterne halb.' },
+      sieben:  { name: 'Zwei Herzen',       sub: '+2 Leben. Sterne halb.' },
       ruhe:    { name: 'Mittagsschlaf',    sub: 'Drei Türchen gemütlich. Sterne halb.' },
     },
   },
@@ -118,7 +118,7 @@ export const T = {
     item: {
       rein1: 'Ein Türchen, alle Sterne', drei: 'Drei Türchen ohne Kratzer am Stück', kombo30: '30 Sterne am Stück', schubs25: '25 Dinge runterschubsen',
       detlef: 'Detlef ohne Kratzer besiegen', gans: 'Die Gans ohne Kratzer besiegen', nuss: 'Den Nussknacker ohne Kratzer besiegen', saugi: 'Saugi ohne Kratzer besiegen', baum: 'Den Baum ohne Kratzer fällen',
-      einfach: 'Ein Türchen ohne Doppelsprung', milch0: 'Türchen 17 ohne Milch erreichen', nebel: 'Drei Nebeltürchen ohne Kratzer', sturm: 'Ein Sturmtürchen ohne Kratzer', gurke10: '10 Gurken erschrecken',
+      einfach: 'Ein Türchen ohne Doppelsprung', milch0: 'Türchen 17 ohne Herz erreichen', nebel: 'Drei Nebeltürchen ohne Kratzer', sturm: 'Ein Sturmtürchen ohne Kratzer', gurke10: '10 Gurken erschrecken',
       fahrt: 'Auf Saugi mitfahren', leben9: 'Sechs Leben haben', kapitel: 'Ein ganzes Kapitel ohne Leben zu verlieren', bescherung: 'Zur Bescherung kommen', tuer30: 'Türchen 30 erreichen', tuer40: 'Türchen 40 erreichen',
       heute3: 'An drei Tagen die Strecke von heute laufen', heute7: 'An sieben Tagen die Strecke von heute laufen', gabel5: 'Fünf Mal eine Tür gewählt', strasse10: 'Als Straßenkatze Türchen 10 erreichen', strasse24: 'Als Straßenkatze zur Bescherung kommen',
     },

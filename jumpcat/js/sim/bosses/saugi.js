@@ -69,7 +69,7 @@ function startLap(world) {
   b.hop = 0; b.load = 0;
   for (let k = 0; k < 3; k++) {
     for (let i = 0; i < 5; i++) {
-      addEnt(world, 'star', c.x + (1.0 + 1.8 * k) * world.speed + i * 30, -b.h - 6 - 50 * Math.sin((i / 4) * Math.PI), 24, 24, { value: 1, group: 100 + k });
+      addEnt(world, 'star', c.x + (1.0 + 1.8 * k) * world.speed + i * 30, -b.h - 6 - 50 * Math.sin((i / 4) * Math.PI), 24, 24, { value: 1, group: 100 + k, row: `lap${world.door}:${k}`, of: 5 });
     }
   }
 }

@@ -4,6 +4,7 @@ import { airStep } from './physics.js';
 import { MODES, RUNUP } from '../shared/balance.js';
 import { emit, addPlat, setMood, HAZARDS } from './util.js';
 import { onLand } from './land.js';
+import { touchable } from './sky.js';
 
 const SOLID_RESCUE = new Set(['solid', 'branch', 'sled']);
 export const isGone = (p) => p.state === 'falling' || p.state === 'gone' || p.state === 'left';
@@ -104,9 +105,9 @@ export function stepCat(world, input) {
 function supportCheck(world) {
   const c = world.cat;
   let p = platById(world, c.platId);
-  if (!p || isGone(p) || !overlaps(p, c.x)) {
+  if (!p || isGone(p) || !overlaps(p, c.x) || !touchable(c, p)) {
     p = null;
-    for (const q of world.platforms) if (!isGone(q) && overlaps(q, c.x) && Math.abs(q.y - c.y) <= 1.5) { p = q; break; }
+    for (const q of world.platforms) if (!isGone(q) && touchable(c, q) && overlaps(q, c.x) && Math.abs(q.y - c.y) <= 1.5) { p = q; break; }
     if (p) { c.platId = p.id; onLand(world, p, false); }
   }
   if (p) { c.y = p.y; c.groundY = p.y; c.vy = 0; return; }
@@ -118,7 +119,7 @@ function land(world, yBefore) {
   const c = world.cat;
   let best = null;
   for (const p of world.platforms) {
-    if (isGone(p) || !overlaps(p, c.x)) continue;
+    if (isGone(p) || !overlaps(p, c.x) || !touchable(c, p)) continue;
     const crossed = yBefore <= p.y + 0.01 && c.y >= p.y;
     const ledge = c.y > p.y && c.y - p.y <= P.ledge;
     if ((crossed || ledge) && (!best || p.y < best.y)) best = p;
@@ -148,7 +149,7 @@ export function loseLife(world) {
 
 export function hurt(world, source) {
   const c = world.cat;
-  if (c.invuln > 0 || world.phase === 'over') return;
+  if (c.lane === 'sky' || c.invuln > 0 || world.phase === 'over') return;
   c.invuln = P.invuln;
   world.touched = true;
   setMood(world, 'hurt', 1);
@@ -179,7 +180,7 @@ export function rescue(world) {
 
   let target = null;
   for (const p of world.platforms) {
-    if (p.x + p.w > c.x + 0.6 * v && p.w >= 0.6 * v && p.state === 'idle' && SOLID_RESCUE.has(p.kind) && (!target || p.x < target.x)) target = p;
+    if (p.role !== 'sky' && p.role !== 'stair' && p.role !== 'down' && p.x + p.w > c.x + 0.6 * v && p.w >= 0.6 * v && p.state === 'idle' && SOLID_RESCUE.has(p.kind) && (!target || p.x < target.x)) target = p;
   }
   if (!target) {
     let end = c.x + 0.6 * v, y = c.groundY;
@@ -202,17 +203,18 @@ function carried(world) {
   const c = world.cat, k = c.carry;
   c.buffer = 0;
   k.t += DT;
-  const u = Math.min(1, k.t / 1.1);
+  const u = Math.min(1, k.t / (k.dur || 1.1));
   const p = platById(world, k.platId);
   if (p) k.y1 = p.y;
   c.x = k.x0 + (k.x1 - k.x0) * u;
-  c.y = k.y0 + (k.y1 - k.y0) * u - 120 * 4 * u * (1 - u);
+  // on her hat she sinks evenly and settles softly; the mitten swings her in an arc
+  c.y = k.sail ? k.y0 + (k.y1 - k.y0) * Math.sin((u * Math.PI) / 2) ** 1.3 : k.y0 + (k.y1 - k.y0) * u - 120 * 4 * u * (1 - u);
   c.vy = 0;
   if (u < 1) return;
   c.carry = null;
   c.state = 'run'; c.grounded = true; c.platId = k.platId; c.y = k.y1; c.groundY = k.y1;
   c.vx = world.speed; c.jumps = 0; c.landT = 0;
   c.invuln = P.invuln;
-  emit(world, 'rescued', { x: c.x, y: c.y });
+  emit(world, k.sail ? 'skyland' : 'rescued', { x: c.x, y: c.y });
   if (p) onLand(world, p, false);
 }

@@ -1,9 +1,11 @@
 // The fourteen door challenges: each builds a chain with the placers and names its goal.
-import { Y_RANGE, REWARD, preOf } from '../shared/balance.js';
+import { Y_RANGE, REWARD, ROW, preOf } from '../shared/balance.js';
 import { pre, post } from './phrases.js';
 import { int, range, shuffle } from '../shared/rng.js';
 import * as G from './generator.js';
 import { addStars } from './util.js';
+import { airStep } from './physics.js';
+import { DT, PHYS as P } from '../shared/const.js';
 
 const collect = (goal, total) => ({ mode: 'collect', goal, total });
 const survive = (total) => ({ mode: 'survive', goal: total, total });
@@ -19,9 +21,8 @@ export function buildPlain(B) {
 
 function bogen(B) {
   G.fill(B);
-  const n = B.gaps.length > 6 ? 4 : 5;
-  for (const g of B.gaps) G.arc(B, g, n, { goal: 1 });
-  for (const p of shuffle(B.r, solids(B))) if (B.stars < 20) G.line(B, p, 3, { goal: 1 });
+  for (const g of B.gaps) G.arc(B, g, ROW.n, { goal: 1 });
+  for (const p of shuffle(B.r, solids(B))) if (B.stars < 20) G.line(B, p, ROW.n, { goal: 1 });
   const total = B.entities.filter((e) => e.type === 'star' && e.goal).length;
   return collect(Math.ceil(0.7 * total), total);
 }
@@ -34,10 +35,13 @@ function schubsen(B) {
   B.hazLeft = B.lvl >= 20 ? Math.min(6, 2 * fewer(B)) : Math.min(2, fewer(B));
   B.features = B.features.filter((f) => f !== 'tasse' && f !== 'cap');
   G.fill(B, { widthMul: 1.1 });
+  // the first one stands on the safe floor under the door card: she pushes it off just by running
+  const start = B.platforms[0];
+  G.cup(B, start, start.x + Math.min(start.w - 30, 1.7 * B.v));
   // cups stand at the far end, so a platform with a hazard can carry one too
   const spots = () => B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid');
-  while (spots().length < 6) G.addNext(B, { w: G.widthFor(B) * 1.1 });
-  const want = int(B.r, 6, 8);
+  while (spots().length < 5) G.addNext(B, { w: G.widthFor(B) * 1.1 });
+  const want = int(B.r, 5, 7);
   for (const p of spots().slice(0, want)) G.cup(B, p);
   const n = count(B, 'tasse');
   return collect(Math.min(B.ctx.mode === 'strasse' ? 4 : 5, n), n);    // the street leaves less room for birds
@@ -49,7 +53,7 @@ function lawine(B) {
   G.addNext(B, { kind: 'solid', w: B.v });
   for (let i = 0; i < n; i++) {
     const p = G.addNext(B, { kind: 'cap' });
-    G.line(B, p, 3);
+    G.line(B, p);
     p.busy = true;
   }
   G.addNext(B, { w: 1.2 * B.v });
@@ -98,29 +102,50 @@ function karton(B) {
   base.busy = true;
   let x = base.x + 1.0 * B.v;
   widths.forEach((w, i) => {
-    B.put(x, base.y - 34, w, 'karton');
-    if (i < 6) { B.group++; for (let k = 0; k < 2; k++) G.star(B, x + w + 0.3 * B.v + k * 34, base.y - 10); }
+    const box = B.put(x, base.y - 34, w, 'karton');
+    if (i < 6) G.line(B, box, 3);                            // on the box: the way to get them is to hop in
     x += w + spacing;
   });
   G.fill(B);
   return collect(5, 7);
 }
 
+// Where a jump with this hold is highest, and how long it takes to get there.
+function apex(hold) {
+  const b = { y: 0, vy: -P.jump, bounced: false };
+  let t = 0;
+  while (b.vy < 0) { airStep(b, t < hold); t += DT; }
+  return { t, h: -b.y };
+}
+
+// Biscuits to nibble: on the ground, a hop up, a full jump up, and on the way over a gap.
 function naschen(B) {
   B.hazLeft = fewer(B);
+  const jumps = { hop: 0.07, full: 0.5 };
+  const list = shuffle(B.r, ['ground', 'hop', 'full', 'ground', 'hop', 'full']);
   const times = [];
   let t = 1.0;
-  for (let i = 0; i < 8; i++) { times.push(t); t += range(B.r, 1.2, 1.5); }
-  const base = G.addNext(B, { w: (times[7] + 0.9) * B.v });
+  for (let i = 0; i < list.length; i++) { times.push(t); t += range(B.r, 1.2, 1.45); }
+  const base = G.addNext(B, { w: (times[times.length - 1] + 0.7) * B.v });
   base.busy = true;
-  for (const s of times) {
-    const x = base.x + s * B.v;
-    B.ent('teig', x, base.y, 24, 18, { platId: base.id });
-    B.group++;
-    G.star(B, x - 20, base.y - 66); G.star(B, x + 20, base.y - 66);
+  const cookie = (p, x, y, extra = {}) => B.ent('teig', x, y, 24, 18, { platId: p.id, ...extra });
+  list.forEach((kind, i) => {
+    const x = base.x + times[i] * B.v;
+    if (kind === 'ground') { cookie(base, x, base.y); return; }
+    const top = apex(jumps[kind]);
+    cookie(base, x, base.y - top.h - 4, { jump: { hold: jumps[kind], t: top.t } });
+  });
+  for (let i = 0; i < 2; i++) {
+    B.gusts.delete(B.gapIndex);                              // the biscuit hangs on the calm path
+    const p = G.addNext(B, { kind: 'solid', w: 1.5 * B.v });
+    p.busy = true;
+    const path = G.jumpPath(B, B.gaps[B.gaps.length - 1]);
+    const top = path.reduce((a, b) => (b.y < a.y ? b : a));
+    cookie(p, top.x, top.y - 4);
+    cookie(p, p.x + 0.85 * p.w, p.y);
   }
   G.fill(B);
-  return { mode: 'avoid', goal: 1, total: 8 };
+  return collect(6, 10);
 }
 
 function punkt(B) {
@@ -133,7 +158,7 @@ function punkt(B) {
     const pts = G.jumpPath(B, g);
     if (pts[0].x > path[path.length - 1].x) path.push({ x: pts[0].x, y: g.prev.y - 12 });
     const before = B.entities.length;
-    G.arc(B, g, 4, { goal: 1 });
+    G.arc(B, g, ROW.n, { goal: 1, optional: true });        // only the dot lets them out
     hidden.push(...B.entities.splice(before));
     for (let i = 6; i < pts.length; i += 8) if (pts[i].x > path[path.length - 1].x) path.push({ x: pts[i].x, y: pts[i].y - 12 });
     const end = pts[pts.length - 1];
@@ -152,7 +177,7 @@ function gurke(B) {
     const x = p.x + p.w * 0.27;
     B.ent('gurke', x, p.y, 34, 12, { platId: p.id });
     B.group++;
-    for (let k = -1; k <= 1; k++) G.star(B, x + 0.48 * B.v + k * 34, p.y - 205);
+    for (let k = -2; k <= 2; k++) G.star(B, x + 0.48 * B.v + k * 30, p.y - 205);
   }
   G.fill(B);
   return collect(3, 4);

@@ -1,6 +1,7 @@
 // Review page. Needs only js/shared and js/art.
 //   ?chapter=&weather=&boss=&door=   one full frame (add &t=seconds to freeze, &cat=, &stats=1)
 //   ?scene=title|finale              one scene
+//   ?scene=schubs&chapter=           the push off the edge, on a loop
 //   ?sheet=cats|platforms|things|bosses|frames|contrast   one contact sheet
 import { CHAPTERS, chapterOf, BOSS_DOORS, VIEW } from '../shared/const.js';
 import { computeView, makeCam } from '../shared/view.js';
@@ -145,6 +146,7 @@ function fullFrame() {
     const move = q.has('run') ? (t * 120) % 500 : x0;
     world.cat.x = world.cat.px = (boss === 'baum' ? 60 : 40) + move;
     cam.x = cam.px = world.cat.x;
+    if (scene === 'schubs') fakeSchubs(world, r, cam, frozen ?? (ms / 1000) % 2.4);
     cam.y = cam.py = Number(q.get('camy') || 0);
     const t0 = performance.now();
     if (scene === 'title') r.drawTitle(view, { ornaments: Array.from({ length: 24 }, (_, i) => i < Number(q.get('orn') || 14)), trophies: { detlef: 2, gans: 1, nuss: 1, saugi: 2, baum: 1 }, now: t, letters: 0 });
@@ -156,6 +158,22 @@ function fullFrame() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+}
+
+// ?scene=schubs: she runs up to a thing at the end of a platform and pushes it off (events faked here).
+function fakeSchubs(world, r, cam, t) {
+  const p = world.platforms[2], x = p.x + p.w - 24, hit = 1.0;
+  let cup = world.entities.find((e) => e.type === 'tasse');
+  world.entities = world.entities.filter((e) => e.type !== 'tasse' && Math.abs(e.x - x) > 200);
+  cup = { ...(cup || ent('tasse', x, p.y, 18, 22)), x, y: p.y, platId: p.id, state: t >= hit ? 'gone' : t >= hit - 0.25 ? 'wackel' : 'idle' };
+  world.entities.push(cup);
+  world.cat.x = world.cat.px = x - 9 - (hit - t) * 225; world.cat.y = world.cat.py = p.y; world.cat.groundY = p.y; cam.x = cam.px = x - 60;
+  const phase = t >= hit ? 2 : t >= hit - 0.25 ? 1 : 0;
+  if (phase !== world.fakePhase) {
+    if (phase === 1) r.onEvent({ type: 'pfote', id: cup.id, x, y: p.y }, world);
+    if (phase === 2) r.onEvent({ type: 'schubs', x, y: p.y, skin: 0, n: 1, of: 3 }, world);
+    world.fakePhase = phase;
+  }
 }
 
 // ---------- contact sheets ----------
