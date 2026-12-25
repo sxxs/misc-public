@@ -70,7 +70,7 @@ export const MODES = {
   },
   strasse: {                                 // hard
     heatStart: 0.9, heatUp: 0.14, heatDown: 0, heatMax: 0.9, speedMax: 430,
-    pre: 0.6, post: 0.6, pairSpace: 0.65, pair: 0.8, triple: 0.7, hazards: 10, postShare: 0.36, bunch: 0.9, cluster: 12, hazardsFrom: 1, secs: 4, phrase: 0.05, phraseLate: 0.08, width: 0.92, stack: 0.2, stackCap: 0.596, earlyCap: 0.52,
+    pre: 0.6, post: 0.6, pairSpace: 0.65, pair: 0.8, triple: 0.7, hazards: 10, postShare: 0.36, bunch: 0.9, bunchFree: 0.55, cluster: 12, hazardsFrom: 2, secs: 4, phrase: 0.05, phraseLate: 0.08, width: 0.92, stack: 0.2, stackCap: 0.596, earlyCap: 0.52,
     mercy: 1, milk: 99, milkLow: 99, eveLives: -1, cleanBossOnly: true, maxLives: 3, forkLives: 3, endlessLives: 3, bossTier: 1, bossHeat: 0.5, capMul: 0.85,
   },
 };
@@ -124,7 +124,7 @@ export const FOG = { slow: 1.15, fast: 0.95, vSlow: 225, vFast: 420, far: 1100, 
 
 // The endless part tightens door by door and never quite stops doing so, so that every run ends.
 // Per door after 24: speed, hazards, chance of a second one, candle width, seconds of course.
-export const ENDLESS = { speed: 2, speedMax: 445, hazards: 0.8, pair: 0.05, bunch: 0.06, stack: 0.004, stackCap: 0.59, squeeze: 0.66, ease: 40, secs: 0.16, longer: 2 };
+export const ENDLESS = { speed: 2, speedMax: 445, hazards: 2, pair: 0.05, bunch: 0.06, stack: 0.004, stackCap: 0.59, squeeze: 0.66, ease: 40, secs: 0.2, longer: 9 };
 const endlessN = (door) => Math.max(0, door - 24);
 // free run before and after hazards: approaches ENDLESS.squeeze, never reaches it
 export const squeezeOf = (door) => ENDLESS.squeeze + (1 - ENDLESS.squeeze) * Math.exp(-endlessN(door) / ENDLESS.ease);
