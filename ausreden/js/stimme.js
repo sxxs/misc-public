@@ -2,7 +2,8 @@
 import { ac, bus, MEDIEN } from './ton.js';
 import { kennung } from './skript.js';
 import { jetzt } from './uhr.js';
-const puffer = {}, hole = (pfad, s) => fetch(`stimmen/${pfad}?v=${MEDIEN}`, { signal: AbortSignal.timeout?.(s * 1000) }).then(r => { if (!r.ok) throw Error(r.status); return r; }); let da = null;
+// The list grows with every new sentence, so it is asked for again each time: with ?v= the browser keeps it for a year, and whoever had played before did not hear the new sentences
+const puffer = {}, hole = (pfad, s) => fetch(`stimmen/${pfad}${pfad === 'liste.json' ? '' : '?v=' + MEDIEN}`, { cache: pfad === 'liste.json' ? 'no-cache' : 'default', signal: AbortSignal.timeout?.(s * 1000) }).then(r => { if (!r.ok) throw Error(r.status); return r; }); let da = null;
 const holListe = () => hole('liste.json', 10).then(r => r.json()).then(l => { da = new Set(l); }), liste = holListe().catch(() => new Promise(r => setTimeout(r, 1000)).then(holListe)).catch(() => { da = new Set(); }); // tried again once
 async function lade(id) { // keeps the bytes until there is an audio context to decode them. What failed is forgotten, so the next time asks again
   const weg = () => { delete puffer[id]; return null; }, p = puffer[id] ??= { roh: hole(id + '.mp3', 20).then(r => r.arrayBuffer()).catch(weg) };
