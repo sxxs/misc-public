@@ -4,11 +4,11 @@ Für einen Rechner mit SSH-Zugang. Derselbe Server und derselbe Aufbau wie bei `
 
 **Regeln für Claude:** Ändere nur, was hier steht. Bestehende Virtual Hosts, Zertifikate, Dienste und Ordner bleiben unberührt. Existiert eine der neuen Dateien oder der Ordner schon, halte an und frage.
 
-Voraussetzung: Version 2.5.0 oder neuer ist auf `main`, `LIVE` in `jumpcat/umzug.js` steht noch auf `false`. Wurde `die-laufkatze.de` nicht gekauft, vorher in `dielaufkatze.de.conf` die Zeile `ServerAlias` löschen und unten beide Namen weglassen.
+Stand: Der Server ist seit dem 25.12.2026 eingerichtet (`ABSCHLUSSBERICHT.md`) und die alte Adresse leitet weiter. Diese Anleitung bleibt für den Fall, dass er neu aufgesetzt wird.
 
 ## 1. Vorher ansehen (ändert nichts)
 
-- `dig +short` für `dielaufkatze.de`, `www.dielaufkatze.de`, `die-laufkatze.de`, `www.die-laufkatze.de`: alle wie `flipschach.de`, keine fremden AAAA-Einträge.
+- `dig +short` für `dielaufkatze.de`, `www.dielaufkatze.de`: beide wie `flipschach.de`, keine fremden AAAA-Einträge.
 - `apache2ctl -S`, `apache2ctl -M | grep -E 'rewrite|headers|deflate|mime'`, `ls /var/www /etc/apache2/sites-available`, `command -v git rsync certbot`, `df -h /var/www` (gebraucht werden 20 MB).
 - `/etc/logrotate.d/apache2` steht auf 14 Tage.
 
@@ -27,7 +27,7 @@ systemctl daemon-reload
 systemctl start dielaufkatze.service       # erster Lauf von Hand
 journalctl -u dielaufkatze.service -n 20 --no-pager
 a2ensite dielaufkatze.de && apache2ctl configtest && systemctl reload apache2
-certbot --apache --redirect -d dielaufkatze.de -d www.dielaufkatze.de -d die-laufkatze.de -d www.die-laufkatze.de
+certbot --apache --redirect -d dielaufkatze.de -d www.dielaufkatze.de
 systemctl enable --now dielaufkatze.timer
 ```
 
@@ -36,7 +36,7 @@ In der Datei, die certbot anlegt (`…-le-ssl.conf`), müssen in **beiden** Virt
 ## 3. Prüfen
 
 ```sh
-for u in http://dielaufkatze.de https://www.dielaufkatze.de https://die-laufkatze.de https://www.die-laufkatze.de; do curl -sI $u/ | grep -iE '^HTTP|^location'; done   # 301 auf https://dielaufkatze.de/
+for u in http://dielaufkatze.de https://www.dielaufkatze.de; do curl -sI $u/ | grep -iE '^HTTP|^location'; done   # 301 auf https://dielaufkatze.de/
 curl -sI https://dielaufkatze.de/ | grep -iE 'HTTP|cache-control|content-security|set-cookie'  # 200, no-cache, CSP, kein Cookie
 curl -s  https://dielaufkatze.de/stand.txt                                                     # wie: git rev-parse origin/main:jumpcat
 curl -sI 'https://dielaufkatze.de/js/main.js?v=2.5.0' | grep -iE 'HTTP|content-type|cache-control'   # 200, text/javascript, immutable
@@ -48,9 +48,9 @@ certbot renew --dry-run
 
 Danach im Browser (Safari und Chrome): erstes Türchen mit Ton, Einstellungen, Impressum und Datenschutz, neu laden, ohne Netz öffnen. Die Konsole meldet keine Fehler. Die letzte Zeile von `/var/log/apache2/dielaufkatze-access.log` enthält keine IP-Adresse.
 
-## 4. Umschalten
+## 4. Weiterleitung
 
-Erst wenn alles aus Abschnitt 3 stimmt: `LIVE` in `umzug.js` auf `true`, in `index.html` `og:url` und `og:image` auf `https://dielaufkatze.de/`, Version erhöhen und nach `main` bringen. Dann leitet `sxxs.github.io/misc-public/jumpcat/` weiter und übergibt den Spielstand.
+`sxxs.github.io/misc-public/jumpcat/` leitet seit 2.5.1 weiter und übergibt den Spielstand (`umzug.js`). Fällt der Server länger aus: dort `LIVE` auf `false`, Version erhöhen, nach `main`; dann läuft das Spiel wieder unter der alten Adresse.
 
 ## Später
 

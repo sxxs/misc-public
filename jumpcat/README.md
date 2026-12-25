@@ -2,7 +2,7 @@
 
 Ein Jump & Run im Strickpulli-Look. Die Katze hat den Weihnachtsbaum umgeworfen, jetzt ist sie draußen und läuft durch 24 Türchen bis zur Bescherung.
 
-**Spielen:** https://sxxs.github.io/misc-public/jumpcat/ (zieht um nach https://dielaufkatze.de/)
+**Spielen:** https://dielaufkatze.de/
 
 ## Was ist das
 
