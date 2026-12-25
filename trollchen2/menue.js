@@ -77,7 +77,7 @@ function technik() {
   blatt('Technik', 'Ton und Wackeln.', [['Fehler melden', () => T.openReport()], ['Wer war das?', wer], ['Zurück']], u).querySelector('.paper').append(v);
 }
 function wer() {
-  blatt('Wer war das?', 'Schriften: Londrina Solid von Marcelo Magalhães, Patrick Hand SC von Patrick Wagesreiter. Beide SIL Open Font License.\nDie Stimme ist künstlich (ElevenLabs). Die Schadenfreude ist echt.\nMusik und Geräusche rechnet dein Gerät selbst aus.', [['Zurück', technik]], (() => { const p = el('p', 'klein', 'Datenschutz: Dein Spielstand liegt nur auf diesem Gerät. Keine Konten, keine Werbung, keine Statistik. Die Seite liegt bei GitHub. Das sieht beim Laden deine IP-Adresse, wie jede Webseite.'); return p; })());
+  blatt('Wer war das?', 'Idee und Spielleitung: Dominik Herrmann. Gebaut von Claude, einer KI von Anthropic. Schuld ist Horst.\n\nSchriften: Londrina Solid von Marcelo Magalhães, Patrick Hand SC von Patrick Wagesreiter. Beide SIL Open Font License.\nDie Stimme ist künstlich (ElevenLabs). Die Schadenfreude ist echt.\nMusik und Geräusche rechnet dein Gerät selbst aus.', [['Zurück', technik]], (() => { const p = el('p', 'klein', 'Datenschutz: Dein Spielstand liegt nur auf diesem Gerät. Keine Konten, keine Werbung, keine Statistik. Die Seite liegt bei GitHub. Das sieht beim Laden deine IP-Adresse, wie jede Webseite.'); return p; })());
 }
 
 // ---- map: one world per page ----

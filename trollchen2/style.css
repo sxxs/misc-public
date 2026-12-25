@@ -211,3 +211,4 @@ dialog input,#rep textarea{display:block;width:100%;border:3px solid #0e1020;bor
 .land .paper{margin-top:0;padding:12px 16px;width:min(480px,100%)}.land #peek{display:none}.land .medal i{width:44px;height:44px;margin-bottom:3px}.land #medals{margin-bottom:10px}.land .paper h2{font-size:32px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:360px){.paper .btn:not(.big){font-size:18px;padding:8px 12px}#akte{padding:12px 14px}#akte .btn{font-size:18px;padding:8px 13px}#aList p{font-size:17px}#aList div{padding:7px 0 8px}}
+.paper .klein + .row { margin-top: 12px; }
