@@ -45,5 +45,4 @@ Ergebnis melden: jede Prüfung mit ihrer Ausgabe, ohne Servername und IP-Adresse
 
 ## Später
 
-Jede neue Version: Stand von `main` holen, `hochladen.sh --dry-run`, `hochladen.sh`, dann die Zeile mit `VERSION` prüfen. Ein Push allein veröffentlicht nichts mehr.
-Zurück zur vorigen Version: den alten Stand auschecken und ebenso hochladen.
+Neue Versionen holt sich der Server selbst: `AUTOMATIK.md`. Ohne die Automatik: Stand von `main` holen, `hochladen.sh --dry-run`, `hochladen.sh`, dann die Zeile mit `VERSION` prüfen.

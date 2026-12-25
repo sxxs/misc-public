@@ -28,7 +28,7 @@ let V = ''; export const einrichten = version => { V = version; };
 const text = (tag, cls, t) => { const e = el(tag, cls); e.textContent = t; return e; };
 export function brett(o, ...teile) { ort(o); const h = el('div', 'heim ' + (o === 'heim' ? 'start' : o)); h.append(...teile); R.tafel(h); return h; }
 /* a still; without it the petrol-coloured paper stays */
-export function foto(datei, cls = 'still') { const f = el('div', cls), i = el('img'); i.alt = ''; i.draggable = false; i.onerror = () => i.remove(); i.src = `bilder/${datei}.jpg?v=${V}`; f.append(i); return f; }
+export function foto(datei, cls = 'still') { const f = el('div', cls), i = el('img'); i.alt = ''; i.draggable = false; let nochmal = true; i.onerror = () => { if (!nochmal) return i.remove(); nochmal = false; setTimeout(() => { i.src += '&2'; }, 600); }; i.src = `bilder/${datei}.jpg?v=${V}`; f.append(i); return f; }
 export const zettel = (t, cls = '') => { const z = el('div', 'zettel note ' + cls), p = el('div', 'p'); p.append(...[t].flat().map(x => text('span', '', x))); z.append(p); return z; };
 const platz = (cls = '') => el('div', 'platz ' + cls);
 /* the paper poster: a still, a small red line, a title, one or two lines, the large strip */

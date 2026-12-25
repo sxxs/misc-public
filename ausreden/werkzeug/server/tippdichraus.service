@@ -1,0 +1,20 @@
+[Unit]
+Description=Tipp dich raus!: publish what is new on main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tippdichraus
+StateDirectory=tippdichraus
+ExecStart=/usr/local/bin/tippdichraus-abholen
+TimeoutStartSec=5min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Environment=HOME=/var/lib/tippdichraus
+ReadWritePaths=/var/www/tippdichraus
