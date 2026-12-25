@@ -296,7 +296,7 @@ function compose(p) {
   // hat cone behind the head, ears in front of it
   const big = false;
   const bobX = hx + 7 + p.bx, bobY = hy - 1 + p.by;
-  hatCone(G, hx + 7, hy, bobX, bobY, big);
+  if (!p.nohat) hatCone(G, hx + 7, hy, bobX, bobY, big);
   if (p.ears === 'flat') {
     G.stamp(EAR_FLAT, hx - 4, hy + 1, { rim: ['W', 'S'] });
     G.stamp(EAR_FLAT, hx + 11, hy + 1, { flip: true, rim: ['W', 'S'] });
@@ -307,8 +307,7 @@ function compose(p) {
   }
   G.stamp(HEAD, hx, hy, { rim: ['W', 'S'] });
   face(G, hx, hy, p);
-  band(G, hx + 3, hy - 1, 9);
-  bobble(G, bobX, bobY);
+  if (!p.nohat) { band(G, hx + 3, hy - 1, 9); bobble(G, bobX, bobY); }
   if (garb?.extra) garb.extra(G, size);
   if (po.lick) {                             // the washing paw goes in front of the face
     const [a, z] = po.lick;
@@ -328,7 +327,7 @@ function compose(p) {
     const around = [G.c[y - 1]?.[x], G.c[y + 1]?.[x], G.c[y]?.[x - 1], G.c[y]?.[x + 1]];
     if (G.c[y]?.[x] === 'K' && around.every((c) => c && c !== '.' && c !== 'K')) G.c[y][x] = around[0];
   }
-  G.head = { hx, hy, clear: !po.lick && !p.paw };    // for the fine work on the finished picture
+  G.head = { hx, hy, clear: !po.lick && !p.paw, hat: !p.nohat };    // for the fine work on the finished picture
   return G;
 }
 
@@ -422,7 +421,7 @@ function fine(canvas, G, p, palette) {
   const g = canvas.getContext('2d'), { hx, hy, clear } = G.head;
   g.setTransform(HR, 0, 0, HR, G.ox * HR, G.oy * HR);
   if (clear) {
-    stroke(g, [[hx + 3.6, hy + 0.7], [hx + 11.4, hy + 0.7]], palette.t, 0.55);       // a clean stripe on the brim
+    if (G.head.hat !== false) stroke(g, [[hx + 3.6, hy + 0.7], [hx + 11.4, hy + 0.7]], palette.t, 0.55);       // a clean stripe on the brim
     if (!['open', 'ek', 'tongue'].includes(p.mouth)) {
       g.strokeStyle = '#8A6E88'; g.lineWidth = 0.55; g.lineCap = 'round'; g.beginPath();
       g.moveTo(hx + 7.6, hy + 7.3); g.quadraticCurveTo(hx + 8.3, hy + 8.2, hx + 9, hy + 7.2); g.quadraticCurveTo(hx + 9.7, hy + 8.2, hx + 10.4, hy + 7.3);
@@ -457,7 +456,7 @@ function params(cat, world, now) {
   mem.idle = still ? mem.idle + dt : 0;
   const p = { pose: 'run', frame: 0, eyes: 'open', ears: 'up', mouth: '', puff: false, low: false, tinsel: cat.tinsel > 0, sooty: !!cat.sooty, sleepy: false, box: !!cat.box, wiggle: 0, tailLift: 0, bx: 0, by: 0, big: false };
 
-  if (cat.state === 'carried') { p.pose = 'carried'; p.frame = Math.floor(now * 3) % 2; p.eyes = 'half'; p.ears = 'half'; p.box = false; }
+  if (cat.state === 'carried') { p.pose = 'carried'; p.frame = Math.floor(now * 3) % 2; p.eyes = 'half'; p.ears = 'half'; p.box = false; p.nohat = !!cat.carry?.sail; }   // (her hat is the parachute)
   else if (cat.state === 'ride') { p.pose = 'sled'; p.frame = Math.floor(now * 6) % 2; p.eyes = 'shut'; p.box = false; }
   else if (cat.state === 'scene') { p.pose = 'wash'; p.frame = Math.floor(now * 4) % 2; p.eyes = 'open'; p.box = false; }
   else if (cat.sled) { p.pose = 'sled'; p.frame = Math.floor(now * 8) % 2; p.eyes = 'wide'; p.mouth = 'open'; p.box = false; }

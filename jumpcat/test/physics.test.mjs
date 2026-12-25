@@ -90,5 +90,5 @@ test('a step is fast and the world stays small', () => {
   }
   console.log(`step: ${(spent / steps).toFixed(4)} ms, most objects: ${most}`);
   assert.ok(spent / steps < 0.05);
-  assert.ok(most < 120, `${most} objects`);
+  assert.ok(most < 180, `${most} objects`);              // a sky door has two lanes
 });

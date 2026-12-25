@@ -8,7 +8,7 @@ import { stepPlatforms, stepEntities } from './entities.js';
 import { rollWeather, applyWeather, stepWeather, isBossDoor } from './weather.js';
 import { goalStep } from './challenges.js';
 import { planDoor, planFork, bossFor } from './generator.js';
-import { hasSky, skyStep, laneOf } from './sky.js';
+import { hasSky, skyStep, laneOf, skyChallenge, skyTheme, skyWay } from './sky.js';
 import { isForkDoor, offer, take, setStarMul } from './forks.js';
 import { placeFor } from './places.js';
 import { BOSSES } from './bosses/index.js';
@@ -45,7 +45,7 @@ export function challengeFor(seed, door) {
 }
 
 // The robot vacuum waits in one of doors 21-23.
-const taxiDoor = (seed) => 21 + (hash(seed, 0, 'taxi') % 3);
+const taxiDoor = (seed) => 21 + 2 * (hash(seed, 0, 'taxi') % 2);     // 22 belongs to the sky
 
 function itemFor(seed, door, lives, milkDoor, m) {
   if (isBossDoor(door)) return null;
@@ -79,8 +79,11 @@ function makePlan(world, door, x, y, content = false) {
   const mods = boss ? [] : world.mods;
   let { weather, weather2 } = rollWeather(world, door);
   if (mods.includes('nebel') && weather !== 'nebel') { weather = 'nebel'; weather2 = null; }
-  // the stair has to be seen from afar
-  if (!boss && hasSky(world, door)) { if (weather === 'nebel') weather = 'klar'; if (weather2 === 'nebel') weather2 = null; }
+  // the stair has to be seen from afar, and up there each theme brings its own light and weight
+  if (!boss && hasSky(world, door)) {
+    if (weather === 'nebel' || weather === 'polar') weather = 'klar';
+    if (weather2 === 'nebel' || weather2 === 'polar') weather2 = null;
+  }
   const ruhe = !boss && door <= world.ruheUntil;
   const lvl = levelOf(door, world.daily);
   const mercy = world.door === door ? world.mercy : mercyFor(world);
@@ -112,7 +115,9 @@ function makePlan(world, door, x, y, content = false) {
   const plan = planDoor({
     place: placeFor(world.seed, door, !!world.daily), mods, ruhe, lvl, daily: !!world.daily,
     sky, seed: world.seed, door, x, y, d, heat, speed: v, taxi: !boss && door === taxiDoor(world.seed), weather, weather2, boss,
-    challenge: boss ? null : sky ? 'bogen' : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
+    challenge: boss ? null : sky ? skyChallenge(world, door, [challengeFor(world.seed, door - 1), challengeFor(world.seed, door + 1)])
+      : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
+    skyTheme: sky ? skyTheme(world, door) : null, skyWay: sky ? skyWay(world, door) : null,
     feature: featured, item, eggs: world.eggs, mode: world.mode, noHanger: !!world.force.noHanger,
   });
   if (item === 'milch') world.milkDoor = door;
@@ -268,6 +273,8 @@ function restore(snap) {
   world.boxStars ??= 0;                                     // runs saved by 2.2 do not know rows and full doors yet
   world.rowGot ??= {};
   world.rowStreak ??= 0;
+  world.skyHinted ??= false;                                // runs saved by 2.3 have not been up yet
+  world.skyBeen ??= false;
   world.doorStars ??= { have: 0, total: 0, missed: 0 };
   world.cups ??= { n: 0, of: countCups(world) };
   world.events = [];
@@ -284,7 +291,7 @@ export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, re
   const v = speedOf(dOf(startDoor));
   const world = {
     seed, mode, daily, maxLives: MODES[mode].maxLives, baseLives: MODES[mode].maxLives, mods: [], lastOffer: [], fork: null, naps: 0, ruheUntil: -99, boxStars: 0, rowGot: {}, rowStreak: 0, doorStars: { have: 0, total: 0, missed: 0 }, cups: { n: 0, of: 0 }, boxWaiting: false,
-    starMul: 1, starCarry: 0, place: null, floaty: false, fog: 0, fogSight: 0, sight: Infinity, time: 0, tick: 0, phase: 'run', door: startDoor, chapter: chapterOf(startDoor), d: dOf(startDoor), speed: v,
+    starMul: 1, starCarry: 0, skyHinted: false, skyBeen: false, place: null, floaty: false, fog: 0, fogSight: 0, sight: Infinity, time: 0, tick: 0, phase: 'run', door: startDoor, chapter: chapterOf(startDoor), d: dOf(startDoor), speed: v,
     weather: 'klar', weather2: null, cardT: CARD_SECS, xStart: 0, xEnd: 0,
     challenge: { id: null, mode: 'collect', count: 0, goal: 0, total: 0, state: 'open' },
     cat: {

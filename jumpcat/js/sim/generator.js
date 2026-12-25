@@ -424,6 +424,8 @@ function scatterStars(B) {
 
 function extras(B) {
   const ctx = B.ctx, r = B.r;
+  // up there nothing of the floor below can be had: an item waits before the stair
+  const early = (p) => !B.sky || p.x + p.w <= B.sky.x0;
   const spots = shuffle(r, free(B));
   const spot = (i) => spots[i % spots.length];
   let n = 0;
@@ -439,7 +441,7 @@ function extras(B) {
     // at running height, so that running through collects it, and never right beside a hazard
     let done = false;
     const all = shuffle(r, B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid' && p.w >= 90));
-    for (const p of [...spots, ...all]) {
+    for (const p of [...spots, ...all].filter(early)) {
       for (const u of [0.5, 0.3, 0.7, 0.2, 0.8]) {
         const x = p.x + p.w * u;
         if (done || !clearOfHazards(B.entities, x, p.y, B.v)) continue;
@@ -455,6 +457,7 @@ function puffs(B) {
   let k = 0;
   for (const g of B.gaps) {
     if (g.prev.hanger || g.next.hanger) continue;               // no updraft near something hanging
+    if (B.sky && g.next.x > B.sky.x0 - B.v && g.prev.x < B.sky.up + 4 * B.v) continue;   // nor under the stair
     if (rnd(B.r) >= (B.featureRate >= 1 && k === 0 ? 1 : 0.4)) continue;
     const x = (g.prev.x + g.prev.w + g.next.x) / 2;
     const y = Math.max(g.prev.y, g.next.y) + 40;
@@ -473,7 +476,7 @@ function weatherTouches(B) {
     for (const p of B.platforms) if (p.kind === 'solid' && p.role === 'normal' && !rows.has(p.id)) p.ice = true;
   }
   if (has(ctx, 'eis')) {
-    const list = shuffle(r, B.platforms.filter((p) => p.kind !== 'bounce' && p.kind !== 'karton' && p.role !== 'threshold'));
+    const list = shuffle(r, B.platforms.filter((p) => p.kind !== 'bounce' && p.kind !== 'karton' && !['threshold', 'stair', 'sky', 'down'].includes(p.role)));
     const rows = new Set(B.entities.filter((e) => e.skin === 'kerzen' && e.n > 4).map((e) => e.platId));
     list.slice(0, Math.round(list.length * 0.6)).forEach((p) => { p.ice = B.door <= 24 || !rows.has(p.id); });
   }
@@ -583,7 +586,7 @@ function build(ctx, attempt) {
   // boss arenas are flat ground at height 0, so the door before one ends there
   if (needsGround(ctx)) endOnGround(B);
   capPosts(B);
-  if (id !== 'bogen' && id !== 'punkt') scatterStars(B);
+  if (id !== 'bogen' && id !== 'punkt' && !ctx.sky) scatterStars(B);      // a sky door lays its own
   puffs(B);
   extras(B);
   weatherTouches(B);

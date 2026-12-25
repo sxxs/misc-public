@@ -43,3 +43,10 @@ export function addLives(world, n) {
 }
 
 export function setMood(world, mood, secs) { world.cat.mood = mood; world.cat.moodT = secs; }
+
+// Height of a platform under x. Only the ribbons of light are not flat: they rise or fall by `rise` and wave.
+export function surfaceY(p, x) {
+  if (p.rise === undefined) return p.y;
+  const u = Math.max(0, Math.min(1, (x - p.x) / p.w));
+  return p.y + p.rise * u + p.amp * Math.sin(Math.PI * p.waves * u);
+}

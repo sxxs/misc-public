@@ -81,7 +81,7 @@ test('the daily run is the same for everybody and has forks in the calendar', ()
   const sig = (r) => r.doors.map((d) => `${d.door}:${d.place}:${d.weather}`).join() + r.forks.map((f) => f.id ?? f.offer.top).join();
   assert.equal(sig(a), sig(b));
   assert.notEqual(sig(a), sig(c));
-  assert.deepEqual(a.forks.filter((f) => f.step === 'open').map((f) => f.door), [3, 7, 12]);
+  assert.deepEqual(a.forks.filter((f) => f.step === 'open' && f.door < 13).map((f) => f.door), [3, 8]);
   assert.equal(createWorld({ daily: '2026-12-24', startDoor: 9, seed: 7 }).door, 1);
 });
 

@@ -8,6 +8,7 @@ import { createKnit } from './knit.js';
 import { chapterYarn, box, motif, canvasOf, Y } from './yarn.js';
 import { HR, hires, hiCanvas, stroke, disc, shape, text, putGrid } from './sprite.js';
 import { drawCat, drawMitten } from './cat.js';
+import { drawSkyWorld, drawBank, bankDepth, drawSkyPlatform, drawStair, drawBeacon, drawReins, isThing, SKY_LOOK } from './skylane.js';
 import { drawThing, drawThingExtra, drawThingLabel, drawForkDoor, drawCup, drawBite, SIGNAL } from './things.js';
 import { drawBoss } from './bosses.js';
 import { createParticles } from './particles.js';
@@ -452,16 +453,19 @@ export function createRenderer(canvas, opts = {}) {
     // front of it on the other frames.
     const tick = Math.floor(now * 30 + 0.01);
     // how far above the clouds the picture is: the lower lane fades out, the upper one in
-    const high = world.sky ? Math.max(0, Math.min(1, (-camY - 170) / 180)) : 0;
+    // `rise` 0..1 is read off the camera alone, so the picture is the same on the way up and down
+    const rise = world.sky ? Math.max(0, Math.min(1, (-camY - 50) / 350)) : 0;
+    const theme = world.sky?.theme || 'wolken';
+    const high = Math.max(0, Math.min(1, (rise - 0.35) / 0.4));
     // the way down belongs to the upper lane: there for her up there (and behind her once she has used it)
     const downShown = !!world.sky && !world.sky.fell && (world.cat.lane === 'sky' || catY < -20 && catX > (world.sky.join ?? 0));
     const laneAlpha = (o) => (o.role === 'down' ? (downShown ? 1 : 0) : !world.sky || o.role === 'stair' || o.role === 'join' ? 1 : (o.role === 'sky' || o.lane === 'sky' ? high : 1 - high));
-    const bKey = `${tick}|${high.toFixed(2)}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
+    const bKey = `${tick}|${rise.toFixed(3)}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
     const layers = ['world', 'things', 'actor'];
     const redrawBack = bKey !== backKey;
     if (redrawBack) layers.push('back');
-    const hasFront = wing > 0 || (ch !== 5 && ['schnee', 'niesel', 'frost', 'sturm', 'tau'].some(has)) || now < pokeUntil || pokeQueued;
-    const fKey = hasFront ? `${tick}|${ch}|${world.weather}|${world.weather2}` : 'none';
+    const hasFront = wing > 0 || (rise < 0.5 && ch !== 5 && ['schnee', 'niesel', 'frost', 'sturm', 'tau'].some(has)) || now < pokeUntil || pokeQueued;
+    const fKey = hasFront ? `${tick}|${rise < 0.5}|${ch}|${world.weather}|${world.weather2}` : 'none';
     const redrawFront = fKey !== frontKey && (!redrawBack || frontKey === '' || now - frontAt > 0.05);
     if (redrawFront) layers.push('front');
     k.begin(layers);
@@ -471,12 +475,24 @@ export function createRenderer(canvas, opts = {}) {
       backKey = bKey;
       const b = k.g.back;
       const calm = reduced ? { ...env, t: 0 } : env;
-      drawSky(b, calm);
-      drawParallax(b, ch, { x: camX, y: camY }, v, unit, cols, rows, calm.t, calm);
-      const hemY = Math.max(112, Math.min(178, v.h - v.ground - 30));
-      hemRow = Math.round((v.ground + hemY - camY) / unit);
-      drawHem(b, ch, Math.floor((camX * 1.15) / unit), hemRow, cols, rows, now);
-      if (high > 0) drawHigh(b, high, camX / unit, cols, rows, v.ground / unit);
+      const depth = bankDepth(rows), seam = Math.round(-depth + rise * (rows + 2 * depth));    // above it: the sky
+      hemRow = 1e5;
+      if (seam - depth < rows) {
+        // the world below sinks away as she rises
+        const sunk = camY - rise * 260;
+        drawSky(b, calm);
+        drawParallax(b, ch, { x: camX, y: sunk }, v, unit, cols, rows, calm.t, calm);
+        const hemY = Math.max(112, Math.min(178, v.h - v.ground - 30));
+        hemRow = Math.round((v.ground + hemY - sunk) / unit);
+        drawHem(b, ch, Math.floor((camX * 1.15) / unit), hemRow, cols, rows, now);
+      }
+      if (rise > 0) {
+        b.save(); b.beginPath(); b.rect(0, 0, cols, Math.max(0, seam)); b.clip();
+        if (seam > 0) drawSkyWorld(b, theme, { cols, rows, gr: Math.round(v.ground / unit), t: calm.t, scroll: camX / unit });
+        b.restore();
+        if (rise < 1) drawBank(b, theme, seam, cols, rows, camX / unit, calm.t);
+        if (seam > hemRow) hemRow = 1e5;
+      }
     }
     if (masks) for (const m of Object.values(masks)) m.g.clearRect(0, 0, cols, rows);
 
@@ -494,17 +510,28 @@ export function createRenderer(canvas, opts = {}) {
     // the last boss is a tree in the world: behind its platforms
     const tree = world.boss && world.boss.id === 'baum';
     if (tree) at(sx(world.cat.x + world.boss.x), sy(world.boss.y), () => drawBoss(g, world.boss, world, now, kk));
+    // "this way up": the light stands where the way begins, behind its steps
+    const onThings = (p, fn) => {                 // smooth things among the platforms
+      const t = k.g.things;
+      t.globalAlpha = laneAlpha(p); at(sx(p.x), sy(p.y), fn, t); t.globalAlpha = 1; g.globalAlpha = 1;
+    };
+    if (world.sky && rise < 0.6 && !world.sky.fell && seen(world.sky.up - 200, world.sky.up + 200)) at(sx(world.sky.up + 30), sy(world.sky.top + 450), (on) => at(sx(world.sky.up + 30), sy(world.sky.top + 450), (st) => drawBeacon(on, st, 0, 0, reduced ? 0 : now), k.g.things));
     for (const p of world.platforms) {
       if (!seen(p.x, p.x + p.w) || laneAlpha(p) < 0.04) continue;
       g.globalAlpha = laneAlpha(p);
-      if (p.role === 'stair' || p.role === 'down' || (p.role === 'sky' && p.kind !== 'cap')) {
-        const look = p.kind === 'bounce' ? 'bounce' : p.sink ? 'sink' : p.role === 'down' ? 'stair' : p.role;
-        at(sx(p.x), sy(p.y), (on) => drawStep(on, Math.round(p.w / unit), look)); g.globalAlpha = 1; continue;
+      // (crumbling steps are drawn like every crumbling platform)
+      if ((p.role === 'stair' || p.role === 'down') && p.kind !== 'cap') { onThings(p, (on) => drawStair(on, p, reduced ? 0 : now, unit, p.role === 'down')); continue; }
+      if (p.role === 'sky' && isThing(p) && p.kind !== 'bounce') { onThings(p, (on) => drawSkyPlatform(on, p, world, reduced ? 0 : now, unit, theme)); continue; }
+      if (p.role === 'sky') {
+        let own = false;
+        at(sx(p.x), sy(p.y), (on) => { own = drawSkyPlatform(on, p, world, reduced ? 0 : now, unit, theme); });
+        if (own) { g.globalAlpha = 1; continue; }
       }
       at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world, now, kk));
       g.globalAlpha = 1;
       if (masks) at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world.weather === 'nebel' ? { ...world, weather: 'klar' } : world, now, kk), masks.plat.g);
     }
+    if (world.sky && high > 0.5) at(0, 0, (on) => drawReins(on, world.platforms, unit, sx, sy), k.g.things);
     if (storm) streaks(g, world, catX, now, sx, sy);
     // the two doors of a fork stay where they are once one is taken, until they have left the screen
     if (world.fork) fork = world.fork;
@@ -584,7 +611,8 @@ export function createRenderer(canvas, opts = {}) {
     }
     const pk = { unit, now, reduced, sx, sy };
     particles.draw(g, world, 'back', pk);
-    if (world.sky?.hint) drawFeathers(g, world, sx, sy, camY - v.ground);
+    if (world.sky?.hint && high < 0.5) drawFeather(t, world, sx, camY - v.ground, unit, sy);
+    
 
         // ---- actors ----
     const a = k.g.actor;
@@ -605,7 +633,7 @@ export function createRenderer(canvas, opts = {}) {
     const shift = low.clamp ? Math.round(Math.max(0, sy(low.edge) + FLAT_TOP - catSY) * low.clamp) : 0;
     rimmed(a, catSX, catSY + shift, (on) => {
       drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck, paw });
-      if (world.cat.carry?.sail) drawHat(on, now);
+      if (world.cat.carry?.sail) drawHat(on, reduced ? 0 : now);
       else if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
     }, sinceHit < 0.07 ? '#E8321E' : '#FFFFFF', { outer: pale ? '#241634' : null, flash: sinceHit < 0.07,   // on pale fog: a dark line too
       crop: world.cat.big > 0 || world.cat.state === 'carried' ? WHOLE : [AX - 48, AY - 56, 86, 72] });
@@ -627,7 +655,7 @@ export function createRenderer(canvas, opts = {}) {
       frontKey = fKey; frontAt = now;
       const f = k.g.front;
       if (hasFront) {
-        drawFront(f, env);
+        if (rise < 0.5) drawFront(f, env);
         if (wing > 0) drawCuffs(f, ch, wing, stage, cols, rows);
         if (poked) {                          // "there you are"
           text(f, 'Miau!', catSX + 1, catSY - 33, '#140E1E', { scale: 2 });
@@ -639,7 +667,7 @@ export function createRenderer(canvas, opts = {}) {
     lastX = camX;
     blur += (0.6 + Math.min(1, speed / 320) * 0.9 - blur) * Math.min(1, dt * 4 || 1);
     const f2 = Math.max(0, Math.min(1, focus));
-    k.present({ changed: layers, reveal: poked ? Math.min(1, (pokeUntil - now) * 4) : 0, focus: f2, blur, hemRow, haze: (place && PLACES[place].haze) || chapterYarn(ch).haze, catBox: [catSX - 26, catSY - 32 - fy, catSX + 20, catSY + 2 - fy], grey, knee: (place && PLACES[place].knee) || 0.45, sight: sightSt, lamp: [catSX, catSY - 10 - fy], fog: has('nebel') || sightSt < 9000 ? 0.82 : 0, fogCol: chapterYarn(ch).fog, time: reduced ? 0 : now, wave: storm && !reduced ? 1 : 0, glitter: has('frost') || has('eis') ? 1 : 0 });
+    k.present({ changed: layers, reveal: poked ? Math.min(1, (pokeUntil - now) * 4) : 0, focus: f2, blur, hemRow, haze: rise > 0.5 ? SKY_LOOK[theme].haze : (place && PLACES[place].haze) || chapterYarn(ch).haze, catBox: [catSX - 26, catSY - 32 - fy, catSX + 20, catSY + 2 - fy], grey, knee: rise > 0.5 ? SKY_LOOK[theme].knee : (place && PLACES[place].knee) || 0.45, sight: sightSt, lamp: [catSX, catSY - 10 - fy], fog: has('nebel') || sightSt < 9000 ? 0.82 : 0, fogCol: chapterYarn(ch).fog, time: reduced ? 0 : now, wave: storm && !reduced ? 1 : 0, glitter: has('frost') || has('eis') ? 1 : 0 });
     ms = performance.now() - t0;
     stats.grid = { fx, fy, px: k.px, cols, rows };
     stats.ms = ms;
@@ -651,60 +679,46 @@ export function createRenderer(canvas, opts = {}) {
 
   const HAZARDS = new Set(['post', 'drop', 'welle', 'haenger']);
   const GOOD = new Set(['star', 'milch', 'karton', 'minze', 'lametta', 'vogel', 'punkt', 'faden', 'teig']);
-  // Placeholder pictures for the sky lane, until the art is there.
-  function drawHigh(g, a, scroll, cols, rows, ground) {
-    g.globalAlpha = a;
-    box(g, 0, 0, cols, rows, '#5E86C8');
-    box(g, 0, Math.round(rows * 0.55), cols, rows, '#7BA3DA');
-    for (let i = 0; i < 9; i++) {
-      const w = 26 + (i * 13) % 22, x = Math.round((((i * 71 - scroll * (0.12 + (i % 3) * 0.05)) % (cols + 60)) + cols + 60) % (cols + 60)) - 50;
-      const y = Math.round(((i * 0.37) % 1) * rows * 0.9) + 6;
-      box(g, x, y, w, 6, '#B9D0EE'); box(g, x + 5, y - 4, w - 14, 4, '#B9D0EE'); box(g, x + 9, y - 7, Math.round(w / 3), 3, '#B9D0EE');
-    }
-    g.globalAlpha = 1;
-  }
-  function drawStep(g, w, role) {
-    if (role === 'bounce') {
-      box(g, 0, 0, w, 4, '#FFB7C9'); box(g, 2, 4, w - 4, 2, '#E8809C');
-      for (let x = 4; x < w - 5; x += 9) { box(g, x, 6, 5, 2, '#FFF8EC'); box(g, x + 1, 8, 3, 2, '#E8809C'); }
-    } else if (role === 'sink') {
-      box(g, 0, 0, w, 6, '#D5DCF2'); box(g, 3, 6, w - 6, 3, '#A9B4DA');
-      for (let x = 6; x < w - 6; x += 12) { box(g, x, 10, 3, 2, '#A9B4DA'); box(g, x + 1, 13, 1, 3, '#A9B4DA'); }
-    } else if (role === 'sky') {
-      box(g, 0, 0, w, 7, '#FFF8EC'); box(g, 2, 7, w - 4, 3, '#D9E2F5');
-      for (let x = 3; x < w - 8; x += 11) box(g, x, 9, 8, 3, '#D9E2F5');
-      box(g, 0, 7, w, 1, '#B4C2E4');
-    } else {
-      box(g, 0, 0, w, 2, '#FFF4D6'); box(g, 0, 2, w, 5, '#E3A447'); box(g, 1, 7, w - 2, 1, '#8A5532');
-      for (let x = 4; x < w - 3; x += 8) box(g, x, 3, 2, 3, '#B9793F');
-    }
-  }
-  // two feathers drifting down from above: there is something up there
-  function drawFeathers(g, world, sx, sy, top) {
+  // something drifts down from up there: one large glowing feather
+  const FEATHER = new Path2D('M 0 -15 C 6 -11 7.5 -3 6 3 L 3.4 2 L 5 6 C 3.8 9 2 11 0.6 12 L -0.6 12 C -4.6 9 -7 3 -6.4 -2 L -3.6 -1 L -5.6 -6 C -4.4 -10 -2.4 -13 0 -15 Z');
+  function drawFeather(g, world, sx, top, unit, sy) {
     const age = world.time - world.sky.hint.t;
-    for (let i = 0; i < 2; i++) {
-      const t = age - i * 0.45;
-      if (t < 0 || t > 5) continue;
-      const x = sx(world.sky.hint.x + i * 90 + Math.sin(t * 2.6 + i * 2) * 26), y = sy(top + 40 + t * 95);
-      const tilt = Math.sin(t * 2.6 + i * 2) > 0 ? 1 : -1;
-      for (let k = 0; k < 11; k++) {
-        const wide = k < 2 || k > 8 ? 1 : k < 4 || k > 6 ? 2 : 3;
-        box(g, x + tilt * (k >> 1) - wide - 1, y + k - 1, 2 * wide + 3, 3, '#3A2A4A');
-      }
-      for (let k = 0; k < 11; k++) {
-        const wide = k < 2 || k > 8 ? 1 : k < 4 || k > 6 ? 2 : 3;
-        box(g, x + tilt * (k >> 1) - wide, y + k, 2 * wide + 1, 1, k % 3 ? '#FFF8EC' : '#FFD75E');
-      }
+    if (age < 0 || age > 5.5) return;
+    const swing = Math.sin(age * 2.4);
+    const x = sx(world.sky.hint.x + swing * 40), y = sy(top + 30 + age * 82);
+    g.setTransform(1.45, 0, 0, 1.45, x, y);
+    for (const [r, a] of [[19, 0.14], [13, 0.22]]) { g.globalAlpha = a; disc(g, 0, 0, r, '#FFE27A'); }
+    g.globalAlpha = 1;
+    g.rotate(0.5 + swing * 0.5);
+    g.strokeStyle = '#FFD45C'; g.lineWidth = 4.4; g.lineJoin = 'round'; g.stroke(FEATHER);
+    shape(g, FEATHER, '#FFFDF4', '#4A2E5A', 1.1);
+    stroke(g, [[0, -12], [-0.4, 0], [0, 12], [0.6, 16.5]], '#D08A30', 1.3);
+    for (const [bx, by] of [[3.6, -6], [3.8, -1], [-3.8, 0], [-3, 5]]) stroke(g, [[0, by + 3], [bx, by]], '#E8D8F0', 0.7);
+    g.setTransform(1.45, 0, 0, 1.45, x, y);
+    for (let i = 0; i < 4; i++) {                          // glitter trailing above it
+      const u = (age * 1.4 + i * 0.27) % 1, gx = Math.sin(i * 2.1 + age) * 9, gy = -16 - u * 22;
+      const s = 2.6 * (1 - u) + 0.6;
+      stroke(g, [[gx - s, gy], [gx + s, gy]], '#FFF1B0', 0.9); stroke(g, [[gx, gy - s], [gx, gy + s]], '#FFF1B0', 0.9);
     }
+    g.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  // her hat, open like a parachute
+  // her hat, open like a parachute: a smooth thing like the cat, tied to her head
   function drawHat(g, now) {
-    const s = Math.round(Math.sin(now * 5));
-    const rows = [[-6, 12], [-11, 22], [-14, 28], [-16, 32]];
-    rows.forEach(([x, w], i) => box(g, x + s, -64 + i * 3, w, 3, i % 2 ? '#F6EFE0' : '#C8332F'));
-    box(g, -3 + s, -69, 6, 5, '#F6EFE0');
-    for (let i = 0; i < 16; i++) { box(g, -15 + s + Math.round(i * 0.55), -52 + i * 1.6, 1, 2, '#F6EFE0'); box(g, 15 + s - Math.round(i * 0.55), -52 + i * 1.6, 1, 2, '#F6EFE0'); }
+    const sway = Math.sin(now * 4) * 1.6;
+    for (const [hx, dx] of [[-1, -17], [6, -6], [12, 6], [16, 17]]) stroke(g, [[hx, -24], [6 + dx + sway, -46]], '#2A1C33', 0.8);
+    const dome = new Path2D();
+    dome.moveTo(-15 + sway, -46);
+    dome.bezierCurveTo(-15 + sway, -62, -3 + sway, -69, 9 + sway, -68);
+    dome.bezierCurveTo(17 + sway, -68, 18 + sway, -74, 26 + sway, -70);             // the tip of the hat flops over
+    dome.bezierCurveTo(21 + sway, -66, 27 + sway, -58, 27 + sway, -46);
+    dome.closePath();
+    shape(g, dome, '#E0201B', '#35263F', 1.3);
+    stroke(g, [[-8 + sway, -53], [-2 + sway, -62], [6 + sway, -65]], '#FF6A58', 2);
+    for (const x of [-4, 16]) stroke(g, [[x + sway, -47], [6 + sway + (x - 6) * 0.4, -64]], '#9E1412', 1);
+    const brim = new Path2D(); brim.roundRect(-17 + sway, -49, 46, 7, 3.5);
+    shape(g, brim, '#FFFDF6', '#35263F', 1.2);
+    disc(g, 27.5 + sway, -70, 5.2, '#35263F'); disc(g, 27.5 + sway, -70, 4, '#FFFDF6');
   }
 
   function classOf(e) {

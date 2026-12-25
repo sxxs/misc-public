@@ -1,8 +1,8 @@
 // The cat: input, running, jumping, landing, hits and the mitten rescue.
 import { DT, PHYS as P } from '../shared/const.js';
 import { airStep } from './physics.js';
-import { MODES, RUNUP } from '../shared/balance.js';
-import { emit, addPlat, setMood, HAZARDS } from './util.js';
+import { MODES, RUNUP, SKY } from '../shared/balance.js';
+import { emit, addPlat, setMood, surfaceY, HAZARDS } from './util.js';
 import { onLand } from './land.js';
 import { touchable } from './sky.js';
 
@@ -17,6 +17,7 @@ export function platById(world, id) {
 }
 
 function gustAt(world, x) {
+  if (world.cat.lane === 'sky' || world.cat.stair) return 1;   // no wind on the stair and above
   for (const z of world.zones) if (x >= z.x0 && x <= z.x1) return z.kind === 'tail' ? P.tailV : P.headV;
   return 1;
 }
@@ -26,6 +27,7 @@ function targetSpeed(world) {
   let v = world.speed;
   if (p && p.ice) v *= P.iceV;
   if (c.sled) v *= 1.25;
+  if (c.lane === 'sky' && world.sky?.theme === 'polar') v *= SKY.quick;
   return world.door > 24 ? Math.min(Math.max(world.speed, MODES[world.mode].speedMax), v) : v;
 }
 
@@ -89,7 +91,8 @@ export function stepCat(world, input) {
   c.coyote = Math.max(0, c.coyote - DT);
   if (c.vy < 0 && !c.held && !c.bounced) c.cut = true;
   const yBefore = c.y;
-  const gm = world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
+  let gm = world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1;
+  if (c.lane === 'sky' && world.sky?.theme === 'mond') gm *= SKY.moonG;
   let inPuff = false;
   for (const e of world.entities) if (e.type === 'puff' && Math.abs(c.x - e.x) <= e.w / 2 && c.y <= e.y && c.y >= e.y - e.h) { inPuff = true; break; }
   if (inPuff && c.held) {                                   // updraft: she floats up while held
@@ -107,27 +110,28 @@ function supportCheck(world) {
   let p = platById(world, c.platId);
   if (!p || isGone(p) || !overlaps(p, c.x) || !touchable(c, p)) {
     p = null;
-    for (const q of world.platforms) if (!isGone(q) && touchable(c, q) && overlaps(q, c.x) && Math.abs(q.y - c.y) <= 1.5) { p = q; break; }
+    for (const q of world.platforms) if (!isGone(q) && touchable(c, q) && overlaps(q, c.x) && Math.abs(surfaceY(q, c.x) - c.y) <= 1.5) { p = q; break; }
     if (p) { c.platId = p.id; onLand(world, p, false); }
   }
-  if (p) { c.y = p.y; c.groundY = p.y; c.vy = 0; return; }
+  if (p) { c.y = c.groundY = surfaceY(p, c.x); c.vy = 0; return; }
   startAir(world);
   c.coyote = P.coyote; c.jumps = 0; c.vy = 0;
 }
 
 function land(world, yBefore) {
   const c = world.cat;
-  let best = null;
+  let best = null, top = 0;
   for (const p of world.platforms) {
     if (isGone(p) || !overlaps(p, c.x) || !touchable(c, p)) continue;
-    const crossed = yBefore <= p.y + 0.01 && c.y >= p.y;
-    const ledge = c.y > p.y && c.y - p.y <= P.ledge;
-    if ((crossed || ledge) && (!best || p.y < best.y)) best = p;
+    const y = surfaceY(p, c.x);
+    const crossed = yBefore <= y + 0.01 && c.y >= y;
+    const ledge = c.y > y && c.y - y <= P.ledge;
+    if ((crossed || ledge) && (!best || y < top)) { best = p; top = y; }
   }
   if (!best) return;
   const force = Math.min(1, c.vy / P.term);
-  c.y = best.y; c.vy = 0; c.grounded = true; c.platId = best.id; c.jumps = 0; c.coyote = 0;
-  c.state = 'run'; c.groundY = best.y; c.landT = 0; c.cut = false; c.bounced = false;
+  c.y = top; c.vy = 0; c.grounded = true; c.platId = best.id; c.jumps = 0; c.coyote = 0;
+  c.state = 'run'; c.groundY = top; c.landT = 0; c.cut = false; c.bounced = false;
   emit(world, 'land', { x: c.x, y: c.y, kind: best.kind, ice: best.ice, force });
   onLand(world, best, true);
 }
@@ -174,6 +178,7 @@ export function rescue(world) {
     if (world.boss && world.boss.id === 'baum') { world.boss.misses += 1; free = world.boss.misses > 3 && world.boss.misses % 2 === 0; }
     else free = false;
   }
+  if (c.stair) free = true;                                  // she came off the way up: that try costs nothing
   const alive = free ? true : loseLife(world);
   emit(world, 'fall', { x: c.x, y: c.y, lives: world.lives });
   if (!alive) return;

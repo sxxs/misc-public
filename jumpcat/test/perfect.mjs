@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { play } from './play.mjs';
-import { MODES } from '../js/shared/balance.js';
+import { MODES, SKY } from '../js/shared/balance.js';
 
 export function perfectRuns(mode, RUNS = 200) {
   test(`perfect bot, ${mode}: ${RUNS} runs over doors 1-24`, () => {
@@ -20,7 +20,7 @@ export function perfectRuns(mode, RUNS = 200) {
           normal++;
           // the door with the vacuum ride carries an extra stretch
           const more = MODES[mode].secs;                     // the street's doors are longer
-          if (d.time < 13 + more - (d.challenge === 'schlitten' ? 1 : 0) || d.time > more + (d.taxi ? 32 : d.challenge === 'vogel' ? 23 : 21)) outside++;
+          if (d.time < 13 + more - (d.challenge === 'schlitten' ? 1 : 0) || d.time > more + (d.taxi ? 32 : SKY.doors.includes(d.door) ? 30 : d.challenge === 'vogel' ? 23 : 21)) outside++;   // up and along the sky
           if (!d.challenge) continue;   // plain fallback door
           const c = (challenges[d.challenge] ??= { n: 0, won: 0 });
           c.n++; if (d.win) c.won++;

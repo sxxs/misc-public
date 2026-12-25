@@ -1,8 +1,10 @@
 // A scripted player for tests and balancing. It only looks 700 u ahead, like a player would,
 // and every planned moment is off by a normally distributed error with the given sigma.
 import { touchable } from './sky.js';
+import { surfaceY } from './util.js';
+import { SKY } from '../shared/balance.js';
 import { DT, PHYS as P } from '../shared/const.js';
-import { makeRng, rnd } from '../shared/rng.js';
+import { makeRng, rnd, hash } from '../shared/rng.js';
 import { airStep, reach } from './physics.js';
 import { swoopHeight } from './bosses/gans.js';
 import { hangerHit } from './phrases.js';
@@ -10,7 +12,8 @@ import { hangerHit } from './phrases.js';
 const HOLDS = [0.07, 0.16, 0.5];
 const BIRD_LEAD = 0.27;
 
-const gravity = (world) => (world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1);
+const gravity = (world) => (world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1)
+  * (world.cat.lane === 'sky' && world.sky?.theme === 'mond' ? SKY.moonG : 1);
 
 // A bunch of baubles or falling things is one wide obstacle to a player's eye.
 function bunched(list) {
@@ -25,7 +28,10 @@ function bunched(list) {
   return out;
 }
 
-export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
+// fork: which way at a fork; lane: whether it goes up at a sky door ('top' | 'bottom'). Without either it
+// takes the stair in about every second door, by seed.
+export function createBot({ sigma = 0, seed = 1, fork, lane = fork } = {}) {
+  const goesUp = (world) => (lane ? lane === 'top' : (hash(seed, world.door, 'lane') & 1) === 1);
   const r = makeRng((seed * 7919 + 13) >>> 0);
   const errors = new Map();
   let holdUntil = -1, airPress = null, lastT = 0;
@@ -36,6 +42,10 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     return e;
   };
 
+  // on the way up or above, where her own hand also decides how long the button stays down
+  const high = (world) => !!world.sky && (world.cat.stair || world.cat.lane === 'sky');
+  const sloppy = (world, hold) => (sigma && high(world) ? Math.max(0.01, hold + gauss() * sigma * 2) : hold);
+
   function input(world) {
     const c = world.cat, t = world.time;
     if (t < lastT) { errors.clear(); airPress = null; holdUntil = -1; }
@@ -45,7 +55,7 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     const press = (wish) => {
       const hold = c.state === 'run' && world.phase === 'run' ? holdFor(world, wish, false) : wish;
       if (hold === undefined) return false;
-      pressed = 1; holdUntil = t + hold;
+      pressed = 1; holdUntil = t + sloppy(world, hold);
       return true;
     };
     if (c.state === 'run') { airPress = null; ground(world, press); }
@@ -61,12 +71,19 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
   }
 
   // the platforms of the lane it wants: stair and clouds only when it goes up
-  const open = (world, p) => (world.sky && fork !== 'top' ? p.role !== 'stair' && p.role !== 'sky' && p.role !== 'down' || world.cat.lane === 'sky' : touchable(world.cat, p));
+  const open = (world, p) => (world.sky && !goesUp(world) ? p.role !== 'stair' && p.role !== 'sky' && p.role !== 'down' || world.cat.lane === 'sky' : touchable(world.cat, p));
 
   // Up the stair: take off so that she comes down in the middle of the next step.
   function climb(world, press) {
     const c = world.cat, s = world.sky, v = Math.max(c.vx, 50);
-    if (!s || fork !== 'top') return false;
+    if (!s || !goesUp(world)) return false;
+    // on the lift: wait until it is up, then off before its end
+    const lift = world.platforms.find((q) => q.id === c.platId && q.look === 'lift');
+    if (lift) {
+      const lead = lift.state === 'up' || lift.state === 'sinking' ? 0.32 : 0.1;
+      if (c.x >= lift.x + lift.w - lead * v + err('lift' + lift.id) * v) press(0.5);
+      return true;
+    }
     // the way down needs no jump: from the last cloud on she just runs
     const here = world.platforms.find((q) => q.id === c.platId);
     if (here && ((here.role === 'sky' && here.x + here.w >= s.join - 2) || (here.role === 'down'))) return true;
@@ -76,8 +93,10 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
       if ((q.role === 'stair' || q.role === 'sky') && q.y < c.y - 20 && q.y > c.y - 130 && q.x + q.w > c.x + 30 && (!next || q.x < next.x)) next = q;
     }
     if (!next) return false;
-    const from = next.x + Math.min(next.w, 0.42 * v) * 0.45 - reach(v, next.y - c.y, { hold: 0.5, gm: gravity(world) });
-    if (c.x >= from) press(0.5);
+    const R = reach(v, next.y - c.y, { hold: 0.5, gm: gravity(world) });
+    let from = next.x + Math.min(next.w, 0.42 * v) * 0.4 - R;
+    if (next.baseX !== undefined) from += SKY.herd * Math.max(0, from + R - c.x);   // a bird has flown on by then
+    if (c.x >= from + err('stair' + next.id) * v) press(0.5);      // off by her own error, like any jump
     return true;
   }
 
@@ -91,12 +110,13 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
       const before = b.y;
       airStep(b, t < held, gm);
       let f = 1;
-      for (const z of world.zones) if (x >= z.x0 && x <= z.x1) f = z.kind === 'tail' ? P.tailV : P.headV;
+      if (c.lane !== 'sky' && !c.stair) for (const z of world.zones) if (x >= z.x0 && x <= z.x1) f = z.kind === 'tail' ? P.tailV : P.headV;
       x += c.vxAir * f * DT; t += DT;
       if (b.vy > 0) {
         for (const p of world.platforms) {
           if (!open(world, p) || p.state === 'falling' || p.state === 'gone' || x + P.halfW < p.x || x - P.halfW > p.x + p.w) continue;
-          if ((before <= p.y && b.y >= p.y) || (b.y > p.y && b.y - p.y <= P.ledge)) return { p, x, t };
+          const y = surfaceY(p, x);
+          if ((before <= y && b.y >= y) || (b.y > y && b.y - y <= P.ledge)) return { p, x, t };
         }
         if (b.y > c.groundY + 400) return null;
       }
@@ -153,7 +173,11 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     }
     const clear = holdFor(world, hold, true);
     if (clear === undefined) return;
-    airPress = { at: world.time + 0.03 + Math.abs(err('air' + Math.round(c.x / 40))), hold: clear };
+    // up there everything moves and is new: who is not perfect needs a moment longer for the second press
+    // It also does not know as exactly which press lands where: it takes a middling one.
+    const human = sigma && high(world);
+    const slow = human ? 0.1 + 2 * Math.abs(err('air2' + Math.round(c.x / 40))) : 0;
+    airPress = { at: world.time + 0.03 + slow + Math.abs(err('air' + Math.round(c.x / 40))), hold: human ? 0.2 : clear };
   }
 
   function ground(world, press) {
@@ -253,6 +277,16 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     let lead = Math.min(30 + 0.06 * v, 0.4 * p.w);
     if (tasse || next.kind === 'bounce') lead = 14;                 // an awning is narrow: take off late
     if (!due && (c.x < edge - lead + late * v || c.landT < late)) return;
+    // up there the pieces can be small: the perfect player knows beforehand where each press lands
+    if (!sigma && c.lane === 'sky' && next.role === 'sky') {
+      const plan = aim(world, next);
+      if (plan) {
+        press(plan.hold);
+        if (plan.dbl) airPress = { at: world.time + plan.dbl, hold: plan.hold2 };
+        return;
+      }
+      if (c.x < edge - 6) return;                            // a step further it may work
+    }
     const need = next.x - c.x;
     const gm = gravity(world);
     let hold = 0.5;
@@ -261,6 +295,31 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
       if (d > need + 30) { hold = h; break; }
     }
     press(hold);
+  }
+
+  // A jump (and a second one) that ends well on this piece; null if none does from here.
+  function aim(world, to) {
+    const c = world.cat, gm = gravity(world), v = c.vx;
+    for (const dbl of [0, 0.25, 0.35, 0.45, 0.55, 0.7]) {
+      for (const hold of [0.5, 0.16, 0.07]) {
+        for (const hold2 of dbl ? [0.5, 0.16, 0.07] : [0]) {
+          const b = { y: c.y, vy: -P.jump, bounced: false };
+          let x = c.x, used = !dbl;
+          for (let t = 0; t < 2.5; t += DT) {
+            const before = b.y;
+            if (!used && t >= dbl) { b.vy = -P.dbl; used = true; }
+            airStep(b, t < (dbl && used ? dbl + hold2 : hold), gm);
+            x += v * DT;
+            const y = surfaceY(to, x);
+            if (b.vy > 0 && before <= y && b.y >= y) {
+              if (used && x > to.x + 10 && x < to.x + to.w - 10) return { hold, dbl, hold2 };
+              break;
+            }
+          }
+        }
+      }
+    }
+    return null;
   }
 
   // Boss specific aiming. Returns true if the floor logic should stay out of it.

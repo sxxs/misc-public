@@ -156,7 +156,7 @@ const INK = '#140E1E', WALK = '#FFF4D6';
 const cache = new Map();
 
 // A dark outline all round and a bright walking line on top: platforms read on any ground.
-function outlined(src) {
+export function outlined(src) {
   const W = src.width, H = src.height;
   const flat = (colour) => canvasOf(W, H, (g) => {
     g.drawImage(src, 0, 0);

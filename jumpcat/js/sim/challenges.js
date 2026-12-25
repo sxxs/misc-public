@@ -40,15 +40,15 @@ function schubsen(B) {
   G.cup(B, start, start.x + Math.min(start.w - 30, 1.7 * B.v));
   // cups stand at the far end, so a platform with a hazard can carry one too
   const spots = () => B.platforms.filter((p) => p.role === 'normal' && p.kind === 'solid');
-  while (spots().length < 5) G.addNext(B, { w: G.widthFor(B) * 1.1 });
-  const want = int(B.r, 5, 7);
+  while (spots().length < (B.brief ? 3 : 5)) G.addNext(B, { w: G.widthFor(B) * 1.1 });
+  const want = B.brief ? 3 : int(B.r, 5, 7);
   for (const p of spots().slice(0, want)) G.cup(B, p);
   const n = count(B, 'tasse');
   return collect(Math.min(B.ctx.mode === 'strasse' ? 4 : 5, n), n);    // the street leaves less room for birds
 }
 
 function lawine(B) {
-  const n = int(B.r, 5, 7);
+  const n = B.brief ? 3 : int(B.r, 5, 7);
   B.hazLeft = Math.min(B.hazLeft, B.lvl > 10 ? 2 : 1);              // the long roof row keeps the door under 21 s
   G.addNext(B, { kind: 'solid', w: B.v });
   for (let i = 0; i < n; i++) {
@@ -171,7 +171,8 @@ function punkt(B) {
 }
 
 function gurke(B) {
-  for (let i = 0; i < 4; i++) {
+  const n = B.brief ? 2 : 4;
+  for (let i = 0; i < n; i++) {
     const p = G.addNext(B, { w: 1.55 * B.v, gapScale: 0.5 });
     p.busy = true;
     const x = p.x + p.w * 0.27;
@@ -180,12 +181,12 @@ function gurke(B) {
     for (let k = -2; k <= 2; k++) G.star(B, x + 0.48 * B.v + k * 30, p.y - 205);
   }
   G.fill(B);
-  return collect(3, 4);
+  return collect(B.brief ? 2 : 3, n);
 }
 
 function zapfen(B) {
   B.hazLeft = 0;
-  const n = int(B.r, 6, 8);
+  const n = B.brief ? 3 : int(B.r, 6, 8);
   let placed = 0;
   while (placed < n) {
     // she floats further under the polar lights, so the first icicle stands further in

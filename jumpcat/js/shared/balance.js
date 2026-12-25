@@ -113,7 +113,7 @@ export const MODS = {
   ruhe:    { kind: 'odd', stars: 0.5, max: FORK_NAPS },     // three doors only
 };
 export const FORK = {
-  daily: [3, 7, 12, 17, 22], from: 26, every: 3,               // calendar forks (daily run only); then every 3rd ordinary door
+  daily: [3, 8, 13, 18, 23], from: 26, every: 3,               // calendar forks (daily run only); then every 3rd ordinary door
   at: 3.2, after: 1.2,                                      // s of flat before the choice, and behind it
   deck: 108,                                                // height of the upper path (u)
   ruheDoors: 3, naps: FORK_NAPS, napGap: 9, starCap: 8,
@@ -162,17 +162,34 @@ export const ROW = { n: 5, min: 4, bonus: 3, max: 6 };      // stars in a row; b
 export const ALLSTARS_MIN = 10;                             // stars a door must hold for the bonus
 // The sky lane (trial: off except with ?sky=1). Times are seconds of running, heights in u.
 export const SKY = {
-  on: false, doors: [4],
-  before: 0.2, upper: [4.6, 5.8],                      // share of the door before the stair
-  lead: 0.6, steps: 4, pitch: 0.64, tread: 0.42, rise: 90, height: 450,
-  drop: 0.38, join: 2.4,             // the way down, and the floor both lanes share
+  on: true,
+  // the doors of the calendar that have one, and what it is like up there; afterwards every 3 or 4 doors
+  doors: [4, 7, 12, 17, 22], themes: ['wolken', 'mond', 'rentier', 'polar', 'pakete'], every: [3, 4],
+  // goals that can be finished before the stair (each sky door draws one, 'bogen' among them)
+  goals: ['schubsen', 'lawine', 'zapfen', 'gurke'],
+  before: 0.2, goalBefore: 0.3, upper: [6.6, 7.6],    // share of the door before the stair
+  lead: 1.0, steps: 4, pitch: 0.64, tread: 0.42, rise: 90, height: 450,
+  drop: 0.38, join: 2.0,             // the way down, and the floor both lanes share
   fall: 175, sail: 1.0,              // below the clouds by this much: the hat opens
   // what the clouds are like, in turn; heights in u against the middle one
   pattern: ['sink', 'bounce', 'high', 'crumble', 'low', 'high'], lift: 68, gap: [0.45, 0.66],
   pad: 0.62, fling: 85, sinkRate: 65, sinkMax: 150,
   rich: 1.3,                         // stars above, against the same stretch of an ordinary door
+  moonG: 0.55,                       // gravity up at the moon
+  drift: 0.2, bob: 16,               // reindeer: how far she is carried ahead (s of running), how much they bob
+  quick: 1.15,                       // on the ribbons of light she runs faster
+  streetMoon: 2.0,                   // fast and light at once: longer pieces up there for the Straßenkatze
+  // which way leads up in the fixed doors; afterwards one of the last four by seed
+  ways: ['treppe', 'krumm', 'voegel', 'lift', 'broesel'],
+  narrow: 0.9,                       // the Straßenkatze's pieces on the way up, against the cosy ones
+  herd: 0.1, liftSpeed: 420, liftStay: 0.7, liftSink: 220,
+  // staying up gets harder from door 4 to door 22: wider gaps, shorter pieces
+  shrink: [0.85, 0.22],                 // length of the pieces on the way up, door 4 -> door 22
+  harder: { gap: [1.5, 1.66], width: [0.65, 0.55] },
+  // each world has its own measure: [gap, length]
+  tune: { wolken: [1, 0.55], mond: [1.15, 0.75], rentier: [0.9, 1], polar: [1.1, 0.42], pakete: [1.1, 0.8] },
 };
-export const STARS_PER_BOX = 115;                         // every so many stars: a cardboard box (shield)
+export const STARS_PER_BOX = 119;                         // every so many stars: a cardboard box (shield)
 // a jump that counts against a boss: off the ground after at least this long, and no second jump
 export const RUNUP = 0.25;
 export const BOSS_LIVES = 1;                                // lives gained for a boss (max 9)
