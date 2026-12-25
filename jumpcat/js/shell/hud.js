@@ -11,6 +11,7 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export const PRIO = { other: 1, goal: 2, first: 2.5, hint: 2.7, card: 3, boss: 4 };
 const FIRST_DUR = 2.5, FIRST_WAIT = 1.5, FIRST_GAP = 4;
 const GROUND = new Set(['haenger', 'haengerHoch', 'hazard', 'tasse', 'haufen', 'schirm', 'ice', 'puff', 'drop', 'faden']);   // never in the sky lane
+const leaving = (w) => w.cat.lane === 'sky' || (!!w.sky && w.cat.x > w.sky.up - 200 && w.cat.x < w.sky.join);   // at the stair or above
 const SEEN_AFTER = 1.5;          // an explanation counts as seen only after this long on screen
 
 export function createHud(root, { onPause, onSound, seenFirst = () => false, onFirst = () => {}, reduced = () => false }) {
@@ -115,7 +116,8 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   // One-time explanations wait for their turn; only a shown one counts as seen.
   function pumpFirst(world) {
     if (!finger.hidden) return;                    // one thing at a time: first the finger
-    firsts = firsts.filter((f) => f.deadline >= t && !seenFirst(f.key));
+    const up = leaving(world);
+    firsts = firsts.filter((f) => f.deadline >= t && !seenFirst(f.key) && !(up && GROUND.has(f.key)));
     const f = firsts[0];
     if (!f || t - lastFirst < FIRST_GAP) return;
     const text = T.first[f.key], icon = ICON.first[f.key] || ICON.first.item;
@@ -268,7 +270,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     onEvent(e, world) {
       switch (e.type) {
         case 'first':
-          if (world.cat.lane === 'sky' && GROUND.has(e.key)) break;       // out of sight below; told in another run
+          if (leaving(world) && GROUND.has(e.key)) break;       // out of sight below; told in another run
           if (T.first[e.key] && !seenFirst(e.key) && !firsts.some((f) => f.key === e.key)) {
             firsts.push({ key: e.key, deadline: t + FIRST_WAIT });
             pumpFirst(world);
