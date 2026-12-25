@@ -81,7 +81,7 @@ Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unte
 
 Sandstrand-Spiel in 3D-Pixeloptik: Kanäle graben, Sand zusammenschieben, Türme bauen und zuschauen, was Flut und Wellen daraus machen.
 
-**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0.1
+**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0.2
 
 - Wasser- und Erosionssimulation mit Ebbe und Flut
 - Freier Modus mit Tagesstrand und fünf Missionen
