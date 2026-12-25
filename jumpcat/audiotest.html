@@ -96,7 +96,7 @@
     goal: [['goal', { win: true }], ['goal verfehlt', { win: false }]],
     drop: [['drop Eiszapfen', { skin: 'zapfen' }], ['drop Knödel', { skin: 'knoedel' }]],
     pickup: [['pickup Milch', { id: 'milch' }], ['pickup Karton', { id: 'karton' }]],
-    combo: [['combo 5', { n: 5 }], ['combo 20', { n: 20 }]],
+    row: [['Reihe', { streak: 1 }], ['3. Reihe', { streak: 3 }]], allstars: [['alle Sterne', {}]],
     boss: ['intro', 'tell', 'attack', 'hit', 'miss', 'phase', 'end', 'done'].map((step) => ['boss ' + step, { step }]),
   };
   for (const name of SFX_NAMES) {

@@ -3,9 +3,9 @@ const svg = (body) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidd
 const STAR = 'M12 2l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 16.6l-5.8 3 1.1-6.4L2.7 8.7l6.4-.9z';
 
 export const ICON = {
-  // lives: a small ball of wool
-  wool: svg('<circle cx="11" cy="11" r="8.5" fill="#9E2A2B"/><path fill="none" stroke="#F1E9DA" stroke-width="1.3" stroke-linecap="round" d="M4 8c5 0 11 3 13 9M7 4c5 2 9 6 11 11M3 13c3-1 8 1 10 5"/><path fill="none" stroke="#9E2A2B" stroke-width="2" stroke-linecap="round" d="M15 18c2 3 4 3 7 1"/>'),
-  star: svg(`<path fill="#8A4B2A" stroke="#232B33" stroke-width="1" d="${STAR}"/><path fill="#FFF8EC" d="M12 6l1.5 3.6 3.8.4-2.9 1.9H9.6L6.7 10l3.8-.4z"/>`),
+  // lives: a heart, the one sign everybody knows
+  heart: svg('<path fill="#D8262C" stroke="#5E1416" stroke-width="1.6" stroke-linejoin="round" d="M12 21C5.500 16 2 12.500 2 8.300A5.300 5.300 0 0112 5.900a5.300 5.300 0 0110 2.400C22 12.500 18.500 16 12 21z"/><path fill="#FFF" opacity=".85" d="M6.200 6.200a3 3 0 013-.9 5 5 0 00-3.700 3.900 3 3 0 01.7-3z"/>'),
+  star: svg(`<path fill="#F5A524" stroke="#3A2030" stroke-width="1.6" stroke-linejoin="round" d="${STAR}"/><circle cx="12" cy="12" r="2.6" fill="#FFF6DC"/>`),
   sound: svg('<path fill="#232B33" d="M3 9h4l5-4.5v15L7 15H3z"/><path fill="none" stroke="#232B33" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12"/>'),
   mute: svg('<path fill="#232B33" d="M3 9h4l5-4.5v15L7 15H3z"/><path stroke="#232B33" stroke-width="2.4" stroke-linecap="round" d="M15.5 9l6 6M21.5 9l-6 6"/>'),
   pause: svg('<rect x="6" y="5" width="4" height="14" rx="1" fill="#232B33"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#232B33"/>'),
@@ -34,8 +34,6 @@ ICON.punkt = ICON.star;
 // The one-time explanations (T.first), by key.
 const thread = '<path fill="none" stroke="#9E2A2B" stroke-width="2.4" stroke-linecap="round" d="M9 2c6 3-4 6 2 10s-3 6 1 10"/><circle cx="12" cy="3.5" r="2.5" fill="#F2B544"/>';
 ICON.thread = svg(thread);
-// a flame-like loose thread on the lives ball
-ICON.flame = svg('<path fill="none" stroke="#E8791A" stroke-width="2.6" stroke-linecap="round" d="M9 21c-6-6 5-8 2-17 8 6 0 9 6 11 3 1 3-2 3-3 1 5-1 8-4 9"/>');
 ICON.first = {
   hazard: svg('<path fill="#F1E9DA" stroke="#B5332E" stroke-width="2.6" stroke-linejoin="round" d="M12 3l10 18H2z"/><path stroke="#232B33" stroke-width="2.6" stroke-linecap="round" d="M12 10v4M12 18v.1"/>'),
   item: svg('<path stroke="#F2B544" stroke-width="2" stroke-linecap="round" d="M12 1v2.500M12 20.500V23M1 12h2.500M20.500 12H23M4.200 4.200l1.800 1.800M18 18l1.800 1.800M19.800 4.200L18 6M6 18l-1.800 1.800"/><path fill="#8A4B2A" d="M12 5.500l1.900 4 4.300.5-3.200 3 .9 4.300-3.900-2.100-3.900 2.100.9-4.300-3.200-3 4.300-.5z"/>'),

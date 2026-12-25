@@ -50,6 +50,16 @@ node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im 
 
 Geprüft wird jedes Level zweimal: normal und mit einer ungeschickten Figur (95 % Tempo, 97 % Sprungkraft,
 größere Trefferfläche). Außerdem muss der Keks erreichbar sein.
+
+```bash
+node tools/sackgassen.js       # alle Level, Unterwelten und Turmetagen (ca. 6 min, im Hintergrund starten)
+node tools/sackgassen.js 5 u46 t3
+```
+
+Sucht Stellen, an denen man weder gewinnen noch sterben kann: `verify.js` zeigt nur, dass es einen Weg gibt. Die Suche
+nimmt Stichproben, ein ✓ ist also kein Beweis. „vermutlich“ und „unklar“ erst nachspielen (`way` enthält die Tasten, je
+0,1 s eine). Typische Ursachen: ein Aufzug, der ohne den Spieler fährt, ein Steg, der die Stacheln abdeckt, und
+Figuren, die den letzten Stachel zustellen (dann `neu`: der Knopf zum Aufräumen blinkt).
 Der Prüfer beweist nur „schaffbar“. „Keinen Weg gefunden“ heißt nicht „unmöglich“.
 
 `node tools/verify-duell.js` prüft die sechs Räume von „Horsts Kekse“, `node tools/verify-duell.js 4 2` lässt zusätzlich in Raum 2 einen Testspieler gegen Horst antreten.

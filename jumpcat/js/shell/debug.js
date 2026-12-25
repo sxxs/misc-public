@@ -3,13 +3,13 @@ export function readParams(search) {
   const q = new URLSearchParams(search);
   const num = (k) => (q.has(k) && q.get(k) !== '' && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : null);
   const p = {
-    debug: q.has('debug'), mute: q.has('mute'), low: q.has('low'),
+    debug: q.has('debug'), sky: q.get('sky') === '1', lane: q.get('lane') === 'top' ? 'top' : 'bottom', mute: q.has('mute'), low: q.has('low'),
     seed: num('seed'), door: num('door'), lives: num('lives'), hour: num('hour'), bot: num('bot'),
     mode: ['stube', 'strasse'].includes(q.get('mode')) ? q.get('mode') : null,
     weather: q.get('weather'), challenge: q.get('challenge'), boss: q.get('boss'), date: q.get('date'),
   };
   // Any of these skips title and story and never writes save data.
-  p.direct = ['seed', 'door', 'weather', 'challenge', 'boss', 'bot'].some((k) => q.has(k));
+  p.direct = p.sky || ['seed', 'door', 'weather', 'challenge', 'boss', 'bot'].some((k) => q.has(k));
   return p;
 }
 

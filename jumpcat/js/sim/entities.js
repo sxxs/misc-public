@@ -1,6 +1,6 @@
 // Moving things: platforms that react to the cat, collectables, hazards and triggers.
 import { DT, PHYS as P } from '../shared/const.js';
-import { REWARD, POWER } from '../shared/balance.js';
+import { REWARD, POWER, ROW } from '../shared/balance.js';
 import { emit, addStars, addLives, setMood, collectedStars } from './util.js';
 import { hurt } from './cat.js';
 import { count } from './land.js';
@@ -78,10 +78,16 @@ function collectStar(world, e) {
   collectedStars(world, e.value);
   world.combo += 1;
   emit(world, 'star', { x: e.x, y: e.y, value: e.value, combo: world.combo });
-  const n = world.combo;
-  if (n === 5) emit(world, 'combo', { n: 5 });
-  if (n === 10) { addStars(world, REWARD.combo10); emit(world, 'combo', { n: 10 }); }
-  if (n >= 20 && n % 20 === 0) { addStars(world, REWARD.combo20); emit(world, 'combo', { n: 20 }); }
+  if (e.door === world.door && !e.optional) world.doorStars.have += 1;
+  if (e.of >= ROW.min) {
+    const got = (world.rowGot[e.row] ?? 0) + 1;
+    world.rowGot[e.row] = got;
+    if (got === e.of) {                                       // the whole row
+      world.rowStreak += 1;
+      addStars(world, Math.min(ROW.max, ROW.bonus + world.rowStreak - 1));
+      emit(world, 'row', { n: e.of, x: e.x, y: e.y, streak: world.rowStreak });
+    }
+  }
   const ch = world.challenge;
   if (e.goal && ch.state === 'open' && (ch.id === 'bogen' || ch.id === 'punkt')) ch.count += 1;
   if (world.greyStep > 0 && world.grey > 0) {
@@ -170,6 +176,10 @@ export function stepEntities(world) {
         if (active && touches(c, e, 10)) collectStar(world, e);
         else if (!e.missed && e.x < c.x - 60) {
           e.missed = true;
+          // a star of the other lane is not one she missed
+          if (world.sky && e.x >= world.sky.x0 && e.x < world.sky.end && (e.lane === 'sky') !== (world.cat.lane === 'sky')) continue;
+          if (e.door === world.door && !e.optional) world.doorStars.missed += 1;
+          if (e.of >= ROW.min && !e.optional) world.rowStreak = 0;
           if (active && world.combo > 0) {
             const had = world.combo;
             world.combo = Math.floor(had / 2);
@@ -211,11 +221,7 @@ export function stepEntities(world) {
         }
         break;
       case 'tasse':
-        if (active && c.grounded && c.platId === e.platId && Math.abs(dx) <= 24 && c.x >= e.x - 9 && e.state === 'idle') {
-          e.state = 'gone'; world.stats.schubs += 1;
-          emit(world, 'schubs', { x: e.x, y: e.y, skin: e.skin });
-          count(world, 'schubsen');
-        }
+        cupStep(world, e, active);
         break;
       case 'vogel':
         if (active && Math.hypot(dx, (e.y - 9) - (c.y - 18)) <= 60) {
@@ -242,6 +248,7 @@ export function stepEntities(world) {
       case 'teig':
         if (active && touches(c, e)) {
           e.state = 'gone';
+          addStars(world, 1); collectedStars(world, 1);        // every bite pays at once
           emit(world, 'teig', { x: e.x, y: e.y });
           count(world, 'naschen');
         }
@@ -273,6 +280,25 @@ export function stepEntities(world) {
       }
       default: break;
     }
+  }
+}
+
+// Something on the edge: her paw goes up just before (state 'wackel'), running past pushes it off.
+function cupStep(world, e, active) {
+  const c = world.cat, on = active && c.grounded && c.platId === e.platId;
+  if (on && e.state === 'idle' && c.x < e.x - 9 && e.x - 9 - c.x <= 0.25 * c.vx) {
+    e.state = 'wackel';
+    emit(world, 'pfote', { id: e.id, x: e.x, y: e.y });
+  }
+  if (on && Math.abs(e.x - c.x) <= 24 && c.x >= e.x - 9) {
+    e.state = 'gone'; world.stats.schubs += 1;
+    world.cups.n += 1;
+    addStars(world, REWARD.schubs);
+    emit(world, 'schubs', { x: e.x, y: e.y, skin: e.skin, n: world.cups.n, of: world.cups.of });
+    count(world, 'schubsen');
+  } else if (!e.over && c.x > e.x + 24) {
+    e.over = true;
+    emit(world, 'schubsmiss', { x: e.x, y: e.y });
   }
 }
 

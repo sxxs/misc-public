@@ -1,14 +1,20 @@
 // Knitting machine: turns tiny 2D canvases (1 pixel = 1 stitch) into knitted fabric with one WebGL pass.
 // Each fabric layer has its own sub-stitch offset, so layers scroll smoothly while their pixels stay on their own grid.
+import { HR, hires } from './sprite.js';
+
 export const STITCH = 3;                    // world units per stitch (the real size is rounded to whole device pixels)
-export const LAYERS = ['back', 'world', 'actor', 'front'];
+// 'things' (pickups, hazards, stars) and 'actor' (the cat) are hi-res (see sprite.js): smooth contours,
+// hardly any stitch pattern
+export const LAYERS = ['back', 'world', 'things', 'actor', 'front'];
+
+export const CRISP = 0.08;                   // stitch pattern on pickups, hazards and the cat (world: 1)
 
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS = `
 precision highp float;
 uniform vec2 res, grid;                     // device px of the canvas, stitches of a layer texture
 uniform float px;                           // device px per stitch
-uniform vec2 off[4];                        // sub-stitch offset per layer, 0..1
+uniform vec2 off[5];                        // sub-stitch offset per layer, 0..1
 uniform float grey, fog, time, relief, wave, glitter, focus, blur, reveal;
 uniform vec3 haze;
 uniform float knee;                         // scenery brighter than this is pressed down
@@ -17,14 +23,16 @@ uniform vec4 catBox;                        // screen stitches around the cat (f
 uniform vec3 fogCol;
 uniform float sight;                        // screen stitch behind which the fog swallows everything (far off: none)
 uniform vec2 lamp;                          // where the cat is, for her little warm light
-uniform sampler2D t0, t1, t2, t3;
+uniform sampler2D t0, t1, t2, t3, t4;
+uniform float crisp;                        // strength of the stitch pattern on 'things' and 'actor'
 float hash(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec4 tex(int i, vec2 c){
   vec2 uv = (c + .5) / grid;
   if (i == 0) return texture2D(t0, uv);
   if (i == 1) return texture2D(t1, uv);
   if (i == 2) return texture2D(t2, uv);
-  return texture2D(t3, uv);
+  if (i == 3) return texture2D(t3, uv);
+  return texture2D(t4, uv);
 }
 // One fabric layer: returns colour (rgb) and the layer's alpha (a; 0 = no stitch, below .9 = keeps its colour in grey weather).
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -32,7 +40,14 @@ float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 float luma(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
 vec4 fabric(int i, vec2 s, vec2 seed){
   float a = abs(fract(s.x) - .5) * 2.;      // 0 in the middle of a stitch, 1 at its sides
-  float yy = s.y + a * .62;                 // legs slant: they meet at the bottom and form a V
+  if (i == 2 || i == 3) {                   // smooth contours at HR pixels per stitch, a breath of weave
+    vec4 v = tex(i, s - .5);
+    if (v.a < .02) return vec4(0.);
+    float weave = abs(fract(s.x) - .5) * 2.;
+    float row = fract(s.y + weave * .62);
+    return vec4(v.rgb / v.a * (1. - relief * crisp * (.5 * pow(abs(row - .5) * 2., 4.) + .3 * pow(abs(weave - .5) * 2., 3.) - .12)), v.a);
+  }
+  float yy = s.y + a * .62;          // legs slant: they meet at the bottom and form a V
   vec2 c = vec2(floor(s.x), floor(yy));
   vec4 k = tex(i, c);
   if (k.a < .5) return vec4(0.);
@@ -71,16 +86,16 @@ void main(){
   float seen = 1. - smoothstep(edge - 20., edge, q.x);
   float blind = smoothstep(sight - 34., sight + 4., q.x);      // the background thickens there too
   float inCat = step(catBox.x, sq.x) * step(sq.x, catBox.z) * step(catBox.y, sq.y) * step(sq.y, catBox.w);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 5; i++) {
     vec2 s = q + off[i];
     if (i == 0 && wave > 0.) s.x += wave * sin(floor(s.y) * .11 + time * 3.) * clamp(1.6 - s.y / 60., 0., 1.6);
     if (i > 0) {                            // soft contact shadow of the layer above
       vec4 sh = tex(i, floor(s - vec2(.75, .95)));
-      col *= 1. - .30 * step(.5, sh.a) * (1. - (i == 2 ? inCat * camo : 0.)) * (i < 3 ? seen : 1.);
+      col *= 1. - (i == 2 ? .18 : .30) * step(.5, sh.a) * (1. - (i == 3 ? inCat * camo : 0.)) * (i < 4 ? seen : 1.);
     }
     vec4 k = fabric(i, s, vec2(float(i) * 17., 3.));
-    if (i < 2 && grey > 0. && k.a > .9) k.rgb = mix(k.rgb, vec3(dot(k.rgb, vec3(.3, .59, .11))), grey);
-    if (i == 2 && camo * inCat > 0. && k.a > .5) {   // she takes on the colours behind her; only the eyes stay
+    if (i < 3 && grey > 0. && k.a > .9) k.rgb = mix(k.rgb, vec3(dot(k.rgb, vec3(.3, .59, .11))), grey);
+    if (i == 3 && camo * inCat > 0. && k.a > .5) {   // she takes on the colours behind her; only the eyes stay
       float blink = step(fract(time / 4. + .5), .035);                 // rare and short (0.14 s)
       float eye = step(luma(k.rgb), .12) * (1. - blink);
       float hat = step(max(k.rgb.g, k.rgb.b) * 2.4, k.rgb.r);           // the red hat stays
@@ -88,8 +103,8 @@ void main(){
       float keep = max(max(eye, hat), pure);
       k.rgb = mix(k.rgb, col * (.9 + .2 * luma(k.rgb)), camo * (1. - keep) * .65);
     }
-    if (i == 2 && reveal > 0. && fract(time * 2.6) < .22 && k.a > .5 && luma(k.rgb) <= .12) k.rgb = vec3(.9);  // a blink
-    col = mix(col, k.rgb, step(.5, k.a) * (i == 1 || i == 2 ? seen : 1.));
+    if (i == 3 && reveal > 0. && fract(time * 2.6) < .22 && k.a > .5 && luma(k.rgb) <= .12) k.rgb = vec3(.9);  // a blink
+    col = mix(col, k.rgb, (i == 2 || i == 3 ? k.a : step(.5, k.a)) * (i > 0 && i < 4 ? seen : 1.));
     if (i == 0 && fog > 0.) {               // mohair: fuzzy veil in front of the background only
       vec2 st = floor(q);                                           // drifting fluffy bands of mohair wool
       float n1 = vnoise(vec2(st.x * .022 + time * .16, st.y * .085));
@@ -132,8 +147,9 @@ function program(gl) {
 export function createKnit(canvas) {
   let gl, u, tex, lost = false, flat = null, tile = null;
   const cv = LAYERS.map(() => document.createElement('canvas'));
-  const ctx = cv.map((c) => c.getContext('2d', { willReadFrequently: true }));
-  const off = new Float32Array(8);
+  const res = LAYERS.map((n) => (n === 'things' || n === 'actor' ? HR : 1));      // canvas pixels per stitch
+  const ctx = cv.map((c, i) => { const g = c.getContext('2d', { willReadFrequently: true }); return res[i] > 1 ? hires(g) : g; });
+  const off = new Float32Array(10);
   let stale = true;                          // all textures must be allocated and uploaded again
   const k = { g: {}, cols: 0, rows: 0, px: 6, unit: STITCH, begin, setOffset, present, resize, get lost() { return lost; } };
   LAYERS.forEach((n, i) => { k.g[n] = ctx[i]; });
@@ -147,7 +163,7 @@ export function createKnit(canvas) {
     const a = gl.getAttribLocation(p, 'p');
     gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     u = {};
-    for (const n of ['res', 'grid', 'px', 'off', 'grey', 'fog', 'fogCol', 'time', 'relief', 'wave', 'glitter', 'focus', 'blur', 'reveal', 'haze', 'catBox', 'hemRow', 'sight', 'lamp', 'knee', 't0', 't1', 't2', 't3']) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['res', 'grid', 'px', 'off', 'grey', 'fog', 'fogCol', 'time', 'relief', 'wave', 'glitter', 'focus', 'blur', 'reveal', 'haze', 'catBox', 'hemRow', 'sight', 'lamp', 'knee', 'crisp', 't0', 't1', 't2', 't3', 't4']) u[n] = gl.getUniformLocation(p, n);
     stale = true;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     tex = cv.map((_, i) => {
@@ -181,7 +197,7 @@ export function createKnit(canvas) {
     const n = k.px;
     flat.imageSmoothingEnabled = false;
     cv.forEach((c, i) => {
-      flat.drawImage(c, -Math.round(off[2 * i] * n), -Math.round(off[2 * i + 1] * n), c.width * n, c.height * n);
+      flat.drawImage(c, -Math.round(off[2 * i] * n), -Math.round(off[2 * i + 1] * n), (c.width / res[i]) * n, (c.height / res[i]) * n);
       if (i === 0 && focus < 1) {
         flat.fillStyle = `rgba(${haze.map((v) => Math.round(v * 255)).join(',')},${0.45 * (1 - focus)})`;
         flat.fillRect(0, 0, canvas.width, canvas.height);
@@ -222,14 +238,24 @@ export function createKnit(canvas) {
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     k.cols = Math.ceil(w / k.px) + 2; k.rows = Math.ceil(h / k.px) + 2;
-    for (const c of cv) if (c.width !== k.cols || c.height !== k.rows) { c.width = k.cols; c.height = k.rows; stale = true; }
+    cv.forEach((c, i) => {
+      const cw = k.cols * res[i], ch = k.rows * res[i];
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; stale = true; }
+    });
+    if (gl) for (const i of [2, 3]) {          // hi-res layers: exact pixels if they fit, else blended
+      const f = k.px % HR === 0 ? gl.NEAREST : gl.LINEAR;
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    }
   }
   // names: the layers to wipe and draw again (all when left out); the others keep their picture
   function begin(names = LAYERS) {
     for (const n of names) { const g = k.g[n]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, k.cols, k.rows); }
   }
-  function setOffset(layer, x, y) { const i = LAYERS.indexOf(layer); off[2 * i] = x; off[2 * i + 1] = y; }
-  function present({ grey = 0, fog = 0, fogCol = [0.85, 0.87, 0.88], time = 0, wave = 0, glitter = 0, focus = 0, blur = 1, haze = [0.25, 0.25, 0.35], catBox = [0, 0, 0, 0], hemRow = 1e5, reveal = 0, sight = 1e5, lamp = [-999, -999], knee = .45, changed = LAYERS } = {}) {
+  // (to whole device pixels: every layer then moves by exact pixels, nothing is resampled differently
+  // from one frame to the next)
+  function setOffset(layer, x, y) { const i = LAYERS.indexOf(layer); off[2 * i] = Math.round(x * k.px) / k.px; off[2 * i + 1] = Math.round(y * k.px) / k.px; }
+  function present({ grey = 0, fog = 0, fogCol = [0.85, 0.87, 0.88], time = 0, wave = 0, glitter = 0, focus = 0, blur = 1, haze = [0.25, 0.25, 0.35], catBox = [0, 0, 0, 0], hemRow = 1e5, reveal = 0, sight = 1e5, lamp = [-999, -999], knee = .45, crisp = CRISP, changed = LAYERS } = {}) {
     if (flat) { presentFlat({ grey, fog, fogCol, focus, haze, sight }); return; }
     if (lost) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -244,6 +270,7 @@ export function createKnit(canvas) {
     gl.uniform1f(u.px, k.px); gl.uniform2fv(u.off, off); gl.uniform1f(u.grey, grey); gl.uniform1f(u.fog, fog);
     gl.uniform3fv(u.fogCol, fogCol); gl.uniform1f(u.time, time); gl.uniform1f(u.wave, wave); gl.uniform1f(u.focus, focus); gl.uniform1f(u.blur, blur); gl.uniform3fv(u.haze, haze); gl.uniform4fv(u.catBox, catBox); gl.uniform1f(u.hemRow, hemRow); gl.uniform1f(u.glitter, glitter); gl.uniform1f(u.reveal, reveal); gl.uniform1f(u.relief, k.px >= 5 ? 1 : (k.px - 2) / 3);
     gl.uniform1f(u.sight, sight);
+    gl.uniform1f(u.crisp, crisp);
     gl.uniform2fv(u.lamp, lamp); gl.uniform1f(u.knee, knee);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

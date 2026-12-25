@@ -6,18 +6,19 @@ import { createBot } from '../js/sim/bot.js';
 import { hurt } from '../js/sim/cat.js';
 import { collectedStars, addStars } from '../js/sim/util.js';
 import { offer, take } from '../js/sim/forks.js';
+import { STARS_PER_BOX } from '../js/shared/balance.js';
 
-test('every hundred collected stars: a box, one more waits for later', () => {
+test('enough collected stars: a box, one more waits for later', () => {
   const world = createWorld({ seed: 1 });
   drainEvents(world);
   addStars(world, 500);                                     // bonuses do not count
-  collectedStars(world, 99);
+  collectedStars(world, STARS_PER_BOX - 1);
   assert.equal(world.cat.box, false);
   collectedStars(world, 1);
   assert.equal(world.cat.box, true);
   assert.equal(world.boxWaiting, false);
-  collectedStars(world, 200);
-  collectedStars(world, 100);
+  collectedStars(world, 2 * STARS_PER_BOX);
+  collectedStars(world, STARS_PER_BOX);
   assert.equal(world.boxWaiting, true);
   hurt(world, 'post');
   assert.equal(world.cat.box, true, 'the waiting one goes on');

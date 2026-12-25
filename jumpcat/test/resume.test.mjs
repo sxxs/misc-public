@@ -62,3 +62,14 @@ test('resume: eggs are kept, useless snapshots are ignored', () => {
     assert.equal(createWorld({ seed: 9, resume: junk }).seed, 9);
   }
 });
+
+test('a run saved by 2.2 goes on in the new version', () => {
+  for (const startDoor of [1, 2, 6, 16]) {
+    const old = JSON.parse(JSON.stringify(snapshot(createWorld({ seed: 4, startDoor }))));
+    for (const key of ['boxStars', 'rowGot', 'rowStreak', 'doorStars', 'cups']) delete old[key];
+    const world = createWorld({ resume: old }), bot = createBot({ sigma: 0, seed: 4 });
+    while (world.door < startDoor + 2 && world.time < 120 && world.phase === 'run') step(world, bot.input(world));
+    assert.equal(world.door, startDoor + 2);
+    assert.ok(Number.isFinite(world.stars) && Number.isFinite(world.boxStars));
+  }
+});
