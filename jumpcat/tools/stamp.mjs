@@ -1,5 +1,5 @@
 // Writes the import map, the ?v= values and the precache list from the file tree.
-// node tools/stamp.mjs          rewrite index.html, sw.js and manifest.json
+// node tools/stamp.mjs          rewrite index.html, the legal pages, sw.js and manifest.json
 // node tools/stamp.mjs --check  fail if they are out of date
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,18 +25,21 @@ let html = between(read('index.html'), '<!-- importmap:start -->', '<!-- importm
 html = html.replace(/((?:src|href)="(?:\.\/)?[^":]+)\?v=[^"]*"/g, `$1?v=${version}"`);
 
 const files = [
-  './', './index.html', `./manifest.json?v=${version}`, `./icon-192.png?v=${version}`, `./icon-512.png?v=${version}`, `./apple-touch-icon.png?v=${version}`, `./style.css?v=${version}`,
+  './', './index.html', `./manifest.json?v=${version}`, `./icon-192.png?v=${version}`, `./icon-512.png?v=${version}`, `./apple-touch-icon.png?v=${version}`, `./style.css?v=${version}`, `./umzug.js?v=${version}`,
   ...modules.map((f) => `./${f}?v=${version}`),
 ];
 let sw = between(read('sw.js'), '// version:start', '// version:end', `const VERSION = '${version}';`, 'sw.js');
 sw = between(sw, '// files:start', '// files:end', `const FILES = [\n${files.map((f) => `  '${f}',`).join('\n')}\n];`, 'sw.js');
+
+// the two legal pages share the version and take the same way from the old address
+const legal = Object.fromEntries(['impressum.html', 'datenschutz.html'].map((f) => [f, read(f).replace(/((?:src|href)="[^":]+)\?v=[^"]*"/g, `$1?v=${version}"`)]));
 
 const missing = files.map((f) => f.split('?')[0]).filter((f) => f !== './' && !existsSync(join(root, f)));
 if (missing.length) { console.error('missing files:', missing.join(', ')); process.exit(1); }
 
 const manifest = read('manifest.json').replace(/("src": "[^"?]+)(\?v=[^"]*)?"/g, `$1?v=${version}"`);
 
-const out = { 'index.html': html, 'sw.js': sw, 'manifest.json': manifest };
+const out = { 'index.html': html, 'sw.js': sw, 'manifest.json': manifest, ...legal };
 if (process.argv.includes('--check')) {
   const stale = Object.keys(out).filter((f) => out[f] !== read(f));
   if (stale.length) { console.error(`out of date, run node tools/stamp.mjs: ${stale.join(', ')}`); process.exit(1); }

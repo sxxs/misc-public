@@ -151,12 +151,13 @@ export function createScreens(root) {
       cleanup = () => window.removeEventListener('resize', place);
     },
 
-    // The gear: how hard, sound, version.
+    // The gear: how hard, sound, version, legal pages (these speak of the own server, so not on github.io).
     settings({ mode, data, onMode, onSwitch, onBack }) {
       const modes = ['stube', 'strasse'].map((m) => `<button type="button" role="radio" class="mode" data-mode="${m}">
           <i aria-hidden="true">${ICON.paw}</i><span><b>${esc(T.mode[m].sub)}</b><small>${esc(T.mode[m].name)}</small></span></button>`).join('');
       sheet('settings', T.menu.settings, `<div class="modes" role="radiogroup" aria-label="${esc(T.mode.pick)}">${modes}</div>
-        <div class="row">${switches(data)}</div><p class="version">v${VERSION}</p>`, onBack);
+        <div class="row">${switches(data)}</div><p class="version">v${VERSION}</p>
+        ${/github\.io$/.test(location.hostname) ? '' : `<p class="legal"><a href="impressum.html">${esc(T.menu.imprint)}</a><a href="datenschutz.html">${esc(T.menu.privacy)}</a></p>`}`, onBack);
       bindSwitches({ music: data.music, sfx: data.sfx }, onSwitch);
       const radios = [...root.querySelectorAll('[data-mode]')];
       const paint = (m) => {

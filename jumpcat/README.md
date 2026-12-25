@@ -1,8 +1,8 @@
-# Weihnachts-Katzen: Türchen für Türchen
+# Die Laufkatze: Weihnachts-Edition
 
 Ein Jump & Run im Strickpulli-Look. Die Katze hat den Weihnachtsbaum umgeworfen, jetzt ist sie draußen und läuft durch 24 Türchen bis zur Bescherung.
 
-**Spielen:** https://sxxs.github.io/misc-public/jumpcat/
+**Spielen:** https://sxxs.github.io/misc-public/jumpcat/ (zieht um nach https://dielaufkatze.de/)
 
 ## Was ist das
 

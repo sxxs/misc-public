@@ -1,0 +1,20 @@
+[Unit]
+Description=Die Laufkatze: publish what is new on main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dielaufkatze
+StateDirectory=dielaufkatze
+ExecStart=/usr/local/bin/dielaufkatze-abholen
+TimeoutStartSec=5min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Environment=HOME=/var/lib/dielaufkatze
+ReadWritePaths=/var/www/dielaufkatze

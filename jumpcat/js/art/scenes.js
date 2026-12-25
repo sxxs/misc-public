@@ -90,6 +90,10 @@ function bauble(g, x, y, i, on) {
 const BIG = {
   W: ['X...X', 'X...X', 'X...X', 'X.X.X', 'X.X.X', 'XX.XX', 'X...X'],
   E: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+  D: ['XXXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'XXXX.'],
+  F: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'X....'],
+  L: ['X....', 'X....', 'X....', 'X....', 'X....', 'X....', 'XXXXX'],
+  U: ['X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
   I: ['XXX', '.X.', '.X.', '.X.', '.X.', '.X.', 'XXX'],
   H: ['X...X', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
   N: ['X...X', 'XX..X', 'XX..X', 'X.X.X', 'X..XX', 'X..XX', 'X...X'],
@@ -187,22 +191,20 @@ export function drawTitleScene(G, env, state) {
   const floor = A.floor, cx = A.x0 + (A.w >> 1);
 
   // chain-stitched letters, as large as width and height allow
-  const words = T.title.toUpperCase().split('-');
-  const line1 = words[0] + '-', line2 = words[1] || '';
+  const [line1, line2] = T.title.toUpperCase().split(' ');      // a small article, the name below it
   // wide desktop: letters and cat in one column, the fir beside them over the full height
   const columns = !A.side && A.landscape && A.w >= 215;
   const logoW = columns ? 150 : A.w;
-  let s = Math.max(1, Math.min(columns ? 2 : 3, Math.floor((logoW - 6) / bigWidth(line1))));
-  while (s > 1 && 17.5 * s + 22 > (floor - A.top) * 0.42 && !columns) s--;
-  // (lying phones and desktops: KATZEN is at least as wide as the line above)
-  const s2 = Math.min(A.landscape ? Math.ceil((s * bigWidth(line1)) / bigWidth(line2)) : s + 1, Math.floor((logoW - 6) / bigWidth(line2)));
+  let s2 = Math.max(1, Math.min(columns ? 2 : 3, Math.floor((logoW - 6) / bigWidth(line2))));
+  while (s2 > 1 && 14 * s2 + 22 > (floor - A.top) * 0.42 && !columns) s2--;
+  const s = Math.max(1, s2 - 1);
   // the subtitle stays clearly narrower than the name: at most about three quarters of it
-  const ss = textWidth(T.subtitle, 2) <= s * bigWidth(line1) * 0.8 ? 2 : 1;
-  const track = ss === 1 && s > 1 ? 1 : 0;
+  const ss = textWidth(T.subtitle, 2) <= s2 * bigWidth(line2) * 0.8 ? 2 : 1;
+  const track = ss === 1 && s2 > 2 ? 1 : 0;
 
   // the letters stay clear of the gear
   let top = A.top;
-  if (!columns && cx + (bigWidth(line1) * s) / 2 + 2 > A.gearX) top = Math.max(top, A.gearY + 1);
+  if (!columns && cx + (bigWidth(line2) * s2) / 2 + 2 > A.gearX) top = Math.max(top, A.gearY + 1 - 7 * s - 5);
   const logoH = 7 * s + 7 * s2 + 5 + 5 * ss + 6;
 
   // she is drawn two or three times the size: 19 stitches of her to the left of her anchor, 16 to the right
@@ -297,8 +299,9 @@ export function drawCover(G, env, boss) {
   titleTree(G.world, { ornaments: Array(24).fill(true) }, 36, floor + 3, 78, 0.2, true);
   present(G.world, 46, floor + 7, 13, 11, '#4C6FB0', Y.gold); present(G.world, 16, floor + 6, 10, 8, '#A92F35', Y.cream);
 
-  bigWord(G.world, 'WEIHNACHTS-', cx, 3 + 21, 3, Y.cream, '#8E2A33');
-  bigWord(G.world, 'KATZEN', cx, 3 + 21 + 26, 3, Y.gold, '#8E2A33');
+  bigWord(G.world, 'DIE', cx, 3 + 14, 2, Y.cream, '#8E2A33');
+  bigWord(G.world, 'LAUFKATZE', cx, 3 + 14 + 26, 3, Y.gold, '#8E2A33');
+  smallLine(G.world, T.subtitle, cx, 3 + 14 + 26 + 7, 1, Y.iceLight, 1);
 
   const cat = makeCat({ grounded: false, vy: -300, vx: 300, jumps: 1, jumpT: 1 });
   a.setTransform(2, 0, 0, 2, cx - 4, floor - 8);

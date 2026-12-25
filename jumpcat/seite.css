@@ -1,0 +1,12 @@
+/* impressum.html and datenschutz.html: one sheet of paper on the night-blue page */
+*{box-sizing:border-box}
+html{background:#1f3a63;color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:clamp(0px,4vw,44px) clamp(0px,3vw,28px);color:#1f3a63;font:18px/1.55 system-ui,sans-serif}
+main{max-width:42em;margin:0 auto;padding:clamp(18px,5vw,46px) clamp(18px,6vw,58px) clamp(30px,6vw,56px);background:#f1e9da;overflow-wrap:break-word}
+h1{margin:.6em 0 .4em;font:800 clamp(24px,7.2vw,46px)/1.05 system-ui,sans-serif}
+h2{margin:1.7em 0 .3em;font:800 23px/1.15 system-ui,sans-serif;hyphens:auto;-webkit-hyphens:auto}
+p{margin:0 0 .85em}ul{margin:0 0 .85em;padding-left:1.2em}li{margin-bottom:.35em}
+a{color:#8e2a33;text-underline-offset:.16em}
+.zur{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;background:#8e2a33;color:#fff;font:21px/1.05 system-ui,sans-serif;text-decoration:none}
+:focus-visible{outline:3px solid #8e2a33;outline-offset:3px}
+@media print{html,main{background:none}body,main{padding:0}.zur{display:none}}

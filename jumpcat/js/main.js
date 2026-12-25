@@ -13,7 +13,7 @@ import { createAudio } from './audio/audio.js';
 import { createInput } from './shell/input.js';
 import { createHud } from './shell/hud.js';
 import { createScreens } from './shell/screens.js';
-import { loadSave, writeSave, merge, defaults, record as recordFor, reachedIn, recordDaily, dailyBest, dayKey, SAVE_KEY } from './shell/save.js';
+import { adopt, loadSave, writeSave, merge, defaults, record as recordFor, reachedIn, recordDaily, dailyBest, dayKey, SAVE_KEY } from './shell/save.js';
 import { WISHES, createTracker, openWishes, closestWish, progressOf, settle, unlocked as unlockedWear } from './shell/wishes.js';
 import { ICON } from './shell/icons.js';
 import { eggsFor, EGG_IDS } from './shell/eggs.js';
@@ -31,6 +31,7 @@ const reduced = () => motion.matches;
 const date = dateFor(params);
 const flags = eggsFor(date);
 
+adopt(window.UMZUG);
 const data = params.direct ? defaults() : loadSave();
 const save = () => { if (!params.direct) writeSave(data); };
 if (params.mute) { data.music = false; data.sfx = false; }
