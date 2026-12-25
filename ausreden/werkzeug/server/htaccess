@@ -1,0 +1,20 @@
+# Tipp dich raus! on Apache 2.4, uploaded as .htaccess by werkzeug/hochladen.sh
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+AddType text/javascript .js .mjs
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddType audio/mpeg .mp3
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/manifest+json image/svg+xml
+</IfModule>
+# Files with ?v= never change; everything else is asked for again
+Header always set Cache-Control "no-cache"
+<If "%{QUERY_STRING} =~ /(^|&)v=[0-9.]+/">
+  Header always set Cache-Control "public, max-age=31536000, immutable"
+</If>
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"

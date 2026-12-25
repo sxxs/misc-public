@@ -8,7 +8,7 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.11.0 (fünf Folgen)
+**[Play](https://tippdichraus.de/)** | v0.11.1 (fünf Folgen)
 
 - Braucht eine richtige Tastatur
 - Folge 1 „Ich bin nicht hier“, danach vier weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
@@ -17,7 +17,7 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 - Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät
 - Verzweigte Geschichte mit geheimen Szenen und zwei Enden
 - Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
-- [Seite für Erwachsene](https://sxxs.github.io/misc-public/ausreden/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
+- [Seite für Erwachsene](https://tippdichraus.de/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
 
 ### [Pocket Heist](pocket-heist/)
 

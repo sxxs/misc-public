@@ -5,4 +5,4 @@ export const ZEILEN = ['TIPP DICH', 'RAUS!']; // for the hanging paper letters
 export const SPRUCH = 'Rede dich raus, bevor es peinlich wird.';
 export const SPRUCH_ERWACHSENE = 'Sicher auf der Tastatur, ganz ohne Zehnfingersystem.';
 export const GATTUNG = 'Ein Papptheater für die Tastatur.';
-export const ADRESSE = 'https://sxxs.github.io/misc-public/ausreden/'; // ends with a slash
+export const ADRESSE = 'https://tippdichraus.de/'; // ends with a slash. The move from the old address: umzug.js

@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.11.0)
+├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.11.1)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Knitted Christmas cat jump & run (v2.3.0)
@@ -28,7 +28,7 @@ misc-public/
 
 All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ (landing page)
-- https://sxxs.github.io/misc-public/ausreden/
+- https://sxxs.github.io/misc-public/ausreden/ only forwards to https://tippdichraus.de/ (own server, see below)
 - https://sxxs.github.io/misc-public/pocket-heist/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://sxxs.github.io/misc-public/jumpcat/
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Tipp dich raus! (folder `ausreden`)
 
-Called "Ausreden" until 0.10; folder, address and storage keys keep that name. Paper theatre typing game in episodes (v0.11.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Called "Ausreden" until 0.10; folder, address and storage keys keep that name. Paper theatre typing game in episodes (v0.11.1). Physical keyboard required. Lives at https://tippdichraus.de/ on an own Apache server: a push does **not** publish it, `werkzeug/hochladen.sh` does (`werkzeug/server/ANLEITUNG.md`). Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -81,6 +81,7 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 - Storage only through `speicher.js` (`lesen`, `schreiben`, `sichern`): it may be blocked, full, damaged or shared with a second tab, and the game must go on. Keys only through the listener in `tippen.js`
 - Home and boards (`heim.js`): one large strip, at most three small ones with exactly one line each, no percentages. All first letters on a board differ, also with those of the scene names (none with H, V or Z). Every action has a visible button too, Esc always leads back, never a dialog before replaying
 - The title is mistyped once per page load by a neighbour key (`vertipper.js`, with a block list); no wrong letter for `!`
+- `js/umzug.js` (classic script, first in the head of every page) forwards the old github.io address and hands the saves over once behind `#`; never overwrite a player there. The pages on github.io have to stay
 - No request to another host, no tracking, no names or typed sentences in shared links (`teilen.js`). "Für Erwachsene" (with imprint and privacy statement) stays reachable from home, first visit, pause and phone poster. Never write "Tippspiel": in German that is betting on football
 - Progress is claimed only when it is real (`schneller` in `rueckblick.js`), a voice that does not arrive never blocks the play, slow computers get a cheaper picture by themselves (`BILD` in `buehne.js`)
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
@@ -96,7 +97,7 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.11.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
+**Versioning:** bump `0.11.1` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 

@@ -9,6 +9,8 @@
 
 ## Titel und Adresse ändern
 
+Veröffentlicht wird mit `hochladen.sh` auf den eigenen Server (`server/ANLEITUNG.md`). `../js/umzug.js` leitet die alte Adresse bei GitHub weiter und gibt den Spielstand einmal mit; `spieltest.mjs Umzug` prüft das.
+
 Titel, Sprüche und öffentliche Adresse stehen in `../js/titel.js`. Fest eingetragen sind sie außerdem im Kopf von `../index.html` und `../erwachsene.html` (`title`, `description`, `canonical`, `og:…`), im Text von `../erwachsene.html` (auch die Zeile `druck`, die nur auf Papier erscheint), `../impressum.html` und `../datenschutz.html` und in `../manifest.webmanifest`. Danach `bilder.mjs vorschau` laufen lassen. Ordner und Speicherschlüssel (`ausreden:…`) behalten ihren Namen.
 
 Alle Dateien werden vor dem Veröffentlichen erzeugt. Das Spiel selbst braucht keinen Build-Schritt.
