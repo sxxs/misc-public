@@ -54,7 +54,7 @@ const PHRASES = {
 export function planPhrase(B, used) {
   if (B.lvl < HANGER.from || B.ctx.noHanger) return null;
   const first = B.lvl === HANGER.from && !B.hangers;      // the first door that may have them shows one
-  const often = (B.shape.phrase ?? (B.lvl >= 11 ? B.m.phraseLate : B.m.phrase)) + 0.3 * B.mods.filter((m) => m === 'tief').length
+  const often = (B.shape.phrase ?? (B.lvl >= 11 ? B.m.phraseLate : B.m.phrase)) + (B.door > 24 ? 0.08 : 0.3) * B.mods.filter((m) => m === 'tief').length
     + (MIX[B.chapter].phrase ?? 0) + (B.lead === 'phrase' ? 0.35 : 0);
   if (!first && rnd(B.r) >= often) return null;
   const plan = PHRASES[pick(B.r, postFree(B.door) ? ['duck', 'late', 'landLow'] : ['duck', 'hop', 'postLow', 'late', 'landLow'])](B);

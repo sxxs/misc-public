@@ -282,7 +282,7 @@ export const maxStack = (B) => {
   const early = B.lvl <= 5;                                   // the first chapter stays gentle
   const cap = early ? B.m.earlyCap : Math.min(Math.max(B.m.stackCap, ENDLESS.stackCap), B.m.stackCap + ENDLESS.stack * endless(B));
   const secs = Math.min(cap, stackOf(B.lvl, B.heat) + 0.045 + (early ? 0 : B.m.stack));
-  const light = has(B.ctx, 'polar') || B.mods.includes('leicht') ? FLOAT_SECS : 0;       // she stays up longer: wider rows
+  const light = has(B.ctx, 'polar') || B.mods.includes('leicht') ? FLOAT_SECS + (B.door > 24 ? 0.02 : 0) : 0;       // she stays up longer: wider rows
   return Math.max(0, Math.floor(((secs + light) * B.v - 24) / 14));
 };
 
@@ -324,7 +324,7 @@ function oneHazard(B, p, lo, hi) {
   const room = Math.floor((hi - lo - w) / (CLUSTER - 2)) + 1;
   const full = Math.min(14 * most + 6, hi - lo);
   const many = Math.min(room, B.m.cluster, Math.floor((full - w) / (CLUSTER - 2)) + 1);
-  const k = (type === 'drop' || type === 'kugel' || type === 'welle') && B.lvl > 5 && many > 1 && rnd(B.r) < B.m.bunch + ENDLESS.bunch * endless(B) ? int(B.r, Math.max(2, many - 1), many) : 1;
+  const k = (type === 'drop' || type === 'kugel' || type === 'welle') && B.lvl > 5 && many > 1 && rnd(B.r) < (postFree(B.door) ? B.m.bunchFree ?? B.m.bunch : B.m.bunch) + ENDLESS.bunch * endless(B) ? int(B.r, Math.max(2, many - 1), many) : 1;
   const step = k > 1 ? Math.min(CLUSTER + 4, (full - w) / (k - 1)) : 0;       // stretched to the width of a candle row
   const span = w + (k - 1) * step;
   const x = range(B.r, lo + span / 2, Math.max(lo + span / 2, hi - span / 2));

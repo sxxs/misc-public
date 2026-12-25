@@ -45,7 +45,7 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 
 Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.2.0
+**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.2.1
 
 - Eine Taste: springen, länger halten, doppelt springen
 - Jedes Türchen neu gewürfelt, mit eigenem Ort, Wetter und eigener Aufgabe
@@ -81,7 +81,7 @@ Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unte
 
 Sandstrand-Spiel in 3D-Pixeloptik: Kanäle graben, Sand zusammenschieben, Türme bauen und zuschauen, was Flut und Wellen daraus machen.
 
-**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0.1
+**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0.2
 
 - Wasser- und Erosionssimulation mit Ebbe und Flut
 - Freier Modus mit Tagesstrand und fünf Missionen

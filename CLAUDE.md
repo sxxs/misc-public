@@ -11,13 +11,13 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.9.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.0)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.1)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
 ├── trollchen/                 # Troll platformer, version 1 (voice clips are shared with v2)
 ├── trollchen2/                # Troll platformer with solver and editor (v3.7.0)
-├── beach/                     # Sandcastle & tide simulation game (v1.0.1)
+├── beach/                     # Sandcastle & tide simulation game (v1.0.2)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
 ├── uni-bamberg-mockup/        # Mockup and crawler for uni-bamberg
@@ -132,7 +132,7 @@ Retro math learning game with troll mechanics.
 
 ### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Jump & run in a knitted-jumper look (v2.2.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.2.1, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
@@ -287,7 +287,7 @@ editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or 
 
 ### Beach
 
-Casual sandcastle game for kids (v1.0.1). Single file `beach/index.html`, three.js r128 from cdnjs.
+Casual sandcastle game for kids (v1.0.2). Single file `beach/index.html`, three.js r128 from cdnjs.
 
 **Simulation (heightfield, 128x136 cells):**
 - Water: virtual-pipes shallow water; bottom rows and the open sea floor (`seaMask`) follow the tide curve
