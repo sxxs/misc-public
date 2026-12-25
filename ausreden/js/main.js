@@ -14,7 +14,7 @@ import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 import { sammlung, neue, meldung } from './sammlung.js';
 
-const VERSION = '0.9.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.10.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click), bei.ungezaehlt, bei.buchstabe(share, n, text), bei.anders(f) as in waehle; menu items are typed (or clicked), like everything else

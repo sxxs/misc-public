@@ -16,7 +16,8 @@ export function starte(ctx) {
   halle = ac.createConvolver(); halle.buffer = ir; const hv = ac.createGain(); hv.gain.value = .5; halle.connect(hv).connect(comp);
   for (const [n, v, h] of [['musik', GRUND.musik * PEGEL.musik, 0], ['fx', GRUND.fx * PEGEL.fx, .2], ['stimme', GRUND.stimme * PEGEL.stimme, .1]]) { const g = ac.createGain(); g.gain.value = v; g.connect(comp); const s = ac.createGain(); s.gain.value = h; g.connect(s).connect(halle); bus[n] = g; }
   bus.halle = halle; ac.resume?.();
-  fetch('musik/tusch.mp3?v=0.9.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
+  if (regnet) regen(true);
+  fetch('musik/tusch.mp3?v=0.10.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
 }
 const GRUND = { musik: .5, fx: 1.2, stimme: 1.1 };
 export const PEGEL = { musik: 1, fx: 1, stimme: 1 }; try { Object.assign(PEGEL, JSON.parse(localStorage.getItem('ausreden:pegel'))); } catch { }
@@ -70,6 +71,13 @@ export const fx = {
   trappel() { const t = ac.currentTime; for (let i = 0; i < 26; i++) { const x = -1 + i / 13; klang(t + i * .085 + Math.random() * .03, { f: 130 + Math.random() * 60, f2: 70, d: .06, v: .34, x }); rausch(t + i * .085, { f: 700, q: 1, d: .03, v: .14, x }); } },
   wuff() { const t = ac.currentTime; for (const k of [0, .2]) { klang(t + k, { typ: 'sawtooth', f: 420, f2: 210, a: .008, d: .09, v: .3, cut: 1700 }); rausch(t + k, { f: 1100, q: 1.5, d: .06, v: .2 }); } },
   quassel() { const t = ac.currentTime; for (let i = 0; i < 11; i++) { const f = 260 + Math.random() * 240; klang(t + i * .115 + Math.random() * .03, { typ: 'sawtooth', f, f2: f * (.8 + Math.random() * .5), a: .012, d: .075, v: .09, cut: 2400, x: .4 }); } }, // somebody upset at the other end of the line
+  // episode 5
+  klack(x = 0) { const t = ac.currentTime; klang(t, { typ: 'triangle', f: 640 + Math.random() * 90, f2: 380, d: .045, v: .34, x }); rausch(t, { f: 1500 + Math.random() * 300, q: 3.5, d: .028, v: .42, x }); klang(t + .004, { f: 205, f2: 130, d: .05, v: .28, x }); }, // one wooden key
+  knochen(v = 1, x = 0) { const t = ac.currentTime; for (let i = 0; i < 7; i++) { const z = t + i * .038 + Math.random() * .022, f = 720 + Math.random() * 900; klang(z, { typ: 'triangle', f, f2: f * .82, d: .035, v: (.24 - i * .022) * v, x }); rausch(z, { f: f * 2.1, q: 6, d: .02, v: .2 * v, x }); } },
+  stapf(x = 0) { const t = ac.currentTime; klang(t, { f: 92, f2: 40, d: .2, v: .42, x }); rausch(t, { typ: 'lowpass', f: 360, d: .09, v: .26, x }); fx.knochen(.55, x); }, // a heavy, careful step
+  piep() { const t = ac.currentTime; klang(t, { typ: 'square', f: 1046, a: .004, d: .26, v: .055, cut: 3600, x: .2 }); klang(t, { f: 1046, a: .004, d: .28, v: .09, x: .2 }); }, // reversing
+  tuerfaellt() { const t = ac.currentTime; klang(t, { typ: 'sawtooth', f: 88, f2: 150, a: .1, d: .32, v: .12, cut: 1500, x: -.3 }); rausch(t + .12, { f: 500, f2: 1500, q: .8, a: .22, d: .1, v: .2, x: -.3 }); const b = t + .5; klang(b, { f: 112, f2: 34, d: .5, v: .85, x: -.3 }); rausch(b, { typ: 'lowpass', f: 900, d: .22, v: .7, x: -.3 }); klang(b + .16, { f: 140, f2: 60, d: .14, v: .32, x: -.3 }); rausch(b + .16, { f: 900, d: .06, v: .25, x: -.3 }); }, // lands after half a second
+  schirmfaellt() { const t = ac.currentTime; rausch(t, { f: 900, f2: 2600, q: .9, a: .08, d: .12, v: .16, x: -.6 }); for (const [z, v] of [[.2, 1], [.31, .5], [.38, .28]]) { klang(t + z, { typ: 'triangle', f: 520, f2: 330, d: .05, v: .34 * v, x: -.6 }); rausch(t + z, { f: 1500, q: 1.6, d: .045, v: .4 * v, x: -.6 }); } },
   hatschi() { // two gasps, then the sneeze at .95 s; the mouth in folge.js follows the same times
     const t = ac.currentTime; for (const [z, f, v] of [[0, 900, .3], [.45, 1300, .42]]) { rausch(t + z, { f, f2: f * 1.9, q: 1.1, a: .16, d: .1, v }); klang(t + z, { typ: 'triangle', f: 165, f2: 230, a: .12, d: .12, v: .12, cut: 900 }); }
     rausch(t + .95, { f: 2600, f2: 700, q: .6, a: .008, d: .34, v: .95 }); klang(t + .95, { f: 170, f2: 48, d: .3, v: .6 });
@@ -85,6 +93,14 @@ export const fx = {
     else { klang(t, { f: 620 * h, f2: 560 * h, d: .05, v: .2 * v }); rausch(t, { f: 1700 * h, q: 5, d: .03, v: .16 * v }); }
   }
 };
+
+/* Rain, outside only: a quiet loop with drops on an umbrella. Switched with the place, starts as soon as there is sound at all */
+let regnet = false, schauer = null;
+export function regen(an) {
+  regnet = an; if (!ac) return; if (!an) { if (schauer) { const { g, q, uhr } = schauer; schauer = null; clearInterval(uhr); g.gain.setTargetAtTime(0, ac.currentTime, .12); q.stop(ac.currentTime + .8); } return; } if (schauer) return;
+  const q = ac.createBufferSource(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), g = ac.createGain(); q.buffer = weiss; q.loop = true; a.type = 'highpass'; a.frequency.value = 900; b.type = 'lowpass'; b.frequency.value = 5200; g.gain.value = 0; g.gain.setTargetAtTime(.05, ac.currentTime, .4); q.connect(a).connect(b).connect(g).connect(pan(-.45, bus.fx)); q.start();
+  schauer = { g, q, uhr: setInterval(() => { if (ac.state !== 'running') return; /* in the pause the clock stands still and they would pile up */ const t = ac.currentTime; for (let i = 0; i < 3; i++) rausch(t + Math.random() * .3, { f: 900 + Math.random() * 1700, q: 5, d: .025, v: .035 + Math.random() * .05, x: -.3 - Math.random() * .6 }); }, 300) };
+}
 
 // before the first key press there is no audio context: effects stay silent instead of failing
 let still = false; export function lautlos(f) { still = true; try { return f(); } finally { still = false; } } // sets the stage without its noises

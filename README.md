@@ -8,7 +8,7 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater zum Tippen. Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.9.0 (vier Folgen)
+**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.10.0 (fünf Folgen)
 
 - Braucht eine richtige Tastatur
 - Folge 1 „Ich bin nicht hier“ und danach das endlose „Verhör“
@@ -70,7 +70,7 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.8.2
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.8.3
 
 - 56 Level in 7 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm

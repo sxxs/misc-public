@@ -1,6 +1,14 @@
 // Places worth rehearsing. No DOM, also checked by werkzeug/pruefen.mjs.
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
+  ['Folge 5: Der Besen und das kleine Wort', 'Was unter dem Schmutz steht', 'doch', /Bisher stand ich/, /Seit wann/],
+  ['Folge 5: Zwei Sachen gleichzeitig', 'Mit wem redet sie gerade? Dazu der Stempel', 'diktat', /Unser Dino ist alt\.$/, /nie gesagt/, { merk: ['diktat'] }],
+  ['Folge 5: Der Zeuge fällt', 'Krach, Loch, und Kowalke hört mit', 'zeuge', /Haben Sie die Dinos/, /Den stelle ich ein/, { merk: ['zeuge'] }],
+  ['Folge 5: Der Dino klemmt in der Tür', 'Rums, Omas, Schieben', 'eingang', /Auch gut/, /Gleich war vor/, { merk: ['diktat'] }],
+  ['Folge 5: Bitte stillhalten', 'Alle erstarren, nur einer nicht', 'neun', /^Das hier ist unser Dino\. Klammer/, /Ach so/, { merk: ['diktat'] }],
+  ['Folge 5: Die Ente landet', 'Er steigt vom Sockel, keiner dreht sich um', 'neun', /gibt es nicht mehr/, /Eben\. Enten/, { merk: ['diktat'] }],
+  ['Folge 5: Doch.', 'Großaufnahme', 'neun', /Schade, dass er/, /ganze Nacht vor/, { merk: ['diktat'] }],
+  ['Folge 5: Nur kurz weg', 'Der Abschied und das letzte Bild', 'kurzweg', /Mehr ging nicht/, /^@schwarz/, { merk: ['diktat'] }],
   ['Folge 4: Der Klammeraffe', 'Erstes @ mit Hinweis, das H fällt aus dem Computer. Am besten selbst tippen', 'post', /In die Mitte gehört/, /^Was\? Nicht an alle/],
   ['Folge 4: Zwanzig Eimer', 'Die Eltern rennen, Zahl verschwindet mit Sieb in der Besenkammer', 'eimer', /^@eltern eimer/, /^@auf SCHACHT/, { nimm: /20 Meter/ }],
   ['Folge 4: Das Ausrufezeichen hängt schief', 'Kowalkes Schild, dann drei Omas und ein Hund', 'eimer', /^Noch mehr Leute/, /^@ton rums/],

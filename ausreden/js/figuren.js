@@ -32,7 +32,7 @@ export class Figur {
     }
     this.sagMund('zu');
   }
-  sagMund(k) { this.mund = k; for (const q in this.m) this.m[q].visible = q === k; }
+  sagMund(k) { if (this.eis) return; this.mund = k; for (const q in this.m) this.m[q].visible = q === k; }
   arm(seite, x, y, z, len, col, o = {}) {
     // upper arm and forearm with hand; pivots at shoulder and elbow
     const A = gruppe(this.body, x, y, z), w = o.w ?? .2;
@@ -47,9 +47,9 @@ export class Figur {
   }
   setz(o) { Object.assign(this.Z, o); }
   sofort(o) { Object.assign(this.Z, o); Object.assign(this.P, o); }
-  impuls(o) { for (const k in o) this.P[k] += o[k]; }
+  impuls(o) { if (this.eis) return; for (const k in o) this.P[k] += o[k]; }
   tick(n) {
-    const P = this.P, Z = this.Z;
+    if (this.eis) return; const P = this.P, Z = this.Z; // eis: frozen in the middle of a movement
     for (const k in P) P[k] += (Z[k] - P[k]) * (SPEED[k] ?? .4);
     if (--this.blink < 0) this.blink = 22 + Math.random() * 46;
     const lid = this.blink < 1.5 && !this.starr ? 1 : P.lid;
@@ -304,7 +304,8 @@ export function guide(parent) {
   f.sagMund('zu');
   put(H, card(.5, 1.6, k => k.line([[0, 1.5], [.1, 1], [-.05, .6], [.08, .1]], F.tusche, .05)), -.62, -.7, -.02);
   // episode 4: the screen as a writing machine
-  f.anzeige = put(H, anzeige(.9, .72, 560), 0, .72, .07); f.anzeige.visible = false; f.schreibt = an => { f.anzeige.visible = an; scr.visible = !an; if (an) f.sagMund('zu'); };
+  f.anzeige = put(H, anzeige(.9, .72, 560), 0, .72, .07); f.anzeige.visible = false; const kr = f.krallenbild = put(H, card(.8, .6, k => { for (const [x, r] of [[-.17, .3], [.02, 0], [.21, -.3]]) { k.g.save(); k.g.translate(x, .1); k.g.rotate(r); k.kurve([[-.09, .1], [.07, .1], [.08, .28], [-.02, .46], [-.03, .28]], '#7ff2d0', { edge: 0, shade: 0 }); k.g.restore(); } }, { glow: '#7ff2d0', glowI: .9, cast: false }), 0, .84, .05); kr.visible = false; // episode 5: a claw instead of the eyes while it reads for the dinosaur
+  f.schreibt = an => { f.anzeige.visible = an; scr.visible = !an; kr.visible = false; if (an) f.sagMund('zu'); }; f.kralle = an => { kr.visible = an && !f.anzeige.visible; scr.visible = !kr.visible && !f.anzeige.visible; };
   f.extra = () => { for (const k in f.m) f.m[k].visible = !f.anzeige.visible && k === f.mund; const c = f.blink < 1.5 ? .15 : 1 - f.P.lid * .7; f.scr.forEach((m, i) => { m.scale.y = c; m.position.y = -.15 * c + .05; m.position.x = (i ? .17 : -.17) + f.P.lookX * .06; }); };
   return f;
 }

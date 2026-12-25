@@ -64,9 +64,9 @@ function tasten(ch, los) { // los: AltGr is still held down and has to be releas
   t.innerHTML = REIHEN.map((r, i) => `<div style="padding-left:${[0, .7, 1, 0][i]}em">${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}${[...r].map(k => `<span${an(k)}>${k === '<' ? '&lt;' : k === 'ß' ? 'ß' : k.toUpperCase()}</span>`).join('')}${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}</div>`).join('') + `<div style="justify-content:center">${unten(0)}<span class="leer${ch === ' ' ? ' an' : ''}"></span>${unten(1)}</div>`;
   t.classList.add('da');
 }
-function stempelBild(text, k, art, wo, streif) {
+function stempelBild(text, k, art, wo, streif, unten) { // unten: the hero writes on something above the strip, which must stay legible: beside it then
   const r = wo.getBoundingClientRect(), oben = streif.getBoundingClientRect().top, s = el('div', 'stempel'); s.style.setProperty('--r', (Math.random() * 14 - 7) + 'deg'); s.append(text); if (k > 1) s.append(el('small', '', '×' + k)); const i = el('i'); i.style.background = FARBE[art]; s.append(i);
-  s.style.left = Math.min(innerWidth * .8, Math.max(innerWidth * .06, r.left - 40)) + 'px'; s.style.top = (oben - innerHeight * (.125 + (k % 2) * .05)) + 'px'; $('#griffe').append(s); setTimeout(() => s.remove(), 880);
+  s.style.left = Math.min(innerWidth * .8, Math.max(innerWidth * .06, r.left - 40)) + 'px'; s.style.top = (oben - innerHeight * (.125 + (k % 2) * .05)) + 'px'; $('#griffe').append(s); if (unten) { s.style.fontSize = 'clamp(17px, 2.5vw, 40px)'; const q = streif.getBoundingClientRect(), w = s.offsetWidth * 1.12, frei = innerWidth * .985 - q.right; if (frei > w) { s.style.left = q.right + w * .07 + 'px'; s.style.top = q.top + (q.height - s.offsetHeight) / 2 + 'px'; } else s.style.top = Math.min(innerHeight - s.offsetHeight, q.bottom + s.offsetHeight * .1) + 'px'; } setTimeout(() => s.remove(), 880);
 }
 export function urteil(text, x = 50, y = 58) { const s = el('div', 'urteil'); s.textContent = text; s.style.setProperty('--r', (Math.random() * 10 - 5) + 'deg'); s.style.left = x + 'vw'; s.style.top = y + 'vh'; s.style.translate = '-50% 0'; $('#griffe').append(s); setTimeout(() => s.remove(), 1380); }
 function schnipsel(ch, wo, streif) { // flies off above the strip: it must never cover a letter that is still to be typed
@@ -74,28 +74,32 @@ function schnipsel(ch, wo, streif) { // flies off above the strip: it must never
 
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
 /* digits and rare letters take longer to find: they weigh more in the time budget */
-const gewicht = c => c === '@' ? 4 : /\d/.test(c) ? 3 : /[xyq!?:\-]/i.test(c) ? 2 : 1;
+const gewicht = c => c === '@' ? 4 : /\d/.test(c) ? 3 : /[xyq!?:()"/\-]/i.test(c) ? 2 : 1;
 const FEST = 'Die <b>Feststelltaste</b> ist an. Einmal drücken!', zeichen = c => `Für <b>${c}</b> die <b>⇧</b> festhalten und <b>${SHIFT[c]}</b> drücken`;
+/* signs of which there are two, or that are easily taken for another one. FAST: what is nearly right, also on a keyboard that is not German, where the advice leads to another sign (⇧ and 2 gives @) */
+const FAST = { '(': ')*[{<', ')': '([]}>', '"': "'@", '/': '\\|&' }, KLAMMER = c => c === '(' || c === ')', rat = c => c === '"' ? `Vorne und hinten ist es dieselbe Taste: <b>⇧</b> festhalten und <b>2</b> drücken` : KLAMMER(c) ? `${zeichen(c)}. Das <b>${c === '(' ? ')' : '('}</b> wohnt gleich daneben` : zeichen(c),
+  fremd = c => `Klappt nicht? Such das <b>${c}</b> auf deiner Tastatur. Vielleicht braucht es <b>⇧</b>, vielleicht nicht`;
 const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
 
 /* Type one line. The result holds what was really pressed (`getippt`: [key, right?]) and the number of letters missed (`patzer`). o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), beiPatzer(n), ab, streifen, ungezaehlt (leaves no trace in diary, pace, patterns and error rate) */
 export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
-    let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; let heiss = false; let patzer = 0, affen = 0; const iv = [], zeit = [], sauber = [], getippt = [...text.slice(0, i)].map(c => [c, 1]); if (i) { zeit[0] = t0; sauber[0] = true; }
+    let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false; let heiss = false; let patzer = 0, affen = 0; /* slips at one sign, for which the advice may be wrong */ const iv = [], zeit = [], sauber = [], getippt = [...text.slice(0, i)].map(c => [c, 1]); if (i) { zeit[0] = t0; sauber[0] = true; }
     const zaehlt = !o.ungezaehlt, griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(), umfang = [...text].reduce((n, c) => n + gewicht(c), 0); let geholfen = false;
     const zeig = () => { s.b.forEach((b, k) => { b.classList.toggle('ok', k < i); b.classList.toggle('jetzt', k === i); if (k !== i) b.classList.remove('tipp'); }); status.erwartet = text[i] ?? null; status.text = text; };
     zeig();
     const schluss = grund => { if (ende) return; ende = true; ziel = null; status.erwartet = null; weg(); tasten(null); hinweis(''); sichern(); if (grund !== 'verdacht') { s.classList.add('fertig'); setTimeout(() => s.remove(), 270); } fertig({ grund, iv, fehler, pausen, gezuendet, ms: letzte - start, i, streifen: s, getippt, patzer }); };
-    /* slips with AltGr and with signs that need ⇧: nearly right, so they get a hint in words and on the paper keyboard and are not counted as typos */
-    const ausrutscher = (e, ch, soll) => { // from the third slip at one @ on the advice was obviously wrong
-      const gr = altGr(e), k = ch.toLowerCase(); if (soll === '@' ? !gr && k !== 'q' && !(MAC && k === 'l') : !gr && SHIFT[soll] !== ch && SHIFT[ch] !== soll) return false; geholfen = true; s.b[i].classList.add('tipp');
+    /* slips with AltGr and with signs that need ⇧, ( instead of ): nearly right, so they get a hint in words and on the paper keyboard and are not counted as typos */
+    const ausrutscher = (e, ch, soll) => { // from the third slip at one sign on the advice was obviously wrong
+      const gr = altGr(e), k = ch.toLowerCase(); if (soll === '@' ? !gr && k !== 'q' && !(MAC && k === 'l') : !gr && SHIFT[soll] !== ch && SHIFT[ch] !== soll && !FAST[soll]?.includes(ch)) return false; geholfen = true; s.b[i].classList.add('tipp');
       if (!gr && soll !== '@' && e.getModifierState?.('CapsLock')) { hinweis(FEST); return true; } if (soll === '@' && ++affen > 2) { hinweis(RATLOS, true); tasten(null); return true; }
-      hinweis(soll === '@' ? gr ? `Fast! <b>${AFFE[0]}</b> stimmt. Jetzt noch <b>${AFFE[1]}</b> dazu` : `Fast! Erst <b>${AFFE[0]}</b> festhalten, dann <b>${AFFE[1]}</b>` : gr ? `<b>${AFFE[0]}</b> loslassen, dann <b>${soll === ' ' ? 'Leertaste' : soll.toUpperCase()}</b>` : SHIFT[soll] === ch ? zeichen(soll) : `Hier ohne <b>⇧</b>: loslassen und <b>${soll}</b> drücken`, soll === '@');
+      if (!gr && FAST[soll]?.includes(ch)) { if (++affen > 2) { hinweis(fremd(soll)); tasten(null); } else { hinweis(KLAMMER(soll) && KLAMMER(ch) ? `Andersrum! ${zeichen(soll)}` : soll === '"' && ch === "'" ? `Das ist nur ein Strich, du brauchst zwei. ${zeichen('"')}` : `Fast! ${rat(soll)}`); tasten(soll); } return true; }
+      hinweis(soll === '@' ? gr ? `Fast! <b>${AFFE[0]}</b> stimmt. Jetzt noch <b>${AFFE[1]}</b> dazu` : `Fast! Erst <b>${AFFE[0]}</b> festhalten, dann <b>${AFFE[1]}</b>` : gr ? `<b>${AFFE[0]}</b> loslassen, dann <b>${soll === ' ' ? 'Leertaste' : soll in SHIFT ? `⇧</b> und <b>${SHIFT[soll]}` : soll.toUpperCase()}</b>` : SHIFT[soll] === ch ? rat(soll) : `Hier ohne <b>⇧</b>: loslassen und <b>${soll}</b> drücken`, soll === '@');
       tasten(soll, soll !== '@' && gr); return true;
     };
     ziel = e => {
-      if (e.key.length !== 1 || ende) return; const now = jetzt(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'";
+      if (e.key.length !== 1 || ende) return; const now = jetzt(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'"; else if ('„“”'.includes(ch)) ch = '"'; else if ('–—'.includes(ch)) ch = '-';
       const gleich = ch === soll || (o.milde && ch.toLowerCase() === soll.toLowerCase());
       if (!gleich) {
         if (!start && ch === ' ') return; // a late press meant to skip the speech before
@@ -115,10 +119,10 @@ export function tippe(text, o = {}) {
       getippt.push([soll, 1]); fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
       fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i, text);
       const g = griffe.find(q => q.e === i);
-      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { if (zaehlt) merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
+      if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { if (zaehlt) merkGriff(g.g, dauer); if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s, o.unten); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
       if (i >= text.length) { if (zaehlt) buche('s'); schluss('fertig'); }
     };
-    const hilf = () => { if (ende) return; geholfen = true; if (affen > 2) hinweis(RATLOS, true); else if (!tastenAn) { if (text[i] === '@') hinweis(KLAMMERAFFE, true); else if (text[i] in SHIFT) hinweis(zeichen(text[i])); tasten(text[i]); } s.b[i].classList.add('tipp'); };
+    const hilf = () => { if (ende) return; geholfen = true; if (affen > 2) { if (text[i] === '@') hinweis(RATLOS, true); else hinweis(fremd(text[i])); } else if (!tastenAn) { if (text[i] === '@') hinweis(KLAMMERAFFE, true); else if (text[i] in SHIFT) hinweis(rat(text[i])); tasten(text[i]); } s.b[i].classList.add('tipp'); };
     let affe = -1; /* nobody finds AltGr by looking for it: the very first @ is explained at once, the second after two seconds, later ones like any other key */
     const weg = B.proBild(dt => {
       if (pausiert()) return;
@@ -126,7 +130,7 @@ export function tippe(text, o = {}) {
       if (ruhe > (start ? Math.max(2300, m * 5) : 5200) * fak) hilf();
       if (text[i] === '@' && affe !== i && ruhe > [0, 2000][profil().affen ?? 0]) { affe = i; if (profil().affen) hinweis(KLAMMERAFFE, true); else hilf(); }
       if (o.luecken && ruhe > (start ? 1100 : 2600)) s.b[i]?.classList.add('tipp');
-      if (start && ruhe > Math.max(700, (/[\d!?:\-@]/.test(text[i]) ? 6 : 3) * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
+      if (start && ruhe > Math.max(700, (/[\d!?:()"/\-@]/.test(text[i]) ? 6 : 3) * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
       if (o.verdacht === 2 && start) B.st.sus += dt / (umfang * m / 1000 * o.druck);
       H.angst = B.st.sus; H.rutschZ = B.st.sus; H.setz({ browA: .12 + B.st.sus * .4, browY: .02 + B.st.sus * .12, lid: Math.max(0, .1 - B.st.sus * .2) });
       if (o.verdacht && B.st.sus >= 1) { B.st.sus = 1; schluss('verdacht'); }

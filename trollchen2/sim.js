@@ -31,7 +31,7 @@ function parse(level) {
 const NOEV = [];
 function copyBody(b) {
   return { id: b.id, k: b.k, x: b.x, y: b.y, w: b.w, h: b.h, m: b.m, ax: b.ax, ay: b.ay, bx: b.bx, by: b.by, sp: b.sp, vy: b.vy, dx: b.dx, dy: b.dy,
-    gone: b.gone, shy: b.shy, lock: b.lock, skin: b.skin, txt: b.txt, st: b.st, tm: b.tm, dir: b.dir };
+    gone: b.gone, shy: b.shy, lock: b.lock, skin: b.skin, txt: b.txt, st: b.st, tm: b.tm, dir: b.dir, met: b.met };
 }
 
 class Sim {
@@ -159,7 +159,7 @@ class Sim {
       return this.x < (o[1] + o[3]) * TS && this.x + PW > o[1] * TS && this.y < (o[2] + o[4]) * TS && this.y + PH > o[2] * TS;
     }
     if (k === 'touch') {
-      const b = this.body(o[1]); if (!b || b.gone) return false;
+      const b = this.body(o[1]); if (b && b.met && b.met === this.t - 1) return true; if (!b || b.gone) return false;
       const i = b.k === 'block' ? -2 : 2;
       return this.x < b.x + b.w - i && this.x + PW > b.x + i && this.y < b.y + b.h - i && this.y + PH > b.y + i;
     }
@@ -431,7 +431,7 @@ class Sim {
           }
         }
         if (b.k === 'door') { if (b.lock) continue; this.won = true; this.emit('win'); return; }
-        if (b.k === 'fake') { b.gone = true; this.emit('fakedoor', b.x + b.w / 2, b.y + b.h / 2); }
+        if (b.k === 'fake') { b.gone = true; b.met = this.t; /* rules look before the step moves: a quick touch would be over unseen */ this.emit('fakedoor', b.x + b.w / 2, b.y + b.h / 2); }
         else return this.die(b.skin === 'puppe' ? 'puppe' : b.k);
       }
     }
