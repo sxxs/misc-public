@@ -1,9 +1,11 @@
 // Puts the knitted picture together: back (sky, parallax, hem), world (platforms and things),
 // actor (cat, boss), front (weather, cuffs). Reads the world, never writes it.
 import { lerp } from '../shared/balance.js';
-import { PHYS } from '../shared/const.js';
+import { placeFor } from '../sim/places.js';
+import { isBossDoor } from '../sim/weather.js';
+import { PHYS, chapterOf } from '../shared/const.js';
 import { createKnit } from './knit.js';
-import { chapterYarn, box, motif, canvasOf, Y } from './yarn.js';
+import { chapterYarn, box, dot, motif, canvasOf, Y } from './yarn.js';
 import { text } from './sprite.js';
 import { drawCat, drawMitten } from './cat.js';
 import { drawThing, drawForkDoor } from './things.js';
@@ -18,7 +20,8 @@ import { drawPocket, drawTitleScene, drawFinaleScene } from './scenes.js';
 export function createRenderer(canvas, opts = {}) {
   const k = createKnit(canvas);
   const particles = createParticles({ reduced: !!opts.reduced });
-  let view = null, last = null, shake = 0, lastChapter = 0, ms = 0;
+  let view = null, last = null, shake = 0, ms = 0;
+  let hitPending = null, hitAt = -9, hitThread = false;
   const stats = { ms: 0, sprites: 0, particles: 0 };
   let placeDoor = 0, placeX = 0;
   let lastX = 0, blur = 1, hiddenSince = null;
@@ -113,9 +116,13 @@ export function createRenderer(canvas, opts = {}) {
     });
   }
   let masks = null;                          // full-size copies per group, for the contrast check only
-  function rimmed(target, x, y, paint, colour, { around = RING, alpha = 1, mask = null, outer = null, jag = null } = {}) {
+  function rimmed(target, x, y, paint, colour, { around = RING, alpha = 1, mask = null, outer = null, jag = null, flash = false } = {}) {
     raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.clearRect(0, 0, PW, PH);
     raw.g.setTransform(1, 0, 0, 1, AX, AY); paint(raw.g);
+    if (flash) {                              // all white for an instant
+      raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.globalCompositeOperation = 'source-atop';
+      raw.g.fillStyle = '#FFFFFF'; raw.g.fillRect(0, 0, PW, PH); raw.g.globalCompositeOperation = 'source-over';
+    }
     target.setTransform(1, 0, 0, 1, 0, 0);    // whoever drew before may have left the origin elsewhere
     if (alpha > 0) {
       const fill = (c) => {
@@ -146,15 +153,18 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   // ---- size and quality: fewer device pixels per stitch when the frames get slow ----
-  const CAPS = [2, 1.5, 1];
-  let level = 0, ups = 0, sum = 0, count = 0, warm = 0, good = 0, resized = null;
+  const LEVELS = 3;                          // 0 = sharpest
+  let level = 0, ups = 0, sum = 0, count = 0, warm = 0, good = 0;
+  let trial = 0, ceiling = 0;                // mean frame time before a step down; a rate that is not ours to fix
   const adaptive = opts.adaptive !== false && !opts.low;
   function setQuality(q) {
-    const next = Math.max(0, Math.min(CAPS.length - 1, q | 0));
+    const next = Math.max(0, Math.min(LEVELS - 1, q | 0));
     if (next === level) return;
     level = next;
-    resized = view; view = null;             // resize with the next frame
+    view = null;                             // resize with the next frame
   }
+  // Slow frames: step down on trial and stay there only if the frames really get faster. Otherwise
+  // something else limits the rate (a phone in Low Power Mode draws 30 a second): back to sharp.
   function watch(interval) {
     if (!adaptive || interval <= 0 || interval > 0.25) return;     // hidden tab, first frame
     if (warm < 2) { warm += interval; return; }
@@ -163,26 +173,53 @@ export function createRenderer(canvas, opts = {}) {
     const mean = sum / count;
     sum = 0; count = 0;
     good = mean < 0.018 ? good + 1 : 0;
-    if (mean > 0.022 && level < CAPS.length - 1) { setQuality(level + 1); warm = 1; good = 0; }
+    if (mean < 0.019) ceiling = 0;                // the limit is gone (Low Power Mode off)
+    if (trial) {
+      const helped = mean < trial * 0.88;
+      trial = 0;
+      if (!helped) { ceiling = mean; setQuality(level - 1); warm = 1; return; }
+    }
+    if (mean > Math.max(0.022, ceiling * 1.25) && level < LEVELS - 1) { trial = mean; setQuality(level + 1); warm = 1; good = 0; }
     else if (good >= 5 && level > 0 && ups < 1) { ups++; setQuality(level - 1); warm = 1; good = 0; }
   }
 
   function resize(v) {
     view = v;
-    k.resize(v.css.w, v.css.h, v.scale, Math.min(v.dpr, CAPS[level]));
+    sceneKey = '';
+    k.resize(v.css.w, v.css.h, v.scale, Math.min(v.dpr, 2), level);
     backKey = frontKey = '';
     warned.clear();
     if (masks) collectMasks();
   }
-  let backKey = '', frontKey = '', hemRow = 1e5, frontDirty = true, pokeQueued = false, pokeUntil = 0;
+  let backKey = '', frontKey = '', hemRow = 1e5, pokeQueued = false, pokeUntil = 0;
   const wingOf = () => Math.round(view.left / view.scale / k.unit);
   const stageOf = () => Math.round(view.w / k.unit);
 
   function onEvent(e, world) {
     particles.onEvent(e, world);
-    if (e.type === 'hit') shake = 1;
+    if (e.type === 'hit') { shake = 2; hitPending = { life: !e.box }; }
     else if (e.type === 'smash' || e.type === 'drop') shake = Math.max(shake, 0.4);
     else if (e.type === 'boss' && (e.step === 'hit' || e.step === 'attack')) shake = Math.max(shake, 0.5);
+  }
+
+  // A life lost: one thread of her flies to the lives chip in the top left corner.
+  function lostThread(g, x, y, v, unit, p) {
+    const st = v.scale * unit, safe = v.css.safe || {};
+    const tx = Math.round(((safe.l || 0) + 34) / st), ty = Math.round(((safe.t || 0) + 28) / st);
+    const mx = (x + tx) / 2 + 24, my = Math.min(y, ty) - 6;
+    const at = (q) => [(1 - q) ** 2 * x + 2 * q * (1 - q) * mx + q * q * tx, (1 - q) ** 2 * y + 2 * q * (1 - q) * my + q * q * ty];
+    const head = Math.min(1, p * p * 0.6 + p * 0.55), tail = Math.max(0, head - 0.3);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [dx, col] of [[1, '#140E1E'], [0, null]]) {
+      for (let i = 0; i <= 40; i++) {
+        const q = tail + ((head - tail) * i) / 40, [px, py] = at(q), wig = Math.sin(i * 0.55 + p * 20) * 2 * (1 - q);
+        g.fillStyle = col || (i > 34 ? '#FFFFFF' : i % 6 < 3 ? '#FFF4E0' : '#FF8A6A');
+        g.fillRect(Math.round(px + wig) + dx, Math.round(py + wig) + dx, 2, 2);
+      }
+    }
+    const [bx, by] = at(head);
+    box(g, Math.round(bx) - 2, Math.round(by) - 1, 5, 3, '#E8321E'); box(g, Math.round(bx) - 1, Math.round(by) - 2, 3, 5, '#E8321E');
+    dot(g, Math.round(bx) - 1, Math.round(by) - 1, '#FFD0C0');
   }
 
   // Is she under (or about to be under) something hanging that she is not running into? Then she
@@ -212,15 +249,18 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   function draw(world, cam, v, { alpha = 1, now = 0, reduced = false, focus = 0, wear = null } = {}) {
+    sceneKey = '';
     watch(last === null ? 0 : now - last);
     if (v !== view) resize(v);
     const t0 = performance.now();
     const dt = last === null ? 0 : Math.min(0.05, Math.max(0, now - last));
     last = now;
+    particles.setReduced(reduced);
     particles.step(dt);
-    shake = Math.max(0, shake - dt * 3.5);
+    shake = Math.max(0, shake - dt * (shake > 1 ? 9 : 3.5));
+    if (hitPending) { hitAt = now; hitThread = hitPending.life; hitPending = null; }
+    const sinceHit = reduced ? 9 : now - hitAt;
     const unit = k.unit, ch = world.chapter || 1;
-    lastChapter = ch;
     const has = (id) => world.weather === id || world.weather2 === id;
     const camX = lerp(cam.px, cam.x, alpha), camY = lerp(cam.py, cam.y, alpha);
     const catX = lerp(world.cat.px, world.cat.x, alpha), catY = lerp(world.cat.py, world.cat.y, alpha);
@@ -236,7 +276,11 @@ export function createRenderer(canvas, opts = {}) {
     const place = !world.boss && PLACES[want] ? want : null;
     if (world.door !== placeDoor || camX < placeX - 40) {
       placeDoor = world.door; placeX = camX;
-      if (world.place === undefined || world.place === world.door) setTimeout(preloadPlace, 3000, world.door + 1);
+      // the simulation says which place comes next (after a boss: the one behind it)
+      const placeAt = (door) => (world.place === undefined ? door : placeFor(world.seed, door, !!world.daily));
+      const next = placeAt(world.door + 1) ?? placeAt(world.door + 2);
+      if (next) setTimeout(preloadPlace, 3000, next);
+      if (isBossDoor(world.door + 1)) setTimeout(preloadStrips, 1500, chapterOf(world.door + 1));
     }
     const sightSt = Number.isFinite(world.sight) ? catX / unit - camX / unit + (cam.anchor * v.w) / unit + wing + world.sight / unit : 1e5;
     const env = {
@@ -265,8 +309,9 @@ export function createRenderer(canvas, opts = {}) {
     if (redrawBack) {
       backKey = bKey;
       const b = k.g.back;
-      drawSky(b, env);
-      drawParallax(b, ch, { x: camX, y: camY }, v, unit, cols, rows, now, env);
+      const calm = reduced ? { ...env, t: 0 } : env;
+      drawSky(b, calm);
+      drawParallax(b, ch, { x: camX, y: camY }, v, unit, cols, rows, calm.t, calm);
       const hemY = Math.max(112, Math.min(178, v.h - v.ground - 30));
       hemRow = Math.round((v.ground + hemY - camY) / unit);
       drawHem(b, ch, Math.floor((camX * 1.15) / unit), hemRow, cols, rows, now);
@@ -292,7 +337,7 @@ export function createRenderer(canvas, opts = {}) {
       at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world, now, kk));
       if (masks) at(sx(p.x), sy(p.y), (on) => drawPlatform(on, p, world.weather === 'nebel' ? { ...world, weather: 'klar' } : world, now, kk), masks.plat.g);
     }
-    if (storm) streaks(g, world, catX, now, sx, sy, unit);
+    if (storm) streaks(g, world, catX, now, sx, sy);
     // the two doors of a fork stay where they are once one is taken, until they have left the screen
     if (world.fork) fork = world.fork;
     if (fork) {
@@ -380,8 +425,9 @@ export function createRenderer(canvas, opts = {}) {
     rimmed(a, catSX, catSY + shift, (on) => {
       drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck });
       if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
-    }, '#FFFFFF', { around: RING.slice(0, 4), outer: pale ? '#241634' : null });   // on pale fog: a dark line too
+    }, sinceHit < 0.07 ? '#E8321E' : '#FFFFFF', { around: sinceHit < 0.07 ? RING : RING.slice(0, 4), outer: pale ? '#241634' : null, flash: sinceHit < 0.07 });   // on pale fog: a dark line too
     particles.draw(a, world, 'front', { unit, now, reduced, sx: (x) => catSX + Math.round((x - catX) / unit), sy });
+    if (hitThread && sinceHit < 0.6) lostThread(a, catSX, catSY - 14, v, unit, sinceHit / 0.6);
 
     // ---- front ----
     k.setOffset('front', 0, 0);
@@ -425,7 +471,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   // streak lines and arrows inside a gust zone, from 1 s before the cat gets there
-  function streaks(g, world, catX, now, sx, sy, unit) {
+  function streaks(g, world, catX, now, sx, sy) {
     for (const z of world.zones || []) {
       if (catX < z.x0 - world.speed * 1.2 || catX > z.x1 + 60) continue;
       const dir = z.kind === 'head' ? -1 : 1;
@@ -440,26 +486,31 @@ export function createRenderer(canvas, opts = {}) {
         const rows = dir > 0 ? ['#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...'] : ['...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#'];
         motif(g, rows, x, y, '#FFD75E'); motif(g, rows, x + 4 * dir, y, '#FFD75E');
       }
-      void unit;
     }
   }
 
   // Title and finale use their own still camera.
-  function scene(v, t, fn, wear = null) {
+  // Title and finale move slowly: thirty pictures a second are enough, the canvas keeps the last one.
+  let sceneKey = '';
+  function scene(v, t, fn, state = {}) {
     if (v !== view) resize(v);
+    const key = `${Math.floor(t * 30)}|${state.wear}|${state.panelH}|${state.treeFall}`;
+    if (key === sceneKey) return;
+    sceneKey = key;
+    const wear = state.wear ?? null;
     backKey = frontKey = '';
     const unit = k.unit;
     k.begin();
     for (const l of ['back', 'world', 'actor', 'front']) k.setOffset(l, 0, 0);
     const wing = wingOf(), stage = stageOf();
-    const env = { t, cols: k.cols, rows: k.rows, unit, wing, stage, view: v, reduced: !!opts.reduced,
+    const env = { t, cols: k.cols, rows: k.rows, unit, wing, stage, view: v, reduced: !!(state.reduced ?? opts.reduced),
       drawCat: (g, cat, world, now, o) => drawCat(g, cat, world, now, { ...o, wear }), drawThing, hud: Math.round((v.css.safe?.t || 0) / v.scale / unit) };
     fn(env);
     if (wing > 0) drawCuffs(k.g.front, 1, wing, stage, k.cols, k.rows);
     k.present({ time: t, focus: 1 });
   }
-  const drawTitle = (v, state) => scene(v, state.now || 0, (env) => drawTitleScene(k.g, env, state), state.wear);
-  const drawFinale = (v, t, state) => scene(v, t, (env) => drawFinaleScene(k.g, env, t, state || {}), state?.wear);
+  const drawTitle = (v, state) => scene(v, state.now || 0, (env) => drawTitleScene(k.g, env, state), state);
+  const drawFinale = (v, t, state) => scene(v, t, (env) => drawFinaleScene(k.g, env, t, state || {}), state || {});
 
   return {
     get masks() { return masks; },
@@ -467,6 +518,5 @@ export function createRenderer(canvas, opts = {}) {
     poke: () => { pokeQueued = true; },
     resize, draw, drawTitle, drawFinale, onEvent, preload: preloadStrips, stats,
     get knit() { return k; },
-    get chapter() { return lastChapter; },
   };
 }

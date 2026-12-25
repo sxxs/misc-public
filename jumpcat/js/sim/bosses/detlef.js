@@ -1,7 +1,7 @@
 // Detlef the snowman rolls balls at her. The big ones are for riding into his belly.
 import { PHYS as P } from '../../shared/const.js';
 import { emit, addEnt, addStars } from '../util.js';
-import { speedOf } from '../../shared/balance.js';
+import { speedOf, RUNUP } from '../../shared/balance.js';
 import { hurt } from '../cat.js';
 import { say, go, pattern, miss, damage, frame, startEnd } from './common.js';
 
@@ -70,8 +70,14 @@ function onTouch(world, e) {
   const l = e.x - e.w / 2 + 4, r = e.x + e.w / 2 - 4;
   if (c.x + P.halfW < l || c.x - P.halfW > r || c.y < e.y - e.h || c.y - P.catH > e.y) return;
   e.used = true;
-  const falling = !c.grounded && c.vy > 0;
-  if (falling || c.y < e.y - e.h / 2 || b.misses >= 2) {
+  const onTop = !c.grounded && (c.vy > 0 || c.y < e.y - e.h / 2);
+  // one jump with a run-up; after some misses she also climbs on if she just runs into it calmly
+  const calm = b.misses >= 2 && c.grounded && c.landT >= RUNUP;
+  if (onTop && !c.clean) {                                   // hopping about: off it again, no harm
+    c.vy = -420; c.bounced = true;
+    say(world, 'sloppy');
+    emit(world, 'bounce', { x: c.x, y: c.y });
+  } else if (onTop || calm) {
     if (!c.grounded && Math.abs(c.y - (e.y - e.h)) <= 8) addStars(world, 3);
     e.state = 'ride'; e.counted = true;
     c.state = 'ride'; c.grounded = false; c.platId = 0; c.vy = 0; c.y = e.y - e.h; c.buffer = 0;

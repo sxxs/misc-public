@@ -3,6 +3,7 @@ import { Y_RANGE, REWARD, preOf } from '../shared/balance.js';
 import { pre, post } from './phrases.js';
 import { int, range, shuffle } from '../shared/rng.js';
 import * as G from './generator.js';
+import { addStars } from './util.js';
 
 const collect = (goal, total) => ({ mode: 'collect', goal, total });
 const survive = (total) => ({ mode: 'survive', goal: total, total });
@@ -26,11 +27,11 @@ function bogen(B) {
 }
 
 // challenges that need her concentration keep only a third of the hazards
-const fewer = (B) => (B.door > 10 ? Math.ceil(B.hazLeft / 3) : 0);
+const fewer = (B) => (B.lvl > 10 ? Math.ceil(B.hazLeft / 3) : 0);
 
 function schubsen(B) {
   // late in the calendar the cups stand in harm's way
-  B.hazLeft = B.door >= 20 ? Math.min(6, 2 * fewer(B)) : Math.min(2, fewer(B));
+  B.hazLeft = B.lvl >= 20 ? Math.min(6, 2 * fewer(B)) : Math.min(2, fewer(B));
   B.features = B.features.filter((f) => f !== 'tasse' && f !== 'cap');
   G.fill(B, { widthMul: 1.1 });
   // cups stand at the far end, so a platform with a hazard can carry one too
@@ -44,7 +45,7 @@ function schubsen(B) {
 
 function lawine(B) {
   const n = int(B.r, 5, 7);
-  B.hazLeft = Math.min(B.hazLeft, B.door > 10 ? 2 : 1);              // the long roof row keeps the door under 21 s
+  B.hazLeft = Math.min(B.hazLeft, B.lvl > 10 ? 2 : 1);              // the long roof row keeps the door under 21 s
   G.addNext(B, { kind: 'solid', w: B.v });
   for (let i = 0; i < n; i++) {
     const p = G.addNext(B, { kind: 'cap' });
@@ -57,7 +58,7 @@ function lawine(B) {
 }
 
 function vogel(B) {
-  B.hazLeft = Math.ceil(B.hazLeft * (B.door <= 5 ? 0.35 : 0.6));
+  B.hazLeft = Math.ceil(B.hazLeft * (B.lvl <= 5 ? 0.35 : 0.6));
   G.fill(B, { minSecs: 1.35 });
   const spots = solids(B);
   let n = 0;
@@ -233,8 +234,7 @@ export function goalStep(world, end = false) {
   } else if (end) win = !world.touched;
   if (win === null) return;
   ch.state = win ? 'won' : 'lost';
-  const stars = win ? REWARD.goal : 0;
-  world.stars += stars;
+  const stars = win ? addStars(world, REWARD.goal) : 0;
   if (win) { world.cat.mood = 'smug'; world.cat.moodT = 1.2; }
   world.events.push({ type: 'goal', id: ch.id, win, stars });
 }

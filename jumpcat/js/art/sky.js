@@ -23,11 +23,17 @@ function bands(g, c, cols, rows, H) {
     for (let y = 4; y < H; y += 18) motif(g, ['.#.', '###', '.#.'], x + 11, y + (x % 40 ? 9 : 0), '#7A4448');
   }
 }
+// one canvas for good: the camera height changes often, and Safari frees canvas memory late
+function repaint(paint, cols, rows) {
+  if (!skyImg || skyImg.width !== cols || skyImg.height !== rows) { skyImg = canvasOf(cols, rows, paint); return; }
+  const g = skyImg.getContext('2d');
+  g.save(); g.clearRect(0, 0, cols, rows); paint(g); g.restore();
+}
 function skyCanvas(ch, cols, rows, H) {
   const key = `${ch}|${cols}|${rows}|${H}`;
   if (key !== skyKey) {
     skyKey = key;
-    skyImg = canvasOf(cols, rows, (g) => bands(g, chapterYarn(ch), cols, rows, H));
+    repaint((g) => bands(g, chapterYarn(ch), cols, rows, H), cols, rows);
   }
   return skyImg;
 }
@@ -56,7 +62,7 @@ function placeSky(g, env) {
   const { ch, cols, rows, H, t, scroll, storm, place } = env;
   const spec = PLACES[place], c = { ...chapterYarn(ch), id: 0, sky: spec.sky };
   const key = `p${place}|${cols}|${rows}|${H}`;
-  if (key !== skyKey) { skyKey = key; skyImg = canvasOf(cols, rows, (on) => (spec.wall ? spec.wall(on, cols, rows, H) : bands(on, c, cols, rows, H))); }
+  if (key !== skyKey) { skyKey = key; repaint((on) => (spec.wall ? spec.wall(on, cols, rows, H) : bands(on, c, cols, rows, H)), cols, rows); }
   g.drawImage(skyImg, 0, 0);
   if (spec.indoor) return;
   const top = env.hud + 4;
@@ -110,8 +116,11 @@ export function drawSky(g, env) {
     for (const [x, y, r] of [[-6, -4, 3], [5, 3, 4], [2, -8, 2]]) disc(g, mx + x, my + 4 + y, r, '#DECF9F');
     // a sleigh crossing the moon (the driver has lost the hat)
     const p = mod(t * 14, cols + 260) - 40;
-    motif(g, ['.........................a.a...a.a..', '....ss...................aa....aa...', '....fs....................dd....dd..', 'b..bbbb..................dddd..dddd.', 'bbbbbbbb.----------------ddd---ddd..', '.bbbbbb..................d.d...d.d..', 'ggggggggg...........................'], p, my - 3, Y.ink,
-      { a: Y.ink, d: Y.ink, b: Y.ink, s: Y.ink, f: Y.ink, g: Y.ink, '-': '#4A4470' });
+    // dark against the moon, moonlit against the night, so that it can be seen in both
+    const rows = ['.........................a.a...a.a..', '....ss...................aa....aa...', '....fs....................dd....dd..', 'b..bbbb..................dddd..dddd.', 'bbbbbbbb.----------------ddd---ddd..', '.bbbbbb..................d.d...d.d..', 'ggggggggg...........................'];
+    const tint = (col, thread) => motif(g, rows, p, my - 3, col, { a: col, d: col, b: col, s: col, f: col, g: col, '-': thread });
+    tint('#8F86C4', '#6A619C');
+    g.save(); g.beginPath(); g.arc(mx, my + 4, 17, 0, 7); g.clip(); tint(Y.ink, '#4A4470'); g.restore();
   } else if (ch === 2 || ch === 6) { disc(g, mx, my, 10, c.sun); }
 
   if (ch === 2 || ch === 6 || env.grey) {

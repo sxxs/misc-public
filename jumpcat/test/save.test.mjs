@@ -49,3 +49,20 @@ test('daily: best per date and mode, days counted once, 60 dates kept', () => {
   assert.equal(d.dailyCount, 71);
   assert.equal(dailyBest(d, '2026-12-01', 'stube'), null);
 });
+
+test('two open copies do not overwrite each other', () => {
+  store.clear();
+  const a = loadSave(), b = loadSave();
+  a.bestDoor = 14; a.wishes.done = ['drei']; a.runs = 2; a.music = false;
+  writeSave(a);
+  b.sfx = false; b.eggs = ['maus'];
+  writeSave(b);
+  const d = loadSave();
+  assert.deepEqual([d.bestDoor, d.wishes.done, d.runs, d.eggs, d.music, d.sfx], [14, ['drei'], 2, ['maus'], true, false]);
+});
+
+test('the run to go on with survives, a broken one is dropped', () => {
+  const run = { snap: { door: 7 }, door: 7, lives: 2, mode: 'strasse', daily: null, dare: { door: 9, stars: 50 } };
+  assert.deepEqual(load({ run }).run, run);
+  for (const bad of [{ door: 7 }, { ...run, mode: 'x' }, { ...run, snap: 3 }, 5]) assert.equal(load({ run: bad }).run, null);
+});

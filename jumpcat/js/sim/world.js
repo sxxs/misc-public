@@ -1,6 +1,6 @@
-// The simulation: createWorld, step, drainEvents, continueEndless.
+// The simulation: createWorld, step, drainEvents, continueEndless, snapshot, canResume.
 import { DT, PHYS as P, LIVES, chapterOf } from '../shared/const.js';
-import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, HEAT, D_MAX, RETRY, ITEM_EVERY, CARD_SECS, MODES, ENDLESS } from '../shared/balance.js';
+import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, HEAT, D_MAX, RETRY, ITEM_EVERY, CARD_SECS, MODES, ENDLESS, levelOf, dailyHeat, postFree } from '../shared/balance.js';
 import { hash, makeRng, shuffle, pick } from '../shared/rng.js';
 import { emit, addPlat } from './util.js';
 import { stepCat, rescue } from './cat.js';
@@ -26,7 +26,7 @@ export function challengeFor(seed, door) {
     const d = s.list.length;
     if (isBossDoor(d)) { s.list.push(null); continue; }
     const ch = chapterOf(d);
-    const allowed = Object.keys(CHALLENGE).filter((id) => CHALLENGE[id].ch.includes(ch) && d >= CHALLENGE[id].min);
+    const allowed = Object.keys(CHALLENGE).filter((id) => CHALLENGE[id].ch.includes(ch) && d >= CHALLENGE[id].min && !(postFree(d) && (id === 'kerzen' || id === 'schlitten')));
     let id = FIXED[d];
     let bag = s.bags[ch] || [];
     if (!id) {
@@ -55,17 +55,19 @@ function itemFor(seed, door, lives, milkDoor, m) {
   for (let d = 1; d <= Math.min(door, 25); d++) if (!isBossDoor(d)) n++;
   if (door > 25) n += door - 25;
   if (n % ITEM_EVERY !== 0) return null;
-  return pick(makeRng(hash(seed, door, 'item')), ['karton', 'minze', 'lametta']);
+  return pick(makeRng(hash(seed, door, 'item')), ['minze', 'lametta']);
 }
 
 function mercyFor(world) {
+  if (world.daily) return 1;
   if (world.doorLosses >= 2) return MODES[world.mode].mercy;
   return world.doorLosses === 0 ? 1 : world.mercy;
 }
 
 // Heat for the door after the current one.
-function nextHeat(world) {
+function nextHeat(world, door = world.door + 1) {
   const m = MODES[world.mode];
+  if (world.daily) return dailyHeat(door, world.mode);       // a fixed curve: the same course for everyone
   if (world.doorLosses) return Math.max(0, world.heat - m.heatDown);
   return world.door >= HEAT.from ? Math.min(m.heatMax, world.heat + m.heatUp) : world.heat;
 }
@@ -76,14 +78,15 @@ function makePlan(world, door, x, y, content = false) {
   const mods = boss ? [] : world.mods;
   let { weather, weather2 } = rollWeather(world, door);
   if (mods.includes('nebel') && weather !== 'nebel') { weather = 'nebel'; weather2 = null; }
-  const ruhe = !boss && world.ruhe > 0;
+  const ruhe = !boss && door <= world.ruheUntil;
+  const lvl = levelOf(door, world.daily);
   const mercy = world.door === door ? world.mercy : mercyFor(world);
   const m = MODES[world.mode];
   // bosses feel only part of the heat, if the mode lets them at all
-  const warm = (world.door === door ? world.heat : nextHeat(world)) * (boss ? m.bossHeat : 1);
-  const heat = ruhe ? 0 : (door <= 5 ? warm * 0.7 : warm) - world.ease;   // the first chapter warms up more gently
-  const d = Math.max(0, Math.min(D_MAX, dOf(door) * mercy * (ruhe ? 0.7 : 1) + heat));
-  let v = Math.min(m.speedMax, speedOf(d, m.speedMax) * m.speedMul);
+  const warm = (world.door === door ? world.heat : nextHeat(world, door)) * (boss ? m.bossHeat : 1);
+  const heat = ruhe ? 0 : (lvl <= 5 ? warm * 0.7 : warm) - world.ease;    // the first chapter warms up more gently
+  const d = Math.max(0, Math.min(D_MAX, dOf(lvl) * mercy * (ruhe ? 0.7 : 1) + heat));
+  let v = speedOf(d, m.speedMax);
   if (boss) v = BOSSES[boss].speed(d);
   else v *= WEATHER[weather].v * (weather2 ? WEATHER[weather2].v : 1);
   if (world.eggs.nacht) v = Math.min(m.speedMax, v * 1.1);
@@ -93,16 +96,17 @@ function makePlan(world, door, x, y, content = false) {
     if (eilig || more) v = Math.min(ENDLESS.speedMax, v * (1 + 0.06 * eilig) + more);
   }
   const featured = !boss;
-  const item = itemFor(world.seed, door, world.lives, world.milkDoor, m);
+  const item = itemFor(world.seed, door, world.daily ? m.maxLives : world.lives, world.milkDoor, m);
   const force = world.force.challenge;
-  if (!content && isForkDoor(world, door)) {
-    const fork = planFork({ seed: world.seed, door, x, y, d, heat, speed: v, weather, weather2, mode: world.mode });
-    Object.assign(fork.fork, offer(world, door));
+  const paths = !content && isForkDoor(world, door) ? offer(world, door) : null;
+  if (paths) {
+    const fork = planFork({ seed: world.seed, door, lvl, daily: !!world.daily, x, y, d, heat, speed: v, weather, weather2, mode: world.mode });
+    Object.assign(fork.fork, paths);
     fork.mercy = mercy;
     return fork;
   }
   const plan = planDoor({
-    place: placeFor(world.seed, door, !!world.daily), mods, ruhe,
+    place: placeFor(world.seed, door, !!world.daily), mods, ruhe, lvl, daily: !!world.daily,
     seed: world.seed, door, x, y, d, heat, speed: v, taxi: !boss && door === taxiDoor(world.seed), weather, weather2, boss,
     challenge: boss ? null : (force && CHALLENGE[force] ? force : challengeFor(world.seed, door)),
     feature: featured, item, eggs: world.eggs, mode: world.mode, noHanger: !!world.force.noHanger,
@@ -121,6 +125,7 @@ function addPlan(world, plan) {
     max = Math.max(max, e.id);
     e.id += base;
     if (e.platId) e.platId += base;
+    if (e.clu) e.clu += base;
     world.entities.push(e);
   }
   world.nextId = base + max + 1;
@@ -135,7 +140,7 @@ function addPlan(world, plan) {
 function enterDoor(world) {
   const n = world.next;
   world.next = null;
-  if (n.door !== world.door) world.heat = nextHeat(world);    // settled with all of the last door's losses
+  if (n.door !== world.door) world.heat = nextHeat(world, n.door);   // settled with all of the last door's losses
   world.door = n.door;
   world.chapter = chapterOf(n.door);
   world.d = n.d;
@@ -154,23 +159,20 @@ function enterDoor(world) {
   world.place = placeFor(world.seed, n.door, !!world.daily);
   world.floaty = !n.boss && world.mods.includes('leicht');
   world.fork = n.fork;
-  if (!n.fork) passed(world);
+  setStarMul(world);
   if (n.boss) {
     world.boss = { id: n.boss, x: 0, y: 0, w: 0, h: 0, hp: 3, phase: 1, state: 'intro', t: 0, misses: 0, clean: true, load: 0, need: 3, gap: 170, open: 0, tier: n.door > 24 ? 1 : MODES[world.mode].bossTier, sway: 0, since: 0, n: 0 };
     BOSSES[n.boss].init(world);
     world.phase = 'boss';
   }
-  emit(world, 'door', { door: n.door, chapter: world.chapter, weather: n.weather, weather2: n.weather2, challenge: n.challenge.id, boss: n.boss, place: world.place });
+  emit(world, 'door', doorEvent(world));
   if (n.fork) emit(world, 'fork', { step: 'open' });
   if (n.boss) emit(world, 'boss', { id: n.boss, step: 'intro', x: world.cat.x + world.boss.x, y: world.boss.y });
 }
 
-// A midday nap lasts a few ordinary doors.
-function passed(world) {
-  if (world.ruheSeen > 0 && world.ruhe > 0) world.ruhe -= 1;
-  world.ruheSeen = world.ruhe;
-  setStarMul(world);
-}
+const doorEvent = (world) => ({
+  door: world.door, chapter: world.chapter, weather: world.weather, weather2: world.weather2, challenge: world.challenge.id, boss: world.boss ? world.boss.id : null, place: world.place,
+});
 
 // She has run past the fork: take the path she is on and build the course behind it.
 function choose(world) {
@@ -186,7 +188,6 @@ function choose(world) {
   world.d = n.d;
   world.floaty = world.mods.includes('leicht');
   applyWeather(world, n);
-  world.ruheSeen = world.ruhe;
 }
 
 // The same date gives the same run on every device.
@@ -194,12 +195,45 @@ const dateSeed = (date) => hash(1, 0, `daily ${date}`);
 
 // ---------------------------------------------------------------- public
 
-export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, retry = 0, mode = 'stube', daily = null } = {}) {
+// Resume: the shell keeps a run by saving a snapshot at the start of each door.
+//
+//   snapshot(world) -> plain JSON object, safe for JSON.stringify and localStorage (a few kB).
+//     Take it when the 'door' event arrives. It holds the whole run; readable fields include
+//     snap.door, snap.lives, snap.stars, snap.mode, snap.daily (date string or null).
+//   canResume(snap) -> false for nothing, a broken or an outdated snapshot, or a run that is over.
+//   createWorld({ resume: snap }) -> the same run at that moment: same course, lives, stars, heat,
+//     modifiers, daily and eggs; with the same input it goes on exactly as the original did.
+//     All other options are ignored. It queues the events of a door start again ('door', and
+//     'fork' { step: 'open' } or 'boss' { step: 'intro' } where they apply), so the shell can show
+//     its card as usual. If canResume(snap) is false, resume is ignored and the other options count.
+const SNAP = 1;                                             // raise when saved worlds stop fitting the code
+
+export function snapshot(world) {
+  const { events, ...state } = world;
+  return JSON.parse(JSON.stringify({ snap: SNAP, ...state }));     // Infinity (sight) turns into null
+}
+
+export const canResume = (snap) => !!snap && snap.snap === SNAP && snap.phase !== 'over' && snap.phase !== 'finale'
+  && !!snap.cat && Array.isArray(snap.platforms) && Array.isArray(snap.entities);
+
+function restore(snap) {
+  const world = JSON.parse(JSON.stringify(snap));
+  delete world.snap;
+  world.sight ??= Infinity;
+  world.events = [];
+  emit(world, 'door', doorEvent(world));
+  if (world.fork) emit(world, 'fork', { step: 'open' });
+  if (world.boss && world.boss.state === 'intro') emit(world, 'boss', { id: world.boss.id, step: 'intro', x: world.cat.x + world.boss.x, y: world.boss.y });
+  return world;
+}
+
+export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, retry = 0, mode = 'stube', daily = null, resume = null } = {}) {
+  if (canResume(resume)) return restore(resume);
   if (!MODES[mode]) mode = 'stube';
   if (daily) { seed = dateSeed(daily); startDoor = 1; retry = 0; eggs = {}; }
   const v = speedOf(dOf(startDoor));
   const world = {
-    seed, mode, daily, maxLives: MODES[mode].maxLives, baseLives: MODES[mode].maxLives, mods: [], lastOffer: [], fork: null, ruhe: 0, ruheSeen: 0,
+    seed, mode, daily, maxLives: MODES[mode].maxLives, baseLives: MODES[mode].maxLives, mods: [], lastOffer: [], fork: null, naps: 0, ruheUntil: -99, boxStars: 0, boxWaiting: false,
     starMul: 1, starCarry: 0, place: null, floaty: false, fog: 0, fogSight: 0, sight: Infinity, time: 0, tick: 0, phase: 'run', door: startDoor, chapter: chapterOf(startDoor), d: dOf(startDoor), speed: v,
     weather: 'klar', weather2: null, cardT: CARD_SECS, xStart: 0, xEnd: 0,
     challenge: { id: null, mode: 'collect', count: 0, goal: 0, total: 0, state: 'open' },
@@ -209,7 +243,7 @@ export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, re
       vxAir: v, bounced: false,
     },
     platforms: [], entities: [], zones: [], boss: null,
-    lives: force.lives ?? LIVES, heat: force.heat ?? MODES[mode].heatStart, taxiDoor: taxiDoor(seed), ease: Math.min(RETRY.max, RETRY.step * retry), seen: {}, ride: null, stars: 0, combo: 0, grey: 0, greyStep: 0, doorLosses: 0, mercy: 1,
+    lives: force.lives ?? LIVES, heat: force.heat ?? (daily ? dailyHeat(startDoor, mode) : MODES[mode].heatStart), taxiDoor: taxiDoor(seed), ease: Math.min(RETRY.max, RETRY.step * retry), seen: {}, ride: null, stars: 0, combo: 0, grey: 0, greyStep: 0, doorLosses: 0, mercy: 1,
     eggs: { ...eggs }, force: { ...force }, stats: { time: 0, falls: 0, hits: 0, schubs: 0 }, events: [],
     rng: makeRng(hash(seed, startDoor, 'world')), next: null, nextId: 1, milkDoor: startDoor - 1, touched: false, iciclesT: 1,
   };

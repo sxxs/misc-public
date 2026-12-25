@@ -78,7 +78,10 @@ function onLand(world, p) {
   const b = world.boss, c = world.cat;
   if (p.kind !== 'wippe' || !p.nut || b.state === 'intro' || b.state === 'end' || b.state === 'done') return;
   p.nut = false;
-  const yes = b.open > 0.3 || b.shutFor <= 0.15 || b.misses >= 2;
+  // only one jump with a run-up works the seesaw; after some misses a shorter run-up will do
+  const neat = c.clean || (b.misses >= 3 && c.runup >= 0.1);
+  if (!neat) say(world, 'sloppy');
+  const yes = neat && (b.open > 0.3 || b.shutFor <= 0.15 || b.misses >= 2);
   addEnt(world, 'nuss', p.x + SEESAW / 2, -22, 18, 18, { x0: p.x + SEESAW / 2, y0: -22, x1: c.x + b.x + 0.5 * world.speed, y1: yes ? -150 : -40 });
   emit(world, 'bounce', { x: c.x, y: p.y });
   if (yes) {
