@@ -156,8 +156,10 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Folge 7 „Familie ist umsonst“: Das Drehbuch steht in `folgen/folge-7.txt`, gebaut ist noch nichts.
-- Folge 8 (Vorschlag): oben im dritten Stock, den es nicht gibt. Dort wohnt der Fahrgast aus dem Aufzug. Am Ende kommen Held und Mutter endlich nach Hause. Folge 9: Oben steht alles, was dem „Museum für fast alles“ fehlt, und die Direktorin will das „fast“ vom Schild nehmen.
+- Folge 7 „Familie ist umsonst“: Das Drehbuch steht in `folgen/folge-7.txt`.
+- Folge 8 (entschieden): oben im dritten Stock, den es nicht gibt. Dort wohnt der Fahrgast, der vor zwanzig Jahren in den Aufzug stieg. Am Ende kommen Held und Mutter nach Hause. Damit ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet, und zwar wirklich.
+- Folge 9 (Vorschlag): Nicht der Held hat etwas vergessen, sondern das Museum: ihn. Er steht noch in der Inventarliste, also kommt das Museum zu ihm nach Hause. Kowalke hängt „Bitte nicht berühren“ an die Zimmertür, Schacht verkauft Karten fürs Kinderzimmer im Originalzustand. Erst ist das wunderbar, denn aufräumen ist verboten. Dann darf er selbst nichts mehr anfassen. Braucht einen neuen Ort.
+- Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er sechs Folgen lang hinauswollte, braucht er jetzt umgekehrt.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
 - Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.
