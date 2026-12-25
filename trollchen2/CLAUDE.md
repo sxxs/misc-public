@@ -22,9 +22,9 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 
 ## Adresse
 
-- Das Spiel zieht auf den eigenen Server nach `hierkeinpony.de` (`hier-kein-pony.de` leitet dorthin). Einrichten und Prüfen: `tools/server/ANLEITUNG.md`
+- Das Spiel liegt auf dem eigenen Server unter `hierkeinpony.de` (`hier-kein-pony.de` leitet dorthin). Einrichten und Prüfen: `tools/server/ANLEITUNG.md`
 - Der Server holt nur diesen Ordner von `main`, ohne `tools/`. Nichts darf mit `../` hinausgreifen (`pruefen.js` achtet darauf), keine Inline-Skripte (`Content-Security-Policy` in `tools/server/htaccess`)
-- `umzug.js` leitet die alte Adresse weiter, sobald dort `LIVE = true` steht, und übergibt alle Spieler hinter dem `#`. `umzug()` in `main.js` prüft sie mit `gelesen`, fragt nach, wenn hier schon jemand spielt, und übernimmt jedes Paket nur einmal (`trollchen2_umzug`)
+- `umzug.js` leitet die alte Adresse weiter (`LIVE = true`) und übergibt alle Spieler hinter dem `#`. `umzug()` in `main.js` prüft sie mit `gelesen`, fragt nach, wenn hier schon jemand spielt, und übernimmt jedes Paket nur einmal (`trollchen2_umzug`)
 - Neue Daten im Browser oder neue Verbindungen: `datenschutz.html` mitändern
 
 ## Vor jedem Push
