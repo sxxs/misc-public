@@ -17,7 +17,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   const row = el('div', 'hud-row');
   const left = el('div', 'hud-group');
   const right = el('div', 'hud-group');
-  const lives = el('div', 'chip lives', `<span class="ball">${ICON.wool}<span class="flame">${ICON.flame}</span></span><b></b>`);
+  const lives = el('div', 'chip lives', `<span class="ball">${ICON.heart}</span><b></b>`);
   const stars = el('div', 'chip stars', `<span class="ring">${ICON.star}</span><b></b>`);
   const goal = el('div', 'chip goal', `<span class="gi"></span><b></b>`);
   const soundBtn = el('button', 'hud-btn', ICON.sound);
@@ -35,12 +35,12 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   // the two doors of a fork (high and low, like the doors) and the modifiers that apply
   const forkTop = el('div', 'fork top'), forkBot = el('div', 'fork bot'), modRow = el('div', 'mods');
   let shownFork = '', shownMods = '';
-  // what a modifier gives and takes, as symbols: stars x2 or x½, balls of wool +1, +2 or -1
+  // what a modifier gives and takes, as symbols: stars x2 or x½, hearts +1, +2 or -1
   function effects(id) {
     const m = MODS[id] || {};
-    const wool = m.lives ? `<span>${ICON.wool}${m.lives > 0 ? `+${m.lives}` : `\u2212${-m.lives}`}</span>` : '';
+    const hearts = m.lives ? `<span>${ICON.heart}${m.lives > 0 ? `+${m.lives}` : `\u2212${-m.lives}`}</span>` : '';
     const star = m.stars ? `<span>${ICON.star}${m.stars < 1 ? '\u00d7\u00bd' : `\u00d7${m.stars}`}</span>` : '';
-    return wool + star || `<span>${ICON.mod[id] || ''}</span>`;
+    return hearts + star || `<span>${ICON.mod[id] || ''}</span>`;
   }
   function forkAndMods(world) {
     const f = world.fork, key = f ? `${f.top}|${f.bottom}` : '';
@@ -77,7 +77,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   let shown = { lives: null, stars: null, goal: null };
   let hints = null;
   let lastSpoken = '';
-  let firsts = [], lastFirst = -Infinity, shownHeat = 0, reading = null;
+  let firsts = [], lastFirst = -Infinity, reading = null;
 
   function paint() {
     const html = cur ? cur.html : '';
@@ -195,13 +195,6 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   function setText(chip, value) { const b = chip.querySelector('b'); if (b.textContent !== value) b.textContent = value; }
 
   // How hard the game has become: a loose thread flickers on the lives ball.
-  function setHeat(heat) {
-    const v = Math.round(Math.max(0, Math.min(1, heat / 0.45)) * 10) / 10;
-    if (v === shownHeat) return;
-    shownHeat = v;
-    lives.style.setProperty('--heat', v);
-    lives.classList.toggle('hot', v > 0);
-  }
 
   function goalChip(world) {
     const c = world.challenge;
@@ -220,7 +213,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   return {
     root,
     toast, show,
-    // The street cat carries a small paw on the ball of wool.
+    // The street cat carries a small paw on the heart.
     setMode(mode) {
       const street = mode === 'strasse';
       lives.classList.toggle('strasse', street);
@@ -254,7 +247,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     reset() {
       cur = null; waiting = []; boss = null; t = 0; hints = null; lastSpoken = ''; reading = null; quiet = false;
       finger.hidden = ouch.hidden = true;
-      firsts = []; lastFirst = -Infinity; setHeat(0);
+      firsts = []; lastFirst = -Infinity;
       forkAndMods({});
       shown = { lives: null, stars: null, goal: null }; paint();
     },
@@ -303,7 +296,6 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
         stars.style.setProperty('--box', `${world.stars % 100}%`);        // the ring fills towards the next cardboard box
       }
       if (!ouch.hidden && t > ouchUntil) ouch.hidden = true;
-      setHeat(world.heat || 0);
       goalChip(world);
       forkAndMods(world);
       markRead();

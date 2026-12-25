@@ -13,7 +13,7 @@ Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen i
 Umschalten im Zahnrad auf dem Titelbild; die Wahl wird gemerkt.
 
 - **Stubenkatze** (gemütlich): die Voreinstellung.
-- **Straßenkatze** (schwer): deutlich anspruchsvoller. Im Spiel an der Pfote am Wollknäuel zu erkennen.
+- **Straßenkatze** (schwer): deutlich anspruchsvoller. Im Spiel an der Pfote am Herz zu erkennen.
 
 Bestwerte und erreichte Kapitel zählen getrennt. Was die Straßenkatze erreicht, ist auch für die Stubenkatze offen, umgekehrt nicht. Trophäen, Christbaumschmuck und Entdeckungen gelten für beide.
 

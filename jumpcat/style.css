@@ -36,11 +36,6 @@ button:focus-visible, .btn:focus-visible { box-shadow: 0 0 0 3px var(--nacht), 0
 .chip .paw { position: absolute; right: -4px; bottom: -6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--nacht); color: var(--gold); }
 .chip .paw svg { width: 13px; height: 13px; }
 .chip .ball { position: relative; display: flex; }
-.chip .flame { position: absolute; left: 4px; top: -9px; display: none; opacity: calc(.45 + var(--heat, 0) * .55); transform: rotate(8deg); }
-.chip .flame svg { width: calc(14px + var(--heat, 0) * 8px); height: calc(14px + var(--heat, 0) * 8px); }
-.chip.hot .flame { display: block; animation: flicker .7s steps(3) infinite alternate; }
-.chip.hot { box-shadow: 0 3px 0 rgba(12, 20, 36, .45), 0 0 calc(4px + var(--heat) * 12px) calc(var(--heat) * 4px) rgba(240, 140, 30, .85); }
-@keyframes flicker { to { transform: rotate(-12deg) scale(1.12); } }
 .hud-btn { pointer-events: auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .hud-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(12, 20, 36, .45); }
 
