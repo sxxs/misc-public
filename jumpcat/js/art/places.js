@@ -49,7 +49,7 @@ export const PLACES = {
     near(g) { floorStrip(g, '#2E1828', '#8E4A4A'); each(80, (x) => { ring(g, x + 20, -8, 9, '#2E1828', 3); box(g, x + 45, -4, 26, 5, '#4A2638'); box(g, x + 56, -12, 4, 8, '#4A2638'); box(g, x + 45, -14, 6, 10, '#4A2638'); }); },
   },
   // ---------- chapter 2: the Christmas market ----------
-  6: { // mulled wine alley, evening
+  6: { // gingerbread alley, evening
     sky: ['#24285E', '#383478', '#5A4490', '#8A5092', '#C87080'], stars: 30, knee: 0.33, haze: [0.36, 0.26, 0.46], ground: '#4A3254', groundHi: '#8A5A7A', nearCol: '#2A1C38', veil: 'rgba(60,30,80,.10)',
     far(g) { each(46, (x, i) => gable(g, x, 8, 34, 26 + i % 3 * 12, '#4E3C72', '#382C58', '#FFBE4F', { lit: 0.6 })); box(g, 0, 8, W, 50, '#4E3C72'); },
     hero(g) { box(g, -56, -52, 112, 52, '#7A4A2E'); box(g, -48, -44, 96, 28, '#FFC45E'); for (let x = -40; x < 44; x += 14) { box(g, x, -26, 8, 10, '#A92F35'); box(g, x + 8, -24, 3, 5, '#A92F35'); }

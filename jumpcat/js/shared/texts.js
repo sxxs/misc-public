@@ -84,7 +84,7 @@ export const T = {
   // every ordinary door is a place of its own (shown on the door card)
   place: {
     1: 'Vorgarten', 2: 'Schneemannwiese', 3: 'Garagendächer', 4: 'Spielplatz',
-    6: 'Glühweingasse', 7: 'Riesenrad', 8: 'Backstube', 9: 'Karussell',
+    6: 'Lebkuchengasse', 7: 'Riesenrad', 8: 'Backstube', 9: 'Karussell',
     11: 'Waldrand', 12: 'Zugefrorener See', 13: 'Futterkrippe', 14: 'Eishöhle',
     16: 'Ziegeldächer', 17: 'Sternwarte', 18: 'Schornsteine', 19: 'Kirchturm',
     21: 'Kinderzimmer', 22: 'Küche', 23: 'Dachboden',

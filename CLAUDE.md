@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.15.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.1)
+├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
@@ -103,7 +103,7 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.15.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
+**Versioning:** bump `0.15.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again under an existing name; new sentences need nothing, because `stimmen/liste.json` is loaded without `?v=`
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 
@@ -150,7 +150,7 @@ Retro math learning game with troll mechanics.
 
 Called "JumpCat" and "Weihnachts-Katzen" until 2.4; folder and storage keys keep the old name. Lives at https://dielaufkatze.de/ on the own Apache server, which fetches `jumpcat/` from `main` every two minutes (`tools/server/ANLEITUNG.md`; changes to `tools/server/htaccess` are installed by hand). The old address on github.io forwards and hands over the save once (`umzug.js`, `adopt` in `save.js`; `LIVE = false` there stops the forwarding). The action `dielaufkatze.de` turns red when a push does not arrive there. No request to another host, no tracking. The present game is the Christmas edition (`T.subtitle`); an edition for the rest of the year is an idea, not begun.
 
-Jump & run in a knitted-jumper look (v2.5.1, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.5.2, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events

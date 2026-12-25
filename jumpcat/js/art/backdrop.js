@@ -170,11 +170,11 @@ const STRIPS = {
         if (bag) { box(g, x + 10, -25, 8, 9, '#B08A5E'); line(g, x + 12, -26, x + 14, -29, '#D8CDBE'); line(g, x + 14, -29, x + 16, -26, '#D8CDBE'); }
       };
       person(20, '#3E4A66', '#20232E', true); person(42, '#5A3E4E', '#2C2A38', false); person(62, '#3F5A4E', '#20232E', true);
-      // Glühwein sign with a steaming mug
+      // sign with a steaming mug
       box(g, 142, -30, 2, 32, '#6E4428'); box(g, 124, -52, 39, 22, '#A92F35'); box(g, 126, -50, 35, 18, '#741F2B');
       motif(g, ['.wwwwwww..', '.wrrrrrwww', '.wrwwwrw.w', '.wrrrrrwww', '.wwwwwww..', '..wwwww...'], 138, -46, null, { w: Y.cream, r: '#C8452F' });
       line(g, 141, -47, 140, -49, Y.cream); line(g, 145, -47, 146, -49, Y.cream);
-      // the mulled wine van
+      // the punch van
       box(g, 214, -34, 56, 30, '#B7B0A2'); box(g, 270, -26, 16, 22, '#B7B0A2'); box(g, 273, -23, 10, 8, '#3C5A6E');
       box(g, 214, -16, 72, 4, '#A92F35'); box(g, 222, -30, 30, 12, '#2E2A36'); box(g, 224, -28, 26, 8, '#FFBE4F');
       for (let i = 0; i < 7; i++) box(g, 220 + i * 5, -34, 5, 4, i % 2 ? Y.cream : '#C8452F');

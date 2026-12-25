@@ -1,6 +1,6 @@
 @font-face { font-family: Bowlby; src: url(fonts/bowlby-one-latin-400-normal.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: Atkinson; font-weight: 700; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2'); font-display: block; }
-:root { --tusche: #17161c; --gelb: #ffd23f; --creme: #fff4dc; --rot: #e0402b; --pappe: #c99a63; --petrol: #1d5a5c; }
+:root { color-scheme: only light; /* paper stays paper: Safari 27.3 darkens bright pages by itself otherwise */ --tusche: #17161c; --gelb: #ffd23f; --creme: #fff4dc; --rot: #e0402b; --pappe: #c99a63; --petrol: #1d5a5c; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #071317; color: var(--tusche); font: 700 20px/1.25 Atkinson, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
 #buehne { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
@@ -144,7 +144,7 @@ body:is([data-ort=heim], [data-ort=erst], [data-ort=ausweis]) #rechts, body:is([
 .heim .platz.gross { font-size: max(24px, calc(var(--e) * 3.5)); } .heim .platz.gross.lang { font-size: max(21px, calc(var(--e) * 2.9)); } .heim .blass .streifen { font-size: max(15px, calc(var(--e) * 1.35)); } .heim .platz.blass, .heim .blass .platz { font-size: max(15px, calc(var(--e) * 1.35)); }
 .heim .blass .streifen > .papier i { background: linear-gradient(178deg, rgba(255, 255, 255, .28), transparent 40%, rgba(60, 20, 30, .13)), var(--creme); } .heim .blass .anfang { color: var(--creme); }
 .heim .platz .streifen.fertig { animation-name: weg; }
-.still { background: var(--petrol); aspect-ratio: 8 / 5; overflow: hidden; } .still img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.still { background: var(--petrol); aspect-ratio: 8 / 5; overflow: hidden; } .still canvas { display: block; width: 100%; height: 100%; object-fit: cover; } .still[data-leer] { display: grid; place-items: center; } .still[data-leer]::after { content: attr(data-leer); padding: 1em; color: var(--creme); font: 700 clamp(12px, calc(var(--e) * 1.5), 20px)/1.3 Atkinson, system-ui, sans-serif; text-align: center; }
 .note { font-size: max(16px, calc(var(--e) * 2.5)); line-height: 1.3; white-space: nowrap; text-align: center; } .note > .p { padding: .55em 1.1em .62em; } .note span { display: block; } .note.weg, .heim.erst .note.weg { animation: hoch .6s ease-in forwards; }
 .name-in { position: absolute; left: 50%; top: calc(50vh - var(--e) * 23.6); translate: -50% 0; z-index: 2; font: 400 max(16px, calc(var(--e) * 2.2))/1 Bowlby, sans-serif; color: var(--creme); text-shadow: 0 3px 0 var(--tusche), 0 0 20px #000; white-space: nowrap; }
 /* home */

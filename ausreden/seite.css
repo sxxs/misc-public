@@ -1,7 +1,7 @@
 /* The pages beside the stage: erwachsene.html, impressum.html, datenschutz.html. A programme sheet on petrol wallpaper: one column, scrolls, prints */
 @font-face { font-family: Bowlby; src: url(fonts/bowlby-one-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Atkinson; font-weight: 700; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2'); font-display: swap; }
-:root { --tusche: #17161c; --gelb: #ffd23f; --creme: #fff4dc; --rot: #b92c19; --petrol: #1d5a5c; color-scheme: light; }
+:root { --tusche: #17161c; --gelb: #ffd23f; --creme: #fff4dc; --rot: #b92c19; --petrol: #1d5a5c; color-scheme: only light; }
 * { box-sizing: border-box; }
 html { background: #143f41 repeating-linear-gradient(90deg, #143f41 0 34px, #174749 34px 68px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; padding: clamp(0px, 4vw, 48px) clamp(0px, 3vw, 32px); color: var(--tusche); font: 400 18px/1.6 Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, 'Times New Roman', serif; }
