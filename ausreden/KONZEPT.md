@@ -46,7 +46,7 @@ Gezählt nach Folge 6 (326 getippte Sätze, 1940 Wörter), verglichen mit der H�
 
 - Häufige Wörter sind gut abgedeckt: 88 der häufigsten 100, 175 der häufigsten 300.
 - Verbundene Sätze fehlten fast ganz: 7 von 326 hatten einen Nebensatz. Folge 7 bringt weil, dass, wenn, als, damit und bevor.
-- Noch nie getippt, auch nicht im Drehbuch zu Folge 7: über, zur, unter, gegen, ob, obwohl, diese, werden, zwei (als Wort). Selten: oder, durch, um, von, sich, können, müssen.
+- Noch nie getippt, auch nicht im Drehbuch zu Folge 7: über, zur, unter, gegen, ob, obwohl, diese, werden. Selten: oder, durch, um, von, sich, können, müssen.
 - Seltene Buchstabenfolgen: -nder, -nter, -rden, -eren, -isch, dazu die Anfänge unter-, über- und dies-. Reichlich vorhanden sind ich, nicht, das, ist, sie, noch.
 - Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. Das wäre ein Anlass für Folge 8 oder 9.
 

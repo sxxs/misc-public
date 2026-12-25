@@ -73,6 +73,8 @@ KOWALKE (stutzt): Familie? Die kommt sofort durch.
 > Halt, wir müssen in die andere Richtung!
 @ab HELD 9
 @ab MUTTER 9
+# Das Kissen treibt über die Vogelköpfe davon. Ganz hinten greift eine Hand danach, höflich, mit zwei Fingern.
+@kissen treibt
 @warte 1.4
 @musik aus
 KOWALKE (froh): So. Der Ausgang ist frei.
