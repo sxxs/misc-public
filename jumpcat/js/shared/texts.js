@@ -56,7 +56,7 @@ export const T = {
   gift: { title: 'Bescherung', price: 'Geschenk: 49,99 €', box: 'Karton: unbezahlbar.', bonus: (l) => `${l} Leben übrig: +${l * 10}`, on: 'Weiterlaufen', done: 'Zum Menü' },
   over: {
     title: 'Ausgekatzt', result: (door, stars) => `Türchen ${door} · ${stars === 1 ? '1 Stern' : `${stars} Sterne`}`, record: 'Neuer Rekord', mouse: 'Für dich.',
-    again: (door) => `Ab Türchen ${door}`, bossAgain: (name) => `Nochmal: ${name}`,
+    again: (door) => `Ab Türchen ${door}`, bossAgain: 'Nochmal',
     lines: ['Alle Leben weg. Für heute.', 'Sie wollte eh gerade schlafen.', 'Das war Absicht.', 'Katzen zählen anders.', 'Der Baum hat gewonnen. Vorerst.', 'Morgen ist auch noch Advent.'],
   },
   egg: {

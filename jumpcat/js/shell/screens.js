@@ -254,7 +254,7 @@ export function createScreens(root) {
     },
 
     // Big result, one joke, one big button. compare = the verdict of a dare, wish = the closest one.
-    over({ door, stars, mode, line, compare, record, bestToday, trophy, gifts, wish, retry, onShare, onAgain, onEasier, onTitle, onMouse }) {
+    over({ door, stars, mode, line, compare, record, bestToday, trophy, gifts, wish, retry, retryLine, onShare, onAgain, onEasier, onTitle, onMouse }) {
       const gains = [
         record ? `<span class="gain record"><canvas width="128" height="80" aria-hidden="true"></canvas><b>${esc(T.over.record)}</b></span>` : '',
         trophy ? `<span class="gain">${ICON.star}<b>${esc(T.boss[trophy].card)}</b></span>` : '',
@@ -273,7 +273,7 @@ export function createScreens(root) {
           ${wish && !gifts.length ? `<p class="next">${ICON.jumper}<span>${esc(wish.text)}${wish.progress ? ` <b>${wish.progress}</b>` : ''}</span></p>` : ''}
         </div>
         <div class="act">
-          ${btn('again', retry, 'big primary wait')}
+          <button type="button" class="btn big primary wait" data-a="again">${esc(retry)}${retryLine ? `<small>${esc(retryLine)}</small>` : ''}</button>
           ${onEasier ? btn('easier', T.mode.asStube, 'small wait') : ''}
           <div class="row">${btn('share', T.dare.share, 'small wait')}${btn('title', T.toTitle, 'small wait')}</div>
         </div></div>`);
