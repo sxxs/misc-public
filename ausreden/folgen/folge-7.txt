@@ -1,0 +1,447 @@
+# Folge 7: Familie ist umsonst
+#
+# DREHBUCH, noch nicht gebaut: keine Aufnahmen, die neuen Befehle fehlen, die Folge steht noch nicht in js/folgen.js.
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 6.
+#
+# Das Problem in einem Satz: Nach Hause darf nur, wer nicht mit dem Dino verwandt ist. Das ist der Held, aber jeder Beweis spricht gegen ihn, und ein Fremder in Gummistiefeln besteht jede Prüfung.
+# Sechs Folgen lang hat der Held alles abgestritten. Jetzt sagt er „Das bin ich!“, und keiner glaubt es.
+#
+# Neu zum Tippen: nichts. Die Folge ist Übungsstrecke. Weil der Held begründen, bitten und wiedergeben muss, kommen von selbst mehr verbundene Sätze vor (weil, dass, wenn, als, damit, bevor). Klingt einer davon gebaut, fliegt er raus.
+#
+# Was hier NIEMAND sagt: Der Fremde ist der Fahrgast, der vor zwanzig Jahren in den Aufzug stieg. Er wohnt oben, dort regnet es durchs Dach. Sein Mantel hing seitdem in der Garderobe. Er war noch nie auf einem Familienfest.
+# Kowalke bringt ihm jeden Abend ein Brot und schweigt, damit die Direktorin ihn nicht hinauswirft. Deshalb wischt er Spuren weg und will den Helden schnell als den Gesuchten durchwinken.
+# Der Fremde ist freundlich und scheu. Er bittet den Helden um nichts, er lockt niemanden, und der Held geht nicht allein zu ihm: Kowalke fährt mit.
+#
+# Doppeldeutig, und wo es zündet:
+#   „fliegt raus“                  Schachts Drohung (familie, fuss) > der große Satz: Alle Vögel nehmen ihn wörtlich
+#   „Das liegt in der Familie.“    die Müdigkeit > Schacht und Mama haben beide einen Vogel > drei, die nicht fliegen können
+#   „umsonst“                      kostenlos > vergeblich
+#   „Komm, mein Spatz!“            ein Kosename, vierzig kommen > gilt als Beweis > am Ende kommt genau einer
+#   „Zwei Kilo“                    das Kissen > Schacht meint das Gefieder der Mutter
+#   Haken                          Weg spur: ein Problem > der da hinten > jetzt nur noch einer
+#   „Ich esse für zwei.“           Appetit > der Zweite wohnt oben
+#   „Der Ausgang ist frei.“        Der Held steckt schon drin und hört es nicht > er hört es, aber die Mutter fehlt
+#   „Du bist so schön weich.“      Die Mutter meint ihr Kissen > der Aufzug fühlt sich gemeint
+#
+# Neue Befehle (Vorschlag):
+#   @voegel spatzen|strom|halle|abflug   vierzig landen auf der Mutter | alle hinein | ein Blatt voller Vögel | alle hinaus, die Tür bleibt offen
+#   @vogel frisur|weg      der blaue Vogel in Schachts Frisur, auf Mamas Kopf sitzt auch einer
+#   @fremder …             eine Figur (Mantel, Federn, Pappschnabel, Stiefel): hand, vor, nickt, zettel, zittert, verbeugt, flattert, schnabel, rennt
+#   @spuren, @wischt, @feder, @foto, @fahrkarte, @teller, @spatz, @zeiger 1|2|frage
+
+== hinten Ungefähr in Afrika
+@ort eingang abend
+@kostuem kittel
+@nase aus
+@voegel zettel
+@auf KOWALKE -4.4 sofort z=.4
+@auf HELD -1.6 sofort z=.6
+@auf MUTTER .7 sofort z=.3
+@kissen arm
+@auf AUDIOGUIDE 2.4 sofort z=-.3
+@schuss draussen sofort
+@licht aus .95
+@musik traum
+@vorhang auf
+AUDIOGUIDE: Was bisher geschah: Alle Vögel sind mit unserem Dino verwandt. Jetzt sind sie da. Alle.
+KOWALKE (streng): Hier geht es der Reihe nach. Bitte hinten anstellen.
+> Und wo ist hier hinten?
+KOWALKE (neutral): Ungefähr in Afrika.
+@warte .6
+MUTTER (muede): Komm, mein Spatz.
+@voegel spatzen
+@ton trappel
+@warte .8
+MUTTER (muede): Nicht alle.
+> Mama, doch nicht vor allen Leuten!
+@musik schleich
+KOWALKE (muede): Gleicher Name. Gleicher Name. Gleicher Name.
+> Wenn alle gleich heißen, reicht doch ein Zettel!
+KOWALKE (glaubt): Dann schreib ihn.
+@schuss zettel
+> Familie (bitte alle hier rein) | ohne
+@schuss draussen
+@stille
+@warte .9
+KOWALKE (prueft): Deine Mutter gähnt.
+@musik schleich
+> Das liegt bei uns in der Familie.
+KOWALKE (stutzt): Familie? Die kommt sofort durch.
+> Sofort? Dann gehören wir auch dazu!
+@voegel strom
+@ton trappel
+> Halt, wir müssen in die andere Richtung!
+@ab HELD 9
+@ab MUTTER 9
+@warte 1.4
+@musik aus
+KOWALKE (froh): So. Der Ausgang ist frei.
+@warte 1.2
+@titel
+
+== familie Gummistiefel
+@ort halle abend
+@kostuem kittel
+@nase aus
+@voegel halle
+@vogel frisur
+@auf KLASSE -6 sofort
+@auf ZAHL -5 sofort
+@auf IDA -3.9 sofort z=.4
+@auf SCHACHT -1.4 sofort
+@auf DINO .9 sofort z=-1.6
+@auf HELD 2.6 sofort
+@auf MUTTER 3.8 sofort z=.2
+@kissen aus
+@schuss alle sofort
+@licht -.3 2.4 .62 1.1
+@musik polka
+@vorhang auf
+ZAHL (stutzt): Einunddreißig. Zweiunddreißig. Heute früh waren es noch zwanzig!
+IDA (neutral): Die mit Schnabel gehen nicht in unsere Klasse.
+ZAHL (streng): So etwas sagt man nicht, Ida.
+> Können wir jetzt bitte wieder raus?
+MUTTER (muede): Nicht ohne mein Kissen. Da sind zwei Kilo Federn drin.
+> Als wir reinkamen, hattest du es doch noch!
+@auf MAMA .2 z=.3
+MAMA (prueft): Kind, du hast einen Vogel.
+SCHACHT (streng): Das liegt in der Familie.
+@blickenbeide
+@warte .8
+SCHACHT (traurig): So ein volles Haus! Und so eine leere Kasse!
+> Warum müssen die Vögel denn nichts bezahlen?
+SCHACHT (muede): Familie ist umsonst. Alle anderen zahlen.
+@auf KOWALKE 5.2
+@teller zwei
+SCHACHT (prueft): Zwei Brote, Kowalke?
+KOWALKE (neutral): Ich esse für zwei.
+@spuren
+@musik schleich
+@warte .5
+IDA (prueft): Da ist jemand gelaufen. Mit nassen Gummistiefeln.
+SCHACHT (schreck): Gummistiefel? Vögel tragen keine Gummistiefel!
+> Vielleicht hat er sich nur verlaufen.
+SCHACHT (streng): Wer nicht verwandt ist, fliegt raus! Und bis wir ihn haben, bleibt die Tür zu!
+> Aber ich muss morgen in die Schule!
+ZAHL (traurig): Ich leider auch.
+@wischt
+@warte .5
+? Wir machen ein Foto, damit man alle sieht! | merke=foto
+  SCHACHT (froh): Ein Familienfoto! Das kostet extra.
+? Schnell, bevor er die ganze Spur wegwischt! | frech merke=spur
+  KOWALKE (streng): Ich wische immer um diese Zeit.
+@vorhang zu
+[spur] @zwischentitel Der Spur nach|Sie ist schon fast trocken
+[spur] @geh spur
+@zwischentitel Das Familienfoto|Bitte nicht flattern
+
+== foto Verwackelt
+@merke foto
+@ort flur
+@kostuem kittel
+@nase aus
+@vogel frisur
+@voegel drei
+@auf KOWALKE -3.6 sofort
+@auf SCHACHT -.4 sofort z=.3
+@auf AUDIOGUIDE 1.3 sofort z=-.5
+@auf HELD 2.9 sofort
+@schuss alle sofort
+@licht 0 2.3 .5 1
+@musik polka
+@vorhang auf
+> Die Großen nach hinten, damit man die Kleinen sieht!
+@voegel nachhinten
+@warte .7
+AUDIOGUIDE: Sie sagen: Von uns ist keiner klein.
+> Bitte alle in die Kamera schauen!
+AUDIOGUIDE: Sie fragen: Mit welchem Auge?
+> Und jetzt bitte einmal lächeln!
+AUDIOGUIDE: Sie fragen: Womit?
+@foto blitz
+SCHACHT (schreck): Ich sehe nur noch Sterne!
+@ab SCHACHT -8
+@musik schleich
+@foto zeigen
+@warte 1.2
+> Da hinten steht ja einer in Gummistiefeln!
+KOWALKE (schreck): Das ist verwackelt.
+? Nein, man sieht doch jede einzelne Feder.
+  KOWALKE (streng): Eben. Viel zu viele.
+? Dann hat aber der ganze Aufzug gewackelt! | frech
+  KOWALKE (neutral): Der wackelt immer.
+@schuss tuer
+@ton klingel
+@zeiger 1
+@warte .5
+@zeiger 2
+@warte .5
+@zeiger frage
+> Und was kommt nach dem zweiten Stock?
+KOWALKE (neutral): Das weiß man nicht. Darum das Fragezeichen.
+@schuss alle
+> Darf ich das Bild noch einmal sehen?
+@foto weg
+@warte .6
+KOWALKE (neutral): Welches Bild?
+@warte .5
+@vorhang zu
+@zwischentitel Kurz darauf|Es sollen sich alle beweisen
+@geh beweis
+
+== spur Der Haken
+@merke spur
+@ort garderobe
+@kostuem kittel
+@nase aus
+@voegel haken
+@fremder mantel
+@auf BRÖMMEL -2.7 sofort
+@auf HELD 2.15 sofort
+@schuss zwei sofort
+@licht 0 2.1 .42 .9
+@musik schleich
+@vorhang auf
+> Ich suche jemanden mit nassen Gummistiefeln.
+BRÖMMEL (prueft): Die Sache hat einen Haken.
+> Und was für einen Haken?
+BRÖMMEL (neutral): Den da hinten. Da hängt seit zwanzig Jahren ein Mantel.
+@schuss haken
+> Und seit wann hat er Stiefel an?
+@warte .7
+BRÖMMEL (stutzt): Seit heute.
+? Hallo, darf ich mal in Ihre Tasche schauen?
+  BRÖMMEL (glaubt): Wenigstens fragt mal einer.
+? Sie da drin, wo wollen Sie denn hin? | frech
+  BRÖMMEL (streng): Mäntel antworten nicht. Ich habe das geprüft.
+@fremder fahrkarte
+@auf KOWALKE .3 z=.2
+> Da steht: Einmal nach oben, nur hin.
+KOWALKE (streng): Die ist seit zwanzig Jahren abgelaufen.
+@fahrkarte weg
+> Und wo ist er dann ausgestiegen?
+KOWALKE (neutral): Gar nicht.
+@licht aus .1
+@musik aus
+@ton trappel
+@warte 1
+@fremder weg
+@licht 0 2.1 .42 .9
+@warte .6
+BRÖMMEL (glaubt): Jetzt hat die Sache nur noch einen Haken.
+@musik schleich
+> Ein Mantel kann doch nicht einfach weggehen!
+KOWALKE (neutral): Nach zwanzig Jahren darf er das.
+@warte .6
+@vorhang zu
+@zwischentitel Kurz darauf|Es sollen sich alle beweisen
+
+== beweis Der Beweis
+@ort halle abend
+@kostuem kittel
+@nase aus
+@voegel halle
+@vogel frisur
+@auf SCHACHT -3.4 sofort
+@auf KOWALKE -1.8 sofort z=.3
+@auf DINO .4 sofort z=-1.6
+@auf HELD 2 sofort
+@auf MUTTER 3.4 sofort z=.1
+@schuss alle sofort
+@licht -.3 2.4 .62 1.05
+@musik verhoer
+@vorhang auf
+SCHACHT (streng): Einer hier ist nicht verwandt. Und der muss raus!
+> Das bin ich! Ich bin überhaupt nicht verwandt!
+KOWALKE (froh): Gut. Dann haben wir ihn. Feierabend!
+DINO (prueft): Auf dem Zettel steht: Familie. Das Kind ist da durchgegangen.
+> Aber nur, weil wir schneller rauswollten!
+DINO (stutzt): Durch den Eingang?
+> Mama, sag bitte, dass ich ein normales Kind bin!
+MUTTER (glaubt): Normal? Dein Zimmer sieht aus wie ein Nest.
+MUTTER (muede): Und morgens geht der Schnabel nicht auf.
+? Ich bin morgens eben noch müde.
+  DINO (glaubt): Also eine Eule.
+? Dafür geht er abends nicht mehr zu! | frech
+  MUTTER (muede): Das stimmt leider.
+SCHACHT (prueft): Und wie rufen Sie das Kind?
+MUTTER (neutral): Spatz.
+@musik aus
+@ton quak
+@warte .8
+@musik verhoer
+> Ich habe doch überhaupt keine Federn!
+@feder
+@warte .8
+SCHACHT (prueft): Und was ist das?
+MUTTER (schreck): Das ist meine!
+SCHACHT (stutzt): Sie haben auch welche?
+MUTTER (neutral): Zwei Kilo.
+> Und wann darf ich endlich nach Hause gehen?
+DINO (froh): Zu Fuß? Ganz die Familie.
+@fremder vor
+@musik schleich
+KOWALKE (streng): Der Nächste! Federn?
+@fremder nickt
+KOWALKE (prueft): Nest?
+@fremder nickt
+KOWALKE (froh): So sieht Familie aus!
+> Aber der hat doch Gummistiefel an!
+KOWALKE (neutral): Draußen ist es ja auch nass.
+@fremder zettel
+@schuss zettel
+# Darauf steht, krakelig: Ich war noch nie auf einem Familienfest. Mehr nicht. Er bittet um nichts.
+@musik aus
+@warte 2.5
+@schuss alle
+SCHACHT (prueft): Was steht da?
+? Da steht nur, dass er sich sehr freut.
+  @musik traum
+  KOWALKE (glaubt): Höflich ist er auch noch.
+? Er findet, dass Sie heute schöne Haare haben. | frech
+  @musik traum
+  SCHACHT (froh): Endlich sieht es mal jemand.
+@warte .4
+SCHACHT (streng): Und einer lügt trotzdem! Ich prüfe jetzt jeden einzelnen Fuß!
+@vorhang zu
+@zwischentitel Fuß Nummer acht|Es fehlen noch hundert Milliarden
+
+== fuss Fußkontrolle
+@ort halle abend
+@kostuem kittel
+@nase aus
+@voegel halle
+@vogel frisur
+@auf IDA -5 sofort z=.4
+@auf SCHACHT -3.2 sofort
+@auf KOWALKE -1.6 sofort z=.3
+@auf DINO .4 sofort z=-1.6
+@fremder da
+@auf HELD 2.4 sofort
+@auf MUTTER 3.8 sofort z=.1
+@schuss alle sofort
+@licht -.3 2.4 .62 1.05
+@musik verhoer
+@vorhang auf
+SCHACHT (muede): Vogelfuß. Vogelfuß. Schreiben Sie das auf!
+@schuss formular
+> Fuß 8: Ente (etwas platt) | ohne
+@schuss alle
+SCHACHT (glaubt): Stimmt. Der Nächste!
+@fremder zittert
+SCHACHT (streng): Wenn der Fuß nicht passt, fliegt er raus!
+@schuss formular
+> Fuß 9: auch eine Ente (Größe 46) | ohne
+@schuss alle
+SCHACHT (stutzt): Sechsundvierzig?
+KOWALKE (neutral): Die wächst noch.
+SCHACHT (prueft): Und warum sagt sie nichts?
+@schuss formular
+> Sie sagt: "Quak." (nur sehr leise) | ohne
+@schuss alle
+SCHACHT (glaubt): Steht da. Also stimmt es.
+@fremder verbeugt
+SCHACHT (muede): Fuß Nummer zehn!
+> Warten Sie, ich weiß, wie es schneller geht!
+@schuss held2
+> Alle mal herhören: Ich bin müde, meine Mutter ist müde, und wer hier mit dem Dino verwandt ist, der fliegt jetzt sofort raus! | gross
+@stille
+@warte 1
+@schuss total
+@voegel abflug
+@vogel weg
+@ton wusch
+@beben
+@warte 2.2
+# Drei stehen noch da: der Dino, der Held und der Fremde. Der Fremde flattert, so gut er kann.
+@fremder flattert
+@warte .8
+> Macht nichts, ich kann auch nicht fliegen.
+DINO (froh): Ich auch nicht. Das liegt in der Familie.
+@fremder flattert
+@fremder schnabel
+@ton klopf
+@stille
+@warte 1.2
+SCHACHT (schreck): Der ist ja aus Pappe!
+MUTTER (schreck): Und das ist mein Kissen!
+@fremder rennt
+@ton klingel
+@musik schleich
+SCHACHT (streng): Haben Sie den gesehen? Der war gar nicht verwandt!
+KOWALKE (neutral): Wer?
+IDA (neutral): Doch. Vor dreihundert Millionen Jahren hatten wir alle dieselbe Oma.
+SCHACHT (schreck): Alle verwandt? Dann bezahlt ja keiner mehr!
+> Dann ist er ja ganz umsonst weggelaufen.
+@musik aus
+@warte .8
+# Kowalke hat noch einen Teller in der Hand. Er schaut zur Decke. Der Held schaut auch.
+@blickt decke
+@warte 1.2
+@vorhang zu
+@zwischentitel Endlich|Die Tür steht offen
+
+== oben Der Ausgang ist frei
+@ort flur
+@kostuem kittel
+@nase aus
+@auf KOWALKE -3.6 sofort
+@teller eins
+@auf HELD -1.4 sofort z=.4
+@auf MUTTER .8 sofort z=.2
+@auf AUDIOGUIDE 3.4 sofort z=-.5
+@schuss alle sofort
+@licht 0 2.3 .5 .95
+@musik traum
+@vorhang auf
+KOWALKE (neutral): Bitte sehr. Der Ausgang ist frei.
+> Mama, schnell, bevor wieder jemand kommt!
+# Der Held schaut hinaus auf die leere Straße. Hinter ihm geht der Aufzug auf, darin liegt das Kissen, etwas dünner. Die Mutter geht von selbst hinein. Man sieht es, der Held nicht.
+@tor auf
+@kissen aufzug
+@ab MUTTER 2
+MUTTER (froh): Da bist du ja! Du bist so schön weich.
+@warte .5
+AUDIOGUIDE: Der Aufzug sagt: Danke.
+@tor zu
+@ton klingel
+> Mama? Wo bist du denn?
+AUDIOGUIDE: Nächster Halt: dritter Stock.
+> Das geht nicht, wir haben doch nur zwei!
+KOWALKE (neutral): Von unten gezählt.
+@schuss tuer
+@zeiger 1
+@warte .5
+@zeiger 2
+@warte .7
+@zeiger frage
+@schuss alle
+MUTTER (froh): Komm, mein Spatz!
+@spatz
+@warte 1
+> Ich glaube, sie meint uns beide.
+@warte .4
+KOWALKE (muede): Na gut. Jetzt weiß es ja sowieso die halbe Familie.
+@teller held
+> Ich dachte, Sie essen für zwei!
+KOWALKE (glaubt): Tue ich auch. Der Zweite wohnt oben.
+@musik aus
+> Und wer ist das?
+@tor auf
+KOWALKE (neutral): Das fragst du ihn am besten selbst. Ich komme mit.
+@auf HELD 2 z=-.2
+@auf KOWALKE 2.8 z=-.2
+@tor zu
+@warte .5
+@schuss tuer
+@zeiger 1
+@warte .5
+@zeiger 2
+@warte .9
+@zeiger frage
+@ton klingel
+AUDIOGUIDE: Dritter Stock. Den gibt es nicht. Bitte aussteigen.
+@tor auf
+# Warmes Licht fällt heraus, davor ein Regentropfen, dann noch einer. Man sieht nicht hinein.
+@warte 2
+@schwarz

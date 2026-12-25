@@ -10,7 +10,7 @@ Kinder tippen echte deutsche Sätze schnell und ohne langes Suchen, mit beliebig
 
 ## Didaktischer Plan
 
-Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in derselben Folge mehrmals vor und bleibt danach im Verhör. Die Handlung braucht sie, sonst wirkt sie wie eine Übung.
+Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nötig: Tippen lernt man durch Üben, und die Neugier auf die Geschichte trägt über mehrere Folgen am Stück. Eine Neuerung steht zuerst in einem kurzen Satz, kommt in derselben Folge mehrmals vor und bleibt danach im Verhör. Die Handlung braucht sie, sonst wirkt sie wie eine Übung.
 
 | Folge | Neu | Anlass |
 |---|---|---|
@@ -19,6 +19,7 @@ Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in
 | 4 | `!` `?` `:` `-` und `@` | Nachrichten an alle, Schilder, Elternabend |
 | 5 | `( )` `"` `/`, dazu der Gedankenstrich ` - ` | Der Dino will, dass auf seinem Schild etwas Richtiges steht |
 | 6 | eigener Text ohne Vorlage, dazu Enter und Rücktaste | Auf dem leeren Schild soll stehen, was gleich kommt |
+| 7 | nichts, nur mehr verbundene Sätze | Der Held muss begründen, dass er nicht zur Familie gehört |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -38,6 +39,16 @@ Aus Folge 5 gelernt:
 - Drei Zeichen in einer Folge gehen, wenn jedes eine eigene Wirkung hat und die Einführungen Szenen auseinanderliegen.
 - Klammern und Anführungszeichen gibt es doppelt. Wer `(` und `)` verwechselt oder `'` statt `"` drückt, bekommt einen Hinweis, keinen Tippfehler. Weil diese Zeichen auf den Tasten stehen, leuchtet nichts vor dem Zögern auf.
 - Hinweise zur Tastatur können falsch sein, wenn sie nicht deutsch ist. Nach dem dritten vergeblichen Versuch sagt das Spiel deshalb nur noch: Such das Zeichen.
+
+### Was noch zu wenig geübt wird
+
+Gezählt nach Folge 6 (326 getippte Sätze, 1940 Wörter), verglichen mit der Häufigkeit in geschriebenem Deutsch. Die Liste ist eine Orientierung für spätere Folgen, keine Pflicht. Ein Wort kommt nur hinein, wenn die Handlung es braucht und der Satz lustig bleibt.
+
+- Häufige Wörter sind gut abgedeckt: 88 der häufigsten 100, 175 der häufigsten 300.
+- Verbundene Sätze fehlten fast ganz: 7 von 326 hatten einen Nebensatz. Folge 7 bringt weil, dass, wenn, als, damit und bevor.
+- Noch nie getippt, auch nicht im Drehbuch zu Folge 7: über, zur, unter, gegen, ob, obwohl, diese, werden, zwei (als Wort). Selten: oder, durch, um, von, sich, können, müssen.
+- Seltene Buchstabenfolgen: -nder, -nter, -rden, -eren, -isch, dazu die Anfänge unter-, über- und dies-. Reichlich vorhanden sind ich, nicht, das, ist, sie, noch.
+- Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. Das wäre ein Anlass für Folge 8 oder 9.
 
 ## Gesprochen oder geschrieben?
 
@@ -145,7 +156,8 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Folge 7: Wie räumt man einen Ausgang, vor dem alle miteinander verwandt sind? Vielleicht ist einer von ihnen gar nicht verwandt. Der Name aus Folge 6 darf wieder auftauchen, aber nicht nötig sein.
+- Folge 7 „Familie ist umsonst“: Das Drehbuch steht in `folgen/folge-7.txt`, gebaut ist noch nichts.
+- Folge 8 (Vorschlag): oben im dritten Stock, den es nicht gibt. Dort wohnt der Fahrgast aus dem Aufzug. Am Ende kommen Held und Mutter endlich nach Hause. Folge 9: Oben steht alles, was dem „Museum für fast alles“ fehlt, und die Direktorin will das „fast“ vom Schild nehmen.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
 - Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.
