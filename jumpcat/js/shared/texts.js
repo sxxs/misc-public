@@ -12,7 +12,7 @@ export const T = {
   weather: { klar: 'Klar', schnee: 'Schnee', nebel: 'Nebel', niesel: '8 Grad, Niesel', grau: 'Grau', eis: 'Blitzeis', sturm: 'Sturm', frost: 'Klarer Frost', tau: 'Tauwetter', polar: 'Polarlicht' },
   challenge: {        // card = name on the door card, goal = HUD, win / fail = toast at the end
     bogen:     { card: 'Sternenbogen',      goal: 'Sterne',     win: 'Alle erwischt.',       fail: 'Fast alle.' },
-    schubsen:  { card: 'Runterschubsen',    goal: 'Geschubst',  win: 'War schon kaputt.',    fail: 'Steht ja noch was.' },
+    schubsen:  { card: 'Schubs alles runter!',  goal: 'Geschubst',  win: 'War schon kaputt.',    fail: 'Steht ja noch was.' },
     lawine:    { card: 'Dachlawine',        goal: 'Dächer',     win: 'Der Zwerg war’s.',     fail: 'Schnee von gestern.' },
     vogel:     { card: 'Vogeljagd',         goal: 'Vögel',      win: 'Gefangen: keinen.',    fail: 'Die lachen.' },
     markise:   { card: 'Markisen',          goal: 'Hüpfer',     win: 'Boing.',               fail: 'Halb so boing.' },
@@ -40,7 +40,7 @@ export const T = {
   first: {
     gabel: 'Zwei Türen: oben oder unten?',
     haenger: 'Hängt tief: unten bleiben!', haengerHoch: 'Nur kurz hüpfen!',
-    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Einfach vorbeilaufen: schubs!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
+    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Nicht springen: runterschubsen!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
     vogel: 'Vögel: hinspringen!', haufen: 'Schneehaufen: durchlaufen!', schirm: 'Drunter durch: trocken!', cap: 'Das bröselt. Weg da!', bounce: 'Halten: höher hüpfen',
     ice: 'Eis: schneller!', puff: 'Halten: schweben', drop: 'Fällt gleich!', faden: 'Zieh am Faden!', saugi: 'Aufsteigen, bitte.',
   },
