@@ -126,6 +126,7 @@ body:has(#map:not([hidden])) #cap{z-index:9;top:calc(env(safe-area-inset-top,0px
 .act .btn[aria-pressed=true]:not(.set *){--b:#c9ff3f}
 .leer{font-size:17px;margin-top:9px}
 .sheet.blatt{background:#0e1020bb;z-index:9}.blatt .paper{margin-top:0}.cset{margin-bottom:14px;padding-bottom:14px;border-bottom:3px solid #0e1020}.blatt .klein{margin:0 0 14px}.blatt .row~.klein{margin:12px 0 0}.cset .btn{flex:1 1 40%}
+.paper .klein a{color:#4b22a8;display:inline-block;padding:12px 6px;margin:-12px 0}
 .paper .klein{font-size:16px;margin:12px 0 0}.paper:focus,.screen:focus{outline:none}
 .weit>*{max-width:768px}
 @media (max-width:360px){.figs{grid-template-columns:1fr 1fr!important}}

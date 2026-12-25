@@ -175,7 +175,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.5.0', errs = [];
+const VERSION = '3.6.0', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -233,7 +233,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.5.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.6.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -280,7 +280,7 @@ function events(s) {
       case 'shake': R.shake = e[1]; A.thud(); break;
       case 'dark': R.darkTo = e[1] ? 1 : 0; A.grav(false); break;
       case 'fakewin': A.fanfare(); R.confetti(); break;
-      case 'ghostmode': A.died(); setTimeout(() => A.respawn(), 500); R.spirit = true; R.puff(cx, s.y + 9, 14, '#f4fff9', 80); R.dirty = true; break;
+      case 'ghostmode': A.died(); setTimeout(() => A.respawn(), 500); R.spirit = !R.spirit; R.puff(cx, s.y + 9, 14, '#f4fff9', 80); R.dirty = true; break;
       case 'freeze': R.flash = .5; A.ui(); break;
       case 'voice': if (!G.demo && !G.said.has(e[1])) { G.said.add(e[1]); lastSay = performance.now(); if (!A.speak(e[1]) && e[1] === 'teleport') caption('Nope.'); } break;
       case 'say': if (!G.demo && !G.said.has(e[1])) { if (e[1] && say(e[1], 1, 1)) G.said.add(e[1]); } break;
@@ -508,7 +508,7 @@ window.TGame = { VERSION, HATS, DARES, DEEP, XMAS, hatOk, hatNow, figOk, figNow,
 // ---- the back button of the phone means one screen back. One entry in the history is kept in reserve and used up by it ----
 let wache = !!(history.state && history.state.troll);
 const aufpassen = () => { if (wache || G.mode === 'map' && TMenue.seite === 'titel' && !document.querySelector('#map .blatt')) return; wache = true; history.pushState({ troll: 1 }, ''); };
-for (const t of ['click', 'touchend', 'keydown']) addEventListener(t, () => setTimeout(aufpassen, 0));
+for (const t of ['click', 'touchend', 'keydown']) addEventListener(t, () => { aufpassen(); setTimeout(aufpassen, 0); });
 addEventListener('popstate', () => {
   wache = false; if (/^#(l=|s=|turm)/.test(location.hash)) return;           // a link opened in the running game: hashchange takes care of it
   const d = document.querySelector('dialog[open]'); if (d) return d.close(); if (G.tipOpen) return closeTip(); if (G.film) return filmEnd();
