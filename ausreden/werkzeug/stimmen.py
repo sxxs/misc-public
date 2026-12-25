@@ -29,6 +29,7 @@ def laut(t):
     for a, b in AUSSPRACHE.items(): t = t.replace(a, b)
     return t
 EXTRA = {'AUDIOGUIDE': 'highpass=f=350,lowpass=f=4200,',
+  'DINO': 'atempo=0.84,', # in no hurry for 66 million years
   'MAMA': 'asetrate=24000*0.88,aresample=24000,atempo=1.19,adelay=100:all=1,vibrato=f=6:d=0.16,atrim=start=0.1,asetpts=PTS-STARTPTS,'} # older than her daughter: lower and a little shaky. ffmpeg's vibrato starts with garbage from memory, hence the silence that is cut off again
 ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stimmen')
 saetze = json.load(open(sys.argv[1])); modelle, arbeit = sys.argv[2:4]; nur = sys.argv[4:]; os.makedirs(arbeit, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)

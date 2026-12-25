@@ -3,6 +3,9 @@ import * as T from 'three';
 import { card, put, gruppe, F, dispose } from './papier.js';
 import { ORTE } from './orte.js';
 import { warte } from './uhr.js';
+import { regen } from './ton.js';
+import { dino, dinokopf } from './dino.js';
+import * as Fl from './flaechen.js';
 import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
 
 const q = new URLSearchParams(location.search), LOW = q.has('low');
@@ -12,14 +15,17 @@ const SCHUSS = { // camera shots: position, look-at
   thron: [2.3, 2.75, 11.4, 2.3, 2.5, 0], kisten: [-.3, 2.5, 5.3, -.3, 2.28, -2.3], kopfkiste: [4.65, 2.3, 3.9, 4.5, 1.78, -1.9], salat: [5.4, 2.5, 5.2, 5.05, 2.3, -.4], sieb: [5.9, 2.8, 4.2, 5.6, 2.75, .1], leer: [.9, 1.9, 2.4, .95, 1.63, -1.2], alle: [-.35, 2.85, 14, -.35, 2.5, 0],
   schild: [-.6, 3.1, 9.5, -.6, 3.9, -1.5], schloss: [.1, 2.3, 2.5, .1, 2.15, -1.4], yvonne: [-.42, 1.3, 2.2, -.42, 1.15, -2],
   kaiser: [4, 2.5, 7.2, 4.1, 2.4, -.4], dino: [.1, 3.4, 6, .15, 3.3, -1.9], drei: [-.2, 2.8, 13, -.2, 2.5, 0], tuer: [-1.7, 2.7, 9.6, -1.9, 2.5, 0], hand: [2.3, 2.1, 6.4, 2.3, 2.1, .3], fern: [0, 3.4, 17, 0, 2.9, 0], helm: [5, 2.7, 6.8, 5, 2.4, .1], sockel: [.6, 2.6, 9.4, .7, 2.3, -.6], statue: [-3, 2.9, 8.2, -3.1, 2.7, -1], held2: [2.7, 2.35, 7.8, 2.75, 2.3, 0],
-  bildschirm: [4.1, 2.75, 4.7, 4.1, 2.85, 0], guide: [.1, 2.3, 1.9, .1, 2.36, -.4], kammer: [2.05, 2.85, 9.2, 2.05, 2.95, 0], kammertuer: [.4, 2.85, 10, .4, 2.75, 0], grill: [4.1, 2.9, 8.2, 4.1, 2.75, 0], flur: [-.35, 3.1, 14.2, -.35, 2.85, 0], besen: [1.15, 2.75, 10.6, 1.15, 2.55, 0], dinoleer: [-.3, 4.2, 11.2, -.3, 2.15, -1.2]
+  bildschirm: [4.1, 2.75, 4.7, 4.1, 2.85, 0], guide: [.1, 2.3, 1.9, .1, 2.36, -.4], kammer: [2.05, 2.85, 9.2, 2.05, 2.95, 0], kammertuer: [.4, 2.85, 10, .4, 2.75, 0], grill: [4.1, 2.9, 8.2, 4.1, 2.75, 0], flur: [-.35, 3.1, 14.2, -.35, 2.85, 0], besen: [1.15, 2.75, 10.6, 1.15, 2.55, 0], dinoleer: [-.3, 4.2, 11.2, -.3, 2.15, -1.2],
+  stein: [.9, 1.75, 4.6, .9, 1.72, .6], draussen: [-3, 3, 11.6, -3, 3.1, 0], tuerweit: [-.1, 3, 14.4, -.1, 3.05, 0], abreise: [-2.5, 2.95, 14.3, -2.5, 2.75, 0], mutter: [4.4, 2, 7.6, 4.4, 1.95, .7],
+  schildchen: [0, 2.7, 12, 0, 2.5, 0], formular: [0, 2.7, 12, 0, 2.5, 0] // these two are held up in front of the lens, see flaechen.js: the shot behind them stays as it is
 };
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf };
 const horcher = new Set();
+export const schritte = new Set(), raeumer = new Set(), szene = () => S; // called 12 times a second; called before every change of place
 export const proBild = f => { horcher.add(f); return () => horcher.delete(f); };
 
 function weich() { // soft radial sprite
@@ -44,38 +50,40 @@ export function init(canvas) {
   const bg = new T.PlaneGeometry(1, 1); bg.translate(.5, 0, 0);
   strahl = new T.Mesh(bg, new T.MeshBasicMaterial({ map: bt, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); strahl.visible = false; S.add(strahl);
   for (const k in bau) { fig[k] = bau[k](S); fig[k].g.visible = false; }
-  schuss('zwei', true); ratio = Math.min(devicePixelRatio || 1, LOW ? .45 : 2); groesse(); addEventListener('resize', groesse);
+  Fl.einrichten(C, S); schuss('zwei', true); ratio = Math.min(devicePixelRatio || 1, LOW ? .45 : 2); groesse(); addEventListener('resize', groesse);
   last = performance.now(); requestAnimationFrame(bild);
 }
 function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 
 export function setzOrt(name, tag = false) { // tag: the same place by day
   st.alarm = false; tafelWeg(); for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
-  if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
+  for (const f of raeumer) f(); Fl.zurueck(); regen(name === 'eingang'); if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
 }
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
 export const zielwerte = () => [...ziel].map(x => Math.round(x * 100) / 100);
-export function schuss(name, sofort) { const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
+export function schuss(name, sofort) { Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
-  const f = fig[name]; const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
+  const f = fig[name]; f.frisch?.(); const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
   f.g.position.x = f.P.x; // at once: the next step of the figure is up to 1/12 s away, until then it would flash up at its old place
-  f.sofort({ y: o.y ?? 0 }); f.g.visible = true; f.setz({ ...LAUNE.neutral, lookX: x < 1 ? 1 : -1 }); if (o.z !== undefined) f.g.position.z = o.z; return f;
+  f.sofort({ y: o.y ?? 0 }); f.g.position.y = f.P.y; f.g.visible = true; f.setz({ ...LAUNE.neutral, lookX: x < 1 ? 1 : -1 }); if (o.z !== undefined) f.g.position.z = o.z; return f;
 }
-export function ab(name, seite = -8) { const f = fig[name]; f.setz({ x: seite }); setTimeout(() => { if (Math.abs(f.Z.x) > 6) f.g.visible = false; }, 1500); }
+export function ab(name, seite = -8) { const f = fig[name]; f.setz({ x: seite }); setTimeout(() => { if (Math.abs(f.Z.x) > 6) f.g.visible = false; }, name === 'DINO' ? 5000 : 1500); } // it walks, everybody else is pushed
 export const laune = (name, l, extra) => fig[name]?.setz({ ...(LAUNE[l] ?? LAUNE.neutral), ...extra });
 export const lichtAus = hell => { st.folgt = null; st.dunkel = true; st.hellZ = hell; };
 export function lichtFolgt(name, y, w, hell) { licht(fig[name].g.position.x, y, w, hell); st.folgt = fig[name]; spot.target.position.set(st.spotZ[0], y, 0); st.spotW = w; }
 export function licht(x, y, w = .3, hell = 1) { st.folgt = null; st.dunkel = false; st.spotZ = [x, y]; st.spotWZ = w; st.hellZ = hell; }
-export function schirm(name, hoch = fig[name].kopfH) { // head position on screen, for speech bubbles
+export function schirm(name, hoch = fig[name].kopfH) { const f = fig[name]; return punkt(f.Z.x + (f.kopfX?.() ?? 0), f.Z.y + hoch * f.g.scale.y, f.g.position.z); } // head position on screen, for speech bubbles
+export function punkt(px, py, pz) {
   // measured with the camera's target position, so that bubbles do not depend on a running move
-  const f = fig[name], p = C.position.clone(), qn = C.quaternion.clone(), z = ziel, weit = Math.max(1, 1.62 / C.aspect); C.position.set(z[0], z[1], z[5] + (z[2] - z[5]) * weit); C.lookAt(z[3], z[4] - .28, z[5]); C.updateMatrixWorld();
-  const v = new T.Vector3(f.Z.x, f.Z.y + hoch * f.g.scale.y, f.g.position.z).project(C); C.position.copy(p); C.quaternion.copy(qn); C.updateMatrixWorld(); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
+  const p = C.position.clone(), qn = C.quaternion.clone(), z = ziel, weit = Math.max(1, 1.62 / C.aspect); C.position.set(z[0], z[1], z[5] + (z[2] - z[5]) * weit); C.lookAt(z[3], z[4] - .28, z[5]); C.updateMatrixWorld();
+  const v = new T.Vector3(px, py, pz).project(C); C.position.copy(p); C.quaternion.copy(qn); C.updateMatrixWorld(); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
 }
 export { mundFuer };
+export function neueEnte() { const ente = gruppe(S); put(ente, card(2.2, 1.5, k => { k.kurve([[-.85, .75], [-.4, .3], [.3, .28], [.6, .55], [.45, .8], [-.2, .85]], F.creme); k.kurve([[.3, .55], [.55, .5], [.72, .85], [.72, 1.15], [.45, 1.25], [.32, 1]], '#3f7d4a'); k.kurve([[.66, .92], [1, .86], [1, .98], [.7, 1.08]], '#f08a24'); k.dot(.55, 1.08, .045, F.tusche); k.rect(.28, .62, .34, .08, F.rot, { edge: .015 }); }), 0, 0, 0); ente.fl = put(ente, card(1.2, 1.2, k => k.kurve([[-.3, .1], [.3, .1], [.05, .7], [-.5, 1]], '#cfd6da')), -.1, .6, .06); return ente; }
 export function flugente() { // the universal distraction
-  if (!ente) { ente = gruppe(S); put(ente, card(2.2, 1.5, k => { k.kurve([[-.85, .75], [-.4, .3], [.3, .28], [.6, .55], [.45, .8], [-.2, .85]], F.creme); k.kurve([[.3, .55], [.55, .5], [.72, .85], [.72, 1.15], [.45, 1.25], [.32, 1]], '#3f7d4a'); k.kurve([[.66, .92], [1, .86], [1, .98], [.7, 1.08]], '#f08a24'); k.dot(.55, 1.08, .045, F.tusche); k.rect(.28, .62, .34, .08, F.rot, { edge: .015 }); }), 0, 0, 0); ente.fl = put(ente, card(1.2, 1.2, k => k.kurve([[-.3, .1], [.3, .1], [.05, .7], [-.5, 1]], '#cfd6da')), -.1, .6, .06); }
+  ente ??= neueEnte();
   ente.visible = true; ente.t = 0; ente.position.set(-9, 3.7, 1.9);
 }
 export function konfetti(k = 70) {
@@ -134,7 +142,7 @@ function bild(now) {
   requestAnimationFrame(bild); const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; const t = now / 1000;
   // lower the resolution when the machine cannot keep up
   if (!LOW && document.visibilityState === 'visible' && raw < .5) { slow = slow * .96 + raw * .04; if (++frames > 90 && slow > .027 && ratio > .8) { ratio = Math.max(.75, ratio * .8); frames = 0; slow = .016; groesse(); if (spot.shadow.mapSize.x > 1024) { spot.shadow.mapSize.set(1024, 1024); spot.shadow.map?.dispose(); spot.shadow.map = null; } } }
-  acc += dt; let steps = 0; while (acc > 1 / 12 && steps++ < 3) { acc -= 1 / 12; n++; for (const k in fig) if (fig[k].g.visible) fig[k].tick(n); ort?.tick?.(n); if (ente?.visible) { ente.t++; ente.position.x += .62; ente.position.y = 3.6 + Math.sin(ente.t * .6) * .22; ente.fl.scale.y = ente.t % 2 ? 1 : -.7; if (ente.position.x > 9) ente.visible = false; } } if (acc > .3) acc = 0;
+  acc += dt; let steps = 0; while (acc > 1 / 12 && steps++ < 3) { acc -= 1 / 12; n++; for (const k in fig) if (fig[k].g.visible) fig[k].tick(n); ort?.tick?.(n); Fl.tick(n); for (const f of schritte) f(n); if (ente?.visible) { ente.t++; ente.position.x += .62; ente.position.y = 3.6 + Math.sin(ente.t * .6) * .22; ente.fl.scale.y = ente.t % 2 ? 1 : -.7; if (ente.position.x > 9) ente.visible = false; } } if (acc > .3) acc = 0;
   for (const f of horcher) f(dt, t);
   const e = 1 - Math.exp(-dt * (RUHIG ? 30 : 2.8)); for (let i = 0; i < 6; i++) cam[i] += (ziel[i] - cam[i]) * e;
   st.wackel *= Math.exp(-dt * 5); const w = st.wackel * .09, sw = RUHIG ? 0 : 1;
@@ -149,8 +157,8 @@ function bild(now) {
     spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus || st.dunkel ? 0 : 1); if (st.folgt) st.spotZ[0] = st.folgt.g.position.x;
     const T1 = spot.target.position; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;
     spot.position.set(T1.x * .25 - 1.6, 3.3, 8.6); spot.angle = st.spotW * (1 - st.sus * .42);
-    const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && b.lampe.visible && !st.spotAus && b.P.armR > .7 && ortName === 'saal';
-    if (strahl.visible) { const v = new T.Vector3(.62, 0, 0); b.lampe.localToWorld(v.set(.45, .34, .1)); const dx = T1.x - v.x, dy = T1.y - v.y, len = Math.hypot(dx, dy) + 2.4; strahl.position.copy(v); strahl.position.z = 1.25; strahl.rotation.z = Math.atan2(dy, dx); strahl.scale.set(len, 2.4 + st.spotW * 4 * (1 - st.sus * .5), 1); strahl.material.opacity = .8 + Math.sin(t * 13) * .03; }
+    const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && b.lampe.visible && !st.spotAus && b.P.armR > .7 && ['saal', 'depot'].includes(ortName);
+    if (strahl.visible) { const v = new T.Vector3(.62, 0, 0); b.lampe.localToWorld(v.set(.45, .34, .1)); const tief = ortName === 'depot', dx = (tief ? .95 : T1.x) - v.x, dy = (tief ? 1.5 : T1.y) - v.y, len = Math.hypot(dx, dy) + (tief ? .8 : 2.4); strahl.position.copy(v); strahl.position.z = 1.25; strahl.rotation.z = Math.atan2(dy, dx); strahl.scale.set(len, (tief ? .4 : 2.4) + st.spotW * 4 * (1 - st.sus * .5), 1); strahl.material.opacity = .8 + Math.sin(t * 13) * .03; }
   }
   const p = staub.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.03 + (i % 5) * .012); if (y > 6) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .4 + i) * dt * .05); } p.needsUpdate = true;
   if (!LOW || (++lowN % 8 === 0)) R.render(S, C);

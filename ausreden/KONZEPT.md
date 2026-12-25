@@ -29,6 +29,13 @@ Aus Folge 4 gelernt:
 - Ein Bindestrich steht nur, wo ihn die Rechtschreibung verlangt.
 - Ein versetztes Satzzeichen kann selbst der Witz sein: „Kommt nicht! Alle sind krank!“ und „Kommt! Nicht alle sind krank!“
 
+Aus Folge 5 gelernt:
+
+- Neue Zeichen bekommen ihren ersten Auftritt dort, wo sie im Alltag stehen: die Klammer auf dem Schild, das Zitat im Protokoll, der Schrägstrich im Formular. Erst danach nimmt sie jemand wörtlich.
+- Drei Zeichen in einer Folge gehen, wenn jedes eine eigene Wirkung hat und die Einführungen Szenen auseinanderliegen.
+- Klammern und Anführungszeichen gibt es doppelt. Wer `(` und `)` verwechselt oder `'` statt `"` drückt, bekommt einen Hinweis, keinen Tippfehler. Weil diese Zeichen auf den Tasten stehen, leuchtet nichts vor dem Zögern auf.
+- Hinweise zur Tastatur können falsch sein, wenn sie nicht deutsch ist. Nach dem dritten vergeblichen Versuch sagt das Spiel deshalb nur noch: Such das Zeichen.
+
 ## Gesprochen oder geschrieben?
 
 Jeder getippte Satz ist entweder gesprochen (Sprechblase) oder geschrieben (Bildschirm, Schild, Formular). Das entscheidet, welche Zeichen vorkommen dürfen.
@@ -58,7 +65,7 @@ Skurrile Situationen und Sätze, die in einem anderen Zusammenhang wiederkommen 
 
 Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den Arm nehmen (die Statue verliert Arme), durchgefallen (Prüfung, Stuhl), Satz (drei Sätze, einen Satz machen), aufgeschlagen (Buch, Knie), Noten (Musik, Schule), eine Eins stehen haben.
 
-## Handwerk: was in Folge 3 und 4 getragen hat
+## Handwerk: was in Folge 3 bis 5 getragen hat
 
 **Aufbau**
 
@@ -81,6 +88,8 @@ Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den A
 | Ein Gegenstand wechselt die Aufgabe | Der Besen ist erst Bart, dann Besen |
 | Falscher Alarm, dann echter | „Bitte alles sofort löschen!“ „Die Nachricht hatten wir schon.“ |
 | Der Beweis spricht gegen den Helden | „Bei uns ist nie alles in Ordnung.“ |
+| Jemand hält sich genau an das, was geschrieben steht | „ausgestorben/lebendig“: Der Dino steckt halb draußen in der Tür |
+| Der Rettungsversuch gelingt zu gut | Auf dem Schild steht „nur kurz weg“. Also geht er |
 
 **Genau hinschauen**
 
@@ -101,5 +110,5 @@ Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber bil
 
 ## Ideen
 
-- Folge 5: Der Dino antwortet. Folge 4 endet damit, dass er weg ist, nasse Spuren hinterlässt und auf „Ich bin zurzeit nicht da.“ mit „Doch.“ antwortet. Er hat die Nachricht an alle gelesen und fragt, wer ihn nass gemacht hat. Offen: Was will er? Zitate (Wer hat was gesagt?) bringen die Anführungszeichen, geflüsterte Bemerkungen die Klammern. Der Held hat am Anfang den Besen in der Hand.
+- Folge 6: Wen besucht ein Dino mit fünfzig Milliarden Verwandten zuerst? Währenddessen sitzt die Klasse vor dem leeren Sockel und wartet, denn auf dem Schild steht ja, dass er nur kurz weg ist.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.

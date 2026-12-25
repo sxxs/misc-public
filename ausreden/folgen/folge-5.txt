@@ -45,10 +45,10 @@
 @schildchen schmutzig
 @auf MUTTER -8.6 sofort z=-.8
 @auf DINO -2.7 sofort nass
-@auf AUDIOGUIDE 4.5 sofort z=-.5
-@auf HELD 2.35 sofort
+@auf AUDIOGUIDE 3.95 sofort z=-.5
+@auf HELD 2.5 sofort
 @schuss zwei sofort
-@licht 2.2 2 .3 .35
+@licht 2.6 2 .3 .35
 @musik traum
 @vorhang auf
 AUDIOGUIDE: Was bisher geschah: ein Grill, zwanzig Eimer, ein nasser Dino.
@@ -99,7 +99,7 @@ AUDIOGUIDE (dino): Neun Millionen Jahre? Das reicht.
 @auf HELD 2.6 sofort
 @schildchen held
 @schuss zwei sofort
-@licht 0 2 .44 1
+@licht -.4 2 .52 1
 @musik tango
 @vorhang auf
 KOWALKE (muede): Fundbüro. Was habt ihr verloren?
@@ -109,6 +109,7 @@ KOWALKE (prueft): „Ausgestorben“. Und? Ist er das?
 AUDIOGUIDE (dino): Nein.
 KOWALKE (glaubt): Das sehe ich. Du blinkst ja noch.
 AUDIOGUIDE: Nicht ich. Er. Ich lese nur vor.
+@licht -1.1 2.4 .62 1.1
 @dinokopf an
 @warte .7
 KOWALKE (neutral): Ach so. Der Große.
@@ -145,10 +146,10 @@ KOWALKE (neutral): Eine, die hier alles weiß. Oder einer, der dabei war.
 @formular aussage
 @auf SCHACHT -2.85 sofort
 @telefon an
-@auf AUDIOGUIDE .3 sofort z=-.5
-@auf HELD 2.2 sofort
+@auf AUDIOGUIDE .6 sofort z=-.5
+@auf HELD 2.7 sofort
 @schuss zwei sofort
-@licht 0 2.1 .42 1
+@licht -.4 2.2 .52 1.05
 @musik tango
 @vorhang auf
 @hoerer mama
@@ -221,7 +222,7 @@ SCHACHT (prueft): Um neun kommt die Klasse. Steht der Dino denn auf seinem Platz
 @nase aus
 @formular protokoll
 @stein verhoer
-@auf BRÖMMEL -.9 sofort lampe
+@auf BRÖMMEL -1.75 sofort lampe
 @auf AUDIOGUIDE 4.3 sofort z=-.5
 @auf HELD 2.6 sofort
 @dinokopf an
@@ -247,7 +248,7 @@ BRÖMMEL (streng): Haben Sie die Dinos ausgelöscht?
 BRÖMMEL (streng): Lauter!
 @stein faellt
 @warte .5
-@auf KOWALKE 1.7 z=-.8
+@auf KOWALKE .75 z=-.6
 @warte .5
 BRÖMMEL (prueft): Und warum fallen Sie dauernd irgendwo runter?
 @schuss formular
@@ -277,11 +278,11 @@ BRÖMMEL (prueft): Soll er zurück ins Regal?
 @schildchen klammer
 [stein] @stein tisch
 @auf KOWALKE -4.6 sofort z=.5
-@auf DINO 1.9 sofort z=-.7
-@auf AUDIOGUIDE 2.7 sofort z=.7
-@auf HELD 4.2 sofort
+@auf DINO 2.35 sofort z=-.7
+@auf AUDIOGUIDE 2.55 sofort z=.7
+@auf HELD 3.7 sofort
 @schuss draussen sofort
-@licht aus
+@licht aus 1
 @musik polka
 @vorhang auf
 KOWALKE (froh): So. Das Wort ist ab.
@@ -289,7 +290,10 @@ KOWALKE (froh): So. Das Wort ist ab.
 @warte 1.6
 @schuss tuerweit
 AUDIOGUIDE (dino): Danke. Dann stelle ich mich wieder hin.
+@zeigt oben
 KOWALKE (muede): Moment. Erst die Rückseite vom Formular. Wo sind wir hier?
+@stille
+@warte .8
 @schuss formular
 > Eingang/Ausgang | milde ohne
 @schuss draussen
@@ -298,9 +302,11 @@ KOWALKE (glaubt): Eingang Schrägstrich Ausgang. Also beides. Stimmt.
 KOWALKE (neutral): Jetzt der Dino. Wer lebendig ist, muss raus. Tiere sind hier verboten.
 > Raus? Aber um 9 kommt doch die Klasse!
 KOWALKE (neutral): Nur wer ausgestorben ist, darf drinbleiben. Also: Was ist er?
+@blickt zurueck
 AUDIOGUIDE (dino): Bitte schreiben Sie nichts Falsches.
 @schuss formular
 > ausgestorben/lebendig | ohne
+@blickt vor
 @schuss draussen
 KOWALKE (neutral): Ausgestorben Schrägstrich lebendig. Auch gut.
 @formular stempel
@@ -322,7 +328,7 @@ AUDIOGUIDE: Die Direktorin fragt: Ist alles in Ordnung?
 @senden
 @schuss tuerweit
 AUDIOGUIDE: Gesendet. Sie hat nur die Klammer gelesen.
-@auf SCHACHT .9 z=1.3
+@auf SCHACHT 2.35 z=-1.15
 [bisschen] SCHACHT (schreck): Das nennen Sie ein bisschen weg?
 [!bisschen] SCHACHT (schreck): Was heißt hier nur?
 SCHACHT (schreck): In zwei Stunden kommt die Klasse! Tun Sie was!
@@ -331,9 +337,11 @@ SCHACHT (schreck): In zwei Stunden kommt die Klasse! Tun Sie was!
 ? Alle schieben! Nein, ziehen - oder doch schieben! | frech
   AUDIOGUIDE (dino): Bitte entscheiden Sie sich.
 @schieben
+@ab SCHACHT 8
 @musik aus
-@auf MUTTER 5.4 z=1.4
+@auf MUTTER 5 z=.5
 @kissen arm
+@warte .9
 MUTTER (muede): Gleich war vor acht Stunden.
 MUTTER (prueft): Aha. Und wohin will er?
 @stille
@@ -359,13 +367,13 @@ AUDIOGUIDE (dino): Gut. Was da steht, daran halte ich mich.
 @nase aus
 @formular blatt
 @schildchen sockel
-@auf DINO -1.5 sofort z=-1.7 sockel
+@auf DINO -2.35 sofort z=-1.35 sockel
 @auf KLASSE -5.3 sofort
 @auf ZAHL -3.3 sofort
 @auf IDA -1.3 sofort
-@auf SCHACHT 1 sofort z=-.5
-@auf AUDIOGUIDE 4.1 sofort z=-.4
-@auf HELD 2.7 sofort
+@auf SCHACHT 1.6 sofort z=-.5
+@auf AUDIOGUIDE 3.85 sofort z=-.4
+@auf HELD 2.75 sofort
 @schuss alle sofort
 @licht -.3 2.4 .62 1.15
 @musik polka
@@ -378,19 +386,21 @@ SCHACHT (froh): Der Audioguide liest vor, was Sie schreiben. Bitte etwas Schöne
 @senden
 @schuss alle
 AUDIOGUIDE: Das hier ist unser Dino. Klammer auf. Bitte stillhalten. Klammer zu.
-@starr an
 @musik aus
+@licht -.8 3.7 .28 .74
+@starr an
 @warte 1.8
 ZAHL (schreck): Wie lange noch?
 > Doch nicht Sie! Nur der da hinten!
 @starr aus
+@licht -.3 2.4 .62 1.15
 @musik polka
 ZAHL (froh): Ach so. Dann das Arbeitsblatt! Frage eins: Was hat er früher gefressen?
 @schuss formular
 > Blätter/Lehrer | ohne
 @schuss alle
 ZAHL (glaubt): Blätter Schrägstrich Lehrer. Das kommt in den Test.
-@rueck ZAHL -4
+@rueck ZAHL -4.35
 IDA (prueft): Und was kommt hier in die leere Klammer?
 ZAHL (neutral): Ausgestorben. Das kommt auch in den Test.
 [diktat] SCHACHT (stutzt): Moment. Ich habe schriftlich das Gegenteil gesagt.
@@ -398,7 +408,9 @@ ZAHL (neutral): Ausgestorben. Das kommt auch in den Test.
 [!diktat] @stein samt
 [!diktat] BRÖMMEL (streng): Moment! Der Täter streitet alles ab.
 ZAHL (streng): Dinosaurier gibt es nicht mehr!
+[!diktat] @ab BRÖMMEL -9
 @musik schleich
+@rueck IDA -3.2
 @absteigen
 @warte .5
 > Da! Schauen Sie! Eine Ente!
@@ -413,7 +425,10 @@ SCHACHT (prueft): Hängt das irgendwo an der Wand?
 @schuss schildchen
 > Ida sagt: "Enten sind auch nur Dinos." | ohne
 @schuss alle
-@auf KOWALKE 5.6 z=1.5
+@auf KOWALKE 5.05 z=0
+@rueck HELD 2.5
+@auf AUDIOGUIDE 3.85 z=.4
+@licht .4 2.4 .68 1.15
 @haengt
 SCHACHT (glaubt): Es hängt an der Wand. Also stimmt es.
 IDA (streng): Es hat auch vorher schon gestimmt.
@@ -429,6 +444,7 @@ KOWALKE (prueft): Seit wann laufen hier eigentlich Dinos herum?
 > Das war schon immer so.
 KOWALKE (glaubt): Dann war es wirklich ein Druckfehler. Und was kommt jetzt in die Klammer?
 @musik aus
+@stille
 @blicke HELD
 @warte 1
 @schuss held2
@@ -463,14 +479,14 @@ AUDIOGUIDE: Und wofür lese ich dann die ganze Nacht vor?
 @nase aus
 @schildchen kurz
 @haengt
-@auf KLASSE -3.4 sofort
-@auf ZAHL -1.7 sofort
-@auf SCHACHT -.2 sofort z=-.5
-@auf KOWALKE 1.25 sofort z=-.3
-@auf AUDIOGUIDE 4 sofort z=-.5
-@auf MUTTER 5.2 sofort z=.7
+@auf KLASSE -5 sofort
+@auf ZAHL -3.55 sofort
+@auf SCHACHT 1.45 sofort z=-.5
+@auf KOWALKE 2.4 sofort z=-.3
+@auf AUDIOGUIDE 4.1 sofort z=-.2
+@auf MUTTER 4.8 sofort z=.3
 @kissen arm
-@auf HELD 2.75 sofort
+@auf HELD 3.4 sofort
 @schuss alle sofort
 @licht -.3 2.4 .62 1.1
 @musik traum
@@ -482,23 +498,36 @@ KOWALKE (neutral): Steht doch auf dem Schild.
 @schuss alle
 > Ich habe aber noch viel mehr gesagt!
 KOWALKE (muede): Mehr ging nicht in die Klammer.
-@auf DINO -5.2 sofort z=.4
+@auf KLASSE -3.8 sofort
+@auf ZAHL -2.1 sofort
+@auf SCHACHT -.7 sofort z=-.5
+@auf KOWALKE .7 sofort z=-.3
+@auf AUDIOGUIDE 3.2 sofort z=-.2
+@auf HELD 2.1 sofort
+@auf DINO -5.6 sofort z=-1.3
 @koffer
+@licht -3 2.7 .74 1.15
 @schuss abreise sofort
 > Halt - Sie müssen doch hierbleiben!
+@blickt zurueck
 DINO (neutral): Dann stimmt das Schild nicht.
 > Aber hier warten doch alle auf Sie!
 @ton quak
 @warte .5
 AUDIOGUIDE: Sie sagt: Die Familie auch.
+@blickt vor
 ZAHL (froh): Nur kurz weg? Dann warten wir so lange. Kinder, setzen!
 @setzen
 > Und wann sind Sie wieder da?
 @musik aus
+@blickt zurueck
 @warte .8
 DINO (neutral): Gleich.
+@blickt vor
 @ab DINO
-@warte .9
+@warte 1.7
+@stille
+@licht 4 1.9 .6 .9
 @schuss mutter
 @kissen schlaf
 @warte 1.8
