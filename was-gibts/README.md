@@ -4,7 +4,7 @@ Familien-Essensentscheider. Statische Seite, keine Serverkomponente, keine Konte
 Der Zustand liegt im `localStorage` des jeweiligen Geräts. Übertragen wird per Link
 (weitergeben oder als QR-Code zeigen); der abgetippte Code bleibt als Rückfallebene.
 
-Die laufende Version steht klein unter der Überschrift ("Version 1.10") - praktisch, um
+Die laufende Version steht klein unter der Überschrift ("Version 1.10.1") - praktisch, um
 auf jedem Gerät zu prüfen, ob die neue Fassung schon geladen ist. Beim Release in
 `index.html` (Element `.ver`), in dieser Datei und in `CLAUDE.md` hochzählen.
 

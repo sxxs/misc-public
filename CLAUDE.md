@@ -14,10 +14,10 @@ misc-public/
 ├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
-├── was-gibts/                 # Family meal decider PWA (v1.10)
+├── was-gibts/                 # Family meal decider PWA (v1.10.1)
 ├── trollchen/                 # Troll platformer, version 1 (voice clips are shared with v2)
 ├── trollchen2/                # Troll platformer with solver and editor (v3.6.0)
-├── beach/                     # Sandcastle & tide simulation game (v1.0)
+├── beach/                     # Sandcastle & tide simulation game (v1.0.1)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
 ├── uni-bamberg-mockup/        # Mockup and crawler for uni-bamberg
@@ -189,7 +189,7 @@ Fast-paced 2-player reaction game (v1.0.0).
 
 ### Was gibt's?
 
-Family meal decider PWA (v1.10). Static, no server, no accounts.
+Family meal decider PWA (v1.10.1). Static, no server, no accounts.
 
 **Workflow:**
 - People: Felix, Jakob, Moritz, Kathrin, Dominik (v1.1 "Eltern" state auto-migrates to both parents)
@@ -287,7 +287,7 @@ editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or 
 
 ### Beach
 
-Casual sandcastle game for kids (v1.0). Single file `beach/index.html`, three.js r128 from cdnjs.
+Casual sandcastle game for kids (v1.0.1). Single file `beach/index.html`, three.js r128 from cdnjs.
 
 **Simulation (heightfield, 128x136 cells):**
 - Water: virtual-pipes shallow water; bottom rows and the open sea floor (`seaMask`) follow the tide curve
