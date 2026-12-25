@@ -1,4 +1,4 @@
-// Trollchen 2 - level <-> link. Links come from strangers, so nothing passes that is not on a list here.
+// Kein Pony - level <-> link. Links come from strangers, so nothing passes that is not on a list here.
 (function (root) {
 'use strict';
 const TILES = '.#^~owxT()KSD', KINDS = ['block', 'saw', 'guard', 'fake', 'spike', 'deco'], SKINS = ['', 'card', 'lift', 'crusher', 'plank', 'press', 'button', 'spring'],

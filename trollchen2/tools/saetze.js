@@ -8,10 +8,11 @@ const strings = s => { for (const m of s.matchAll(/'((?:[^'\\]|\\.)*)'/g)) if (/
 for (const m of fs.readFileSync(D + '/tower.js', 'utf8').matchAll(/'say', '([^']*)'/g)) add(m[1]);
 for (const f of ['main.js', 'editor.js']) {
   const s = fs.readFileSync(path.join(D, f), 'utf8'); let i = -1;
+  for (const m of s.matchAll(/melde\('([^']*)'/g)) if (m[1] !== 'Bild gespeichert.') strings(m[0]);
   while ((i = s.indexOf('say(', i + 1)) >= 0) { if (/[\w$]/.test(s[i - 1]) || s.slice(i - 9, i) === 'function ') continue; let d = 0, j = i + 3; do { if (s[j] === '(') d++; if (s[j] === ')') d--; j++; } while (d && j < s.length); strings(s.slice(i, j)); }
   for (const m of s.matchAll(/(?:PAPPE|FEGEN|REST) = \[([^\]]*)\]/g)) strings(m[1]);
   for (const m of s.matchAll(/NOTIP = \{[^\n]*/g)) for (const q of m[0].matchAll(/'([^']*)'/g)) add(q[1], 1);
-  const L = s.match(/const LINES = \{[\s\S]*?\n\};/), B = s.match(/BELOW = \[[^\]]*\]/); if (L) strings(L[0]); if (B) strings(B[0]);
+  const L = s.match(/const LINES = \{[\s\S]*?\n\};/), Q = s.match(/const REDEN = \{[\s\S]*?\n\};/), B = s.match(/BELOW = \[[^\]]*\]/); if (L) strings(L[0]); if (B) strings(B[0]); if (Q) strings(Q[0]);
 }
 for (const l of LEVELS.concat(Object.values(UNTEN))) for (const t of l.tips || []) add(t, 1);
 const out = [...set].map(([text, tipp]) => ({ id: key(text), text, ...(tipp ? { tipp: 1 } : {}) })), ids = new Set(out.map(s => s.id)); if (ids.size !== out.length) throw Error('Zwei Sätze mit demselben Schlüssel');

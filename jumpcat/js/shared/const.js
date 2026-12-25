@@ -1,4 +1,4 @@
-export const VERSION = '2.2.0';
+export const VERSION = '2.2.1';
 export const DT = 1 / 120;                  // s, fixed simulation step
 // World units ("u"). x to the right, y DOWN, y = 0 is the default platform top. Speeds u/s, accelerations u/s^2.
 export const PHYS = {

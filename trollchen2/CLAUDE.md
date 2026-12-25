@@ -1,4 +1,6 @@
-# Trollchen 2
+# Kein Pony (bis 3.6 „Trollchen 2“)
+
+Der Held heißt Trollchen. Ordner, Speicherschlüssel und Cache heißen weiter `trollchen2`, sonst gehen Spielstände verloren.
 
 Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, unten Kratzbild.
 56 Level in 7 Welten, 12 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
@@ -15,8 +17,27 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `stimme.js`: welche Sätze eine Aufnahme haben. `akte.js`: Unfallakte. `duell.js`: „Horsts Kekse“ (Räume, Fallen, Computer-Horst), ohne DOM
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
-- `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Karte, Freispielen. `editor.js`: Editor
+- `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Freispielen, Speichern. `menue.js`: Titel, Karte, Schrank, Werkstatt, Spieler, Technik (alles in `#map`). `editor.js`: Editor
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
+
+## Vor jedem Push
+
+```
+node tools/pruefen.js          # eine Sekunde: Beweise nachspielen, Versionen, Dateiliste des Service Workers, Aufnahmen
+node tools/spieltest.mjs       # etwa 20 Sekunden: Menüs, Modi, Links, Speichern, zwei Tabs, ohne Netz (Playwright); mit Wort dahinter nur passende Tests
+```
+
+`tools/vorschau.mjs` zeichnet `vorschau.png` für Links in Messengern und die drei Symbole `icon-*.png` neu.
+
+## Menü
+
+- `G.mode`: `play`, `pause`, `card`, `map` (alle Menüseiten, welche sagt `TMenue.seite`), `editor`. `toMenu()` in `main.js` ist der einzige Eingang ins Menü; ein unterbrochener Lauf wartet in `G.back` und geht mit „Weiter“ dort weiter
+- Der Titel hat einen großen Knopf (`weiter()` in `menue.js`). Neues kommt hinter eine der vorhandenen Seiten, nicht als weiterer Knopf auf den Titel. Türme, Kekse und Werkstatt erscheinen erst nach drei Leveln
+- Jede Seite hat oben links einen Zurück-Pfeil zum Titel. Esc und die Zurück-Taste des Telefons tun dasselbe (`TMenue.zurueck`, ein Eintrag im Verlauf als Reserve)
+- Nach einem Level ohne Neuigkeit geht es ohne Karte weiter; eine Karte gibt es ab drei Stürzen, bei Funden, Mutproben und am Ende einer Welt
+- Der erste Besuch beginnt direkt in Level 1. `#l=` Level per Link (bleibt in `save.post`), `#s=N` Level der Geschichte, `#turm` Turm von heute
+- Hat ein anderer Tab gespeichert, schreibt dieser nicht mehr (`alt`) und lädt beim nächsten Blick neu
+- Sprachaufnahmen liegen in einem eigenen Cache (`trollchen2-stimme-1` in `sw.js`). Wird ein Satz unter gleichem Namen neu aufgenommen, die Nummer erhöhen
 
 ## Nach Änderungen an Physik, Leveln oder Turm
 
@@ -56,8 +77,10 @@ Herkunft: Die Clips aus Version 1 entstanden am 24.05.2026, 14:13 bis 14:39 UTC 
 Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn neu aufnehmen, sonst ist er wieder stumm. Danach Version erhöhen.
 
 - Eine Stimme für alles, keine zweite daneben. Sätze mit wechselnden Zahlen bleiben stumm
+- Ein angefangener Satz wird beim Wechsel in ein anderes Level zu Ende gesprochen. Muss er einem neuen weichen, wird er kurz ausgeblendet (`still` in `audio.js`), nie hart abgeschnitten
 - Es spricht immer nur ein Clip. Levelsätze (`say(t, 1, 1)`) lösen andere ab, allgemeine Sätze unterbrechen keinen Levelsatz
 - Kein Satz verrät eine Falle, bevor sie zuschlägt
+- Verdrehte Redensarten stehen in `REDEN` (`main.js`), nach Anlass sortiert, gemerkt in `save.rd` nach Prüfsumme. Die erste ist immer die vom Ponyhof. Danach mindestens zweieinhalb Minuten Abstand, und keine kommt wieder, bevor alle ihres Anlasses dran waren. Höchstens jede fünfte handelt von Ponys, sonst ist der Titelwitz verbraucht. Nach „Reingelegt.“ kommt wirklich eins
 
 ## Horsts Kekse
 
@@ -110,6 +133,7 @@ Ein Pfeil am Textende (`→`) oder Anfang (`←`) macht daraus einen Wegweiser. 
 
 - Ab Level 2 braucht jedes Level mindestens zwei Pointen. Die zweite trifft den, der die erste gerade verstanden hat. Schwerer heißt neue Überraschung, nicht pixelgenauer Sprung: Die ungeschickte Figur im Prüfer muss es schaffen
 - Der Grundgag: Man glaubt sich schon am Ziel, dann geht noch etwas auf. Nicht in jedem Level, sonst wird es erwartbar. Die letzte Falle auch immer wieder anders bauen (Boden, Säge aus der Tür, Steuerung, Kellerloch)
+- Köder und Wechsel: Ein Level bringt einen Reflex bei, das nächste bestraft genau ihn. Gebaute Paare: Lücke, die mitkommt → Lücke, die bleibt (2 → 3), unsichtbarer Boden → unsichtbarer Block überm Loch (12 → 13), Tür erreicht → Tür steht wieder am Anfang (26 → 27), erste Linie dreht die Steuerung → zweite ist nur ein Strich (33), Stillstehen hilft → Stillstehen sticht (36 → 37), Rand ist offen → Rand hat Stacheln (38), Pausenblock hält die Maschinen an → der zweite weckt sie (42), Pappstacheln → echte → wieder Pappe (45). Der Köder darf nichts versprechen, was das Spiel vorher nicht wirklich so gemacht hat, sonst ist es nur Zufall
 - Tödliches (Säge, Wache, Klotz) erscheint nie näher als drei Kacheln an der Stelle, die es auslöst. Der Prüfer meldet Verstöße, beweist sonst aber nur, dass es einen Weg gibt, nicht dass er fair ist
 - Eine flüchtende Tür darf nicht durch die Figur fliegen, sonst gewinnt man aus Versehen (`tp` statt `go`)
 - Die Musik folgt den Stürzen in Runden zu 12 (`inRound`, `M.mood`): bei 3, 6 und 9 je einen Halbton höher, bei 10, 11 und 12 je 6 % schneller, beim 13. wieder Grundton und normales Tempo. Der Erzähler sagt etwas beim dritten Halbton und beim Neubeginn. Neues Level oder Karte: alles normal
@@ -160,5 +184,6 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 ## Freispielen und Überraschungen
 
 - `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach sechs Paaren
+- Der Hut `pony` ist ein Steckenpferd (`P.stecken`): Es steht vor der Figur, nicht auf dem Kopf. Auch das App-Symbol zeigt es
 - `FINDS`: Hüte, Sprunggeräusche und Spuren. Nach zwei bis fünf neuen Erfolgen (`save.wait`) taucht eines auf, jedes genau einmal. Keine Tagesbelohnung, keine Serien, nichts verfällt, nichts kostet etwas
-- Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel
+- Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel. Ist es ein Pony, sagt der Erzähler danach „Da war kein Pony.“ Mehr wird dazu nie erklärt

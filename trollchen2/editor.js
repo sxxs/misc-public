@@ -1,4 +1,4 @@
-// Trollchen 2 - level editor. Edits the same data format the built-in stages use.
+// Kein Pony - level editor. Edits the same data format the built-in stages use.
 (function () {
 'use strict';
 const { TS, W, H, COLS, ROWS, Sim, isSolid, HZ } = TSim, R = TRender, A = TAudio, M = MUSIK, T = TGame, $ = id => document.getElementById(id);
@@ -12,12 +12,12 @@ const HELP = { guard: 'Wische den Weg der Wache. Sie jagt dich, wenn sie dich si
 const ASK2 = { pop: 'Und wo kommen die Stacheln?', hole: 'Und wo geht der Boden weg?', wall: 'Und wo steht dann die Mauer?', door: 'Und wohin flieht die Tür?' };
 const WAITS = [['sofort', 0], ['gleich', 0.4], ['spät', 1.2]];
 const E = { l: null, slot: -1, tab: 'bau', tool: '#', undo: [], zone: null, drag: null, wait: 0, sim: null, busy: false };
-const blank = () => { const m = Array.from({ length: ROWS }, (_, r) => r >= 20 ? '#'.repeat(COLS) : '.'.repeat(COLS)); m[19] = '.S..............D.'; return { name: 'Meine Falle', world: 0, map: m, bodies: [], rules: [], signs: [] }; };
+const blank = () => { const m = Array.from({ length: ROWS }, (_, r) => r >= 20 ? '#'.repeat(COLS) : '.'.repeat(COLS)); m[19] = '.S..............D.'; const n = [...Array(99).keys()].map(i => i ? 'Meine Falle ' + (i + 1) : 'Meine Falle').find(n => !T.save.own.some(l => l.name === n)); return { name: n || 'Meine Falle', world: 0, map: m, bodies: [], rules: [], signs: [] }; };
 const sig = l => { let h = 7; for (const c of JSON.stringify([l.map, l.bodies, l.rules, l.flip, l.wrap, l.gm])) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
 const setCh = (c, r, ch) => { if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return; const m = E.l.map; if ('SDK'.includes(ch)) for (let y = 0; y < ROWS; y++) m[y] = m[y].replace(ch, '.'); if (ch !== 'S' && m[r][c] === 'S') return tip('Den Start kannst du nur verschieben.'); m[r] = m[r].slice(0, c) + ch + m[r].slice(c + 1); };
-function tip(t) { $('eTip').textContent = t || ''; }
+function tip(t) { $('eTip').textContent = E.weg ? 'Speicher voll. Dieses Level überlebt das Schließen nicht.' : t || ''; }
 function snap() { E.undo.push(JSON.stringify(E.l)); if (E.undo.length > 80) E.undo.shift(); }
-function changed() { E.sim = new Sim(E.l); R.dirty = true; const own = T.save.own; if (E.slot < 0) { own.push(E.l); E.slot = own.length - 1; } own[E.slot] = E.l; T.store(); btns(); }
+function changed() { E.sim = new Sim(E.l); R.dirty = true; const own = T.save.own; if (E.slot < 0) { own.push(E.l); E.slot = own.length - 1; } own[E.slot] = E.l; E.weg = !T.store(); btns(); }
 const proven = () => E.l.ok === sig(E.l);
 function btns() { $('eUndo').disabled = !E.undo.length; $('eShare').textContent = proven() ? 'Verschicken' : 'Verschicken …'; $('eCheck').textContent = E.busy ? 'Abbrechen' : proven() ? 'Schaffbar ✓' : 'Ist das schaffbar?'; }
 const free = p => { let i = 1; while (E.l.bodies.some(b => b.id === p + i)) i++; return p + i; };
@@ -122,21 +122,22 @@ function over(g) {
 function draw(dt) { R.draw({ sim: E.sim, a: 1, edit: true, signs: E.l.signs, over }, dt); }
 
 // ---- buttons ----
-$('eBack').onclick = () => { A.ui(); stopCheck(); T.G.fromEd = false; T.G.level = null; T.G.kind = 'story'; T.map(); T.G.level = TLevels.LEVELS[T.G.idx = T.save.last || 0]; T.G.sim = new Sim(T.G.level); $('mBack').hidden = false; };
+$('eBack').onclick = () => { A.ui(); stopCheck(); T.G.fromEd = false; T.G.back = null; T.G.kind = 'story'; T.G.level = TLevels.LEVELS[T.G.idx = T.save.last || 0]; T.G.sim = new Sim(T.G.level); T.G.world = T.G.level.world; TMenue.werkstatt(); };
 $('eUndo').onclick = () => { if (!E.undo.length) return; A.ui(); E.zone = null; E.l = JSON.parse(E.undo.pop()); $('eName').value = E.l.name; changed(); R.level(E.sim, E.l.world); pal(); tip(''); };
 $('eName').oninput = () => { E.l.name = $('eName').value.slice(0, 28) || 'Ohne Namen'; if (E.slot >= 0) T.store(); };
 $('eName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 const ready = () => { if (!E.l.map.some(r => r.includes('D'))) { tip('Ohne Tür kommt keiner raus. Bau eine.'); return false; } return true; };
 $('ePlay').onclick = () => { if (!ready()) return; stopCheck(); A.init(); A.ui(); T.G.fromEd = true; T.start('custom', 0, JSON.parse(JSON.stringify(E.l))); T.G.testSig = sig(E.l); };
 let run = 0; function stopCheck() { run++; E.busy = false; }
-async function check() {
+async function check(weiter) {
   if (E.busy) { stopCheck(); btns(); tip(''); return; } if (!ready()) return; A.init(); E.busy = true; btns(); const my = ++run, l = JSON.parse(JSON.stringify(E.l)), s = sig(l); tip('Moment. Ich spiele es in Gedanken durch.');
   const r = await T.solve(l, n => { if (my === run) tip('Ich probiere … ' + n.toLocaleString('de-DE') + ' Stellungen'); }); if (my !== run) return; E.busy = false; tip('');
-  if (r.ok) { if (sig(E.l) === s) { E.l.ok = s; changed(); } A.win(); const t = (r.ticks / HZ).toFixed(1).replace('.', ','); if (r.valid ? await T.ask((r.tight ? 'Schaffbar, aber fies: Es geht nur mit sehr genauem Timing.' : 'Schaffbar.') + ' Mein Weg dauert ' + t + ' Sekunden.', null, 'Vormachen', 'Schließen') : (T.say('Schaffbar.', 1), false)) T.demoOf(l, T.fromProof(r.inputs.join(''))); }
+  if (r.ok) { if (sig(E.l) === s) { E.l.ok = s; changed(); } A.win(); const t = (r.ticks / HZ).toFixed(1).replace('.', ','); if (weiter === true && proven()) { btns(); if (await T.ask('Schaffbar. Mein Weg dauert ' + t + ' Sekunden.', null, 'Verschicken', 'Schließen')) schicken(); return; } if (r.valid ? await T.ask((r.tight ? 'Schaffbar, aber fies: Es geht nur mit sehr genauem Timing.' : 'Schaffbar.') + ' Mein Weg dauert ' + t + ' Sekunden.', null, 'Vormachen', 'Schließen') : (T.say('Schaffbar.', 1), false)) T.demoOf(l, T.fromProof(r.inputs.join(''))); }
   else { btns(); A.bonk(); await T.ask(r.err ? 'Mein Prüfer startet hier nicht. Spiel es selbst durch, das zählt auch.' : 'Ich habe keinen Weg gefunden. Meistens fehlt dann eine Stufe oder ein Sprung ist zu weit.\n\nGanz sicher unmöglich ist es nicht: Wenn du es selbst schaffst, zählt das auch.', null, 'OK', ''); }
   btns();
 }
-$('eCheck').onclick = check;
-$('eShare').onclick = async () => { A.init(); if (!ready()) return; if (!proven()) return tip('Erst beweisen, dass es geht: selbst schaffen oder mich prüfen lassen.'); T.share('Ich hab dir ein Level gebaut: ' + E.l.name + '. Viel Glück.', location.origin + location.pathname + '#l=' + TShare.encode(E.l)); };
+$('eCheck').onclick = () => check();
+$('eShare').onclick = async () => { A.init(); if (!ready()) return; if (!proven()) { tip('Erst beweisen, dass es geht.'); return check(true); } schicken(); };
+const schicken = () => { T.share('Ich hab dir ein Level gebaut: ' + E.l.name + '. Viel Glück.', location.origin + location.pathname + '#l=' + TShare.encode(E.l), null, tip); };
 window.TEditor = { open, openOwn, draw, proven() { if (T.G.testSig === sig(E.l)) { E.l.ok = T.G.testSig; T.store(); } }, E };
 })();
