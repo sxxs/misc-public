@@ -9,6 +9,7 @@ for (const m of fs.readFileSync(D + '/tower.js', 'utf8').matchAll(/'say', '([^']
 for (const f of ['main.js', 'editor.js']) {
   const s = fs.readFileSync(path.join(D, f), 'utf8'); let i = -1;
   while ((i = s.indexOf('say(', i + 1)) >= 0) { if (/[\w$]/.test(s[i - 1]) || s.slice(i - 9, i) === 'function ') continue; let d = 0, j = i + 3; do { if (s[j] === '(') d++; if (s[j] === ')') d--; j++; } while (d && j < s.length); strings(s.slice(i, j)); }
+  for (const m of s.matchAll(/(?:PAPPE|FEGEN|REST) = \[([^\]]*)\]/g)) strings(m[1]);
   for (const m of s.matchAll(/NOTIP = \{[^\n]*/g)) for (const q of m[0].matchAll(/'([^']*)'/g)) add(q[1], 1);
   const L = s.match(/const LINES = \{[\s\S]*?\n\};/), B = s.match(/BELOW = \[[^\]]*\]/); if (L) strings(L[0]); if (B) strings(B[0]);
 }

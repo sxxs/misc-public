@@ -27,6 +27,7 @@ const WORLDS = {
   3: mk({ bpm: 88, tr: -3, sw: .62, prog: MIN, th: THEME, lead: 'pluck', arp: 'pluck', rim: 1, K: 'x.....x.........', S: '....x.......x...', H: 'x..xx..xx..xx..x', bass: [0,_,_,3,_,_,5,_,7,_,_,5,_,_,3,_] }),
   4: mk({ bpm: 104, tr: 0, sw: .5, prog: MIN, th: THEME, pinv: PINV, thinv: INV, lead: 'theremin', arp: 'pluck', K: 'x.....x...x.....', S: '....x........x..', H: 'x..x..x..x..x..x', bass: [0,_,_,7,_,_,12,_,_,7,_,_,0,_,_,_] }),
   5: mk({ bpm: 146, tr: 0, sw: .5, prog: MIN, th: THEME, lead: 'synth', dbl: 1, arp: 'pluck', K: 'x.....x...x..x..', S: '....x..x.x..x...', H: 'x.x.x.x.x.x.x.x.', bass: [0,_,0,_,_,0,_,12,_,_,0,_,7,_,7,12] }),
+  6: mk({ bpm: 96, tr: -2, sw: .64, prog: MAJ, th: major(THEME), lead: 'pluck', arp: 'marimba', rim: 1, K: 'x.........x.....', S: '....x.......x...', H: 'x..xx..xx..xx..x', bass: [0,_,_,_,7,_,_,_,0,_,_,5,7,_,_,_] }),
 };
 // Commentator clips of version 1 (count per category) and captions where the recording is clearly understandable.
 const CLIPS = { teleport: 8, spike: 4, move: 2, flip: 2, fade: 2, bridge: 6, death_1: 11, death_2: 7, death_3: 11, death_4: 7, win: 10, levelStart: 7 };

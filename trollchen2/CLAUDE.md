@@ -1,7 +1,7 @@
 # Trollchen 2
 
 Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, unten Kratzbild.
-48 Level in 6 Welten, 12 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
+56 Level in 7 Welten, 12 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
 
 ## Dateien
 
@@ -21,7 +21,7 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 ## Nach Änderungen an Physik, Leveln oder Turm
 
 ```bash
-node tools/verify.js           # alle 48 Level und 12 Unterwelten, schreibt proof.js nur, wenn alle bestehen (ca. 2 min)
+node tools/verify.js           # alle 56 Level und 12 Unterwelten, schreibt proof.js nur, wenn alle bestehen (ca. 2 min)
 node tools/verify.js 4 104     # nur Level 4 und die Unterwelt darunter, ohne proof.js
 node tools/verify-tower.js 30  # die nächsten 30 Tagestürme und Stichproben
 node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im Hintergrund starten)
@@ -81,12 +81,25 @@ Jede Falle kündigt sich an, kostet einen Punkt (Klotz zwei) und verschwindet wi
 
 `{ on: [Bedingung, ...], do: [[Sekunden, Aktion, ...]], rep: 1 }`
 
-- Bedingungen: `zone touch bonk time near air ground bodyin jump idle cookie`
+- Bedingungen: `zone touch bonk time near air ground bodyin jump idle cookie`, in Welt 7 auch `held free doll`
 - Aktionen: `set go patrol wrap chase chasex drop stop tp tpp hide grav ctl kick moon wrapx lock unlock pause txt wake` und Darstellung (`say voice dark shake` …)
 - Neue Kacheln, Körper oder Aktionen, die der Editor nutzen soll, auch in `share.js` eintragen.
 
 Wachen: `k: 'guard'`, `mv: { m: 'guard', to: [x, y] }`. Sie pendeln, erschrecken kurz, wenn sie
 Trollchen sehen, und rennen dann los. Ein Sprung auf den Kopf macht sie kurz benommen.
+
+## Welt 7: Pappfiguren
+
+Wo Trollchen stürzt, bleibt eine feste Pappfigur stehen (Kachel `P`), auch in den nächsten Versuchen. Die Figuren sind Teil der Simulation: `new Sim(level, { dolls: [[Spalte, Zeile], …] })`, `layDoll(sim)` liefert die Liste für den nächsten Versuch.
+
+- Im Level: `dolls: 3` (so viele bleiben, dann zerbröselt die älteste, die auf keinem Knopf steht), `plan: [[c, r], …]` (gewollte Plätze in Reihenfolge), `zettel` (Horsts Nachricht vor dem Level, erscheint einmal, `save.zettel` ist eine Bitmaske; `{mal}` wird die echte Sturzzahl)
+- Eine Figur rutscht bis auf festen Grund, deckt Stacheln ab und hält aufsteigende Stacheln unten. Verschwindet der Boden, fällt sie, aber nie auf den Spieler. Beim Tod im Stachel steht sie in genau dieser Stachelkachel. An Start, Tür, Keks und im Startplatz von Körpern bleibt nichts stehen, ein Sturz aus dem Bild hinterlässt nichts
+- Bedingungen `held` / `free` (Spieler oder Figur in der Zone) und `doll` (nur Figuren), jeweils mit einer Zone oder mehreren Listen `[x, y, w, h]`: dann alle zugleich. Aktion `rise`: alle stehen auf und rennen los, im nächsten Versuch stehen sie wieder an ihrem Platz. `neu` lässt den Neustartknopf wackeln. Ein `deco` mit Haut `besen` ist Horst: Er fegt weg, worüber er läuft
+- Der Prüfer beweist jede Etappe von `plan` einzeln (dort stürzen, die anderen bleiben stehen), dann Tür und Keks, und er meldet jede Figur, ohne die es auch ginge. In `proof.js` stehen die Etappen in `p`. „Vormachen“ spielt sie nacheinander, danach liegen die Figuren des Spielers wieder da
+- Vier Kacheln Höhe brauchen genau eine Figur, fünf nur einen Sprung auf einen Kopf. Ein Stachelfeld ist ab sieben Kacheln sicher zu breit
+- Jede zweite Pointe richtet sich gegen das Opfern selbst (umsonst, im Weg, am falschen Knopf). Sonst wird aus dem Witz eine Gebühr
+- Wer nicht mehr sterben kann und feststeckt, muss vom Neustartknopf erfahren (Satz und `neu`)
+- Dritte Medaille ist „Sparsam“ (höchstens so viele Figuren wie `plan` seit dem Aufräumen). Kein Geist, kein Pannenfilm, nicht im Editor und nicht in Links (`share.js` lässt nichts davon durch)
 
 ## Schilder
 
