@@ -1,7 +1,7 @@
 // Search over the real simulation. Runs in Node (tools/verify.js) and as a Web Worker (editor).
 (function (root) {
 'use strict';
-const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.8.8'), root.TSim));
+const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.8.10'), root.TSim));
 const { Sim, PHYS, TS, L, R, J, HZ } = S;
 const STEP = 12;                                 // every key state is held for at least 0.1 s, like a thumb
 const INPUTS = [0, L, R, J, L | J, R | J, 'wait'], WAIT = 5;   // 'wait': stand still for half a second
@@ -39,8 +39,8 @@ function phase(s) {
 function dist(s, goal) {
   let tx, ty;
   if (goal.doll) { tx = goal.doll[0] * TS; ty = goal.doll[1] * TS; }
-  else if (goal === 'unten') { tx = (s.level.unten[0] + s.level.unten[1]) / 2 * TS; ty = 24 * TS; }
-  else if (goal === 'cookie' && !s.cookie) { const i = s.level._k; if (i < 0) return 0; tx = (i % 18) * TS; ty = (i / 18 | 0) * TS; }
+  else if (goal === 'unten' || goal === 'beides' && s.cookie) { tx = (s.level.unten[0] + s.level.unten[1]) / 2 * TS; ty = 24 * TS; }
+  else if ((goal === 'cookie' || goal === 'beides') && !s.cookie) { const i = s.level._k; if (i < 0) return 0; tx = (i % 18) * TS; ty = (i / 18 | 0) * TS; }
   else { const d = s.door; if (!d) return 0; tx = d.x; ty = d.y; }
   return Math.abs(tx - s.x) + Math.abs(ty - s.y) * 0.6;
 }
@@ -78,8 +78,8 @@ function search(level, opt) {
       const c = s.clone(); c.door = c.body('door');
       const len = i === 'wait' ? STEP * WAIT : STEP, inp = i === 'wait' ? 0 : i;
       let bad = false; for (let k = 0; k < len && !c.dead && !c.won && !bad; k++) { c.step(inp); bad = !!dare && S.dareFail(c, dare); }
-      // goal 'unten': falling through the gap that leads to the underworld
-      const down = goal === 'unten' && c.dead && c.cause === 'fall' && S.fellInto(c, level.unten);
+      // goal 'unten': falling through the gap that leads to the underworld; 'beides': with the sock from upstairs
+      const down = (goal === 'unten' || goal === 'beides' && c.cookie) && c.dead && c.cause === 'fall' && S.fellInto(c, level.unten);
       if (goal.doll && c.dead) {                  // die so that the doll ends up exactly there, and the earlier ones stay
         const D = S.layDoll(c), all = (opt.dolls || []).concat([goal.doll]);
         if (D.length === all.length && all.every((q, j) => q[0] === D[j][0] && q[1] === D[j][1])) { const inputs = []; for (let q = { p: n, i }; q.p; q = q.p) if (q.i === 'wait') inputs.push(0, 0, 0, 0, 0); else inputs.push(q.i); return { ok: true, inputs: inputs.reverse(), ticks: c.t, nodes }; }
@@ -87,7 +87,7 @@ function search(level, opt) {
       if (!down && (c.dead || bad)) continue;
       const node = { f: 0, s: null, p: n, i };
       if (down || c.won) {
-        if (!down) if (goal.doll || goal === 'unten' || goal === 'cookie' && !c.cookie || dare && !S.dareWon(c, dare)) continue;
+        if (!down) if (goal.doll || goal === 'unten' || goal === 'beides' || goal === 'cookie' && !c.cookie || dare && !S.dareWon(c, dare)) continue;
         const inputs = []; for (let q = node; q.p; q = q.p) if (q.i === 'wait') inputs.push(0, 0, 0, 0, 0); else inputs.push(q.i);
         return { ok: true, inputs: inputs.reverse(), ticks: c.t, nodes, cookie: c.cookie };
       }

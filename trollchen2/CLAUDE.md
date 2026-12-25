@@ -56,7 +56,8 @@ node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im 
 ```
 
 Geprüft wird jedes Level zweimal: normal und mit einer ungeschickten Figur (95 % Tempo, 97 % Sprungkraft,
-größere Trefferfläche). Außerdem muss der Keks erreichbar sein.
+größere Trefferfläche). Außerdem muss der Keks erreichbar sein,
+und in Leveln mit Keller die Socke und das Loch in einem Lauf.
 
 ```bash
 node tools/sackgassen.js       # alle Level, Unterwelten und Turmetagen (ca. 6 min, im Hintergrund starten)

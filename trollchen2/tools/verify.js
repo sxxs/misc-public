@@ -29,7 +29,7 @@ function check(i) {
   if (n.ok) { const r = replay(l, n.inputs); if (!r.won) out.err.push('Replay scheitert'); out.t = n.ticks; out.in = n.inputs.join(''); out.rules = r.rules.map(x => x ? 1 : 0).join(''); }
   if (kn.ok) { const r = replay(l, kn.inputs); if (!r.won || !r.cookie) out.err.push('Keks-Replay scheitert'); out.tk = kn.ticks; }
   if (l.dare) for (const clumsy of [false, true]) { const d = solve(l, { dare: l.dare, max: 300000, clumsy }); if (!d.ok) out.err.push('Mutprobe nicht schaffbar' + (clumsy ? ' (ungeschickt)' : '')); else if (!clumsy) { if (!S.dareWon(replay(l, d.inputs), l.dare)) out.err.push('Mutproben-Replay scheitert'); out.td = d.ticks; } }
-  if (i < 100 && l.unten) for (const clumsy of [false, true]) if (!solve(l, { goal: 'unten', max: 300000, clumsy }).ok) out.err.push('Loch zur Unterwelt nicht erreichbar');
+  if (i < 100 && l.unten) for (const clumsy of [false, true]) { if (!solve(l, { goal: 'unten', max: 300000, clumsy }).ok) out.err.push('Loch zur Unterwelt nicht erreichbar'); else if (!solve(l, { goal: 'beides', max: 300000, clumsy }).ok) out.err.push('Socke und Unterwelt nicht in einem Lauf' + (clumsy ? ' (ungeschickt)' : '')); }
   out.nodes = [n.nodes, c.nodes, k.nodes]; out.tc = c.ticks;
   return out;
 }
