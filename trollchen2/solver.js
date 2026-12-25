@@ -1,7 +1,7 @@
 // Search over the real simulation. Runs in Node (tools/verify.js) and as a Web Worker (editor).
 (function (root) {
 'use strict';
-const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.8.4'), root.TSim));
+const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.8.5'), root.TSim));
 const { Sim, PHYS, TS, L, R, J, HZ } = S;
 const STEP = 12;                                 // every key state is held for at least 0.1 s, like a thumb
 const INPUTS = [0, L, R, J, L | J, R | J, 'wait'], WAIT = 5;   // 'wait': stand still for half a second
@@ -112,7 +112,7 @@ function replay(level, inputs, opt) {
   for (const i of inputs) for (let k = 0; k < STEP && !s.dead && !s.won; k++) s.step(i);
   return s;
 }
-const api = { solve, solvePlan, replay, STEP, CLUMSY };
+const api = { solve, solvePlan, replay, key, STEP, CLUMSY };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else {
   root.TSolver = api;
