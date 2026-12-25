@@ -1,6 +1,6 @@
 // Door plans: one platform chain plus placers. No DOM, deterministic per (seed, door).
 import { DT, PHYS as P, BOSS_DOORS, chapterOf } from '../shared/const.js';
-import { MIX, LEADS, FROM, postFree, RUN, secsOf, THRESH_SECS, WEATHER, CHALLENGE, Y_RANGE, gapMin, gapVar, shareOf, widthOf, widthVar, dyOf,
+import { ROW, MIX, LEADS, FROM, postFree, RUN, secsOf, THRESH_SECS, WEATHER, CHALLENGE, Y_RANGE, gapMin, gapVar, shareOf, widthOf, widthVar, dyOf,
   hazardsOf, hardOf, capDelay, CAP_REST, MODES,
   pairOf, stackOf, stackShareOf, preOf, SHAPES, SHAPE, FORK, ENDLESS, squeezeOf, freeBefore, freeAfter } from '../shared/balance.js';
 import { hash, makeRng, rnd, range, int, pick, shuffle } from '../shared/rng.js';
@@ -137,7 +137,7 @@ function featureKind(B, i) {
   if (B.last.kind === 'bounce') return 'solid';
   if (times(B, 'broesel') && rnd(B.r) < 0.35 * times(B, 'broesel')) return 'cap';
   if (B.shape.feature && rnd(B.r) < B.shape.rate) return B.shape.feature;
-  const f = B.features.filter((k) => k !== 'puff' && k !== 'tasse');
+  const f = B.features.filter((k) => k !== 'puff');
   if (!f.length || (B.featureRate >= 1 ? i < 2 : rnd(B.r) >= B.featureRate)) return 'solid';
   return pick(B.r, f);
 }
@@ -233,26 +233,30 @@ export function jumpPath(B, g) {
     pts.push({ x: x0 + v * t, y: b.y });
     if (b.vy > 0 && b.y >= next.y && (dblAt === null || dbl)) break;
   }
+  pts.hard = bounce || dblAt !== null;            // flung up, or only with the second jump
   return pts;
 }
 
 export function arc(B, g, count = 0, extra = {}) {
   const pts = jumpPath(B, g);
-  const n = count || int(B.r, 5, 6);
+  const n = count || ROW.n;
   B.group++;
+  // wind, an awning or a double jump make her path hers: such a row is a bonus, it does not count for the whole door
+  if (pts.hard || B.zones.some((z) => z.x0 < pts[pts.length - 1].x && z.x1 > pts[0].x)) extra = { ...extra, optional: true };
   const out = [];
   for (let i = 0; i < n; i++) {
-    const p = pts[Math.round((pts.length - 1) * (0.12 + 0.76 * i / (n - 1)))];
+    const p = pts[Math.round((pts.length - 1) * (0.14 + 0.68 * i / (n - 1)))];
     out.push(star(B, p.x, p.y - 6, extra));
   }
   return out;
 }
 
-export function line(B, p, n = int(B.r, 3, 5), extra = {}) {
+export function line(B, p, n = ROW.n, extra = {}) {
   n = Math.max(1, Math.min(n, Math.floor((p.w - 60) / 34) + 1));
   B.group++;
   const x0 = p.x + (p.w - (n - 1) * 34) / 2;
-  for (let i = 0; i < n; i++) star(B, x0 + i * 34, p.y - 10, extra);
+  // on a platform that crumbles she may well sail over them: they do not count for the whole door
+  for (let i = 0; i < n; i++) star(B, x0 + i * 34, p.y - 10, p.kind === 'cap' ? { ...extra, optional: true } : extra);
 }
 
 // Frost: little star pictures (house, fish, mouse, tree, star), low enough to run and hop through.
@@ -282,7 +286,7 @@ export const maxStack = (B) => {
   const early = B.lvl <= 5;                                   // the first chapter stays gentle
   const cap = early ? B.m.earlyCap : Math.min(Math.max(B.m.stackCap, ENDLESS.stackCap), B.m.stackCap + ENDLESS.stack * endless(B));
   const secs = Math.min(cap, stackOf(B.lvl, B.heat) + 0.045 + (early ? 0 : B.m.stack));
-  const light = has(B.ctx, 'polar') || B.mods.includes('leicht') ? FLOAT_SECS : 0;       // she stays up longer: wider rows
+  const light = has(B.ctx, 'polar') || B.mods.includes('leicht') ? FLOAT_SECS + (B.door > 24 ? 0.02 : 0) : 0;       // she stays up longer: wider rows
   return Math.max(0, Math.floor(((secs + light) * B.v - 24) / 14));
 };
 
@@ -324,7 +328,7 @@ function oneHazard(B, p, lo, hi) {
   const room = Math.floor((hi - lo - w) / (CLUSTER - 2)) + 1;
   const full = Math.min(14 * most + 6, hi - lo);
   const many = Math.min(room, B.m.cluster, Math.floor((full - w) / (CLUSTER - 2)) + 1);
-  const k = (type === 'drop' || type === 'kugel' || type === 'welle') && B.lvl > 5 && many > 1 && rnd(B.r) < B.m.bunch + ENDLESS.bunch * endless(B) ? int(B.r, Math.max(2, many - 1), many) : 1;
+  const k = (type === 'drop' || type === 'kugel' || type === 'welle') && B.lvl > 5 && many > 1 && rnd(B.r) < (postFree(B.door) ? B.m.bunchFree ?? B.m.bunch : B.m.bunch) + ENDLESS.bunch * endless(B) ? int(B.r, Math.max(2, many - 1), many) : 1;
   const step = k > 1 ? Math.min(CLUSTER + 4, (full - w) / (k - 1)) : 0;       // stretched to the width of a candle row
   const span = w + (k - 1) * step;
   const x = range(B.r, lo + span / 2, Math.max(lo + span / 2, hi - span / 2));
@@ -385,10 +389,11 @@ export function placeHazard(B, p, count = 1) {
 
 export function bird(B, p, x = p.x + p.w / 2) {
   const e = B.ent('vogel', x, p.y - range(B.r, 74, 92), 20, 18, { platId: p.id });
+  B.group++;
   star(B, x + 30, e.y);                                  // a star beside it: this is something to jump for
   return e;
 }
-export const cup = (B, p) => B.ent('tasse', p.x + p.w - 24, p.y, 18, 22, { platId: p.id, skin: int(B.r, 0, 3) });
+export const cup = (B, p, x = p.x + p.w - 24) => B.ent('tasse', x, p.y, 18, 22, { platId: p.id, skin: int(B.r, 0, 3) });
 export const heap = (B, p, x) => B.ent('haufen', x, p.y, 50, 16, { platId: p.id, n: 3 });
 
 // Good things keep at least 0.6 s of running between themselves and anything that hurts.
@@ -412,7 +417,7 @@ function scatterStars(B) {
     }
   }
   for (const g of B.gaps) if (B.stars < 22 && !B.entities.some((e) => e.type === 'star' && e.x > g.prev.x + g.prev.w - 80 && e.x < g.next.x + 20)) arc(B, g);
-  for (const p of free(B)) if (B.stars < 20) line(B, p, 4);
+  for (const p of free(B)) if (B.stars < 20) line(B, p);
 }
 
 function extras(B) {
@@ -453,14 +458,9 @@ function puffs(B) {
     const y = Math.max(g.prev.y, g.next.y) + 40;
     B.ent('puff', x, y, 60, 240);
     B.group++;
-    for (let i = -1; i <= 1; i++) star(B, x + i * 34, g.prev.y - 176);
+    for (let i = -2; i <= 2; i++) star(B, x + i * 34, g.prev.y - 176);
     k++;
   }
-}
-
-function cups(B) {
-  if (!B.features.includes('tasse')) return;
-  for (const p of free(B)) if (rnd(B.r) < (B.featureRate >= 1 ? 1 : 0.4)) cup(B, p);
 }
 
 function weatherTouches(B) {
@@ -502,9 +502,9 @@ function threshold(B) {
 
 function setup(B, featured) {
   const ctx = B.ctx, ch = B.chapter, r = B.r;
-  const all = { 1: [B.lvl >= 3 ? 'cap' : null], 2: ['bounce'], 3: ['branch'], 4: ['puff', 'cap'], 5: ['tasse', 'cap'] };
+  const all = { 1: [B.lvl >= 3 ? 'cap' : null], 2: ['bounce'], 3: ['branch'], 4: ['puff', 'cap'], 5: ['cap'] };
   if (featured) {
-    B.features = ch === 6 ? shuffle(r, ['cap', 'bounce', 'branch', 'puff', 'tasse']).slice(0, 2) : all[ch].filter(Boolean);
+    B.features = ch === 6 ? shuffle(r, ['cap', 'bounce', 'branch', 'puff']).slice(0, 2) : all[ch].filter(Boolean);
     B.featureRate = [1, 6, 11, 16, 21, 25].includes(B.door) ? 1 : 0.3;
   }
   if (featured && (MIX[ch].runs || B.lead === 'runs')) B.runs = B.lead === 'runs' ? 2 : 1;
@@ -583,7 +583,6 @@ function build(ctx, attempt) {
   capPosts(B);
   if (id !== 'bogen' && id !== 'punkt') scatterStars(B);
   puffs(B);
-  cups(B);
   extras(B);
   weatherTouches(B);
   const goal = pruneLures(B, id, result);

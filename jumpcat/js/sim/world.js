@@ -1,8 +1,8 @@
 // The simulation: createWorld, step, drainEvents, continueEndless, snapshot, canResume.
 import { DT, PHYS as P, LIVES, chapterOf } from '../shared/const.js';
-import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, HEAT, D_MAX, RETRY, ITEM_EVERY, CARD_SECS, MODES, ENDLESS, levelOf, dailyHeat, postFree } from '../shared/balance.js';
+import { dOf, speedOf, WEATHER, CHALLENGE, FIXED, HEAT, D_MAX, RETRY, ITEM_EVERY, CARD_SECS, REWARD, ALLSTARS_MIN, MODES, ENDLESS, levelOf, dailyHeat, postFree } from '../shared/balance.js';
 import { hash, makeRng, shuffle, pick } from '../shared/rng.js';
-import { emit, addPlat } from './util.js';
+import { emit, addPlat, addStars } from './util.js';
 import { stepCat, rescue } from './cat.js';
 import { stepPlatforms, stepEntities } from './entities.js';
 import { rollWeather, applyWeather, stepWeather, isBossDoor } from './weather.js';
@@ -116,6 +116,39 @@ function makePlan(world, door, x, y, content = false) {
   return plan;
 }
 
+// Every star knows its door, its row and how long the row is. One that was laid out as a free extra
+// (missed from the start) counts for no total.
+function markStars(plan) {
+  const stars = plan.entities.filter((e) => e.type === 'star');
+  for (const e of plan.entities) if (e.type === 'punkt') stars.push(...e.stars);
+  const size = {};
+  for (const s of stars) size[s.group] = (size[s.group] ?? 0) + 1;
+  for (const s of stars) Object.assign(s, { door: plan.door, row: `${plan.door}:${s.group}`, of: size[s.group], optional: s.optional || !!s.missed });
+}
+
+// The stars the door holds: her share of them is world.doorStars.
+function countStars(world) {
+  const mine = (s) => s.door === world.door && !s.optional;
+  let total = 0;
+  for (const e of world.entities) {
+    if (e.type === 'star' && mine(e)) total += 1;
+    else if (e.type === 'punkt') total += e.stars.filter(mine).length;
+  }
+  return total;
+}
+
+function countCups(world) {
+  return world.entities.filter((e) => e.type === 'tasse' && e.state !== 'gone' && e.x >= world.xStart).length;
+}
+
+// Every last star of a door is worth something.
+function allStars(world) {
+  const s = world.doorStars;
+  if (s.total < ALLSTARS_MIN || s.have < s.total) return;
+  addStars(world, REWARD.allstars);
+  emit(world, 'allstars', { n: s.total });
+}
+
 // Put a plan into the world; it becomes `world.next` until she reaches its start.
 function addPlan(world, plan) {
   const base = world.nextId;
@@ -128,6 +161,7 @@ function addPlan(world, plan) {
     if (e.clu) e.clu += base;
     world.entities.push(e);
   }
+  markStars(plan);
   world.nextId = base + max + 1;
   world.zones.push(...plan.zones);
   world.next = {
@@ -160,6 +194,9 @@ function enterDoor(world) {
   world.floaty = !n.boss && world.mods.includes('leicht');
   world.fork = n.fork;
   setStarMul(world);
+  world.rowGot = {};
+  world.doorStars = { have: 0, total: n.boss ? 0 : countStars(world), missed: 0 };
+  world.cups = { n: 0, of: countCups(world) };
   if (n.boss) {
     world.boss = { id: n.boss, x: 0, y: 0, w: 0, h: 0, hp: 3, phase: 1, state: 'intro', t: 0, misses: 0, clean: true, load: 0, need: 3, gap: 170, open: 0, tier: n.door > 24 ? 1 : MODES[world.mode].bossTier, sway: 0, since: 0, n: 0 };
     BOSSES[n.boss].init(world);
@@ -188,6 +225,8 @@ function choose(world) {
   world.d = n.d;
   world.floaty = world.mods.includes('leicht');
   applyWeather(world, n);
+  world.doorStars.total = countStars(world);
+  world.cups.of = countCups(world);
 }
 
 // The same date gives the same run on every device.
@@ -233,7 +272,7 @@ export function createWorld({ seed = 1, startDoor = 1, eggs = {}, force = {}, re
   if (daily) { seed = dateSeed(daily); startDoor = 1; retry = 0; eggs = {}; }
   const v = speedOf(dOf(startDoor));
   const world = {
-    seed, mode, daily, maxLives: MODES[mode].maxLives, baseLives: MODES[mode].maxLives, mods: [], lastOffer: [], fork: null, naps: 0, ruheUntil: -99, boxStars: 0, boxWaiting: false,
+    seed, mode, daily, maxLives: MODES[mode].maxLives, baseLives: MODES[mode].maxLives, mods: [], lastOffer: [], fork: null, naps: 0, ruheUntil: -99, boxStars: 0, rowGot: {}, rowStreak: 0, doorStars: { have: 0, total: 0, missed: 0 }, cups: { n: 0, of: 0 }, boxWaiting: false,
     starMul: 1, starCarry: 0, place: null, floaty: false, fog: 0, fogSight: 0, sight: Infinity, time: 0, tick: 0, phase: 'run', door: startDoor, chapter: chapterOf(startDoor), d: dOf(startDoor), speed: v,
     weather: 'klar', weather2: null, cardT: CARD_SECS, xStart: 0, xEnd: 0,
     challenge: { id: null, mode: 'collect', count: 0, goal: 0, total: 0, state: 'open' },
@@ -333,6 +372,7 @@ function doors(world) {
   }
   if (world.next && c.x >= world.next.xStart) {
     goalStep(world, true);
+    allStars(world);
     enterDoor(world);
   }
 }

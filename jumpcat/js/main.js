@@ -1,5 +1,6 @@
 // Shell: fixed-step loop, game states, screens, saving.
 import { VERSION, DT, BOSS_DOORS, CHAPTERS, START_DOORS, chapterOf } from './shared/const.js';
+import { REWARD, ROW } from './shared/balance.js';
 import { T } from './shared/texts.js';
 import { computeView, makeCam, updateCam, toScreen } from './shared/view.js';
 import * as sim from './sim/world.js';
@@ -396,6 +397,8 @@ function onEvent(e) {
     case 'door': onDoor(e); gifts(settle(data)); break;      // the wish may be about reaching this door
     case 'jump': if (!data.jumped) { data.jumped = true; save(); } break;
     case 'fall': keepLives(); break;
+    case 'row': { const plus = Math.min(ROW.max, ROW.bonus + e.streak - 1); hud.praise(catPoint(70), T.row(plus, e.streak)); break; }
+    case 'allstars': hud.praise(catPoint(96), T.allStars(REWARD.allstars), true); break;
     case 'hit':
       if (!e.box) keepLives();
       if (!e.box && e.lives > 0) {

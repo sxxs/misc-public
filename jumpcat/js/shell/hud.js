@@ -1,7 +1,7 @@
 // DOM HUD: row 1 (lives, stars, goal, sound, pause) and one text slot.
 import { T } from '../shared/texts.js';
 import { ICON } from './icons.js';
-import { MODS } from '../shared/balance.js';
+import { MODS, STARS_PER_BOX } from '../shared/balance.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,11 +63,11 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   const live = el('div', 'sr-only');
   live.setAttribute('aria-live', 'polite');
   // next to the cat: the pulsing finger of the very first run, and the word for a hit
-  const finger = el('div', 'finger', `${ICON.finger}<b></b>`), ouch = el('div', 'ouch');
+  const finger = el('div', 'finger', `${ICON.finger}<b></b>`), ouch = el('div', 'ouch'), praise = el('div', 'praise');
   finger.querySelector('b').textContent = T.menu.tap;
-  finger.hidden = ouch.hidden = true;
-  let ouchUntil = 0;
-  root.append(row, slot, forkTop, forkBot, modRow, finger, ouch, live);
+  finger.hidden = ouch.hidden = praise.hidden = true;
+  let ouchUntil = 0, praiseUntil = 0;
+  root.append(row, slot, forkTop, forkBot, modRow, finger, ouch, praise, live);
 
   let cur = null;          // { prio, until, html, cls }
   let waiting = [];        // items that may wait for the slot
@@ -194,8 +194,6 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
 
   function setText(chip, value) { const b = chip.querySelector('b'); if (b.textContent !== value) b.textContent = value; }
 
-  // How hard the game has become: a loose thread flickers on the lives ball.
-
   function goalChip(world) {
     const c = world.challenge;
     const active = c && c.id && !world.boss && T.challenge[c.id];
@@ -244,9 +242,22 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
       void lives.offsetWidth;
       lives.classList.add('bump');
     },
+    // a whole row of stars, or all of a door: said where it happened, not in the text slot
+    praise(p, text, big = false) {
+      const wide = root.clientWidth || innerWidth;
+      praise.className = `praise${big ? ' big' : ''}`;
+      praise.innerHTML = `${esc(text)}${ICON.star}`;
+      praise.hidden = false;
+      const half = praise.offsetWidth / 2 + 8;
+      Object.assign(praise.style, { left: `${Math.round(Math.max(half, Math.min(wide - half, p.x)))}px`, top: `${Math.round(Math.max(150, p.y))}px` });
+      praise.style.animation = 'none';
+      void praise.offsetWidth;
+      praise.style.animation = '';
+      praiseUntil = t + (big ? 1.8 : 0.9);
+    },
     reset() {
       cur = null; waiting = []; boss = null; t = 0; hints = null; lastSpoken = ''; reading = null; quiet = false;
-      finger.hidden = ouch.hidden = true;
+      finger.hidden = ouch.hidden = praise.hidden = true;
       firsts = []; lastFirst = -Infinity;
       forkAndMods({});
       shown = { lives: null, stars: null, goal: null }; paint();
@@ -293,9 +304,10 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
       if (shown.stars !== world.stars) {
         shown.stars = world.stars;
         setText(stars, String(world.stars));
-        stars.style.setProperty('--box', `${world.stars % 100}%`);        // the ring fills towards the next cardboard box
+        stars.style.setProperty('--box', `${Math.round((world.boxStars / STARS_PER_BOX) * 100)}%`);        // the ring fills towards the next cardboard box
       }
       if (!ouch.hidden && t > ouchUntil) ouch.hidden = true;
+      if (!praise.hidden && t > praiseUntil) praise.hidden = true;
       goalChip(world);
       forkAndMods(world);
       markRead();

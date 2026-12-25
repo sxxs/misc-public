@@ -70,7 +70,7 @@ export const MODES = {
   },
   strasse: {                                 // hard
     heatStart: 0.9, heatUp: 0.14, heatDown: 0, heatMax: 0.9, speedMax: 430,
-    pre: 0.6, post: 0.6, pairSpace: 0.65, pair: 0.8, triple: 0.7, hazards: 10, postShare: 0.36, bunch: 0.9, cluster: 12, hazardsFrom: 1, secs: 4, phrase: 0.05, phraseLate: 0.08, width: 0.92, stack: 0.2, stackCap: 0.596, earlyCap: 0.52,
+    pre: 0.6, post: 0.6, pairSpace: 0.65, pair: 0.8, triple: 0.7, hazards: 10, postShare: 0.36, bunch: 0.9, bunchFree: 0.55, cluster: 12, hazardsFrom: 2, secs: 4, phrase: 0.05, phraseLate: 0.08, width: 0.92, stack: 0.2, stackCap: 0.596, earlyCap: 0.52,
     mercy: 1, milk: 99, milkLow: 99, eveLives: -1, cleanBossOnly: true, maxLives: 3, forkLives: 3, endlessLives: 3, bossTier: 1, bossHeat: 0.5, capMul: 0.85,
   },
 };
@@ -124,7 +124,7 @@ export const FOG = { slow: 1.15, fast: 0.95, vSlow: 225, vFast: 420, far: 1100, 
 
 // The endless part tightens door by door and never quite stops doing so, so that every run ends.
 // Per door after 24: speed, hazards, chance of a second one, candle width, seconds of course.
-export const ENDLESS = { speed: 2, speedMax: 445, hazards: 0.8, pair: 0.05, bunch: 0.06, stack: 0.004, stackCap: 0.59, squeeze: 0.66, ease: 40, secs: 0.16, longer: 2 };
+export const ENDLESS = { speed: 2, speedMax: 445, hazards: 2, pair: 0.05, bunch: 0.06, stack: 0.004, stackCap: 0.59, squeeze: 0.66, ease: 40, secs: 0.2, longer: 9 };
 const endlessN = (door) => Math.max(0, door - 24);
 // free run before and after hazards: approaches ENDLESS.squeeze, never reaches it
 export const squeezeOf = (door) => ENDLESS.squeeze + (1 - ENDLESS.squeeze) * Math.exp(-endlessN(door) / ENDLESS.ease);
@@ -157,8 +157,10 @@ export const HANGER = { low: 64, high: 128, polar: 15, top: 300, from: 7 };
 export const DOOR_SECS = 14;                                // s of course after the threshold
 export const THRESH_SECS = 1.9;                             // s of flat safe threshold under the door card
 export const CARD_SECS = 1.7;
-export const REWARD = { goal: 10, boss: 20, lifeEnd: 10, combo10: 5, combo20: 10, umbrella: 3 };
-export const STARS_PER_BOX = 100;                         // every so many stars: a cardboard box (shield)
+export const REWARD = { goal: 10, boss: 20, lifeEnd: 10, umbrella: 3, schubs: 2, allstars: 15 };
+export const ROW = { n: 5, min: 4, bonus: 3, max: 6 };      // stars in a row; bonus for a whole row, one more per row in a streak
+export const ALLSTARS_MIN = 10;                             // stars a door must hold for the bonus
+export const STARS_PER_BOX = 115;                         // every so many stars: a cardboard box (shield)
 // a jump that counts against a boss: off the ground after at least this long, and no second jump
 export const RUNUP = 0.25;
 export const BOSS_LIVES = 1;                                // lives gained for a boss (max 9)
@@ -203,4 +205,4 @@ export const CHALLENGE = {      // chapters where allowed, first door
   kerzen:   { ch: [2, 6],             min: 8 },
 };
 // Doors whose challenge is fixed, so every new element is met first on its own.
-export const FIXED = { 1: 'bogen', 2: 'schubsen', 3: 'lawine', 6: 'markise', 11: 'punkt', 21: 'schubsen' };
+export const FIXED = { 1: 'bogen', 2: 'schubsen', 3: 'lawine', 6: 'markise', 9: 'naschen', 11: 'punkt', 21: 'schubsen' };

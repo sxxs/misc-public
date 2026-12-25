@@ -120,7 +120,10 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
     if (l && !lethalAt(world, l)) return;
     let hold = 0.4;
     const safe = (h) => { const x = landing(world, true, h); return x && !lethalAt(world, x); };
-    if (!safe(0.4)) {
+    // with room to the far edge: the press comes a moment later than this look ahead
+    const roomy = [0.4, 0.2, 0.07, 0.6].find((h) => { const x = landing(world, true, h); return x && !lethalAt(world, x) && x.x <= x.p.x + x.p.w - 0.07 * c.vx; });
+    if (roomy !== undefined) hold = roomy;
+    else if (!safe(0.4)) {
       const other = [0.2, 0.07, 0.6].find(safe);
       if (other) hold = other;
       else if (landing(world, true, 0.07)) hold = 0.07;
@@ -173,10 +176,10 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
       else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = e.wake ? 0 : 40; }
       else if (e.type === 'berg') { if (e.state !== 'idle') continue; }
       else if (e.type === 'kabel') { if (e.state !== 'idle') continue; hold = 0.3; lead = 0.16; }
-      else if (e.type === 'teig') { if (world.challenge.id !== 'naschen') continue; hold = 0.07; lead = 0.2; }
+      else if (e.type === 'teig') { if (!e.jump) continue; hold = e.jump.hold; lead = e.jump.t - (e.w / 2 + P.halfW) / v; }
       else if (e.type === 'tasse') { if (e.platId === p.id) tasse = true; continue; }
       else continue;
-      if (e.type !== 'drop' && Math.abs(e.y - c.y) > 30) continue;
+      if (e.type !== 'drop' && !e.jump && Math.abs(e.y - c.y) > 30) continue;
       const left = e.x - e.w / 2;
       if (left < c.x - 10 || left > edge) continue;
       const o = { e, left, hold, lead, speed };

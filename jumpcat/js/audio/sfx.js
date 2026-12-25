@@ -97,9 +97,15 @@ export const SFX = {
     note(e, 'box', info.midi, t, 0.22, (info.value > 1 ? 0.5 : 0.4) * v);
     if (info.value > 1) note(e, 'box', info.below, t + 0.05, 0.22, 0.28 * v);
   },
-  combo(e, t, info, h) {
-    const n = info.n >= 20 ? 5 : info.n >= 10 ? 4 : 3;
-    arp(h, n, 72).forEach((m, k) => note(e, 'box', m, t + k * 0.07, 0.3, 0.34));
+  // a whole row of stars; each further one in a streak climbs a step higher
+  row(e, t, info, h) {
+    const s = Math.min(3, (info.streak || 1) - 1);
+    arp(h, 3 + s, 72).slice(s).forEach((m, k) => note(e, 'box', m, t + 0.06 + k * 0.07, 0.3, 0.36));
+  },
+  // every star of a door
+  allstars(e, t, info, h) {
+    arp(h, 6, 67).forEach((m, k) => note(e, 'box', m, t + k * 0.075, k === 5 ? 0.9 : 0.3, 0.42));
+    [0, 1, 2].forEach((d) => note(e, 'boxsoft', tone(h, d, 72), t + 0.52, 0.9, 0.9));
   },
   combolost(e, t, info, h) {
     note(e, 'zacc', tone(h, 2, 55), t, 0.15, 0.6);
@@ -135,7 +141,11 @@ export const SFX = {
     hiss(e, t, 'bandpass', 800, 0.18, 0.13, { to: 2400, a: 0.05 });
     note(e, 'box', tone(h, 2, 72), t + 0.12, 0.4, 0.5);
   },
-  teig(e, t) { [0, 0.11, 0.2].forEach((d, k) => hiss(e, t + d, 'lowpass', 900 - k * 120, 0.06, 0.6, { q: 3 })); },
+  // a crisp biscuit: three quick crunches and one friendly note
+  teig(e, t, info, h) {
+    [0, 0.07, 0.13].forEach((d, k) => hiss(e, t + d, 'bandpass', 2600 - k * 500, 0.035, 0.4 - k * 0.08, { q: 1.2, a: 0.002 }));
+    note(e, 'box', tone(h, 2, 72), t + 0.03, 0.2, 0.36);
+  },
   cap(e, t) {
     hiss(e, t, 'lowpass', 220, 0.8, 0.75, { a: 0.15, am: 17 });
     hiss(e, t + 0.1, 'bandpass', 1400, 0.5, 0.035, { a: 0.1 });
