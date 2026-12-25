@@ -17,7 +17,7 @@ misc-public/
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
 ├── trollchen/                 # Troll platformer, version 1 (voice clips are shared with v2)
 ├── trollchen2/                # Troll platformer with solver and editor (v3.6.0)
-├── beach/                     # Sandcastle & tide simulation game (v1.0.1)
+├── beach/                     # Sandcastle & tide simulation game (v1.0.2)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
 ├── uni-bamberg-mockup/        # Mockup and crawler for uni-bamberg
@@ -287,7 +287,7 @@ editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or 
 
 ### Beach
 
-Casual sandcastle game for kids (v1.0.1). Single file `beach/index.html`, three.js r128 from cdnjs.
+Casual sandcastle game for kids (v1.0.2). Single file `beach/index.html`, three.js r128 from cdnjs.
 
 **Simulation (heightfield, 128x136 cells):**
 - Water: virtual-pipes shallow water; bottom rows and the open sea floor (`seaMask`) follow the tide curve
