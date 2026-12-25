@@ -1,14 +1,15 @@
 // Background music: one loop in two layers. `ruhig` plays all the time, `voll` fades in while the player types fluently.
-import { ac, bus } from './ton.js';
-const VERSION = '0.10.0', RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
+import { ac, bus, MEDIEN } from './ton.js';
+import { lesen, schreiben } from './speicher.js';
+const RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
 export const STUECKE = { gassenhauer: { name: 'Ich war’s nicht!' }, schleicher: { name: 'Der Schleicher' }, bergkoenig: { name: 'Bergkönig auf Socken' }, habanera: { name: 'Habanera' } };
 const SZENE = { titel: 'gassenhauer', traum: 'schleicher', schleich: 'schleicher', tango: 'habanera', polka: 'gassenhauer', verhoer: 'bergkoenig' }; // mood in the script -> piece
 export const fluss = { v: 0, ziel: 0, min: .25 };
 const gueltig = n => n in STUECKE || n === 'aus' ? n : 'wechsel';
-let wahl = gueltig(localStorage.getItem('ausreden:musik')), stimmung = 'titel', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};
+let wahl = gueltig(lesen('ausreden:musik')), stimmung = 'titel', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};
 export const welche = () => wahl;
 const stueck = () => wahl === 'wechsel' ? SZENE[stimmung] ?? 'schleicher' : wahl;
-const lade = n => puffer[n] ??= Promise.all([fetch('musik/dauer.json?v=' + VERSION).then(r => r.json()), ...['ruhig', 'voll'].map(s => fetch(`musik/${n}-${s}.mp3?v=${VERSION}`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)))]).catch(() => { delete puffer[n]; return null; });
+const lade = n => puffer[n] ??= Promise.all([fetch('musik/dauer.json?v=' + MEDIEN).then(r => r.json()), ...['ruhig', 'voll'].map(s => fetch(`musik/${n}-${s}.mp3?v=${MEDIEN}`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)))]).catch(() => { delete puffer[n]; return null; });
 function weg(zeit) { if (!spielt) return; const s = spielt; spielt = null; s.aus.gain.setTargetAtTime(0, ac.currentTime, zeit / 3); s.q.forEach(q => q.stop(ac.currentTime + zeit * 1.5)); }
 async function an() {
   const n = stueck(); if (!ac || !soll || !(n in STUECKE)) return; if (spielt?.n === n) { nr++; return; } const ich = ++nr, p = await lade(n); if (!p || ich !== nr || !soll || stueck() !== n) return; weg(.8);
@@ -32,4 +33,4 @@ export function kratzer() {
   if (s) { spielt = null; s.aus.gain.cancelScheduledValues(t); s.aus.gain.setValueAtTime(1, t); s.aus.gain.linearRampToValueAtTime(0, t + .004); s.q.forEach(x => x.stop(t + .03)); }
 }
 export function vorbereiten() { an(); }
-export function waehleStueck(n) { wahl = gueltig(n); localStorage.setItem('ausreden:musik', wahl); if (wahl === 'aus') { nr++; if (ac) weg(.5); } else an(); }
+export function waehleStueck(n) { wahl = gueltig(n); schreiben('ausreden:musik', wahl); if (wahl === 'aus') { nr++; if (ac) weg(.5); } else an(); }

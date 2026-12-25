@@ -1,0 +1,10 @@
+[Unit]
+Description=Kein Pony: look for a new version every two minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+RandomizedDelaySec=10
+
+[Install]
+WantedBy=timers.target

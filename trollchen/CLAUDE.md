@@ -94,9 +94,9 @@ Neue Sprüche in `phrases` ergänzen; Kategorien aktuell: `teleport`, `spike`,
 
 ## Vertonte Sprüche
 
-Die Troll-Stimme kommt aus echten Audio-Clips (ElevenLabs) in `speech/`, nicht
+Die Troll-Stimme kommt aus echten Audio-Clips (ElevenLabs) in `../trollchen2/speech/`, nicht
 mehr aus der Browser-TTS. Dateien sind nach Spiel-Event benannt:
-`speech/<kategorie>-NN.mp3` (z.B. `death_3-04.mp3`, `win-01.mp3`).
+`../trollchen2/speech/<kategorie>-NN.mp3` (z.B. `death_3-04.mp3`, `win-01.mp3`).
 
 - Das Manifest `VOICE` (oben bei `audio`) listet pro Kategorie alle Clip-Pfade.
 - `audio.speak(category)` wählt per Deck-Shuffle einen Clip, cached das
@@ -110,7 +110,7 @@ mehr aus der Browser-TTS. Dateien sind nach Spiel-Event benannt:
 Die Stimme ist „Chris Beck - Witty, Energetic and Bright“ (`SfAtBxtKeIJ5PJmhPaty`). Werte, Herkunft und
 Aufnahme-Skript: `../trollchen2/CLAUDE.md`, Abschnitt „Stimme“.
 
-**Neue Clips hinzufügen:** mp3 in `speech/` legen, mit Whisper transkribieren,
+**Neue Clips hinzufügen:** mp3 in `../trollchen2/speech/` legen, mit Whisper transkribieren,
 um Inhalt/Kategorie zu bestimmen, dann passend umbenennen und im `VOICE`-Manifest
 ergänzen. Whisper-Aufruf (deutsch):
 

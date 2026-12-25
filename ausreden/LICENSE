@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 Dominik Herrmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+This licence covers everything in this folder (code, scripts, graphics, music
+and voice recordings, as far as rights exist in them) except the parts of
+others, which keep their own licences:
+
+- lib/three.min.js: three.js, MIT (lib/three-LICENSE.txt)
+- fonts/: Atkinson Hyperlegible and Bowlby One (licence texts in that folder)
+
+Tools used to make the recordings: Qwen3-TTS (Apache License 2.0) for the
+voices, which were designed from text descriptions and imitate no real person;
+FluidSynth with the sound library MuseScore General (MIT) for the music. Two
+pieces are arrangements of works by Edvard Grieg and Georges Bizet that are in
+the public domain.

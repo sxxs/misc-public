@@ -11,6 +11,15 @@ export const REIHEN = ['1234567890ß', 'qwertzuiopü', 'asdfghjklöä', 'yxcvbnm
 const ort = c => { for (let r = 0; r < 4; r++) { const i = REIHEN[r].indexOf(c); if (i >= 0) return [i + VERSATZ[r], r]; } };
 export const nachbarn = (a, b) => { const p = ort(a), q = ort(b); return !!p && !!q && Math.abs(p[1] - q[1]) <= 1 && Math.abs(p[0] - q[0]) <= 1.1; };
 
+/* ---------- real progress ---------- */
+/* times of a pattern typed cleanly: the first five and, without those, the latest five. Called after merkGriff, which keeps the first three. Old saves are filled up from now on */
+export function merkZeit(g, ms) { const G = profil().griffe[g], L = G.letzte ??= []; if (G.n <= 3) return; if (G.erst.length < 5) { G.erst.push(Math.round(ms)); return; } L.push(Math.round(ms)); if (L.length > 5) L.shift(); }
+const mitte = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+/* Patterns that really go faster now: [{ g, vor, jetzt }], the clearest first. Every one of the latest five beats every one of the first five, and their medians differ by a fifth: medians alone claimed progress on every second card of a player whose speed never changed */
+export const schneller = (G = profil().griffe ?? {}) => Object.entries(G).filter(([, x]) => x.n >= 10 && x.erst?.length === 5 && x.letzte?.length === 5 && Math.max(...x.letzte) < Math.min(...x.erst)).map(([g, x]) => ({ g, vor: mitte(x.erst), jetzt: mitte(x.letzte) })).filter(x => x.jetzt <= x.vor * .8).sort((a, b) => a.jetzt / a.vor - b.jetzt / b.vor);
+/* at most one sentence for the staff card, none if the remark just before was about the same */
+export function griffSatz() { const x = zuletzt[0] !== 'griff' && schneller()[0]; return !x ? '' : x.jetzt <= x.vor * .5 ? `Für „${x.g}“ brauchst du nur noch halb so lange. Das Wort ist beleidigt.` : `„${x.g}“ geht dir jetzt schneller von der Hand. Das Wort hat es selbst gemerkt.`; }
+
 /* ---------- one remark after a scene: [heading, sentence] or null ---------- */
 let zuletzt = [];
 export function befund() {
@@ -19,7 +28,7 @@ export function befund() {
   const N = nachspiel?.(); if (N) dazu('akte', 4.2, N.satz);
   if (!t.f) dazu('null', 4, 'Kein einziger Tippfehler. Das ist verdächtig.', 'Null Tippfehler. Die Verwaltung hat zweimal nachgezählt.', 'Fehlerfrei. Brömmel hat es ausgedruckt und an seine Mutter geschickt.');
   if (v && v0 && v > v0 * 1.12) dazu('tempo', 3.4, `${v} Tasten pro Minute. Am Anfang waren es ${v0}. Niemand hat es laut gesagt.`, `Früher ${v0} Tasten pro Minute, jetzt ${v}. Die Tastatur hat um eine Pause gebeten.`);
-  for (const [g, G] of Object.entries(p.griffe ?? {})) { const a = G.erst.length && G.erst.reduce((x, y) => x + y, 0) / G.erst.length; if (G.n >= 5 && a > 250 && G.mittel < a * .8 && sek(a) !== sek(G.mittel)) dazu('griff', 3 + a / G.mittel * .4, `Für „${g}“ brauchst du noch ${sek(G.mittel)} Sekunden. Am Anfang waren es ${sek(a)}. Das Wort fühlt sich verfolgt.`, `„${g}“: ${sek(a)} Sekunden früher, ${sek(G.mittel)} Sekunden heute. Mehr gibt das Wort nicht her.`); }
+  for (const { g, vor, jetzt } of schneller(p.griffe)) if (vor > 250 && sek(vor) !== sek(jetzt)) dazu('griff', 3 + vor / jetzt * .4, `Für „${g}“ brauchst du noch ${sek(jetzt)} Sekunden. Am Anfang waren es ${sek(vor)}. Das Wort fühlt sich verfolgt.`, `„${g}“: ${sek(vor)} Sekunden früher, ${sek(jetzt)} Sekunden heute. Mehr gibt das Wort nicht her.`);
   if (w && w[1] >= 2) dazu('wort', 3, `Das Wort „${w[0]}“ wurde ${mal(w[1])} verletzt. Es geht ihm den Umständen entsprechend.`, `„${w[0]}“ hat ${mal(w[1])} gelitten. Es verzichtet auf eine Anzeige.`);
   if (x && x[1] >= 2) { const [a, b] = x[0]; dazu('tausch', 3.2, ...(nachbarn(a, b) ? [`${gr(b)} statt ${gr(a)}, ${mal(x[1])}. Die beiden wohnen nebeneinander und reden nicht miteinander.`, `${mal(x[1])[0].toUpperCase() + mal(x[1]).slice(1)} ${gr(b)} statt ${gr(a)}. Nachbarschaftsstreit.`] : [`${gr(b)} statt ${gr(a)}, ${mal(x[1])}. Die beiden kennen sich nicht einmal.`])); }
   if (t.f && t.z > 60 && r < q * .75) dazu('besser', 3.3, `${hundert(r) || 'Weniger als 1'} Fehler auf hundert Tasten. Sonst sind es ${hundert(q)}. Wir prüfen, ob das wirklich du warst.`);

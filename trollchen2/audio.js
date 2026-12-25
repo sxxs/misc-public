@@ -35,7 +35,7 @@ const CAP = { 'bridge-01': 'Ey, da war doch ein Loch!', 'bridge-02': 'Vorsicht, 
   'death_2-02': 'Das war wohl nix.', 'death_2-03': 'Nein, nein und nein.', 'death_2-04': 'Satz mit X.', 'death_2-05': 'Versuch’s doch einfach noch einmal.', 'death_2-06': 'Probier es halt einfach nochmal.', 'death_2-07': 'So wird das nix.', 'death_3-01': 'Wie viele Versuche brauchst du?', 'death_3-04': 'Komm, streng dich an.', 'death_3-05': 'Jetzt gib dir halt mal Mühe.', 'death_3-06': 'Jetzt mach halt.',
   'death_4-01': 'Ich glaub an dich.', 'death_4-02': 'Ich glaub an dich. Nicht.', 'death_4-03': 'Beim nächsten Mal klappt’s sicher.', 'death_4-04': 'Beim nächsten Mal klappt’s dann sicher auch wieder nicht.', 'death_4-05': 'Brauchst du vielleicht einen Tipp?', 'death_4-06': 'Komm, so schwer ist das jetzt auch nicht.', 'death_4-07': 'Langweilig.',
   'levelStart-05': 'Siehst du die Tür? Da musst du hin.', 'levelStart-04': 'Komm, probier es!', 'teleport-01': 'Nope.', 'teleport-02': 'Nee.', 'teleport-03': 'Lustig, oder?', 'teleport-04': 'Witzig, oder?', 'win-01': 'Na schau mal, geht doch!', 'win-02': 'Da schau an.', 'win-03': 'Na schau mal!', 'win-04': 'Geht doch!', 'win-05': 'Jetzt aber nicht übermütig werden, ja?', 'win-06': 'Ja, reicht schon wieder.', 'win-10': 'Ja, okay.' };
-const VOICE_DIR = '../trollchen/speech/';
+const VOICE_DIR = 'speech/';
 const hz = m => 440 * Math.pow(2, (m - 69 + A.shift) / 12);     // shift: semitones added after many falls in a row
 
 const A = {

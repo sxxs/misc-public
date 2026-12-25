@@ -137,10 +137,11 @@ export class Dino extends Figur {
   /* Types without a word: head up, searches, one claw. art: kurz (three keys in .6 s) or lang (one key, a long search, another one, 2.2 s). halt() ends it early */
   async tippt(art = 'kurz', halt = () => false) {
     const da = this.g.visible, x = da ? (this.P.x + this.kopfX()) / 7 : -.8, alt = this.haltung, W = async s => { for (let t = 0; t < s && !halt(); t += .05) await warte(.05); }, klack = async () => { if (halt()) return; if (da) { this.impuls({ foreR: -.34, nod: -.035 }); this.klapper(.25); this.brettW += .05; } fx.klack?.(x); };
-    if (da) { this.setz({ lid: .3, lookY: -.9 }); this.stell('taste'); if (alt === 'tuer') this.setz({ ...HALTUNG.tuer, kopf: -.3 }); }
+    const Z = this.Z, war = this.bleibt ? { hals: Z.hals, hals2: Z.hals2, kopf: Z.kopf, tief: Z.tief, armR: Z.armR, foreR: Z.foreR, armL: Z.armL, foreL: Z.foreL } : null; // episode 6: suitcase in one hand, little room above the plinth, so neck and arms go back to where they were
+    if (da) { this.setz({ lid: .3, lookY: -.9 }); this.stell('taste'); if (war) this.setz({ hals: war.hals, hals2: war.hals2 }); if (alt === 'tuer') this.setz({ ...HALTUNG.tuer, kopf: -.3 }); }
     if (art === 'lang') { await W(.3); await klack(); await W(.3); if (da) this.setz({ kopf: -.32, lookX: -this.richtung, foreR: 1.4 }); await W(.45); if (da) this.setz({ kopf: -.6, lookX: this.richtung, armR: .75 }); await W(.5); if (da) this.setz({ foreR: 1.05, lid: .1 }); await W(.25); await klack(); await W(.4); }
     else for (const p of [.14, .19, .16]) { await W(p); await klack(); }
-    if (da) { this.setz({ lid: .12, lookY: 0, lookX: 1 }); this.stell(alt === 'taste' ? 'ruhe' : alt); } if (!halt()) await W(.1);
+    if (da) { this.setz({ lid: .12, lookY: 0, lookX: 1 }); this.stell(alt === 'taste' ? 'ruhe' : alt); if (war) this.setz(war); } if (!halt()) await W(.1);
   }
 }
 export const dino = parent => new Dino(parent, 'DINO', { x: -2.7, z: -.7, s: 1 });

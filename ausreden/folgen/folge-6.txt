@@ -1,0 +1,613 @@
+# Folge 6: Gleich hier
+#
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 5.
+#
+# Das Problem in einem Satz: Der Held darf erst nach Hause, wenn wirklich kommt, was er selbst auf das Schild geschrieben hat, und davor stehen immer mehr Leute an.
+# Jeder Versuch, die Schlange loszuwerden, macht sie länger. Keiner gibt zu, dass er nicht weiß, worauf er wartet. Der Dino kommt zurück, wird nach hinten geschickt und hält sich daran.
+#
+# Neu zum Tippen: EIGENER TEXT, dreimal. Er wird nie beurteilt, auch nicht gelobt. Keine Uhr, kein Verdacht, keine Tippfehler, keine Statistik.
+#   ?> Anfang: |name max=60   Der Anfang wird getippt wie jede Zeile, danach schreibt das Kind, was es will. Enter beendet, die Rücktaste löscht.
+#                             name ist die Lücke (was, warum, wer), max die Länge des eigenen Teils. Gilt immer wie `ohne`, davor steht eine Schreibfläche.
+#   Eingerückt darunter steht, was WÄHREND des Schreibens passieren kann, nicht danach:
+#     fuss: …                 steht unter dem Streifen, solange noch nichts geschrieben ist
+#     rand: …                 erscheint klein am Rand nach 20 Sekunden ohne Taste
+#     hilfe: FIGUR (laune): … sagt jemand einmal nach 8 Sekunden ohne Taste
+#     voll: FIGUR (laune): …  sagt jemand einmal, wenn nichts mehr hineinpasst
+#     leer: FIGUR (laune): …  sagt jemand beim ersten Enter ohne Text. Beim zweiten schreibt er selbst den Ersatztext
+#     ersatz: …               steht überall dort, wo kein eigener Text da ist oder keiner hängen bleiben darf
+#   Danach gilt für jede Lücke genau ein Merkwort name_gruppe ([was_tier], [warum_klo], [wer_lang]). Bei der Gruppe „offen“ gilt [was_offen] und dazu eine Zahl, [was_1] bis [was_6].
+#   Welche Gruppen es gibt und was zuerst geprüft wird, steht in js/eigen.js. Diese Merkwörter gehören zum gespeicherten Text, nicht zu den Antworten: Eine neue Eingabe ersetzt sie alle.
+#   Niemand spricht den eigenen Text aus. Die Figuren sagen „das“ und „es“. In den Sätzen für `offen` behauptet keiner, die Sache zu besitzen, und keiner zweifelt sie an: Irgendwann rutscht dort etwas Ernstes durch.
+#
+# AUDIOGUIDE (dino): Der Dino hat getippt, der Audioguide liest es vor. Selbst spricht der Dino fünf kurze Sätze.
+# Stumm: die Schlange (@schlange), die alte Ente, alle anderen Vögel.
+#
+# Doppeldeutig, und wo es zündet:
+#   WAS (eigener Text)        die Leute holen heraus, was man dafür braucht > „Bin ich das?“
+#   WARUM (eigener Text)      beruhigt die Leute > Zahl schreibt es ab > „Und warum kommen Sie so spät?“ „Deshalb.“
+#   WER (eigener Text)        der Name einer Ente > aller Enten
+#   Schlange                  Leute > „Sie hat den Hund gefressen?“ > Weg schwanz: „Sie hat mich auch gefressen?“
+#   „Jeder nur eine Nummer!“  Wartezettel > Weg nummern: „Welche Nummer soll ich denn vorführen?“
+#   „Die steht da hinten.“    Weg nummern: Auskunft > „Sie steht! Und wie!“
+#   anstellen                 „Dann stelle ich mich an.“ > „Was hast du jetzt wieder angestellt?“ „Nur ein paar Leute. Hinten.“ > „Die stellt sich gerade an.“
+#   hinten anstellen          der Held schickt einen großen Schatten weg > „Anstehen. Sie haben es doch gesagt.“ > der letzte Satz der Folge trifft ihn selbst
+#   „Stellen Sie sich vor“    die Wahrheit > „Vorstellen? Hier wird sich hinten angestellt!“
+#   läuft, steht              frech: „Weil hier ohne mich gar nichts läuft!“ > „Das sehe ich. Alle stehen.“
+#   Grund                     auf der Tafel > dahinter steht der wirkliche, viereinhalb Meter hoch. Das Bild sagt es, keiner erklärt es
+#   „kurz“                    „Das ist doch nicht kurz!“ „Für einen Dino schon.“ „Er war schon mal länger weg.“ > „Aber nur kurz!“ > siebzehn Millionen Jahre: „Ach. Nur kurz.“
+#   „Hier warten alle.“       Schacht freut sich > Weg schwanz: „Dass sie mich wieder ausspuckt.“ > „Und worauf wartest du hier?“ „Auf dich.“ > „Worauf warten Sie?“ „Auf das Kind da.“
+#   „gleich“                  bald > durchgestrichen, denn jetzt ist es da (nur im Bild)
+#   „Drei Stunden pro Stück“  zwölf Tage > siebzehn Millionen Jahre. Auf dem Weg nummern waren drei schon dran, also 96, auf dem Weg schwanz keiner, also 99
+#   „Anstehen.“               Der Dino steht hinten an > er hat für sich selbst angestanden: [was_dino] „Und dafür habe ich angestanden?“
+
+== warten Nur kurz
+@zwischentitel Drei Stunden später|Der Dino ist immer noch nur kurz weg
+@ort halle tag
+@kostuem kittel
+@nase aus
+@aushang kurzweg
+@auf KLASSE -5.4 sofort
+@auf ZAHL -3.8 sofort
+@setzen
+@auf SCHACHT -.35 sofort z=-.3
+@auf AUDIOGUIDE .85 sofort z=-.5
+@auf HELD 1.9 sofort
+@auf MUTTER 6 sofort z=-.2
+@kissen schlaf
+@schuss total sofort
+@licht -.3 2.4 .62 1.05
+@musik traum
+@vorhang auf
+@warte 1.4
+AUDIOGUIDE: Was bisher geschah: Unser Dino besucht seine Familie. Das sind alle Vögel. Fünfzig Milliarden.
+@schuss sockelschild
+AUDIOGUIDE: Auf dem Schild steht: nur kurz weg.
+@warte .6
+@schuss total
+ZAHL (muede): Drei Stunden! Das ist doch nicht kurz!
+> Für einen Dino schon.
+ZAHL (glaubt): Stimmt. Er war schon mal länger weg.
+> Kommen Sie doch einfach morgen wieder!
+ZAHL (streng): Jetzt? Wo wir schon drei Stunden gewartet haben?
+@musik schleich
+SCHACHT (schreck): Wer nichts sieht, bekommt sein Geld zurück!
+@aushang ab
+@warte .4
+> Aber dann weiß doch keiner, wo er ist!
+SCHACHT (glaubt): Eben. Dann fragt auch keiner.
+@auf MAMA 3.5 z=.3
+@licht 2 2.6 .6 1.15
+MAMA (prueft): Hier sitzen Leute. Was gibt es denn?
+@blicke HELD
+@warte .5
+> Hier kommt gleich etwas.
+MAMA (prueft): Etwas Besonderes?
+> Nein, es ist nur sehr selten da.
+SCHACHT (froh): Selten kostet extra!
+MAMA (froh): Dann stelle ich mich an.
+> Nicht anstellen! Hier ist doch noch gar nichts!
+MAMA (froh): Noch nicht? Dann bin ich ja die Erste!
+@schlange omas
+@ton wuff
+@warte 2
+@titel
+
+== gleich Gleich hier
+@ort halle tag
+@kostuem kittel
+@nase aus
+@aushang weiss
+@schlange tuer
+@auf KLASSE -6 sofort
+@auf ZAHL -5 sofort
+@auf IDA -4.05 sofort z=.4
+@auf MAMA -.6 sofort
+@auf SCHACHT .85 sofort z=-.3
+@auf HELD 2.75 sofort
+@auf AUDIOGUIDE 3.75 sofort z=-.5
+@auf KOWALKE 4.45 sofort
+@auf MUTTER 5.4 sofort z=.7
+@kissen schlaf
+@schuss alle sofort
+@licht -.3 2.4 .62 1.1
+@musik polka
+@vorhang auf
+KOWALKE (streng): Jeder nur eine Nummer!
+SCHACHT (froh): Schreiben Sie auf, was kommt! Etwas Schönes!
+@schuss aushang
+?> Gleich hier: |was max=60
+  fuss: Schreib, was du willst. Enter hängt es auf, die Rücktaste löscht.
+  rand: ein Tier? etwas zu essen? etwas ganz anderes?
+  hilfe: IDA (froh): Es kann alles sein. Auch etwas, das es gar nicht gibt.
+  voll: KOWALKE (neutral): Das Schild ist voll.
+  leer: KOWALKE (prueft): Da fehlt noch was. Genau genommen alles.
+  ersatz: etwas sehr Altes
+@schuss alle
+[was_ernst] KOWALKE (neutral): Das ist zu wichtig für ein Schild. Das erzähl lieber jemandem, den du magst.
+[was_beleidigung] KOWALKE (streng): Der Stift schreibt so was nicht.
+[was_sexuell] KOWALKE (neutral): Das hängt schon nebenan. Aus Marmor.
+@aushang haengt
+AUDIOGUIDE: Ich habe Pause. Bitte selbst lesen.
+@schuss sockelschild
+@warte 1.4
+@schuss gruppe
+@warte .4
+@schlange holt
+@warte 1.5
+@schuss alle
+[was_beleidigung] IDA (prueft): Etwas sehr Altes?
+[was_beleidigung] ZAHL (froh): Hier!
+[was_sexuell] IDA (prueft): Etwas sehr Altes?
+[was_sexuell] ZAHL (froh): Hier!
+[was_leer] IDA (prueft): Etwas sehr Altes?
+[was_leer] ZAHL (froh): Hier!
+[was_nichts] ZAHL (stutzt): Aber das ist doch schon da!
+[was_nichts] SCHACHT (streng): Nein. Da steht „gleich“. Das kommt erst noch.
+[was_kurz] MAMA (prueft): So klein? Dann ist es bestimmt sehr teuer.
+[was_zahl] ZAHL (froh): Endlich Mathe!
+[was_zahl] IDA (stutzt): Und dafür stehen wir an?
+[was_tasten] ZAHL (glaubt): Ach, das! Wer kennt das nicht?
+[was_tasten] IDA (neutral): Ich.
+[was_derb] MAMA (glaubt): Das hatten wir früher zu Hause. Da musste keiner anstehen.
+[was_dino] IDA (stutzt): Der war doch gerade noch da.
+[was_dino] KOWALKE (neutral): Eben. Darum wartet man ja.
+[was_tier] MAMA (prueft): Und wer geht dann damit raus?
+[was_tier] ZAHL (muede): Immer die Eltern.
+[was_essen] MAMA (prueft): Reicht das für alle?
+[was_essen] KOWALKE (neutral): Für die ersten drei.
+[was_essen] @schlange draengelt
+[was_mensch] MAMA (froh): Dann ziehe ich die gute Jacke an.
+[was_voll] MAMA (glaubt): Bis ich das gelesen habe, ist es da.
+[was_1] MAMA (prueft): Ist das mit oder ohne Batterien?
+[was_1] KOWALKE (neutral): Mit. Aber die sind leer.
+[was_2] ZAHL (prueft): Muss man das vorher lernen?
+[was_2] IDA (froh): Sie schon.
+[was_3] MAMA (prueft): Ist das echt?
+[was_3] KOWALKE (neutral): Das ist ein Museum. Echt ist hier der Staub.
+[was_4] MAMA (prueft): Gab es das nicht letztes Jahr schon?
+[was_4] KOWALKE (neutral): Da war es ausverkauft.
+[was_5] MAMA (prueft): Und wie lange bleibt das hier?
+[was_5] SCHACHT (froh): Bis alle bezahlt haben.
+[was_6] MAMA (stutzt): Das alles? Für eine Karte?
+[was_6] SCHACHT (froh): Im Angebot!
+> Fertig. Darf ich jetzt nach Hause?
+SCHACHT (streng): Was an der Wand hängt, muss stimmen. Sie bleiben, bis es da ist!
+> Aber meine Mutter wartet schon auf mich!
+SCHACHT (froh): Das passt gut. Hier warten alle.
+@ab SCHACHT -8
+@warte .5
+> Es dauert aber noch 3 Stunden!
+MAMA (froh): Drei Stunden? Dann muss es gut sein!
+@schlange eltern
+@ton trappel
+@warte .8
+> Die wissen doch gar nicht, worauf sie warten!
+MAMA (streng): Natürlich wissen wir das. Es steht ja da.
+@musik schleich
+@auf BRÖMMEL 1.15
+BRÖMMEL (prueft): Wo kommt denn die Schlange her?
+> Von draußen. Der Hund ist auch schon drin.
+@warte .3
+@schlange hundweg
+BRÖMMEL (schreck): Sie hat den Hund gefressen?
+> Keine Angst, sie ist nur sehr lang.
+@ab BRÖMMEL -8
+@warte .7
+@auf BRÖMMEL 1.15
+@zeig kescher
+@warte .4
+BRÖMMEL (streng): Und wie werden wir sie wieder los?
+? Ich rufe lieber die Nummern auf. | merke=nummern
+  KOWALKE (glaubt): Endlich ruft mal einer.
+? Dann packen wir sie hinten am Schwanz! | frech merke=schwanz
+  BRÖMMEL (streng): Sie zuerst.
+@vorhang zu
+[schwanz] @zwischentitel Zehn Minuten später|Am Schwanz. Da ist noch Platz
+[schwanz] @geh schwanz
+@zwischentitel Zehn Minuten später|Es wird aufgerufen
+
+== nummern Nummern
+@merke nummern
+@ort halle tag
+@kostuem kittel
+@nase aus
+@aushang haengt
+@schlange voll
+@auf STATUE -5.5 sofort z=-.2
+@auf ZAHL -3.75 sofort z=.3
+@auf MAMA -.75 sofort z=.4
+@auf BRÖMMEL 1.1 sofort
+@zeig kescher
+@auf KOWALKE 2.85 sofort
+@auf HELD 4.55 sofort
+@liste
+@schuss alle sofort
+@licht -.3 2.4 .62 1.1
+@musik polka
+@vorhang auf
+KOWALKE (neutral): Personal zuerst.
+@nummernzettel BRÖMMEL 1
+@nummernzettel STATUE 2
+@nummernzettel ZAHL 3
+> Nummer 1, bitte!
+BRÖMMEL (stutzt): Welche Nummer soll ich denn vorführen?
+> Gar keine, Sie sind einfach nur dran!
+@auftritt lampe
+@schlange klatscht
+@warte .5
+> Und wo ist Nummer 2?
+KOWALKE (neutral): Die steht da hinten.
+@auftritt statue
+MAMA (froh): Sie steht! Und wie!
+@schlange klatscht
+@warte .5
+@licht ZAHL 2.6 .3 1.05
+ZAHL (streng): Nummer drei! Sehr gefährlich! Ich zähle bis zehn.
+@warte .5
+ZAHL (neutral): Sieben. Acht. Neun.
+@warte .9
+ZAHL (froh): Elf!
+@ton tusch
+@schlange klatscht
+@warte 1.4
+@licht -.3 2.4 .62 1.1
+? Das war schön, aber jetzt ist Schluss.
+  MAMA (froh): Zugabe! Ich stelle mich gleich noch mal an!
+  @schlange laenger
+? Nummer 3 darf hier nie wieder bis 10 zählen! | frech
+  ZAHL (traurig): Das haben schon neun Leute gesagt. Nein, elf.
+> Wie viele Nummern gibt es denn noch?
+KOWALKE (neutral): Hundert. Die letzte hat gerade einer geholt. Groß. Mit Koffer.
+@schuss grosser
+@grosser kommt
+@warte .5
+> Egal wer, bitte hinten anstellen!
+@grosser nickt
+@warte .6
+@vorhang zu
+@zwischentitel Am Nachmittag|Die Schlange geht jetzt im Kreis
+@geh grund
+
+== schwanz Am Schwanz
+@merke schwanz
+@ort eingang tag
+@kostuem kittel
+@nase aus
+@schlange draussen
+@auf BRÖMMEL -3 sofort z=.2
+@zeig kescher
+@auf HELD -1.2 sofort z=.6
+@schuss draussen sofort
+@licht aus 1.1
+@musik schleich
+@vorhang auf
+@warte .5
+@schlange waechst
+BRÖMMEL (schreck): Sie wächst!
+> Halt, nicht noch mehr Leute!
+BRÖMMEL (prueft): Soll ich zupacken?
+? Nein, sonst läuft sie weg.
+  BRÖMMEL (glaubt): Dann halte ich sie fest.
+  @schlange haelt
+? Schnell ein Schild: Vorsicht, Schlange! | frech
+  @schlange warnschild
+  BRÖMMEL (schreck): Jetzt kommen ja noch mehr!
+@schlange mittendrin
+@warte .7
+> Sie sind ja selbst in der Schlange!
+@musik aus
+BRÖMMEL (schreck): Sie hat mich auch gefressen?
+@warte 1.1
+BRÖMMEL (prueft): Ist der Hund auch noch hier?
+@ton wuff
+@warte .7
+@musik schleich
+> Dann steigen Sie doch einfach aus!
+BRÖMMEL (traurig): Dann verliere ich meinen Platz.
+> Und worauf warten Sie jetzt?
+BRÖMMEL (glaubt): Dass sie mich wieder ausspuckt.
+@schuss grosser
+@grosser kommt
+@warte .5
+> Bitte hinten anstellen, Sie da hinten!
+@grosser nickt
+@warte .6
+@vorhang zu
+@zwischentitel Am Nachmittag|Die Schlange passt jetzt ganz hinein. Wenn sie im Kreis steht
+
+== grund Der Grund
+@ort halle tag
+@kostuem kittel
+@nase aus
+@aushang haengt
+@anzeige leer
+@schlange kreis
+@schlange holt
+@auf KLASSE -5.4 sofort
+@auf ZAHL -3.9 sofort
+@auf MAMA -1 sofort
+@auf DINO 1.15 sofort z=-1.6
+@koffer
+@auf MUTTER 2.35 sofort z=.1
+@kissen arm
+@auf HELD 3.55 sofort
+@auf KOWALKE 4.85 sofort
+@schuss alle sofort
+@licht -.3 2.4 .62 1
+@musik tango
+@vorhang auf
+@warte .8
+MAMA (streng): Wann kommt das denn nun?
+> Das weiß hier leider keiner.
+KOWALKE (streng): Verspätung darf man haben. Aber nur mit Grund.
+@schuss anzeige
+?> Grund der Verspätung: |warum max=60
+  fuss: Schreib, was du willst. Enter hängt es auf, die Rücktaste löscht.
+  rand: ein Tier? das Wetter? jemand hat etwas gegessen?
+  hilfe: KOWALKE (neutral): Er muss nicht stimmen. Er muss nur ein Grund sein.
+  voll: KOWALKE (neutral): Das Schild ist voll.
+  leer: KOWALKE (prueft): Kein Grund? Auch den muss man aufschreiben.
+  ersatz: Der Aufzug klemmt
+[warum_ernst] KOWALKE (neutral): Das ist zu wichtig für die Tafel. Das erzähl lieber jemandem, den du magst.
+[warum_beleidigung] KOWALKE (streng): Der Stift schreibt so was nicht.
+[warum_sexuell] KOWALKE (neutral): Das steht schon an der Klotür.
+@schuss tafelnah
+@anzeige haengt
+@warte 1.4
+@schuss alle
+@schlange nickt
+@warte .5
+[warum_ernst] MUTTER (neutral): Dann warten wir eben. Zusammen.
+[warum_beleidigung] MUTTER (glaubt): Der klemmt doch immer.
+[warum_sexuell] MUTTER (glaubt): Der klemmt doch immer.
+[warum_leer] MUTTER (glaubt): Der klemmt doch immer.
+[warum_nein] MUTTER (glaubt): Wenigstens ehrlich.
+[warum_kurz] MUTTER (muede): Das schreibst du mir auch immer.
+[warum_zahl] MUTTER (prueft): Minuten oder Jahre?
+[warum_tasten] MUTTER (glaubt): So klingst du morgens auch.
+[warum_klo] MUTTER (muede): Das sagst du auch immer, wenn wir losmüssen.
+[warum_schlaf] MUTTER (glaubt): Dafür habe ich Verständnis.
+[warum_verkehr] MUTTER (glaubt): Den Grund nehme ich auch immer.
+[warum_krank] MUTTER (prueft): Dann aber mit Schal.
+[warum_schule] MUTTER (prueft): Das glaubt dir kein Lehrer.
+[warum_schule] ZAHL (glaubt): Doch.
+[warum_wetter] MUTTER (prueft): Hier drin?
+[warum_tier] MUTTER (muede): Und so was wünschst du dir zum Geburtstag.
+[warum_essen] MUTTER (muede): Und mir bringt wieder keiner was mit.
+[warum_wahr] MUTTER (glaubt): Endlich sagt es mal einer.
+[warum_satz] MUTTER (stutzt): So viel erzählst du mir sonst im ganzen Jahr.
+[warum_1] MUTTER (muede): Das hast du gestern auch schon gesagt.
+[warum_2] MUTTER (prueft): Und das dauert drei Stunden?
+[warum_3] MUTTER (glaubt): Da hätte ich auch länger gebraucht.
+[warum_4] MUTTER (glaubt): Das merke ich mir für die Arbeit.
+[warum_5] MUTTER (muede): Nächstes Mal rufst du vorher an.
+[warum_6] MUTTER (muede): Dann hole ich mir noch ein Kissen.
+[!warum_ernst] ZAHL (froh): Das nehme ich auch. Für die Klasse.
+[!warum_ernst] @entschuldigung
+[!warum_ernst] MUTTER (prueft): Und was hast du jetzt wieder angestellt?
+[warum_ernst] MUTTER (prueft): Und wer sind die alle?
+> Nur ein paar Leute. Hinten.
+MUTTER (muede): Und warum kommst du nicht nach Hause?
+? Ich darf erst gehen, wenn es da ist.
+  MUTTER (muede): Also gleich. Das kenne ich.
+? Weil hier ohne mich gar nichts läuft! | frech
+  MUTTER (neutral): Das sehe ich. Alle stehen.
+@licht HELD 2.4 .34 1.05
+> Stellen Sie sich vor: Hier kommt gar nichts!
+MAMA (streng): Vorstellen? Hier wird sich hinten angestellt!
+> Aber der Dino ist wirklich weg!
+ZAHL (streng): Natürlich ist er weg. Aber nur kurz!
+@anzeige zuckt
+MAMA (prueft): Das sagt das Kind nur, damit wir gehen. Zusammenrücken!
+@schlange rueckt
+@musik aus
+@licht .9 2.2 .4 .85
+@warte .8
+> Und worauf wartest du hier?
+MUTTER (muede): Auf dich.
+@warte 1.2
+@vorhang zu
+@zwischentitel Kurz vor Schluss|Es sollen alle etwas sehen
+
+== dran Nicht dran
+@ort halle tag
+@kostuem kittel
+@nase aus
+@aushang haengt
+@anzeige haengt
+@schlange kreis
+@schlange holt
+@auf KLASSE -6.2 sofort
+@auf ZAHL -5 sofort
+@auf IDA -5.5 sofort z=.6
+@auf MAMA -3.95 sofort z=.4
+@auf DINO 1.15 sofort z=-1.6
+@koffer
+@nummernzettel DINO 100
+@auf MUTTER 2.35 sofort z=.1
+@kissen arm
+@auf HELD 3.55 sofort
+@auf KOWALKE 4.85 sofort
+@auf AUDIOGUIDE 1.4 sofort z=-.3
+@schuss alle sofort
+@licht -.3 2.4 .62 1
+@musik schleich
+@vorhang auf
+KOWALKE (neutral): So. Jetzt sehen alle den Grund.
+@musik aus
+@anzeige seite
+@warte 1.3
+IDA (froh): Da ist er ja!
+ZAHL (streng): Der ist noch gar nicht dran.
+> Was machen Sie denn da hinten?
+AUDIOGUIDE (dino): Anstehen. Sie haben es doch gesagt.
+@musik tango
+> Bitte kommen Sie schnell nach vorne!
+AUDIOGUIDE (dino): Das wäre Vordrängeln. Ich will doch auch sehen, was gleich kommt.
+> Aber alle warten doch auf Sie!
+AUDIOGUIDE (dino): Nein. Sie warten auf das da.
+@zeigt schild
+@schuss sockelschild
+@warte 1.6
+@schuss alle
+> Und wann ist er endlich dran?
+[!schwanz] KOWALKE (neutral): Vor ihm sind noch sechsundneunzig. Drei Stunden pro Stück, macht zwölf Tage.
+[schwanz] KOWALKE (neutral): Vor ihm sind noch neunundneunzig. Drei Stunden pro Stück, macht zwölf Tage.
+@musik aus
+@stille
+@blicke HELD
+@warte 1
+@schuss held2
+> Alle bitte einmal umdrehen, denn ab jetzt ist hinten vorne, und wer eben noch der Letzte war, der ist jetzt der Erste und darf auf den Sockel, da sieht man am besten! | gross
+@stille
+@schuss schlange
+@warte 1.6
+@schlange dreht
+@warte 1
+MAMA (schreck): Aber hinten war doch eben noch da drüben!
+KOWALKE (neutral): Das war schon immer so.
+@musik schleich
+@schuss alle
+@aufsteigen
+@warte .4
+ZAHL (streng): Und warum kommen Sie so spät?
+@schuss anzeigenah
+@warte 1.5
+@schuss dino sofort
+@blickt zahl
+@warte .6
+DINO (neutral): Deshalb.
+@warte .6
+@schuss alle
+@aushang gestrichen
+KOWALKE (neutral): So. Jetzt ist es da.
+@blickt umher
+AUDIOGUIDE (dino): Wo denn?
+> Schauen Sie doch mal auf das Schild!
+@musik aus
+@stille
+@schuss sockeldino
+@blickt schild
+@warte 1.8
+DINO (stutzt): Bin ich das?
+> Na klar. Das steht doch da.
+@warte .8
+@blickt hoch
+@schuss dino
+@warte .5
+DINO (neutral): Das wusste ich gar nicht.
+@warte .7
+@schuss total
+@konfetti
+@ton tusch
+@musik polka
+@schlange holt
+@warte 1.5
+[was_tier] AUDIOGUIDE (dino): Muss ich jetzt noch mal raus?
+[was_essen] AUDIOGUIDE (dino): Bitte legen Sie die Gabeln weg.
+[was_derb] AUDIOGUIDE (dino): Riecht man das?
+[was_mensch] AUDIOGUIDE (dino): Blumen? Für mich?
+[was_kurz] AUDIOGUIDE (dino): Dafür bin ich aber ziemlich groß.
+[was_nichts] AUDIOGUIDE (dino): Dafür nehme ich ganz schön viel Platz weg.
+[was_zahl] AUDIOGUIDE (dino): Mit mir kann man rechnen.
+[was_dino] AUDIOGUIDE (dino): Und dafür habe ich angestanden?
+[was_tasten] AUDIOGUIDE (dino): Und wie spricht man mich aus?
+[was_voll] AUDIOGUIDE (dino): Gibt es mich auch in kurz?
+[was_offen] AUDIOGUIDE (dino): Und was muss man da den ganzen Tag machen?
+[was_leer] AUDIOGUIDE (dino): Sieht man mir das an?
+[was_beleidigung] AUDIOGUIDE (dino): Sieht man mir das an?
+[was_sexuell] AUDIOGUIDE (dino): Sieht man mir das an?
+@schuss alle
+KOWALKE (streng): Der Nächste! Worauf warten Sie?
+MUTTER (froh): Auf das Kind da.
+KOWALKE (glaubt): Bitte sehr.
+@handinhand
+> So, jetzt können wir endlich nach Hause gehen.
+@warte .3
+> Waren Sie denn bei Ihrer Familie?
+@musik traum
+DINO (neutral): Ja. Die stellt sich gerade an.
+@warte .9
+@vorhang zu
+@zwischentitel Fünf Minuten später|Nur noch schnell durch die Tür
+
+== ente Der Name
+@ort eingang abend
+@kostuem kittel
+@nase aus
+@voegel ente
+@namenszettel leer
+@auf KOWALKE -4.4 sofort z=.4
+@auf HELD -1.6 sofort z=.6
+@auf MUTTER .7 sofort z=.3
+@kissen arm
+@auf AUDIOGUIDE 2.4 sofort z=-.3
+@schuss draussen sofort
+@licht aus .95
+@musik traum
+@vorhang auf
+@ton quak
+@warte .5
+KOWALKE (streng): Ohne Namen kommt hier keiner rein. Schreib du mal.
+KOWALKE (neutral): Namen kann man nicht falsch schreiben. Meinen hat mal einer vertippt. Seitdem heiße ich so.
+@schuss zettel
+?> Name: |wer max=24
+  fuss: Schreib, was du willst. Mit Enter bist du fertig, die Rücktaste löscht.
+  rand: ein echter Name? ein erfundener?
+  hilfe: MUTTER (muede): Nimm irgendeinen. Ich will ins Bett.
+  voll: KOWALKE (neutral): Der Zettel ist voll.
+  leer: KOWALKE (prueft): So kann sie aber keiner rufen.
+  ersatz: Yvonne
+[wer_ernst] KOWALKE (neutral): Das ist zu wichtig für einen Zettel. Das erzähl lieber jemandem, den du magst.
+[wer_beleidigung] KOWALKE (streng): Der Stift schreibt so was nicht.
+[wer_sexuell] KOWALKE (neutral): Das steht schon an der Klotür.
+@schuss draussen
+@namenszettel ente
+[wer_ernst] KOWALKE (neutral): Die Ente nimmt Yvonne.
+[wer_beleidigung] KOWALKE (neutral): Dann eben Yvonne.
+[wer_sexuell] KOWALKE (neutral): Dann eben Yvonne.
+[wer_leer] KOWALKE (neutral): Dann eben Yvonne.
+[wer_wiewas] KOWALKE (stutzt): Das steht doch schon drinnen am Sockel.
+[wer_spieler] KOWALKE (prueft): Den Namen kenne ich doch.
+[wer_kowalke] KOWALKE (glaubt): So heiße ich schon. Aber es ist ja noch Platz.
+[wer_mutter] KOWALKE (stutzt): Die steht doch schon hier.
+[wer_figur] KOWALKE (neutral): Haben wir schon. Aber drinnen.
+[wer_kurz] KOWALKE (glaubt): Kurz. Das spart Papier.
+[wer_zahl] KOWALKE (stutzt): Nummern gibt es eigentlich drinnen.
+[wer_tasten] KOWALKE (glaubt): Der liegt gut in der Hand.
+[wer_derb] KOWALKE (neutral): Den Namen vergisst man wenigstens nicht.
+[wer_vogel] KOWALKE (glaubt): Das kann sogar ich mir merken.
+[wer_lang] KOWALKE (stutzt): So viel Name für so eine kleine Ente.
+[wer_vorne] KOWALKE (streng): Mit A. Kommt aber trotzdem nicht früher dran.
+[wer_hinten] KOWALKE (glaubt): Ganz hinten im Alphabet. Hinten ist heute sehr beliebt.
+[wer_1] KOWALKE (froh): Schöner Name. Der war lange nicht mehr hier.
+[wer_2] KOWALKE (glaubt): Passt. Man sieht es am Schnabel.
+[wer_3] KOWALKE (neutral): Den schreibe ich mit Kugelschreiber. Der bleibt.
+[wer_4] KOWALKE (glaubt): Das habe ich mir gleich gedacht.
+[wer_5] KOWALKE (glaubt): Passt genau in die Zeile.
+[wer_6] KOWALKE (prueft): Und der Nachname? Ach, egal.
+@warte .5
+@musik aus
+@schuss horizont
+@voegel horizont
+@warte 1.8
+> Und wie heißen die anderen?
+@ton quak
+@warte .5
+AUDIOGUIDE: Sie sagt: Die heißen alle so.
+@voegel zettel
+@warte 2
+@auf DINO 3.9 z=-.55
+MUTTER (muede): Und wie lange dauert das?
+KOWALKE (neutral): Fünfzig Milliarden. Drei Stunden pro Stück, macht siebzehn Millionen Jahre.
+@schuss heraus
+@blickt runter
+@warte .9
+DINO (froh): Ach. Nur kurz.
+@warte .5
+> Halt, wir wollen hier doch nur raus!
+@schuss horizont
+KOWALKE (streng): Raus? Bitte hinten anstellen.
+@blickenbeide
+@warte 2
+@schwarz

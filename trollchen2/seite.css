@@ -1,0 +1,13 @@
+/* impressum.html and datenschutz.html: one sheet of paper on the ink-dark page */
+*{box-sizing:border-box}
+html{background:#0e1020;color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:clamp(0px,4vw,44px) clamp(0px,3vw,28px);color:#0e1020;font:18px/1.55 system-ui,sans-serif}
+main{max-width:42em;margin:0 auto;padding:clamp(18px,5vw,46px) clamp(18px,6vw,58px) clamp(30px,6vw,56px);background:#e4eeea;overflow-wrap:break-word}
+h1{margin:.6em 0 .4em;font:400 clamp(29px,8.6vw,50px)/1.05 T,system-ui,sans-serif}
+h2{margin:1.7em 0 .3em;font:400 25px/1.15 T,system-ui,sans-serif;hyphens:auto;-webkit-hyphens:auto}
+.par{font:700 .85em system-ui,sans-serif} /* the headline font has no paragraph sign */
+p{margin:0 0 .85em}ul{margin:0 0 .85em;padding-left:1.2em}li{margin-bottom:.35em}
+a{color:#4d2aa3;text-underline-offset:.16em}
+.zur{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;background:#7a4fd0;color:#f2f7ff;font:21px/1.05 T,system-ui,sans-serif;text-decoration:none}
+:focus-visible{outline:3px solid #7a4fd0;outline-offset:3px}
+@media print{html,main{background:none}body,main{padding:0}.zur{display:none}}

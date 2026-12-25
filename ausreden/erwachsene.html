@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="js/umzug.js?v=0.12.0"></script>
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <meta name="theme-color" content="#1d5a5c">
+  <title>Für Erwachsene · Tipp dich raus!</title>
+  <meta name="description" content="Rede dich raus, bevor es peinlich wird. Ein Papptheater mit fünf Folgen für alle ab 9, die eine richtige Tastatur haben.">
+  <link rel="canonical" href="https://tippdichraus.de/erwachsene.html">
+  <link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="bilder/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="bilder/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="Tipp dich raus!">
+  <meta property="og:title" content="Tipp dich raus! Für Erwachsene">
+  <meta property="og:description" content="Rede dich raus, bevor es peinlich wird. Ein Papptheater mit fünf Folgen für alle ab 9, die eine richtige Tastatur haben.">
+  <meta property="og:url" content="https://tippdichraus.de/erwachsene.html">
+  <meta property="og:image" content="https://tippdichraus.de/bilder/vorschau-1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="seite.css?v=0.12.0">
+  <script type="importmap">
+  {"imports": {
+    "./js/titel.js": "./js/titel.js?v=0.12.0",
+    "./js/teilen.js": "./js/teilen.js?v=0.12.0",
+    "./js/speicher.js": "./js/speicher.js?v=0.12.0"
+  }}
+  </script>
+</head>
+<body>
+<main>
+<p class="nav"><a href="./">Zurück ins Theater</a></p>
+<h1>Für Erwachsene</h1>
+<p class="druck">Zum Spielen: https://tippdichraus.de/</p>
+<p class="spruch">Sicher auf der Tastatur, ganz ohne Zehnfingersystem.</p>
+<p class="bild"><img src="bilder/folge-1.jpg?v=0.12.0" width="800" height="500" alt="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht."></p>
+
+<h2>Was ist das?</h2>
+<p>„Tipp dich raus!“ ist ein Papptheater für die Tastatur. Ein Kind steckt nachts im Museum fest und muss sich herausreden. Was es sagt, tippt der Spieler. Wer zu lange zögert, macht sich verdächtig.</p>
+
+<h2>Für wen?</h2>
+<p>Für Kinder von etwa 9 bis 13, die lesen können und schneller tippen möchten. Eine Folge dauert ungefähr eine Viertelstunde, die späteren etwas länger. Gebraucht wird ein Computer oder Tablet mit richtiger Tastatur und deutscher Belegung.</p>
+
+<h2>Was wird geübt?</h2>
+<p>Ganze deutsche Sätze: häufige Wörter, Groß- und Kleinschreibung, später Ziffern und Zeichen. Zum Weiterüben gibt es das Verhör. Es geht so lange weiter, bis die Lügen auffliegen.</p>
+<p>Ein Zehnfinger-Kurs ist das nicht, und das mit Absicht. Jeder Finger darf mitmachen. Ob Kinder dadurch schneller werden, hat noch niemand gemessen. Manche Sätze hört man danach beim Abendessen.</p>
+<p>Und ja, hier wird gelogen. Es geht jedes Mal schief.</p>
+<p id="weitersagen"></p>
+
+<h2>Datenschutz</h2>
+<p>Es gibt kein Konto, keine Werbung und kein Tracking. Name, Fortschritt und Tippfehler bleiben im Speicher dieses Browsers. Wir bekommen davon nichts zu sehen. Wer den Browserspeicher löscht, löscht auch den Spielstand.</p>
+<p>Die Seite liegt auf einem eigenen Server in Deutschland. Er speichert keine IP-Adressen. Alles Weitere steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+
+<h2 id="namen">Namen auf diesem Gerät</h2>
+<div id="liste"><p>Diese Liste braucht JavaScript.</p></div>
+
+<h2>Wer war das?</h2>
+<ul>
+<li>Stimmen: künstlich erzeugt mit Qwen3-TTS (Apache 2.0). Es spricht kein echter Mensch.</li>
+<li>Musik: eigene Stücke und eigene Fassungen von Edvard Grieg („In der Halle des Bergkönigs“) und Georges Bizet („Habanera“), eingespielt mit der Klangbibliothek MuseScore General (MIT).</li>
+<li>Schriften: <a href="fonts/atkinson-LICENSE.txt">Atkinson Hyperlegible</a> und <a href="fonts/bowlby-one-LICENSE.txt">Bowlby One</a>, beide unter der SIL Open Font License.</li>
+<li>Bühne: <a href="lib/three-LICENSE.txt">three.js</a> (MIT).</li>
+<li>Gebaut mit Hilfe von Claude, einer KI von Anthropic.</li>
+<li>Programm, Drehbücher, Grafik, Musik und Aufnahmen stehen unter der MIT-Lizenz, soweit daran Rechte bestehen (<a href="LICENSE" download="LICENSE.txt">Lizenztext</a>).</li>
+</ul>
+<p>Version 0.12.0</p>
+<p class="nav"><a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutzerklärung</a></p>
+</main>
+
+<script type="module">
+import { namen, loesche, kannSpeichern } from './js/speicher.js';
+import { teilKnopf } from './js/teilen.js';
+document.querySelector('#weitersagen').append(teilKnopf());
+
+const liste = document.querySelector('#liste'), el = (t, text = '') => { const e = document.createElement(t); e.textContent = text; return e; };
+const knopf = (text, f, wer) => { const b = el('button', text); b.type = 'button'; b.onclick = f; if (wer) b.setAttribute('aria-label', `${wer} ${text.toLowerCase()}`); return b; };
+function zeig(frage, meldung) { // frage: the name that is about to be deleted
+  const N = namen(); if (!N.length) return liste.replaceChildren(el('p', kannSpeichern() ? 'Hier hat noch niemand gespielt.' : 'Dieser Browser merkt sich leider nichts.'));
+  const u = el('ul'); u.className = 'namen'; for (const n of N) {
+    const z = el('li'); if (n === frage) {
+      z.className = 'frage'; const nein = knopf('Behalten', () => { zeig(); [...liste.querySelectorAll('li')][N.indexOf(n)]?.querySelector('button').focus(); }), p = el('p', `${n} löschen? Der Spielstand ist dann weg. Auch das Museum kann ihn nicht wiederfinden.`); p.id = 'frage';
+      const ja = knopf('Löschen', () => { const ok = loesche(n); zeig(null, ok ? '' : 'Das hat nicht geklappt. Dieser Browser lässt gerade nichts speichern.'); (liste.querySelector('button') ?? liste).focus(); }); ja.className = 'rot'; z.setAttribute('role', 'group'); z.setAttribute('aria-labelledby', 'frage');
+      z.append(p, ja, ' ', nein); queueMicrotask(() => nein.focus());
+    } else z.append(el('b', n), knopf('Löschen', () => zeig(n), n)); u.append(z);
+  }
+  liste.replaceChildren(...(meldung ? [Object.assign(el('p', meldung), { role: 'alert' })] : []), u);
+}
+liste.tabIndex = -1; zeig(); addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // back from the game: read the names again
+</script>
+</body>
+</html>

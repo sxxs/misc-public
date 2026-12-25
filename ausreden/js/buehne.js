@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { card, put, gruppe, F, dispose } from './papier.js';
 import { ORTE } from './orte.js';
-import { warte } from './uhr.js';
+import { warte, pausiert } from './uhr.js';
+import { lesen, schreiben } from './speicher.js';
 import { regen } from './ton.js';
 import { dino, dinokopf } from './dino.js';
 import * as Fl from './flaechen.js';
@@ -19,7 +20,7 @@ const SCHUSS = { // camera shots: position, look-at
   stein: [.9, 1.75, 4.6, .9, 1.72, .6], draussen: [-3, 3, 11.6, -3, 3.1, 0], tuerweit: [-.1, 3, 14.4, -.1, 3.05, 0], abreise: [-2.5, 2.95, 14.3, -2.5, 2.75, 0], mutter: [4.4, 2, 7.6, 4.4, 1.95, .7],
   schildchen: [0, 2.7, 12, 0, 2.5, 0], formular: [0, 2.7, 12, 0, 2.5, 0] // these two are held up in front of the lens, see flaechen.js: the shot behind them stays as it is
 };
-let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
+let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
@@ -50,14 +51,37 @@ export function init(canvas) {
   const bg = new T.PlaneGeometry(1, 1); bg.translate(.5, 0, 0);
   strahl = new T.Mesh(bg, new T.MeshBasicMaterial({ map: bt, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); strahl.visible = false; S.add(strahl);
   for (const k in bau) { fig[k] = bau[k](S); fig[k].g.visible = false; }
-  Fl.einrichten(C, S); schuss('zwei', true); ratio = Math.min(devicePixelRatio || 1, LOW ? .45 : 2); groesse(); addEventListener('resize', groesse);
+  Fl.einrichten(C, S); schuss('zwei', true); setzStufe(stufe); addEventListener('resize', groesse); canvas.addEventListener('webglcontextlost', verloren); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(rettung); frei = Infinity; });
   last = performance.now(); requestAnimationFrame(bild);
 }
-function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
+function groesse() { const [f] = STUFEN[stufe]; R.setPixelRatio(LOW ? Math.min(devicePixelRatio || 1, .45) : Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / Math.max(1, innerWidth * innerHeight))) * f); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
+
+/* ---------- picture quality: goes down when the machine cannot keep up, and is remembered on this device ---------- */
+const STUFEN = [[1, 2048], [.75, 1024], [.5, 0]], SPARSAM = STUFEN.length - 1, KEY = 'ausreden:bild'; // share of the full resolution (4 megapixels at most), size of the shadow map, 0: no shadows
+export const BILD = { auto: 'automatisch', schoen: 'schön', sparsam: 'sparsam' };
+let bildWahl = 'auto', stufe = 0; try { const b = JSON.parse(lesen(KEY)) ?? {}; if (Object.hasOwn(BILD, b.wahl)) bildWahl = b.wahl; if (STUFEN[b.stufe]) stufe = b.stufe; if (stufe && !(Date.now() - b.seit < 14 * 864e5)) stufe--; } catch { } // after two weeks one step better gets another chance
+if (bildWahl !== 'auto') stufe = bildWahl === 'schoen' ? 0 : SPARSAM;
+let frei = Infinity, zeit = 0, bilder = 0, zaeh = []; // frei: when measuring may start. zeit, bilder: the stretch being measured. zaeh: when frames took very long
+const vonVorn = () => { zeit = bilder = 0; zaeh = []; };
+function setzStufe(n) {
+  stufe = n; const s = LOW ? 512 : STUFEN[n][1], h = spot.shadow; spot.castShadow = !LOW && s > 0; if (s && h.mapSize.x !== s) { h.mapSize.set(s, s); h.map?.dispose(); h.map = null; } groesse(); vonVorn(); frei = Infinity;
+}
+const merkBild = () => schreiben(KEY, JSON.stringify({ wahl: bildWahl, stufe, seit: Date.now() }));
+export const welchesBild = () => bildWahl;
+export function waehleBild(w) { bildWahl = w; setzStufe(w === 'sparsam' ? SPARSAM : 0); merkBild(); }
+/* Judged by time, not by the number of frames. The limit lies below 30 frames per second, because devices that save power stop at exactly that */
+function miss(now, dauer) {
+  if (LOW || bildWahl !== 'auto' || stufe === SPARSAM) return; if (document.hidden || pausiert() || !ort || dauer > 5) { vonVorn(); frei = Infinity; return; }
+  if (frei === Infinity) { frei = now + 1000; return; } if (now < frei) return; // a new place has just been drawn for the first time
+  if (dauer > .2) { zaeh = [...zaeh.filter(t => now - t < 5000), now]; if (zaeh.length > 2) { setzStufe(SPARSAM); merkBild(); return; } }
+  zeit += Math.min(dauer, .25); bilder++; if (zeit < 1.5) return; if (bilder / zeit < 28) { setzStufe(stufe + 1); merkBild(); } else zeit = bilder = 0; // a single hiccup is no reason
+}
+/* The graphics card has let go of us. Mostly it comes back within a moment and three.js rebuilds everything; if not, only loading the page again helps */
+let rettung; function verloren(e) { e.preventDefault(); if (!pausiert() && document.querySelector('#vorhang').classList.contains('auf')) dispatchEvent(new Event('pause')); /* not in the menus */ clearTimeout(rettung); rettung = setTimeout(() => dispatchEvent(new Event('klemmt')), 3000); }
 
 export function setzOrt(name, tag = false) { // tag: the same place by day
   st.alarm = false; tafelWeg(); for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
-  for (const f of raeumer) f(); Fl.zurueck(); regen(name === 'eingang'); if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
+  for (const f of raeumer) f(); Fl.zurueck(); regen(name === 'eingang' && !tag); vonVorn(); frei = Infinity; if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
 }
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
@@ -140,8 +164,6 @@ export const beben = (v = 1) => { if (!RUHIG) st.wackel = v; };
 
 function bild(now) {
   requestAnimationFrame(bild); const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; const t = now / 1000;
-  // lower the resolution when the machine cannot keep up
-  if (!LOW && document.visibilityState === 'visible' && raw < .5) { slow = slow * .96 + raw * .04; if (++frames > 90 && slow > .027 && ratio > .8) { ratio = Math.max(.75, ratio * .8); frames = 0; slow = .016; groesse(); if (spot.shadow.mapSize.x > 1024) { spot.shadow.mapSize.set(1024, 1024); spot.shadow.map?.dispose(); spot.shadow.map = null; } } }
   acc += dt; let steps = 0; while (acc > 1 / 12 && steps++ < 3) { acc -= 1 / 12; n++; for (const k in fig) if (fig[k].g.visible) fig[k].tick(n); ort?.tick?.(n); Fl.tick(n); for (const f of schritte) f(n); if (ente?.visible) { ente.t++; ente.position.x += .62; ente.position.y = 3.6 + Math.sin(ente.t * .6) * .22; ente.fl.scale.y = ente.t % 2 ? 1 : -.7; if (ente.position.x > 9) ente.visible = false; } } if (acc > .3) acc = 0;
   for (const f of horcher) f(dt, t);
   const e = 1 - Math.exp(-dt * (RUHIG ? 30 : 2.8)); for (let i = 0; i < 6; i++) cam[i] += (ziel[i] - cam[i]) * e;
@@ -161,8 +183,8 @@ function bild(now) {
     if (strahl.visible) { const v = new T.Vector3(.62, 0, 0); b.lampe.localToWorld(v.set(.45, .34, .1)); const tief = ortName === 'depot', dx = (tief ? .95 : T1.x) - v.x, dy = (tief ? 1.5 : T1.y) - v.y, len = Math.hypot(dx, dy) + (tief ? .8 : 2.4); strahl.position.copy(v); strahl.position.z = 1.25; strahl.rotation.z = Math.atan2(dy, dx); strahl.scale.set(len, (tief ? .4 : 2.4) + st.spotW * 4 * (1 - st.sus * .5), 1); strahl.material.opacity = .8 + Math.sin(t * 13) * .03; }
   }
   const p = staub.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.03 + (i % 5) * .012); if (y > 6) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .4 + i) * dt * .05); } p.needsUpdate = true;
-  if (!LOW || (++lowN % 8 === 0)) R.render(S, C);
+  if (!LOW || (++lowN % 8 === 0)) R.render(S, C); miss(now, raw);
 }
 let lowN = 0;
 export const zeichne = () => R.render(S, C);
-export const info = () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, ratio });
+export const info = () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, ratio: R.getPixelRatio(), stufe, schatten: spot.castShadow });

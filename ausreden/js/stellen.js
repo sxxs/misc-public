@@ -1,6 +1,12 @@
 // Places worth rehearsing. No DOM, also checked by werkzeug/pruefen.mjs.
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
+  ['Folge 6: Gleich hier (zum Ausprobieren mit Kindern)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 6: Es wird aufgerufen', 'Nummernausgabe, Auftritt Brömmel und Statue, Herr Zahl zählt', 'nummern', /^Personal zuerst/, /^@grosser nickt/, { merk: ['nummern'] }],
+  ['Folge 6: Am Schwanz', 'Die Schlange frisst Brömmel', 'schwanz', /^Sie wächst/, /^@grosser nickt/, { merk: ['schwanz'], nimm: /Schild/ }],
+  ['Folge 6: Grund der Verspätung', 'Die zweite eigene Zeile, die Mutter wacht auf', 'grund', /^Verspätung darf/, /^Nur ein paar Leute/, { merk: ['nummern'] }],
+  ['Folge 6: Alle bitte einmal umdrehen', 'Die ganze Schlange dreht sich auf einmal, dann der Sockel', 'dran', /^Vor ihm sind noch sechs/, /^So\. Jetzt ist es da/, { merk: ['nummern'] }],
+  ['Folge 6: Der Name', 'Eine alte Ente, dann der Horizont', 'ente', /^Ohne Namen/, /^@schwarz/, { merk: ['nummern'] }],
   ['Folge 5: Der Besen und das kleine Wort', 'Was unter dem Schmutz steht', 'doch', /Bisher stand ich/, /Seit wann/],
   ['Folge 5: Zwei Sachen gleichzeitig', 'Mit wem redet sie gerade? Dazu der Stempel', 'diktat', /Unser Dino ist alt\.$/, /nie gesagt/, { merk: ['diktat'] }],
   ['Folge 5: Der Zeuge fällt', 'Krach, Loch, und Kowalke hört mit', 'zeuge', /Haben Sie die Dinos/, /Den stelle ich ein/, { merk: ['zeuge'] }],

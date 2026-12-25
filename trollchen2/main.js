@@ -1,6 +1,7 @@
 // Kein Pony - game loop, input, commentator, screens
 (function () {
 'use strict';
+if (window.UMZIEHEN) return;                         // umzug.js is on its way to the new address
 const { Sim, TS, W, H, HZ, PW, PH, dareFail, dareWon } = TSim, { LEVELS, WORLDS } = TLevels, { UNTEN } = TUnten, A = TAudio, M = MUSIK, R = TRender, F = STIFT, $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search), DEBUG = Q.get('debug') === '1', STEP = 12, AK = TAkte;
 // ---- storage ----
@@ -80,7 +81,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) held.keys &= ~k; });
 function release() { held.keys = held.touch = held.mouse = 0; show(); }
 addEventListener('blur', () => { release(); if (G.mode === 'play' && G.sim && G.sim.t > 60 && !G.tipOpen && !G.demo && !G.film && !$('dlg').open) pause(); }); addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { release(); if (document.hidden) { if (G.mode === 'play' && G.sim.t > 60) pause(); } });
+document.addEventListener('visibilitychange', () => { release(); if (document.hidden) { if (G.mode === 'play' && G.sim && G.sim.t > 60) pause(); } });
 let unlocked = false;
 function unlock() { A.init(); if (!unlocked && A.ctx) { unlocked = true; for (const k of ['music', 'sfx', 'voice']) A.set(k, save.set[k]); ['teleport', 'death_1', 'win', 'spike', 'bridge', 'levelStart'].forEach(c => A.load(c)); setTimeout(() => ['death_2', 'death_3', 'flip', 'fade', 'move', 'death_4'].forEach(c => A.load(c)), 4000); if (!save.last && G.kind === 'story' && G.idx === 0 && !G.level.under) setTimeout(() => { if (G.mode === 'play' && !inputNow() && G.sim.t < 900 && !G.sim.way) say('Ah. Du bist wach.', 1); }, 350); } }
 
@@ -198,7 +199,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.8.4', errs = [];
+const VERSION = '3.8.8', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -256,7 +257,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.4'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.8'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -454,6 +455,23 @@ function gelesen(q) {
   for (const [k, d] of Object.entries(obj(s.day)).slice(-30)) if (/^\d{1,9}$/.test(k) && d) o.day[k] = { t: num(d.t), d: num(d.d) }; o.find = (Array.isArray(s.find) ? s.find : []).filter((k, i, a) => FINDS[k] && a.indexOf(k) === i); for (const [k, max] of [['own', 60], ['post', 10]]) o[k] = (Array.isArray(s[k]) ? s[k] : []).slice(0, max).map(l => TShare.clean(l)).filter(Boolean);
   const a = obj(s.akte); for (const k of ['c', 'l', 'o']) o.akte[k] = flat(a[k]); for (const k of ['j', 'm', 'z', 'k', 'f', 'v']) o.akte[k] = Math.max(0, num(a[k])); return { n: clean(typeof q.n === 'string' ? q.n : ''), save: o };
 }
+// What umzug.js brought from the old address. Anybody can write such a link: it goes through the same check as a file, never overwrites
+// anybody, and whoever has played here already is asked first. The same packet is taken over once, so players deleted since then stay away.
+const UMZUG = 'trollchen2_umzug';
+async function umzug(p) {
+  const da = [].concat(read(UMZUG) || []), h = String(hash(JSON.stringify([p.leute, p.opfer]))); if (da.includes(h)) return false;
+  const neu = p.leute.slice(0, 8).map(q => q && gelesen({ app: 'trollchen2-stand', n: q.n, save: q.save })).filter(Boolean); if (!neu.length) return false;
+  const leer = leute.list.length === 1 && !leute.list[0].n && !doneCount() && !save.deaths && !save.own.length;
+  if (!leer && !await ask('Von der alten Adresse kommt etwas mit: ' + neu.map(q => (q.n || 'Spieler ohne Namen') + ' (' + Object.keys(q.save.done).length + ' Level, ' + q.save.deaths + ' Stürze)').join(', ') + '. Dazunehmen? Dein Stand hier bleibt, wie er ist.', null, 'Dazunehmen')) return false;
+  const list = leer ? [] : leute.list.slice(), t = Date.now().toString(36), o = read(OPFER) || {};
+  try {
+    neu.forEach((q, i) => { const k = leer && !i ? 'trollchen2_v1' : 'trollchen2_v1:' + t + i; localStorage.setItem(k, JSON.stringify(q.save)); list.push({ n: q.n || (leer ? '' : 'Umgezogen'), k }); });
+    localStorage.setItem(LEUTE, JSON.stringify({ cur: leer ? (neu[p.cur] ? p.cur : 0) : leute.cur, list }));
+    for (const [k, q] of Object.entries(p.opfer || {}).slice(-80)) if (/^[\w-]{1,16}$/.test(k) && !o[k] && q && typeof q === 'object') o[k] = Object.fromEntries(Object.entries(q).slice(0, 8).filter(e => clean(e[0]) && Array.isArray(e[1])).map(([n, z]) => [clean(n), [Math.max(0, z[0] | 0), z[1] ? 1 : 0]]));
+    localStorage.setItem(OPFER, JSON.stringify(o)); localStorage.setItem(UMZUG, JSON.stringify(da.concat(h).slice(-20)));
+  } catch (e) { speicherVoll(); return false; }
+  return true;
+}
 $('stand').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || f.size > 4e6) return; let q = null; try { q = gelesen(JSON.parse(await f.text())); } catch (x) {} if (!q) return void ask('Das ist kein Spielstand von hier.', null, 'Schade', '');
   if (!await ask('Spielstand' + (q.n ? ' von ' + q.n : '') + ' laden: ' + Object.keys(q.save.done).length + ' Level, ' + q.save.deaths + ' Stürze. Er kommt als neuer Spieler dazu.', null, 'Laden')) return;
@@ -555,6 +573,6 @@ function boot() {
 }
 addEventListener('hashchange', () => { if (/^#(l=|s=|turm)/.test(location.hash)) boot(); });
 const fonts = document.fonts ? Promise.race([Promise.all(['20px T', '20px H'].map(f => document.fonts.load(f))), new Promise(k => setTimeout(k, 1500))]).catch(() => {}) : Promise.resolve();
-fonts.then(() => { boot(); requestAnimationFrame(frame); });
+fonts.then(async () => { if (window.UMZUG && await umzug(window.UMZUG).catch(() => false)) { alt = true; return location.reload(); } window.UMZUG = null; boot(); requestAnimationFrame(frame); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -1,0 +1,27 @@
+/* The pages beside the stage: erwachsene.html, impressum.html, datenschutz.html. A programme sheet on petrol wallpaper: one column, scrolls, prints */
+@font-face { font-family: Bowlby; src: url(fonts/bowlby-one-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Atkinson; font-weight: 700; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2'); font-display: swap; }
+:root { --tusche: #17161c; --gelb: #ffd23f; --creme: #fff4dc; --rot: #b92c19; --petrol: #1d5a5c; color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #143f41 repeating-linear-gradient(90deg, #143f41 0 34px, #174749 34px 68px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; padding: clamp(0px, 4vw, 48px) clamp(0px, 3vw, 32px); color: var(--tusche); font: 400 18px/1.6 Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, 'Times New Roman', serif; }
+main { max-width: 42em; margin: 0 auto; padding: clamp(20px, 5vw, 48px) clamp(18px, 6vw, 62px) clamp(28px, 5vw, 52px); background: var(--creme); box-shadow: 0 7px 0 rgba(10, 5, 12, .34), 0 16px 30px rgba(0, 0, 0, .4); overflow-wrap: break-word; }
+h1 { margin: .55em 0 .5em; font: 400 clamp(18px, 5.7vw, 44px)/1.08 Bowlby, Atkinson, system-ui, sans-serif; text-wrap: balance; hyphens: manual; }
+h2 { margin: 1.9em 0 .35em; font: 700 1.22em/1.25 Atkinson, system-ui, sans-serif; break-after: avoid; }
+p { margin: 0 0 .85em; } ul { margin: 0 0 .85em; padding-left: 1.2em; } li { margin-bottom: .35em; } li::marker { color: var(--rot); }
+a { color: #0f5558; text-underline-offset: .17em; text-decoration-thickness: .08em; } a:hover { color: var(--rot); }
+:focus-visible { outline: 3px solid var(--petrol); outline-offset: 3px; } #liste:focus { outline: none; }
+.nav { display: flex; flex-wrap: wrap; gap: .5em .7em; margin: 0; font: 700 16px/1.2 Atkinson, system-ui, sans-serif; }
+.nav a, button { display: inline-flex; align-items: center; gap: .45em; min-height: 44px; padding: .5em 1em; border: 0; background: var(--gelb); color: var(--tusche); font: 700 16px/1.2 Atkinson, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.nav a + a { background: #f1dfb4; } .nav a:hover, button:hover { background: var(--tusche); color: var(--creme); }
+.spruch { font: 700 1.16em/1.35 Atkinson, system-ui, sans-serif; } .bild { margin: 1.3em 0 0; } .bild img { display: block; width: 100%; height: auto; background: var(--petrol); }
+main > .nav:last-child { margin-top: 1.6em; }
+ul.namen { list-style: none; padding: 0; } .namen li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3em .8em; margin: 0; padding: .4em 0; border-bottom: 2px dotted rgba(23, 22, 28, .3); }
+.namen b { font: 700 1.05em/1.2 Atkinson, system-ui, sans-serif; overflow-wrap: anywhere; } .namen button { background: #f1dfb4; } .namen button.rot { background: var(--rot); color: #fff; } .namen button:hover { background: var(--tusche); color: var(--creme); }
+.namen .frage { justify-content: flex-start; padding: .9em 0; } .namen .frage p { flex: 1 1 100%; margin: 0 0 .3em; }
+.druck { display: none; }
+@media print {
+  .druck { display: block; font-weight: 700; }
+  html, body, main { background: none; box-shadow: none; padding: 0; } body { font-size: 11pt; line-height: 1.45; } main { max-width: none; } .nav, #weitersagen, #namen, #liste, .bild { display: none; }
+  h2 { margin-top: 1.2em; } a { color: inherit; } p, li { orphans: 3; widows: 3; } main p a[href^=http]::after { content: ' (' attr(href) ')'; font-size: .85em; overflow-wrap: anywhere; }
+}

@@ -1,4 +1,6 @@
-# Ausreden: Konzept
+# Tipp dich raus! Konzept
+
+Bis Version 0.10 hieß das Spiel „Ausreden“. Ordner, Adresse und Speicherschlüssel heißen weiter so.
 
 Was das Spiel will und nach welchen Regeln neue Folgen entstehen. Technik und Prüfungen stehen in `../CLAUDE.md`, das Format der Drehbücher oben in `folgen/folge-1.txt`.
 
@@ -16,6 +18,7 @@ Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in
 | 3 | Ziffern, lange Wörter, seltene Buchstaben (x, y, q) | Inventur |
 | 4 | `!` `?` `:` `-` und `@` | Nachrichten an alle, Schilder, Elternabend |
 | 5 | `( )` `"` `/`, dazu der Gedankenstrich ` - ` | Der Dino will, dass auf seinem Schild etwas Richtiges steht |
+| 6 | eigener Text ohne Vorlage, dazu Enter und Rücktaste | Auf dem leeren Schild soll stehen, was gleich kommt |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -99,16 +102,36 @@ Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den A
 - Gesprochene Pointen müssen beim Hören funktionieren. Was man nur lesen kann, gehört auf ein Schild, einen Bildschirm oder in den getippten Satz.
 - Die Vertretung aus Folge 1 und 2 ist als Witz verbraucht. Muster dürfen wiederkehren, aber nicht in zwei Folgen nacheinander an derselben Stelle.
 
-## Selbst erfundene Ausreden (offen)
+## Startseite und alles um das Spiel herum
 
-Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber billig, wenn alle dieselbe Antwort bekommen. Es lohnt sich erst, wenn die Figuren erkennbar auf den Inhalt eingehen:
+Entschieden für 0.11, damit fremde Kinder und Eltern ohne Erklärung zurechtkommen.
 
-- Zwei Kinder mit verschiedenen Sätzen sollen verschiedene Reaktionen sehen.
-- Denkbar ohne Server: Stichwörter und Merkmale erkennen (Tier, Essen, Familie, Ort, Zahl, sehr kurz, sehr lang, „weil“, eine Frage, ein schon benutzter Satz), je Merkmal mehrere vorher aufgenommene Antworten, und eine Figur greift später darauf zurück.
-- Nicht erkannte Sätze brauchen Antworten, die zu allem passen und trotzdem nicht beliebig klingen.
-- Vorher als kleiner Versuch an einer Stelle ausprobieren, nicht gleich als Spielmodus.
+- **Eine Sache ist groß.** Die Startseite zeigt ein Plakat mit einem großen Streifen: dort geht es weiter. Darunter stehen höchstens drei kleine Streifen mit je einer Zeile. Prozente gibt es nicht, nur den Namen der letzten Szene.
+- **Menüs werden getippt** wie alles andere. Klicken geht immer auch. Esc führt zurück.
+- **Nachspielen kostet nichts.** Jede Folge hat ihr eigenes Lesezeichen, eine einzelne Szene legt keins an. Deshalb gibt es auch keine Warnfragen.
+- **Der Titel vertippt sich.** Ein Buchstabe hängt zuerst falsch, und zwar die Nachbartaste. Wer sofort den richtigen tippt, rückt ihn selbst gerade.
+- **Fehler sprechen die Sprache des Museums** („Der Vorhang klemmt.“) und sagen, was man tun kann.
+- **Gelobt wird nur echter Fortschritt.** Lieber kein Satz auf dem Dienstausweis als einer, der auch bei gleichem Tempo erschiene.
+- **Erwachsene haben eine eigene Seite.** Dort steht auch, was das Spiel nicht verspricht: dass Kinder dadurch schneller tippen, hat niemand gemessen.
+- **Bewusst nicht:** Konten, Ranglisten, Statistiktabellen, Bildschirmtastatur, Anleitung, Knöpfe sozialer Netzwerke.
+
+## Eigener Text (Folge 6)
+
+Dreimal schreibt das Kind selbst weiter: „Gleich hier: …“, „Grund der Verspätung: …“, „Name: …“. Was dort steht, bestimmt Requisiten, Reaktionen und den neuen Namen des Dinos.
+
+- Der Text wird nie beurteilt, verbessert oder gelobt. Keine Uhr, kein Verdacht, keine Tippfehler, keine Statistik, kein Vorschlag „Meintest du …?“.
+- **Keine Figur versteht ihn, alle tun so.** Niemand spricht ihn aus, die Figuren sagen „das“ und „es“. Deshalb kommen die Sätze ohne neue Aufnahmen aus.
+- Der Text kommt mindestens zweimal wieder, einmal gleich und einmal dort, wo er unerwartet passt („Bin ich das?“).
+- Ein kleines Programm ohne Wörterbuch ordnet ihn einer Gruppe zu (Tier, Essen, Tastensalat, ein Buchstabe …). Was es nicht kennt, bekommt eine von sechs Reaktionen, die zu allem passen. Sie behaupten nie, dass der Sprecher die Sache besitzt oder dass es sie nicht gibt.
+- Klo-Humor ist willkommen. Beleidigungen und Sexuelles kommen nicht an die Wand. „88“, „ss“ und „kkk“ allein gelten ohne Vorwurf als leeres Blatt.
+- Erkennbar Trauriges wird ohne Witz abgenommen und nicht gespeichert. Im Zweifel lieber einmal zu oft: Das kostet nur einen Gag. Trauer ohne bekannte Wörter erkennt das Programm nicht.
+- Zweimal leeres Enter genügt, dann schreibt Kowalke selbst etwas hin. Niemand muss etwas erfinden.
+- Offen: Lachen Kinder über Lücke 1 und „Bin ich das?“? Dafür steht eine Stelle ganz oben auf der Probebühne. Bis dahin sind die Sätze nicht aufgenommen.
 
 ## Ideen
 
-- Folge 6: Wen besucht ein Dino mit fünfzig Milliarden Verwandten zuerst? Währenddessen sitzt die Klasse vor dem leeren Sockel und wartet, denn auf dem Schild steht ja, dass er nur kurz weg ist.
+- Folge 7: Wie räumt man einen Ausgang, vor dem alle miteinander verwandt sind? Vielleicht ist einer von ihnen gar nicht verwandt. Der Name aus Folge 6 darf wieder auftauchen, aber nicht nötig sein.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
+- Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
+- Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.
+- Verhör mit einem Anlass des Tages („Brömmel hat noch Fragen. Drei Minuten.“). Braucht neue Aufnahmen.

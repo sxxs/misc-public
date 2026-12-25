@@ -1,0 +1,29 @@
+# Checks the game and then whether the own server has fetched it (trollchen2/tools/server/ANLEITUNG.md). Holds no secrets and touches no server.
+name: hierkeinpony.de
+on:
+  push:
+    branches: [main]
+    paths: ['trollchen2/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hierkeinpony
+  cancel-in-progress: true
+jobs:
+  online:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proofs, versions, files, recordings
+        run: node trollchen2/tools/pruefen.js
+      - name: Is it online?
+        run: |
+          soll=$(git rev-parse HEAD:trollchen2)
+          for i in $(seq 40); do
+            ist=$(curl -fsS --max-time 10 "https://hierkeinpony.de/stand.txt?$i" || true)
+            if [ "$ist" = "$soll" ]; then echo "online after about $((i * 15 - 15)) s"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::hierkeinpony.de still shows ${ist:-nothing}, expected $soll"; exit 1

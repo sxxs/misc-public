@@ -8,7 +8,7 @@ const OBEN = HOCH * .425, UNTEN = -HOCH * .235; // free between the valance and 
 const GRUEN = '#6b5c3c', TINTE = '#1f3570', LINIE = '#b3a176';
 let C, traeger, dunkel, blatt, plakat, besen, holz, da = null, wer = null, hoehe = 0, hoeheZ = 0, platz = 0, platzZ = 0, roll = 0;
 /* Everything that is written. Emptied with every change of place */
-const Z = {}; const leer = () => Object.assign(Z, { form: null, zeilen: [], stempel: [], name: '', zustand: 'aus', wort: '', frei: 99, weiss: '', haengt: false, zustandDavor: null });
+const Z = {}; const leer = () => Object.assign(Z, { form: null, zeilen: [], stempel: [], name: '', zustand: 'aus', wort: '', frei: 99, weiss: '', haengt: false, zustandDavor: null, eigen: {} });
 leer();
 
 /* ---------- forms: questions already printed, n ruled lines for each answer ---------- */
@@ -84,10 +84,44 @@ function malKarte() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(karte.grund, 0, 0); g.setTransform(px, 0, 0, px, 0, 0); g.fillStyle = '#2f62b8'; g.textAlign = 'left'; const t = Z.weiss, a = t.slice(0, TEILUNG), b = t.slice(TEILUNG);
   g.font = '700 .24px Atkinson'; g.fillText(a, .24, .5); g.font = '700 .205px Atkinson'; g.fillText(b, .24, .92); if (t.length < IDA.length) { const u = t.length >= TEILUNG; g.font = `700 ${u ? .205 : .24}px Atkinson`; g.fillStyle = F.rot; g.fillRect(.25 + breit(g, u ? b : a), u ? .94 : .52, .11, .025); } karte.t.needsUpdate = true;
 }
+/* ---------- episode 6: three surfaces for the text the player makes up. It stands there as typed, whatever it is; it only gets smaller, and a word that is too long breaks ---------- */
+const HAND = { held: '#2f62b8', kowalke: '#5b3a1e' }, RTL = /[\u0590-\u08ff\ufb1d-\ufefc]/, teile = t => globalThis.Intl?.Segmenter ? [...new Intl.Segmenter().segment(t)].map(x => x.segment) : [...t];
+/* The largest size (at most max) at which text fits into w x h, and its lines. Words stay whole unless that would make everything tiny */
+let mg; export function passe(text, w, h, max, zeile = 1.16) {
+  mg ??= document.createElement('canvas').getContext('2d'); mg.font = '700 100px Atkinson'; const b = t => mg.measureText(t).width / 100, W = text.split(/(?<=[ \-/])/);
+  const brich = (s, hart) => { const L = ['']; for (const wort of W) { if (b(L.at(-1) + wort.trimEnd()) * s <= w) { L[L.length - 1] += wort; continue; } if (b(wort.trimEnd()) * s <= w) { L.push(wort); continue; } if (!hart) return null; for (const z of teile(wort)) { if (L.at(-1) && b(L.at(-1) + z) * s > w && z !== ' ') L.push(''); L[L.length - 1] += z; } } return L; };
+  const such = hart => { for (let s = max; s > .008; s *= .965) { const L = brich(s, hart); if (L && L.length * s * zeile <= h) return { s, L }; } return { s: 0, L: [text] }; }, ganz = such(false), hart = such(true); return { ...(ganz.s > hart.s * .6 ? ganz : hart), b, zeile };
+}
+/* writes it into the box; links: left-aligned (as while typing), strich: the red cursor behind the last letter */
+export function schreibBlock(g, text, x, y, w, h, max, { farbe = HAND.held, links, strich, schraeg } = {}) {
+  const P = passe(text, w, h, max), r = RTL.test(text), n = P.L.length, y0 = links ? y : y + (h - n * P.s * P.zeile) / 2; g.save(); g.font = `700 ${P.s}px Atkinson`; g.fillStyle = farbe; g.textBaseline = 'alphabetic'; g.direction = r ? 'rtl' : 'ltr'; g.textAlign = 'left'; let ex = x, ey = y0 + P.s * .92;
+  P.L.forEach((t, i) => { const u = i < n - 1 ? t.trimEnd() : t, bb = P.b(u) * P.s, X = links ? r ? x + w - bb : x : x + (w - P.b(u.trimEnd()) * P.s) / 2; ey = y0 + (i + .92) * P.s * P.zeile - P.s * .06; g.save(); g.translate(X, ey); if (schraeg) g.transform(1, 0, -.16, 1, 0, 0); g.textAlign = r ? 'right' : 'left'; g.fillText(u, r ? bb : 0, 0); g.restore(); ex = r ? X - .12 : X + bb; });
+  if (strich) { g.fillStyle = F.rot; g.fillRect(Math.min(ex + .02, x + w - .04), ey + P.s * .09, Math.max(.07, P.s * .42), Math.max(.016, P.s * .07)); } g.restore(); return P;
+}
+const pappe = (k, W, H, c, o) => k.cut([[-W / 2 + .05, .05], [W / 2 - .05, .06], [W / 2 - .06, H - .05], [-W / 2 + .05, H - .06]], c, { edge: .035, jit: .02, shade: .1, ...o });
+/* w, h: size; kopf: the beginning that is typed as usual (x, baseline, size, colour); feld: box of the own text; seite: number of sheets the surface has */
+const EIGEN = {
+  aushang: { w: 3.2, h: 1.38, px: 400, kopf: [.2, .41, .255, F.tusche], feld: [.2, .5, 2.8, .76, .64], gross: [.2, .4, 2.8, .94, .95], grund: (k, rueck) => { pappe(k, 3.2, 1.38, rueck ? '#d9b884' : '#fffdf6'); if (rueck) { for (const x of [-1.32, 1.32]) { k.g.save(); k.g.translate(x, 1.18); k.g.rotate(x > 0 ? -.7 : .7); k.rect(-.24, -.06, .48, .12, 'rgba(255,250,225,.75)', { edge: 0 }); k.g.restore(); } k.line([[-1.4, .16], [1.38, .14]], '#c09a62', .012); } else for (const x of [-1.46, 1.46]) k.dot(x, 1.24, .035, '#b9ad97'); } },
+  anzeige: { w: 3.3, h: 1.42, px: 400, kopf: [.2, .34, .2, F.gelb], feld: [.24, .54, 2.82, .7, .58], gross: [.24, .48, 2.82, .84, .82], grund: (k, rueck) => { k.cut([[-1.6, .05], [1.6, .05], [1.6, 1.37], [-1.6, 1.37]], '#1f3a66', { edge: .04, shade: .22, jit: .01 }); k.flat(-1.45, .96, 2.9, .012, 'rgba(255,255,255,.35)'); k.cut([[-1.48, .13], [1.48, .12], [1.47, .9], [-1.48, .91]], rueck ? '#d9b884' : '#fffdf6', { edge: .02, shade: .06 }); } },
+  zettel: { w: 2.7, h: 1.38, px: 400, kopf: [.3, .47, .22, F.tusche], feld: [.28, .56, 2.14, .58, .5], grund: (k, rueck) => { k.cut([[-1.28, .06], [1.28, .07], [1.27, 1.06], [1.06, 1.31], [-1.06, 1.32], [-1.28, 1.06]], rueck ? '#e3bf85' : F.creme, { edge: .035, jit: .02, shade: .1 }); k.dot(0, 1.17, .075, F.pappe); k.dot(0, 1.17, .05, '#3a2a30'); k.line([[-1, .2], [1, .19]], '#d9c49a', .014); } }
+};
+export const ANFANG = { aushang: 'Gleich hier:', anzeige: 'Grund der Verspätung:', zettel: 'Name:' };
+const eig = k => (Z.eigen[k] ??= { kopf: '', kopfN: 99, text: '', strich: false, hand: 'held', rueck: false, gestrichen: false }), tafeln = {};
+function malEigen(k) {
+  const v = tafeln[k], e = eig(k), E = EIGEN[k], { g, c, px } = v; const grund = (v.grund ??= {})[e.rueck] ??= (reseed(31), paint(E.w, E.h, q => E.grund(q, e.rueck), px)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(grund, 0, 0); g.setTransform(px, 0, 0, px, 0, 0);
+  const [x, y, s, farbe] = E.kopf, t = e.kopf.slice(0, e.kopfN), auf = k === 'anzeige'; g.font = `${s}px Bowlby`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = farbe; g.fillText(t, x, y); if (e.kopfN < e.kopf.length) { g.fillStyle = F.rot; g.fillRect(x + breit(g, t) + .02, y + .03, .13, .024); }
+  const winzig = !e.strich && k !== 'zettel' && teile(e.text).length < 4; /* one to three signs stand there big and in the middle */
+  if (e.text || e.strich) schreibBlock(g, e.text, ...winzig ? E.gross : E.feld, { farbe: HAND[e.hand], links: k !== 'zettel' && !winzig, strich: e.strich, schraeg: e.hand === 'kowalke' });
+  if (e.gestrichen && !auf) { g.font = `${s}px Bowlby`; const b = breit(g, 'Gleich'); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#d5301f'; for (const [q, dy] of [[.06, 0], [.042, .06]]) { g.lineWidth = q; g.beginPath(); g.moveTo(x - .07, y - .06 + dy); g.quadraticCurveTo(x + b * .5, y - .14 + dy, x + b + .06, y - .1 - dy); g.stroke(); } }
+  v.t.needsUpdate = true;
+}
+/* The own text on a surface. o: strich (cursor), hand ('held' or 'kowalke'), rueck (written on the back), gestrichen (the "Gleich" is struck out), kopf (the beginning, else complete) */
+export function eigen(name, text, o = {}) { const e = eig(name); Object.assign(e, { kopf: ANFANG[name], kopfN: 99, strich: false }, o, { text }); if (tafeln[name]) malEigen(name); }
+export const eigenIst = name => ({ ...eig(name) });
 const matt = (t, o = {}) => new T.MeshBasicMaterial({ map: t, alphaTest: .4, side: T.DoubleSide, fog: false, ...o });
 const nah = (w, h, draw, px = 300) => { const c = paint(w, h, draw, px), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(w, h), matt(t)); return m; };
 /* a small copy of the sign ('messing') or of the card ('weiss') for the stage; always shows what stands on the large one */
-export function kleinesSchild(art, breite) { const v = art === 'weiss' ? karte : messing, m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: v.t, alphaTest: .4, roughness: .8, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: v.t, emissiveIntensity: .22 })); m.scale.set(breite, breite * v.h / v.w, 1); m.castShadow = true; return m; }
+export function kleinesSchild(art, breite) { if (tafeln[art] && !tafeln[art].grund) malEigen(art); const v = tafeln[art] ?? (art === 'weiss' ? karte : messing), m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: v.t, alphaTest: .4, roughness: .8, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: v.t, emissiveIntensity: .22 })); m.scale.set(breite, breite * v.h / v.w, 1); m.castShadow = true; return m; }
 
 export function einrichten(kamera, szene) {
   C = kamera; szene.add(C); traeger = gruppe(C, 0, 0, -D); traeger.visible = false;
@@ -96,6 +130,7 @@ export function einrichten(kamera, szene) {
   const b = gruppe(traeger), c = document.createElement('canvas'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; blatt = { c, g: c.getContext('2d'), t, G: b, m: put(b, new T.Mesh(new T.PlaneGeometry(1, 1), matt(t))), schatten: schatten(b, B - .04, 1), grund: {}, h: 1, mitte: 0 }; blatt.m.scale.x = B; b.rotation.z = -.012; b.visible = false;
   messing = flach(MB, MH, 400); karte = flach(WB, WH, 400); const p = gruppe(traeger); plakat = { G: p, messing: gruppe(p), weiss: gruppe(p) }; p.visible = false;
   for (const [n, v] of [['messing', messing], ['weiss', karte]]) { const m = put(plakat[n], new T.Mesh(new T.PlaneGeometry(v.w, v.h), matt(v.t))); m.rotation.z = n === 'weiss' ? .012 : 0; schatten(plakat[n], v.w - .08, v.h - .08); }
+  for (const n in EIGEN) { const v = tafeln[n] = flach(EIGEN[n].w, EIGEN[n].h, EIGEN[n].px), q = plakat[n] = gruppe(p); put(q, new T.Mesh(new T.PlaneGeometry(v.w, v.h), matt(v.t))).rotation.z = n === 'anzeige' ? 0 : -.008; schatten(q, v.w - .08, v.h - .08); q.visible = false; }
   // the word that came off, a strip of brass
   plakat.streifen = put(plakat.messing, nah(2.1, .5, k => { k.cut([[-.98, .06], [.98, .08], [.97, .42], [-.98, .41]], '#dda733', { edge: .03 }); k.text('(ausgestorben)', .008, .158, .235, 'rgba(255,240,190,.6)', 'Atkinson'); k.text('(ausgestorben)', 0, .168, .235, '#4a2f08', 'Atkinson'); }, 400), .5, -.86, .03); plakat.streifen.rotation.z = -.09;
   // the hero's thumbs hold the white card
@@ -105,11 +140,11 @@ export function einrichten(kamera, szene) {
   holz = gruppe(traeger, 0, 0, .2); holz.visible = false;
 }
 /* ---------- what the commands use ---------- */
-export const FLAECHEN = ['schildchen', 'formular'];
+export const FLAECHEN = ['schildchen', 'formular', ...Object.keys(EIGEN)];
 export const offen = () => da;
 /* shows a surface or, with null, takes it away; at once: no movement */
 export function zeig(name, sofort) {
-  if (!FLAECHEN.includes(name)) name = null; const neu = name && da !== name; da = name; hoeheZ = name ? 1 : 0; platzZ = 0; if (name) { wer = name; blatt.G.visible = name === 'formular'; plakat.G.visible = !blatt.G.visible; if (neu) { if (blatt.G.visible) malBlatt(); else { malMessing(); malKarte(); } hoehe = Math.min(hoehe, .25); platz = 0; roll = rollZiel(); } stelle(); } if (sofort) hoehe = hoeheZ; if (sofort) stelle();
+  if (!FLAECHEN.includes(name)) name = null; const neu = name && da !== name; da = name; hoeheZ = name ? 1 : 0; platzZ = 0; if (name) { wer = name; blatt.G.visible = name === 'formular'; plakat.G.visible = !blatt.G.visible; if (neu) { if (blatt.G.visible) malBlatt(); else if (EIGEN[name]) malEigen(name); else { malMessing(); malKarte(); } hoehe = Math.min(hoehe, .25); platz = 0; roll = rollZiel(); } stelle(); } if (sofort) hoehe = hoeheZ; if (sofort) stelle();
 }
 /* somebody speaks while the surface is in the picture: it makes room at the top */
 export const machPlatz = an => { platzZ = an && da ? 1 : 0; };
@@ -125,7 +160,7 @@ export function haengt() { Z.haengt = true; Z.weiss = IDA; if (Z.zustand === 'we
 export const schildZustand = () => ({ zustand: Z.zustand, haengt: Z.haengt, wort: Z.wort });
 /* One typed line: i letters of text stand there. Called with every letter, with i = 0 at the beginning, and with the whole line when a scene is set up from the middle */
 export function schreibe(name, text, i) {
-  if (name === 'formular') { if (!Z.form) return; const z = Z.zeilen.at(-1); eintrag(text, i, !z || z.text !== text); } else if (name === 'schildchen') { if (Z.zustand === 'weiss') { Z.weiss = text.slice(0, i); malKarte(); } else { Z.frei = i >= text.length ? 99 : i; malMessing(); wisch = 3; } }
+  if (name === 'formular') { if (!Z.form) return; const z = Z.zeilen.at(-1); eintrag(text, i, !z || z.text !== text); } else if (name === 'schildchen') { if (Z.zustand === 'weiss') { Z.weiss = text.slice(0, i); malKarte(); } else { Z.frei = i >= text.length ? 99 : i; malMessing(); wisch = 3; } } else if (EIGEN[name]) { const e = eig(name); if (e.kopf !== text || i === 0) Object.assign(e, { text: '', rueck: false, gestrichen: false }); Object.assign(e, { kopf: text, kopfN: i, strich: i >= text.length && !e.text }); malEigen(name); }
 }
 let wisch = 0;
 /* The stamp comes down. Returns the imprint at once when nothing may move. warte, bums: from the caller, who also makes the noise */
@@ -144,11 +179,11 @@ export function zurueck() { if (!C) return; leer(); da = null; hoehe = hoeheZ = 
 let warWeiss = false; const rollZiel = () => { const h = blatt.h, raum = OBEN - UNTEN; if (h <= raum) return (OBEN + UNTEN) / 2; const y = .02 + blatt.mitte - h / 2 + .06; return Math.max(OBEN - h / 2, Math.min(UNTEN + h / 2, y)); }; // the line being written stays in the middle of the free space
 function stelle() {
   const e = hoehe * (2 - hoehe), s = Math.min(1, C.aspect / 1.62); traeger.visible = hoehe > .02; dunkel.visible = hoehe > .02; dunkel.material.opacity = .5 * e; traeger.scale.setScalar(s); if (!traeger.visible) return;
-  const ab = -(1 - e) * 2.2 - platz * .3; blatt.G.position.y = roll + ab; const m = (OBEN + UNTEN) / 2; plakat.G.position.y = m + ab + (Z.zustand === 'klammer' ? .17 : 0); if (da) warWeiss = Z.zustand === 'weiss'; const w = warWeiss; /* on its way down it stays what it was */ plakat.weiss.visible = w; plakat.messing.visible = !w; plakat.streifen.visible = Z.zustand === 'klammer';
+  const ab = -(1 - e) * 2.2 - platz * .3; blatt.G.position.y = roll + ab; const m = (OBEN + UNTEN) / 2; plakat.G.position.y = m + ab + (Z.zustand === 'klammer' ? .17 : 0); if (da) warWeiss = Z.zustand === 'weiss'; const w = warWeiss, eg = EIGEN[wer]; /* on its way down it stays what it was */ plakat.weiss.visible = w && !eg; plakat.messing.visible = !w && !eg; for (const k in EIGEN) plakat[k].visible = k === wer; plakat.streifen.visible = Z.zustand === 'klammer';
 }
 export function tick(n) { // 12 steps per second
   if (!traeger || (hoehe < .01 && !hoeheZ)) { if (traeger?.visible) stelle(); return; } hoehe += (hoeheZ - hoehe) * .55; if (Math.abs(hoeheZ - hoehe) < .02) hoehe = hoeheZ; platz += (platzZ - platz) * .5; roll += (rollZiel() - roll) * .4; stelle();
-  besen.visible = Z.zustand === 'schmutzig' && Z.frei < WORT.length; if (besen.visible) { const x = (Z.frei ? messing.x : messing.x0 ?? .7) - MB / 2; besen.position.set(x + .28 + (wisch % 2 ? .05 : 0), .46 + (wisch > 0 ? (wisch % 2) * .05 - .02 : 0), .06); besen.rotation.z = wisch > 0 ? (wisch % 2 ? .1 : -.06) : 0; if (wisch > 0) wisch--; } // it only moves with the letters
+  besen.visible = !EIGEN[wer] && Z.zustand === 'schmutzig' && Z.frei < WORT.length; if (besen.visible) { const x = (Z.frei ? messing.x : messing.x0 ?? .7) - MB / 2; besen.position.set(x + .28 + (wisch % 2 ? .05 : 0), .46 + (wisch > 0 ? (wisch % 2) * .05 - .02 : 0), .06); besen.rotation.z = wisch > 0 ? (wisch % 2 ? .1 : -.06) : 0; if (wisch > 0) wisch--; } // it only moves with the letters
 }
 /* for the preview: what is on the surfaces */
 export const inhalt = () => JSON.parse(JSON.stringify(Z));
