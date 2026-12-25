@@ -4,19 +4,20 @@ Public projects and demos - deployed via GitHub Pages
 
 ## Projects
 
-### [Ausreden](ausreden/)
+### [Tipp dich raus!](ausreden/)
 
-Ein Papptheater zum Tippen. Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
+Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.10.0 (fünf Folgen)
+**[Play](https://sxxs.github.io/misc-public/ausreden/)** | v0.11.0 (fünf Folgen)
 
 - Braucht eine richtige Tastatur
-- Folge 1 „Ich bin nicht hier“ und danach das endlose „Verhör“
+- Folge 1 „Ich bin nicht hier“, danach vier weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
 - Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
 - Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
-- Fortschritt wird bei jedem Satz gespeichert
+- Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät
 - Verzweigte Geschichte mit geheimen Szenen und zwei Enden
-- Wochen-, Monats- und Jahresrückblick über das eigene Tippen, nur auf dem Gerät gespeichert
+- Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
+- [Seite für Erwachsene](https://sxxs.github.io/misc-public/ausreden/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
 
 ### [Pocket Heist](pocket-heist/)
 

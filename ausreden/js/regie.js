@@ -3,13 +3,17 @@ import * as B from './buehne.js';
 import { fx, an, tuschRest } from './ton.js';
 import { warte, nach } from './uhr.js';
 import { sprich, still } from './stimme.js';
-import { name } from './speicher.js';
+import { name, lesen, schreiben } from './speicher.js';
 import { paint, F, rnd } from './papier.js';
 import { aufUeberspringen, status } from './tippen.js';
 import { machPlatz } from './flaechen.js';
+import { ZEILEN, TITEL } from './titel.js';
+import { vertippe } from './vertipper.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
-const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
+/* eile(true): somebody has left a board with Esc. The wait that is running and all that follow are over at once, until eile(false) */
+let eilig = false, warten = null; export const eile = an => { eilig = an; if (an) warten?.(); };
+const wartetAufTaste = ms => new Promise(r => { if (eilig) return r(); const ende = () => { halt(); aufUeberspringen(null); warten = null; status.weiter = false; r(); }, halt = nach(ms, ende); warten = ende; status.weiter = true; aufUeberspringen(ende); });
 const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino' };
 
 /* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand, the broom on the floor */
@@ -48,6 +52,10 @@ export function setzBlase() {
   let h = b.offsetHeight, seite = 0, spitzeY = 0; const jetzig = maengel(l, y, W, h, true).n, hoch = h > innerHeight * .24; const ab = augenFrei.an ? .7 : 1.6, besser = augenFrei.an ? .4 : 1; if (jetzig > ab || hoch) { // the usual place is bad: look for the best one, also with other proportions
     let gut = null; const vorher = l, breite = b.style.maxWidth; for (const m of [b.style.maxWidth, ...augenFrei.an ? [innerWidth * .175 + 'px'] : [], innerWidth * .24 + 'px', innerWidth * .3 + 'px', innerWidth * .46 + 'px', innerWidth * .58 + 'px']) { b.style.maxWidth = m; const w = b.offsetWidth, hh = b.offsetHeight; const tief = (ich.haar - hh - 1.05 * em) / innerHeight; /* right above somebody small */ for (const yy of augenFrei.an && tief > .13 && tief < .45 ? [.1, .125, tief] : [.1, .125]) for (let i = 0; i <= 70; i++) { const ll = innerWidth * .035 + (innerWidth * .93 - w) * i / 70; if (yy === tief && leute.some(q => deckt(ll, innerHeight * yy, w, hh, q, q.stirn, q.kinn) > .04)) continue; const q = maengel(ll, innerHeight * yy, w, hh), n = q.n + Math.abs(ll - vorher) / innerWidth * .6 + hh / innerHeight * 3; if (!gut || n < gut.n) gut = { n, l: ll, y: innerHeight * yy, m, e: q.e }; } }
     if (hoch || gut.n < jetzig - besser) { ({ l, y } = gut); [, spitzeY, seite] = gut.e; } b.style.maxWidth = hoch || gut.n < jetzig - besser ? gut.m : breite; W = b.offsetWidth; h = b.offsetHeight; // hardly better, as with a speaker outside the picture: stay
+  }
+  if (innerHeight > innerWidth && !seite) { // upright window: half the stage above the heads is empty, so the strip hangs right above the speaker, and beside the noses and the file of the interrogation
+    const tief = Math.min(ich.haar, ...leute.filter(q => q.x + q.r > l && q.x - q.r < l + W).map(q => q.haar)) - h - 1.1 * em; if (tief > y) y = tief;
+    for (const q of document.querySelectorAll('#stand > :not(.weg, .leer)')) { const r = q.getBoundingClientRect(); if (r.bottom > y - .7 * em && r.top < y + h && r.left < l + W + .5 * em && r.right > l) l = Math.max(innerWidth * .035, r.left - W - .5 * em); }
   }
   b.style.left = l + 'px'; b.style.top = y + 'px';
   // the tail points at the speaker, wherever the strip had to go
@@ -99,7 +107,7 @@ function malRahmen() { // valance on top, narrow drapes left and right, floorboa
   bogen(0, 'rgba(0,0,0,0)', 1.4);
 }
 export function einrichten() {
-  malVorhang($('#vorhang .links')); malVorhang($('#vorhang .rechts'), true); malRahmen(); addEventListener('resize', malRahmen);
+  malVorhang($('#vorhang .links')); malVorhang($('#vorhang .rechts'), true); malRahmen(); addEventListener('resize', malRahmen); addEventListener('resize', () => { for (const ms of [50, 400]) setTimeout(setzBlase, ms); }); // the camera comes first
   const k = document.createElement('canvas'); k.width = k.height = 180; const g = k.getContext('2d'), im = g.createImageData(180, 180); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.random() * 255; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); $('#korn').style.backgroundImage = `url(${k.toDataURL()})`;
 }
 export async function vorhang(auf, sofort) { const v = $('#vorhang'); if (v.classList.contains('auf') === auf) return; if (!auf) stille(); v.classList.toggle('sofort', !!sofort); v.classList.toggle('auf', auf); if (sofort) return; if (an()) fx.vorhang(); await warte(auf ? .75 : 1.05); }
@@ -107,14 +115,24 @@ export async function vorhang(auf, sofort) { const v = $('#vorhang'); if (v.clas
 /* ---------- boards ---------- */
 export function tafel(...kinder) { $('#tafel').replaceChildren(...kinder); }
 const FARB = [F.rot, F.gelb, '#2f7f86', F.creme, '#e98fae', F.gelb, F.rot, '#7fb0a0'];
-export function schriftzug(wort) {
-  const t = el('div', 'titel'); [...wort].forEach((b, i) => { const s = el('span', 'bst'); s.style.setProperty('--s', ((i % 2 ? 1 : -1) * (7 + rnd() * 9)) + 'deg'); s.style.animationDelay = i * .07 + 's'; 
-    const cg = document.createElement('canvas').getContext('2d'); cg.font = '92px Bowlby'; const bw = cg.measureText(b).width / 100 + .22, c = paint(bw, 1.2, k => { k.g.font = '.92px Bowlby'; const w = k.g.measureText(b).width / 2; k.cut([[-w - .055, .1], [w + .06, .06], [w + .035, 1.06], [-w - .035, 1.1]], FARB[i % 8], { edge: .035 }); k.text(b, .02, .235, .92, 'rgba(0,0,0,.28)'); k.text(b, 0, .26, .92, FARB[i % 8] === F.creme || FARB[i % 8] === F.gelb ? F.tusche : F.creme); }, 260);
-    c.style.rotate = (rnd() * 7 - 3.5) + 'deg'; s.append(c); t.append(s); }); return t;
+function buchstabe(b, i) { // one paper letter; i: decides the colour
+  const cg = document.createElement('canvas').getContext('2d'), f = FARB[i % 8]; cg.font = '92px Bowlby'; const bw = cg.measureText(b).width / 100 + .22, c = paint(bw, 1.2, k => { k.g.font = '.92px Bowlby'; const w = k.g.measureText(b).width / 2; k.cut([[-w - .055, .1], [w + .06, .06], [w + .035, 1.06], [-w - .035, 1.1]], f, { edge: .035 }); k.text(b, .02, .235, .92, 'rgba(0,0,0,.28)'); k.text(b, 0, .26, .92, f === F.creme || f === F.gelb ? F.tusche : F.creme); }, 260);
+  c.style.rotate = (rnd() * 7 - 3.5) + 'deg'; const h = el('span', 'faden'); h.append(c); h.breit = bw; return h;
+}
+let vertippt = false; export const nochmalVertippen = () => { vertippt = false; }; /* for rehearsals */ const RUHIG = matchMedia('(prefers-reduced-motion: reduce)');
+/* The title in hanging letters, one row per entry. gag: once per page load one letter is a slip of the finger at first; it falls and the right one is lowered.
+   Afterwards the element knows `falsch` (the letter that belongs there, while the wrong one hangs) and `richtig()` (puts it right at once) */
+export function schriftzug(zeilen = ZEILEN, { gag = false } = {}) {
+  const t = el('div', 'titel'), S = {}; t.setAttribute('role', 'img'); t.setAttribute('aria-label', TITEL); if (typeof zeilen === 'string') zeilen = [zeilen]; let n = 0;
+  zeilen.forEach((z, y) => { const r = el('div', 'reihe'); [...z].forEach((b, i) => { if (b === ' ') { r.append(el('span', 'luft' + (z.slice(0, i) === ZEILEN[0] ? ' ende' : ''))); return; } const s = S[y + '-' + i] = el('span', 'bst'), h = buchstabe(b, n); s.style.width = h.breit + 'em'; s.style.setProperty('--s', ((n % 2 ? 1 : -1) * (7 + rnd() * 9)) + 'deg'); s.style.animationDelay = n * .05 + 's'; s.farbe = n++; s.append(h); r.append(s); }); t.append(r); });
+  const v = gag && !vertippt && !RUHIG.matches && vertippe(zeilen, lesen('ausreden:vertippt')); if (!v) return t; vertippt = true; schreiben('ausreden:vertippt', v.ort);
+  const s = S[v.ort], h = buchstabe(v.ist, s.farbe); h.classList.add('schief'); h.style.setProperty('--b', h.breit + 'em'); const breit = s.style.width; s.style.width = Math.max(h.breit, parseFloat(breit)) + 'em'; s.replaceChildren(h); t.falsch = v.soll;
+  t.richtig = selbst => { if (!t.falsch || !t.isConnected) return; t.falsch = null; h.classList.add('faellt'); if (selbst) fx.griff('stempel', 3); else fx.papier(.6); const neu = buchstabe(v.soll, s.farbe); neu.classList.add('kommt'); if (selbst) neu.classList.add('schnell'); s.style.width = breit; s.append(neu); setTimeout(() => { if (t.isConnected) fx.klatsch(); }, selbst ? 160 : 760); setTimeout(() => h.remove(), 1000); };
+  nach(2700, () => t.richtig()); return t; // it hangs still after about a second
 }
 export function unterzeile(klein, gross, ohne) { const z = el('div', 'zettel unter' + (ohne ? ' ohne' : '')), p = el('div', 'p'); if (klein) { const s = el('small'); s.textContent = klein; p.append(s); } p.append(gross); z.append(p); return z; }
 export async function titelBild(name, klein, gross) {
-  const n = el('div', 'name-in'); n.textContent = `${name} in:`; const t = schriftzug('AUSREDEN'); tafel(n, t, unterzeile(klein, gross)); for (let i = 0; i < 8; i++) setTimeout(() => fx.klatsch(), 420 + i * 70); setTimeout(() => fx.tusch(), 1050);
+  const n = el('div', 'name-in'); n.textContent = `${name} in:`; const t = schriftzug(); tafel(n, t, unterzeile(klein, gross)); for (let i = 0; i < 9; i++) setTimeout(() => fx.klatsch(), 420 + i * 60); setTimeout(() => fx.tusch(), 1050);
   await warte(.6); await wartetAufTaste(4300); t.classList.add('weg'); fx.wusch(1); await warte(.55); tafel();
 }
 /* what was just made up is now a brass plate on the wall */

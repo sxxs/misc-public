@@ -1,4 +1,7 @@
 // Sound: buses, paper noises, combo hits. Synthesised, except the fanfare; music and voices are files.
+import { lesen, schreiben } from './speicher.js';
+/* What voices, music and fanfare are fetched with. Not the version of the game: raise it only when sound has been rendered again */
+export const MEDIEN = '0.10.0';
 export let ac = null, bus = {};
 let weiss, halle, tuschBuf, tuschBis = 0;
 /* seconds until the fanfare has faded far enough for somebody to speak */
@@ -9,7 +12,7 @@ export function starte(ctx) {
   ac = ctx ?? new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   const sr = ac.sampleRate;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
-  const aus = bus.aus = ac.createGain(); aus.gain.value = .8; comp.connect(aus).connect(ac.destination);
+  const aus = bus.aus = ac.createGain(); aus.gain.value = leise ? 0 : .8; comp.connect(aus).connect(ac.destination);
   weiss = ac.createBuffer(1, sr * 2, sr); const d = weiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // small theatre room
   const ir = ac.createBuffer(2, sr * 1.7 | 0, sr); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < x.length; i++) { const t = i / x.length; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .42 * t); x[i] = lp * Math.pow(1 - t, 3.2) * (i < 300 ? i / 300 : 1); } }
@@ -17,12 +20,14 @@ export function starte(ctx) {
   for (const [n, v, h] of [['musik', GRUND.musik * PEGEL.musik, 0], ['fx', GRUND.fx * PEGEL.fx, .2], ['stimme', GRUND.stimme * PEGEL.stimme, .1]]) { const g = ac.createGain(); g.gain.value = v; g.connect(comp); const s = ac.createGain(); s.gain.value = h; g.connect(s).connect(halle); bus[n] = g; }
   bus.halle = halle; ac.resume?.();
   if (regnet) regen(true);
-  fetch('musik/tusch.mp3?v=0.10.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
+  fetch('musik/tusch.mp3?v=' + MEDIEN).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
 }
 const GRUND = { musik: .5, fx: 1.2, stimme: 1.1 };
-export const PEGEL = { musik: 1, fx: 1, stimme: 1 }; try { Object.assign(PEGEL, JSON.parse(localStorage.getItem('ausreden:pegel'))); } catch { }
-export function pegel(n, v) { PEGEL[n] = v; localStorage.setItem('ausreden:pegel', JSON.stringify(PEGEL)); if (ac) bus[n].gain.setTargetAtTime(GRUND[n] * v, ac.currentTime, .03); }
-export function stumm(v) { if (ac) bus.aus.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
+export const PEGEL = { musik: 1, fx: 1, stimme: 1 }; try { Object.assign(PEGEL, JSON.parse(lesen('ausreden:pegel'))); } catch { }
+export function pegel(n, v) { PEGEL[n] = v; schreiben('ausreden:pegel', JSON.stringify(PEGEL)); if (ac) bus[n].gain.setTargetAtTime(GRUND[n] * v, ac.currentTime, .03); }
+/* muted or not is known here from the start: the very first click must not be loud */
+let leise = lesen('ausreden:stumm') === '1'; export const istStumm = () => leise;
+export function stumm(v) { leise = !!v; schreiben('ausreden:stumm', leise ? '1' : '0'); if (ac) bus.aus.gain.setTargetAtTime(v ? 0 : .8, ac.currentTime, .03); }
 const env = (g, t, a, spitze, d) => { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(spitze, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 const pan = (x, ziel) => { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, x)); p.connect(ziel); return p; };
 

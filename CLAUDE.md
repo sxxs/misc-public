@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.10.0)
+├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.11.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.1)
@@ -52,9 +52,9 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ## Project Details
 
-### Ausreden
+### Tipp dich raus! (folder `ausreden`)
 
-Paper theatre typing game in episodes (v0.10.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Called "Ausreden" until 0.10; folder, address and storage keys keep that name. Paper theatre typing game in episodes (v0.11.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -73,27 +73,34 @@ Paper theatre typing game in episodes (v0.10.0). Physical keyboard required. Van
 - Nobody speaks into the fanfare (`tuschRest` in `ton.js`)
 - Continuity on every route: a scene begins in the costume the one before ended in; if not, the script gives a reason and says `@kostuem k umgezogen`. Lines that refer back are recorded in variants behind `[flag]`, and `VORHER` / `EINMAL` in `werkzeug/pruefen.mjs` say what must have been heard before. Every optional scene sets its own flag with `@merke`, because it can be entered from the menu
 - The interrogation remembers: whoever gets the blame returns in follow-up questions, a trap question (the file is turned over), the statement and, with the next interrogator or in a later session (`profil().verhoer`), as a witness. A wrong answer in the trap costs no nose but a longer lie. Short answers are safe, bold ones (`frech`) count double. In `faelle.js` the joke belongs behind the last key: into `q2`, `r` and `z`, and `r` must fit both answers
-- The answers of one choice exclude each other: a new answer, or `@merke` at the start of a route, removes the flags of the others (`merken` in `skript.js`). A run started from the scene menu (`profil().quer`) never overwrites the file of a finished episode
+- The answers of one choice exclude each other: a new answer, or `@merke` at the start of a route, removes the flags of the others (`merken` in `skript.js`). A run that starts with a single scene (`einzeln` in `folge.js`) leaves no bookmark, and no run that began in the middle (`quer`) overwrites the file of a finished episode
 - `@ort` clears the stage, also when the place stays the same: everybody needed in a scene gets an `@auf` there (checked by `pruefen.mjs`)
 - A line is always typed to its last letter, nothing may cut it off (an intended cut looked like a bug)
-- The pause menu (Esc or button) is always reachable, progress is saved at every spoken line (`szene` + `zeile` in the profile). All waiting must go through `uhr.js`, which stops during the pause
+- The pause menu (Esc or button) is always reachable, progress is saved at every spoken line. All waiting must go through `uhr.js`, which stops during the pause
+- Bookmarks: one per episode, `profil().lauf[nr] = { szene, zeile, merk, quer }`, `zuletzt` is the episode played last (`weiterBei` in `folge.js` decides what "Weiter" means). The answers of the running evening live in `lauf` (`laufend()`), not in the profile. Saves of the old format are moved on loading (`umziehen` in `speicher.js`)
+- Storage only through `speicher.js` (`lesen`, `schreiben`, `sichern`): it may be blocked, full, damaged or shared with a second tab, and the game must go on. Keys only through the listener in `tippen.js`
+- Home and boards (`heim.js`): one large strip, at most three small ones with exactly one line each, no percentages. All first letters on a board differ, also with those of the scene names (none with H, V or Z). Every action has a visible button too, Esc always leads back, never a dialog before replaying
+- The title is mistyped once per page load by a neighbour key (`vertipper.js`, with a block list); no wrong letter for `!`
+- No request to another host, no tracking, no names or typed sentences in shared links (`teilen.js`). "Für Erwachsene" (with imprint and privacy statement) stays reachable from home, first visit, pause and phone poster. Never write "Tippspiel": in German that is betting on football
+- Progress is claimed only when it is real (`schneller` in `rueckblick.js`), a voice that does not arrive never blocks the play, slow computers get a cheaper picture by themselves (`BILD` in `buehne.js`)
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
 **Files:**
 - `folgen/folge-1.txt` to `folge-5.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
 - Episodes depend on returning and ambiguous lines: a sentence is planted casually and comes back soon after, within the same episode, where it fits unexpectedly. The plan is at the top of `folge-2.txt` to `folge-5.txt`. New planted lines get a rule in `VORHER`. Answers of earlier episodes (`profil().akte`, `akten[2]` ...) may change what others say, never what the player types
-- `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `faelle.js` its culprits and their follow-up questions, `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
+- `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `faelle.js` its culprits and their follow-up questions, `speicher.js` progress per name (`localStorage` key `ausreden:v1`), `heim.js` home, programme, page of an episode, names, `main.js` start, pause, evening loop, staff card, first visit, phone poster
+- `titel.js` is the one place for title, taglines and public address; where they also stand in static files is listed in `werkzeug/LIESMICH.md`. `erwachsene.html`, `impressum.html` and `datenschutz.html` share `seite.css`. `bilder/` is rendered by `werkzeug/bilder.mjs`. A small classic script in `index.html` puts up a note when the modules do not start
 - Writing surfaces: `@schuss schildchen`, `formular`, `guide` or `bildschirm` fills the picture with what the hero writes on (`flaechen.js`, forms in `FORM`), typed lines there carry `ohne`; `druckfehler.js` and `dino.js` hold the props and the dinosaur of episode 5, every function takes `zack` (final state at once, for resuming)
 - `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
 - `ton.js` synthesised effects and volumes, `stimme.js` recorded voices (`stimmen/<key>.mp3`) with lip sync, `musik.js` two-layer loops (`musik/<piece>-ruhig|voll.mp3`), the second layer follows the typing flow
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.10.0` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.11.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
 
-**Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
+**Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 
-**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays fifteen routes in a browser, about ten minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4 and 5 leave behind on the figures; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (scripts, menus, versions, pictures, a few seconds) and `node ausreden/werkzeug/spieltest.mjs` (plays fifteen routes in a browser, about ten minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4 and 5 leave behind on the figures, `Hülle` home, names, bookmarks, failures, sharing and phone poster, about a minute; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 

@@ -1,4 +1,6 @@
-# Ausreden: Konzept
+# Tipp dich raus! Konzept
+
+Bis Version 0.10 hieß das Spiel „Ausreden“. Ordner, Adresse und Speicherschlüssel heißen weiter so.
 
 Was das Spiel will und nach welchen Regeln neue Folgen entstehen. Technik und Prüfungen stehen in `../CLAUDE.md`, das Format der Drehbücher oben in `folgen/folge-1.txt`.
 
@@ -99,6 +101,19 @@ Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den A
 - Gesprochene Pointen müssen beim Hören funktionieren. Was man nur lesen kann, gehört auf ein Schild, einen Bildschirm oder in den getippten Satz.
 - Die Vertretung aus Folge 1 und 2 ist als Witz verbraucht. Muster dürfen wiederkehren, aber nicht in zwei Folgen nacheinander an derselben Stelle.
 
+## Startseite und alles um das Spiel herum
+
+Entschieden für 0.11, damit fremde Kinder und Eltern ohne Erklärung zurechtkommen.
+
+- **Eine Sache ist groß.** Die Startseite zeigt ein Plakat mit einem großen Streifen: dort geht es weiter. Darunter stehen höchstens drei kleine Streifen mit je einer Zeile. Prozente gibt es nicht, nur den Namen der letzten Szene.
+- **Menüs werden getippt** wie alles andere. Klicken geht immer auch. Esc führt zurück.
+- **Nachspielen kostet nichts.** Jede Folge hat ihr eigenes Lesezeichen, eine einzelne Szene legt keins an. Deshalb gibt es auch keine Warnfragen.
+- **Der Titel vertippt sich.** Ein Buchstabe hängt zuerst falsch, und zwar die Nachbartaste. Wer sofort den richtigen tippt, rückt ihn selbst gerade.
+- **Fehler sprechen die Sprache des Museums** („Der Vorhang klemmt.“) und sagen, was man tun kann.
+- **Gelobt wird nur echter Fortschritt.** Lieber kein Satz auf dem Dienstausweis als einer, der auch bei gleichem Tempo erschiene.
+- **Erwachsene haben eine eigene Seite.** Dort steht auch, was das Spiel nicht verspricht: dass Kinder dadurch schneller tippen, hat niemand gemessen.
+- **Bewusst nicht:** Konten, Ranglisten, Statistiktabellen, Bildschirmtastatur, Anleitung, Knöpfe sozialer Netzwerke.
+
 ## Selbst erfundene Ausreden (offen)
 
 Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber billig, wenn alle dieselbe Antwort bekommen. Es lohnt sich erst, wenn die Figuren erkennbar auf den Inhalt eingehen:
@@ -112,3 +127,6 @@ Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber bil
 
 - Folge 6: Wen besucht ein Dino mit fünfzig Milliarden Verwandten zuerst? Währenddessen sitzt die Klasse vor dem leeren Sockel und wartet, denn auf dem Schild steht ja, dass er nur kurz weg ist.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
+- Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
+- Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.
+- Verhör mit einem Anlass des Tages („Brömmel hat noch Fragen. Drei Minuten.“). Braucht neue Aufnahmen.

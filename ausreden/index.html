@@ -5,43 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache">
   <meta name="theme-color" content="#071317">
-  <meta name="description" content="Ausreden: ein Papptheater zum Tippen. Rede dich raus, bevor es peinlich wird.">
-  <title>Ausreden</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 8l56-4 0 52-54 4z' fill='%23ffd23f'/%3E%3Cpath d='M26 12h12l3 22c8 3 9 14 2 16H22c-8-2-7-13 1-16z' fill='%23e6e6dc' stroke='%2317161c' stroke-width='3'/%3E%3C/svg%3E">
+  <title>Tipp dich raus! Ein Papptheater für die Tastatur</title>
+  <meta name="description" content="Rede dich raus, bevor es peinlich wird. Ein Papptheater mit fünf Folgen für alle ab 9, die eine richtige Tastatur haben.">
+  <link rel="canonical" href="https://sxxs.github.io/misc-public/ausreden/">
+  <link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="bilder/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="bilder/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="Tipp dich raus!">
+  <meta property="og:title" content="Tipp dich raus!">
+  <meta property="og:description" content="Rede dich raus, bevor es peinlich wird. Ein Papptheater mit fünf Folgen für alle ab 9, die eine richtige Tastatur haben.">
+  <meta property="og:url" content="https://sxxs.github.io/misc-public/ausreden/">
+  <meta property="og:image" content="https://sxxs.github.io/misc-public/ausreden/bilder/vorschau-1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fonts/atkinson-hyperlegible-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/bowlby-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=0.10.0">
+  <link rel="stylesheet" href="style.css?v=0.11.0">
   <script type="importmap">
   {"imports": {
     "three": "./lib/three.min.js?v=0.188",
-    "./js/papier.js": "./js/papier.js?v=0.10.0",
-    "./js/figuren.js": "./js/figuren.js?v=0.10.0",
-    "./js/dino.js": "./js/dino.js?v=0.10.0",
-    "./js/flaechen.js": "./js/flaechen.js?v=0.10.0",
-    "./js/druckfehler.js": "./js/druckfehler.js?v=0.10.0",
-    "./js/orte.js": "./js/orte.js?v=0.10.0",
-    "./js/buehne.js": "./js/buehne.js?v=0.10.0",
-    "./js/ton.js": "./js/ton.js?v=0.10.0",
-    "./js/musik.js": "./js/musik.js?v=0.10.0",
-    "./js/speicher.js": "./js/speicher.js?v=0.10.0",
-    "./js/tippen.js": "./js/tippen.js?v=0.10.0",
-    "./js/regie.js": "./js/regie.js?v=0.10.0",
-    "./js/folge.js": "./js/folge.js?v=0.10.0",
-    "./js/uhr.js": "./js/uhr.js?v=0.10.0",
-    "./js/skript.js": "./js/skript.js?v=0.10.0",
-    "./js/texte.js": "./js/texte.js?v=0.10.0",
-    "./js/stimme.js": "./js/stimme.js?v=0.10.0",
-    "./js/kostuem.js": "./js/kostuem.js?v=0.10.0",
-    "./js/rueckblick.js": "./js/rueckblick.js?v=0.10.0",
-    "./js/probe.js": "./js/probe.js?v=0.10.0",
-    "./js/rahmen.js": "./js/rahmen.js?v=0.10.0",
-    "./js/sammlung.js": "./js/sammlung.js?v=0.10.0",
-    "./js/ausstellung.js": "./js/ausstellung.js?v=0.10.0",
-    "./js/wissen.js": "./js/wissen.js?v=0.10.0",
-    "./js/folgen.js": "./js/folgen.js?v=0.10.0",
-    "./js/stellen.js": "./js/stellen.js?v=0.10.0",
-    "./js/faelle.js": "./js/faelle.js?v=0.10.0",
-    "./js/verhoer.js": "./js/verhoer.js?v=0.10.0"
+    "./js/papier.js": "./js/papier.js?v=0.11.0",
+    "./js/figuren.js": "./js/figuren.js?v=0.11.0",
+    "./js/dino.js": "./js/dino.js?v=0.11.0",
+    "./js/flaechen.js": "./js/flaechen.js?v=0.11.0",
+    "./js/druckfehler.js": "./js/druckfehler.js?v=0.11.0",
+    "./js/orte.js": "./js/orte.js?v=0.11.0",
+    "./js/buehne.js": "./js/buehne.js?v=0.11.0",
+    "./js/ton.js": "./js/ton.js?v=0.11.0",
+    "./js/musik.js": "./js/musik.js?v=0.11.0",
+    "./js/speicher.js": "./js/speicher.js?v=0.11.0",
+    "./js/tippen.js": "./js/tippen.js?v=0.11.0",
+    "./js/regie.js": "./js/regie.js?v=0.11.0",
+    "./js/folge.js": "./js/folge.js?v=0.11.0",
+    "./js/uhr.js": "./js/uhr.js?v=0.11.0",
+    "./js/skript.js": "./js/skript.js?v=0.11.0",
+    "./js/texte.js": "./js/texte.js?v=0.11.0",
+    "./js/stimme.js": "./js/stimme.js?v=0.11.0",
+    "./js/kostuem.js": "./js/kostuem.js?v=0.11.0",
+    "./js/rueckblick.js": "./js/rueckblick.js?v=0.11.0",
+    "./js/probe.js": "./js/probe.js?v=0.11.0",
+    "./js/rahmen.js": "./js/rahmen.js?v=0.11.0",
+    "./js/sammlung.js": "./js/sammlung.js?v=0.11.0",
+    "./js/ausstellung.js": "./js/ausstellung.js?v=0.11.0",
+    "./js/wissen.js": "./js/wissen.js?v=0.11.0",
+    "./js/folgen.js": "./js/folgen.js?v=0.11.0",
+    "./js/teilen.js": "./js/teilen.js?v=0.11.0",
+    "./js/vertipper.js": "./js/vertipper.js?v=0.11.0",
+    "./js/titel.js": "./js/titel.js?v=0.11.0",
+    "./js/heim.js": "./js/heim.js?v=0.11.0",
+    "./js/stellen.js": "./js/stellen.js?v=0.11.0",
+    "./js/faelle.js": "./js/faelle.js?v=0.11.0",
+    "./js/verhoer.js": "./js/verhoer.js?v=0.11.0"
   }}
   </script>
 </head>
@@ -60,9 +80,33 @@
   <div id="vorhang" aria-hidden="true"><canvas class="links"></canvas><canvas class="rechts"></canvas></div>
   <canvas id="rahmen" aria-hidden="true"></canvas>
   <div id="tafel"></div>
-  <button id="menue" type="button" tabindex="-1">Menü <kbd>Esc</kbd></button>
-  <button id="ton" type="button" aria-label="Ton an oder aus" tabindex="-1">Ton an</button>
+  <div id="links">
+    <button id="menue" type="button" aria-label="Musik und Ton"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="note" d="M9 17.5V5l10-2v12.5M9 17.5a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0zM19 15.5a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0z"/><path class="halt" d="M8 4v16M16 4v16"/></svg><span>Musik</span></button>
+    <button id="ton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="an" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="aus" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span>Ton an</span></button>
+  </div>
+  <div id="rechts">
+    <a id="erwachsene" href="erwachsene.html" aria-label="Für Erwachsene"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.5"/></svg><span>Für Erwachsene</span></a>
+  </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
-  <script type="module" src="js/main.js?v=0.10.0"></script>
+  <script>
+  /* When the theatre does not open: a paper note instead of a bare curtain. Old syntax and own styles on purpose, nothing else may be needed for it */
+  (function () {
+    var laeuft = function () { return !!document.body.getAttribute('data-ort'); }, alt = !(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
+    window.klemmt = function (titel, text) {
+      var weg = document.getElementById('klemmt'); if (weg) return;
+      var d = document.createElement('div'), z = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), b = document.createElement('button');
+      d.id = 'klemmt'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;background:rgba(15,8,18,.66);overflow:auto;padding:22vh 16px 16px;text-align:center;font:700 19px/1.4 Atkinson,system-ui,sans-serif';
+      z.style.cssText = 'display:inline-block;max-width:32em;background:#fff4dc;color:#17161c;padding:1.5em 1.8em 1.7em;box-shadow:0 8px 0 rgba(10,5,12,.35);transform:rotate(-.6deg)'; h.style.cssText = 'font:400 1.6em/1.15 Bowlby,Atkinson,system-ui,sans-serif;margin:0 0 .5em'; p.style.cssText = 'margin:0 0 1.2em';
+      b.style.cssText = 'font:inherit;color:#17161c;background:#ffd23f;border:0;min-height:44px;padding:.5em 1.4em;cursor:pointer;box-shadow:inset 0 0 0 2px #17161c'; b.type = 'button';
+      h.textContent = titel || 'Der Vorhang klemmt.'; p.textContent = text || 'Lade die Seite noch einmal. Meistens hilft das.'; b.textContent = 'Noch einmal'; b.onclick = function () { location.reload(); };
+      z.appendChild(h); z.appendChild(p); z.appendChild(b); d.appendChild(z); document.body.appendChild(d); try { b.focus(); } catch (e) { }
+    };
+    var schade = function () { if (laeuft()) return; if (alt) klemmt('Dieser Browser ist älter als unser Dino.', 'Nimm bitte einen neueren: Chrome, Edge, Firefox oder Safari ab 16.4.'); else klemmt(); };
+    if (alt) schade();
+    window.addEventListener('error', function (e) { if (e.target && e.target !== window && e.target.tagName !== 'SCRIPT') return; schade(); }, true); // missing pictures and fonts are no reason
+    window.addEventListener('unhandledrejection', schade); setTimeout(schade, 25000);
+  })();
+  </script>
+  <script type="module" src="js/main.js?v=0.11.0"></script>
 </body>
 </html>

@@ -44,24 +44,25 @@ function akte() {
 const fuell = (t, o) => punkt(t.replace(/\{(.)\}/g, (_, k) => o[k]));
 
 export async function spieleVerhoer() {
-  const stand = document.querySelector('#stand'), H = B.fig.HELD, p = profil(); let zeuge = TAETER.find(t => t.id === p.verhoer), wer = zeuge ? danach(zeuge.wer) : 'BRÖMMEL', punkte = 0, nasen = 3, runde = 0, erste = true, taeter = null;
+  const stand = document.querySelector('#stand'), H = B.fig.HELD, p = profil(); let zeuge = TAETER.find(t => t.id === p.verhoer), wer = zeuge ? danach(zeuge.wer) : 'BRÖMMEL', punkte = 0, bisher = p.best, nasen = 3, runde = 0, erste = true, taeter = null;
   const stell = () => { if (wer === 'BRÖMMEL') B.fig[wer].setz({ armR: .25, foreR: .3 }); }; B.fig['BRÖMMEL'].lampe.visible = false;
   B.setzOrt('verhoer'); regieKostuem('wache'); H.nase.visible = false; H.haelt = false; H.setz({ armR: .12, foreR: -.12 }); B.auf(wer, -2.75, { sofort: 1, z: .7 }); B.auf('HELD', 2.15, { sofort: 1 }); B.schuss('zwei', true); B.licht(.2, 2.1, .42, 1); spiele('verhoer', true); stell();
   const zahl = R.el('div', 'zahl', '0'), nb = [0, 1, 2].map(nasenBild), A = akte(); stand.replaceChildren(...nb, zahl, A.k); ladeSaetze(saetzeVon(wer)); await R.vorhang(true);
   const sag = (laune, t, o) => R.sag(wer, laune, t, o), ja = () => sag('glaubt', eins(JA), { weiter: true, kurz: true });
+  const zaehle = n => { zahl.textContent = punkte += n; if (punkte > p.best) { p.best = punkte; sichern(); } }; // a record is kept at once, also when the player leaves in the middle
   /* one or two answers; a bold one counts double. Returns which one was given, whether or not it was believed */
   const antwort = async (texte, { dreist = -1, wert = 1, fuss = '' } = {}) => {
     B.st.sus = 0; let k = 0, w = null; if (texte.length > 1) { w = await waehle(texte.map((text, i) => ({ text, frech: i === dreist })), { fuss: fuss || (dreist >= 0 && runde < 9 ? 'Kurz ist sicher. Frech zählt doppelt.' : undefined) }); k = w.k; }
     const r = await tippe(texte[k], { verdacht: 2, druck: Math.max(.55, 1.5 - runde * .05), fuss: runde < 2 ? 'Flüssig bleiben! Der Verdacht läuft, sobald du anfängst.' : '', ...(w ? { ab: 1, t0: w.t0, streifen: w.streifen } : {}) }); runde++;
     B.st.sus = 0; H.angst = 0; H.rutschZ = 0; hinweis('');
     if (r.grund === 'verdacht') { nasen--; nb[nasen].classList.add('weg'); document.querySelector('#tippen').replaceChildren(); fx.rums(); B.beben(1.6); H.setz({ tilt: .18, lid: 0, browA: .5, browY: .2 }); fluss.ziel = .1; await sag('streng', fuerWen(eins(NEIN), wer), { weiter: true }); H.setz({ tilt: 0, browA: .1, browY: 0, lid: .1 }); }
-    else { const n = k === dreist ? 2 : wert; punkte += n; zahl.textContent = punkte; fx.stempel(); if (n > 1) urteil(k === dreist ? 'Frech! Zählt doppelt' : 'Lückenlos! Zählt doppelt', 62, 57); else if (r.gezuendet > 1 || !r.fehler) urteil(eins(['Glaubwürdig', 'Eiskalt', 'Amtlich', 'Oscarreif']), 62, 57); H.sagMund('grins'); }
+    else { const n = k === dreist ? 2 : wert; zaehle(n); fx.stempel(); if (n > 1) urteil(k === dreist ? 'Frech! Zählt doppelt' : 'Lückenlos! Zählt doppelt', 62, 57); else if (r.gezuendet > 1 || !r.fehler) urteil(eins(['Glaubwürdig', 'Eiskalt', 'Amtlich', 'Oscarreif']), 62, 57); H.sagMund('grins'); }
     return { k, ok: r.grund !== 'verdacht' };
   };
   /* the trap: who or where was it again? A wrong answer costs no nose, but a longer lie that makes both true */
   const falle = async (was, wahr, falsch) => {
     A.zu(true); await sag('prueft', satz(was, wer)); const F = was === 'wer' ? WER : WO2, k = +(Math.random() < .5), t = [0, 1].map(i => fuell(F[i], { n: i === k ? wahr : falsch, o: i === k ? wahr : falsch })), a = await antwort(t, { wert: 1, fuss: 'Was hast du vorhin behauptet?' }); if (nasen < 1) return; A.zu(false);
-    if (a.k === k) { if (a.ok) { punkte++; zahl.textContent = punkte; urteil('Gut gemerkt! Zählt doppelt', 62, 50); await sag('glaubt', satz('richtig', wer), { weiter: true }); } return; }
+    if (a.k === k) { if (a.ok) { zaehle(1); urteil('Gut gemerkt! Zählt doppelt', 62, 50); await sag('glaubt', satz('richtig', wer), { weiter: true }); } return; }
     B.beben(.8); await sag('streng', satz('falsch', wer)); const b = await antwort([fuell(REPARATUR[was], { n: wahr, o: wahr, x: falsch })]); if (b.ok) await ja();
   };
   const fall = async () => {
@@ -76,5 +77,5 @@ export async function spieleVerhoer() {
     await sag('streng', satz('alles', wer)); a = await antwort([fuell(AUSSAGE, { n: t.n, o: wo, w: w[a.k] })], { wert: 2 }); if (nasen < 1) return; if (a.ok) await sag('glaubt', satz('akte', wer), { weiter: true }); zeuge = t;
   };
   for (; ;) { await fall(); if (nasen < 1) break; const neu = danach(wer); B.ab(wer); fx.wusch(0); A.neu(); B.auf(neu, -2.75); fx.wusch(1); wer = neu; ladeSaetze(saetzeVon(wer)); await warte(.7); stell(); }
-  const rekord = punkte > p.best; if (rekord) p.best = punkte; sichern(); R.stille(); stand.replaceChildren(); B.fig['BRÖMMEL'].lampe.visible = true; B.fig['BRÖMMEL'].setz({ armR: 1.15, foreR: .42 }); spiele('schleich'); if (rekord) { fx.tusch(); B.konfetti(110); await warte(1.2); } await R.vorhang(false); return { punkte, rekord, rang: rang(punkte), taeter: taeter?.n };
+  const rekord = punkte > bisher; sichern(); R.stille(); stand.replaceChildren(); B.fig['BRÖMMEL'].lampe.visible = true; B.fig['BRÖMMEL'].setz({ armR: 1.15, foreR: .42 }); spiele('schleich'); if (rekord) { fx.tusch(); B.konfetti(110); await warte(1.2); } await R.vorhang(false); return { punkte, rekord, rang: rang(punkte), taeter: taeter?.n };
 }

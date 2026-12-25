@@ -1,9 +1,10 @@
-// Checks the script of every episode without a browser: node werkzeug/pruefen.mjs
+// Checks the script of every episode, the menus, versions and pictures without a browser: node werkzeug/pruefen.mjs
 import fs from 'fs';
 import { lies, alleSaetze, kennung, merken, wahlWorte } from '../js/skript.js';
 import { FOLGEN } from '../js/folgen.js';
 import { STELLEN, ausschnitt } from '../js/stellen.js';
 import { TAETER, REIHE, WER, WO2, REPARATUR, AUSSAGE } from '../js/faelle.js';
+import { TITEL, ADRESSE } from '../js/titel.js';
 import { DING, WO, WEIL, WO3, WEIL3, WO4, WEIL4, WEIL5, FRECH, THEMEN, extraSaetze } from '../js/texte.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
@@ -71,6 +72,29 @@ export function besetzung(ablauf, sag) {
     else if (z.b === 'kammer') { if (z.a[0] === 'rein') { fehlt('ZAHL', '@kammer rein'); da.delete('ZAHL'); } } else if (z.b === 'eltern') { if (!['eimer', 'hund'].includes(z.a[0])) fehlt('ELTERN', '@eltern ' + z.a[0]); } else for (const w of BRAUCHT[z.b] ?? []) fehlt(w, '@' + z.b);
   }
 }
+/* Everything around the play: letters of the boards, import maps, one version, pictures, storage, hosts */
+const doppelt = L => { const a = L.map(x => x[0].toUpperCase()); return new Set(a).size < a.length; };
+export function huelle(sag) {
+  const js = fs.readdirSync(pfad('js')).filter(x => x.endsWith('.js')), code = Object.fromEntries(js.map(d => [d, text('js/' + d)])), seiten = Object.fromEntries(['index.html', 'erwachsene.html', 'impressum.html', 'datenschutz.html'].map(d => [d, text(d)]));
+  const heim = [['Weiter', 'Von vorn'], ['Weiter', 'Spielplan', 'Verhör', 'Ausstellung'], ['Verhör', 'Spielplan', 'Ausstellung']].map(L => [...L, 'Namen wechseln']); for (const w of new Set(heim.flat())) if (!code['heim.js'].includes(`'${w}'`)) sag('pruefen.mjs', `„${w}“ steht nicht mehr in heim.js`);
+  for (const L of [...heim, [...FOLGEN.map(f => f.wort), 'Zurück'], ...FOLGEN.map((f, i) => [...(FOLGEN[i + 1] ? ['Folge ' + FOLGEN[i + 1].nr] : []), 'Verhör', 'Nochmal', 'Hauptmenü']), ...FOLGEN.map(f => [...Object.values(f.kurz), 'Hier weiter', 'Von vorn', 'Zurück'])]) if (doppelt(L)) sag('Menü', `gleiche Anfangsbuchstaben: ${L.join(', ')}`);
+  for (const d of js) for (const m of code[d].matchAll(/(?:menue|wahl)\(\[((?:'[^']+'(?:, )?)+)\]/g)) { const L = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]); if (doppelt(L)) sag(d, `gleiche Anfangsbuchstaben im Menü: ${L.join(', ')}`); }
+  for (const f of FOLGEN) for (const w of Object.values(f.kurz)) if ('HVZ'.includes(w[0])) sag('folgen.js', `„${w}“: H, V und Z gehören auf der Seite der Folge zu Hier weiter, Von vorn und Zurück`);
+  // a module that is missing in the import map would be loaded twice after an update, or old
+  for (const [d, start] of [['index.html', js], ['erwachsene.html', [...seiten['erwachsene.html'].matchAll(/from '\.\/js\/(\w+\.js)'/g)].map(m => m[1])]]) { const M = JSON.parse(seiten[d].match(/<script type="importmap">([^]*?)<\/script>/)[1]).imports, da = new Set(start); for (const x of da) for (const m of code[x].matchAll(/from '\.\/(\w+\.js)'/g)) da.add(m[1]); for (const x of da) if (x !== 'main.js' && !M[`./js/${x}`]) sag(d, `${x} fehlt in der Importliste`); for (const k in M) if (!fs.existsSync(pfad(M[k].split('?')[0]))) sag(d, `Importliste nennt ${k}, das es nicht gibt`); }
+  const V = code['main.js'].match(/VERSION = '([^']+)'/)[1], alt = {}; const zeig = (wo, v) => { if (v !== V) (alt[wo] ??= new Set()).add(v); }; // MEDIEN in ton.js is no version of the game
+  for (const d in seiten) { for (const m of seiten[d].matchAll(/\?v=(\d+\.\d+\.\d+)/g)) zeig(d, m[1]); for (const m of seiten[d].matchAll(/Version (\d+\.\d+\.\d+)/g)) zeig(d, m[1]); }
+  zeig('../index.html', text('../index.html').match(/href="ausreden\/">\s*<span class="version">v([\d.]+)/)?.[1]); zeig('../README.md', text('../README.md').match(/misc-public\/ausreden\/\)\*\* \| v([\d.]+)/)?.[1]); for (const m of text('../CLAUDE.md').matchAll(/typing game[^(\n]*\(v([\d.]+)\)/g)) zeig('../CLAUDE.md', m[1]);
+  for (const d in alt) sag(d, `Version ${[...alt[d]].join(', ')}, in main.js steht ${V}`);
+  const mass = b => { for (let i = 2; i < b.length;) { const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; i += 2 + n; } }, vorschau = seiten['index.html'].match(/og:image" content="([^"]+)"/)[1];
+  for (const [d, soll, kb] of [...FOLGEN.map(f => [`bilder/folge-${f.nr}.jpg`, '800x500', 90]), ['bilder/verhoer.jpg', '800x500', 90], [vorschau.replace(ADRESSE, ''), '1200x630', 300]]) { if (!fs.existsSync(pfad(d))) { sag(d, 'fehlt'); continue; } const b = fs.readFileSync(pfad(d)); if (mass(b) !== soll) sag(d, `ist ${mass(b)} statt ${soll}`); if (b.length > kb * 1024) sag(d, `${b.length >> 10} kB, höchstens ${kb}`); }
+  if (!vorschau.startsWith(ADRESSE)) sag('index.html', 'og:image braucht die ganze Adresse'); for (const d of ['index.html', 'erwachsene.html']) { if (!seiten[d].includes(vorschau)) sag(d, 'anderes Vorschaubild'); if (!seiten[d].match(/<title>(.*)<\/title>/)[1].includes(TITEL)) sag(d, `<title> ohne „${TITEL}“`); }
+  if (!seiten['erwachsene.html'].includes(`Zum Spielen: ${ADRESSE}<`)) sag('erwachsene.html', 'die gedruckte Adresse ist nicht die aus titel.js');
+  if (JSON.parse(text('manifest.webmanifest')).name.indexOf(TITEL) < 0) sag('manifest.webmanifest', `ohne „${TITEL}“`);
+  for (const d of js) { if (d !== 'speicher.js' && /localStorage\./.test(code[d])) sag(d, 'localStorage gehört allein speicher.js: lesen() und schreiben()'); if (d !== 'tippen.js' && /(?<!\w)addEventListener\('keydown'/.test(code[d]) && d !== 'teilen.js') sag(d, 'Tasten gehen nur über den Empfänger in tippen.js'); if (d !== 'titel.js' && /https?:\/\/(?!www\.w3\.org)/.test(code[d])) sag(d, 'fremde Adresse'); }
+  for (const d in seiten) if (/<(?:script|img|iframe|source)[^>]+https?:|rel="(?:stylesheet|preload|icon)"[^>]+https?:/.test(seiten[d])) sag(d, 'lädt etwas von einem fremden Server'); for (const d in seiten) if (/Tippspiel/.test(seiten[d])) sag(d, '„Tippspiel“ heißt auf Deutsch etwas anderes');
+  console.log(`Hülle: ${js.length} Module, Version ${V}`);
+}
 if (process.argv[1]?.endsWith('pruefen.mjs')) {
   const fehler = [], sag = (d, t) => fehler.push(d + ': ' + t), da = new Set(JSON.parse(text('stimmen/liste.json'))), folge = text('js/folge.js'), block = folge.slice(folge.indexOf('const regie = {'), folge.indexOf('async function ablenkung')), befehle = new Set(['geh', ...[...block.matchAll(/(?:^\s+|, )(?:async )?([a-zäöü]+)(?:: |\()/gm)].map(m => m[1])]);
   const buehne = text('js/buehne.js'), schuesse = new Set([...buehne.slice(buehne.indexOf('const SCHUSS'), buehne.indexOf('};', buehne.indexOf('const SCHUSS'))).matchAll(/(\w+): \[/g)].map(m => m[1])), ton = text('js/ton.js'), toene = new Set([...ton.slice(ton.indexOf('export const fx = {')).matchAll(/^  (\w+)\(.*\{/gm)].map(m => m[1])), figuren = new Set([...buehne.match(/const bau = \{(.*?)\}/)[1].matchAll(/([A-ZÄÖÜ]+)'?:/g)].map(m => m[1]));
@@ -86,7 +110,7 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
       const w = z.wenn?.replace('!', ''); if (w && !gemerkt.has(w) && !(frueher.has(w) && (z.art === 'sag' || ['kostuem', 'rucksack'].includes(z.b)))) sag(d, `Zeile ${z.nr + 1}: [${z.wenn}] wird nirgends gesetzt`);
     }
     for (const s of alleSaetze(S)) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag(d, `keine Aufnahme: ${s.wer}: ${s.text}`);
-    gemerkt.forEach(w => frueher.add(w)); for (const k of [...Object.keys(kurz), ...wege.map(w => w[0]).filter(w => !w.startsWith('ende-'))]) if (!ids.includes(k)) sag(d, `folgen.js nennt die Szene ${k}, die es nicht gibt`); for (const w of vorgabe) if (!gemerkt.has(w)) sag(d, `folgen.js gibt ${w} vor, das nie gesetzt wird`); const kb = Object.values(kurz).map(x => x[0]); if (new Set([...kb, 'Z']).size <= kb.length) sag(d, 'gleiche Anfangsbuchstaben im Szenenmenü');
+    gemerkt.forEach(w => frueher.add(w)); for (const k of [...Object.keys(kurz), ...wege.map(w => w[0]).filter(w => !w.startsWith('ende-'))]) if (!ids.includes(k)) sag(d, `folgen.js nennt die Szene ${k}, die es nicht gibt`); for (const w of vorgabe) if (!gemerkt.has(w)) sag(d, `folgen.js gibt ${w} vor, das nie gesetzt wird`);
     for (const i of ids) { if (alleIds.has(i)) sag(d, `Szene ${i} gibt es schon in einer anderen Folge`); alleIds.add(i); }
     for (const s of STELLEN.filter(s => ids.includes(s[2]))) try { ausschnitt(S, s); } catch (e) { sag(d, e.message); }
     // entering by the scene menu: the presets must not answer one question twice, and every scene must play to the end with everybody in place
@@ -105,7 +129,7 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   // all episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
   const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = [...akte, ...w.merk]; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); besetzung(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
   for (const [a] of VORHER) if (!teile.flatMap(alleSaetze).some(z => a.test(z.text))) sag('pruefen.mjs', `Anschlussregel ohne Satz: ${a.source}`);
-  for (const M of [[...FOLGEN.map(f => f.wort), 'Hauptmenü'], ...FOLGEN.slice(1).map(f => ['Folge ' + f.nr, 'Verhör', 'Nochmal', 'Hauptmenü'])]) if (new Set(M.map(x => x[0])).size < M.length) sag('main.js', `gleiche Anfangsbuchstaben im Menü: ${M}`);
+  huelle(sag);
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;
 }
