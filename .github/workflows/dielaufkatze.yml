@@ -25,7 +25,7 @@ jobs:
           cd jumpcat && node --test test/rules.test.mjs test/save.test.mjs test/move.test.mjs test/share.test.mjs test/wishes.test.mjs test/resume.test.mjs test/sky.test.mjs test/sky-perfect.test.mjs
       - name: Is it online?
         run: |
-          grep -q 'LIVE = true' jumpcat/umzug.js || { echo "not moved yet"; exit 0; }
+          grep -q 'var LIVE = true' jumpcat/umzug.js || { echo "not moved yet"; exit 0; }
           soll=$(git rev-parse HEAD:jumpcat)
           for i in $(seq 40); do
             ist=$(curl -fsS --max-time 10 "https://dielaufkatze.de/stand.txt?$i" || true)

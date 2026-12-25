@@ -12,7 +12,7 @@ function visit(address, localStorage, live = true) {
   const url = new URL(address);
   const window = {}, out = { window, to: null, hash: null };
   const location = { hostname: url.hostname, pathname: url.pathname, search: url.search, hash: url.hash, replace: (to) => { out.to = to; } };
-  vm.runInNewContext(code.replace(/LIVE = (true|false)/, `LIVE = ${live}`), { window, location, localStorage, history: { replaceState: (a, b, to) => { out.hash = to; } } });
+  vm.runInNewContext(code.replace(/var LIVE = (true|false)/, `var LIVE = ${live}`), { window, location, localStorage, history: { replaceState: (a, b, to) => { out.hash = to; } } });
   return out;
 }
 const old = () => ({ ...defaults(), bestDoor: 12, bestStars: 340, reached: 11, runs: 5, wear: 'karton', jumped: true, daily: { '2026-12-25|stube': { door: 9, stars: 120 } },
