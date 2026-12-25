@@ -45,7 +45,7 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 
 Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.1.0
+**[Play](https://sxxs.github.io/misc-public/jumpcat/)** | v2.2.1
 
 - Eine Taste: springen, länger halten, doppelt springen
 - Jedes Türchen neu gewürfelt, mit eigenem Ort, Wetter und eigener Aufgabe
@@ -66,13 +66,13 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 - Hell/Dunkel/System Theme
 - PWA (installierbar, offline-faehig)
 
-### [Trollchen 2](trollchen2/)
+### [Kein Pony](trollchen2/)
 
 Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.3.2
+**[Play](https://sxxs.github.io/misc-public/trollchen2/)** | v3.8.3
 
-- 48 Level in 6 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
+- 56 Level in 7 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm
 - Level-Editor mit Wachen, Fallen, Prüfer und Verschicken per Link
 - PWA (installierbar, offline-fähig)
@@ -81,7 +81,7 @@ Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unte
 
 Sandstrand-Spiel in 3D-Pixeloptik: Kanäle graben, Sand zusammenschieben, Türme bauen und zuschauen, was Flut und Wellen daraus machen.
 
-**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0
+**[Play](https://sxxs.github.io/misc-public/beach/)** | v1.0.2
 
 - Wasser- und Erosionssimulation mit Ebbe und Flut
 - Freier Modus mit Tagesstrand und fünf Missionen

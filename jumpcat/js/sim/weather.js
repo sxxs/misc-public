@@ -75,11 +75,13 @@ export function applyWeather(world, plan) {
   world.iciclesT = 1;
 }
 
+// Seconds of running one can see ahead in fog at this speed.
+export const fogSecs = (v) => FOG.slow + (FOG.fast - FOG.slow) * Math.max(0, Math.min(1, (v - FOG.vSlow) / (FOG.vFast - FOG.vSlow)));
+
 // How far ahead of the cat one can see (u); Infinity without fog, eased over about a second.
 function sight(world, foggy) {
   if (foggy) {
-    const k = Math.max(0, Math.min(1, (world.speed - FOG.vSlow) / (FOG.vFast - FOG.vSlow)));
-    world.fogSight = world.speed * (FOG.slow + (FOG.fast - FOG.slow) * k);
+    world.fogSight = world.speed * fogSecs(world.speed);
   }
   world.fog = Math.max(0, Math.min(1, world.fog + (foggy ? DT : -DT) / FOG.secs));
   world.sight = world.fog > 0 ? FOG.far + (world.fogSight - FOG.far) * world.fog : Infinity;

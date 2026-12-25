@@ -1,7 +1,7 @@
 // Moving things: platforms that react to the cat, collectables, hazards and triggers.
 import { DT, PHYS as P } from '../shared/const.js';
 import { REWARD, POWER } from '../shared/balance.js';
-import { emit, addStars, addLives, setMood } from './util.js';
+import { emit, addStars, addLives, setMood, collectedStars } from './util.js';
 import { hurt } from './cat.js';
 import { count } from './land.js';
 import { WAVE_WAKE } from './generator.js';
@@ -75,6 +75,7 @@ function fall(p) {
 function collectStar(world, e) {
   e.state = 'gone';
   addStars(world, e.value);
+  collectedStars(world, e.value);
   world.combo += 1;
   emit(world, 'star', { x: e.x, y: e.y, value: e.value, combo: world.combo });
   const n = world.combo;
@@ -197,12 +198,13 @@ export function stepEntities(world) {
         break;
       case 'welle':
         // one that was built into a door waits until she is close, then rolls at her
-        if (e.wake && e.x - c.x < WAVE_WAKE * world.speed) e.wake = false;
+        if (e.wake && e.x - (e.off ?? 0) - c.x < WAVE_WAKE * world.speed) e.wake = false;
         if (!e.wake) e.x -= 60 * DT;
         if (active) hazard(world, e);
         break;
       case 'kugel':
-        e.x += e.vx * DT;
+        if (e.wake && e.x - (e.off ?? 0) - c.x < WAVE_WAKE * world.speed) e.wake = false;   // a bunch starts as one
+        if (!e.wake) e.x += e.vx * DT;
         if (active) {
           if (e.size === 'B') BOSSES.detlef.onTouch(world, e);
           else hazard(world, e);
@@ -246,7 +248,7 @@ export function stepEntities(world) {
         break;
       case 'haufen':
         if (active && touches(c, e)) {
-          e.state = 'gone'; addStars(world, e.n);
+          e.state = 'gone'; addStars(world, e.n); collectedStars(world, e.n);
           emit(world, 'haufen', { x: e.x, y: e.y });
         }
         break;

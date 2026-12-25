@@ -116,115 +116,227 @@ function bigWord(g, str, x, y, scale, col, shadow) {       // x, y = bottom cent
     cx += (rows ? rows[0].length + 1 : 4) * scale;
   }
 }
-function smallLine(g, str, x, y, scale, col) {
-  for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [2, 2]]) text(g, str, x + dx, y + dy, '#140E1E', { scale });
-  text(g, str, x, y, col, { scale });
+// `track` = extra stitches between the letters (spaced capitals for the subtitle)
+const lineWidth = (str, scale, track = 0) => textWidth(str, scale) + (str.length - 1) * track;
+function smallLine(g, str, x, y, scale, col, track = 0) {
+  const put = (dx, dy, c) => {
+    if (!track) { text(g, str, x + dx, y + dy, c, { scale }); return; }
+    let cx = Math.round(x - lineWidth(str, scale, track) / 2);
+    for (const ch of str) { text(g, ch, cx + dx, y + dy, c, { scale, align: 'left' }); cx += textWidth(ch, scale) + scale + track; }
+  };
+  for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [2, 2]]) put(dx, dy, '#140E1E');
+  put(0, 0, col);
 }
 
-// Where the art may go: the shell's buttons sit at the bottom (portrait) or on the right (short landscape).
-function stageArea(env) {
-  const { view, unit, cols, rows, wing, stage } = env;
+// Where the art may go, in stitches. The menu covers `panelH` CSS px at the bottom, except on short
+// landscape screens (`side`), where it is a column on the right (44 % of the width, at most 380 px).
+// The gear sits in the top right corner: `gearX`, `gearY` are its left and lower edge.
+function stageArea(env, state) {
+  const { view, unit, rows, hud } = env;
   const perSt = view.scale * unit, { w: cw, h: ch } = view.css;
-  const side = cw > ch && ch <= 620;
-  if (side) return { x0: wing, w: Math.round(stage * 0.54), top: env.hud + 2, h: rows - env.hud - 12, cols, rows };
-  const panel = Math.min(ch * 0.54, 330);
-  // roomy landscape screens: letters and cat on the left, a big fir on the right, the panel below
-  return { x0: wing, w: stage, top: env.hud + 2, h: Math.max(96, Math.floor((ch - panel) / perSt) - env.hud), cols, rows, wide: cw > ch };
+  const side = cw > ch && ch <= 620, landscape = cw > ch;
+  const w = Math.floor((side ? cw - Math.min(380, cw * 0.44) - 10 : cw) / perSt);
+  const panel = side ? state.panelH || 0 : state.panelH || Math.min(ch * 0.54, 330);
+  const floor = side && !panel ? rows - Math.max(10, Math.round(rows * 0.07)) : Math.max(100, Math.floor((ch - panel) / perSt) - 7);
+  const top = hud + Math.max(3, landscape ? Math.round(rows * 0.05) : 3);
+  return { x0: 0, w, top, floor, side, landscape, gearX: Math.floor((cw - 60) / perSt), gearY: hud + Math.ceil(56 / perSt) };
+}
+
+// presents under the tree: x = left edge, on the floor
+function present(g, x, floor, w, h, col, ribbon) {
+  box(g, x - 1, floor - h - 1, w + 2, h + 1, '#140E1E'); box(g, x, floor - h, w, h, col);
+  box(g, x + (w >> 1) - 1, floor - h, 3, h, ribbon); box(g, x, floor - h + 2, w, 1, ribbon);
+  motif(g, ['r.r.r', '.rrr.'], x + (w >> 1) - 2, floor - h - 3, ribbon, { r: ribbon });
+}
+
+// the title fir: snow on its tiers, a chain of small lights, the 24 places, a star that shines
+function titleTree(g, state, tx, base, h, t, still) {
+  const fall = Math.max(0, Math.min(1, state.treeFall || 0));
+  const bounce = fall >= 1 ? 0 : Math.max(0, fall - 0.85) * Math.sin((fall - 0.85) * 42) * 0.5;
+  const angle = -(fall * fall * (Math.PI / 2 - 0.12) - bounce);
+  base -= Math.round(fall * fall * h * 0.3);          // lying down it needs room for its width
+  const rot = firShape(g, tx, base, h, angle, tx - 4);
+  const at = (x, y) => { const p = rot(x, y); return [Math.round(p[0]), Math.round(p[1])]; };
+  const th = h - 8;
+  for (let i = 0; i < 5; i++) {                      // snow along the tips, light chain in between
+    const top = base - h + (i * th) / 6.2, bottom = top + th * 0.33, w = h * (0.1 + i * 0.07);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < w * 0.34; k++) { const [x, y] = at(tx + s * (w - 1 - k), bottom - 1 - (k * (bottom - top)) / w * 0.25); box(g, x, y, 2, 1 + (k < w * 0.16), '#F2F6FF'); }
+    }
+    for (let k = 0, n = Math.round(w / 4); k <= n; k++) {
+      const u = k / n, [x, y] = at(tx - w * 0.55 + u * w * 1.1, bottom - 7 + Math.sin(u * Math.PI) * 4);
+      const lit = still || (Math.floor(t * 2.5) + i + k) % 4 !== 0;
+      dot(g, x, y, lit ? '#FFE9A8' : '#C9902E');
+    }
+  }
+  const orn = state.ornaments || [];
+  places(tx, base, h).forEach(([x, py], i) => { const [px, qy] = at(x, py); bauble(g, px, qy, i, !!orn[i]); });
+  const [sx, sy] = at(tx, base - h - 4);
+  motif(g, ['....y....', '...yyy...', '...yyy...', 'yyyywyyyy', '.yyywyyy.', '..yyyyy..', '..yy.yy..', '.yy...yy.'], sx - 4, sy - 4, Y.gold, { w: Y.goldLight });
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {   // rays: a good thing
+    const long = !still && (Math.floor(t * 1.5) + dx + dy) & 1 ? 1 : 3;
+    for (let k = 0; k < long; k++) dot(g, sx + dx * (7 + k), sy + dy * (7 + k), '#FFDF7A');
+  }
 }
 
 export function drawTitleScene(G, env, state) {
-  const { t, cols, rows, unit } = env;
-  const A = stageArea(env);
-  const cx = A.x0 + Math.round(A.w * (A.wide ? 0.34 : 0.5));
-  const colW = A.wide ? Math.round(A.w * 0.62) : A.w;
+  const { cols, rows, unit } = env;
+  const still = !!env.reduced, t = still ? 0 : env.t;
+  const A = stageArea(env, state);
   const b = G.back, g = G.world, a = G.actor;
-  const floor = A.top + A.h;
-  // jumper front: deep blue with a fair-isle border and a ribbed hem
-  const hemBack = () => {
-    const hem = floor + 3;
+  const floor = A.floor, cx = A.x0 + (A.w >> 1);
+
+  // chain-stitched letters, as large as width and height allow
+  const words = T.title.toUpperCase().split('-');
+  const line1 = words[0] + '-', line2 = words[1] || '';
+  // wide desktop: letters and cat in one column, the fir beside them over the full height
+  const columns = !A.side && A.landscape && A.w >= 215;
+  const logoW = columns ? 150 : A.w;
+  let s = Math.max(1, Math.min(columns ? 2 : 3, Math.floor((logoW - 6) / bigWidth(line1))));
+  while (s > 1 && 17.5 * s + 22 > (floor - A.top) * 0.42 && !columns) s--;
+  // (lying phones and desktops: KATZEN is at least as wide as the line above)
+  const s2 = Math.min(A.landscape ? Math.ceil((s * bigWidth(line1)) / bigWidth(line2)) : s + 1, Math.floor((logoW - 6) / bigWidth(line2)));
+  // the subtitle stays clearly narrower than the name: at most about three quarters of it
+  const ss = textWidth(T.subtitle, 2) <= s * bigWidth(line1) * 0.8 ? 2 : 1;
+  const track = ss === 1 && s > 1 ? 1 : 0;
+
+  // the letters stay clear of the gear
+  let top = A.top;
+  if (!columns && cx + (bigWidth(line1) * s) / 2 + 2 > A.gearX) top = Math.max(top, A.gearY + 1);
+  const logoH = 7 * s + 7 * s2 + 5 + 5 * ss + 6;
+
+  // she is drawn two or three times the size: 19 stitches of her to the left of her anchor, 16 to the right
+  const space = floor - (top + logoH) - 3;
+  const stacked = !columns && !A.side && space > 128;
+  const k = stacked && A.w >= 150 && space > 140 ? 3 : 2;
+  let h, tx, base, catX, lx = cx;
+  if (columns) {
+    h = Math.max(60, Math.min(150, floor - A.top - 18, Math.round((A.w - 166) / 0.77)));
+    const gx = A.x0 + Math.max(0, Math.round((A.w - (160 + h * 0.77)) / 2));
+    lx = gx + 75; catX = gx + 80; tx = gx + 158 + Math.round(h * 0.385);
+    base = floor - 3;
+  } else if (stacked) {                            // tall screens: the fir rises behind her on a drift
+    base = floor - 16;
+    h = Math.max(60, Math.min(175, base - (top + logoH) - 18, Math.round((A.w - 12) / 0.77)));
+    tx = A.x0 + A.w - Math.round(h * 0.385) - 5;
+    catX = A.x0 + 19 * k + 4;
+  } else {                                         // side by side, the pair centred
+    base = floor - 3;
+    h = Math.max(44, Math.min(150, base - (top + logoH) - 18, Math.round((A.w - 80) / 0.74)));
+    const pair = 78 + h * 0.74;
+    catX = A.x0 + 40 + Math.max(0, Math.round((A.w - pair) / 2));
+    tx = catX + 36 + Math.round(h * 0.35);
+  }
+  // on a tall screen the letters sit a little lower rather than leaving a hole above the roofs
+  if (stacked) top += Math.max(0, Math.min(10, base - h - 18 - (top + logoH)));
+
+  let y = top + 7 * s;
+  bigWord(g, line1, lx, y, s, Y.cream, '#8E2A33');
+  y += 7 * s2 + 5;
+  bigWord(g, line2, lx, y, s2, Y.gold, '#8E2A33');
+  y += 5 * ss + 6;
+  smallLine(g, T.subtitle, lx, y, ss, Y.iceLight, track);
+
+  // sky and village; the moon keeps clear of the letters
+  drawSky(b, { ch: 4, cols, rows, H: floor + 30, t, scroll: 0, hud: env.hud, storm: false, grey: false, polar: false, bare: true, moon: A.landscape ? [columns ? cols - 14 : cols - 30, A.gearY + (columns ? 20 : 16)] : [A.x0 + 20, Math.min(floor - 66, y + 20)] });
+  drawParallax(b, 1, { x: t * 5, y: -(floor - rows * 0.68) * unit }, { ground: rows * 0.68 * unit }, unit, cols, rows, t, {});
+  // the snow she stands on, and the jumper's hem below (behind the menu)
+  const drift = (x) => Math.round(Math.sin(x * 0.07) * 2 + Math.sin(x * 0.021 + 1) * 2);
+  for (let x = 0; x < cols; x++) {
+    const top = floor - 3 + drift(x);
+    box(b, x, top, 1, floor + 12 - top, '#E8EFFB'); box(b, x, top + 5, 1, floor + 7 - top, x % 3 ? '#CBD8EF' : '#DCE6F6');
+  }
+  const hem = floor + 11;
+  if (hem < rows) {
     box(b, 0, hem, cols, rows - hem, '#8E2A33');
     for (let x = 2; x < cols; x += 4) { box(b, x, hem + 2, 2, 1, Y.cream); box(b, x, hem + 20, 2, 1, Y.cream); }
     for (let x = 4; x < cols; x += 24) motif(b, (x / 24 | 0) % 5 === 3 ? MOTIFS.catsit : MOTIFS.reindeer, x, hem + 5, Y.cream);
     box(b, 0, hem + 24, cols, rows - hem - 24, '#1F5446');
     for (let x = 0; x < cols; x += 6) box(b, x, hem + 25, 3, rows, '#153C34');
-  };
+  }
+  if (stacked) { ellipse(b, tx, floor + 2, h * 0.5 + 12, floor - base + 4, '#D6E1F5'); ellipse(b, tx - 4, floor + 5, h * 0.46, floor - base + 3, '#E8EFFB'); }
 
-  // chain-stitched letters
-  const words = T.title.toUpperCase().split('-');
-  const line1 = words[0] + '-', line2 = words[1] || '';
-  let s = Math.max(1, Math.min(A.wide ? 2 : 3, Math.floor((colW - 6) / bigWidth(line1))));
-  // on short screens the letters give way, so that the fir stays large
-  const under = (n) => A.h - (A.h > 130 ? 8 : 2) - 7 * n - 7 * (n < 3 ? n + 1 : n) - 5 - (textWidth(T.subtitle, 2) < colW - 6 && A.h > 150 ? 2 : 1) * 5 - 9;
-  while (!A.wide && s > 1 && under(s) < Math.min(92, A.h * 0.52)) s--;
-  const s2 = s < 3 ? s + 1 : s;
-  let y = A.top + (A.h > 130 ? 8 : 2) + 7 * s;
-  bigWord(g, line1, cx, y, s, Y.cream, '#8E2A33');
-  y += 7 * s2 + 5;
-  bigWord(g, line2, cx, y, s2, Y.gold, '#8E2A33');
-  const ss = textWidth(T.subtitle, 2) < colW - 6 && A.h > 150 ? 2 : 1;
-  y += 5 * ss + 6;
-  smallLine(g, T.subtitle, cx, y, ss, Y.iceLight);
-  y += 3;
-
-  // the sky comes last: the moon keeps clear of the letters
-  const moon = A.wide ? [A.x0 + A.w - 20, A.top + 22] : [A.x0 + 18, Math.min(floor - 46, y + 20)];
-  drawSky(b, { ch: 4, cols, rows, H: floor + 30, t, scroll: 0, hud: env.hud, storm: false, grey: false, polar: false, bare: true, moon });
-  drawParallax(b, 1, { x: t * 8, y: -(floor - rows * 0.68) * unit }, { ground: rows * 0.68 * unit }, unit, cols, rows, t, {});
-  hemBack();
-
-  // the tree with its 24 places
-  // the fir takes the right side, the cat keeps the left: neither hides the other
-  const h = A.wide ? Math.max(48, Math.min(190, floor - A.top - 12, Math.round(A.w * 0.46)))
-    : Math.max(36, Math.min(150, floor - y - 4, Math.round((A.w - 46) / 0.77)));
+  titleTree(g, state, tx, base + 2, h, t, still);
+  // presents at the foot of the tree, and the trophies beside them
   const half = Math.round(h * 0.385);
-  const tx = A.wide ? A.x0 + Math.round(A.w * 0.78) : Math.min(A.x0 + A.w - half - 1, Math.max(A.x0 + 44 + half, cx + Math.round(h * 0.2)));
-  firShape(g, tx, floor, h);
-  motif(g, ['...y...', '..yyy..', 'yyywyyy', '.yyyyy.', '.yy.yy.', 'y.....y'], tx - 3, floor - h - 4, Y.gold, { w: Y.goldLight });
-  const orn = state.ornaments || [];
-  places(tx, floor, h).forEach(([x, py], i) => bauble(g, x, py, i, !!orn[i]));
-  // trophies lie under the tree
+  present(g, tx + 8, base + 5, 13, 11, '#4C6FB0', Y.gold);
+  present(g, tx + 23, base + 5, 9, 7, '#A92F35', Y.cream);
+  present(g, tx - 19, base + 5, 10, 8, '#2E7D55', '#E5504C');
   Object.keys(TROPHY).forEach((id, i) => {
     const grade = (state.trophies || {})[id] || 0;
-    const x = Math.round(tx + h * 0.3 + 4 + (i % 3) * 10), yy = floor - 8 - (i > 2 ? 9 : 0);
+    const x = Math.round(Math.min(A.x0 + A.w - 10, tx + half - 12) + (i % 2) * 9), yy = base - 13 - (i >> 1) * 9;
     if (!grade) return;
     const pal = grade === 2 ? Object.fromEntries(Object.keys(TROPHY_PAL[id]).map((key, j) => [key, j ? Y.goldLight : Y.gold])) : TROPHY_PAL[id];
     motif(g, TROPHY[id], x, yy, Y.cream, pal);
   });
 
-  // the cat sits in front, on a strip of snow
-  const catX = A.wide ? cx - 10 : Math.max(A.x0 + 20, tx - half - 24);
-  ellipse(g, catX + 2, floor + 1, 18, 3, Y.snow);
-  a.setTransform(1, 0, 0, 1, catX, floor - 1);
-  const cat = makeCat({ vx: 0 });
-  env.drawCat(a, cat, { weather: 'klar', chapter: 1, cat, door: 1, speed: 0, boss: null, time: t, phase: 'run', cardT: 0 }, t, { unit, now: t, reduced: env.reduced });
+  // the cat, large; once the tree is down she washes her paw and was never there
+  ellipse(g, catX - k, floor + 1, 17 * k, 3, '#B9C8E6');
+  const cat = makeCat({ vx: 0, state: (state.treeFall || 0) > 0.55 ? 'scene' : 'run', mood: (state.treeFall || 0) > 0.55 ? 'smug' : 'normal' });
+  a.setTransform(k, 0, 0, k, catX, floor - 1);
+  env.drawCat(a, cat, { weather: 'klar', chapter: 1, cat, door: 1, speed: 0, boss: null, time: env.t, phase: 'run', cardT: 0 }, env.t, { unit, now: env.t, reduced: env.reduced });
   a.setTransform(1, 0, 0, 1, 0, 0);
   // a ball of wool she has not finished
-  const bx = catX + 17;
-  disc(a, bx, floor - 4, 4, '#C8452F'); line(a, bx - 3, floor - 5, bx + 2, floor - 8, '#E5705A'); line(a, bx - 3, floor - 2, bx + 3, floor - 5, '#8E2A33'); line(a, bx + 3, floor - 2, bx + 14, floor, '#C8452F');
+  const bx = catX + 19 * k;
+  ellipse(a, bx, floor - 3, 6, 6, '#140E1E'); disc(a, bx, floor - 3, 5, '#C8452F');
+  line(a, bx - 4, floor - 4, bx + 2, floor - 8, '#E5705A'); line(a, bx - 4, floor, bx + 4, floor - 5, '#8E2A33'); line(a, bx - 1, floor + 2, bx + 4, floor - 1, '#E5705A');
+  line(a, bx + 4, floor + 1, bx + 18, floor + 3, '#C8452F');
   drawFront(G.front, { cols, rows, t, scroll: 0, weather: 'schnee', ch: 1, reduced: env.reduced });
+}
+
+// ---------- link preview (1200 x 630) ----------
+// Logo above, the fir on the left, the cat in mid-jump, Detlef on the right. About 240 x 126 stitches.
+export function drawCover(G, env, boss) {
+  const { cols, rows, unit } = env;
+  const b = G.back, a = G.actor;
+  const floor = rows - 14, cx = cols >> 1;
+  drawSky(b, { ch: 4, cols, rows, H: floor + 30, t: 3, scroll: 0, hud: 0, storm: false, grey: false, polar: false, bare: true, moon: [cols - 20, 20] });
+  drawParallax(b, 1, { x: 60, y: -(floor - rows * 0.68) * unit }, { ground: rows * 0.68 * unit }, unit, cols, rows, 3, {});
+  box(b, 0, floor - 2, cols, rows, '#E8EFFB');
+  for (let x = 0; x < cols; x++) box(b, x, floor + 3 + Math.round(Math.sin(x * 0.07) * 2), 1, rows, x % 3 ? '#CBD8EF' : '#DCE6F6');
+  titleTree(G.world, { ornaments: Array(24).fill(true) }, 36, floor + 3, 78, 0.2, true);
+  present(G.world, 46, floor + 7, 13, 11, '#4C6FB0', Y.gold); present(G.world, 16, floor + 6, 10, 8, '#A92F35', Y.cream);
+
+  bigWord(G.world, 'WEIHNACHTS-', cx, 3 + 21, 3, Y.cream, '#8E2A33');
+  bigWord(G.world, 'KATZEN', cx, 3 + 21 + 26, 3, Y.gold, '#8E2A33');
+
+  const cat = makeCat({ grounded: false, vy: -300, vx: 300, jumps: 1, jumpT: 1 });
+  a.setTransform(2, 0, 0, 2, cx - 4, floor - 8);
+  env.drawCat(a, cat, { weather: 'klar', chapter: 1, cat, door: 1, speed: 0, boss: null, time: 1, phase: 'run', cardT: 0 }, 1, { unit, now: 1, reduced: true });
+  a.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [dx, dy] of [[-46, -4], [-52, -12], [-44, -20]]) line(a, cx + dx, floor + dy, cx + dx + 10, floor + dy, Y.cream);
+  env.drawBoss(a, boss, cols - 46, floor + 2);
+  drawFront(G.front, { cols, rows, t: 3, scroll: 0, weather: 'schnee', ch: 1, reduced: false });
 }
 
 // ---------- finale ----------
 export function drawFinaleScene(G, env, t, state) {
-  const { cols, rows, unit, wing, stage } = env;
+  const { cols, rows, unit, view } = env;
   const b = G.back, g = G.world, a = G.actor;
-  const portrait = rows > cols;
-  const floor = Math.round(rows * (portrait ? 0.56 : 0.74));
+  // Short landscape screens: the panel is a column on the right (44 %, at most 380 px), the room is
+  // what is left of it. Otherwise the panel covers the lower part and the floor lies higher.
+  const { w: cw, h: ch } = view.css, side = cw > ch && ch <= 620;
+  const wing = side ? 0 : env.wing;
+  const stage = side ? Math.floor((cw - Math.min(380, cw * 0.44) - 12) / (view.scale * unit)) : env.stage;
+  // `panelH` = CSS px the panel covers at the bottom: the rug, the box and she stay above it
+  const free = !side && state.panelH > 0 ? Math.floor((ch - state.panelH) / (view.scale * unit)) - 14 : 1e5;
+  const floor = Math.max(62, Math.min(free, Math.round(rows * (side ? 0.78 : cw > ch ? 0.52 : 0.56))));
   const c = chapterYarn(5);
   box(b, 0, 0, cols, rows, c.sky[2]);
-  drawParallax(b, 5, { x: 90, y: 0 }, { ground: (floor - 6) * unit }, unit, cols, rows, t, { door: 24, weather: 'schnee' });
+  drawParallax(b, 5, { x: 90, y: 0 }, { ground: (floor - 6) * unit }, unit, cols, rows, env.reduced ? 0 : t, { door: 24, weather: 'schnee' });
   box(g, 0, floor, cols, rows - floor, '#6E4428');
   for (let y = floor; y < rows; y += 7) { box(g, 0, y, cols, 1, '#59331F'); for (let x = ((y / 7) % 2) * 17; x < cols; x += 34) box(g, x, y, 1, 7, '#59331F'); }
   // rug
   ellipse(g, wing + stage * 0.55, floor + 9, stage * 0.42, 9, '#A92F35'); ellipse(g, wing + stage * 0.55, floor + 9, stage * 0.36, 6.5, Y.cream); ellipse(g, wing + stage * 0.55, floor + 9, stage * 0.32, 5, '#2E7D55');
 
   const tx = wing + Math.round(stage * 0.62);
-  const h = Math.round(Math.min(105, floor * 0.7, stage * 0.6));
+  const h = Math.round(Math.min(105, floor * (side ? 0.7 : 0.75), floor - env.hud - 10, stage * 0.6));
   const fall = Math.max(0, Math.min(1, (t - 1.0) / 2.4));
   const bounce = t > 3.4 ? Math.max(0, Math.sin((t - 3.4) * 9)) * Math.max(0, 1 - (t - 3.4) * 1.6) * 0.09 : 0;
   const angle = -(fall * fall * (Math.PI / 2 - 0.12) - bounce) + (t < 1 ? Math.sin(t * 9) * 0.02 : 0);
-  const rot = firShape(g, tx, floor + 2, h, angle, tx - 4);
-  places(tx, floor + 2, h).forEach(([x, y], i) => {
+  const base = floor + 2 - Math.round(fall * fall * h * 0.2);      // lying down it needs room for its width
+  const rot = firShape(g, tx, base, h, angle, tx - 4);
+  places(tx, base, h).forEach(([x, y], i) => {
     const p = rot(x, y);
     if (t < 3.4 || i % 3 === 0) bauble(g, p[0], p[1], i, true);
     else {                                          // the rest roll across the floor
@@ -233,7 +345,7 @@ export function drawFinaleScene(G, env, t, state) {
       bauble(g, Math.max(wing + 4, Math.min(wing + stage - 4, rx)), floor + 4 + (i % 4) * 2 - jump, i, true);
     }
   });
-  const star = rot(tx, floor + 2 - h - 2);
+  const star = rot(tx, base - h - 2);
   motif(g, ['...y...', '..yyy..', 'yyywyyy', '.yyyyy.', '.yy.yy.', 'y.....y'], star[0] - 3, star[1] - 3, Y.gold, { w: Y.goldLight });
   if (t > 3.4 && t < 4.4) for (let i = 0; i < 18; i++) { const r = rand(i); dot(g, tx + h * r() * 1.1, floor - 2 - (t - 3.4) * 20 * r(), '#2E8B5F'); }
 
@@ -254,7 +366,6 @@ export function drawFinaleScene(G, env, t, state) {
   box(a, boxX - 21, floor - 2, 7, 2, '#E3BC86'); box(a, boxX + 14, floor - 2, 7, 2, '#E3BC86');
   motif(a, ['#...#', '##.##', '#####', '#.#.#', '#####'], boxX - 2, floor + 4, '#8A633D');
   if (inBox) motif(a, ['h.h..h.h', 'hhh..hhh', '.h....h.'], boxX - 4, floor - 34 - Math.round(Math.sin(t * 2) * 2), '#E58C94');
-  void line; void disc; void state;
 }
 
 // ---------- toy mouse (plain 2D canvas of the score card) ----------

@@ -53,6 +53,12 @@ const R = {
     } else if (w === 4) {                        // everything hangs from the ceiling
       haze('#c04f95', 24, 150, 470); moon(96, 372, 66); x.save(); x.translate(0, H); x.scale(1, -1); fill([[-9, 300], [60, 262], [130, 292], [200, 236], [280, 286], [370, 250], [370, 489], [-9, 489]], t.far, 2); for (const [a, b] of [[60, 262], [200, 236]]) fill([[a, b], [a + 12, b + 30], [a + 5, b + 54], [a + 26, b + 98], [a + 62, b + 60]], I.low); fill([[-9, 372], [80, 340], [160, 366], [240, 330], [370, 356], [370, 489], [-9, 489]], t.mid, 2); x.restore(); scr(I.low, 20, 10, 110);
       for (const [a, b] of [[48, 124], [174, 148], [286, 118]]) { fill(P.rect(a, b - 14, 38, 40), t.moon, .8); P.fill([[a + 26, b - 14], [a + 38, b - 14], [a + 38, b + 26], [a + 26, b + 26]], K); fill([[a - 8, b + 26], [a + 46, b + 26], [a + 19, b + 54]], K, .8); P.fill(P.rect(a + 6, b, 9, 12), PINK); P.brush([[a, b - 14], [a, b + 26]], 2, false, K); }
+    } else if (w === 6) {                        // Horst's store room, and nobody has tidied up
+      haze('#a5dccf', 26, 0, 480); for (const y of [92, 206, 320]) { fill(P.rect(-9, y, W + 18, 11), t.mid, .8); P.brush([[-5, y], [W + 5, y]], 2.2, false, t.edge); for (const a of [34, 178, 322]) P.fill([[a, y + 11], [a + 13, y + 11], [a, y + 30]], t.mid); }
+      const pal = (a, b, r, z, c1) => { x.save(); x.translate(a, b); x.rotate(r); x.scale(z, z); P.fill(P.wob([[-13, 0], [-15, -16], [-19, -26], [-9, -24], [0, -28], [9, -24], [19, -26], [15, -16], [13, 0]], .8, true, 6), c1); for (const e of [-5, 5]) { P.line([[e - 2.4, -16], [e + 2.4, -11]], 1.6, false, t.moon); P.line([[e + 2.4, -16], [e - 2.4, -11]], 1.6, false, t.moon); } x.restore(); };
+      for (let i = 0; i < 13; i++) { const s = [92, 206, 320][i % 3]; pal(16 + (i * 83) % 338, s, (rnd(i) - .5) * .3 + (i % 5 === 0 ? 1.5 : 0), .9 + rnd(i + .5) * .5, i % 2 ? t.far : '#3f8a86'); }
+      for (let i = 0; i < 26; i++) pal(rr(-6, 366), H - 16 - rr(0, 70) * Math.abs(Math.sin(i)), rr(-1.8, 1.8), rr(1.1, 1.8), i % 3 ? t.far : t.mid);
+      P.brush([[300, 470], [262, 262]], 7, false, K); P.brush([[300, 470], [262, 262]], 3, false, t.moon); fill([[284, 424], [312, 418], [334, 474], [276, 478]], t.acc, 1); for (let i = 0; i < 5; i++) P.brush([[292 + i * 5, 430], [286 + i * 11, 474]], 1.8, false, K);
     } else {                                     // behind it all: planks, ropes, and the worlds from the back
       for (let a = -4; a < W; a += 40) { fill(P.rect(a, -9, 38, H + 18), (a / 40 | 0) % 2 ? t.sky : '#9eb2bd', .6); P.brush([[a, 0], [a, H]], 2.2, false, t.far); } haze(t.far, 36, 0, 480);
       const flat = (a, b, r, i, q) => { x.save(); x.translate(a, b); x.rotate(r); P.fill(P.rect(-56, -40, 122, 92), K); P.fill(P.rect(-62, -46, 122, 92), P.INK[i].sky); P.fill(P.wob([[-62, 20], [-30, 0], [0, 16], [30, -6], [60, 14], [60, 46], [-62, 46]], 1), P.INK[i].mid); P.fill(P.ell(q, -20, 14, 14, 20), P.INK[i].moon); P.brush(P.wob(P.rect(-62, -46, 122, 92), .8), 3, true, K); x.restore(); };
@@ -106,7 +112,7 @@ const R = {
   },
   // The cached stage must match the simulation. Compared directly, so no event can be forgotten.
   stale(T) { const D = this.lv.drawn; if (!D) return true; for (let i = 0; i < T.length; i++) if (T[i] !== D[i]) return true; return false; },
-  dirOf(sim, x, y) { const s = (a, b) => { const t = sim.tile(a, b); return isSolid(t) || t === 'x' || t === 'g'; }; return s(x, y + 1) || y === ROWS - 1 ? 0 : s(x, y - 1) || y === 0 ? 2 : s(x - 1, y) ? 1 : s(x + 1, y) ? 3 : 0; },
+  dirOf(sim, x, y) { const s = (a, b) => { const t = sim.tile(a, b); return isSolid(t) && t !== 'P' || t === 'x' || t === 'g'; }; return s(x, y + 1) || y === ROWS - 1 ? 0 : s(x, y - 1) || y === 0 ? 2 : s(x - 1, y) ? 1 : s(x + 1, y) ? 3 : 0; },
   spike(g, X, Y, dir, k, paper) {
     const un = this.under; P.on(g, un ? 3 : 1, 1 + X * 3 + Y * 7, t => { g.save(); g.translate(X + 10, Y + 10); g.rotate(dir * Math.PI / 2 + (paper ? .08 : 0)); const h = 21 * k, a = [[-9, 10], [-3, -2 * k + 1], [0, 10 - h], [3, -k + 1], [9, 10]];
       if (paper) { a[2] = [2, 14 - h]; a[3] = [7, 13 - h]; P.fill(a, CARD); P.line(a, 1.4, true, t.K); P.line([[0, 12 - h], [4, -1], [7, 13 - h]], .9, false, t.K); P.fill([[-7, 5], [7, 3], [7, 7], [-6, 9]], t.eye); P.line([[-7, 5], [7, 3], [7, 7], [-6, 9]], .7, true, t.K); }
@@ -133,6 +139,10 @@ const R = {
     this.put(g, x, up ? y - 20 : y, 'door' + (card ? 'c' : '') + (b.lock ? 'l' : '') + (legs ? k : ''), 40, 48, 20, 40, q => { if (legs) for (const m of [-1, 1]) P.line([[m * 4, -6], [m * 4 + (k ? 3 : -3) * m, 0], [m * 4 + (k ? 6 : 0), 0]], 2.6, false, q.line === q.K ? q.K : q.edge); P.ctx().translate(0, legs ? -4 : 0); P.tuer(card ? CARD : b.lock ? '#7f8aa0' : q.door, { card, lock: b.lock }); }, { up, sy: legs ? 1.05 : 1 + Math.sin(this.time * 3) * .02, rot: legs ? Math.sin(this.time * 15) * .09 : card ? Math.sin(this.time * 1.7) * .02 : 0, after: eyes ? () => { for (const s of [-3.4, 3]) { P.fill(P.ell(s, -22, 2.8, 3, 12), '#f4fff9'); P.line(P.ell(s, -22, 2.8, 3, 12), .7, true, '#0e1020'); P.fill(P.ell(s + Math.sin(this.time * 3), -22, 1.3, 1.3, 8), '#0e1020'); } } : null });
   },
   guard(g, b, sim) {
+    if (b.skin === 'puppe') {                    // a doll that got up
+      const t = this.time, w = b.st === 3 ? 0 : 1; this.put(g, b.x + 10, b.y + 20, 'steh' + P.fig + (w ? Math.floor(t * 12) % 2 : 2), 40, 40, 20, 32, (q, c) => { const k = w ? Math.floor(t * 12) % 2 : 2; for (const m of [-5, 5]) P.line([[m, -5], [m + (k === 2 ? m * .6 : k === (m > 0 ? 1 : 0) ? 3 : -3), 0]], 3, false, q.K); c.save(); c.translate(-10, k === 2 ? -21 : -24); this.pappe(c, q); c.restore(); }, { flip: b.dir < 0, rot: b.st === 3 ? .18 * Math.sin(t * 9) : b.st === 1 ? Math.sin(t * 30) * .12 : Math.sin(t * 24) * .06 });
+      if (b.st === 1) this.text(g, '!', b.x + 12, b.y - 14, 30, 24, PINK, 'T', P.TH[1].K); return;
+    }
     const x = b.x + 10, y = b.y + 20, t = this.time, dz = b.st === 3, ch = b.st === 2, sleep = dz && b.tm > 1e6, T = P.TH[this.under ? 3 : 1];
     if (!dz && !b.shy) {                         // the lamp shows exactly how far a guard can see
       let len = 0; const r = Math.floor((b.y + 10) / TS); for (let k = 0; k < 6; k++) { const c = Math.floor(x / TS) + b.dir * (k + 1); if (isSolid(sim.tile(c, r))) break; len = (k + 1) * TS; } len = Math.min(len + 10, 126);
@@ -150,7 +160,7 @@ const R = {
   slab(w, h, c, o = {}) { const K = P.use(P.ctx(), P.D).K, p = P.wob(P.rect(0, 0, w, h), .6, true, 14); P.fill(p, c); P.clip(p, () => { if (P.D === 1 || o.dark) { const s = Math.min(9, h * .3); P.fill(P.wob([[-3, h - s], [w - s * 1.2, h - s * .7], [w - s, -3], [w + 4, -3], [w + 4, h + 4], [-3, h + 4]], .7), K); } if (o.saw) for (let i = 0; i < w; i += 8) P.brush([[i, 1], [i + 4, h * .5], [i + 8, 1]], .9, false, K); }); P.brush(p, 2.4, true, K); P.brush([[1, 0], [w - 1, 0]], 2.6, false, P.TH[P.D].edge); },
   eyes(g, x, y, r, lx, ly, lid = 0) { for (const s of [-1, 1]) { const e = x + s * r * 1.05, q = s < 0 ? r : r * .86; P.fill(P.ell(e, y, q, q * 1.08, 16), '#f4fff9'); P.line(P.ell(e, y, q, q * 1.08, 16), Math.max(.8, r * .14), true, '#0e1020'); P.fill(P.ell(e + lx * q * .45, y + ly * q * .45, q * .45, q * .45, 10), '#0e1020'); if (lid) P.line([[e - q * 1.2, y - q * (1.1 - lid) + (s < 0 ? -1 : 1) * r * .3], [e + q * 1.2, y - q * (1.1 - lid) + (s < 0 ? 1 : -1) * r * .3]], r * .55, false, '#0e1020'); } },
   body(g, b, sim) {
-    const t = this.time, cx = b.x + b.w / 2, cy = b.y + b.h / 2, pr = this.press[b.id] || 0, un = this.under, T = P.TH[un ? 3 : 1], look = Math.sign(sim.x + 7 - cx) * .7; P.use(g, un ? 3 : 1);
+    const t = this.time, cx = b.x + b.w / 2, cy = b.y + b.h / 2, pr = b.skin === 'button' && sim.level.dolls ? +sim.pressed([b.x / TS, b.y / TS, 1, 1]) : this.press[b.id] || 0, un = this.under, T = P.TH[un ? 3 : 1], look = Math.sign(sim.x + 7 - cx) * .7; P.use(g, un ? 3 : 1);
     if (b.k === 'door') return this.door(g, b, sim, b.skin === 'card');
     if (b.k === 'fake') { if (b.skin === 'lure') P.line([[cx, b.y - 12], [cx + 9, b.y - 36], [cx + 22, b.y - 52], [cx + 40, b.y - 50]], 1.6, false, T.eye); return this.door(g, b, sim, b.skin === 'card'); }
     if (b.k === 'guard') return this.guard(g, b, sim);
@@ -186,6 +196,11 @@ const R = {
     else if (b.skin === 'arrow') { const l = b.txt === '←' ? -1 : 1; this.put(g, cx, cy, 'pfeil' + l, 64, 60, 32, 30, q => { P.fill(P.rect(-2.5, 2, 5, 22), q.K); const p = P.wob([[-20, -13], [10, -13], [24, -2], [10, 9], [-20, 9]].map(e => [e[0] * l, e[1]]), .6, true, 12); P.fill(p.map(e => [e[0] + 3, e[1] + 4]), q.K); P.fill(p, q.box); P.brush(p, 2.4, true, q.K); P.brush([[-12 * l, -2], [8 * l, -2]], 4.4, false, q.K); P.fill([[4 * l, -8], [16 * l, -2], [4 * l, 4]], q.K); }, { rot: b.id === 'p3' ? Math.sin(t * 11) * .16 : 0 }); }
     else if (b.skin === 'clock') { this.put(g, cx, cy, 'uhr', 64, 64, 32, 32, q => { const p = P.wob(P.ell(0, 0, 23, 23, 30), .5); P.fill(p.map(e => [e[0] + 4, e[1] + 5]), q.K); P.fill(p, q.eye); P.brush(p, 3.2, true, q.K); for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI; P.line([[Math.cos(a) * 17, Math.sin(a) * 17], [Math.cos(a) * 20, Math.sin(a) * 20]], 1.4, false, q.K); } }); this.text(g, b.txt, cx, cy + 1, 30, 30, b.txt === '0' ? '#0f8a78' : '#0e1020'); }
     else if (b.skin === 'twin') this.troll(g, cx, b.y + 20, { tint: 'rgba(122,79,208,.45)', face: -sim.face, run: Math.abs(sim.vx) > 20 ? 1 : 0 });
+    else if (b.skin === 'besen') {               // Horst, sweeping out of habit
+      const mv = Math.abs(b.dx) > .001, f = b.dx < 0 ? -1 : b.dx > 0 ? 1 : b.face || 1, k = mv ? [0, 1, 0, -1][Math.floor(t * 9) % 4] : 0, w = mv ? Math.sin(t * 14) * 5 : 0; b.face = f;
+      this.put(g, cx, b.y + b.h, 'horst' + k, 48, 48, 24, 38, () => P.as(3, () => P.wache({}, k, 0)), { flip: f < 0, after: () => P.pupils(.6, .5, 3) });
+      const X = cx + f * (15 + w), Y = b.y + b.h; P.line([[cx + f * 6, Y - 20], [X, Y - 4]], 4, false, T.K); P.line([[cx + f * 6, Y - 20], [X, Y - 4]], 1.8, false, '#8fa0cc'); const p = [[X - 4, Y - 7], [X + 4, Y - 7], [X + 8 * f + 2, Y], [X - 6, Y]]; P.fill(p, '#ff86b4'); P.line(p, 1.4, true, T.K);
+    }
     else if (b.skin === 'line') { g.strokeStyle = T.hint; g.lineWidth = 3; g.setLineDash([9, 8]); g.lineDashOffset = -t * 20; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x, b.y + b.h); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; this.text(g, '⇄', b.x, b.y - 14, 40, 26, T.hint, 'system-ui', T.K); }
     else if (b.skin === 'pause') this.put(g, b.x, b.y, 'pz' + (pr ? 1 : 0), 32, 32, 6, 6, q => { const p = P.wob(P.rect(0, 0, 20, 20), .5); P.fill(p, pr ? q.hint : q.eye); P.brush(p, 2.4, true, q.K); P.fill(P.rect(5, 4, 3.6, 12), q.K); P.fill(P.rect(11.4, 4, 3.6, 12), q.K); });
     else if (b.skin === 'door') this.door(g, b, sim);
@@ -195,7 +210,7 @@ const R = {
   // board on a pole; an arrow at the start or end of the text cuts the board to a point
   sign(g, q, s, txt) {
     const L = /^←/.test(txt), A = /→$/.test(txt), word = txt.replace(/^← ?| ?→$/g, ''), z = 13.5; g.font = z + 'px H,system-ui,sans-serif'; const w = g.measureText(word).width + 16, l = L ? 15 : 0, r = A ? 15 : 0, X = Math.max(w / 2 + l + 3, Math.min(W - w / 2 - r - 3, q.at[0] * TS + 10)), Y = q.at[1] * TS + 10, ww = w + l + r;
-    if (q.post) { const c = X / TS | 0; let k = Math.max(0, Math.ceil(q.at[1])); while (k < 24 && !isSolid(s.tile(c, k))) k++; P.use(g, 1, 88); P.brush([[X, Y - 14], [X + 1, k * TS + 1]], 6, false, '#0e1020'); P.brush([[X - 1, Y + 10], [X, k * TS - 3]], 1.6, false, P.TH[1].edge); }
+    if (q.post) { const c = X / TS | 0; let k = Math.max(0, Math.ceil(q.at[1])); while (k < 24 && (!isSolid(s.tile(c, k)) || s.tile(c, k) === 'P')) k++; P.use(g, 1, 88); P.brush([[X, Y - 14], [X + 1, k * TS + 1]], 6, false, '#0e1020'); P.brush([[X - 1, Y + 10], [X, k * TS - 3]], 1.6, false, P.TH[1].edge); }
     this.put(g, X - w / 2 - l, Y - 11, '@s' + txt, ww + 16, 38, 6, 6, t => { const p = P.wob([[l, 0], [l + w, 0], ...(A ? [[ww, 11]] : []), [l + w, 22], [l, 22], ...(L ? [[0, 11]] : [])], .5, true, 16); P.fill(p.map(e => [e[0] + 3, e[1] + 4]), t.K); P.fill(p, t.box); P.brush(p, 2.2, true, t.K); this.text(P.ctx(), word, l + w / 2, 11.5, w, z, t.K, 'H'); });
   },
   // ---- below: scratching free ----
@@ -240,11 +255,11 @@ const R = {
     }
     for (const q of v.signs || []) this.sign(g, q, s, v.deaths >= 5 && q.alt || q.t);
     const vis = s.bodies.filter(b => !b.gone), real = vis.map(b => { const x = b.x, y = b.y; b.x = lerp(b.px, x); b.y = lerp(b.py, y); return [b, x, y]; });
-    for (const b of vis) if (b.k === 'deco') this.body(g, b, s);
+    for (const b of vis) if (b.k === 'deco' && b.skin !== 'besen') this.body(g, b, s);
     if (!un) g.drawImage(l.layer, 0, 0, W, H); this.dynTiles(g, s, t); this.pen(g);
     for (const m of this.marks) { P.line([[m[0] - 4, m[1] - 4], [m[0] + 4, m[1] + 4]], 2.4, false, PINK); P.line([[m[0] + 4, m[1] - 4], [m[0] - 4, m[1] + 4]], 2.4, false, PINK); }
     for (const b of vis) if (b.k === 'block' || b.k === 'spike') this.body(g, b, s);
-    for (const b of vis) if (b.k !== 'block' && b.k !== 'spike' && b.k !== 'deco') this.body(g, b, s);
+    for (const b of vis) if (b.k !== 'block' && b.k !== 'spike' && (b.k !== 'deco' || b.skin === 'besen')) this.body(g, b, s);
     if (v.ghost && !v.ghost.dead && !v.ghost.won) this.troll(g, v.ghost.x + PW / 2, v.ghost.g > 0 ? v.ghost.y + PH : v.ghost.y, { alpha: .34, tint: 'rgba(244,255,249,.7)', face: v.ghost.face, g: v.ghost.g, run: Math.abs(v.ghost.vx) > 20 && v.ghost.ground ? 1 : 0 });
     if (v.horst) this.guard(g, v.horst, s);
     for (const f of v.film || []) if (!f.s.dead && !f.s.won) this.troll(g, f.s.x + PW / 2, f.s.g > 0 ? f.s.y + PH : f.s.y, { alpha: .72, face: f.s.face, g: f.s.g, hat: this.hat, run: Math.abs(f.s.vx) > 20 && f.s.ground ? 1 : 0, air: f.s.ground ? 0 : 1 });
@@ -258,6 +273,21 @@ const R = {
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(l.mask, 0, 0, W, H); if (!s.dead && !v.hide) { const r = q.createRadialGradient(px, py, 12, px, py, 50); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(px - 50, py - 50, 100, 100); }
     q.globalCompositeOperation = 'source-in'; q.drawImage(l.art, 0, 0, W, H); g.drawImage(l.tmp, 0, 0, W, H); g.drawImage(l.glow, 0, 0, W, H); this.pen(g, 7); this.drawTally(g, t); this.horst(g, s, t);
   },
+  // cardboard version of the current figure, exactly one tile big, crosses for eyes
+  pappe(c, q, k = 0) {
+    const p = P.rect(0, 0, 20, 20); P.fill(p, '#dfe9ee'); c.save(); c.beginPath(); c.rect(.8, .8, 18.4, 18.4); c.clip(); c.translate(10, 21); c.scale(.86, .86); P.troll({ shut: 1 }); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .4; c.fillStyle = '#dfe9ee'; c.fillRect(-30, -50, 60, 60); c.restore();
+    for (const e of [6.6, 13]) { P.line([[e - 2, 5.4], [e + 2, 9.4]], 3, false, '#f4fff9'); P.line([[e + 2, 5.4], [e - 2, 9.4]], 3, false, '#f4fff9'); P.line([[e - 2, 5.4], [e + 2, 9.4]], 1.5, false, q.K); P.line([[e + 2, 5.4], [e - 2, 9.4]], 1.5, false, q.K); }
+    P.line(p, 1.8, true, q.K); P.line([[.6, .4], [19.4, .4]], 2.6, false, '#f4fff9'); if (k) { c.save(); c.translate(k === 1 ? 15 : 5, 16); c.rotate(k === 1 ? -.5 : .4); P.fill(P.rect(-5, -1.6, 10, 3.2), '#ff86b4'); P.line(P.rect(-5, -1.6, 10, 3.2), .8, true, q.K); c.restore(); }
+  },
+  // the last picture of world 7: Horst's room, everybody on the shelf, one chair free
+  zimmer(c, gast) {
+    const z = 3, g = c.getContext('2d'); c.width = 320 * z; c.height = 132 * z; g.scale(z, z); P.world(6); const f = P.fig, u = this.under; this.under = false; const t = P.use(g, 1, 77); P.fill(P.rect(0, 0, 320, 132), t.sky);
+    for (let r = 0; r < 3; r++) { const y = 36 + r * 32; P.fill(P.rect(-2, y, 206, 6), t.mid); P.brush([[0, y], [204, y]], 1.8, false, t.edge); for (let i = 0; i < 8; i++) { if (r === 2 && i === 7) continue; g.save(); g.translate(7 + i * 24.5, y - 20.4); P.fig = (i * 5 + r * 3) % 3; this.pappe(g, t, r === 1 && i === 4 ? 1 : 0); g.restore(); } }
+    P.fig = f; P.use(g, 1, 78); P.fill(P.rect(-2, 121, 324, 14), t.K); P.brush([[0, 121], [320, 121]], 3, false, t.edge);
+    const box = (a, b, w, h, k) => { const p = P.wob(P.rect(a, b, w, h), .5); P.fill(p, k); P.brush(p, 1.8, true, t.K); }, stuhl = (x, d) => { box(x, 100, 20, 5, t.acc); box(d > 0 ? x : x + 16, 78, 4, 24, t.acc); for (const m of [2, 15]) box(x + m, 105, 3.6, 16, t.acc); };
+    stuhl(208, 1); stuhl(288, -1); box(238, 92, 42, 5, t.moon); box(257, 97, 4, 24, t.moon); box(249, 78, 20, 14, '#ff86b4'); P.text('KEKSE', 259, 88, 7, t.K, 'H,system-ui', 'center');
+    g.save(); g.translate(219, 101); g.scale(1.25, 1.25); P.as(3, () => { P.wache({}, 0, 0); P.pupils(.9, .1, 3); }); g.restore(); if (gast) { g.save(); g.translate(297, 101); g.scale(-1.25, 1.25); P.as(gast.fig, () => { P.troll({ hat: gast.hat }); P.pupils(.8, .2); }); g.restore(); } this.under = u; P.world(this.world); P.use(this.g, u ? 3 : 1);
+  },
   dynTiles(g, s, t) {
     const T = this.pen(g);
     for (let i = 0; i < s.tiles.length; i++) {
@@ -265,6 +295,8 @@ const R = {
       if (ch === '~') { const c = s.crumb.find(k => k[0] === i), j = c ? (Math.random() - .5) * 2.4 : 0; this.put(g, X + j, Y, 'br' + i % 3, 30, 28, 5, 5, q => { const p = P.wob([[.6, 0], [19.4, 0], [18.6, 13 + rr(0, 4)], [13, 12], [9, 17], [4, 13], [1, 15]], .6, true, 9); P.fill(p, '#8fa0cc'); P.line(p, 1.6, true, q.K); P.brush([[1, 0], [19, 0]], 3, false, q.edge); P.line([[5, 1], [8, 6], [5, 11]], 1.2, false, q.K); P.line([[14, 1], [12, 5], [15, 9]], 1.2, false, q.K); }); }
       else if (ch === 'u') { const p = s.pend.find(k => k[1][1] === 'arm' && k[1][2] === i), k = p ? 1 - (p[0] - s.t) / 26 : 1, d = this.dirOf(s, x, y); this.spike(g, X, Y + (d ? 0 : (1 - k) * 12), d, .3 + .7 * k); }
       else if (ch === 'o') { if (this.ghosted[i]) { g.fillStyle = 'rgba(244,255,249,.3)'; g.fillRect(X, Y, TS, TS); g.strokeStyle = 'rgba(244,255,249,.7)'; g.lineWidth = 1.2; g.strokeRect(X + .5, Y + .5, TS - 1, TS - 1); } const k = (t * .5 + rnd(i)) % 1; g.fillStyle = `rgba(244,255,249,${.95 * Math.sin(k * 3.14)})`; g.beginPath(); g.arc(X + 3 + rnd(i + (t * .5 + rnd(i) | 0)) * 14, Y - 1 - k * 8, 1.8, 0, 7); g.fill(); }
+      else if (ch === 'P') { const d = (s.dolls || []).find(q => q[0] === x && q[1] === y), z = d && (d[2] === '^' || d[2] === 'u') ? 1 : 0, k = i % 3;   // whoever fell here: a solid box of cardboard with the figure on it
+        this.put(g, X, Y, 'puppe' + P.fig + z + k, 36, 34, 8, 8, (q, c) => { if (z) for (const m of [-1.5, 17.5]) { const e = [[m, 20], [m + 2, 11], [m + 4, 20]]; P.fill(e, '#f4fff9'); P.line(e, 1.2, true, q.K); } this.pappe(c, q, k); }); }
       else if (ch === 'T') this.put(g, X, Y, 'tramp', 30, 30, 5, 5, q => { const z = []; for (let k = 0; k < 5; k++) z.push([4 + (k % 2) * 12, 16 - k * 3]); P.line(z, 4, false, q.K); P.line(z, 1.7, false, q.eye); P.fill(P.rect(0, 15, 20, 5), q.K); const p = P.smooth([[-1, 0], [21, 0], [21, 5.6], [-1, 5.6]], 3); P.fill(p, PINK); P.line(p, 1.6, true, q.K); });
       else if (ch === '(' || ch === ')') { g.fillStyle = T.K; g.fillRect(X - .3, Y, TS + .6, TS); const m = ch === ')' ? 1 : -1, o = ((t * 40 * m) % 20 + 20) % 20; g.save(); g.beginPath(); g.rect(X, Y, TS, 12); g.clip(); g.fillStyle = '#56608e'; g.fillRect(X, Y, TS, 11); g.fillStyle = T.hint; for (const k of [-20, 0, 20]) { const q = X + o + k; g.beginPath(); g.moveTo(q + 6 - 4 * m, Y + 2); g.lineTo(q + 6 + 4 * m, Y + 6); g.lineTo(q + 6 - 4 * m, Y + 10); g.lineTo(q + 10 - 4 * m, Y + 10); g.lineTo(q + 10 + 4 * m, Y + 6); g.lineTo(q + 10 - 4 * m, Y + 2); g.fill(); } g.restore(); P.line([[X, Y], [X + TS, Y]], 2.4, false, T.edge); }
       else if (ch === 'K') { const yy = Y + 10 + Math.sin(t * 3 + x) * 2.5; if (s.level.under || s.level.unten) { this.glowAt(g, X + 10, yy, 18, T.sock); this.put(g, X + 10, yy, 'sock', 40, 40, 16, 20, q => P.sock(q.sock), { rot: Math.sin(t * 2) * .15, flip: !s.level.under }); } else this.put(g, X + 10, yy, 'keks', 30, 30, 15, 15, () => { P.ctx().scale(1.25, 1.25); P.keks(); }, { rot: Math.sin(t * 2) * .16 }); }
@@ -290,6 +322,7 @@ const R = {
   drawGast(g, dt) {
     const q = this.gast; q.t += dt; const k = q.t; if (k < 0) return;
     if (q.k === 'klo') { const u = k / 5; if (u > 1) return void (this.gast = null); this.rocket(g, -40 + u * 440, 250 - Math.sin(u * 3) * 130, .9 - u * .5, 3, .8); }
+    else if (q.k === 'pony') { const u = k / 9; if (u > 1) return void (this.gast = null); this.put(g, -40 + u * 440, 262 - Math.abs(Math.sin(k * 5)) * 9, 'gpony' + (k * 5 / Math.PI & 1), 100, 90, 50, 70, () => { P.ctx().scale(1.3, 1.3); P.pony(k * 5 / Math.PI & 1); }, { rot: Math.sin(k * 5) * .05 }); }
     else if (q.k === 'ente') { const u = k / 14; if (u > 1) return void (this.gast = null); this.put(g, 390 - u * 420, 150 + Math.sin(k * 1.3) * 12, 'gente', 70, 90, 36, 60, t => { P.line([[2, -14], [4, -34]], 1, false, t.K); const b = P.smooth([[-8, -44], [4, -56], [16, -44], [5, -32]], 5); P.fill(b, PINK); P.line(b, 1.6, true, t.K); P.ente(2); }, { rot: Math.sin(k * 1.3) * .1 }); }
     else { if (k > 6) return void (this.gast = null); const o = Math.min(1, k * 3, (6 - k) * 3) * (k % 2.6 < .12 ? .1 : 1); for (const m of [-24, 24]) { const e = P.ell(q.x + m, 170, 17, 20 * o, 20); P.fill(e, '#f4fff9'); P.line(e, 2.4, true, '#0e1020'); if (o > .4) P.fill(P.ell(q.x + m + Math.max(-1, Math.min(1, (this.sim.x - q.x) / 90)) * 8, 174 + 5 * o, 7, 7, 12), '#0e1020'); } }
   },
@@ -315,12 +348,11 @@ const R = {
   // the player looks over the edge of a card
   peek(c, dt, mood) { const g = c.getContext('2d'); this.time += dt; const n = this.time, k = this.under, q = this.Q; this.under = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(4.4, 4.4); if (this.Q !== 4.4) { this.Q = 4.4; const s = this.sprites; this.sprites = this.big || (this.big = {}); this.troll(g, 26, 46 + (this.still ? 0 : Math.sin(n * 2.4) * 1.2), { hat: this.hat, mouth: mood ? 'tongue' : '', lid: Math.sin(n * .9) > .97 ? 1 : 0, lx: Math.sin(n * .7), ly: .3 }); this.sprites = s; } this.Q = q; this.under = k; },
   // one figure on its own canvas (wardrobe, map)
-  face(c, w, h, o = {}) { const z = Math.min(3, window.devicePixelRatio || 1), g = c.getContext('2d'), k = o.z || 1.6; c.width = w * z; c.height = h * z; g.scale(z, z); g.translate(w / 2 - 2, h - 5); g.scale(k, k); P.on(g, 1, 4242, () => P.as(o.fig == null ? P.fig : o.fig, () => { P.troll(o); P.pupils(.8, .1); })); },
-  // a baked backdrop as the picture of a world on the map
-  panel(c, w, vw, vh) { const z = Math.min(2, window.devicePixelRatio || 1), g = c.getContext('2d'); c.width = vw * z; c.height = vh * z; const b = this.backs[w] || (this.backs[w] = this.mkBack(w, 0)), sw = b.width, sh = sw * vh / vw, y = [.12, .3, .2, .16, .04, .16][w] * b.height; g.drawImage(b, 0, Math.min(y, b.height - sh), sw, sh, 0, 0, vw * z, vh * z); g.scale(z, z); return g; },
+  face(c, w, h, o = {}) { const z = Math.min(3, window.devicePixelRatio || 1), g = c.getContext('2d'), p = o.hat === 'pony', k = (o.z || 1.6) * (p ? .78 : 1); c.width = w * z; c.height = h * z; g.scale(z, z); g.translate(w / 2 - (p ? 8 : 2), h - 5); g.scale(k, k); P.on(g, 1, 4242, () => P.as(o.fig == null ? P.fig : o.fig, () => { P.troll(o); P.pupils(.8, .1); })); },
+  // the baked backdrop of a world, for the title and the map
+  hinten(w) { return this.backs[w] || (this.backs[w] = this.mkBack(w, 0)); },
   drawTitle(g, t) {
-    const w = 'TROLLCHEN', x0 = 26; for (let i = 0; i < 9; i++) this.put(g, x0 + 18 + i * 34, 92 + (this.still ? 0 : Math.sin(t * 1.6 + i * .7) * 4) + (i % 2 ? 5 : -3), '@T' + i, 60, 80, 30, 50, (q, c) => { c.font = '58px T,system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = q.K; c.lineWidth = 12; c.strokeText(w[i], 0, 0); c.lineWidth = 3; c.fillStyle = q.K; c.fillText(w[i], 3, 4); c.fillStyle = [q.hint, q.eye, '#ff8bc6', q.eye, '#2fd6ff', q.hint, q.eye, '#ff8bc6', q.eye][i]; c.fillText(w[i], 0, 0); }, { rot: (i % 2 ? .05 : -.06) + (this.still ? 0 : Math.sin(t * 1.3 + i) * .03) });
-    this.put(g, 322, 142, '@Zwei', 80, 80, 40, 40, (q, c) => { const p = []; for (let i = 0; i < 26; i++) { const a = i / 13 * Math.PI, r = i % 2 ? 22 : 31; p.push([Math.cos(a) * r, Math.sin(a) * r]); } P.fill(p.map(e => [e[0] + 3, e[1] + 4]), q.K); P.fill(p, q.acc); P.brush(p, 2.6, true, q.K); this.text(c, '2', 0, 2, 40, 40, q.hint, 'T', q.K); }, { rot: -.08 + (this.still ? 0 : Math.sin(t * 1.1) * .05) });
+    const w = 'KEIN PONY', x0 = 26; for (let i = 0; i < 9; i++) if (i !== 4) this.put(g, x0 + 18 + i * 34, 92 + (this.still ? 0 : Math.sin(t * 1.6 + i * .7) * 4) + (i % 2 ? 5 : -3), '@T' + i, 60, 80, 30, 50, (q, c) => { c.font = '58px T,system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = q.K; c.lineWidth = 12; c.strokeText(w[i], 0, 0); c.lineWidth = 3; c.fillStyle = q.K; c.fillText(w[i], 3, 4); c.fillStyle = [q.hint, q.eye, '#ff8bc6', q.eye, '#2fd6ff', q.hint, q.eye, '#ff8bc6', q.eye][i]; c.fillText(w[i], 0, 0); }, { rot: (i % 2 ? .05 : -.06) + (this.still ? 0 : Math.sin(t * 1.3 + i) * .03) });
   },
 };
 window.TRender = R;

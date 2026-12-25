@@ -1,7 +1,7 @@
 // Search over the real simulation. Runs in Node (tools/verify.js) and as a Web Worker (editor).
 (function (root) {
 'use strict';
-const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.3.2'), root.TSim));
+const S = typeof module !== 'undefined' && module.exports ? require('./sim.js') : (root.TSim || (importScripts('sim.js?v=3.8.3'), root.TSim));
 const { Sim, PHYS, TS, L, R, J, HZ } = S;
 const STEP = 12;                                 // every key state is held for at least 0.1 s, like a thumb
 const INPUTS = [0, L, R, J, L | J, R | J, 'wait'], WAIT = 5;   // 'wait': stand still for half a second
@@ -18,6 +18,7 @@ function key(s, z) {                             // z: coarseness of merging sim
   for (const p of s.pend) m((p[0] - s.t) / (12 * z));
   for (const c of s.crumb) { m(c[0]); m(c[1] / (16 * z)); }
   for (const q of s.bodies) { if (q.gone) m(-5); else { m(q.x / (8 * z)); m(q.y / (8 * z)); m(q.bx * 3 + q.by + q.m); m((q.lock ? 1 : 0) + q.st * 2 + (q.dir > 0 ? 16 : 0)); if (q.st) m(q.tm / 12); } }
+  for (const d of s.dolls) m(d[0] + d[1] * 18 + (d[2] === '.' ? 0 : 999));
   if (s.usesIdle) m(Math.min(40, s.idle / 12));
   if (s.usesJumps) m(s.jumps);
   let h = s.tilesHash; if (h === undefined || s.tilesOf !== s.tiles || s.own) { h = 0; for (let i = 0; i < s.tiles.length; i++) h = Math.imul(h, 31) + s.tiles[i].charCodeAt(0) | 0; s.tilesHash = h; s.tilesOf = s.tiles; }
@@ -37,7 +38,8 @@ function phase(s) {
 }
 function dist(s, goal) {
   let tx, ty;
-  if (goal === 'unten') { tx = (s.level.unten[0] + s.level.unten[1]) / 2 * TS; ty = 24 * TS; }
+  if (goal.doll) { tx = goal.doll[0] * TS; ty = goal.doll[1] * TS; }
+  else if (goal === 'unten') { tx = (s.level.unten[0] + s.level.unten[1]) / 2 * TS; ty = 24 * TS; }
   else if (goal === 'cookie' && !s.cookie) { const i = s.level._k; if (i < 0) return 0; tx = (i % 18) * TS; ty = (i / 18 | 0) * TS; }
   else { const d = s.door; if (!d) return 0; tx = d.x; ty = d.y; }
   return Math.abs(tx - s.x) + Math.abs(ty - s.y) * 0.6;
@@ -55,7 +57,7 @@ function solve(level, opt = {}) {
 }
 function search(level, opt) {
   const dare = opt.dare, goal = opt.goal || 'door', max = opt.max, w = opt.w;
-  const start = opt.from ? opt.from.clone() : new Sim(level, { loud: false, ...(opt.clumsy ? CLUMSY : {}) });
+  const start = opt.from ? opt.from.clone() : new Sim(level, { loud: false, dolls: opt.dolls, ...(opt.clumsy ? CLUMSY : {}) });
   start.loud = false;
   level._k = S.parse(level).cookie;
   start.usesIdle = (level.rules || []).some(r => r.on[0] === 'idle') || !!(dare && dare.stop);
@@ -78,10 +80,14 @@ function search(level, opt) {
       let bad = false; for (let k = 0; k < len && !c.dead && !c.won && !bad; k++) { c.step(inp); bad = !!dare && S.dareFail(c, dare); }
       // goal 'unten': falling through the gap that leads to the underworld
       const down = goal === 'unten' && c.dead && c.cause === 'fall' && S.fellInto(c, level.unten);
+      if (goal.doll && c.dead) {                  // die so that the doll ends up exactly there, and the earlier ones stay
+        const D = S.layDoll(c), all = (opt.dolls || []).concat([goal.doll]);
+        if (D.length === all.length && all.every((q, j) => q[0] === D[j][0] && q[1] === D[j][1])) { const inputs = []; for (let q = { p: n, i }; q.p; q = q.p) if (q.i === 'wait') inputs.push(0, 0, 0, 0, 0); else inputs.push(q.i); return { ok: true, inputs: inputs.reverse(), ticks: c.t, nodes }; }
+      }
       if (!down && (c.dead || bad)) continue;
       const node = { f: 0, s: null, p: n, i };
       if (down || c.won) {
-        if (!down) if (goal === 'unten' || goal === 'cookie' && !c.cookie || dare && !S.dareWon(c, dare)) continue;
+        if (!down) if (goal.doll || goal === 'unten' || goal === 'cookie' && !c.cookie || dare && !S.dareWon(c, dare)) continue;
         const inputs = []; for (let q = node; q.p; q = q.p) if (q.i === 'wait') inputs.push(0, 0, 0, 0, 0); else inputs.push(q.i);
         return { ok: true, inputs: inputs.reverse(), ticks: c.t, nodes, cookie: c.cookie };
       }
@@ -92,12 +98,21 @@ function search(level, opt) {
   }
   return { ok: false, nodes, exhausted: !open.a.length };
 }
+// Stages with dolls are proven step by step: fall at every place of level.plan, one attempt each, then reach the goal.
+function solvePlan(level, opt = {}) {
+  const parts = []; let dolls = [], nodes = 0, ticks = 0;
+  for (const p of (opt.plan || level.plan || []).concat([null])) {
+    const r = solve(level, { ...opt, goal: p ? { doll: p } : opt.goal, dolls }); nodes += r.nodes;
+    if (!r.ok) return { ok: false, at: p, dolls, nodes, exhausted: r.exhausted };
+    parts.push(r.inputs); ticks += r.ticks; if (p) dolls = dolls.concat([p]); else return { ok: true, parts, dolls, ticks: r.ticks, all: ticks, nodes };
+  }
+}
 function replay(level, inputs, opt) {
   const s = new Sim(level, opt || { loud: false });
   for (const i of inputs) for (let k = 0; k < STEP && !s.dead && !s.won; k++) s.step(i);
   return s;
 }
-const api = { solve, replay, STEP, CLUMSY };
+const api = { solve, solvePlan, replay, STEP, CLUMSY };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else {
   root.TSolver = api;

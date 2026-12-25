@@ -1,7 +1,7 @@
 // The cat: input, running, jumping, landing, hits and the mitten rescue.
 import { DT, PHYS as P } from '../shared/const.js';
 import { airStep } from './physics.js';
-import { MODES } from '../shared/balance.js';
+import { MODES, RUNUP } from '../shared/balance.js';
 import { emit, addPlat, setMood, HAZARDS } from './util.js';
 import { onLand } from './land.js';
 
@@ -25,7 +25,7 @@ function targetSpeed(world) {
   let v = world.speed;
   if (p && p.ice) v *= P.iceV;
   if (c.sled) v *= 1.25;
-  return world.door > 24 ? Math.min(MODES[world.mode].speedMax, v) : v;
+  return world.door > 24 ? Math.min(Math.max(world.speed, MODES[world.mode].speedMax), v) : v;
 }
 
 function startAir(world) {
@@ -40,9 +40,12 @@ function jump(world) {
   const c = world.cat;
   if (c.grounded || c.coyote > 0) {
     if (c.grounded) startAir(world);
+    c.runup = c.landT;                                      // how long she ran before this jump
+    c.clean = c.runup >= RUNUP;                             // one measured jump: what a boss takes
     c.vy = -P.jump; c.jumps = 1; c.coyote = 0; c.buffer = 0; c.jumpT = 0; c.cut = false; c.bounced = false;
     emit(world, 'jump', { x: c.x, y: c.y });
   } else if (c.jumps < 2) {
+    c.clean = false; c.runup = 0;
     c.vy = -P.dbl; c.jumps = 2; c.buffer = 0; c.jumpT = 0; c.cut = false; c.bounced = false;
     emit(world, 'double', { x: c.x, y: c.y });
   }
@@ -152,6 +155,7 @@ export function hurt(world, source) {
   if (c.box) {
     c.box = false;
     emit(world, 'hit', { x: c.x, y: c.y, source, lives: world.lives, box: true });
+    if (world.boxWaiting) { world.boxWaiting = false; c.box = true; emit(world, 'starBox', { x: c.x, y: c.y, waiting: false, stored: true }); }
     return;
   }
   world.stats.hits += 1;

@@ -1,4 +1,4 @@
-// Trollchen 2 - level <-> link. Links come from strangers, so nothing passes that is not on a list here.
+// Kein Pony - level <-> link. Links come from strangers, so nothing passes that is not on a list here.
 (function (root) {
 'use strict';
 const TILES = '.#^~owxT()KSD', KINDS = ['block', 'saw', 'guard', 'fake', 'spike', 'deco'], SKINS = ['', 'card', 'lift', 'crusher', 'plank', 'press', 'button', 'spring'],
@@ -12,7 +12,7 @@ function clean(l) {
   if (!l || !Array.isArray(l.map) || l.map.length !== 24) return null;
   let S = 0, D = 0, K = 0;
   const map = l.map.map(r => Array.from({ length: 18 }, (_, i) => { let c = typeof r === 'string' && TILES.includes(r[i] || '?') ? r[i] : '.'; if (c === 'S' && S++) c = '.'; if (c === 'D' && D++) c = '.'; if (c === 'K' && K++) c = '.'; return c; }).join(''));
-  const o = { name: str(l.name, 28) || 'Ohne Namen', world: num(l.world, 0, 5) | 0, map, bodies: [], rules: [], signs: [] };
+  const o = { name: str(l.name, 28) || 'Ohne Namen', world: num(l.world, 0, 6) | 0, map, bodies: [], rules: [], signs: [] };
   for (const f of ['flip', 'wrap']) if (l[f]) o[f] = 1; if (l.gm) o.gm = num(l.gm, .2, 2, 1); { const t = str(l.tip || (Array.isArray(l.tips) ? l.tips[0] : ''), 70); if (t) o.tip = t; }
   for (const b of (Array.isArray(l.bodies) ? l.bodies : []).slice(0, 24)) {
     if (!b || !KINDS.includes(b.k)) continue; const n = { id: id(b.id), k: b.k, at: box(b.at) };

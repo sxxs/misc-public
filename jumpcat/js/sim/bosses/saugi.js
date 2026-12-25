@@ -28,9 +28,13 @@ function objects(world, dt) {
   const b = world.boss, c = world.cat;
   for (const e of world.entities) {
     if (e.type !== 'berg' && e.type !== 'kabel') continue;
+    // was it one measured jump that took her over it?
+    if (e.state === 'idle' && !e.over && c.x >= e.x) { e.over = true; e.neat = !c.grounded && c.clean; }
     if (e.state === 'idle' && e.x <= c.x - b.gap + 30) {
       e.state = 'eaten'; e.t = 0;
-      if (b.state === 'fight') { b.load++; say(world, 'miss'); }
+      if (b.state !== 'fight') continue;
+      if (e.neat) { b.load++; say(world, 'miss'); }
+      else say(world, 'sloppy');                             // hopped about: he just spits it out again
     } else if (e.state === 'dragged') {
       e.t += dt;
       e.x = c.x - 24 - 60 * e.t;

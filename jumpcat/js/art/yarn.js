@@ -1,6 +1,5 @@
 // Yarn colours per chapter and hard-edged stitch raster helpers (1 px = 1 stitch, no antialiasing).
 
-export const HAT_RED = '#E0201B';                 // only on the hat
 export const Y = {
   cream: '#F6EEDD', white: '#FFFDF6', snow: '#EEF3F6', snowShade: '#BFD2E2', ink: '#1C1B28',
   gold: '#FFC83D', goldLight: '#FFF1C4', red: '#A92F35', redDark: '#741F2B', green: '#1F6B4F', greenDark: '#123F38',

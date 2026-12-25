@@ -1,4 +1,6 @@
 // Small helpers shared by the sim modules.
+import { STARS_PER_BOX } from '../shared/balance.js';
+
 export const emit = (world, type, data = {}) => { world.events.push({ type, ...data }); };
 
 export function addEnt(world, type, x, y, w, h, extra = {}) {
@@ -20,6 +22,18 @@ export function addStars(world, n) {
   const sum = n * world.starMul + world.starCarry, whole = Math.floor(sum);
   world.starCarry = sum - whole;
   world.stars += whole;
+  return whole;
+}
+
+// Every hundred stars she picks up (bonuses and multipliers do not count) make a box to hide in.
+export function collectedStars(world, n) {
+  world.boxStars += n;
+  if (world.boxStars < STARS_PER_BOX) return;
+  world.boxStars -= STARS_PER_BOX;
+  const c = world.cat, waiting = c.box;
+  if (waiting) world.boxWaiting = true;                     // she wears one already: keep it for later
+  else c.box = true;
+  emit(world, 'starBox', { x: c.x, y: c.y, waiting, stored: false });
 }
 
 export function addLives(world, n) {

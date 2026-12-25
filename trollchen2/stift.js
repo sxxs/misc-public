@@ -5,7 +5,7 @@
 const TH = {
   1: { K: '#0e1020', line: '#0e1020', page: '#cfdcdc', sky: '#1d5a68', moon: '#d3efe2', far: '#3d4590', mid: '#251f55', ground: '#0e1020', edge: '#d3efe2', troll: '#5fb562', door: '#c9ff3f', fake: '#8f86c4', acc: '#7a4fd0', hint: '#c9ff3f', eye: '#f4fff9', sock: '#e58bd0', box: '#e4eeea' },
   3: { K: '#07070d', line: '#e9f6ff', page: '#07070d', sky: '#2fd6ff', moon: '#e9f6ff', far: '#7d6bff', mid: '#22e0b0', ground: '#07070d', edge: '#e9f6ff', troll: '#8dff6a', door: '#e9f6ff', fake: '#7d6bff', acc: '#22e0b0', hint: '#8dff6a', eye: '#f6fbff', sock: '#ff8be0', box: '#07070d' } };
-// ink tones of the six worlds; ground and lines stay black, no yellow, red, brown or orange as a base
+// ink tones of the seven worlds; ground and lines stay black, no yellow, red, brown or orange as a base
 const INK = [
   { sky: '#1d5a68', moon: '#d3efe2', far: '#3d4590', mid: '#251f55', low: '#362d73', edge: '#d3efe2', acc: '#7a4fd0' },
   { sky: '#6f63d6', moon: '#ece8ff', far: '#4a40a6', mid: '#2b2470', low: '#3d348c', edge: '#ece8ff', acc: '#22b8a6' },
@@ -13,6 +13,7 @@ const INK = [
   { sky: '#1a2a63', moon: '#e2eaff', far: '#2a3c86', mid: '#141d47', low: '#22306a', edge: '#c3d2ff', acc: '#2fb7e0' },
   { sky: '#d765a8', moon: '#ffe6f5', far: '#9447a3', mid: '#4d2470', low: '#6a368d', edge: '#ffe6f5', acc: '#2fd0c4' },
   { sky: '#a9bcc6', moon: '#f2f8fb', far: '#6b8291', mid: '#364858', low: '#4b6071', edge: '#f2f8fb', acc: '#7a4fd0' },
+  { sky: '#7cc4b4', moon: '#e6fff7', far: '#4d9a92', mid: '#24535c', low: '#326b70', edge: '#e6fff7', acc: '#7a4fd0' },
 ];
 let g = null, D = 1, T = TH[1], sd = 7;
 const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
@@ -54,7 +55,7 @@ const P = {
     else if (o.mouth === 'tongue') { P.fill([[x - w, y - 1.6], [x, y - .6], [x + w, y - 2], [x + w * .7, y + 2.6], [x, y + 3.8], [x - w * .7, y + 2.6]], K); const t = P.smooth([[x - 1.4, y + .6], [x + 2.8, y + .4], [x + 3.2, y + 5], [x + 1.8, y + 7.4], [x - .4, y + 7.2], [x - 1.4, y + 5]], 4); P.fill(t, '#a77bf3'); P.line(t, .7, true, K); P.line([[x + .9, y + 2], [x + 1, y + 5.4]], .5, false, K); }
     else P.line([[x - w, y - .4], [x, y + .5], [x + w, y - 1]], 1.1, false, K);
     for (const q of teeth || []) if (o.mouth !== 'o') { const t = [[x + q - 1.1, y + .3], [x + q, y - 3], [x + q + 1.1, y + .2]]; P.fill(t, T.eye); P.line(t, .55, true, K); } },
-  troll(o = {}) { const u = o.up || 0; [P.zottel, P.ruebe, P.klotz, P.frei][P.fig](o, o.step || 0, u); if (o.hat) { const [x, y, z] = P.HAT[P.fig]; g.save(); g.translate(x, y); g.scale(z, z); P.hut(o.hat); g.restore(); } },
+  troll(o = {}) { const u = o.up || 0; if (o.hat === 'pony') P.stecken(); [P.zottel, P.ruebe, P.klotz, P.frei][P.fig](o, o.step || 0, u); if (o.hat && o.hat !== 'pony') { const [x, y, z] = P.HAT[P.fig]; g.save(); g.translate(x, y); g.scale(z, z); P.hut(o.hat); g.restore(); } },
   as(f, fn) { const o = P.fig; P.fig = f; fn(); P.fig = o; },
   // a heap of fur with a nose
   zottel(o, run, u) {
@@ -131,6 +132,7 @@ const P = {
     else if (h === 'helm') { sh(S([[-8.4, 0], [-8, -6], [-3, -9.6], [3, -9.6], [8, -6], [8.4, 0]], 4), '#8dff6a'); P.line([[-1.6, -9], [-1.6, -1]], 1, false, K); P.line([[2, -9], [2, -1]], 1, false, K); sh([[-11, -1.2], [11, -1.4], [11, 1.4], [-11, 1.4]], '#8dff6a'); }
     else if (h === 'cap') { sh(S([[-10, 0], [-10.4, -6], [-3, -9.6], [6, -9], [11, -5], [10, 0]], 4), '#22285f'); P.fill([[-10, -1.6], [12, -2], [14.4, 1], [-9.4, 1.4]], K); P.fill(P.ell(1.4, -5, 2.2, 2.2, 12), T.hint); }
     else if (h === 'prop') { sh(S([[-7.6, 0], [-7, -6], [0, -9], [7, -6], [7.6, 0]], 4), '#2fd6ff'); P.fill([[-2.6, 0], [-2, -8], [2, -8], [2.6, 0]], '#ff86b4'); P.line([[0, -9], [0, -13]], 1.4, false, K); sh(S([[-9, -14.6], [0, -13], [9, -14.6], [0, -16]], 4), T.hint, 1); }
+    else if (h === 'besen') { P.line([[-12, -3], [13, -9]], 3.4, false, K); P.line([[-12, -3], [13, -9]], 1.6, false, '#8fa0cc'); sh([[-11, -7], [-9, 1], [-19, 6], [-22, -4]], '#ff86b4'); for (const y of [-4, 0, 3]) P.line([[-12, y - 1], [-19, y]], .9, false, K); }
     else if (h === 'crown') { sh([[-8, 1], [-9, -9], [-4, -4.6], [0, -12], [4, -4.6], [9, -9], [8, 1]], T.hint, 1.4); for (const x of [-4, 0, 4]) P.fill(P.ell(x, -1.6, 1.1, 1.1, 8), K); }
     else if (h === 'ente') { g.save(); g.translate(0, 1); g.scale(-1.25, 1.25); P.ente(); g.restore(); }
     else if (h === 'fisch') { sh(S([[-13, -1], [-6, -6], [3, -7], [9, -3], [4, 1.4], [-5, 1]], 4), '#2fd6ff'); sh([[-12, -2], [-18, -7], [-16.6, 0], [-19, 4]], '#2fd6ff'); P.fill(P.ell(4.4, -3.4, 1.6, 1.6, 8), T.eye); P.fill(P.ell(4.8, -3.4, .8, .8, 6), K); for (const x of [-6, -2]) P.line([[x, -5], [x + 1.6, -2], [x, .4]], .8, false, K); }
@@ -139,6 +141,22 @@ const P = {
     else if (h === 'poempel') { P.line([[0, -7], [1, -21]], 4, false, K); P.line([[0, -7], [1, -20.6]], 1.8, false, '#b9a6ff'); sh(S([[-8, 1.4], [-7, -5], [-2, -8.6], [2, -8.6], [7, -5], [8, 1.4]], 4), '#ff5c93'); P.line([[-4.6, -4], [-5, -1]], 1.1, false, T.eye); }
     else if (h === 'pants') { sh([[-10, 2.4], [10, 2.4], [11, -5.4], [5, -8], [2, -4.4], [-2, -4.4], [-5, -8], [-11, -5.4]], T.eye); for (const [a, b] of [[-6.4, -3], [6.4, -3], [0, -1.6]]) P.fill(P.ell(a, b, 1.4, 1.4, 8), '#ff86b4'); P.fill(P.rect(-9.6, .8, 19.2, 1.8), '#2fd6ff'); }
     else if (h === 'heap') { const c = '#6f63d6'; sh(P.ell(0, -.6, 9, 3.4, 16), c); sh(P.ell(-.3, -4.8, 6.4, 3, 16), c); sh(S([[-4, -7], [-2, -10], [2, -11], [3, -15], [5.4, -10.4], [4, -6.6]], 4), c); P.fill(P.ell(-2, -5, 1.1, 1.3, 8), T.eye); P.fill(P.ell(2, -5, 1.1, 1.3, 8), T.eye); }
+  },
+  // a broomstick with a cardboard pony head, held in front. Everybody can see that it is no pony
+  stecken() {
+    const K = T.K || '#07070d', L = '#c3b4ff', M = '#ff86b4', sh = (p, c, w = 1.2) => { P.fill(p, c); P.line(p, w, true, K); }, S = P.smooth;
+    P.line([[14, 0], [12.4, -24]], 3.6, false, K); P.line([[14, 0], [12.4, -24]], 1.7, false, '#d9e2f5');
+    sh([[8.6, -22], [7.4, -32], [9.6, -36.4], [15, -37.6], [25.4, -30], [26, -26.6], [22.6, -24.4], [17.4, -26.6], [16.6, -21.6]], L); sh(S([[11.2, -36], [10.4, -42], [13, -43.4], [15.6, -36.8]], 4), L, 1.1);
+    sh([[14.6, -39.4], [9.4, -40.6], [8.6, -36.6], [4, -35.4], [6.4, -32], [2.8, -28.6], [6.2, -26.4], [4.6, -22.4], [9.4, -23], [10.6, -32], [13.6, -35.4]], M);
+    P.fill(P.ell(16.4, -32.6, 1.9, 2.2, 12), T.eye || '#f4fff9'); P.line(P.ell(16.4, -32.6, 1.9, 2.2, 12), .8, true, K); P.fill(P.ell(17, -32.2, .9, 1, 8), K); P.fill(P.ell(23.4, -28.6, .7, .9, 8), K); P.line([[19.6, -26.4], [24.4, -26]], .8, false, K);
+    sh([[8, -23.4], [17.4, -23], [17, -20.4], [8.2, -20.8]], '#c9ff3f', 1);
+  },
+  // there is none. Facing right, feet at 0
+  pony(step) {
+    const K = T.K || '#0e1020', L = '#c3b4ff', M = '#ff86b4', sh = (p, c, w = 2.2) => { P.fill(p, c); P.line(p, w, true, K); }, S = P.smooth;
+    for (const [x, d] of [[-13, -4], [-6, 4], [8, -4], [14, 4]]) { const a = step ? d : -d; sh([[x - 2.6, -14], [x + 2.6, -14], [x + 2.6 + a, 0], [x - 2.6 + a, 0]], L); } sh(S([[-18, -24], [-26, -20], [-27, -7], [-21, -10], [-17, -18]], 4), M); sh(S([[-19, -20], [-14, -29], [4, -27], [16, -30], [19, -18], [12, -11], [-14, -11]], 5), L);
+    sh([[9, -23], [11, -38], [16, -45], [24, -42], [31, -33], [29, -27], [22, -28], [19, -19]], L); sh([[14, -42], [15, -51], [20, -43]], L); sh([[17, -46], [8, -47], [9, -41], [3, -38], [8, -34], [3, -28], [9, -25], [12, -34]], M);
+    P.fill(P.ell(20.5, -37, 1.9, 2.3, 10), K); P.line([[25, -29.500], [28.500, -30.500]], 1.4, false, K);
   },
   // Horst off duty: in the bath, cap on, with a rubber duck
   horst() {

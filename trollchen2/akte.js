@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const n = v => Math.round(v).toLocaleString('de-DE'), mal = v => v === 1 ? 'einmal' : n(v) + '-mal';
-const WAS = { spike: 'Stachel', saw: 'Säge', fall: 'Loch', crush: 'von oben', guard: 'Wache' };
+const WAS = { spike: 'Stachel', saw: 'Säge', fall: 'Loch', crush: 'von oben', guard: 'Wache', puppe: 'Pappe' };
 const blank = () => ({ c: {}, l: {}, o: {}, j: 0, m: 0, z: 0, k: 0, f: 0 });      // causes, falls per stage, spots, jumps, pixels walked, ticks standing, slammed doors (fleeing), first tries
 const add = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0] || ['', 0];

@@ -199,7 +199,7 @@ const specialCanvas = (p, W, world, k) => cached(`${p.kind}|${W}|${p.state === '
 }));
 
 // Snow lying on top: rows 0..2 with soft drips. grow 0..1 makes it thicker.
-export function snowCap(g, W, seed, thick = 0, over = 1) {
+function snowCap(g, W, seed, thick = 0, over = 1) {
   const r = rand(seed + 5);
   box(g, -over, -thick, W + 2 * over, 2 + thick, Y.snow);
   box(g, 1 - over, -thick - 1, W + 2 * over - 2, 1, Y.white);
@@ -399,13 +399,12 @@ export function drawPlatform(g, p, world, now, k) {
     every(W - 4, 17, 5, (x) => { const t = (now * 0.8 + x * 0.137) % 1; box(g, x, 13 + Math.floor(t * t * 16), 1, 2, '#9FD8EA'); });
   }
   if (p.bulb) {                         // lamp hanging below
-    const x = Math.max(3, W >> 1), y = p.kind === 'solid' || p.kind === 'cap' ? BODY : 6, lit = p.bulb === 2;
+    const y = p.kind === 'solid' || p.kind === 'cap' ? BODY : 6, lit = p.bulb === 2;
     every(W - 4, 11, 3, (bx) => {
       box(g, bx, y, 1, 3, '#2E2A36');
       box(g, bx - 1, y + 3, 3, 3, lit ? ['#FFD75E', '#FF7A6B', '#86E0B0'][(bx / 11 | 0) % 3] : '#6F6878');
       if (lit) dot(g, bx, y + 4, Y.white);
     });
-    void x;
   }
   if (has('nebel') && p.role !== 'arena') { lantern(g, 2, now); lantern(g, W - 3, now); }
 }

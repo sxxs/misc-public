@@ -14,7 +14,7 @@ export function onLand(world, p, fresh) {
   }
   switch (p.kind) {
     case 'cap':
-      if (p.state === 'idle') { p.state = 'armed'; p.t = 0; p.delay = capDelay(p.door) * MODES[world.mode].capMul; p.crack = 0; }
+      if (p.state === 'idle') { p.state = 'armed'; p.t = 0; p.delay = capDelay(p.lvl ?? p.door) * MODES[world.mode].capMul; p.crack = 0; }
       break;
     case 'bounce':
       p.state = 'armed'; p.t = 0;

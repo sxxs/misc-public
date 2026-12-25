@@ -10,7 +10,7 @@ const COYOTE = 11, BUFFER = 15, CRUMBLE = 66, WARN = 26;
 const L = 1, R = 2, J = 4;
 
 // Tile characters. 'u' (rising spike) exists only at runtime.
-const SOLID = { '#': 1, '~': 1, 'o': 1, 'T': 1, '(': 1, ')': 1 };
+const SOLID = { '#': 1, '~': 1, 'o': 1, 'T': 1, '(': 1, ')': 1, P: 1 };
 const isSolid = c => SOLID[c] === 1;
 
 function parse(level) {
@@ -31,7 +31,7 @@ function parse(level) {
 const NOEV = [];
 function copyBody(b) {
   return { id: b.id, k: b.k, x: b.x, y: b.y, w: b.w, h: b.h, m: b.m, ax: b.ax, ay: b.ay, bx: b.bx, by: b.by, sp: b.sp, vy: b.vy, dx: b.dx, dy: b.dy,
-    gone: b.gone, shy: b.shy, lock: b.lock, skin: b.skin, txt: b.txt, st: b.st, tm: b.tm, dir: b.dir };
+    gone: b.gone, shy: b.shy, lock: b.lock, skin: b.skin, txt: b.txt, st: b.st, tm: b.tm, dir: b.dir, met: b.met };
 }
 
 class Sim {
@@ -56,7 +56,8 @@ class Sim {
       return o;
     });
     this.rules = (level.rules || []).map(() => 0);   // 0 armed, 1 fired, 2 fired and waiting to re-arm (rep)
-    this.pend = []; this.crumb = []; this.ev = [];
+    this.pend = []; this.crumb = []; this.ev = []; this.dolls = []; this.risen = null; this.loose = false; this.hit = -1;
+    if (opt.dolls) { for (const [c, r] of opt.dolls) this.putDoll(c, r); }
   }
   clone() { return new Sim(null, null, this); }
   copy(o) {
@@ -70,12 +71,39 @@ class Sim {
     for (let i = 0; i < n; i++) C[i] = copyBody(B[i]);
     this.bodies = C; this.rules = o.rules.slice(); this.pend = o.pend.slice();
     this.crumb = o.crumb.length ? o.crumb.map(c => c.slice()) : []; this.ev = NOEV; this.moving = o.moving;
-    this.hc = 0; this.hr = 0;
+    this.hc = 0; this.hr = 0; this.dolls = o.dolls; this.risen = o.risen; this.loose = o.loose; this.hit = o.hit;
     this.usesIdle = o.usesIdle; this.usesJumps = o.usesJumps; this.tilesHash = o.tilesHash; this.tilesOf = o.tilesOf;
   }
   emit(...a) { if (this.loud) this.ev.push(a); }
   tile(c, r) { return c < 0 || c >= COLS || r < 0 || r >= ROWS ? '.' : this.tiles[r * COLS + c]; }
   setTile(i, ch) { if (!this.own) { this.tiles = this.tiles.slice(); this.own = true; } this.tiles[i] = ch; }
+  // ---- dolls (world 7) -------------------------------------------------
+  // Whoever falls stays behind as a cardboard figure: one solid tile 'P'. dolls: [column, row, tile it covers], oldest first; the list is replaced, never changed.
+  // Where a doll put at (c, r) comes to rest: on the first ground below. -1: it drops out of the picture, or the place has to stay free.
+  rest(c, r) {
+    if (c < 0 || c >= COLS || isSolid(this.tile(c, r)) && isSolid(this.tile(c, --r))) return -1;
+    while (r < ROWS && !isSolid(this.tile(c, r + 1))) r++;
+    return r >= 0 && r < ROWS ? r : -1;
+  }
+  putDoll(c, r) {                                 // only when an attempt begins
+    r = this.rest(c, r); if (r < 0 || this.tile(c, r) === 'K') return;
+    const X = c * TS, Y = r * TS, hit = (x, y, w, h) => x < X + TS && x + w > X && y < Y + TS && y + h > Y;
+    if (hit(this.x, this.y, PW, PH) || this.bodies.some(b => (b.k === 'door' || b.k === 'fake' || b.k === 'block' || b.k === 'guard') && hit(b.x, b.y, b.w, b.h))) return;
+    this.dolls = this.dolls.concat([[c, r, this.tile(c, r)]]); this.setTile(r * COLS + c, 'P');
+  }
+  dropDoll(k) {                                   // take a doll away; a trap it kept shut comes up again, with the usual warning
+    const [c, r, u] = this.dolls[k]; this.dolls = this.dolls.filter((_, i) => i !== k); this.loose = true;
+    if (u === '^' || u === 'u') { this.setTile(r * COLS + c, '.'); this.act([0, 'set', [c, r], '^']); } else this.setTile(r * COLS + c, u);
+  }
+  settle() {                                      // the ground has changed: dolls fall, but never onto the player
+    this.loose = false;
+    for (let n = 0; n < 9; n++) {
+      const k = this.dolls.findIndex(d => { if (isSolid(this.tile(d[0], d[1] + 1))) return false; if (this.x < (d[0] + 1) * TS && this.x + PW > d[0] * TS && this.y + PH > d[1] * TS + TS - 1) { this.loose = true; return false; } return true; }); if (k < 0) return;
+      const [c, r] = this.dolls[k], old = this.dolls, keep = this.loose; this.dropDoll(k); this.loose = keep; const to = this.rest(c, r); if (to < 0) { this.emit('dolllost', c, r); continue; }
+      const u = this.tile(c, to); this.setTile(to * COLS + c, 'P'); this.dolls = old.map((d, i) => i === k ? [c, to, u] : d); this.emit('dollfall', c, r, to);
+    }
+  }
+  pressed([c, r, w, h]) { return this.x < (c + w) * TS && this.x + PW > c * TS && this.y < (r + h) * TS && this.y + PH > r * TS || this.dolls.some(d => d[0] >= c && d[0] < c + w && d[1] >= r && d[1] < r + h); }
   body(id) { return this.bodies.find(b => b.id === id); }
   setMove(o, m, to, sp, fr) {
     o.ax = o.x; o.ay = o.y; o.vy = 0;
@@ -92,10 +120,13 @@ class Sim {
       for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) {
         if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
         const i = y * COLS + x, old = this.tiles[i];
+        if (old === 'P' && !isSolid(q)) { this.dolls = this.dolls.map(d => d[0] === x && d[1] === y ? [x, y, q] : d); if (q === '^') this.emit('blocked', x, y); continue; }   // a doll keeps a trap shut
+        if (old === 'P') this.dolls = this.dolls.filter(d => d[0] !== x || d[1] !== y);
         if (q === '^') { this.setTile(i, 'u'); this.pend.push([this.t + WARN, [0, 'arm', i]]); }
         else this.setTile(i, q);
         this.emit('tile', x, y, old, q);
       }
+      if (SOLID[q]) this.squeeze(); this.loose = true;
       this.emit(q === '^' ? 'pop' : q === '.' ? 'vanish' : 'appear', p[0], p[1]);
     } else if (op === 'arm') { if (this.tiles[p] === 'u') this.setTile(p, '^'); }
     else if (op === 'go' || op === 'patrol' || op === 'wrap') { const b = this.body(p); if (b) { b.gone = false; this.setMove(b, op, q, s, fr); this.emit('move', b.k, p); } }
@@ -106,11 +137,16 @@ class Sim {
     else if (op === 'tpp') { this.emit('tp', this.x, this.y, p[0] * TS, p[1] * TS); this.x = p[0] * TS + 3; this.y = p[1] * TS + 2; this.vx = this.vy = 0; this.ground = false; this.ride = -1; }
     else if (op === 'wake') { const b = this.body(p); if (b && b.st === 3) { b.st = 1; b.tm = 42; this.emit('alert', b.x + b.w / 2, b.y); } }
     else if (op === 'stop') { const b = this.body(p); if (b) b.m = 0; }
-    else if (op === 'tp') { const b = this.body(p); if (b) { this.emit('tp', b.x, b.y, q[0] * TS, q[1] * TS); b.x = q[0] * TS; b.y = q[1] * TS; b.m = 0; b.gone = false; } }
+    else if (op === 'tp') { const b = this.body(p); if (b) { this.emit('tp', b.x, b.y, q[0] * TS, q[1] * TS, b.k); b.x = q[0] * TS; b.y = q[1] * TS; b.m = 0; b.gone = false; } }
     else if (op === 'hide') { const b = this.body(p); if (b) { b.gone = true; this.emit('poof', b.x + b.w / 2, b.y + b.h / 2); } }
     else if (op === 'grav') { this.g = p === 1 || p === -1 ? p : -this.g; this.ground = false; this.coy = 0; this.rising = false; this.emit('grav', this.g); }
     else if (op === 'ctl') { this.ctl = p === 1 || p === -1 ? p : -this.ctl; this.emit('ctl', this.ctl); }
     else if (op === 'moon') { this.gm = p; this.emit('moon', p); }
+    else if (op === 'rise') {                    // the dolls get up and run after the player
+      const D = this.risen = this.dolls; for (let k = D.length - 1; k >= 0; k--) this.dropDoll(k);
+      for (const [c, r] of D) this.bodies.push({ id: 'p' + c + '_' + r, k: 'guard', x: c * TS, y: r * TS, w: TS, h: TS, m: 8, ax: c * TS, ay: 0, bx: c * TS, by: 0, sp: (p || 3) * TS, vy: 0, dx: 0, dy: 0, gone: false, shy: false, lock: false, skin: 'puppe', txt: '', st: 3, tm: 90, dir: this.x > c * TS ? 1 : -1 });
+      this.emit('rise', D.length);
+    }
     else if (op === 'wrapx') { this.wrap = !!p; }
     else if (op === 'lock' || op === 'unlock') { const b = this.body(p); if (b && b.lock !== (op === 'lock')) { b.lock = op === 'lock'; this.emit(op, b.x + b.w / 2, b.y + b.h / 2); } }
     else if (op === 'kick') { if (p != null) this.vx = p * TS; if (q != null) this.vy = q * TS; this.ground = false; this.rising = false; this.emit('kick'); }
@@ -123,7 +159,7 @@ class Sim {
       return this.x < (o[1] + o[3]) * TS && this.x + PW > o[1] * TS && this.y < (o[2] + o[4]) * TS && this.y + PH > o[2] * TS;
     }
     if (k === 'touch') {
-      const b = this.body(o[1]); if (!b || b.gone) return false;
+      const b = this.body(o[1]); if (b && b.met && b.met === this.t - 1) return true; if (!b || b.gone) return false;
       const i = b.k === 'block' ? -2 : 2;
       return this.x < b.x + b.w - i && this.x + PW > b.x + i && this.y < b.y + b.h - i && this.y + PH > b.y + i;
     }
@@ -142,6 +178,11 @@ class Sim {
     }
     if (k === 'jump') return this.jumps >= o[1];
     if (k === 'idle') return this.idle >= o[1] * HZ;
+    if (k === 'doll') return o.slice(1).every(([c, r, w, h]) => this.dolls.some(d => d[0] >= c && d[0] < c + w && d[1] >= r && d[1] < r + h));   // dolls only
+    if (k === 'held' || k === 'free') {          // a button: the player or a doll on it
+      const on = o.slice(1).every(q => this.pressed(q));   // several zones: all of them at once
+      return on === (k === 'held');
+    }
     if (k === 'cookie') return this.cookie;
     return false;
   }
@@ -160,6 +201,7 @@ class Sim {
   // ---- guards ----------------------------------------------------------
   // st: 0 on patrol, 1 startled (short "!"), 2 chasing, 3 dizzy after a jump on the head
   sees(b) {
+    if (b.skin === 'puppe') return true;          // dolls that got up know exactly whom they want
     const dx = this.x + PW / 2 - b.x - b.w / 2, dy = this.y + PH / 2 - b.y - b.h / 2, d = Math.abs(dx);
     if (Math.abs(dy) > 30) return false;
     if (d > (dx * b.dir > 0 ? 6 * TS : 1.8 * TS)) return false;       // far ahead, or very close behind
@@ -216,6 +258,15 @@ class Sim {
     }
     return hit;
   }
+  // A wall or floor has just appeared inside the player: out by the shortest way, or crushed. Never stuck.
+  squeeze() {
+    const { x, y } = this; if (this.hitSolid(x, y) === -1) return;
+    const l = Math.floor(x / TS) * TS, t = Math.floor(y / TS) * TS, out = [];
+    for (let k = 0; k <= 2; k++) out.push([l + k * TS, y], [l + k * TS - PW, y], [x, t + k * TS], [x, t + k * TS - PH]);
+    out.sort((a, b) => Math.abs(a[0] - x) + Math.abs(a[1] - y) - Math.abs(b[0] - x) - Math.abs(b[1] - y));
+    for (const [nx, ny] of out) { if (Math.abs(nx - x) + Math.abs(ny - y) > 12) break; if (nx >= 0 && nx <= W - PW && this.hitSolid(nx, ny) === -1) { this.x = nx; this.y = ny; if (ny !== y) this.vy = 0; else this.vx = 0; return; } }
+    this.die('crush');
+  }
   die(cause) { if (this.dead || this.won) return; this.dead = true; this.cause = cause; this.emit('die', cause); }
 
   moveBodies() {
@@ -247,7 +298,11 @@ class Sim {
         if (ny > H + 60) b.gone = true;
       }
       b.dx = nx - b.x; b.dy = ny - b.y;
-      if (b.k !== 'block') { b.x = nx; b.y = ny; continue; }
+      if (b.k !== 'block') {
+        b.x = nx; b.y = ny;
+        if (b.skin === 'besen') for (let q = this.dolls.length - 1; q >= 0; q--) { const [c, r] = this.dolls[q]; if (b.x + b.w / 2 > c * TS && b.x + b.w / 2 < c * TS + TS && b.y < r * TS + TS && b.y + b.h > r * TS) { this.dropDoll(q); this.emit('sweep', c, r); } }   // Horst sweeps up what he walks over
+        continue;
+      }
       // Solid body: carry the rider, push whoever is in the way, crush only without an exit.
       const ride = this.ride === i;
       b.gone = true;
@@ -265,6 +320,8 @@ class Sim {
         if (ex && Math.abs(ex) <= Math.abs(b.dx) + 6) this.slide(ex, 0);
         else if (ey) this.slide(0, ey);
         b.gone = false;
+        const l = this.x + PW - b.x, r = b.x + b.w - this.x, u = this.y + PH - b.y, d = b.y + b.h - this.y;     // only grazed: step aside, or the player would be stuck in the block
+        if (l > 0 && r > 0 && u > 0 && d > 0 && Math.min(l, r, u, d) <= 3) { b.gone = true; if (Math.min(l, r) <= Math.min(u, d)) this.slide(l < r ? -l : r, 0); else this.slide(0, u < d ? -u : d); b.gone = false; if (!b.m && this.hitSolid(this.x, this.y) === i) this.die('crush'); }
         if (this.x < b.x + b.w - 3 && this.x + PW > b.x + 3 && this.y < b.y + b.h - 3 && this.y + PH > b.y + 3) this.die('crush');
       }
     }
@@ -335,8 +392,9 @@ class Sim {
     // crumbling tiles
     if (this.crumb.length) for (let i = 0; i < this.crumb.length; i++) {
       const c = this.crumb[i];
-      if (--c[1] <= 0) { this.setTile(c[0], '.'); this.emit('tile', c[0] % COLS, c[0] / COLS | 0, '~', '.'); this.crumb.splice(i--, 1); }
+      if (--c[1] <= 0) { this.setTile(c[0], '.'); this.emit('tile', c[0] % COLS, c[0] / COLS | 0, '~', '.'); this.crumb.splice(i--, 1); this.loose = true; }
     }
+    if (this.loose && this.dolls.length) this.settle();
     this.hazards();
   }
   under() {
@@ -358,7 +416,7 @@ class Sim {
     const x = this.x, y = this.y, e = 5 - this.pad;     // spikes forgive 5 px on every side
     for (let r = Math.floor(y / TS); r <= Math.floor((y + PH - 0.01) / TS); r++) for (let c = Math.floor(x / TS); c <= Math.floor((x + PW - 0.01) / TS); c++) {
       const ch = this.tile(c, r);
-      if (ch === '^') { if (x < c * TS + TS - e && x + PW > c * TS + e && y < r * TS + TS - e && y + PH > r * TS + e) return this.die('spike'); }
+      if (ch === '^') { if (x < c * TS + TS - e && x + PW > c * TS + e && y < r * TS + TS - e && y + PH > r * TS + e) { const c2 = Math.floor((x + PW / 2) / TS); this.hit = r * COLS + (c2 > c && this.tile(c2, r) === '^' ? c2 : c); return this.die('spike'); } }
       else if (ch === 'K') { this.setTile(r * COLS + c, '.'); this.cookie = true; this.emit('cookie', c, r); }
       else if (ch === 'x' || ch === 'w') { this.setTile(r * COLS + c, '.'); this.emit('fake', c, r, ch); }
     }
@@ -373,8 +431,8 @@ class Sim {
           }
         }
         if (b.k === 'door') { if (b.lock) continue; this.won = true; this.emit('win'); return; }
-        if (b.k === 'fake') { b.gone = true; this.emit('fakedoor', b.x + b.w / 2, b.y + b.h / 2); }
-        else return this.die(b.k);
+        if (b.k === 'fake') { b.gone = true; b.met = this.t; /* rules look before the step moves: a quick touch would be over unseen */ this.emit('fakedoor', b.x + b.w / 2, b.y + b.h / 2); }
+        else return this.die(b.skin === 'puppe' ? 'puppe' : b.k);
       }
     }
   }
@@ -385,6 +443,15 @@ const dareFail = (s, d) => (d.jumps != null && s.jumps > d.jumps) || !!(d.stop &
 const dareWon = (s, d) => s.won && !dareFail(s, d) && (d.rule == null || !!s.rules[d.rule]);
 // A gap that leads to the underworld (level.unten: first and last column); every other fall is just a fall.
 const fellInto = (s, cols) => !!cols && s.dead && s.cause === 'fall' && s.y > H && s.x + PW / 2 > cols[0] * TS && s.x + PW / 2 < (cols[1] + 1) * TS;
-const api = { Sim, fellInto, dareFail, dareWon, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
+// The list of dolls for the next attempt: the ones still standing, plus the one that has just fallen. Falling out of the picture leaves nothing.
+function layDoll(s) {
+  const max = s.level.dolls | 0; if (!max) return null;
+  const old = (s.risen || s.dolls).map(d => [d[0], d[1]]); if (s.dead && s.cause === 'spike' && s.hit >= 0) old.push([s.hit % COLS, s.hit / COLS | 0]); else if (s.dead && s.cause !== 'fall') old.push([Math.max(0, Math.min(COLS - 1, Math.floor((s.x + PW / 2) / TS))), Math.max(0, Math.min(ROWS - 1, Math.floor((s.y + PH / 2) / TS)))]);
+  const L = new Sim(s.level, { loud: false, dolls: old }).dolls.map(d => [d[0], d[1]]), zones = [].concat(...(s.level.rules || []).filter(r => r.on[0] === 'held' || r.on[0] === 'doll' && r.on[1][2] < 9).map(r => r.on.slice(1)));
+  const on = (d, [c, r, w, h]) => d[0] >= c && d[0] < c + w && d[1] >= r && d[1] < r + h;
+  while (L.length > max) { const k = L.findIndex(d => zones.every(z => !on(d, z) || L.some(e => e !== d && on(e, z)))); L.splice(k < 0 || k === L.length - 1 ? 0 : k, 1); }   // too many: the oldest one goes that no button needs
+  return L;
+}
+const api = { Sim, layDoll, fellInto, dareFail, dareWon, parse, isSolid, TS, COLS, ROWS, W, H, HZ, DT, PW, PH, PHYS, L, R, J };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSim = api;
 })(typeof self !== 'undefined' ? self : this);

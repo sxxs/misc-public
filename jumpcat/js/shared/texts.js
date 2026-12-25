@@ -1,18 +1,18 @@
 // All German strings. Coders do not write German anywhere else.
 export const T = {
   title: 'Weihnachts-Katzen', subtitle: 'Türchen für Türchen',
-  start: 'Los!', chapters: 'Kapitel', endless: 'Endlos ab Türchen 25', back: 'Zurück', locked: 'Noch zu', resume: 'Weiter', restart: 'Von vorn', toTitle: 'Zum Baum',
+  start: 'Los!', chapters: 'Kapitel', endless: 'Endlos ab Türchen 25', back: 'Zurück', locked: 'Noch zu', resume: 'Weiter', restart: 'Von vorn', toTitle: 'Zum Menü',
   music: 'Musik', sfx: 'Geräusche', on: 'an', off: 'aus', pause: 'Pause', pauseSub: 'Sie putzt sich so lange.', pauseSeek: 'Wo ist sie denn?',
   hintTap: 'Tippen: springen', hintHold: 'Halten: höher', hintDouble: 'In der Luft: nochmal',
   best: (door, stars) => `Weitestes Türchen: ${door} · Meiste Sterne: ${stars}`,
-  seen: (n, m) => `Schon gesehen: ${n} von ${m}`,
+  seen: (n, m) => `Überraschungen entdeckt: ${n} von ${m}`,
   story: ['Heiligabend, früh.', 'Der Baum liegt. Die Katze war’s.', 'Jetzt ist sie draußen.', 'Bescherung ist um sechs.'],
   door: (n) => `Türchen ${n}`,
   livesLeft: (n) => (n === 1 ? 'Noch 1 Leben' : `Noch ${n} Leben`),
   weather: { klar: 'Klar', schnee: 'Schnee', nebel: 'Nebel', niesel: '8 Grad, Niesel', grau: 'Grau', eis: 'Blitzeis', sturm: 'Sturm', frost: 'Klarer Frost', tau: 'Tauwetter', polar: 'Polarlicht' },
   challenge: {        // card = name on the door card, goal = HUD, win / fail = toast at the end
     bogen:     { card: 'Sternenbogen',      goal: 'Sterne',     win: 'Alle erwischt.',       fail: 'Fast alle.' },
-    schubsen:  { card: 'Runterschubsen',    goal: 'Geschubst',  win: 'War schon kaputt.',    fail: 'Steht ja noch was.' },
+    schubsen:  { card: 'Schubs alles runter!',  goal: 'Geschubst',  win: 'War schon kaputt.',    fail: 'Steht ja noch was.' },
     lawine:    { card: 'Dachlawine',        goal: 'Dächer',     win: 'Der Zwerg war’s.',     fail: 'Schnee von gestern.' },
     vogel:     { card: 'Vogeljagd',         goal: 'Vögel',      win: 'Gefangen: keinen.',    fail: 'Die lachen.' },
     markise:   { card: 'Markisen',          goal: 'Hüpfer',     win: 'Boing.',               fail: 'Halb so boing.' },
@@ -40,7 +40,7 @@ export const T = {
   first: {
     gabel: 'Zwei Türen: oben oder unten?',
     haenger: 'Hängt tief: unten bleiben!', haengerHoch: 'Nur kurz hüpfen!',
-    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Einfach vorbeilaufen: schubs!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
+    hazard: 'Roter Rand: drüber!', item: 'Leuchtet? Einsammeln!', tasse: 'Nicht springen: runterschubsen!', gurke: 'Reinlaufen und hui!', teig: 'Teig: drüber springen!',
     vogel: 'Vögel: hinspringen!', haufen: 'Schneehaufen: durchlaufen!', schirm: 'Drunter durch: trocken!', cap: 'Das bröselt. Weg da!', bounce: 'Halten: höher hüpfen',
     ice: 'Eis: schneller!', puff: 'Halten: schweben', drop: 'Fällt gleich!', faden: 'Zieh am Faden!', saugi: 'Aufsteigen, bitte.',
   },
@@ -53,10 +53,10 @@ export const T = {
     baum:   { card: 'Der Baum',          intro: 'Da steht er wieder.',        hint: 'Zieh an den Fäden!',      hit: ['Noch 2 Fäden.', 'Noch 1 Faden!'],          end: 'Baum fällt.' },
   },
   bossWin: '+1 Leben', bossClean: 'Ohne einen Kratzer!',
-  gift: { title: 'Bescherung', price: 'Geschenk: 49,99 €', box: 'Karton: unbezahlbar.', bonus: (l) => `${l} Leben übrig: +${l * 10}`, on: 'Weiterlaufen', done: 'Ofenbank' },
+  gift: { title: 'Bescherung', price: 'Geschenk: 49,99 €', box: 'Karton: unbezahlbar.', bonus: (l) => `${l} Leben übrig: +${l * 10}`, on: 'Weiterlaufen', done: 'Zum Menü' },
   over: {
-    title: 'Ausgekatzt', result: (door, stars) => `Türchen ${door} · ${stars} Sterne`, record: 'Neuer Rekord', mouse: 'Für dich.',
-    again: (door) => `Ab Türchen ${door}`, bossAgain: (name) => `Nochmal: ${name}`,
+    title: 'Ausgekatzt', result: (door, stars) => `Türchen ${door} · ${stars === 1 ? '1 Stern' : `${stars} Sterne`}`, record: 'Neuer Rekord', mouse: 'Für dich.',
+    again: (door) => `Ab Türchen ${door}`, bossAgain: 'Nochmal',
     lines: ['Alle Leben weg. Für heute.', 'Sie wollte eh gerade schlafen.', 'Das war Absicht.', 'Katzen zählen anders.', 'Der Baum hat gewonnen. Vorerst.', 'Morgen ist auch noch Advent.'],
   },
   egg: {
@@ -64,6 +64,23 @@ export const T = {
     neujahr: 'Kater-Edition', juli: 'Es ist Juli. Die Katze findet das auch seltsam.', herbst: 'Lebkuchen gibt’s ja auch schon.',
     nacht: 'Drei Uhr nachts. Zeit zu rennen.', tastatur: 'Sie läuft über die Tastatur.', schlitten: 'Mütze verloren?',
   },
+  menu: {
+    settings: 'Einstellungen', close: 'Schließen', sure: 'Wirklich?', tap: 'Tippen!',
+    from: (door, name) => `ab Türchen ${door} · ${name}`,
+    resume: (door, lives) => `Türchen ${door} · ${lives === 1 ? '1 Leben' : `${lives} Leben`}`,
+    pullis: 'Pullis', endless: 'Endlos', knit: 'Wird gerade gestrickt', knitted: 'Fertig', more: (n) => (n === 1 ? 'Und noch einer.' : `Und ${n} weitere.`),
+    hard: 'Jetzt als Straßenkatze?', bestToday: 'Bestes heute', reload: 'Neu laden', lostPicture: 'Das Bild hat sich aufgeribbelt.',
+  },
+  // A result that arrived through a link
+  dare: {
+    card: (door, stars) => `Vorgabe: Türchen ${door} · ${stars === 1 ? '1 Stern' : `${stars} Sterne`}`, ask: 'Schaffst du mehr?', go: 'Dieselbe Strecke laufen',
+    old: 'Die Strecke ist von einem anderen Tag. Sie läuft noch.', won: 'Mehr geschafft!', lost: (door) => `Vorgabe: Türchen ${door}`,
+    text: (door, stars) => `Meine Katze kam bis Türchen ${door} (${stars === 1 ? '1 Stern' : `${stars} Sterne`}). Schaffst du mehr? Dieselbe Strecke:`,
+    plain: (door, stars) => `Meine Katze kam bis Türchen ${door} (${stars === 1 ? '1 Stern' : `${stars} Sterne`}). Der Baum liegt übrigens. Die Katze war’s.`,
+    finale: 'Bescherung geschafft. Der Baum liegt trotzdem. Die Katze war’s.', share: 'Teilen',
+  },
+  // A milk bottle's worth of stars: every 100 stars she gets a cardboard box
+  starBox: '100 Sterne: ein Karton!',
   // every ordinary door is a place of its own (shown on the door card)
   place: {
     1: 'Vorgarten', 2: 'Schneemannwiese', 3: 'Garagendächer', 4: 'Spielplatz',
@@ -75,7 +92,7 @@ export const T = {
   // Today's run: one course per date, the same on every device
   daily: {
     name: 'Heute', sub: 'Jeden Tag eine neue Strecke, für alle dieselbe.', start: 'Heute laufen', again: 'Nochmal heute',
-    best: (door, stars) => `Heute: Türchen ${door} · ${stars} Sterne`, none: 'Heute noch nicht gelaufen',
+    best: (door, stars) => `Heute: Türchen ${door} · ${stars === 1 ? '1 Stern' : `${stars} Sterne`}`, none: 'Heute noch nicht gelaufen',
     days: (n) => (n === 1 ? '1 Tag gelaufen' : `${n} Tage gelaufen`), share: 'Ergebnis teilen', copied: 'Kopiert.',
     text: (date, mode, door, stars) => `Weihnachts-Katzen, ${date}, ${mode}: Türchen ${door}, ${stars} Sterne. Und du?`,
   },
@@ -101,13 +118,13 @@ export const T = {
     item: {
       rein1: 'Ein Türchen, alle Sterne', drei: 'Drei Türchen ohne Kratzer am Stück', kombo30: '30 Sterne am Stück', schubs25: '25 Dinge runterschubsen',
       detlef: 'Detlef ohne Kratzer besiegen', gans: 'Die Gans ohne Kratzer besiegen', nuss: 'Den Nussknacker ohne Kratzer besiegen', saugi: 'Saugi ohne Kratzer besiegen', baum: 'Den Baum ohne Kratzer fällen',
-      einfach: 'Ein Türchen ohne Doppelsprung', milch0: 'Türchen 10 ohne Milch erreichen', nebel: 'Drei Nebeltürchen ohne Kratzer', sturm: 'Ein Sturmtürchen ohne Kratzer', gurke10: '10 Gurken erschrecken',
-      fahrt: 'Auf Saugi mitfahren', leben9: 'Neun Leben haben', kapitel: 'Ein ganzes Kapitel ohne Leben zu verlieren', bescherung: 'Zur Bescherung kommen', tuer30: 'Türchen 30 erreichen', tuer40: 'Türchen 40 erreichen',
+      einfach: 'Ein Türchen ohne Doppelsprung', milch0: 'Türchen 17 ohne Milch erreichen', nebel: 'Drei Nebeltürchen ohne Kratzer', sturm: 'Ein Sturmtürchen ohne Kratzer', gurke10: '10 Gurken erschrecken',
+      fahrt: 'Auf Saugi mitfahren', leben9: 'Sechs Leben haben', kapitel: 'Ein ganzes Kapitel ohne Leben zu verlieren', bescherung: 'Zur Bescherung kommen', tuer30: 'Türchen 30 erreichen', tuer40: 'Türchen 40 erreichen',
       heute3: 'An drei Tagen die Strecke von heute laufen', heute7: 'An sieben Tagen die Strecke von heute laufen', gabel5: 'Fünf Mal eine Tür gewählt', strasse10: 'Als Straßenkatze Türchen 10 erreichen', strasse24: 'Als Straßenkatze zur Bescherung kommen',
     },
   },
   wardrobe: {
-    title: 'Kleiderschrank', none: 'Ohne', locked: 'Noch Wolle', wear: 'Anziehen', count: (n, m) => `${n} von ${m} gestrickt`, unlocked: (name) => `Fertig gestrickt: ${name}`,
+    title: 'Kleiderschrank', none: 'Ohne', locked: 'So bekommst du ihn', wear: 'Anziehen', count: (n, m) => `${n} von ${m} gestrickt`, several: (n) => `${n} Pullis fertig gestrickt`, unlocked: (name) => `Fertig gestrickt: ${name}`,
     item: {
       karton: 'Pappkarton', ringel: 'Ringelpulli', norweger: 'Norweger', rentier: 'Rentier', elfe: 'Wichtel', schnee: 'Schneemann', keks: 'Lebkuchen', kugel: 'Christbaumkugel',
       karo: 'Karohemd', stern: 'Sternenhimmel', gans: 'Gänsedaunen', nuss: 'Nussknacker', saugi: 'Roboter', baum: 'Tannenbaum', schal: 'Omas Schal', oma: 'Kratzt ein bisschen',

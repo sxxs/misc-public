@@ -1,4 +1,4 @@
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.1';
 export const DT = 1 / 120;                  // s, fixed simulation step
 // World units ("u"). x to the right, y DOWN, y = 0 is the default platform top. Speeds u/s, accelerations u/s^2.
 export const PHYS = {
@@ -16,13 +16,7 @@ export const PHYS = {
   polarG: 0.85, iceV: 1.10, tailV: 1.18, headV: 0.85,
 };
 export const LIVES = 3;                     // at the start of a run
-export const MAX_LIVES = 9;                 // she can collect up to nine, being a cat
 export const VIEW = { minW: 480, saugiW: 560, minH: 440, maxW: 1000, anchor: 0.21, saugiAnchor: 0.42, hudH: 56 };
-export const PAL = {
-  papier: '#F4EDE0', russ: '#232B33', rot: '#B5332E', tanne: '#1F4A3D', gold: '#F2B544', holz: '#C98B4E',
-  hut: '#D8261C',                           // the hat: only this colour, only on the hat
-  zimt: '#8A4B2A', guss: '#FFF8EC',         // cinnamon star, icing
-};
 export const CHAPTERS = [                   // index = chapter - 1; col: [far, mid, near] of the parallax layers
   { id: 1, name: 'Vorgarten',             first: 1,  last: 5,  sky: ['#F2E4DB', '#E9D8CF', '#E0C8C0'], col: ['#D9B8B0', '#B9B3B5', '#9FB0B5'] },
   { id: 2, name: 'Weihnachtsmarkt',       first: 6,  last: 10, sky: ['#A9B0B3', '#9AA3A7', '#8C9498'], col: ['#7E878C', '#6F777C', '#C8452F'] },

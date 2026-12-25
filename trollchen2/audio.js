@@ -27,6 +27,7 @@ const WORLDS = {
   3: mk({ bpm: 88, tr: -3, sw: .62, prog: MIN, th: THEME, lead: 'pluck', arp: 'pluck', rim: 1, K: 'x.....x.........', S: '....x.......x...', H: 'x..xx..xx..xx..x', bass: [0,_,_,3,_,_,5,_,7,_,_,5,_,_,3,_] }),
   4: mk({ bpm: 104, tr: 0, sw: .5, prog: MIN, th: THEME, pinv: PINV, thinv: INV, lead: 'theremin', arp: 'pluck', K: 'x.....x...x.....', S: '....x........x..', H: 'x..x..x..x..x..x', bass: [0,_,_,7,_,_,12,_,_,7,_,_,0,_,_,_] }),
   5: mk({ bpm: 146, tr: 0, sw: .5, prog: MIN, th: THEME, lead: 'synth', dbl: 1, arp: 'pluck', K: 'x.....x...x..x..', S: '....x..x.x..x...', H: 'x.x.x.x.x.x.x.x.', bass: [0,_,0,_,_,0,_,12,_,_,0,_,7,_,7,12] }),
+  6: mk({ bpm: 96, tr: -2, sw: .64, prog: MAJ, th: major(THEME), lead: 'pluck', arp: 'marimba', rim: 1, K: 'x.........x.....', S: '....x.......x...', H: 'x..xx..xx..xx..x', bass: [0,_,_,_,7,_,_,_,0,_,_,5,7,_,_,_] }),
 };
 // Commentator clips of version 1 (count per category) and captions where the recording is clearly understandable.
 const CLIPS = { teleport: 8, spike: 4, move: 2, flip: 2, fade: 2, bridge: 6, death_1: 11, death_2: 7, death_3: 11, death_4: 7, win: 10, levelStart: 7 };
@@ -41,9 +42,9 @@ const A = {
   ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, haste: 0, inv: false, invNow: false,
   hush: 0, leadMute: 0, coinI: 0, coinT: 0, turn: 0, rolling: null, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
   init() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') { this.wach = performance.now(); this.ctx.resume().catch(() => {}); } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); c.resume().catch(() => {});
+    const c = this.ctx = new AC(); this.wach = performance.now(); c.resume().catch(() => {});
     const g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     const filt = (type, f, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
     this.master = g(0.8, c.destination);
@@ -152,10 +153,12 @@ const A = {
   troll() {                                       // the band stops for one beat
     if (!this.ctx) return; const t = this.now(); if (t < (this.lastTroll || 0) + 4) return; this.lastTroll = t;
     this.nz(t, .09, 'bandpass', 3000, 3, .5, this.fx, 300); const b = this.dur() * 4;
-    this.hush = t + b; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.02, t + .04, .01); this.duck.gain.setTargetAtTime(this.talking > t ? .35 : 1, t + b, .02);
+    this.hush = t + b; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.02, t + .04, .01); const talk = this.talking > t + b; this.duck.gain.setTargetAtTime(talk ? .35 : 1, t + b, .02); if (talk) this.duck.gain.setTargetAtTime(1, this.talking + .05, .15);
   },
-  f(type, a, b, dur, v, at = 0) { if (!this.ctx || !this.sfx) return; const t = this.now() + at, o = this.osc(type, a, t, t + dur + .05, this.env(t, .003, v, dur, this.fx)); if (b) o.frequency.exponentialRampToValueAtTime(b, t + dur); },
-  n(dur, type, f, q, v, f2, at = 0) { if (this.ctx && this.sfx) this.nz(this.now() + at, dur, type, f, q, v, this.fx, f2); },
+  // while the browser holds the sound back its clock stands still: effects would pile up and come out as one bang
+  taub() { return !this.ctx || !this.sfx || this.ctx.state !== 'running' && performance.now() - this.wach > 300; },
+  f(type, a, b, dur, v, at = 0) { if (this.taub()) return; const t = this.now() + at, o = this.osc(type, a, t, t + dur + .05, this.env(t, .003, v, dur, this.fx)); if (b) o.frequency.exponentialRampToValueAtTime(b, t + dur); },
+  n(dur, type, f, q, v, f2, at = 0) { if (!this.taub()) this.nz(this.now() + at, dur, type, f, q, v, this.fx, f2); },
   jump() { const k = .97 + Math.random() * .06; this.f('triangle', 330 * k, 660 * k, .11, .24); },
   land(v) { this.n(.05, 'lowpass', 400, .7, Math.min(.35, v / 1500)); this.f('sine', 110, 70, .04, .18); },
   fxDeath() { this.f('square', 440, 55, .32, .16); this.n(.16, 'bandpass', 1000, 1, .4, 200); },
@@ -175,22 +178,23 @@ const A = {
   win() { [69, 73, 76, 81, 85].forEach((m, i) => this.f('triangle', hz(m + WORLDS[this.world].tr), 0, .35, .22, i * .07)); this.n(.35, 'highpass', 6000, .7, .1, 0, .28); },
   fanfare() { [[69, 0], [69, .12], [69, .24], [76, .36], [73, .6], [76, .75], [81, .9]].forEach(([m, a]) => { this.f('sawtooth', hz(m), 0, .22, .1, a); this.f('square', hz(m - 12), 0, .22, .07, a); }); },
   // ---- commentator ----
-  load(cat) { if (!this.ctx) return; for (let i = 1; i <= CLIPS[cat]; i++) this.clip(cat + '-' + String(i).padStart(2, '0')); },
-  clip(k, dir = VOICE_DIR) { return this.bufs[k] = this.bufs[k] || fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
+  deck(cat) { let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); } return d; },
+  load(cat) { if (this.ctx && this.voice) { const d = this.deck(cat); this.clip(d[d.length - 1]); } },          // only the one that comes next
+  // decoded clips are large: the 60 used last stay in memory
+  clip(k, dir = VOICE_DIR) { const b = this.bufs[k]; if (b) { delete this.bufs[k]; return this.bufs[k] = b; } const n = Object.keys(this.bufs); if (n.length > 60) delete this.bufs[n[0]]; return this.bufs[k] = fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
   busy() { return this.ctx ? this.talking > this.now() : false; },
   speak(cat) {
     if (!this.ctx || !this.voice || !CLIPS[cat] || this.busy()) return false;
-    let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); }
-    const k = this.last[cat] = d.pop(); this.tell(k, VOICE_DIR, CAP[k]); return true;
+    const k = this.last[cat] = this.deck(cat).pop(); this.tell(k, VOICE_DIR, CAP[k]); setTimeout(() => this.load(cat), 1500); return true;
   },
   // one sentence of the narrator, recorded word for word. It interrupts whatever is being said: only one clip at a time.
   sagen(id) { if (!this.ctx || !this.voice) return false; this.still(); this.tell(id, 'stimme/'); return true; },
-  still() { this.turn++; if (this.src) try { this.src.stop(); } catch (e) {} this.src = null; if (this.ctx && this.busy()) { const t = this.now(); for (const [p, v] of [[this.duck.gain, 1], [this.eq.gain, 0]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .08); } } this.talking = 0; },
+  still() { this.turn++; if (this.src) try { const t = this.now(); this.src.vol.gain.setTargetAtTime(.0001, t, .035); this.src.stop(t + .2); } catch (e) {} this.src = null; if (this.ctx && this.busy()) { const t = this.now(); for (const [p, v] of [[this.duck.gain, 1], [this.eq.gain, 0]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .08); } } this.talking = 0; },
   tell(k, dir, cap) {
     const asked = this.now(), turn = ++this.turn; this.talking = asked + 1.2;
     this.clip(k, dir).then(b => {
       if (turn !== this.turn) return; if (!b || this.now() - asked > 1) { this.talking = 0; return; }     // a late joke is no joke
-      const s = this.ctx.createBufferSource(), t = this.now(), g = this.ctx.createGain(); g.gain.value = dir === VOICE_DIR ? 1 : this.level(b); s.buffer = b; s.connect(g); g.connect(this.vb); s.start(); this.src = s; this.talking = t + b.duration;
+      const s = this.ctx.createBufferSource(), t = this.now(), g = this.ctx.createGain(); g.gain.value = dir === VOICE_DIR ? 1 : this.level(b); s.buffer = b; s.connect(g); g.connect(this.vb); s.start(); s.vol = g; this.src = s; this.talking = t + b.duration;
       this.duck.gain.setTargetAtTime(.35, t, .03); this.eq.gain.setTargetAtTime(-9, t, .03); this.leadMute = Math.max(this.leadMute, t + b.duration);
       this.duck.gain.setTargetAtTime(1, t + b.duration + .05, .15); this.eq.gain.setTargetAtTime(0, t + b.duration + .05, .15);
       if (this.onCaption && cap) this.onCaption(cap, b.duration);

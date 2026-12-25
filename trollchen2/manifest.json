@@ -1,12 +1,12 @@
 {
-  "name": "Trollchen 2",
-  "short_name": "Trollchen 2",
+  "name": "Kein Pony",
+  "short_name": "Kein Pony",
   "description": "Ein Jump-and-Run, das schummelt.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0e1020",
   "theme_color": "#0e1020",
   "icons": [
