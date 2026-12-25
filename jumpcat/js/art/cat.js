@@ -1,6 +1,6 @@
 // The cat: white, three-quarter view, facing right, a red Santa hat. Every frame is composed stitch by
 // stitch from parts (tail, legs, body, hat, ears, head, face) and cached; nothing is scaled or rotated.
-import { Grid, putGrid, sprite, put, line, memo } from './sprite.js';
+import { Grid, putGrid, sprite, put, line, memo, stroke, hiCanvas, hiOf, HR } from './sprite.js';
 
 const PALETTE = {
   W: '#FFFDF6', S: '#C6BBC4', K: '#35263F', E: '#17131F', G: '#FFFFFF', N: '#EE7C93', P: '#F5A3B4',
@@ -72,7 +72,6 @@ function face(G, hx, hy, p) {
   if (p.mouth === 'open') { G.rect(hx + 8, hy + 7, 2, 2, 'E'); G.set(hx + 8, hy + 8, 'N'); G.set(hx + 9, hy + 8, 'N'); }
   else if (p.mouth === 'ek') G.rect(hx + 8, hy + 8, 2, 1, 'E');
   else if (p.mouth === 'tongue') { G.set(hx + 9, hy + 7, 'N'); G.set(hx + 9, hy + 8, 'N'); }
-  else { G.set(hx + 7, hy + 7, 'S'); G.set(hx + 10, hy + 7, 'S'); }
 }
 
 // ---------- hat ----------
@@ -90,7 +89,7 @@ function band(G, x, y, w, big) {
   G.rect(x, y, w, 2, 'T');
   if (big) G.rect(x, y + 2, w, 1, 'T');
   G.set(x - 1, y + 1, 'T'); G.set(x + w, y + 1, 'T');
-  for (let i = x; i < x + w; i += 2) G.set(i, y + (big ? 2 : 1), 't');
+  if (big) for (let i = x; i < x + w; i += 2) G.set(i, y + 2, 't');
   for (let i = x + 1; i < x + w - 1; i++) if (G.get(i, y + (big ? 3 : 2)) === 'W') G.set(i, y + (big ? 3 : 2), 'S');
 }
 
@@ -202,15 +201,15 @@ export function drawWear(canvas, id, { locked = false } = {}) {
   const p = { pose: 'stand', frame: 0, eyes: 'open', ears: 'up', mouth: '', puff: false, low: false, tinsel: false, sooty: false, sleepy: false, box: false, wiggle: 0, tailLift: 0, bx: -11, by: -2, big: false };
   if (id && WEAR[id]) { p.wear = id; if (WEAR[id].box) p.box = true; }
   const s = spriteOf(p);
-  const W = 46, H = 40, tmp = document.createElement('canvas');
-  tmp.width = W; tmp.height = H;
-  const t = tmp.getContext('2d');
-  putGrid(t, s, 27, 36);
-  if (locked) { t.globalCompositeOperation = 'source-in'; t.fillStyle = '#54466A'; t.fillRect(0, 0, W, H); }
+  const W = 46, H = 40;
+  const tmp = hiCanvas(W, H, (t) => {
+    putGrid(t, s, 27, 36);
+    if (locked) { t.globalCompositeOperation = 'source-in'; t.fillStyle = '#54466A'; t.fillRect(0, 0, W, H); }
+  });
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, canvas.width, canvas.height);
   const n = Math.max(1, Math.floor(Math.min(canvas.width / W, canvas.height / H)));
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(tmp, (canvas.width - W * n) >> 1, (canvas.height - H * n) >> 1, W * n, H * n);
 }
 
@@ -318,11 +317,18 @@ function compose(p) {
     G.rect(z[0] - 1, z[1] - 1, 2, 2, 'P');
   }
   if (p.pose === 'sled') leg(G, [-2, -7], [6, -7 - (p.frame % 2)], 'W', 1.2);
-  G.outline('K');
-  // whiskers after the outline so that they stay thin
-  {
-    for (const [x, y] of [[14, 6], [15, 6], [16, 5], [14, 8], [15, 9]]) G.set(hx + x, hy + y, 'S');
+  if (p.paw) {                               // the front paw: raised (1), then swiped through (2)
+    const a = [3, -6], m = p.paw === 1 ? [10, -5] : [12, -12], z = p.paw === 1 ? [18, -11] : [19, -3];
+    G.curve(a, m, z, 2.4, 2.6, 'K'); G.curve(a, m, z, 1.4, 1.6, 'W');
+    G.rect(z[0] - 1, z[1] - 1, 3, 3, 'W'); G.set(z[0] + 1, z[1], 'P'); G.set(z[0] + 1, z[1] - 1, 'P');
   }
+  G.outline('K');
+  // a lone outline stitch enclosed between hat and ear is a leftover, not a line
+  for (let y = G.oy + hy - 5; y <= G.oy + hy + 1; y++) for (let x = G.ox + hx - 2; x < G.ox + hx + 16; x++) {
+    const around = [G.c[y - 1]?.[x], G.c[y + 1]?.[x], G.c[y]?.[x - 1], G.c[y]?.[x + 1]];
+    if (G.c[y]?.[x] === 'K' && around.every((c) => c && c !== '.' && c !== 'K')) G.c[y][x] = around[0];
+  }
+  G.head = { hx, hy, clear: !po.lick && !p.paw };    // for the fine work on the finished picture
   return G;
 }
 
@@ -371,7 +377,7 @@ function composeFlat(p) {
     if (nx >= 1 && G.c[ny][nx] === '.') G.c[ny][nx] = c;
   }
   G.outline('K');
-  for (const [x, y] of [[14, 6], [15, 6], [16, 5], [14, 8], [15, 9]]) G.set(hx + x, hy + y, 'S');
+  G.head = { hx, hy, clear: true };
   return G;
 }
 
@@ -410,7 +416,27 @@ function composeRage(p) {
   return G;
 }
 
-const spriteOf = (p) => cache(JSON.stringify(p), () => (p.big ? composeRage(p) : p.duck ? composeFlat(p) : compose(p)).sprite(p.sooty ? SOOTY : PALETTE));
+// Hat brim, mouth and whiskers are too small to survive the smoothing of single stitches: they are
+// drawn by hand on the finished hi-res picture.
+function fine(canvas, G, p, palette) {
+  const g = canvas.getContext('2d'), { hx, hy, clear } = G.head;
+  g.setTransform(HR, 0, 0, HR, G.ox * HR, G.oy * HR);
+  if (clear) {
+    stroke(g, [[hx + 3.6, hy + 0.7], [hx + 11.4, hy + 0.7]], palette.t, 0.55);       // a clean stripe on the brim
+    if (!['open', 'ek', 'tongue'].includes(p.mouth)) {
+      g.strokeStyle = '#8A6E88'; g.lineWidth = 0.55; g.lineCap = 'round'; g.beginPath();
+      g.moveTo(hx + 7.6, hy + 7.3); g.quadraticCurveTo(hx + 8.3, hy + 8.2, hx + 9, hy + 7.2); g.quadraticCurveTo(hx + 9.7, hy + 8.2, hx + 10.4, hy + 7.3);
+      g.stroke();
+    }
+  }
+  for (const [x0, y0, x1, y1] of [[13.6, 6.6, 17, 5.6], [13.6, 8.2, 16.4, 9.4]]) stroke(g, [[hx + x0, hy + y0], [hx + x1, hy + y1]], palette.S, 0.6);
+}
+const spriteOf = (p) => cache(JSON.stringify(p), () => {
+  const G = p.big ? composeRage(p) : p.duck ? composeFlat(p) : compose(p), palette = p.sooty ? SOOTY : PALETTE;
+  const s = G.sprite(palette);
+  if (G.head) fine(hiOf(s.canvas), G, p, palette);
+  return s;
+});
 
 // ---------- motion memory (rendering only) ----------
 // One cat, one memory. (Title and finale hand in a fresh object every frame, so it cannot hang on the object.)
@@ -488,6 +514,7 @@ export function drawCat(g, cat, world, now, k = {}) {
     if (k.wag) p.wag = k.wag;
   }
   if (k.wear && WEAR[k.wear]) { p.wear = k.wear; if (WEAR[k.wear].box && !p.big && p.pose !== 'sit' && p.pose !== 'carried') p.box = true; }
+  if (k.paw && !p.big && !p.box) { p.paw = k.paw; p.eyes = 'wide'; }
   if (k.duck && !p.big) {                   // (with catnip she smashes through, no need to duck)
     p.duck = k.duck; p.pose = 'run'; p.frame = Math.floor((cat.x || 0) / 17) & 3; p.flipY = false; delete p.flipY;
     p.eyes = 'up'; p.mouth = 'ek'; p.puff = false; p.tailUp = false; p.sleepy = false; p.bx = 0; p.by = 0;
@@ -515,15 +542,16 @@ export function drawCat(g, cat, world, now, k = {}) {
   if (cat.wet > 0.05 || cat.mood === 'wet') {
     g.fillStyle = '#9AD3F2';
     for (let i = 0; i < 4; i++) {
-      const t = (now * 1.6 + i * 0.27) % 1;
-      g.fillRect(R(-13 + i * 7 - t * 3), R(-17 + i % 2 * 3 + t * 15), 1, 2);
+      const t = (now * 1.6 + i * 0.27) % 1, x = -12.5 + i * 7 - t * 3, y = -16.5 + i % 2 * 3 + t * 15;
+      stroke(g, [[x, y], [x - 0.2, y + 1]], '#9AD3F2', 1.2);
     }
   }
   if (p.big) {
     g.fillStyle = '#B6F060';
     for (let i = 0; i < 6; i++) {
       const t = (now * 1.3 + i / 6) % 1;
-      g.fillRect(R(-18 - t * 16), R(-4 - i * 5 + Math.sin(i + now * 6)), 2, 1);
+      const x = -18 - t * 16, y = -3.5 - i * 5 + Math.sin(i + now * 6);
+      stroke(g, [[x, y], [x + 1.5, y]], '#B6F060', 1);
     }
   }
 }
@@ -569,9 +597,9 @@ const MITTEN = sprite([
 
 export function drawMitten(g, cat, world, now) {
   const sway = R(Math.sin(now * 3));
-  for (let y = -90; y < -27; y++) {          // the arm: a twisted cord from above
-    g.fillStyle = (y >> 1) % 2 ? '#2E8B5F' : '#F6EFE0';
-    g.fillRect(-7 + R(sway * ((-y - 27) / 20)) + ((y >> 1) % 2), y, 2, 1);
-  }
+  const cord = [];
+  for (let y = -90; y <= -26; y += 4) cord.push([-6 + sway * ((-y - 27) / 20), y]);   // the arm: a twisted cord from above
+  stroke(g, cord, '#1F2A24', 3.4); stroke(g, cord, '#F6EFE0', 2.2);
+  g.setLineDash([2, 3.2]); stroke(g, cord, '#2E8B5F', 2.2); g.setLineDash([]);
   put(g, MITTEN, -9, -13);
 }

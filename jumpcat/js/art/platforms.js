@@ -1,7 +1,7 @@
 // Platforms as knitted strips. drawPlatform(g, p, world, now, k): g's origin is the platform's
 // top-left stitch (row 0 = the surface the cat stands on).
 import { chapterOf } from '../shared/const.js';
-import { Y, box, dot, ellipse, line, motif, canvasOf, rand } from './yarn.js';
+import { MOTIFS, Y, box, dot, ellipse, line, motif, canvasOf, rand } from './yarn.js';
 
 const BODY = 13;                       // depth of an ordinary platform in stitches
 const PADX = 3, PADY = 6, HH = 40;
@@ -70,10 +70,10 @@ const SKINS = {
         box(g, x + 1, 2, w - 1, 1, '#D99A5A'); box(g, x + 1, BODY - 3, w - 1, 1, '#D99A5A');
       });
     },
-    (g, W) => { // counter with Lebkuchen hearts
+    (g, W) => { // counter with gingerbread men
       block(g, W, BODY, '#A92F35', '#741F2B', '#C9474A');
       box(g, 0, 0, W, 2, '#C28A4E');
-      every(W - 9, 14, 4, (x) => { motif(g, ['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'], x, 4, Y.cream); });
+      every(W - 9, 14, 4, (x) => { motif(g, MOTIFS.ginger, x, 3, Y.cream); });
     },
     (g, W) => { // beam with a garland of lights
       block(g, W, 6, '#7A4B2E', '#53301D', '#9E6A42');

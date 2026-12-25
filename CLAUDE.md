@@ -147,7 +147,7 @@ Jump & run in a knitted-jumper look (v2.2.1, a rewrite of the old v6.2). One act
 - Today's run is identical for everybody: nothing in its course may depend on lives or performance
 - Posts must not dominate: every chapter has a lead obstacle of its own; blind tapping must not beat a boss
 - `sw.js` serves `?v=` files from the cache only with an exact match and never mixes versions; `js/shell/update.js` reloads on the title only
-- Shared results are links `#heute=date.mode.door.stars` (`js/shell/share.js`); every 100 stars give a cardboard box
+- Shared results are links `#heute=date.mode.door.stars` (`js/shell/share.js`); every `STARS_PER_BOX` (115) stars give a cardboard box
 - Long play: today's run (`daily`, seeded by date, the same on every device, own records), 25 wishes (`js/shell/wishes.js`) that each knit a garment, forks (`js/sim/forks.js`) with lasting modifiers from door 26 on and before each chapter of today's run
 - Visual language: good things are round, bob and have thin golden rays (no ring, it blurred the stars); what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
 - Good things sit at running height or at the end of a star arc, never next to a hazard

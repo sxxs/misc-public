@@ -70,7 +70,7 @@ button:focus-visible, .btn:focus-visible { box-shadow: 0 0 0 3px var(--nacht), 0
 .finger b { font-size: 18px; padding: 3px 12px; border-radius: 10px; background: var(--gold); border: 2px solid var(--nacht); }
 @keyframes tap { 50% { transform: translateY(10px) scale(.88); } }
 .ouch { font-size: 22px; font-weight: 900; color: var(--wolle); text-shadow: 0 0 3px var(--rot), 2px 2px 0 var(--rot), -2px -2px 0 var(--rot), 2px -2px 0 var(--rot), -2px 2px 0 var(--rot); }
-.praise { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 20px; font-weight: 900; color: #FFE08A; text-shadow: 0 0 3px var(--nacht), 2px 2px 0 var(--nacht), -2px -2px 0 var(--nacht), 2px -2px 0 var(--nacht), -2px 2px 0 var(--nacht); animation: praise .9s ease-out both; }
+.praise { position: absolute; transform: translate(-50%, -100%); transform-origin: 0 0; display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 20px; font-weight: 900; color: #FFE08A; text-shadow: 0 0 3px var(--nacht), 2px 2px 0 var(--nacht), -2px -2px 0 var(--nacht), 2px -2px 0 var(--nacht), -2px 2px 0 var(--nacht); animation: praise .9s ease-out both; }
 .praise svg { width: 1.15em; height: 1.15em; }
 .praise.big { font-size: 28px; animation-duration: 1.8s; }
 .praise[hidden] { display: none; }

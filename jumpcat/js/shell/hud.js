@@ -248,7 +248,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
       praise.className = `praise${big ? ' big' : ''}`;
       praise.innerHTML = `${esc(text)}${ICON.star}`;
       praise.hidden = false;
-      const half = praise.offsetWidth / 2 + 8;
+      const half = praise.offsetWidth * 0.56 + 8;       // it swells by 12 % for a moment
       Object.assign(praise.style, { left: `${Math.round(Math.max(half, Math.min(wide - half, p.x)))}px`, top: `${Math.round(Math.max(150, p.y))}px` });
       praise.style.animation = 'none';
       void praise.offsetWidth;

@@ -5,10 +5,10 @@ import { placeFor } from '../sim/places.js';
 import { isBossDoor } from '../sim/weather.js';
 import { PHYS, chapterOf } from '../shared/const.js';
 import { createKnit } from './knit.js';
-import { chapterYarn, box, dot, motif, canvasOf, Y } from './yarn.js';
-import { text } from './sprite.js';
+import { chapterYarn, box, motif, canvasOf, Y } from './yarn.js';
+import { HR, hires, hiCanvas, stroke, disc, shape, text, putGrid } from './sprite.js';
 import { drawCat, drawMitten } from './cat.js';
-import { drawThing, drawForkDoor } from './things.js';
+import { drawThing, drawThingExtra, drawThingLabel, drawForkDoor, drawCup, drawBite, SIGNAL } from './things.js';
 import { drawBoss } from './bosses.js';
 import { createParticles } from './particles.js';
 import { drawPlatform } from './platforms.js';
@@ -21,75 +21,130 @@ export function createRenderer(canvas, opts = {}) {
   const k = createKnit(canvas);
   const particles = createParticles({ reduced: !!opts.reduced });
   let view = null, last = null, shake = 0, ms = 0;
-  let hitPending = null, hitAt = -9, hitThread = false;
+  let hitPending = null, hitAt = -9, hitHeart = false;
+  let paw = 0, pawPending = 0, pawAt = -9;   // 1 raised, 2 swiping
+  const bites = [];                          // nibbled biscuits: { x, y, t0 }
+  const pushed = [];                         // things on their way down: { x, y, t0, x0, out }
+  let reducedMotion = false;
   const stats = { ms: 0, sprites: 0, particles: 0 };
   let placeDoor = 0, placeX = 0;
   let lastX = 0, blur = 1, hiddenSince = null;
 
-  // Hazards and the cat are drawn on a small scratch sheet first, then get a stitched rim: warm
-  // red-orange for "do not touch" (their sprites have a dark rim inside it), pale for the cat.
+  // Hazards and the cat are drawn on a small scratch sheet first, then get a rim: signal red for
+  // "do not touch", pale for the cat. One pair of sheets for the hi-res layers, one for the knitted ones.
   const PW = 144, PH = 128, AX = 72, AY = 104;
-  const sheet = () => { const c = canvasOf(PW, PH); return { c, g: c.getContext('2d', { willReadFrequently: true }) }; };
-  const raw = sheet(), tmp = sheet();
-  const RING2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -1], [2, -1], [-2, 1], [2, 1], [-1, -2], [1, -2], [-1, 2], [1, 2]];
+  const sheet = (hi) => {
+    const c = canvasOf(PW * (hi ? HR : 1), PH * (hi ? HR : 1)), g = c.getContext('2d', { willReadFrequently: true });
+    return { c, g: hi ? hires(g) : g, res: hi ? HR : 1 };
+  };
+  const LO = [sheet(false), sheet(false)], HI = [sheet(true), sheet(true)];
+  const sheetsFor = (target) => (target.hi ? HI : LO);
+  const WHOLE = [0, 0, PW, PH];
   const RING = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
-  // Spikes around a bad thing: long sharp points from its outline in ten directions. Worked out once
-  // per look (type, skin, state) from the pixels on the scratch sheet.
+  const RING2 = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -1], [2, -1], [-2, 1], [2, 1], [-1, -2], [1, -2], [-1, 2], [1, 2]];
+  const circle = (r, n) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r]);
+  const ROUND1 = circle(1, 8), ROUND2 = circle(2, 12), NEAR = circle(2, 14), FAR = circle(3, 14);
+  // draw the box `crop` of a sheet so that its anchor lands on (x, y)
+  const lay = (t, from, crop, x, y) => {
+    const [cx, cy, cw, ch] = crop, n = from.res;
+    t.drawImage(from.c, cx * n, cy * n, cw * n, ch * n, x - AX + cx, y - AY + cy, cw, ch);
+  };
+  // the silhouette of what is on the first sheet, in one colour, onto the second
+  const fill = ([raw, tmp], crop, colour) => {
+    const g = tmp.g, n = raw.res, [cx, cy, cw, ch] = crop;
+    g.globalCompositeOperation = 'source-over'; g.clearRect(cx, cy, cw, ch);
+    g.drawImage(raw.c, cx * n, cy * n, cw * n, ch * n, cx, cy, cw, ch);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(cx, cy, cw, ch);
+    g.globalCompositeOperation = 'source-over';
+  };
+  const prepare = ([raw], crop, paint) => {
+    raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.clearRect(...crop);
+    raw.g.setTransform(1, 0, 0, 1, AX, AY); paint(raw.g);
+    raw.g.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  // Teeth around a bad thing: short sharp points growing out of its outline, sideways, on the
+  // shoulders and in a row along its top. Worked out once per look (type, skin, state).
   const spikeCache = new Map();
   let pale = false;                           // the ground behind is light (fog)
   let fork = null;                            // the last fork seen
   function spikesFor(key) {
     let list = spikeCache.get(key);
     if (list) return list;
-    const d = raw.g.getImageData(0, 0, PW, PH).data, solid = (x, y) => x >= 0 && x < PW && y >= 0 && y < PH && d[(y * PW + x) * 4 + 3] > 127;
-    let x0 = PW, x1 = 0, y0 = PH, y1 = 0;
-    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) if (solid(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const n = HR, W = PW * n, H = PH * n, d = HI[0].g.getImageData(0, 0, W, H).data;
+    const solid = (x, y) => x >= 0 && x < W && y >= 0 && y < H && d[(y * W + x) * 4 + 3] > 127;
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (solid(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     list = [];
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, reach = Math.hypot(x1 - x0, y1 - y0) / 2 + 2;
-    for (let i = 0; i < 10 && x1 >= x0; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5, c = Math.cos(a), s = Math.sin(a);
-      if (s > 0.7) continue;                  // nothing pokes into the ground
-      for (let r = reach; r > 0; r -= 0.5) {
-        if (!solid(Math.round(cx + c * r), Math.round(cy + s * r))) continue;
-        list.push([cx + c * r - AX, cy + s * r - AY, c, s]);
-        break;
+    const add = (x, y, c, s) => list.push([x / n - AX, y / n - AY, c, s]);
+    // from (x, y) towards (c, s): the last solid pixel, seen from outside
+    const edge = (x, y, c, s) => {
+      for (let r = 0; r < W; r++) { const px = Math.round(x + c * r), py = Math.round(y + s * r); if (solid(px, py)) return add(px + 0.5, py + 0.5, -c, -s); }
+    };
+    if (x1 >= x0) {
+      const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = y0 + h * 0.58;
+      edge(x0 - 2, cy, 1, 0); edge(x1 + 2, cy, -1, 0);                                   // left, right
+      const q = Math.SQRT1_2, far = Math.hypot(w, h) / 2 + 3;
+      edge(cx - q * far, y0 + h / 2 - q * far, q, q); edge(cx + q * far, y0 + h / 2 - q * far, -q, q);   // shoulders
+      const count = Math.max(1, Math.min(6, Math.round(w / n / 7)));
+      for (let i = 0; i < count; i++) {                                                   // up
+        const x = Math.round(x0 + (w * (i + 0.5)) / count);
+        for (let dx of [0, -2 * n, 2 * n, -n, n]) {          // the highest point near this column
+          let top = y0; while (top < y1 && !solid(x + dx, top)) top++;
+          if (top < y0 + h * 0.4 || dx === n) { add(x + dx + 0.5, top + 0.5, 0, -1); break; }
+        }
       }
     }
+    list.top = y0 <= y1 ? y0 / n - AY : undefined;   // highest point above the anchor
     if (spikeCache.size > 200) spikeCache.clear();
     spikeCache.set(key, list);
     return list;
   }
-  function spikes(target, x, y, list, colour, tip) {
-    target.fillStyle = '#0E0914';              // a dark edge, so the points also read on pale fog
-    for (const [px, py, c, s] of pale ? list : []) {
-      for (let r = 1; r <= 8; r++) {
-        const w = r < 3 ? 5 : r < 5 ? 4 : 3;
-        target.fillRect(Math.round(x + px + c * r - w / 2), Math.round(y + py + s * r - w / 2), w, w);
-      }
-    }
+  // BAD THINGS: the thing in its own bright colours, a thick solid signal-red rim with teeth, a thin
+  // pale edge outside it.
+  // The teeth are solid and grow out of the rim: a shape that reads in greyscale and at half size.
+  const jagKey = (e, world) => `${e.type}|${e.skin}|${e.state}|${world.chapter}|${e.size || ''}|${e.n || ''}`;
+  // one sharp tooth: from just inside the outline outwards, `len` long, `w` half as wide at its foot
+  function teeth(g, x, y, list, len, w, colour) {
+    g.fillStyle = colour; g.beginPath();
     for (const [px, py, c, s] of list) {
-      for (let r = 1; r <= 7; r++) {
-        const w = r < 3 ? 3 : r < 5 ? 2 : 1, qx = Math.round(x + px + c * r - w / 2), qy = Math.round(y + py + s * r - w / 2);
-        target.fillStyle = r > 5 ? tip : colour;
-        target.fillRect(qx, qy, w, w);
-      }
+      const bx = x + px - c * 0.5, by = y + py - s * 0.5;
+      g.moveTo(bx - s * w, by + c * w); g.lineTo(bx + c * (len + 0.5), by + s * (len + 0.5)); g.lineTo(bx + s * w, by - c * w); g.closePath();
     }
+    g.fill();
   }
-  // Rays mean "good": short pale-gold strokes around a good thing, one stitch free from its rim.
+  function danger(target, x, y, paint, jag, mask, e, unit) {
+    const sheets = sheetsFor(target), [raw, tmp] = sheets;
+    const half = Math.min(AX, Math.ceil((e.w || 30) / unit / 2) + 16), tall = Math.min(AY, Math.ceil((e.h || 30) / unit) + (e.type === 'pulse' ? 34 : 20));
+    const crop = [AX - half, AY - tall, 2 * half, tall + 12];
+    prepare(sheets, crop, paint);
+    const list = spikesFor(jag);
+    const out = [target, ...(masks && mask ? [masks[mask].g] : [])];
+    const ring = (colour, offsets) => {
+      fill(sheets, crop, colour);
+      for (const t of out) for (const [dx, dy] of offsets) lay(t, tmp, crop, x + dx, y + dy);
+    };
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    ring('#FFE9E2', FAR);
+    for (const t of out) teeth(t, x, y, list, 6.6, 3.6, '#FFE9E2');
+    ring(SIGNAL, NEAR);
+    for (const t of out) teeth(t, x, y, list, 5.6, 2.6, SIGNAL);
+    ring('#16060E', ROUND1);
+    for (const t of out) lay(t, raw, crop, x, y);
+  }
+  // Rays belong to the stars alone: short pale-gold strokes, a little off the star.
   // How far the thing reaches in eight directions is measured once per look.
   const reachCache = new Map();
   const DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
-  const MID = { star: 5, faden: 5, vogel: 5, punkt: 4 };
+  const MID = { star: 5 };                  // other good things sit in a bubble 23 high
   function reachFor(key, paint, mid) {
     let r = reachCache.get(key);
     if (r) return r;
-    raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.clearRect(0, 0, PW, PH);
-    raw.g.setTransform(1, 0, 0, 1, AX, AY); paint(raw.g); raw.g.setTransform(1, 0, 0, 1, 0, 0);
-    const d = raw.g.getImageData(0, 0, PW, PH).data;
+    prepare(HI, WHOLE, paint);
+    const n = HR, d = HI[0].g.getImageData(0, 0, PW * n, PH * n).data;
     r = DIRS.map(([c, s]) => {
-      const solid = (n) => { const x = Math.round(AX + c * n), y = Math.round(AY - mid + s * n); return x >= 0 && x < PW && y >= 0 && y < PH && d[(y * PW + x) * 4 + 3] > 127; };
+      const solid = (k) => { const x = Math.round((AX + c * k) * n), y = Math.round((AY - mid + s * k) * n); return d[(y * PW * n + x) * 4 + 3] > 127; };
       if (solid(15) || solid(14)) return 0;            // something long sticks out here (the thread): no ray
-      for (let n = 13; n > 0; n--) if (solid(n)) return n;
+      for (let k = 13; k > 0; k--) if (solid(k)) return k;
       return 6;
     });
     if (reachCache.size > 100) reachCache.clear();
@@ -106,46 +161,44 @@ export function createRenderer(canvas, opts = {}) {
         if (dist > 0.5 && dist < 2 * reach[i] + 14 && (dx * c + dy * s) / dist > 0.7) return;
       }
       const long = reduced || (Math.floor(now * 1.4 + id * 0.5) + i) % 2 === 0;
-      const from = reach[i] + 3, len = long ? 5 : 3;           // rim (1) + one free stitch
-      const wide = i & 1 ? 2 : 1;                              // a diagonal of single stitches would fall apart
-      for (let n = 0; n < len; n++) {
-        const px = Math.round(x + c * (from + n)), py = Math.round(y + s * (from + n));
-        g.fillStyle = 'rgba(30,18,40,.45)'; g.fillRect(px + 1, py + 1, wide, 1);
-        g.fillStyle = n === 0 ? '#FFF6CC' : '#FFDF7A'; g.fillRect(px, py, wide, 1);
-      }
+      const from = reach[i] + 2.2, to = from + (long ? 4 : 2.4);
+      const ray = [[x + 0.5 + c * from, y + s * from], [x + 0.5 + c * to, y + s * to]];
+      stroke(g, ray, 'rgba(30,18,40,.55)', 1.9);
+      stroke(g, ray, '#FFE38A', 1);
     });
   }
   let masks = null;                          // full-size copies per group, for the contrast check only
-  function rimmed(target, x, y, paint, colour, { around = RING, alpha = 1, mask = null, outer = null, jag = null, flash = false } = {}) {
-    raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.clearRect(0, 0, PW, PH);
-    raw.g.setTransform(1, 0, 0, 1, AX, AY); paint(raw.g);
+  function rimmed(target, x, y, paint, colour, { around = null, alpha = 1, mask = null, outer = null, flash = false, crop = WHOLE } = {}) {
+    const sheets = sheetsFor(target), [raw, tmp] = sheets;
+    around ??= target.hi ? ROUND1 : RING;
+    prepare(sheets, crop, paint);
     if (flash) {                              // all white for an instant
-      raw.g.setTransform(1, 0, 0, 1, 0, 0); raw.g.globalCompositeOperation = 'source-atop';
-      raw.g.fillStyle = '#FFFFFF'; raw.g.fillRect(0, 0, PW, PH); raw.g.globalCompositeOperation = 'source-over';
+      raw.g.globalCompositeOperation = 'source-atop';
+      raw.g.fillStyle = '#FFFFFF'; raw.g.fillRect(...crop); raw.g.globalCompositeOperation = 'source-over';
     }
     target.setTransform(1, 0, 0, 1, 0, 0);    // whoever drew before may have left the origin elsewhere
     if (alpha > 0) {
-      const fill = (c) => {
-        tmp.g.globalCompositeOperation = 'source-over'; tmp.g.clearRect(0, 0, PW, PH);
-        tmp.g.drawImage(raw.c, 0, 0);
-        tmp.g.globalCompositeOperation = 'source-in'; tmp.g.fillStyle = c; tmp.g.fillRect(0, 0, PW, PH);
-      };
-      if (jag) {                            // jagged points: the shape says "no" without colour
-        const list = spikesFor(jag);
-        spikes(target, x, y, list, pale ? '#FF5A2E' : '#FFB584', '#FFF3E4');
-        if (masks && mask) spikes(masks[mask].g, x, y, list, pale ? '#FF5A2E' : '#FFB584', '#FFF3E4');
-      }
+      const out = [target, ...(masks && mask ? [masks[mask].g] : [])];
       if (outer) {                          // a second ring, two stitches out
-        fill(outer);
-        for (const [dx, dy] of RING2) { target.drawImage(tmp.c, x - AX + dx, y - AY + dy); if (masks && mask) masks[mask].g.drawImage(tmp.c, x - AX + dx, y - AY + dy); }
+        fill(sheets, crop, outer);
+        for (const t of out) for (const [dx, dy] of target.hi ? ROUND2 : RING2) lay(t, tmp, crop, x + dx, y + dy);
       }
-      fill(colour);
+      fill(sheets, crop, colour);
       target.globalAlpha = alpha;
-      for (const [dx, dy] of around) target.drawImage(tmp.c, x - AX + dx, y - AY + dy);
+      for (const t of out) for (const [dx, dy] of around) lay(t, tmp, crop, x + dx, y + dy);
       target.globalAlpha = 1;
     }
-    target.drawImage(raw.c, x - AX, y - AY);
-    if (masks && mask) { for (const [dx, dy] of around) masks[mask].g.drawImage(tmp.c, x - AX + dx, y - AY + dy); masks[mask].g.drawImage(raw.c, x - AX, y - AY); }
+    lay(target, raw, crop, x, y);
+    if (masks && mask) lay(masks[mask].g, raw, crop, x, y);
+  }
+  let signCanvas = null;
+  function dangerSign() {                    // 13 x 14 stitches
+    signCanvas ??= hiCanvas(13, 14, (g) => {
+      const box_ = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+      box_(0.6, 0.6, 11.8, 12.8, 3, '#3A0A10'); box_(1, 1, 11, 12, 2.6, '#FFFFFF'); box_(2, 2, 9, 10, 1.8, SIGNAL);
+      box_(5, 3, 3, 5.2, 1.4, '#FFFFFF'); disc(g, 6.5, 10, 1.5, '#FFFFFF');
+    });
+    return signCanvas;
   }
   function collectMasks() {
     const mk = () => { const c = canvasOf(k.cols, k.rows); return { c, g: c.getContext('2d', { willReadFrequently: true }) }; };
@@ -188,7 +241,6 @@ export function createRenderer(canvas, opts = {}) {
     sceneKey = '';
     k.resize(v.css.w, v.css.h, v.scale, Math.min(v.dpr, 2), level);
     backKey = frontKey = '';
-    warned.clear();
     if (masks) collectMasks();
   }
   let backKey = '', frontKey = '', hemRow = 1e5, pokeQueued = false, pokeUntil = 0;
@@ -197,29 +249,131 @@ export function createRenderer(canvas, opts = {}) {
 
   function onEvent(e, world) {
     particles.onEvent(e, world);
+    if (e.type === 'teig') bites.push({ x: e.x, y: e.y, t0: null });
+    if (e.type === 'pfote') pawPending = 1;
+    else if (e.type === 'schubs') {
+      pawPending = 2;
+      const p = world.platforms.find((q) => e.x >= q.x && e.x <= q.x + q.w + 8 && Math.abs(q.y - e.y) < 8);
+      pushed.push({ x: e.x, y: e.y, t0: null, out: p ? Math.max(0, Math.min(9, Math.round((p.x + p.w - e.x) / k.unit))) : 8, plat: p ? p.id : 0 });
+    }
     if (e.type === 'hit') { shake = 2; hitPending = { life: !e.box }; }
     else if (e.type === 'smash' || e.type === 'drop') shake = Math.max(shake, 0.4);
     else if (e.type === 'boss' && (e.step === 'hit' || e.step === 'attack')) shake = Math.max(shake, 0.5);
   }
 
-  // A life lost: one thread of her flies to the lives chip in the top left corner.
-  function lostThread(g, x, y, v, unit, p) {
+  // A life lost: a heart jumps out of her, breaks, and both halves fly to the lives chip (top left).
+  const halfOf = [[0.6, -3], [-1, -0.5], [1, 1.5], [-0.4, 4], [0.2, 6]];          // where the halves part
+  function halfHeart(g, x, y, side, size) {
+    g.save(); g.translate(x, y); g.scale(size, size);
+    g.beginPath();
+    g.moveTo(side * 9, -9); for (const [px, py] of [[0.2, -9], ...halfOf, [0, 9], [side * 9, 9]]) g.lineTo(px, py);
+    g.closePath(); g.clip();
+    shape(g, HEART_PATH, '#E21B33', '#5A0613', 0.9);
+    g.beginPath(); g.arc(-3, -1, 2, Math.PI, Math.PI * 1.55); g.strokeStyle = '#FFFFFF'; g.lineWidth = 1.2; g.lineCap = 'round'; g.stroke();
+    stroke(g, halfOf, '#5A0613', 1);
+    g.restore();
+  }
+  let HEART_PATH = null;
+  function lostHeart(g, x, y, v, unit, p) {
+    HEART_PATH ??= new Path2D('M 0 6 C -2.5 4.2 -6 1.6 -6 -2 C -6 -6.4 -1.2 -6.8 0 -3.2 C 1.2 -6.8 6 -6.4 6 -2 C 6 1.6 2.5 4.2 0 6 Z');
     const st = v.scale * unit, safe = v.css.safe || {};
-    const tx = Math.round(((safe.l || 0) + 34) / st), ty = Math.round(((safe.t || 0) + 28) / st);
-    const mx = (x + tx) / 2 + 24, my = Math.min(y, ty) - 6;
-    const at = (q) => [(1 - q) ** 2 * x + 2 * q * (1 - q) * mx + q * q * tx, (1 - q) ** 2 * y + 2 * q * (1 - q) * my + q * q * ty];
-    const head = Math.min(1, p * p * 0.6 + p * 0.55), tail = Math.max(0, head - 0.3);
+    const tx = Math.round(((safe.l || 0) + 34) / st), ty = Math.round(((safe.t || 0) + 34) / st);
+    const fly = Math.max(0, (p - 0.3) / 0.7), ease = fly * fly * (3 - 2 * fly);
+    const hx = x + (tx - x) * ease, hy = y - Math.sin(Math.min(1, p / 0.3) * Math.PI / 2) * 22 + (ty - (y - 22)) * ease;
+    const apart = p < 0.18 ? 0 : Math.sin(Math.min(1, (p - 0.18) / 0.82) * Math.PI) * 5;
+    const size = p > 0.85 ? 0.8 : 1.5;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    for (const [dx, col] of [[1, '#140E1E'], [0, null]]) {
-      for (let i = 0; i <= 40; i++) {
-        const q = tail + ((head - tail) * i) / 40, [px, py] = at(q), wig = Math.sin(i * 0.55 + p * 20) * 2 * (1 - q);
-        g.fillStyle = col || (i > 34 ? '#FFFFFF' : i % 6 < 3 ? '#FFF4E0' : '#FF8A6A');
-        g.fillRect(Math.round(px + wig) + dx, Math.round(py + wig) + dx, 2, 2);
-      }
+    halfHeart(g, hx - apart, hy + apart * 0.6 - 8, -1, size);
+    halfHeart(g, hx + apart, hy + apart * 0.9 - 8, 1, size);
+  }
+
+  // What she pushed flies forward over the edge, ahead of her, turning, and breaks in the picture: a
+  // few flat shards and the one thing that says what it was. The flight is in front of everything, the
+  // pieces lie behind stars and goods and are soon gone. Placed on the screen rather than in the world,
+  // so that it stays in front of her while she runs on. Harmless, so no rim and no "!".
+  const SHARD = ['#D0642C', '#6FB7DE', '#B9BDD0', '#35B36A', '#4FA0E0', '#3FA860'];
+  const flat = (g, points, colour) => {
+    const p = new Path2D(); points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath();
+    shape(g, p, colour, '#2A1C33', 0.55);
+  };
+  const flower = (g, petal) => {
+    stroke(g, [[-4, -0.6], [0, -2]], '#2F8F3C', 1.2);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; disc(g, 1 + Math.cos(a) * 2, -2.6 + Math.sin(a) * 1.7, 1.7, petal); }
+    disc(g, 1, -2.6, 1.3, '#FFD21E');
+  };
+  const TELLTALE = [                          // flower, handle, candle, spout, flower, cork
+    (g) => flower(g, '#FF6F9A'),
+    (g) => { g.beginPath(); g.arc(0, -2.6, 2.6, 0, Math.PI * 2); g.strokeStyle = '#2A1C33'; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = SHARD[1]; g.lineWidth = 1.3; g.stroke(); },
+    (g) => { flat(g, [[-4, -3.4], [3, -3.4], [3, -0.4], [-4, -0.4]], '#FFF1D2'); disc(g, 4.6, -2, 1.3, '#FF8A14'); },
+    (g) => { flat(g, [[-4, -1], [2, -4.6], [3.4, -2.8], [-2.6, 0]], SHARD[3]); flat(g, [[1.6, -6.2], [5.4, -4.6], [3.4, -2]], '#8FD069'); },
+    (g) => flower(g, '#FFFFFF'),
+    (g) => { flat(g, [[-2.4, -4], [2.4, -4], [1.8, 0], [-1.8, 0]], '#E0B070'); },
+  ];
+  function broken(g, X, floor, chapter, age) {
+    const i = chapter - 1, out = Math.min(1, age / 0.14), hop = Math.sin(out * Math.PI) * 5;
+    for (const [dx, points] of [[-11, [[-4, 0], [-2, -4], [1, -1.6], [4, -3], [4, 0]]], [3, [[-4, 0], [-3, -3], [1, -2.4], [3, 0]]], [13, [[-3, 0], [0, -4.4], [3.6, 0]]]]) {
+      g.setTransform(1, 0, 0, 1, X + dx * (0.4 + 0.6 * out), floor - hop);
+      flat(g, points, SHARD[i]);
     }
-    const [bx, by] = at(head);
-    box(g, Math.round(bx) - 2, Math.round(by) - 1, 5, 3, '#E8321E'); box(g, Math.round(bx) - 1, Math.round(by) - 2, 3, 5, '#E8321E');
-    dot(g, Math.round(bx) - 1, Math.round(by) - 1, '#FFD0C0');
+    g.setTransform(1, 0, 0, 1, X - 1 - 3 * out, floor - hop * 1.6);
+    TELLTALE[i](g);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  const UP = 72, PULL = 140, LIES = 0.5;      // the arc, in stitches and seconds
+  function drawScores(g, now, sy) {                       // "+2", small, where the thing was
+    for (const f of pushed) {
+      const t = now - f.t0;
+      if (f.t0 === null || t > 0.8 || t < 0) continue;
+      g.save();
+      g.setTransform(1, 0, 0, 1, f.x0 + 18, sy(f.y) - 16 - (reducedMotion ? 4 : t * 14));      // just ahead of her
+      g.scale(0.6, 0.6);
+      for (const [colour, w] of [['#140E1E', 4.6], ['#FFF4C0', 2.1]]) {
+        stroke(g, [[-7, -5], [-1, -5]], colour, w); stroke(g, [[-4, -8], [-4, -2]], colour, w);
+        g.strokeStyle = colour; g.lineWidth = w; g.beginPath();
+        g.moveTo(2, -7.5); g.bezierCurveTo(2, -11.5, 9, -11.5, 8.6, -7);
+        g.bezierCurveTo(8.4, -4.6, 3.5, -2.6, 2, 0); g.lineTo(9, 0); g.stroke();
+      }
+      g.restore();
+    }
+  }
+  function drawPushed(g, behind, world, now, wingRight, sx, sy, seenRows, unit) {
+    for (let i = pushed.length - 1; i >= 0; i--) {
+      const f = pushed[i];
+      if (f.t0 === null) { f.t0 = now; f.x0 = sx(f.x) + f.out; }
+      const s = now - f.t0, y0 = sy(f.y);
+      if (s < 0 || (f.hit !== undefined && s > f.hit + LIES)) { pushed.splice(i, 1); continue; }
+      const q = f.hit ?? s;
+      let X = Math.min(wingRight - 16, f.x0 + 4 + 26 * (1 - Math.exp(-9 * q)) + 22 * q), Y = y0 - UP * q + PULL * q * q;
+      if (f.hit === undefined) {
+        // it lands on the first platform its path meets on the way down, else in the gap within the picture
+        const gap = Math.max(y0 + 8, Math.min(y0 + 44, seenRows - 13));
+        let floor = null;
+        if (q > UP / (2 * PULL)) {
+          for (const p of world.platforms) {
+            if (p.id === f.plat) continue;
+            const top = sy(p.y);
+            if (f.prevY <= top + 1 && Y >= top && X >= sx(p.x) - 4 && X <= sx(p.x + p.w) + 4) { floor = top; break; }
+          }
+          if (floor === null && Y >= gap) floor = gap;
+        }
+        if (floor !== null) {                  // remembered in the world, so that the pieces stay put
+          f.hit = s; f.wx = f.x + (X - sx(f.x)) * unit; f.wy = f.y + (floor - y0) * unit;
+        }
+        f.prevY = Y;
+      }
+      if (f.hit !== undefined) {
+        const age = s - f.hit;
+        behind.globalAlpha = age < LIES - 0.1 ? 1 : 0.5;
+        broken(behind, sx(f.wx), sy(f.wy), world.chapter || 1, age);
+        behind.globalAlpha = 1;
+        continue;
+      }
+      g.save();
+      g.setTransform(1, 0, 0, 1, Math.round(X), Math.round(Y) - 10);
+      g.rotate(reducedMotion ? 0.6 : 0.3 + s * 8);
+      drawCup(g, world.chapter, 0, 10);
+      g.restore();
+    }
   }
 
   // Is she under (or about to be under) something hanging that she is not running into? Then she
@@ -258,8 +412,10 @@ export function createRenderer(canvas, opts = {}) {
     particles.setReduced(reduced);
     particles.step(dt);
     shake = Math.max(0, shake - dt * (shake > 1 ? 9 : 3.5));
-    if (hitPending) { hitAt = now; hitThread = hitPending.life; hitPending = null; }
+    if (hitPending) { hitAt = now; hitHeart = hitPending.life; hitPending = null; }
     const sinceHit = reduced ? 9 : now - hitAt;
+    if (pawPending) { paw = pawPending; pawAt = now; pawPending = 0; }
+    if (paw && now - pawAt > (paw === 1 ? 0.45 : 0.25)) paw = 0;
     const unit = k.unit, ch = world.chapter || 1;
     const has = (id) => world.weather === id || world.weather2 === id;
     const camX = lerp(cam.px, cam.x, alpha), camY = lerp(cam.py, cam.y, alpha);
@@ -296,7 +452,7 @@ export function createRenderer(canvas, opts = {}) {
     // front of it on the other frames.
     const tick = Math.floor(now * 30 + 0.01);
     const bKey = `${tick}|${place}|${ch}|${world.weather}|${world.weather2}|${world.door}`;
-    const layers = ['world', 'actor'];
+    const layers = ['world', 'things', 'actor'];
     const redrawBack = bKey !== backKey;
     if (redrawBack) layers.push('back');
     const hasFront = wing > 0 || (ch !== 5 && ['schnee', 'niesel', 'frost', 'sturm', 'tau'].some(has)) || now < pokeUntil || pokeQueued;
@@ -356,52 +512,63 @@ export function createRenderer(canvas, opts = {}) {
     // jagged rim, trembling, a "!" when it comes into view. Neutral: a thin white rim, nothing else.
     const order = { neutral: 0, bad: 1, good: 2 };
     near.sort((p, q) => order[classOf(p)] - order[classOf(q)]);
-    const mids = (e) => MID[e.type] ?? 8;
+    const mids = (e) => MID[e.type] ?? 10;
     const goods = near.filter((e) => classOf(e) === 'good').map((e) => [sx(e.x), sy(e.y) - mids(e)]);
+    const t = k.g.things;                      // crisp layer: hardly any stitch pattern
+    k.setOffset('things', fx, fy);
+    reducedMotion = reduced;
+    drawPushed(k.g.actor, t, world, now, wing + stage, sx, sy, Math.floor(v.h / unit), unit);
+    k.g.actor.setTransform(1, 0, 0, 1, 0, 0);
     for (const e of near) {
       const cls = classOf(e), x = sx(e.x), y = sy(e.y), paint = (on) => drawThing(on, e, world, now, kk);
       if (e.type === 'haenger') {
         // its shadow on the ground shows how far it reaches; the thing itself is baked, rim and all
         const gy = sy(e.py ?? e.y + (e.low ? 64 : 118)), half = Math.round(e.w / unit / 2);
-        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.setTransform(1, 0, 0, 1, 0, 0);       // (the shadow stays on the knitted ground)
         g.fillStyle = 'rgba(14,9,20,.5)'; g.fillRect(x - half, gy, 2 * half, 3);
         for (let i = -half - 2; i < half + 2; i++) g.fillRect(x + i, gy + 3 + (i & 1), 1, 1);
         const jit = reduced ? 0 : (Math.floor(now * 14) + e.id) % 3 === 0 ? 1 : 0;
-        at(x + jit, y, paint);
+        at(x + jit, y, paint, t);
         if (masks) { const m = masks.haz.g; m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.beginPath(); m.rect(0, y - 26, m.canvas.width, 36); m.clip(); at(x + jit, y, paint, m); m.restore(); }
       } else if (cls === 'bad') {
         const jit = reduced ? 0 : (Math.floor(now * 14) + e.id) % 3 === 0 ? 1 : 0;
-        rimmed(g, x + jit, y, paint, '#0E0914', { mask: 'haz', outer: '#FFA071', jag: `${e.type}|${e.skin}|${e.state}|${world.chapter}|${e.size || ''}|${e.n || ''}` });
-      } else if (cls === 'good') {
-        const star = e.type === 'star';
-        const bob = reduced || e.state === 'flying' || e.type === 'faden' ? 0 : Math.round(Math.sin(now * 4 + e.id * 0.9) * 1.6);
-        const mid = mids(e);
-        if (grey > 0 && star) g.globalAlpha = 0.8;      // marker: the shader keeps the colour
-        const reach = reachFor(`${e.type}|${e.skin}|${e.value >= 2 ? 2 : 1}|${world.chapter}|${e.n || ''}`, paint, mid);
-        rays(g, x, y - mid + bob, reach, now, e.id, goods, e.type === 'haufen' || e.type === 'faden', reduced);
-        if (star) {
-          at(x, y + bob, paint);
-          if (masks) at(x, y + bob, paint, masks.star.g);
-        } else rimmed(g, x, y + bob, paint, '#FFE7A0');
-        g.globalAlpha = 1;
-      } else if (e.type === 'puff' || e.type === 'schirm') at(x, y, paint);
-      else {
-        const wob = e.type === 'tasse' && !reduced && e.state === 'idle' ? Math.round(Math.sin(now * 9 + e.id) * 0.8) : 0;
-        rimmed(g, x + wob, y, paint, e.type === 'teig' ? '#8A5AC0' : '#FFFFFF', { around: RING.slice(0, 4) });
-      }
+        at(x + jit, y, (on) => drawThingExtra(on, e, world, now), t);                    // threads: no rim
+        danger(t, x + jit, y, (on) => drawThing(on, e, world, now, { ...kk, bare: true }), jagKey(e, world), 'haz', e, unit);
+        at(x + jit, y, (on) => drawThingLabel(on, e, world), t);
+      } else if (e.type === 'star' && e.state !== 'used') {
+        const bob = reduced || e.state === 'flying' ? 0 : Math.round(Math.sin(now * 4 + e.id * 0.9) * 1.6);
+        if (grey > 0) t.globalAlpha = 0.8;             // marker: the shader keeps the colour
+        const reach = reachFor(`star|${e.value >= 2 ? 2 : 1}`, paint, MID.star);
+        rays(t, x, y - MID.star + bob, reach, now, e.id, goods, false, reduced);
+        at(x, y + bob, paint, t);
+        if (masks) at(x, y + bob, paint, masks.star.g);
+        t.globalAlpha = 1;
+      } else if (cls === 'good') {                       // bubbles: calm, round, bobbing
+        const bob = reduced || e.type === 'faden' ? 0 : Math.round(Math.sin(now * 3 + e.id * 0.9) * 2);
+        t.globalAlpha = grey > 0 ? 0.8 : 1;
+        at(x, y + bob, paint, t);
+        t.globalAlpha = 1;
+      } else at(x, y, paint, t);                          // neutral: no rim at all
     }
+    // THE danger sign: red with a white "!", directly above every hazard for as long as it can hurt
+    // (on top of a hanger). Drawn last, so that no star hides it; one sign for things standing close.
+    // Only once the thing itself is at least partly in the picture: before that a falling thing
+    // announces itself by its thread and shadow.
+    const marks = [], seenRows = Math.floor(v.h / unit);
     for (const e of near) {
       if (classOf(e) !== 'bad') continue;
-      let t = warned.get(e.id);
-      if (t === undefined) {
-        if (sx(e.x) > Math.min(wing + stage - 4, sightSt - 16) || sx(e.x) < wing) continue;
-        if (warned.size > 300) warned.clear();
-        warned.set(e.id, t = now);
-      }
-      if (now - t > 0.5 || now < t) continue;
-      const x = sx(e.x), y = e.type === 'haenger' ? sy(e.y) - 27 : sy(e.y - e.h) - 12;
-      box(g, x - 4, y - 8, 9, 11, '#0E0914'); box(g, x - 3, y - 7, 7, 9, '#E8321E');
-      box(g, x - 1, y - 6, 3, 4, '#FFF6E8'); box(g, x - 1, y - 1, 3, 2, '#FFF6E8');
+      const x = sx(e.x), half = Math.round((e.w || 30) / unit / 2);
+      if (x + half < wing + 4 || x - half > Math.min(wing + stage - 4, sightSt - 8)) continue;
+      if (sy(e.y) < 5 || sy(e.y) - (e.h || 30) / unit > seenRows - 4) continue;
+      const jag = e.type === 'haenger' ? null : spikesFor(jagKey(e, world));
+      const top = e.type === 'haenger' ? sy(e.y) - 27 : Math.floor(sy(e.y) + (jag.top ?? -e.h / unit)) - 6;       // above the teeth
+      marks.push([Math.max(wing + 7, Math.min(wing + stage - 7, x)), Math.max(env.hud + 11, top)]);
+    }
+    marks.sort((p, q) => p[0] - q[0]);
+    for (let i = 0; i < marks.length; i++) {
+      let [x0, y] = marks[i], x1 = x0;
+      while (marks[i + 1] && marks[i + 1][0] - x1 < 24 && Math.abs(marks[i + 1][1] - y) < 16) { i++; x1 = marks[i][0]; y = Math.min(y, marks[i][1]); }
+      t.drawImage(dangerSign(), Math.round((x0 + x1) / 2) - 6, y - 11, 13, 14);
     }
     const pk = { unit, now, reduced, sx, sy };
     particles.draw(g, world, 'back', pk);
@@ -409,6 +576,7 @@ export function createRenderer(canvas, opts = {}) {
         // ---- actors ----
     const a = k.g.actor;
     k.setOffset('actor', 0, fy);
+    a.setTransform(1, 0, 0, 1, 0, 0);
     const catSX = Math.round((catX - camX + cam.anchor * v.w) / unit) + wing;
     const catSY = Math.round(catY / unit) - jo;
     if (world.boss && !tree) {
@@ -423,11 +591,19 @@ export function createRenderer(canvas, opts = {}) {
     const low = duckFor(world, unit);
     const shift = low.clamp ? Math.round(Math.max(0, sy(low.edge) + FLAT_TOP - catSY) * low.clamp) : 0;
     rimmed(a, catSX, catSY + shift, (on) => {
-      drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck });
+      drawCat(on, world.cat, world, now, { ...kk, hide: focus >= 0.3, wag, wear, duck: low.duck, paw });
       if (world.cat.state === 'carried') drawMitten(on, world.cat, world, now);
-    }, sinceHit < 0.07 ? '#E8321E' : '#FFFFFF', { around: sinceHit < 0.07 ? RING : RING.slice(0, 4), outer: pale ? '#241634' : null, flash: sinceHit < 0.07 });   // on pale fog: a dark line too
+    }, sinceHit < 0.07 ? '#E8321E' : '#FFFFFF', { outer: pale ? '#241634' : null, flash: sinceHit < 0.07,   // on pale fog: a dark line too
+      crop: world.cat.big > 0 || world.cat.state === 'carried' ? WHOLE : [AX - 48, AY - 56, 86, 72] });
+    for (let i = bites.length - 1; i >= 0; i--) {
+      const f = bites[i], u = (now - (f.t0 ??= now)) / 0.5;
+      if (u > 1 || u < 0) { bites.splice(i, 1); continue; }
+      a.setTransform(1, 0, 0, 1, 0, 0);
+      drawBite(a, sx(f.x), sy(f.y) - 10, u);
+    }
+    drawScores(a, now, sy);
     particles.draw(a, world, 'front', { unit, now, reduced, sx: (x) => catSX + Math.round((x - catX) / unit), sy });
-    if (hitThread && sinceHit < 0.6) lostThread(a, catSX, catSY - 14, v, unit, sinceHit / 0.6);
+    if (hitHeart && sinceHit < 0.85) lostHeart(a, catSX, catSY - 24, v, unit, sinceHit / 0.85);
 
     // ---- front ----
     k.setOffset('front', 0, 0);
@@ -460,11 +636,10 @@ export function createRenderer(canvas, opts = {}) {
   let frontAt = 0;
 
   const HAZARDS = new Set(['post', 'drop', 'welle', 'haenger']);
-  const GOOD = new Set(['star', 'milch', 'karton', 'minze', 'lametta', 'haufen', 'vogel', 'punkt', 'faden']);
-  const warned = new Map();                   // hazard id -> when it came into view
+  const GOOD = new Set(['star', 'milch', 'karton', 'minze', 'lametta', 'vogel', 'punkt', 'faden', 'teig']);
   function classOf(e) {
     if (GOOD.has(e.type)) return e.state === 'used' ? 'neutral' : 'good';
-    if (e.state === 'smashed' || e.state === 'eaten') return 'neutral';
+    if (e.state === 'smashed' || e.state === 'eaten' || e.state === 'gone') return 'neutral';
     if (HAZARDS.has(e.type)) return 'bad';
     if (e.type === 'pulse') return e.state === 'on' || e.state === 'warn' ? 'bad' : 'neutral';
     return e.type === 'kugel' && e.size !== 'B' && e.state !== 'ride' ? 'bad' : 'neutral';
@@ -501,7 +676,7 @@ export function createRenderer(canvas, opts = {}) {
     backKey = frontKey = '';
     const unit = k.unit;
     k.begin();
-    for (const l of ['back', 'world', 'actor', 'front']) k.setOffset(l, 0, 0);
+    for (const l of ['back', 'world', 'things', 'actor', 'front']) k.setOffset(l, 0, 0);
     const wing = wingOf(), stage = stageOf();
     const env = { t, cols: k.cols, rows: k.rows, unit, wing, stage, view: v, reduced: !!(state.reduced ?? opts.reduced),
       drawCat: (g, cat, world, now, o) => drawCat(g, cat, world, now, { ...o, wear }), drawThing, hud: Math.round((v.css.safe?.t || 0) / v.scale / unit) };

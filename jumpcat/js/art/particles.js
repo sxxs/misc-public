@@ -2,6 +2,8 @@
 // draw(g, world, layer, k): k.sx(x) / k.sy(y) turn world units into stitches of g (the renderer passes them);
 // without them g must already be translated so that (0, 0) is the world origin.
 
+import { disc, stroke } from './sprite.js';
+
 const MAX = 120;
 const COL = {
   snow: ['#FFFDF6', '#DDE3F2', '#C9CBDD'], dust: ['#FFFDF6', '#C9CBDD'], star: ['#FFD45C', '#FFF3C4', '#F09A2A'],
@@ -57,13 +59,12 @@ export function createParticles({ reduced = false } = {}) {
       case 'combo': burst(18, c.x, c.y - 30, { cols: COL.confetti, speed: 160, up: 150, life: 0.8 }); break;
       case 'combolost': burst(6, c.x, c.y - 30, { shape: 'thread', cols: ['#C9CBDD'], speed: 50, up: 10, life: 0.6 }); break;
       case 'pickup': twinkles(x, y - 15, 10); burst(8, x, y - 15, { cols: COL.confetti, speed: 120, up: 80 }); break;
-      case 'schubs': burst(8, x + 12, y - 8, { shape: 'fluff', cols: COL.shard, speed: 80, up: 110, life: 0.9, g: 900, drag: 0.5 }); break;
       case 'vogel': burst(9, x, y - 8, { shape: 'fluff', cols: COL.robin, speed: 110, up: 60, life: 0.8, g: 120 }); break;
       case 'haufen': burst(20, x, y - 8, { shape: 'fluff', cols: COL.snow, speed: 170, up: 110 }); twinkles(x, y - 16, 5); break;
       case 'lampe': twinkles(x, y - 4, 6); break;
       case 'kartonland': dust(x, y, 8, ['#C28A4E', '#E7BC78'], 0.6); break;
       case 'schirm': burst(12, x, y - 30, { cols: ['#9AD3F2', '#FFFDF6'], speed: 130, up: 40 }); break;
-      case 'teig': burst(7, x, y - 8, { shape: 'fluff', cols: ['#F0C9A0', '#FFFDF6'], speed: 90, up: 80 }); break;
+      case 'teig': burst(7, x, y - 8, { shape: 'fluff', cols: ['#C87428', '#E8A050', '#FFFDF6'], speed: 110, up: 90 }); break;
       case 'cap': for (let i = 0; i < amount(14); i++) spawn('back', 'fluff', x + rnd() * (e.w || 60), y + rnd() * 6, (rnd() - 0.5) * 30, rnd() * 40, 0.7, COL.snow[i % 3], 600, 0.5); break;
       case 'goal': if (e.win) burst(26, c.x, c.y - 40, { cols: COL.confetti, speed: 200, up: 190, life: 1.1 }); break;
       case 'near': burst(3, c.x - 10, c.y - 30, { shape: 'thread', cols: COL.cat, speed: 40, up: 30, life: 0.4 }); break;
@@ -75,7 +76,7 @@ export function createParticles({ reduced = false } = {}) {
       case 'fall': burst(6, c.x, c.y - 10, { shape: 'thread', cols: COL.cat, speed: 60, up: 120, life: 0.8 }); break;
       case 'rescued': twinkles(x, y - 20, 6, ['#FFFDF6', '#8FD069']); dust(x, y, 6, COL.dust); break;
       case 'drop':
-        if (e.skin !== 'deko') burst(8, x, y - 4, { layer: 'back', cols: e.skin === 'kugel' ? COL.shard : e.skin === 'knoedel' ? ['#F0C9A0', '#D9A87A'] : COL.snow, speed: 110, up: 70 });
+        if (e.skin !== 'deko') burst(8, x, y - 4, { layer: 'back', cols: e.skin === 'kugel' ? COL.shard : e.skin === 'knoedel' ? ['#FF9A24', '#FFD45C', '#E2323A'] : COL.snow, speed: 110, up: 70 });
         break;
       case 'grey': burst(36, c.x + 80, c.y - 90, { cols: COL.confetti, speed: 240, up: 80, life: 1.2, spread: 60, g: 220 }); break;
       case 'boss': {
@@ -109,6 +110,7 @@ export function createParticles({ reduced = false } = {}) {
     for (const p of pool) {
       if (p.life <= 0 || p.layer !== layer) continue;
       const x = sx(p.x), y = sy(p.y), young = p.life / p.max > 0.45;
+      if (g.hi) { fine(g, p, x, y, young); continue; }
       g.fillStyle = p.colour;
       if (p.shape === 'fluff') { const s = young ? 2 : 1; g.fillRect(x, y, s, s); }
       else if (p.shape === 'twinkle') {
@@ -118,6 +120,17 @@ export function createParticles({ reduced = false } = {}) {
         for (let i = 0; i < (young ? 7 : 4); i++) g.fillRect(x - i, y + Math.round(Math.sin(p.ph + i * 1.2 + p.life * 14) * 1.4), 1, 1);
       } else g.fillRect(x, y, 1, 1);
     }
+  }
+  // the same on a hi-res layer: round tufts, sharp twinkles, a real strand
+  function fine(g, p, x, y, young) {
+    if (p.shape === 'fluff') disc(g, x + 0.5, y + 0.5, young ? 1.2 : 0.7, p.colour);
+    else if (p.shape === 'twinkle') {
+      const r = young ? 1.9 : 0.8;
+      stroke(g, [[x + 0.5 - r, y + 0.5], [x + 0.5 + r, y + 0.5]], p.colour, 0.7);
+      stroke(g, [[x + 0.5, y + 0.5 - r], [x + 0.5, y + 0.5 + r]], p.colour, 0.7);
+    } else if (p.shape === 'thread') {
+      stroke(g, Array.from({ length: young ? 7 : 4 }, (_, i) => [x - i + 0.5, y + 0.5 + Math.sin(p.ph + i * 1.2 + p.life * 14) * 1.4]), p.colour, 0.8);
+    } else disc(g, x + 0.5, y + 0.5, 0.7, p.colour);
   }
 
   return { onEvent, step, draw, setReduced: (on) => { calm = !!on; }, get count() { return live; } };

@@ -137,7 +137,7 @@ export function drawSky(g, env) {
 
   // decorations on threads hanging from the border: fills the tall portrait sky
   if (tall && !indoors && !env.bare) {
-    const kinds = [MOTIFS.star, MOTIFS.heart, MOTIFS.tree];
+    const kinds = [MOTIFS.star, MOTIFS.ginger, MOTIFS.tree];
     const cols3 = ['#D9B25E', '#B5555A', '#4E8A78'];
     for (let i = 0; i < Math.ceil(cols / 44) + 1; i++) {
       const x = mod(i * 44 + 13 - scroll * 0.05, Math.ceil(cols / 44) * 44 + 44) - 22;
