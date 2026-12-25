@@ -1,8 +1,8 @@
 // Files of a version never change (?v=) and come from the cache. The page itself is asked for in the net, but not for longer than two seconds.
 // Every cache holds one matching set: only 'install' writes the page. The voice clips live in a cache of their own that survives updates;
 // raise its number when a clip is recorded again under the same name.
-const CACHE = 'trollchen2-3.8.1', STIMME = 'trollchen2-stimme-1';
-const CORE = ['./', 'index.html', 'style.css?v=3.8.1', 'fonts.css?v=3.8.1', 'manifest.json', 'icon-192.png'].concat(['sim', 'levels', 'unten', 'tower', 'proof', 'stimme', 'akte', 'duell', 'audio', 'musik', 'stift', 'render', 'share', 'menue', 'main', 'editor', 'solver'].map(f => f + '.js?v=3.8.1'));
+const CACHE = 'trollchen2-3.8.2', STIMME = 'trollchen2-stimme-1';
+const CORE = ['./', 'index.html', 'style.css?v=3.8.2', 'fonts.css?v=3.8.2', 'manifest.json', 'icon-192.png'].concat(['sim', 'levels', 'unten', 'tower', 'proof', 'stimme', 'akte', 'duell', 'audio', 'musik', 'stift', 'render', 'share', 'menue', 'main', 'editor', 'solver'].map(f => f + '.js?v=3.8.2'));
 const clip = u => new URL(u).pathname.endsWith('.mp3');
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil((async () => {

@@ -189,12 +189,12 @@ const A = {
   },
   // one sentence of the narrator, recorded word for word. It interrupts whatever is being said: only one clip at a time.
   sagen(id) { if (!this.ctx || !this.voice) return false; this.still(); this.tell(id, 'stimme/'); return true; },
-  still() { this.turn++; if (this.src) try { this.src.stop(); } catch (e) {} this.src = null; if (this.ctx && this.busy()) { const t = this.now(); for (const [p, v] of [[this.duck.gain, 1], [this.eq.gain, 0]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .08); } } this.talking = 0; },
+  still() { this.turn++; if (this.src) try { const t = this.now(); this.src.vol.gain.setTargetAtTime(.0001, t, .035); this.src.stop(t + .2); } catch (e) {} this.src = null; if (this.ctx && this.busy()) { const t = this.now(); for (const [p, v] of [[this.duck.gain, 1], [this.eq.gain, 0]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, .08); } } this.talking = 0; },
   tell(k, dir, cap) {
     const asked = this.now(), turn = ++this.turn; this.talking = asked + 1.2;
     this.clip(k, dir).then(b => {
       if (turn !== this.turn) return; if (!b || this.now() - asked > 1) { this.talking = 0; return; }     // a late joke is no joke
-      const s = this.ctx.createBufferSource(), t = this.now(), g = this.ctx.createGain(); g.gain.value = dir === VOICE_DIR ? 1 : this.level(b); s.buffer = b; s.connect(g); g.connect(this.vb); s.start(); this.src = s; this.talking = t + b.duration;
+      const s = this.ctx.createBufferSource(), t = this.now(), g = this.ctx.createGain(); g.gain.value = dir === VOICE_DIR ? 1 : this.level(b); s.buffer = b; s.connect(g); g.connect(this.vb); s.start(); s.vol = g; this.src = s; this.talking = t + b.duration;
       this.duck.gain.setTargetAtTime(.35, t, .03); this.eq.gain.setTargetAtTime(-9, t, .03); this.leadMute = Math.max(this.leadMute, t + b.duration);
       this.duck.gain.setTargetAtTime(1, t + b.duration + .05, .15); this.eq.gain.setTargetAtTime(0, t + b.duration + .05, .15);
       if (this.onCaption && cap) this.onCaption(cap, b.duration);

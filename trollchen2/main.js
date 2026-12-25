@@ -148,9 +148,9 @@ const unpack = p => { const o = []; for (const [n, i] of p) for (let k = 0; k < 
 const fromProof = s => { const o = []; for (const c of s) for (let k = 0; k < STEP; k++) o.push(+c); return o; };
 function start(kind, idx, level, o = {}) {
   G.trans = R.trans = null; G.top = level; G.under = !!(o.under && kind === 'story' && UNTEN[idx]); if (G.under) level = UNTEN[idx];
-  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.back = null; G.gast = !!o.gast; G.demo = G.film = G.D = null; G.takes = []; G.lastDie = ''; G.same = 0; G.tips = 0; G.carry = 0; G.dolls = []; G.laid = 0; G.parts = null; A.still(); for (const r of level.rules || []) for (const a of r.do) if (a[1] === 'say' && A.ctx) { const id = TStimme.has(a[2] || ''); if (id) A.clip(id, 'stimme/'); } G.dareGo = !!o.dare; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
+  G.kind = kind; G.idx = idx; G.level = level; G.world = level.world | 0; G.deaths = 0; G.said.clear(); G.back = null; G.gast = !!o.gast; G.demo = G.film = G.D = null; G.takes = []; G.lastDie = ''; G.same = 0; G.tips = 0; G.carry = 0; G.dolls = []; G.laid = 0; G.parts = null; G.lvTalk = false; /* the narrator may finish his sentence */ for (const r of level.rules || []) for (const a of r.do) if (a[1] === 'say' && A.ctx) { const id = TStimme.has(a[2] || ''); if (id) A.clip(id, 'stimme/'); } G.dareGo = !!o.dare; G.title = kind === 'story' && idx === 0; R.marks = []; G.solved = null;
   if (kind === 'story' && !o.gast) { if (save.last !== idx) { save.last = idx; store(); } }
-  logRun(); G.sim = null; newLog(); A.deaths = 0; M.mood(0, 0); hideAll(); $('cap').classList.remove('on'); G.mode = 'play';
+  logRun(); G.sim = null; newLog(); A.deaths = 0; M.mood(0, 0); hideAll(); if (!A.busy()) $('cap').classList.remove('on'); G.mode = 'play';
   if (G.under) M.want(tune(idx), 'unten'); else if (kind === 'story') play(idx); else if (kind === 'custom') M.want(1); else M.want(kind === 'day' ? 2 : kind === 'duell' ? 1 + G.du.n % 2 : ((G.floor | 0) + 1) % 3);
   begin(); R.iris = 1; R.irisTo = 0; R.irisAt = [G.sim.x + 7, G.sim.y]; title(); if (kind === 'story' && !G.under && level.zettel && !(save.zettel >> (idx - 48) & 1) && !o.dare) { R.gast = null; layout(); return zettel(idx, level); }
   if (dareOn()) say('Mutprobe: ' + level.dare.t, 1);
@@ -198,7 +198,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.8.1', errs = [];
+const VERSION = '3.8.2', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -256,7 +256,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.2'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };

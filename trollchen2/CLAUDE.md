@@ -77,6 +77,7 @@ Herkunft: Die Clips aus Version 1 entstanden am 24.05.2026, 14:13 bis 14:39 UTC 
 Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn neu aufnehmen, sonst ist er wieder stumm. Danach Version erhöhen.
 
 - Eine Stimme für alles, keine zweite daneben. Sätze mit wechselnden Zahlen bleiben stumm
+- Ein angefangener Satz wird beim Wechsel in ein anderes Level zu Ende gesprochen. Muss er einem neuen weichen, wird er kurz ausgeblendet (`still` in `audio.js`), nie hart abgeschnitten
 - Es spricht immer nur ein Clip. Levelsätze (`say(t, 1, 1)`) lösen andere ab, allgemeine Sätze unterbrechen keinen Levelsatz
 - Kein Satz verrät eine Falle, bevor sie zuschlägt
 - Verdrehte Redensarten stehen in `REDEN` (`main.js`), nach Anlass sortiert, gemerkt in `save.rd` nach Prüfsumme. Die erste ist immer die vom Ponyhof. Danach mindestens zweieinhalb Minuten Abstand, und keine kommt wieder, bevor alle ihres Anlasses dran waren. Höchstens jede fünfte handelt von Ponys, sonst ist der Titelwitz verbraucht. Nach „Reingelegt.“ kommt wirklich eins
