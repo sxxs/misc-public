@@ -1,0 +1,35 @@
+# Checks the game and then whether the own server has fetched it (jumpcat/tools/server/ANLEITUNG.md). Holds no secrets and touches no server.
+name: dielaufkatze.de
+on:
+  push:
+    branches: [main]
+    paths: ['jumpcat/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dielaufkatze
+  cancel-in-progress: true
+jobs:
+  online:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versions, rules, saves, links, courses
+        run: |
+          node jumpcat/tools/stamp.mjs --check
+          cd jumpcat && node --test test/rules.test.mjs test/save.test.mjs test/move.test.mjs test/share.test.mjs test/wishes.test.mjs test/resume.test.mjs test/sky.test.mjs test/sky-perfect.test.mjs
+      - name: Is it online?
+        run: |
+          grep -q 'LIVE = true' jumpcat/umzug.js || { echo "not moved yet"; exit 0; }
+          soll=$(git rev-parse HEAD:jumpcat)
+          for i in $(seq 40); do
+            ist=$(curl -fsS --max-time 10 "https://dielaufkatze.de/stand.txt?$i" || true)
+            if [ "$ist" = "$soll" ]; then echo "online after about $((i * 15 - 15)) s"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::dielaufkatze.de still shows ${ist:-nothing}, expected $soll"; exit 1

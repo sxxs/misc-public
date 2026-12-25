@@ -1,6 +1,6 @@
 // All German strings. Coders do not write German anywhere else.
 export const T = {
-  title: 'Weihnachts-Katzen', subtitle: 'Türchen für Türchen',
+  title: 'Die Laufkatze', subtitle: 'Weihnachts-Edition',
   start: 'Los!', chapters: 'Kapitel', endless: 'Endlos ab Türchen 25', back: 'Zurück', locked: 'Noch zu', resume: 'Weiter', restart: 'Von vorn', toTitle: 'Zum Menü',
   music: 'Musik', sfx: 'Geräusche', on: 'an', off: 'aus', pause: 'Pause', pauseSub: 'Sie putzt sich so lange.', pauseSeek: 'Wo ist sie denn?',
   hintTap: 'Tippen: springen', hintHold: 'Halten: höher', hintDouble: 'In der Luft: nochmal',
@@ -65,7 +65,7 @@ export const T = {
     nacht: 'Drei Uhr nachts. Zeit zu rennen.', tastatur: 'Sie läuft über die Tastatur.', schlitten: 'Mütze verloren?',
   },
   menu: {
-    settings: 'Einstellungen', close: 'Schließen', sure: 'Wirklich?', tap: 'Tippen!',
+    settings: 'Einstellungen', imprint: 'Impressum', privacy: 'Datenschutz', close: 'Schließen', sure: 'Wirklich?', tap: 'Tippen!',
     from: (door, name) => `ab Türchen ${door} · ${name}`,
     resume: (door, lives) => `Türchen ${door} · ${lives === 1 ? '1 Leben' : `${lives} Leben`}`,
     pullis: 'Pullis', endless: 'Endlos', knit: 'Wird gerade gestrickt', knitted: 'Fertig', more: (n) => (n === 1 ? 'Und noch einer.' : `Und ${n} weitere.`),
@@ -94,7 +94,7 @@ export const T = {
     name: 'Heute', sub: 'Jeden Tag eine neue Strecke, für alle dieselbe.', start: 'Heute laufen', again: 'Nochmal heute',
     best: (door, stars) => `Heute: Türchen ${door} · ${stars === 1 ? '1 Stern' : `${stars} Sterne`}`, none: 'Heute noch nicht gelaufen',
     days: (n) => (n === 1 ? '1 Tag gelaufen' : `${n} Tage gelaufen`), share: 'Ergebnis teilen', copied: 'Kopiert.',
-    text: (date, mode, door, stars) => `Weihnachts-Katzen, ${date}, ${mode}: Türchen ${door}, ${stars} Sterne. Und du?`,
+    text: (date, mode, door, stars) => `Die Laufkatze, ${date}, ${mode}: Türchen ${door}, ${stars} Sterne. Und du?`,
   },
   // Fork in the endless part: two doors, each with a price and a gain, which stay for the rest of the run
   fork: {

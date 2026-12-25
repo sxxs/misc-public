@@ -1,5 +1,5 @@
 // Save data. Anything broken or unavailable (private mode) falls back to defaults.
-const KEY = 'jumpcat:v2';
+const KEY = 'jumpcat:v2', MOVED = 'jumpcat:umzug';
 const BOSSES = ['detlef', 'gans', 'nuss', 'saugi', 'baum'];
 
 export const MODES = ['stube', 'strasse'];
@@ -25,9 +25,13 @@ export function defaults() {
 }
 
 export function loadSave() {
+  try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return defaults(); }
+}
+
+// Whatever comes in, a complete and valid save goes out.
+export function clean(raw) {
   const out = defaults();
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && typeof raw === 'object') {
       for (const k of ['bestDoor', 'bestStars', 'reached']) {
         if (Number.isFinite(raw[k])) out[k] = raw[k];
@@ -90,6 +94,22 @@ export function writeSave(data) {
     if (localStorage.getItem(KEY)) merge(data, loadSave());
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch { /* private mode */ }
+}
+
+// The save handed over from the old address (umzug.js): added to what is here, once. The run to go on with
+// comes along only if there is none here.
+export function adopt(moved) {
+  if (!moved || typeof moved !== 'object') return false;
+  try {
+    if (localStorage.getItem(MOVED)) return false;
+    const old = clean(moved);
+    const data = localStorage.getItem(KEY) ? merge(loadSave(), old) : old;
+    if (!data.run) data.run = old.run;
+    if (!data.wear) data.wear = old.wear;
+    localStorage.setItem(KEY, JSON.stringify(data));
+    localStorage.setItem(MOVED, '1');
+    return true;
+  } catch { return false; }
 }
 
 export const DAILY_KEEP = 60;       // dates
