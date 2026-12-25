@@ -42,9 +42,9 @@ const A = {
   ctx: null, music: true, sfx: true, voice: true, world: 'menu', next: null, step: 0, bar: 0, on: false, t: 0, near: 0, deaths: 0, shift: 0, haste: 0, inv: false, invNow: false,
   hush: 0, leadMute: 0, coinI: 0, coinT: 0, turn: 0, rolling: null, onCaption: null, bufs: {}, decks: {}, talking: 0, last: {},
   init() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') { this.wach = performance.now(); this.ctx.resume().catch(() => {}); } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); c.resume().catch(() => {});
+    const c = this.ctx = new AC(); this.wach = performance.now(); c.resume().catch(() => {});
     const g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     const filt = (type, f, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
     this.master = g(0.8, c.destination);
@@ -155,8 +155,10 @@ const A = {
     this.nz(t, .09, 'bandpass', 3000, 3, .5, this.fx, 300); const b = this.dur() * 4;
     this.hush = t + b; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.02, t + .04, .01); const talk = this.talking > t + b; this.duck.gain.setTargetAtTime(talk ? .35 : 1, t + b, .02); if (talk) this.duck.gain.setTargetAtTime(1, this.talking + .05, .15);
   },
-  f(type, a, b, dur, v, at = 0) { if (!this.ctx || !this.sfx) return; const t = this.now() + at, o = this.osc(type, a, t, t + dur + .05, this.env(t, .003, v, dur, this.fx)); if (b) o.frequency.exponentialRampToValueAtTime(b, t + dur); },
-  n(dur, type, f, q, v, f2, at = 0) { if (this.ctx && this.sfx) this.nz(this.now() + at, dur, type, f, q, v, this.fx, f2); },
+  // while the browser holds the sound back its clock stands still: effects would pile up and come out as one bang
+  taub() { return !this.ctx || !this.sfx || this.ctx.state !== 'running' && performance.now() - this.wach > 300; },
+  f(type, a, b, dur, v, at = 0) { if (this.taub()) return; const t = this.now() + at, o = this.osc(type, a, t, t + dur + .05, this.env(t, .003, v, dur, this.fx)); if (b) o.frequency.exponentialRampToValueAtTime(b, t + dur); },
+  n(dur, type, f, q, v, f2, at = 0) { if (!this.taub()) this.nz(this.now() + at, dur, type, f, q, v, this.fx, f2); },
   jump() { const k = .97 + Math.random() * .06; this.f('triangle', 330 * k, 660 * k, .11, .24); },
   land(v) { this.n(.05, 'lowpass', 400, .7, Math.min(.35, v / 1500)); this.f('sine', 110, 70, .04, .18); },
   fxDeath() { this.f('square', 440, 55, .32, .16); this.n(.16, 'bandpass', 1000, 1, .4, 200); },
@@ -176,13 +178,14 @@ const A = {
   win() { [69, 73, 76, 81, 85].forEach((m, i) => this.f('triangle', hz(m + WORLDS[this.world].tr), 0, .35, .22, i * .07)); this.n(.35, 'highpass', 6000, .7, .1, 0, .28); },
   fanfare() { [[69, 0], [69, .12], [69, .24], [76, .36], [73, .6], [76, .75], [81, .9]].forEach(([m, a]) => { this.f('sawtooth', hz(m), 0, .22, .1, a); this.f('square', hz(m - 12), 0, .22, .07, a); }); },
   // ---- commentator ----
-  load(cat) { if (!this.ctx) return; for (let i = 1; i <= CLIPS[cat]; i++) this.clip(cat + '-' + String(i).padStart(2, '0')); },
-  clip(k, dir = VOICE_DIR) { return this.bufs[k] = this.bufs[k] || fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
+  deck(cat) { let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); } return d; },
+  load(cat) { if (this.ctx && this.voice) { const d = this.deck(cat); this.clip(d[d.length - 1]); } },          // only the one that comes next
+  // decoded clips are large: the 60 used last stay in memory
+  clip(k, dir = VOICE_DIR) { const b = this.bufs[k]; if (b) { delete this.bufs[k]; return this.bufs[k] = b; } const n = Object.keys(this.bufs); if (n.length > 60) delete this.bufs[n[0]]; return this.bufs[k] = fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
   busy() { return this.ctx ? this.talking > this.now() : false; },
   speak(cat) {
     if (!this.ctx || !this.voice || !CLIPS[cat] || this.busy()) return false;
-    let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); }
-    const k = this.last[cat] = d.pop(); this.tell(k, VOICE_DIR, CAP[k]); return true;
+    const k = this.last[cat] = this.deck(cat).pop(); this.tell(k, VOICE_DIR, CAP[k]); setTimeout(() => this.load(cat), 1500); return true;
   },
   // one sentence of the narrator, recorded word for word. It interrupts whatever is being said: only one clip at a time.
   sagen(id) { if (!this.ctx || !this.voice) return false; this.still(); this.tell(id, 'stimme/'); return true; },

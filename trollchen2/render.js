@@ -280,13 +280,13 @@ const R = {
     P.line(p, 1.8, true, q.K); P.line([[.6, .4], [19.4, .4]], 2.6, false, '#f4fff9'); if (k) { c.save(); c.translate(k === 1 ? 15 : 5, 16); c.rotate(k === 1 ? -.5 : .4); P.fill(P.rect(-5, -1.6, 10, 3.2), '#ff86b4'); P.line(P.rect(-5, -1.6, 10, 3.2), .8, true, q.K); c.restore(); }
   },
   // the last picture of world 7: Horst's room, everybody on the shelf, one chair free
-  zimmer(c) {
+  zimmer(c, gast) {
     const z = 3, g = c.getContext('2d'); c.width = 320 * z; c.height = 132 * z; g.scale(z, z); P.world(6); const f = P.fig, u = this.under; this.under = false; const t = P.use(g, 1, 77); P.fill(P.rect(0, 0, 320, 132), t.sky);
     for (let r = 0; r < 3; r++) { const y = 36 + r * 32; P.fill(P.rect(-2, y, 206, 6), t.mid); P.brush([[0, y], [204, y]], 1.8, false, t.edge); for (let i = 0; i < 8; i++) { if (r === 2 && i === 7) continue; g.save(); g.translate(7 + i * 24.5, y - 20.4); P.fig = (i * 5 + r * 3) % 3; this.pappe(g, t, r === 1 && i === 4 ? 1 : 0); g.restore(); } }
     P.fig = f; P.use(g, 1, 78); P.fill(P.rect(-2, 121, 324, 14), t.K); P.brush([[0, 121], [320, 121]], 3, false, t.edge);
     const box = (a, b, w, h, k) => { const p = P.wob(P.rect(a, b, w, h), .5); P.fill(p, k); P.brush(p, 1.8, true, t.K); }, stuhl = (x, d) => { box(x, 100, 20, 5, t.acc); box(d > 0 ? x : x + 16, 78, 4, 24, t.acc); for (const m of [2, 15]) box(x + m, 105, 3.6, 16, t.acc); };
     stuhl(208, 1); stuhl(288, -1); box(238, 92, 42, 5, t.moon); box(257, 97, 4, 24, t.moon); box(249, 78, 20, 14, '#ff86b4'); P.text('KEKSE', 259, 88, 7, t.K, 'H,system-ui', 'center');
-    g.save(); g.translate(219, 101); g.scale(1.25, 1.25); P.as(3, () => { P.wache({}, 0, 0); P.pupils(.9, .1, 3); }); g.restore(); this.under = u; P.world(this.world); P.use(this.g, u ? 3 : 1);
+    g.save(); g.translate(219, 101); g.scale(1.25, 1.25); P.as(3, () => { P.wache({}, 0, 0); P.pupils(.9, .1, 3); }); g.restore(); if (gast) { g.save(); g.translate(297, 101); g.scale(-1.25, 1.25); P.as(gast.fig, () => { P.troll({ hat: gast.hat }); P.pupils(.8, .2); }); g.restore(); } this.under = u; P.world(this.world); P.use(this.g, u ? 3 : 1);
   },
   dynTiles(g, s, t) {
     const T = this.pen(g);
@@ -348,8 +348,8 @@ const R = {
   peek(c, dt, mood) { const g = c.getContext('2d'); this.time += dt; const n = this.time, k = this.under, q = this.Q; this.under = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(4.4, 4.4); if (this.Q !== 4.4) { this.Q = 4.4; const s = this.sprites; this.sprites = this.big || (this.big = {}); this.troll(g, 26, 46 + (this.still ? 0 : Math.sin(n * 2.4) * 1.2), { hat: this.hat, mouth: mood ? 'tongue' : '', lid: Math.sin(n * .9) > .97 ? 1 : 0, lx: Math.sin(n * .7), ly: .3 }); this.sprites = s; } this.Q = q; this.under = k; },
   // one figure on its own canvas (wardrobe, map)
   face(c, w, h, o = {}) { const z = Math.min(3, window.devicePixelRatio || 1), g = c.getContext('2d'), k = o.z || 1.6; c.width = w * z; c.height = h * z; g.scale(z, z); g.translate(w / 2 - 2, h - 5); g.scale(k, k); P.on(g, 1, 4242, () => P.as(o.fig == null ? P.fig : o.fig, () => { P.troll(o); P.pupils(.8, .1); })); },
-  // a baked backdrop as the picture of a world on the map
-  panel(c, w, vw, vh) { const z = Math.min(2, window.devicePixelRatio || 1), g = c.getContext('2d'); c.width = vw * z; c.height = vh * z; const b = this.backs[w] || (this.backs[w] = this.mkBack(w, 0)), sw = b.width, sh = sw * vh / vw, y = [.12, .3, .2, .16, .04, .16, .4][w] * b.height; g.drawImage(b, 0, Math.min(y, b.height - sh), sw, sh, 0, 0, vw * z, vh * z); g.scale(z, z); return g; },
+  // the baked backdrop of a world, for the title and the map
+  hinten(w) { return this.backs[w] || (this.backs[w] = this.mkBack(w, 0)); },
   drawTitle(g, t) {
     const w = 'TROLLCHEN', x0 = 26; for (let i = 0; i < 9; i++) this.put(g, x0 + 18 + i * 34, 92 + (this.still ? 0 : Math.sin(t * 1.6 + i * .7) * 4) + (i % 2 ? 5 : -3), '@T' + i, 60, 80, 30, 50, (q, c) => { c.font = '58px T,system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = q.K; c.lineWidth = 12; c.strokeText(w[i], 0, 0); c.lineWidth = 3; c.fillStyle = q.K; c.fillText(w[i], 3, 4); c.fillStyle = [q.hint, q.eye, '#ff8bc6', q.eye, '#2fd6ff', q.hint, q.eye, '#ff8bc6', q.eye][i]; c.fillText(w[i], 0, 0); }, { rot: (i % 2 ? .05 : -.06) + (this.still ? 0 : Math.sin(t * 1.3 + i) * .03) });
     this.put(g, 322, 142, '@Zwei', 80, 80, 40, 40, (q, c) => { const p = []; for (let i = 0; i < 26; i++) { const a = i / 13 * Math.PI, r = i % 2 ? 22 : 31; p.push([Math.cos(a) * r, Math.sin(a) * r]); } P.fill(p.map(e => [e[0] + 3, e[1] + 4]), q.K); P.fill(p, q.acc); P.brush(p, 2.6, true, q.K); this.text(c, '2', 0, 2, 40, 40, q.hint, 'T', q.K); }, { rot: -.08 + (this.still ? 0 : Math.sin(t * 1.1) * .05) });

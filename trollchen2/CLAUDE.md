@@ -15,8 +15,27 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `stimme.js`: welche Sätze eine Aufnahme haben. `akte.js`: Unfallakte. `duell.js`: „Horsts Kekse“ (Räume, Fallen, Computer-Horst), ohne DOM
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
-- `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Karte, Freispielen. `editor.js`: Editor
+- `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Freispielen, Speichern. `menue.js`: Titel, Karte, Schrank, Werkstatt, Spieler, Technik (alles in `#map`). `editor.js`: Editor
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
+
+## Vor jedem Push
+
+```
+node tools/pruefen.js          # eine Sekunde: Beweise nachspielen, Versionen, Dateiliste des Service Workers, Aufnahmen
+node tools/spieltest.mjs       # etwa 20 Sekunden: Menüs, Modi, Links, Speichern, zwei Tabs, ohne Netz (Playwright); mit Wort dahinter nur passende Tests
+```
+
+`tools/vorschau.mjs` zeichnet `vorschau.png` für Links in Messengern neu.
+
+## Menü
+
+- `G.mode`: `play`, `pause`, `card`, `map` (alle Menüseiten, welche sagt `TMenue.seite`), `editor`. `toMenu()` in `main.js` ist der einzige Eingang ins Menü; ein unterbrochener Lauf wartet in `G.back` und geht mit „Weiter“ dort weiter
+- Der Titel hat einen großen Knopf (`weiter()` in `menue.js`). Neues kommt hinter eine der vorhandenen Seiten, nicht als weiterer Knopf auf den Titel. Türme, Kekse und Werkstatt erscheinen erst nach drei Leveln
+- Jede Seite hat oben links einen Zurück-Pfeil zum Titel. Esc und die Zurück-Taste des Telefons tun dasselbe (`TMenue.zurueck`, ein Eintrag im Verlauf als Reserve)
+- Nach einem Level ohne Neuigkeit geht es ohne Karte weiter; eine Karte gibt es ab drei Stürzen, bei Funden, Mutproben und am Ende einer Welt
+- Der erste Besuch beginnt direkt in Level 1. `#l=` Level per Link (bleibt in `save.post`), `#s=N` Level der Geschichte, `#turm` Turm von heute
+- Hat ein anderer Tab gespeichert, schreibt dieser nicht mehr (`alt`) und lädt beim nächsten Blick neu
+- Sprachaufnahmen liegen in einem eigenen Cache (`trollchen2-stimme-1` in `sw.js`). Wird ein Satz unter gleichem Namen neu aufgenommen, die Nummer erhöhen
 
 ## Nach Änderungen an Physik, Leveln oder Turm
 
