@@ -1,4 +1,4 @@
-// Trollchen 2 - title screen and everything one tap behind it: map, wardrobe, workshop, players, settings.
+// Kein Pony - title screen and everything one tap behind it: map, wardrobe, workshop, players, settings.
 // All of it lives in #map while G.mode is 'map'. main.js keeps the game state (toMenu, back) and lends the rest through TGame.
 (function () {
 'use strict';

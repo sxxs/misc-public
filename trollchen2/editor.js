@@ -1,4 +1,4 @@
-// Trollchen 2 - level editor. Edits the same data format the built-in stages use.
+// Kein Pony - level editor. Edits the same data format the built-in stages use.
 (function () {
 'use strict';
 const { TS, W, H, COLS, ROWS, Sim, isSolid, HZ } = TSim, R = TRender, A = TAudio, M = MUSIK, T = TGame, $ = id => document.getElementById(id);

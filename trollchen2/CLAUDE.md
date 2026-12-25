@@ -1,4 +1,6 @@
-# Trollchen 2
+# Kein Pony (bis 3.6 „Trollchen 2“)
+
+Der Held heißt Trollchen. Ordner, Speicherschlüssel und Cache heißen weiter `trollchen2`, sonst gehen Spielstände verloren.
 
 Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, unten Kratzbild.
 56 Level in 7 Welten, 12 Unterwelten, Tagesturm, Endlosturm, Level-Editor mit Prüfer. Vanilla JS, kein Build.
@@ -25,7 +27,7 @@ node tools/pruefen.js          # eine Sekunde: Beweise nachspielen, Versionen, D
 node tools/spieltest.mjs       # etwa 20 Sekunden: Menüs, Modi, Links, Speichern, zwei Tabs, ohne Netz (Playwright); mit Wort dahinter nur passende Tests
 ```
 
-`tools/vorschau.mjs` zeichnet `vorschau.png` für Links in Messengern neu.
+`tools/vorschau.mjs` zeichnet `vorschau.png` für Links in Messengern und die drei Symbole `icon-*.png` neu.
 
 ## Menü
 
@@ -77,6 +79,7 @@ Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn n
 - Eine Stimme für alles, keine zweite daneben. Sätze mit wechselnden Zahlen bleiben stumm
 - Es spricht immer nur ein Clip. Levelsätze (`say(t, 1, 1)`) lösen andere ab, allgemeine Sätze unterbrechen keinen Levelsatz
 - Kein Satz verrät eine Falle, bevor sie zuschlägt
+- Verdrehte Redensarten stehen in `REDEN` (`main.js`), nach Anlass sortiert, höchstens 30 (Bitmaske `save.rede`). Die erste ist immer die vom Ponyhof. Danach mindestens drei Minuten Abstand, und keine kommt wieder, bevor alle ihres Anlasses dran waren.
 
 ## Horsts Kekse
 
@@ -181,4 +184,4 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 
 - `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach sechs Paaren
 - `FINDS`: Hüte, Sprunggeräusche und Spuren. Nach zwei bis fünf neuen Erfolgen (`save.wait`) taucht eines auf, jedes genau einmal. Keine Tagesbelohnung, keine Serien, nichts verfällt, nichts kostet etwas
-- Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel
+- Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel. Ist es ein Pony, sagt der Erzähler danach „Da war kein Pony.“ Mehr wird dazu nie erklärt

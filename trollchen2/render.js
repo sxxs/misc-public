@@ -322,6 +322,7 @@ const R = {
   drawGast(g, dt) {
     const q = this.gast; q.t += dt; const k = q.t; if (k < 0) return;
     if (q.k === 'klo') { const u = k / 5; if (u > 1) return void (this.gast = null); this.rocket(g, -40 + u * 440, 250 - Math.sin(u * 3) * 130, .9 - u * .5, 3, .8); }
+    else if (q.k === 'pony') { const u = k / 9; if (u > 1) return void (this.gast = null); this.put(g, -40 + u * 440, 262 - Math.abs(Math.sin(k * 5)) * 9, 'gpony' + (k * 5 / Math.PI & 1), 100, 90, 50, 70, () => { P.ctx().scale(1.3, 1.3); P.pony(k * 5 / Math.PI & 1); }, { rot: Math.sin(k * 5) * .05 }); }
     else if (q.k === 'ente') { const u = k / 14; if (u > 1) return void (this.gast = null); this.put(g, 390 - u * 420, 150 + Math.sin(k * 1.3) * 12, 'gente', 70, 90, 36, 60, t => { P.line([[2, -14], [4, -34]], 1, false, t.K); const b = P.smooth([[-8, -44], [4, -56], [16, -44], [5, -32]], 5); P.fill(b, PINK); P.line(b, 1.6, true, t.K); P.ente(2); }, { rot: Math.sin(k * 1.3) * .1 }); }
     else { if (k > 6) return void (this.gast = null); const o = Math.min(1, k * 3, (6 - k) * 3) * (k % 2.6 < .12 ? .1 : 1); for (const m of [-24, 24]) { const e = P.ell(q.x + m, 170, 17, 20 * o, 20); P.fill(e, '#f4fff9'); P.line(e, 2.4, true, '#0e1020'); if (o > .4) P.fill(P.ell(q.x + m + Math.max(-1, Math.min(1, (this.sim.x - q.x) / 90)) * 8, 174 + 5 * o, 7, 7, 12), '#0e1020'); } }
   },
@@ -351,8 +352,7 @@ const R = {
   // the baked backdrop of a world, for the title and the map
   hinten(w) { return this.backs[w] || (this.backs[w] = this.mkBack(w, 0)); },
   drawTitle(g, t) {
-    const w = 'TROLLCHEN', x0 = 26; for (let i = 0; i < 9; i++) this.put(g, x0 + 18 + i * 34, 92 + (this.still ? 0 : Math.sin(t * 1.6 + i * .7) * 4) + (i % 2 ? 5 : -3), '@T' + i, 60, 80, 30, 50, (q, c) => { c.font = '58px T,system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = q.K; c.lineWidth = 12; c.strokeText(w[i], 0, 0); c.lineWidth = 3; c.fillStyle = q.K; c.fillText(w[i], 3, 4); c.fillStyle = [q.hint, q.eye, '#ff8bc6', q.eye, '#2fd6ff', q.hint, q.eye, '#ff8bc6', q.eye][i]; c.fillText(w[i], 0, 0); }, { rot: (i % 2 ? .05 : -.06) + (this.still ? 0 : Math.sin(t * 1.3 + i) * .03) });
-    this.put(g, 322, 142, '@Zwei', 80, 80, 40, 40, (q, c) => { const p = []; for (let i = 0; i < 26; i++) { const a = i / 13 * Math.PI, r = i % 2 ? 22 : 31; p.push([Math.cos(a) * r, Math.sin(a) * r]); } P.fill(p.map(e => [e[0] + 3, e[1] + 4]), q.K); P.fill(p, q.acc); P.brush(p, 2.6, true, q.K); this.text(c, '2', 0, 2, 40, 40, q.hint, 'T', q.K); }, { rot: -.08 + (this.still ? 0 : Math.sin(t * 1.1) * .05) });
+    const w = 'KEIN PONY', x0 = 26; for (let i = 0; i < 9; i++) if (i !== 4) this.put(g, x0 + 18 + i * 34, 92 + (this.still ? 0 : Math.sin(t * 1.6 + i * .7) * 4) + (i % 2 ? 5 : -3), '@T' + i, 60, 80, 30, 50, (q, c) => { c.font = '58px T,system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = q.K; c.lineWidth = 12; c.strokeText(w[i], 0, 0); c.lineWidth = 3; c.fillStyle = q.K; c.fillText(w[i], 3, 4); c.fillStyle = [q.hint, q.eye, '#ff8bc6', q.eye, '#2fd6ff', q.hint, q.eye, '#ff8bc6', q.eye][i]; c.fillText(w[i], 0, 0); }, { rot: (i % 2 ? .05 : -.06) + (this.still ? 0 : Math.sin(t * 1.3 + i) * .03) });
   },
 };
 window.TRender = R;
