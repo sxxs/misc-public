@@ -10,6 +10,7 @@ const leute = (l => l && Array.isArray(l.list) && l.list[l.cur] ? l : { cur: 0, 
 const KEY = leute.list[leute.cur].k, nameOf = i => leute.list[i].n || 'Spieler ' + (i + 1), me = () => nameOf(leute.cur);
 const FRESH = () => ({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0, set: { music: true, sfx: true, voice: true, calm: false }, last: 0, skip: {}, dare: {}, fig: 1, sock: {}, down: {}, tally: {}, find: [], wait: 2, hop: '', spur: '', akte: AK.blank(), horst: 0, duel: 0 });
 const save = Object.assign(FRESH(), read(KEY) || {}); save.akte = Object.assign(AK.blank(), save.akte);
+if (!save.akte.v) { save.akte.v = 2; save.akte.k = save.akte.z = save.akte.f = 0; }   // before 3.3.3 these three were counted wrongly
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); if (leute.list.length > 1 || leute.list[0].n) localStorage.setItem(LEUTE, JSON.stringify(leute)); } catch (e) { say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } };
 const now = new Date(), XMAS = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() < 7);
 const HATS = [['', 'ohne', -1], ['xmas', 'Weihnachten', -2], ['cone', '', 0], ['chef', '', 1], ['helm', '', 2], ['cap', '', 3], ['prop', '', 4], ['crown', '', 5], ['pants', 'für 3 Mutproben', -3, 3], ['heap', 'für alle Mutproben', -3, 99], ['ente', 'Badeente', -4], ['topf', 'Kochtopf', -4], ['fisch', 'Fisch', -4], ['rolle', 'Klorolle', -4], ['poempel', 'Pömpel', -4]];
@@ -144,7 +145,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.3.2', errs = [];
+const VERSION = '3.3.3', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -165,7 +166,7 @@ function openReport(level) {
   $('rFile').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); a.href = u; a.download = 'trollchen2-log.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); st.textContent = 'Datei gespeichert: trollchen2-log.json'; };
   $('rClose').onclick = () => d.close(); d.showModal(); n.blur();
 }
-function restart() { if (G.mode !== 'play' || G.trans) return; if (G.demo) return stopDemo(); A.ui(); if (G.sim.t > 120 && !G.sim.dead && /tower|duell/.test(G.kind)) { G.deaths++; if (G.kind === 'duell') G.hearts--; } if (G.kind === 'duell' && !G.du.zwei && G.hearts <= 0) return duellAus(); begin(); }
+function restart() { if (G.mode !== 'play' || G.trans) return; if (G.demo) return stopDemo(); if (G.sim.won) return; A.ui(); if (G.sim.t > 120 && !G.sim.dead && /tower|duell/.test(G.kind)) { G.deaths++; if (G.kind === 'duell') G.hearts--; } if (G.kind === 'duell' && !G.du.zwei && G.hearts <= 0) return duellAus(); if (G.kind === 'tower' && G.hearts <= 0) return towerEnd(); begin(); }
 function hud() {
   const s = G.sim, bits = []; if (G.kind === 'duell') { const D = G.D, e = D ? Math.floor(D.e) : 0; bits.push(D && D.open ? 'Tür offen!' : 'Keks ' + Math.min(5, Math.max(0, G.got) + 1) + '/5'); if (G.du.zwei) bits.push(G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze', '●'.repeat(e) + '○'.repeat(3 - e), Math.ceil(G.du.left / HZ) + ' s'); else bits.push('♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 3 - G.hearts))); $('hInfo').textContent = bits.join(' · '); $('hInfo').className = ''; $('bHint').hidden = true; return; }
   if (G.kind === 'tower') bits.push('♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 5 - G.hearts))); else if (!dareOn()) bits.push(G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze');
@@ -177,7 +178,7 @@ function demo() {
   if (G.demo) return stopDemo(); closeTip(); A.ui();
   const go = inp => { logRun(); G.demo = inp; hideAll(); G.mode = 'play'; begin(); say('Zuschauen. Nicht klatschen.', 1); };
   if (G.kind === 'story') return go(fromProof((G.under ? TProofU : TProof)[G.idx].in)); if (G.solved) return go(G.solved);
-  say('Moment. Ich probiere es kurz selbst.', 1); solve(G.level).then(r => { if (r.ok && r.valid) { G.solved = fromProof(r.inputs.join('')); go(G.solved); } else say('Ich finde gerade auch keinen Weg.', 1); });
+  say('Moment. Ich probiere es kurz selbst.', 1); const l = G.level; solve(l).then(r => { if (G.level !== l) return; if (r.ok && r.valid) { G.solved = fromProof(r.inputs.join('')); if (G.mode === 'play' && !G.demo && !G.sim.won) go(G.solved); } else if (G.mode === 'play') say('Ich finde gerade auch keinen Weg.', 1); });
 }
 // ---- dares ----
 const dareOn = () => G.kind === 'story' && !!G.level.dare && !G.demo && !!(G.dareGo || (save.done[G.idx] && !save.dare[G.idx]));
@@ -200,7 +201,7 @@ function stopDemo() { if (G.film) return filmEnd(); G.demo = null; G.mode = 'pla
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.3.2'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.3.3'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -208,6 +209,8 @@ function solve(level, onP) {
 }
 
 // ---- simulation events -> picture, sound, words ----
+// for the accident file: a door counts once per attempt, and only if it moves away from the player
+function fled(s, x, y, nx, ny) { if (G.demo || s.fled || Math.hypot(nx - s.x, ny - s.y) <= Math.hypot(x - s.x, y - s.y)) return; s.fled = true; save.akte.k++; }
 function events(s) {
   for (const e of s.ev) {
     const P = R.PAL[G.world], cx = s.x + PW / 2, fy = s.g > 0 ? s.y + PH : s.y;
@@ -226,8 +229,8 @@ function events(s) {
       case 'fake': R.dirty = true; A.paper(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 6, e[3] === 'w' ? '#a99fe6' : [P.tile, P.top], 70, 60, 5, .6); break;
       case 'cookie': A.cookie(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 12, ['#ff86b4', '#f4fff9', '#c9ff3f'], 90, 50, 4, .7); if (!G.demo && (G.under || G.level.unten)) { say(G.under ? (upper(G.idx) || G.carry & 1 ? 'Die zweite Socke! Also doch ein Paar.' : 'Eine Socke. Die andere hängt wohl oben.') : save.sock[G.idx] ? 'Da ist ja die andere!' : 'Eine Socke. Eine.', 1); } else if (G.kind === 'duell') { save.duel++; } else if (!G.demo && !G.said.has('k')) { G.said.add('k'); if (!save.cookieSaid) { save.cookieSaid = 1; say('Ein Keks. Behalten darfst du ihn erst an der Tür.'); } } break;
       case 'serve': A.button(); R.puff(e[1] * TS + 10, e[2] * TS + 10, 9, ['#ff86b4', '#f4fff9'], 70, 20, 4, .6); break;
-      case 'move': if (e[1] === 'door') { A.rollOff(1); A.hop(); A.troll(); if (!G.demo) save.akte.k++; } break;
-      case 'tp': if (e[1] !== s.x && !G.demo) save.akte.k++; A.rollOff(1); A.hop(); R.puff(e[1] + 10, e[2] + 10, 8, '#c9ff3f'); R.puff(e[3] + 10, e[4] + 10, 8, '#c9ff3f'); break;
+      case 'move': if (e[1] === 'door') { A.rollOff(1); A.hop(); A.troll(); const d = s.body('door'); if (d && d.m === 1) fled(s, d.x, d.y, d.bx, d.by); } break;
+      case 'tp': if (e[5] === 'door') { fled(s, e[1], e[2], e[3], e[4]); A.rollOff(1); } A.hop(); R.puff(e[1] + 10, e[2] + 10, 8, '#c9ff3f'); R.puff(e[3] + 10, e[4] + 10, 8, '#c9ff3f'); break;
       case 'thud': A.thud(); R.shake = 9; R.puff(e[1], e[2], 12, 'rgba(255,255,255,.8)', 90, 10, 5, .5); break;
       case 'grav': A.grav(e[1] < 0); A.inv = e[1] < 0; R.squash = -.8; R.flash = .7; R.dirty = true; break;
       case 'ctl': A.grav(e[1] > 0); R.flash = .7; break;
@@ -269,10 +272,10 @@ function won(s) {
   A.rollOff(); A.win(); A.near = 0; R.confetti(); release(); G.over = performance.now(); if (G.demo) return;
   let text = '', med = null, neu = 0; G.dareNew = false; const via = G.via; G.via = 0; const had = FIGS.map(q => q.ok());
   if (G.kind === 'story') {
-    const i = G.idx, d = save.done[i] || { m: 0, t: 1e9, d: 1e9 }, before = d.m; if (!before && !via && !G.deaths) save.akte.f++; const wasWorld = worldDone(G.world), par = parOf(i); if (d.h && d.h !== lkey(G.level)) { d.t = 1e9; delete d.g; } d.m |= 1 | (s.cookie || via && G.carry & 1 ? 2 : 0) | (!via && s.t <= par ? 4 : 0); neu = d.m & ~before; let more = 0; if (via && G.carry & 2 && !save.sock[i]) { save.sock[i] = 1; neu |= 2; more = 1; } const rec = !via && d.t < 1e9 && s.t < d.t;
+    const i = G.idx, d = save.done[i] || { m: 0, t: 1e9, d: 1e9 }, before = d.m; if (!before && !via && !G.deaths && !save.akte.l[i]) save.akte.f++; const wasWorld = worldDone(G.world), par = parOf(i); if (d.h && d.h !== lkey(G.level)) { d.t = 1e9; delete d.g; } d.m |= 1 | (s.cookie || via && G.carry & 1 ? 2 : 0) | (!via && s.t <= par ? 4 : 0); neu = d.m & ~before; let more = 0; if (via && G.carry & 2 && !save.sock[i]) { save.sock[i] = 1; neu |= 2; more = 1; } const rec = !via && d.t < 1e9 && s.t < d.t;
     if (!via && s.t < d.t) { d.t = s.t; const g = []; for (const x of G.rec) { const l = g[g.length - 1]; if (l && l[1] === x) l[0]++; else g.push([1, x]); } d.g = g; d.h = lkey(G.level); } d.d = Math.min(d.d, G.deaths); save.done[i] = d; med = d.m; const da = G.level.dare; if (da) { if (!via && !save.dare[i] && !G.dareBad && dareWon(s, da)) { save.dare[i] = 1; neu |= 8; G.dareNew = true; const n = dares(); if (n === 3) note('Neu im Schrank: eine Unterhose. Für den Kopf.'); if (n === DARES.length) note('Alle Mutproben! Der Preis liegt im Schrank. Er dampft.'); } if (save.dare[i]) med |= 8; }
     if (via) { text = 'Durch den Hinterausgang.'; if (save.sock[i] && !upper(i)) text += '\nDie andere Socke hängt oben.'; else if (upper(i) && !save.sock[i]) text += '\nDie andere Socke liegt noch unten.'; else if (more) text += '\nEin Paar! ' + pairs() + ' von ' + DEEP.length + '.'; } else text = (G.deaths ? (G.deaths === 1 ? '1 Sturz' : G.deaths + ' Stürze') : 'Kein Sturz') + ' · ' + fmt(s.t) + (rec ? ' · Bestzeit!' : d.m & 4 ? '' : ' · Blitz ab ' + fmt(par)); if (!wasWorld && worldDone(G.world)) note('Neuer Hut im Schrank!'); FIGS.forEach((q, k) => { if (!had[k] && q.ok()) { note(q.hi); G.newFig = q.f; } }); const l = i > 0 && luck((neu ? 1 : 0)); if (l) note(l);
-  } else if (G.kind === 'day') { const k = String(TTower.daySeed(new Date())), o = save.day[k]; if (!o || s.t < o.t) save.day[k] = { t: s.t, d: o ? Math.min(o.d, G.deaths) : G.deaths }; for (const q of Object.keys(save.day).sort().slice(0, -30)) delete save.day[q]; text = G.deaths + (G.deaths === 1 ? ' Sturz · ' : ' Stürze · ') + fmt(s.t); }
+  } else if (G.kind === 'day') { const k = String(G.day), o = save.day[k]; if (!o || s.t < o.t) save.day[k] = { t: s.t, d: o ? Math.min(o.d, G.deaths) : G.deaths }; for (const q of Object.keys(save.day).sort().slice(0, -30)) delete save.day[q]; text = G.deaths + (G.deaths === 1 ? ' Sturz · ' : ' Stürze · ') + fmt(s.t); }
   else if (G.kind === 'tower') { G.floor++; if (s.cookie && G.hearts < 5) G.hearts++; save.tower = Math.max(save.tower, G.floor * 3); }
   else if (G.kind === 'duell') { G.du.ok = true; }
   else { text = G.deaths + (G.deaths === 1 ? ' Sturz · ' : ' Stürze · ') + fmt(s.t); if (G.fromEd) TEditor.proven(); else opfer(1); }
@@ -300,8 +303,9 @@ function card(title, text, btns, html = '', notes) {
 // ---- tower ----
 function towerStart() { G.floor = 0; G.hearts = 5; G.seed = Math.floor(Math.random() * 1e6); towerLevel(); }
 function towerLevel() { const l = TTower.tower(G.seed + G.floor * 17, G.floor); l.world = (G.floor + 1) % 6; const h = G.hearts; start('tower', 0, l); G.hearts = h; hud(); }
+function towerEnd() { A.respawn(); card('Turm zu Ende', G.floor * 3 + ' Etagen. Rekord: ' + save.tower + '.', [['Nochmal', towerStart, 1], ['Karte', map]]); }
 function towerNext() { say(pick('tw', ['Drei Etagen tiefer. Nennt sich trotzdem Aufstieg.', 'Der Turm geht weiter. Türme tun das.', 'Noch ein Stockwerk. Der Aufzug ist kaputt.']), 1); towerLevel(); }
-const shareDay = () => { const r = save.day[String(TTower.daySeed(new Date()))]; share('Trollchen 2, Tagesturm vom ' + new Date().toLocaleDateString('de-DE') + ': ' + fmt(r.t) + ', ' + r.d + (r.d === 1 ? ' Sturz.' : ' Stürze.') + ' Und du?', location.origin + location.pathname + '#turm'); };
+const shareDay = () => { const n = G.day, r = save.day[String(n)]; share('Trollchen 2, Tagesturm vom ' + n % 100 + '.' + (n / 100 % 100 | 0) + '.' + (n / 10000 | 0) + ': ' + fmt(r.t) + ', ' + r.d + (r.d === 1 ? ' Sturz.' : ' Stürze.') + ' Und du?', location.origin + location.pathname + '#turm'); };
 async function share(text, url) { try { if (navigator.share) { await navigator.share({ title: 'Trollchen 2', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); say('Kopiert. Jetzt irgendwo einfügen.', 1); } catch (e) { ask('Zum Kopieren:', text + ' ' + url, 'OK', ''); } }
 function ask(text, val, ok = 'OK', no = 'Abbrechen') { return new Promise(res => { release(); const d = $('dlg'); $('dNo').textContent = no; $('dNo').hidden = !no; $('dText').textContent = text; $('dIn').hidden = val == null; $('dIn').value = val || ''; $('dIn').maxLength = (val || '').length > 60 ? 99999 : 70; $('dOk').textContent = ok; d.returnValue = 'no'; d.onclose = () => res(d.returnValue === 'ok' ? (val == null ? true : $('dIn').value) : null); d.showModal(); }); }
 $('dIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dOk').click(); } });
@@ -396,7 +400,7 @@ function gelesen(q) {
   for (const k of ['hat', 'hop', 'spur']) if (typeof s[k] === 'string') o[k] = s[k].slice(0, 12); for (const k of ['skip', 'dare', 'sock', 'down', 'tally']) o[k] = flat(s[k]); for (const k in o.set) if (typeof obj(s.set)[k] === 'boolean') o.set[k] = s.set[k];
   for (const [i, d] of Object.entries(obj(s.done))) if (LEVELS[i] && d && num(d.m) & 1) { const e = o.done[i] = { m: d.m & 7, t: Math.max(1, num(d.t)), d: Math.max(0, num(d.d)) }; if (typeof d.h === 'string' && Array.isArray(d.g) && d.g.length < 4000 && d.g.every(p => Array.isArray(p) && p[0] > 0 && p[0] < 9000 && p[1] >= 0 && p[1] < 8)) { e.h = d.h.slice(0, 12); e.g = d.g.map(p => [p[0] | 0, p[1] | 0]); } }
   for (const [k, d] of Object.entries(obj(s.day)).slice(-30)) if (/^\d{1,9}$/.test(k) && d) o.day[k] = { t: num(d.t), d: num(d.d) }; o.find = (Array.isArray(s.find) ? s.find : []).filter((k, i, a) => FINDS[k] && a.indexOf(k) === i); o.own = (Array.isArray(s.own) ? s.own : []).slice(0, 60).map(l => TShare.clean(l)).filter(Boolean);
-  const a = obj(s.akte); for (const k of ['c', 'l', 'o']) o.akte[k] = flat(a[k]); for (const k of ['j', 'm', 'z', 'k', 'f']) o.akte[k] = Math.max(0, num(a[k])); return { n: clean(typeof q.n === 'string' ? q.n : ''), save: o };
+  const a = obj(s.akte); for (const k of ['c', 'l', 'o']) o.akte[k] = flat(a[k]); for (const k of ['j', 'm', 'z', 'k', 'f', 'v']) o.akte[k] = Math.max(0, num(a[k])); return { n: clean(typeof q.n === 'string' ? q.n : ''), save: o };
 }
 $('stand').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || f.size > 4e6) return; let q = null; try { q = gelesen(JSON.parse(await f.text())); } catch (x) {} if (!q) return void ask('Das ist kein Spielstand von hier.', null, 'Schade', '');
@@ -415,7 +419,7 @@ function akte() {
 $('aNext').onclick = () => { A.paper(); blatt++; akte(); }; $('aClose').onclick = () => { A.ui(); $('akte').close(); };
 const map2 = () => { const y = $('map').scrollTop; map(); $('map').scrollTop = y; };
 const calm = () => { R.still = save.set.calm || matchMedia('(prefers-reduced-motion:reduce)').matches; };
-function dayStart() { const l = TTower.tower(TTower.daySeed(new Date())); l.world = TTower.daySeed(new Date()) % 6; start('day', 0, l); }
+function dayStart() { G.day = TTower.daySeed(new Date()); const l = TTower.tower(G.day); l.world = G.day % 6; start('day', 0, l); }
 function closeMap() { const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1, under: G.level.under }); else start('story', n.id, n, { quiet: 1 }); }
 $('mBack').onclick = () => { A.init(); A.ui(); closeMap(); }; $('bMenu').onclick = () => { unlock(); if (G.film) return filmEnd(); G.demo ? (stopDemo(), pause()) : pause(); }; $('bRe').onclick = () => { unlock(); restart(); }; $('bHint').onclick = () => { unlock(); hintTap(); }; $('tipX').onclick = () => { A.ui(); closeTip(); };
 
@@ -441,7 +445,7 @@ function tick() {
   if (G.film) filmStep(); if (G.D) { G.D.tick(); G.got = Math.max(0, G.D.got); if (!G.du.zwei) G.D.ai(); }
   if (G.demo) i = G.demo[s.t] || 0; else i = G.feed ? G.feed[s.t] || 0 : inputNow();   // feed: recorded input, for tests
   s.px = s.x; s.py = s.y; for (const b of s.bodies) { b.px = b.x; b.py = b.y; }
-  if (!G.demo) G.rec.push(i); s.step(i); { const w = Math.abs(s.x - s.px); if (w < 40) s.way = (s.way || 0) + w; if (s.idle) G.still = (G.still || 0) + 1; } if (!G.dareBad && !s.dead && G.level.dare && dareFail(s, G.level.dare)) { G.dareBad = true; if (dareOn() && !G.said.has('dare')) { G.said.add('dare'); say(pick('dare', ['Mutprobe vergeigt. Die Tür nimmt dich trotzdem.', 'Das war’s mit der Mutprobe. Hat keiner gesehen. Außer mir.', 'Mutprobe futsch. Oben rechts geht’s von vorn.']), 1); } } if (G.ghost && G.gin) G.ghost.step(G.gin[G.ghost.t] || 0); if (s.ev.length) events(s);
+  if (!G.demo) G.rec.push(i); s.step(i); { const w = Math.abs(s.x - s.px); if (w < 40) s.way = (s.way || 0) + w; if (s.idle && !G.demo) G.still = (G.still || 0) + 1; } if (!G.dareBad && !s.dead && G.level.dare && dareFail(s, G.level.dare)) { G.dareBad = true; if (dareOn() && !G.said.has('dare')) { G.said.add('dare'); say(pick('dare', ['Mutprobe vergeigt. Die Tür nimmt dich trotzdem.', 'Das war’s mit der Mutprobe. Hat keiner gesehen. Außer mir.', 'Mutprobe futsch. Oben rechts geht’s von vorn.']), 1); } } if (G.ghost && G.gin) G.ghost.step(G.gin[G.ghost.t] || 0); if (s.ev.length) events(s);
 }
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; const s = G.sim;
@@ -449,7 +453,7 @@ function frame(t) {
     const q = R.trans; if (q.k === 'up' && !G.trans.sound && q.t > .6) { G.trans.sound = 1; A.grav(true); M.stop(); if (A.ctx && A.sfx) A.nz(A.ctx.currentTime, 1.3, 'bandpass', 500, .8, .5, A.fx, 2600); } if (q.t >= G.trans.end) transEnd();
   } else if (G.mode === 'play' && !$('dlg').open) {
     if (s.dead || s.won) {
-      const since = performance.now() - G.over; if (s.dead && ((since > 480 && !G.tipOpen) || (since > 190 && pressedSince))) { if (G.demo) stopDemo(); else if (G.kind === 'duell' && !G.du.zwei && G.hearts <= 0) duellAus(); else if (G.kind === 'tower' && G.hearts <= 0) { A.respawn(); card('Turm zu Ende', G.floor * 3 + ' Etagen. Rekord: ' + save.tower + '.', [['Nochmal', towerStart, 1], ['Karte', map]]); } else begin(); }
+      const since = performance.now() - G.over; if (s.dead && ((since > 480 && !G.tipOpen) || (since > 190 && pressedSince))) { if (G.demo) stopDemo(); else if (G.kind === 'duell' && !G.du.zwei && G.hearts <= 0) duellAus(); else if (G.kind === 'tower' && G.hearts <= 0) towerEnd(); else begin(); }
       else if (s.won && G.film) { G.acc = Math.min(G.acc + dt * HZ * G.film.rate, 30); while (G.acc >= 1) { G.acc--; filmStep(); } if (since > 1100 && G.film.list.every(f => f.s.dead || f.s.won || f.s.t > f.r.length) || since > 9000) filmEnd(); }
       else if (s.won && G.demo && since > 900) { stopDemo(); say('So. Jetzt du.', 1); }
     } else if (G.tipOpen && !pressedSince) G.acc = 0;
