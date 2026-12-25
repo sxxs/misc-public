@@ -126,7 +126,7 @@ Dreimal schreibt das Kind selbst weiter: „Gleich hier: …“, „Grund der Ve
 - Klo-Humor ist willkommen. Beleidigungen und Sexuelles kommen nicht an die Wand. „88“, „ss“ und „kkk“ allein gelten ohne Vorwurf als leeres Blatt.
 - Erkennbar Trauriges wird ohne Witz abgenommen und nicht gespeichert. Im Zweifel lieber einmal zu oft: Das kostet nur einen Gag. Trauer ohne bekannte Wörter erkennt das Programm nicht.
 - Zweimal leeres Enter genügt, dann schreibt Kowalke selbst etwas hin. Niemand muss etwas erfinden.
-- Offen: Lachen Kinder über Lücke 1 und „Bin ich das?“? Dafür steht eine Stelle ganz oben auf der Probebühne. Bis dahin sind die Sätze nicht aufgenommen.
+- Offen: Lachen Kinder über Lücke 1 und „Bin ich das?“? Folge 6 ist seit 0.13.0 veröffentlicht, die Antwort kommt vom Zusehen beim richtigen Spielen. Danach die Sätze anpassen und neu aufnehmen.
 
 ## Ideen
 

@@ -16,7 +16,7 @@ export const ALLE = [
   { nr: 5, wort: 'Druckfehler', datei: 'folge-5.txt', titel: 'Druckfehler', vorgabe: ['diktat'], frage: 'Wie lange ist kurz, wenn man ein Dino ist?', beruf: 'Zeuge/Schildermaler (nur kurz)', stempel: 'AMTLICH',
     kurz: { doch: 'Doch', fundbuero: 'Fundbüro', diktat: 'Büro', zeuge: 'Stein', eingang: 'Eingang', neun: 'Neun Uhr', kurzweg: 'Weg' },
     wege: [['diktat', 'Die Direktorin kann zwei Sachen gleichzeitig. Das müsste mal jemand aufschreiben.'], ['zeuge', 'Im Depot schweigt ein Zeuge. Du könntest für ihn reden.']] },
-  { nr: 6, probt: true, wort: 'Gleich', datei: 'folge-6.txt', titel: 'Gleich hier', vorgabe: ['nummern'], frage: 'Wer räumt den Ausgang, wenn draußen alle verwandt sind?', beruf: 'Fachkraft für gleich', stempel: 'ANGESTELLT',
+  { nr: 6, wort: 'Gleich', datei: 'folge-6.txt', titel: 'Gleich hier', vorgabe: ['nummern'], frage: 'Wer räumt den Ausgang, wenn draußen alle verwandt sind?', beruf: 'Fachkraft für gleich', stempel: 'ANGESTELLT',
     kurz: { warten: 'Kurz', gleich: 'Gleich', nummern: 'Nummern', schwanz: 'Schwanz', grund: 'Tafel', dran: 'Dran', ente: 'Ente' },
     wege: [['nummern', 'Es sind noch Nummern übrig. Man müsste sie nur aufrufen.'], ['schwanz', 'Am hinteren Ende der Schlange war noch keiner von uns.']] }
 ];
