@@ -25,7 +25,8 @@ const BRETTER = [
   ['Plakat für Handys', 'Erscheint sonst nur ohne Tastatur. Eine Taste führt zurück', {}, 'handzettel']
 ];
 const SAMMLUNG = ['Sammlung: Unter dem Tuch', 'Zwei Bilder enthüllen, dann das letzte. Selbst tippen'];
-const VERHOER = ['Verhör mit Gedächtnis', 'Alte Ausreden kommen zurück, freche Antworten jetzt mit Zitat, Klammer und Gedankenstrich. Läuft, bis alle Nasen weg sind'];
+const KLEMMT = ['Sammlung: Das Tuch klemmt', 'Das erste Tuch anklicken, nicht tippen. Dann tippen oder dreimal klicken'];
+const VERHOER = ['Verhör: Was passt zur Akte?', 'Alles Behauptete kommt in die Akte und wird geprüft. Einen falschen Satz tippen: beißt sich, lange Nase, Flicklüge. Rücktaste führt zurück zur Wahl. Am besten selbst tippen'], VERHOER3 = ['Verhör ab Fall 3: Die Akte wird umgedreht', 'Jetzt zählt das Gedächtnis. Nach einem Widerspruch hilft die Akte bis zum Ende des Falls'];
 const SCHALTER = ['Ausstellung: Ausrede mit Tippfehlern', 'Trockene Kommentare, am besten selbst vertippen', null, null, null, { fehler: 9 }]; // one typo in nine keys
 
 const EIGENE = { was: 'ein Hund, der Mathe kann', warum: 'Er hat den Wecker gefressen', wer: 'Quaki' }; // what the rehearsal stage writes when it types by itself
@@ -45,12 +46,12 @@ export async function probe(szenen, menue, bretter) { // bretter: the two boards
     ort('spiel'); await R.vorhang(false); aufraeumen(); R.stille(true); spiele(null); hinweis('');
     const wahl = await new Promise(r => {
       const k = R.el('div', 'zettel karte probe'), p = R.el('div', 'p'); k.append(p); p.append(R.el('div', 'kopf', 'MUSEUM FÜR FAST ALLES · PROBEBÜHNE'), R.el('h1', '', 'Was soll geprobt werden?')); const l = R.el('div', 'liste');
-      [STELLEN[0], ...BRETTER, VERHOER, SAMMLUNG, SCHALTER, ...STELLEN.slice(1)] /* the first one is for children */.forEach(s => { const b = R.el('button'); b.type = 'button'; b.append(R.el('b', '', s[0]), R.el('span', '', s[1])); b.onclick = () => { b.blur(); starte(); r(s); }; l.append(b); });
+      [STELLEN[0], ...BRETTER, VERHOER, VERHOER3, KLEMMT, SAMMLUNG, SCHALTER, ...STELLEN.slice(1)] /* the first one is for children */.forEach(s => { const b = R.el('button'); b.type = 'button'; b.append(R.el('b', '', s[0]), R.el('span', '', s[1])); b.onclick = () => { b.blur(); starte(); r(s); }; l.append(b); });
       const t = R.el('label'), c = R.el('input'); c.type = 'checkbox'; c.checked = allein; c.onchange = () => { allein = c.checked; }; t.append(c, ' Tippt von allein'); const a = R.el('a', '', 'Seite für Erwachsene'); a.href = 'erwachsene.html'; a.style.color = 'inherit'; p.append(l, t, ' ', a); R.tafel(k);
     });
     R.tafel(); if (BRETTER.includes(wahl)) { gastModus(); probeStand(wahl[2], Object.keys(wahl[2])[0] ?? null); if (profil().fertig) profil().menueKlar = true; R.nochmalVertippen(); await ({ heim, spielplan, namen: namensseite }[wahl[3]] ?? bretter[wahl[3]])(szenen); R.tafel(); probeStand({}, null); continue; }
-    const o = wahl[5] ?? {}; if (wahl === SAMMLUNG) { gastModus(); await probeSammlung(R.tafel, menue); continue; }
-    if (wahl === VERHOER) { gastModus(); profil().gesehen = ['zwoelf', 'antwort', 'neun']; profil().iv = Array(60).fill(190); profil().verhoer = TAETER[Math.random() * TAETER.length | 0].id; const halt = allein ? tippeAllein({ mal: 1 }) : null; await spieleVerhoer(); halt?.(); document.querySelector('#stand').replaceChildren(); continue; }
+    const o = wahl[5] ?? {}; if (wahl === SAMMLUNG || wahl === KLEMMT) { gastModus(); await probeSammlung(R.tafel, menue, wahl === KLEMMT); continue; }
+    if (wahl === VERHOER || wahl === VERHOER3) { gastModus(); profil().gesehen = ['zwoelf', 'antwort', 'neun']; profil().iv = Array(60).fill(190); profil().verhoer = TAETER[Math.random() * TAETER.length | 0].id; const halt = allein ? tippeAllein({ mal: 1 }) : null; await spieleVerhoer({ ab: wahl === VERHOER3 ? 3 : 1 }); halt?.(); document.querySelector('#stand').replaceChildren(); continue; }
     if (wahl === SCHALTER) { gastModus(); const halt = allein ? tippeAllein(o) : null; await probeSchalter(R.tafel, menue); halt?.(); continue; }
     const f = FOLGEN.find(x => szenen[x.nr].some(s => s.id === wahl[2])), spiele1 = async teil => { const { szene, zeile } = ausschnitt(szenen[f.nr], teil); await spieleFolge([szene], { szene: szene.id, zeile, merk: o.merk ?? [] }, f); };
     if (o.selbst) { // for children: always typed by themselves, again and again. The second part shows what was written in the first

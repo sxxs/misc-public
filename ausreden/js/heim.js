@@ -11,7 +11,7 @@ const T = document.querySelector('#tippen'), { el } = R;
 /* Which board is up: heim, plan, folge, namen, tafel, ausweis, erst, klopfen, handy, or spiel for the play itself. The style sheet and the pause go by it */
 export const ort = o => { document.body.dataset.ort = o; }, imSpiel = () => document.body.dataset.ort === 'spiel';
 
-/* Menu items are typed (or clicked), like everything else. bei: patzer(n) while typing, buchstabe(share, n, text), fertig(result of tippe, null after a click), ungezaehlt, anders(f) and platz(k) as in waehle,
+/* Menu items are typed (or clicked), like everything else. bei: patzer(n) while typing, buchstabe(share, n, text), fertig(result of tippe, null after a click; whether it was a real click and not Enter), ungezaehlt, anders(f) and platz(k) as in waehle,
    zurueck: result for Esc (by itself the strip that leads back, if there is one). While a word is being typed, Esc and Backspace lead back to the choice */
 export const HEIM = ['Zurück', 'Später', 'Hauptmenü'];
 export async function menue(liste, fuss = profil().menueKlar ? '' : 'Lostippen oder anklicken', bei = {}) {
@@ -19,7 +19,7 @@ export async function menue(liste, fuss = profil().menueKlar ? '' : 'Lostippen o
   for (; ;) {
     T.classList.add('menue'); T.classList.toggle('viele', liste.length > 4); const w = await waehle(liste.map(text => ({ text })), { cls: 'menue', klick: true, fuss, anders: bei.anders, platz: bei.platz, zurueck }); if (w.k < 0) return ende(w.x);
     const text = liste[w.k]; let e = null; if (w.t0) e = await tippe(text, { ab: 1, t0: w.t0, streifen: w.streifen, milde: true, menue: true, beiPatzer: bei.patzer, beiBuchstabe: bei.buchstabe, ungezaehlt: bei.ungezaehlt });
-    if (e?.grund === 'zurueck') { bei.buchstabe?.(0, 0, text); continue; } w.streifen.remove(); bei.fertig?.(e?.klick ? null : e); return ende(text);
+    if (e?.grund === 'zurueck') { bei.buchstabe?.(0, 0, text); continue; } w.streifen.remove(); bei.fertig?.(e?.klick ? null : e, w.maus || !!e?.maus); return ende(text);
   }
 }
 

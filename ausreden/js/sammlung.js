@@ -7,6 +7,7 @@ import { FOLGEN } from './folgen.js';
 import { W, H, T, wand, augen, schild, rahmen, zettel, bild } from './rahmen.js';
 import { el, wartetAufTaste, warte } from './regie.js';
 import { fx } from './ton.js';
+import { jetzt } from './uhr.js';
 
 const eins = a => a[Math.random() * a.length | 0], HAAR = '#5a301b', ZAHLWORT = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
 const noch = (n, einzahl, mehrzahl) => n === 1 ? `noch ${einzahl}` : `noch ${ZAHLWORT[n] ?? zahl(n)} ${mehrzahl}`;
@@ -76,11 +77,38 @@ export function meldung() { const p = profil(), G = p.gemeldet ??= [], N = neue(
 
 /* ---------- the cloth ---------- */
 const tuch = px => { reseed(5); const c = paint(W, H, k => { k.flat(-W / 2, 0, W, H, '#2f7f86'); for (let i = 0; i < 9; i++) { const x = -2.8 + i * .64, l = k.g.createLinearGradient(x, 0, x + .64, 0); l.addColorStop(0, 'rgba(0,20,30,.38)'); l.addColorStop(.45, 'rgba(255,255,255,.17)'); l.addColorStop(1, 'rgba(0,20,30,.3)'); k.g.fillStyle = l; k.g.beginPath(); k.g.moveTo(x, 0); k.g.lineTo(x + .64, 0); k.g.lineTo(x * .93 + .58, H); k.g.lineTo(x * .93, H); k.g.fill(); } k.flat(-W / 2, .12, W, .16, F.gold); for (let x = -2.75; x < 2.8; x += .14) k.line([[x, .12], [x, 0]], F.gold, .05); }, px); c.className = 'tuch'; return c; };
+/* The jammed cloth. Whoever unveils with the mouse meets it at the second picture and then at every third one, at most once per visit and never at the last picture; every line comes once per player. Typing the word pulls it down, so do three clicks.
+   profil().tuch = { k: clicks on cloths, t: cloths typed down, seit: clicked ones since it last jammed, satz: lines that have been used } */
+export const KLEMMT = [ // administration, word to type (never with S, that is "Später"), what is said afterwards
+  ['Der Klick ist angekommen. Er wird nächste Woche bearbeitet.', 'Heute!', 'Na gut. Ausnahmsweise.'],
+  ['Das Tuch klemmt. Für Tücher ist Herr Kowalke zuständig. Herr Kowalke sagt, dafür ist er nicht zuständig.', 'Kowalke!', 'Er hat es gehört. Er kommt trotzdem nicht.'],
+  ['Das Tuch schläft. Anstupsen hat nicht gereicht.', 'Aufwachen!', 'Es ist wach. Es ist nicht froh.'],
+  ['Der Knopf ist nur gemalt. Er ist aber sehr gut gemalt.', 'Gut gemalt!', 'Der Maler lässt danken.'],
+  ['Du hast hier {k} Mal geklickt und {t} Mal getippt. Das Tuch möchte, dass es gerechter zugeht.', 'Gerecht!', 'Jetzt steht es {k} zu {t}. Das Tuch ist zufrieden.'],
+  ['Dieses Tuch reagiert nur auf Zuruf. Es wurde so erzogen.', 'Runter da!', 'Es gehorcht. Die Verwaltung ist selbst überrascht.']
+], KLICKS = ['Geklickt. Das Tuch hat es zur Kenntnis genommen.', 'Noch ein Klick. Dafür wird jetzt ein Formular angelegt.', 'Dritter Klick. Die Verwaltung gibt nach und heftet das ab.'],
+  GETIPPT = ['Von Hand enthüllt. Das Tuch fühlt sich ernst genommen.', 'Ganz ohne Klick. Die Maus wurde benachrichtigt.', 'Getippt. So steht es in der Hausordnung, die keiner kennt.'];
+let geklemmt = false; // in this visit
+const zaehler = () => { const c = profil().tuch, n = x => x > 0 ? x : 0; return Object.assign(c, { k: n(c.k), t: n(c.t), seit: n(c.seit), satz: Array.isArray(c.satz) ? c.satz : [] }); };
+/* which line comes now, -1: the cloth simply falls. The one that counts only tells the truth when there were more clicks */
+const klemmt = (c, x) => geklemmt || x.id === 'alles' || c.seit < (c.satz.length ? 3 : 2) ? -1 : KLEMMT.findIndex((_, i) => !c.satz.includes(i) && (i !== 4 || c.k > c.t && c.t > 0));
+/* returns what is said at the end, or null for "Später" */
+async function zerren(i, t, p, menue) {
+  const c = zaehler(), [text, wort, danach] = KLEMMT[i], voll = s => s.replace('{k}', c.k).replace('{t}', c.t), zieh = (y, r) => { t.style.transform = `translateY(${y}%) rotate(${r}deg)`; }, sag = s => { p.replaceChildren(el('small', '', 'Die Verwaltung teilt mit')); const e = el('p', 'klemmt'); e.textContent = s; p.append(e); fx.papier(); };
+  geklemmt = true; c.seit = 0; c.satz.push(i); sichern(); zieh(34, 4); fx.klatsch(); sag(voll(text)); const seit = jetzt(); let klicks = 0;
+  for (; ;) {
+    let getippt = false; const w = await menue([wort, 'Später'], 'Tippen zieht am Tuch', { ungezaehlt: true, fertig: e => { getippt = !!e; }, buchstabe: (q, _, x) => { if (x === wort) { zieh(34 + klicks * 9 + q * 22, 4 + q * 3); fx.papier(.35); } } });
+    if (w === 'Später') return null; if (getippt) { c.t++; return voll(danach); }
+    if (jetzt() - seit < 1500) continue; // the second half of a double click
+    c.k++; sag(KLICKS[klicks++]); sichern(); if (klicks === KLICKS.length) { await warte(1.1); return ''; } zieh(34 + klicks * 9, 4 + klicks); fx.klatsch();
+  }
+}
 async function enthuelle(x, tafel, menue) {
-  const z = zustand(), v = fertig(x, z), k = rahmen({ ...v, titel: 'Noch zugedeckt', gross: 'Was ist das?', text: x.anlass(z), wissen: '' }, 'Neuerwerbung', nr(x)), t = tuch(160), p = k.querySelector('.tafel2 .p'); k.querySelector('.gemaelde').append(t); tafel(k); fx.wusch(1); await warte(.35); fx.klatsch();
-  const w = await menue([eins(['Tuch weg!', 'Zieh am Tuch!', 'Vorhang auf!', 'Enthüllen!', 'Her damit!']), 'Später'], 'Tippen zieht am Tuch. Anklicken geht auch', { buchstabe: (q, _, text) => { if (text !== 'Später') { t.style.transform = `translateY(${q * 34}%) rotate(${q * 1.5}deg)`; fx.papier(.35); } } });
-  if (w === 'Später') { k.classList.add('weg'); await warte(.22); return false; }
-  t.classList.add('faellt'); fx.wusch(1); fx.papier(); z.depot[x.id] = tagName(); sichern(); await warte(.45); fx.tusch(); zettel(p, `Nr. ${nr(x)} von ${STUECKE.length} in deiner Sammlung`, v); const n = p.parentNode; n.classList.remove('neu'); void n.offsetWidth; n.classList.add('neu'); await warte(.6); t.remove(); await wartetAufTaste(60000); k.classList.add('weg'); await warte(.22); return true;
+  const z = zustand(), c = zaehler(), v = fertig(x, z), k = rahmen({ ...v, titel: 'Noch zugedeckt', gross: 'Was ist das?', text: x.anlass(z), wissen: '' }, 'Neuerwerbung', nr(x)), t = tuch(160), p = k.querySelector('.tafel2 .p'); k.querySelector('.gemaelde').append(t); tafel(k); fx.wusch(1); await warte(.35); fx.klatsch(); let satz = '', maus = false, getippt = false;
+  const weg = async () => { k.classList.add('weg'); await warte(.22); return false; }, w = await menue([eins(['Tuch weg!', 'Zieh am Tuch!', 'Vorhang auf!', 'Enthüllen!', 'Her damit!']), 'Später'], 'Tippen zieht am Tuch. Anklicken geht auch', { fertig: (e, m) => { getippt = !!e; maus = m; }, buchstabe: (q, _, text) => { if (text !== 'Später') { t.style.transform = `translateY(${q * 34}%) rotate(${q * 1.5}deg)`; fx.papier(.35); } } });
+  if (w === 'Später') return weg();
+  if (getippt) { c.t++; if (c.t % 3 === 0) satz = GETIPPT[(c.t / 3 - 1) % 3]; } else if (maus) { c.k++; c.seit++; const i = klemmt(c, x); if (i >= 0) { satz = await zerren(i, t, p, menue); if (satz === null) return weg(); } }
+  t.classList.add('faellt'); fx.wusch(1); fx.papier(); z.depot[x.id] = tagName(); sichern(); await warte(.45); fx.tusch(); zettel(p, `Nr. ${nr(x)} von ${STUECKE.length} in deiner Sammlung`, v); if (satz) { const s = el('p', 'nachsatz'); s.textContent = satz; p.querySelector('small').after(s); } const n = p.parentNode; n.classList.remove('neu'); void n.offsetWidth; n.classList.add('neu'); await warte(.6); t.remove(); await wartetAufTaste(60000); k.classList.add('weg'); await warte(.22); return true;
 }
 /* ---------- the room ---------- */
 function saal(z, waehle) {
@@ -92,6 +120,7 @@ function saal(z, waehle) {
 }
 const zeige = async (x, z, tafel) => { const k = rahmen(fertig(x, z), `Nr. ${nr(x)} von ${STUECKE.length} in deiner Sammlung`, nr(x)); tafel(k); fx.wusch(1); await warte(.3); fx.klatsch(); await wartetAufTaste(60000); k.classList.add('weg'); await warte(.22); };
 export async function sammlung(tafel, menue) {
+  geklemmt = false;
   for (let N; (N = neue()).length;) if (!await enthuelle(N[0], tafel, menue)) break;
   for (; ;) {
     const z = zustand(); let waehle = () => { }; const S = saal(z, x => waehle(x)); tafel(S.s); let w;
@@ -100,8 +129,8 @@ export async function sammlung(tafel, menue) {
     if (w === 'Rundgang') for (const x of STUECKE.filter(q => z.depot[q.id])) await zeige(x, z, tafel); else if (z.depot[w.id]) await zeige(w, z, tafel); else await enthuelle(w, tafel, menue);
   }
 }
-/* rehearsal stage: nearly everything hangs, two pictures are still covered, then the last one */
-export async function probeSammlung(tafel, menue) {
+/* rehearsal stage: nearly everything hangs, two pictures are still covered, then the last one. klemmen: the first click meets the jammed cloth */
+export async function probeSammlung(tafel, menue, klemmen) {
   Object.assign(profil(), { fertig: 1, ...Object.fromEntries(FOLGEN.slice(1).map(f => ['fertig' + f.nr, 1])), best: 9, erst: 420, iv: Array(120).fill(260), gesehen: FOLGEN.flatMap(f => [...Object.keys(f.kurz), ...f.wege.map(w => w[0])]), recht: ['katze', 'wach', 'immer'].map(a => ({ a, x: '', w: a === 'immer' ? 'Schob immert war das sp.' : undefined })), tage: Object.fromEntries([1, 2, 3, 4, 5].map(i => [`2020-01-0${i}`, { z: 800, f: 20, n: 0, ms: 0, s: 20, e: 2, g: 0, b: { e: 130 }, bf: {}, v: {}, w: {} }])) });
-  profil().depot = Object.fromEntries(STUECKE.filter(x => !['ente', 'abstrakt', 'alles'].includes(x.id)).map(x => [x.id, '2020-01-05'])); await sammlung(tafel, menue);
+  profil().depot = Object.fromEntries(STUECKE.filter(x => !['ente', 'abstrakt', 'alles'].includes(x.id)).map(x => [x.id, '2020-01-05'])); if (klemmen) profil().tuch = { k: 3, t: 1, seit: 2, satz: [] }; await sammlung(tafel, menue);
 }

@@ -6,7 +6,7 @@ export function schreiben(key, text) { let ok = true; try { localStorage.setItem
 /* whether progress is really being kept (the last write worked) */
 export const kannSpeichern = () => geht;
 
-const neu = () => ({ iv: [], griffe: {}, wahl: [], fertig: 0, best: 0, zeichen: 0, erst: null, gesehen: [], tage: {}, lauf: {}, zuletzt: null });
+const neu = () => ({ iv: [], griffe: {}, wahl: [], fertig: 0, best: 0, zeichen: 0, erst: null, gesehen: [], tage: {}, lauf: {}, zuletzt: null, gelernt: [], tuch: {} }); // gelernt: explanations of the interrogation that have been shown, tuch: see sammlung.js
 const objekt = x => !!x && typeof x === 'object' && !Array.isArray(x);
 /* One bookmark per episode: lauf[nr] = { szene, zeile, merk, quer }, zuletzt: the episode played last. Saves up to 0.10 had a single one in the profile itself. Harmless when repeated */
 function umziehen(p) {
@@ -34,7 +34,7 @@ export const hatName = () => !!d.wer;
 export const namen = () => Object.keys(d.profile);
 let fest = false; export const ohneSpeichern = () => { fest = true; }; // rehearsals leave no trace
 /* The same player in two tabs: takes over what the other tab has changed since (fremd against alt) and this one has not */
-const LISTEN = ['gesehen', 'wahl', 'behauptet', 'gemeldet']; // these only ever grow. Not the answers of a run, which exclude each other
+const LISTEN = ['gesehen', 'wahl', 'behauptet', 'gemeldet', 'gelernt']; // these only ever grow. Not the answers of a run, which exclude each other
 function dazu(mein, fremd, alt, oben = true, ganz = false) { // ganz: entries are taken as a whole (own words: text, group and number belong together)
   for (const k of new Set([...Object.keys(mein), ...Object.keys(fremd)])) {
     const m = J(mein[k]), f = J(fremd[k]), a = J(alt[k]); if (f === a || f === m) continue;

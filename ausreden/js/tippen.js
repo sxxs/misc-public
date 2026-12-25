@@ -19,7 +19,7 @@ export function finde(text) { // non-overlapping segments, longest first
 }
 
 let ziel = null, ersteTaste = true, ueberspringen = null, flucht = null; // flucht: what Esc does in a menu, otherwise it opens the pause
-export const status = { erwartet: null, text: '' };
+export const status = { erwartet: null, text: '', pruefung: null }; // pruefung: { richtig: number of the sentence that fits the file } during a check of the interrogation
 export const aufUeberspringen = f => { ueberspringen = f; };
 let blaettern = null; export const beimBlaettern = f => { blaettern = f; }; // f: called when a key turns the page
 export const eile = () => { const f = ueberspringen; ueberspringen = null; f?.(); }; // as if somebody had pressed a key to skip the speech
@@ -87,21 +87,23 @@ function schnipsel(ch, wo, streif) { // flies off above the strip: it must never
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
 /* digits and rare letters take longer to find: they weigh more in the time budget */
 const gewicht = c => c === '@' ? 4 : /\d/.test(c) ? 3 : /[xyq!?:()"/\-]/i.test(c) ? 2 : 1;
+/* interrogation: how fast suspicion rises in a pause. Whoever types slowly also searches longer, so it follows the own pace */
+const nervoes = m => .3 * Math.min(1, 250 / m);
 const FEST = 'Die <b>Feststelltaste</b> ist an. Einmal drücken!', zeichen = c => `Für <b>${c}</b> die <b>⇧</b> festhalten und <b>${SHIFT[c]}</b> drücken`;
 /* signs of which there are two, or that are easily taken for another one. FAST: what is nearly right, also on a keyboard that is not German, where the advice leads to another sign (⇧ and 2 gives @) */
 const FAST = { '(': ')*[{<', ')': '([]}>', '"': "'@", '/': '\\|&' }, KLAMMER = c => c === '(' || c === ')', rat = c => c === '"' ? `Vorne und hinten ist es dieselbe Taste: <b>⇧</b> festhalten und <b>2</b> drücken` : KLAMMER(c) ? `${zeichen(c)}. Das <b>${c === '(' ? ')' : '('}</b> wohnt gleich daneben` : zeichen(c),
   fremd = c => `Klappt nicht? Such das <b>${c}</b> auf deiner Tastatur. Vielleicht braucht es <b>⇧</b>, vielleicht nicht`;
 const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
 
-/* Type one line. The result holds what was really pressed (`getippt`: [key, right?]) and the number of letters missed (`patzer`). o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), beiPatzer(n), ab, streifen, ungezaehlt (leaves no trace in diary, pace, patterns and error rate), menue (a menu word: Esc gives it up, Backspace too unless ungezaehlt, a click completes it; the result says `grund: 'zurueck'` or `klick`) */
+/* Type one line. The result holds what was really pressed (`getippt`: [key, right?]) and the number of letters missed (`patzer`). o: luecken 0-3, milde, verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), beiPatzer(n), ab, streifen, ungezaehlt (leaves no trace in diary, pace, patterns and error rate), menue (a menu word: Esc gives it up, Backspace too unless ungezaehlt, a click completes it; the result says `grund: 'zurueck'` or `klick`, and `maus` if it was a real click and not Enter), zurueckBis (Backspace gives the line up while no more than so many letters stand there, also `grund: 'zurueck'`), zurueckFuss (shown until then), start (shown before the first key) */
 export function tippe(text, o = {}) {
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
     let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false, tippfehler = false; let heiss = false; let patzer = 0, affen = 0; /* slips at one sign, for which the advice may be wrong */ const iv = [], zeit = [], sauber = [], getippt = [...text.slice(0, i)].map(c => [c, 1]); if (i) { zeit[0] = t0; sauber[0] = true; }
     const zaehlt = !o.ungezaehlt, griffe = finde(text), H = B.fig.HELD, m = takt(), da = jetzt(), umfang = [...text].reduce((n, c) => n + gewicht(c), 0); let geholfen = false;
     const zeig = () => { s.b.forEach((b, k) => { b.classList.toggle('ok', k < i); b.classList.toggle('jetzt', k === i); if (k !== i) b.classList.remove('tipp'); }); status.erwartet = text[i] ?? null; status.text = text; };
-    zeig();
-    const schluss = grund => { if (ende) return; ende = true; ziel = flucht = null; s.onclick = null; status.erwartet = null; weg(); tasten(null); hinweis(''); sichern(); if (grund === 'zurueck') s.remove(); else if (grund !== 'verdacht') { s.classList.add('fertig'); setTimeout(() => s.remove(), 270); } fertig({ grund, klick: grund === 'klick', iv, fehler, pausen, gezuendet, ms: letzte - start, i, streifen: s, getippt, patzer }); };
+    zeig(); const fuss = () => o.zurueckBis >= i && o.zurueckFuss || (o.fuss ?? '');
+    const schluss = (grund, maus = false) => { if (ende) return; ende = true; ziel = flucht = null; s.onclick = null; status.erwartet = null; weg(); tasten(null); hinweis(''); sichern(); if (grund === 'zurueck') s.remove(); else if (grund !== 'verdacht') { s.classList.add('fertig'); setTimeout(() => s.remove(), 270); } fertig({ grund, klick: grund === 'klick', maus, iv, fehler, pausen, gezuendet, ms: letzte - start, i, streifen: s, getippt, patzer }); };
     /* slips with AltGr and with signs that need ⇧, ( instead of ): nearly right, so they get a hint in words and on the paper keyboard and are not counted as typos */
     const ausrutscher = (e, ch, soll) => { // from the third slip at one sign on the advice was obviously wrong
       const gr = altGr(e), k = ch.toLowerCase(); if (soll === '@' ? !gr && k !== 'q' && !(MAC && k === 'l') : !gr && SHIFT[soll] !== ch && SHIFT[ch] !== soll && !FAST[soll]?.includes(ch)) return false; geholfen = true; s.b[i].classList.add('tipp');
@@ -110,10 +112,11 @@ export function tippe(text, o = {}) {
       hinweis(soll === '@' ? gr ? `Fast! <b>${AFFE[0]}</b> stimmt. Jetzt noch <b>${AFFE[1]}</b> dazu` : `Fast! Erst <b>${AFFE[0]}</b> festhalten, dann <b>${AFFE[1]}</b>` : gr ? `<b>${AFFE[0]}</b> loslassen, dann <b>${soll === ' ' ? 'Leertaste' : soll in SHIFT ? `⇧</b> und <b>${SHIFT[soll]}` : soll.toUpperCase()}</b>` : SHIFT[soll] === ch ? rat(soll) : `Hier ohne <b>⇧</b>: loslassen und <b>${soll}</b> drücken`, soll === '@');
       tasten(soll, soll !== '@' && gr); return true;
     };
-    if (o.menue) { s.onclick = () => schluss('klick'); flucht = () => { fx.papier(.6); schluss('zurueck'); }; }
+    if (o.zurueckBis || o.start) hinweis(o.start ?? fuss()); if (o.menue) { s.onclick = e => schluss('klick', e.detail > 0); flucht = () => { fx.papier(.6); schluss('zurueck'); }; }
     ziel = e => {
       if (o.menue && alt(e)) return;
       if (o.menue && zaehlt && e.key === 'Backspace') { if (tippfehler) tippfehler = false; else flucht(); return; } // whoever has just mistyped only means to correct that
+      if (o.zurueckBis && e.key === 'Backspace' && !ende) { if (tippfehler) tippfehler = false; else if (i <= o.zurueckBis) { fx.papier(.6); schluss('zurueck'); } return; }
       if (e.key.length !== 1 || ende) return; const now = jetzt(), soll = text[i]; let ch = e.key; if (ch === '’') ch = "'"; else if ('„“”'.includes(ch)) ch = '"'; else if ('–—'.includes(ch)) ch = '-';
       const gleich = ch === soll || (o.milde && ch.toLowerCase() === soll.toLowerCase());
       tippfehler = !gleich;
@@ -131,9 +134,9 @@ export function tippe(text, o = {}) {
         kette = 0; fluss.ziel *= .6; s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); H.impuls({ tilt: -.05, nod: -.03 }); if (falschAn > 1) hilf(); if (start) letzte = now; return;
       }
       if (!start) { start = letzte = now; if (o.verdacht === 2) B.st.sus = 0; } else { const ms = now - letzte; iv.push(ms); if (zaehlt) { if (falschAn === 0) merkAnschlag(ms); buchRichtig(soll, falschAn ? 0 : ms); } }
-      if (!falschAn && zaehlt) merkTaste(false); if (soll === '@') { const p = profil(); p.affen = (p.affen ?? 0) + 1; } letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = affen = 0; inPause = false; if (tastenAn) tasten(null); hinweis(o.fuss ?? '');
+      if (!falschAn && zaehlt) merkTaste(false); if (soll === '@') { const p = profil(); p.affen = (p.affen ?? 0) + 1; } letzte = now; zeit[i] = now; if (sauber[i] === undefined) sauber[i] = !geholfen; geholfen = false; falschAn = affen = 0; inPause = false; if (tastenAn) tasten(null);
       getippt.push([soll, 1]); fx.taste(i); H.sagMund(B.mundFuer(soll)); H.impuls({ nod: soll === ' ' ? 0 : .022, sq: .008 });
-      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); o.beiBuchstabe?.(i / text.length, i, text);
+      fluss.ziel = Math.min(1, fluss.ziel + .045); B.st.sus = Math.max(0, B.st.sus - (o.verdacht === 2 ? .012 : heiss ? .013 : .035)); if (B.st.sus < .1) heiss = false; i++; zeig(); hinweis(fuss()); o.beiBuchstabe?.(i / text.length, i, text);
       const g = griffe.find(q => q.e === i);
       if (g) { const rein = sauber.slice(g.a, g.e).every(Boolean), dauer = now - zeit[g.a]; if (rein) { if (zaehlt) { merkGriff(g.g, dauer); merkZeit(g.g, dauer); } if (dauer <= Math.max(m * 1.02, 95) * (g.g.length - 1)) { kette++; gezuendet++; const art = GRIFFE[g.g]; fx.griff(art, kette); stempelBild(g.g, kette, art, s.b[g.a], s, o.unten); B.st.sus = Math.max(0, B.st.sus - .12); H.impuls({ sq: .05, armR: .35, tilt: .05 }); B.beben(.35); } else kette = 0; } else kette = 0; }
       if (i >= text.length) { if (zaehlt) buche('s'); schluss('fertig'); }
@@ -146,7 +149,7 @@ export function tippe(text, o = {}) {
       if (ruhe > (start ? Math.max(2300, m * 5) : 5200) * fak) hilf();
       if (text[i] === '@' && affe !== i && ruhe > [0, 2000][profil().affen ?? 0]) { affe = i; if (profil().affen) hinweis(KLAMMERAFFE, true); else hilf(); }
       if (o.luecken && ruhe > (start ? 1100 : 2600)) s.b[i]?.classList.add('tipp');
-      if (start && ruhe > Math.max(700, (/[\d!?:()"/\-@]/.test(text[i]) ? 6 : 3) * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? .3 : .17); }
+      if (start && ruhe > Math.max(700, (/[\d!?:()"/\-@]/.test(text[i]) ? 6 : 3) * m) + (o.luecken ? 900 : 0)) { if (!inPause) { inPause = true; pausen++; kette = 0; } fluss.ziel = Math.max(0, fluss.ziel - dt * .35); if (o.verdacht) B.st.sus += dt * (o.verdacht === 2 ? nervoes(m) : .17); }
       if (o.verdacht === 2 && start) B.st.sus += dt / (umfang * m / 1000 * o.druck);
       H.angst = B.st.sus; H.rutschZ = B.st.sus; H.setz({ browA: .12 + B.st.sus * .4, browY: .02 + B.st.sus * .12, lid: Math.max(0, .1 - B.st.sus * .2) });
       if (o.verdacht && B.st.sus >= 1) { B.st.sus = 1; schluss('verdacht'); }
@@ -155,7 +158,7 @@ export function tippe(text, o = {}) {
   });
 }
 
-/* Two or more answers: the first letter decides. o: cls, fuss, klick (a menu: strips can be clicked, or reached with Tab and pressed with Enter), platz(k) (element that takes strip k, otherwise #tippen), zurueck (result for Esc), anders(f) (f(x) ends the choice from outside). The last two resolve as { k: -1, x } */
+/* Two or more answers: the first letter decides. o: cls, fuss, klick (a menu: strips can be clicked, or reached with Tab and pressed with Enter), the result then says `maus` if it was a real click), platz(k) (element that takes strip k, otherwise #tippen), zurueck (result for Esc), anders(f) (f(x) ends the choice from outside). The last two resolve as { k: -1, x } */
 export function waehle(liste, o = {}) {
   return new Promise(r => {
     let vorbei = false; const box = $('#tippen');
@@ -163,10 +166,10 @@ export function waehle(liste, o = {}) {
     if (o.platz) { box.replaceChildren(); S.forEach((s, k) => o.platz(k).append(s)); } else box.replaceChildren(...S);
     const zu = () => { vorbei = true; ziel = flucht = null; S.forEach(s => { s.onclick = null; }); }, raus = x => { if (vorbei) return; zu(); status.erwartet = null; hinweis(''); S.forEach(s => s.remove()); r({ k: -1, x }); }; o.anders?.(raus);
     status.erwartet = liste.map(l => l.text[0]); status.text = liste.map(l => l.text); hinweis(o.fuss ?? 'Tipp den ersten Buchstaben der Antwort, die du nehmen willst.');
-    const nimm = (k, t0) => { if (vorbei) return; zu(); S.forEach((s, j) => { if (j !== k) { s.classList.add('fertig'); setTimeout(() => s.remove(), 250); } }); hinweis(''); const s = S[k]; s.classList.remove('wahl'); s.querySelector('.anfang').remove(); s.querySelector('.frech')?.remove(); r({ k, streifen: s, t0 }); };
+    const nimm = (k, t0, maus = false) => { if (vorbei) return; zu(); S.forEach((s, j) => { if (j !== k) { s.classList.add('fertig'); setTimeout(() => s.remove(), 250); } }); hinweis(''); const s = S[k]; s.classList.remove('wahl'); s.querySelector('.anfang').remove(); s.querySelector('.frech')?.remove(); r({ k, streifen: s, t0, maus }); };
     ziel = e => { if (e.key.length !== 1 || alt(e)) return; const k = liste.findIndex(l => l.text[0].toLowerCase() === e.key.toLowerCase()); if (k < 0) { fx.falsch(); S.forEach(s => { s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); }); return; } fx.taste(); nimm(k, jetzt()); };
     if (o.zurueck !== undefined) flucht = () => { fx.papier(.6); raus(o.zurueck); };
-    if (o.klick) S.forEach((s, k) => { s.onclick = () => { wach(); nimm(k, 0); }; });
+    if (o.klick) S.forEach((s, k) => { s.onclick = e => { wach(); nimm(k, 0, e.detail > 0); }; });
   });
 }
 /* free text for the name plate. o: fuss, zurueck (result for Esc), anders(f) (f(x) ends the input from outside with the result x) */

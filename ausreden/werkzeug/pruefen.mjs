@@ -1,11 +1,12 @@
 // Checks the script of every episode, the menus, versions and pictures without a browser: node werkzeug/pruefen.mjs
+// --widerspruch prints the checks of the interrogation as tasks without solutions: somebody who does not know them solves them, before anything is recorded. --loesung adds the solutions
 import fs from 'fs';
 import { lies, alleSaetze, kennung, merken, wahlWorte } from '../js/skript.js';
 import { ALLE as FOLGEN } from '../js/folgen.js';
 import { STELLEN, ausschnitt } from '../js/stellen.js';
-import { TAETER, REIHE, WER, WO2, REPARATUR, AUSSAGE } from '../js/faelle.js';
+import { TAETER, REIHE, WER, REPARATUR, AUSSAGE, RANG } from '../js/faelle.js';
 import { TITEL, ADRESSE } from '../js/titel.js';
-import { DING, WO, WEIL, WO3, WEIL3, WO4, WEIL4, WEIL5, FRECH, THEMEN, extraSaetze } from '../js/texte.js';
+import { WO, WEIL, WO3, WEIL3, WO4, WEIL4, WEIL5, FRECH, THEMEN, extraSaetze, ORT, koeder } from '../js/texte.js';
 import { GRUPPEN, LUECKEN, istEigenwort, alleEigenworte, merkworte } from '../js/eigen.js';
 import { feste } from './eigentest.mjs';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
@@ -101,7 +102,34 @@ export function huelle(sag) {
   for (const d in seiten) if (/<(?:script|img|iframe|source)[^>]+https?:|rel="(?:stylesheet|preload|icon)"[^>]+https?:/.test(seiten[d])) sag(d, 'lädt etwas von einem fremden Server'); for (const d in seiten) if (/Tippspiel/.test(seiten[d])) sag(d, '„Tippspiel“ heißt auf Deutsch etwas anderes');
   console.log(`Hülle: ${js.length} Module, Version ${V}`);
 }
-if (process.argv[1]?.endsWith('pruefen.mjs')) {
+/* The checks of the interrogation: `sag` gets what is wrong. The rest, whether a sentence really fits only one line, can only be read (aufgaben) */
+export function verhoer(sag) {
+  const FUELL = new Set(['immer', 'nicht', 'mehr', 'sehr', 'eine', 'einen', 'einer', 'keiner', 'über', 'noch', 'dann', 'sein', 'sagt', 'dass', 'aber']), worte = t => t.toLowerCase().split(/[^a-zäöüß0-9]+/).filter(w => (w.length > 3 || /\d/.test(w)) && !FUELL.has(w)), wege = { kurz: {}, lang: {} }, nein = t => /\b(nicht|nichts|nie|nein|kein\w*|niemand)\b/i.test(t), N = [0, 0];
+  for (const t of TAETER) {
+    const q = t.pruef; if (!q || !t.t1 || !t.t2 || t.k1?.length !== 2 || t.k2?.length !== 2) { sag('Verhör', `${t.id}: Akte oder Prüfung unvollständig`); continue; } const [a, b] = q.a, c = t[q.von];
+    if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (Math.abs(a.length - b.length) < 5) sag('Verhör', `${t.id}: die Prüfsätze sind fast gleich lang`); for (const x of q.a) if (x.length > 62) sag('Verhör', `Prüfsatz zu lang: ${x}`); if (!/^Noch mal zu/.test(q.q)) sag('Verhör', `${t.id}: die Prüffrage beginnt nicht mit „Noch mal zu“`);
+    const akte = [...t.k1, ...t.k2, ...Object.entries(t.neu ?? {}).filter(([k]) => k[0] === 'k').map(x => x[1])].flatMap(worte); for (const x of q.a) for (const w of worte(x)) if (akte.includes(w)) sag('Verhör', `${t.id}: „${w}“ steht in der Akte und im Prüfsatz`);
+    for (const [n, f] of [['kurz', (x, y) => x.length < y.length], ['lang', (x, y) => x.length > y.length]]) if (f(...c) === f(a, b)) wege[n][t.wer] = (wege[n][t.wer] ?? 0) + 1; q.a.forEach((x, i) => { if (nein(x)) N[i]++; });
+  }
+  for (const n in wege) { const W = Object.values(wege[n]), s = W.reduce((x, y) => x + y, 0); if (s > 8 || Math.max(...W) > 3) sag('Verhör', `Wer immer den ${n}en Satz nimmt, trifft ${s} von ${TAETER.length} (${JSON.stringify(wege[n])})`); } if (Math.abs(N[0] - N[1]) > 2) sag('Verhör', `Verneinungen verraten die Antwort: ${N}`);
+  for (const L of [WO, [...WO, ...WO3], [...WO, ...WO3, ...WO4]]) for (const o of L) for (const art of ['wer', 'mit']) { const x = ORT[o]?.[art]; if (!x) { sag('Verhör', `Ort ohne Prüfsatz: ${o}`); continue; } if (x.length > 62) sag('Verhör', `Prüfsatz zu lang: ${x}`); for (const w of worte(o)) if (worte(x).includes(w)) sag('Verhör', `„${x}“ nennt den Ort`); const n = koeder(o, art, L).length; if (n < 4) sag('Verhör', `${o} (${art}): nur ${n} falsche Orte`); }
+  for (const o in ORT) if (![...WO, ...WO3, ...WO4].includes(o)) sag('Verhör', `Ort ${o} kommt nirgends vor`); for (let i = 1; i < RANG.length; i++) if (RANG[i][0] <= RANG[i - 1][0]) sag('Verhör', 'Ränge nicht aufsteigend');
+  const tuch = [...text('js/sammlung.js').match(/export const KLEMMT = \[([^]*?)\n\], /)[1].matchAll(/^  \['.*?', '([^']+)', '/gm)].map(m => m[1]); if (tuch.length !== 6 || tuch.some(w => w[0] === 'S')) sag('sammlung.js', `Wörter am klemmenden Tuch: ${tuch}`);
+  console.log(`Verhör: ${TAETER.length} Schuldige und ${Object.keys(ORT).length} Orte, der kürzere Satz passt ${Object.values(wege.kurz).reduce((a, b) => a + b, 0)}-mal. Prüfsätze beginnen: ${TAETER.map(t => t.pruef.a.map(x => x.split(' ').slice(0, 3).join(' ')).join(' / ')).join(' · ')}`);
+}
+/* every combination of claims with its check, and every sentence about a place on its own. The order is mixed the same way every time */
+export function aufgaben(loesung) {
+  let z = 7; const zufall = () => (z = z * 16807 % 2147483647) / 2147483647, mische = a => a.map(x => [zufall(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]), A = [];
+  for (const t of TAETER) for (const [f1, i1] of [[t.a1[0], 0], [t.a1[1], 1], ...t.neu?.a1 ? [[t.neu.a1, 1, t.neu.k1]] : []]) for (const [f2, i2] of [[t.a2[0], 0], [t.a2[1], 1], ...t.neu?.a2 ? [[t.neu.a2, 1, t.neu.k2]] : []]) {
+    const n1 = f1 === t.neu?.a1 && t.neu.k1 || t.k1[i1], n2 = f2 === t.neu?.a2 && t.neu.k2 || t.k2[i2], k = t.pruef.von === 'a1' ? i1 : i2, S = mische([0, 1]); A.push([[`Frage: ${t.q1}`, `Antwort: ${f1}`, `Frage: ${t.q2}`, `Antwort: ${f2}`, `Akte: Schuld: ${t.n} | ${t.t1}: ${n1} | ${t.t2}: ${n2}`, `Nachfrage: ${t.pruef.q}`, ...S.map((x, i) => `  ${'AB'[i]}) ${t.pruef.a[x]}`)], 'AB'[S.indexOf(k)]]);
+  }
+  const O = Object.keys(ORT), B = mische(O.flatMap(o => ['wer', 'mit'].map(art => [art, o]))), P = mische(O.flatMap(o => ['wer', 'mit'].flatMap(art => mische(koeder(o, art, O)).slice(0, 3).map(x => [o, art, x]))));
+  const aus = ['TEIL 1. Jemand hat zwei Fragen beantwortet. Beide Antworten stehen in der Akte. Welcher Satz passt dazu, A oder B? Schreib dazu, wenn du zögerst oder beide passen könnten.', '']; mische(A).forEach(([L, k], i) => aus.push(`Aufgabe ${i + 1}${loesung ? ` [${k}]` : ''}`, ...L, ''));
+  aus.push('TEIL 2. Jemand war an einem dieser Orte. An welchem? Schreib alle dazu, die ernsthaft in Frage kommen.', ...O.map((o, i) => `  ${i + 1}. ${o}`), ''); B.forEach(([art, o], i) => aus.push(`Satz ${i + 1}${loesung ? ` [${O.indexOf(o) + 1}]` : ''}: ${art === 'wer' ? 'Wer war da noch?' : 'Was haben Sie von dort mitgebracht?'} - ${ORT[o][art]}`));
+  aus.push('', 'TEIL 3. Welcher Satz passt zum Ort, A oder B?'); P.forEach(([o, art, x], i) => { const S = mische([o, x]); aus.push(`Paar ${i + 1}${loesung ? ` [${'AB'[S.indexOf(o)]}]` : ''}: Du warst ${o}. ${art === 'wer' ? 'Wer war da noch?' : 'Was hast du mitgebracht?'}  A) ${ORT[S[0]][art]}  B) ${ORT[S[1]][art]}`); }); return aus.join('\n');
+}
+if (process.argv[1]?.endsWith('pruefen.mjs') && process.argv.includes('--widerspruch')) console.log(aufgaben(process.argv.includes('--loesung')));
+else if (process.argv[1]?.endsWith('pruefen.mjs')) {
   const fehler = [], sag = (d, t) => fehler.push(d + ': ' + t), da = new Set(JSON.parse(text('stimmen/liste.json'))), folge = text('js/folge.js'), block = folge.slice(folge.indexOf('const regie = {'), folge.indexOf('async function ablenkung')), befehle = new Set(['geh', ...[...block.matchAll(/(?:^\s+|, )(?:async )?([a-zäöü]+)(?:: |\()/gm)].map(m => m[1])]), befehle6 = new Set([...text('js/regie6.js').matchAll(/^  (?:async )?([a-z]+)(?:: |\()/gm)].map(m => m[1])); // the commands and shots of episode 6 exist only there
   const buehne = text('js/buehne.js'), schuesse = new Set([...FLAECHE, ...[...buehne.slice(buehne.indexOf('const SCHUSS'), buehne.indexOf('};', buehne.indexOf('const SCHUSS'))).matchAll(/(\w+): \[/g)].map(m => m[1])]), schuesse6 = new Set([...text('js/gleich.js').match(/SCHUSS6 = \{(.*?)\};/)[1].matchAll(/(\w+): \[/g)].map(m => m[1])), ton = text('js/ton.js'), toene = new Set([...ton.slice(ton.indexOf('export const fx = {')).matchAll(/^  (\w+)\(.*\{/gm)].map(m => m[1])), figuren = new Set([...buehne.match(/const bau = \{(.*?)\}/)[1].matchAll(/([A-ZÄÖÜ]+)'?:/g)].map(m => m[1]));
   const frueher = new Set(), alleIds = new Set(); // answers of earlier episodes may only change what others say: the player's own lines must not depend on them
@@ -132,16 +160,16 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   }
   for (const s of extraSaetze()) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag('Verhör', `keine Aufnahme: ${s.wer}: ${s.text}`);
   for (const t of TAETER) for (const [k, neu] of ['a1', 'a2', 'az'].flatMap(k => [[k], ...t.neu?.[k] ? [[k, t.neu[k]]] : []])) { const [a, b] = neu ? [t[k][0], neu] : t[k]; if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (b.length <= a.length) sag('Verhör', `die freche Antwort ist nicht länger: ${b}`); }
-  for (const t of TAETER) for (const k in t.neu) if (!['a1', 'a2', 'az'].includes(k)) sag('Verhör', `neu.${k} bei ${t.id} gibt es nicht`);
+  for (const t of TAETER) for (const k in t.neu) if (!['a1', 'a2', 'az', 'k1', 'k2'].includes(k) || k[0] === 'k' && !t.neu['a' + k[1]]) sag('Verhör', `neu.${k} bei ${t.id} gibt es nicht`);
   for (const [a, b] of [...FRECH.wo, ...FRECH.wo4, ...FRECH.wo5].map(x => ['Ich war', x]).concat([...FRECH.weil, ...FRECH.weil4, ...FRECH.weil5].map(x => ['Das ist nur so', x]))) if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`);
   for (const w of REIHE) if (TAETER.filter(t => t.wer === w).length < 3) sag('Verhör', `zu wenige Schuldige bei ${w}`);
-  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az, ...Object.values(t.neu ?? {})]), ...DING.flat(), ...WO, ...WEIL, ...WO3, ...WEIL3, ...WO4, ...WEIL4, ...WEIL5, ...Object.values(FRECH).flat(), ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = zeichenfehler(t.replace(/\{.\}/g, 'x')); if (x) sag('Verhör', `${x}: „${t}“`); } // everything there is spoken
+  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az, ...Object.entries(t.neu ?? {}).filter(([k]) => k[0] === 'a').map(x => x[1]), ...t.pruef.a, t.pruef.flick]), ...Object.values(ORT).flatMap(o => [o.wer, o.mit]), ...WO, ...WEIL, ...WO3, ...WEIL3, ...WO4, ...WEIL4, ...WEIL5, ...Object.values(FRECH).flat(), ...THEMEN.flatMap(t => t.a), ...WER, ...Object.values(REPARATUR).flat(), AUSSAGE]) { const x = zeichenfehler(t.replace(/\{.\}/g, 'x')); if (x) sag('Verhör', `${x}: „${t}“`); } // everything there is spoken
   for (const s of extraSaetze()) { const x = zeichenfehler(s.text.replaceAll('{NAME}', ''), s); if (x) sag('Verhör', `${x}: ${s.text}`); }
   // all episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
   const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = [...akte, ...w.merk]; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); besetzung(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
   console.log(`Eigener Text: ${feste(t => sag('eigen.js', t))} feste Eingaben geprüft`);
   for (const [a] of VORHER) if (!teile.flatMap(alleSaetze).some(z => a.test(z.text))) sag('pruefen.mjs', `Anschlussregel ohne Satz: ${a.source}`);
-  huelle(sag);
+  verhoer(sag); huelle(sag);
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;
 }

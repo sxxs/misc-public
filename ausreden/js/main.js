@@ -6,7 +6,7 @@ import { pause, pausiert, warte } from './uhr.js';
 import { aufUeberspringen, hinweis, status } from './tippen.js';
 import { profil, name, namen, hatName, kannSpeichern, neueSitzung, abgleich } from './speicher.js';
 import { lies, spieleFolge, anzahlAntworten, laufend } from './folge.js';
-import { spieleVerhoer, rang, frage } from './verhoer.js';
+import { spieleVerhoer, rang } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 import * as Rueck from './rueckblick.js';
 import { probe } from './probe.js';
@@ -17,7 +17,7 @@ import { menue, HEIM, ort, imSpiel, brett, zettel, foto as still, heim, spielpla
 import { GATTUNG, SPRUCH } from './titel.js';
 import { teilKnopf } from './teilen.js';
 
-const VERSION = '0.13.1', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.14.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 function karte(kopf, titel, stempel, zeilen, text) {
@@ -125,7 +125,7 @@ async function los() {
   addEventListener('pause', () => { if (esc && !pausiert()) esc(); else pausenmenue(); }); addEventListener('klemmt', () => window.klemmt());
   addEventListener('click', () => { if (!ac) { starte(); setTimeout(vorbereiten, 0); } }, true); // the first click unlocks the sound just as the first key does
   document.addEventListener('visibilitychange', sichtbar);
-  window.spiel = { B, R, status, profil, lauf: laufend, szenen, frage, Rueck, T: { spieleVerhoer } }; // for tests and tinkering
+  window.spiel = { B, R, status, profil, lauf: laufend, szenen, Rueck, T: { spieleVerhoer } }; // for tests and tinkering
   if (q.has('probe')) { ort('spiel'); return probe(szenen, menue, { klopfen: () => klopfen(true), handzettel }); }
   if (q.has('folge')) { const n = +q.get('folge'); q.delete('folge'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); if (hatName()) { await klopfen(); await abend('f', null, folgeNr(n)); } } // direct link to an episode, used once
   if (!hatName() && !namen().length) { await klopfen(true); await abend('f', null, FOLGEN[0]); }

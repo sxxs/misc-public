@@ -128,6 +128,21 @@ Dreimal schreibt das Kind selbst weiter: „Gleich hier: …“, „Grund der Ve
 - Zweimal leeres Enter genügt, dann schreibt Kowalke selbst etwas hin. Niemand muss etwas erfinden.
 - Offen: Lachen Kinder über Lücke 1 und „Bin ich das?“? Folge 6 ist seit 0.13.0 veröffentlicht, die Antwort kommt vom Zusehen beim richtigen Spielen. Danach die Sätze anpassen und neu aufnehmen.
 
+## Verhör: Was passt zur Akte?
+
+Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spielen, ohne zu lesen. Seit 0.14 zählt, was man selbst vorher behauptet hat.
+
+- Alles Behauptete steht als Stichwort in der Akte. Bei einer Prüfung passt ein Satz dazu, der andere beißt sich mit genau einer Zeile. Den falschen tippt man ohne Warnung zu Ende.
+- In den ersten zwei Fällen liegt die Akte offen, die Zeile ist umrandet. Das erklärt die Regel, ist aber nur Zuordnen. Ab Fall 3 wird die Akte beim Nachfragen umgedreht: Dann zählt das Gedächtnis. Wer sich widerspricht, bekommt die Hilfe bis zum Ende des Falls zurück.
+- Ein Widerspruch kostet eine halbe Nase (sie wird lang) und bringt eine Flicklüge, die beides wahr macht. Die soll der beste Witz des Falls sein, nicht die Strafe.
+- Die Länge verrät nichts: Zur kürzeren Behauptung gehört bei 8 von 15 Schuldigen der längere Prüfsatz.
+- Der Gegensatz steht in den ersten Wörtern. Diskutiert ein Kind („kann doch auch sein“), fliegt das Paar raus.
+- Die Zeit ist am Anfang großzügig und wird dann immer schneller knapp. Auch in Pausen steigt der Verdacht im eigenen Tempo, sonst verliert, wer seine Tasten noch sucht.
+- Beim Zusehen achten auf: Schaut das Kind in die Akte, bevor sie umgedreht wird? Lacht es über die Flicklüge? Woran endet der Lauf, am Tempo oder am Widerspruch?
+- Später: ein zweiter geprüfter Fakt je Schuldigem, eine dritte Ortsfrage.
+
+**Das Tuch klemmt.** Wer Bilder nur anklickt, bekommt beim zweiten eine Verwaltung, die Klicks bearbeitet. Tippen ist der schnellere Weg, aber drei Klicks reichen auch. Kein Satz kommt zweimal.
+
 ## Ideen
 
 - Folge 7: Wie räumt man einen Ausgang, vor dem alle miteinander verwandt sind? Vielleicht ist einer von ihnen gar nicht verwandt. Der Name aus Folge 6 darf wieder auftauchen, aber nicht nötig sein.
