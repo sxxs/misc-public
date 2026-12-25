@@ -10,6 +10,7 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 // first = one-time explanation of a thing, hint = the three jump hints of door 1.
 export const PRIO = { other: 1, goal: 2, first: 2.5, hint: 2.7, card: 3, boss: 4 };
 const FIRST_DUR = 2.5, FIRST_WAIT = 1.5, FIRST_GAP = 4;
+const GROUND = new Set(['haenger', 'haengerHoch', 'hazard', 'tasse', 'haufen', 'schirm', 'ice', 'puff', 'drop', 'faden']);   // never in the sky lane
 const SEEN_AFTER = 1.5;          // an explanation counts as seen only after this long on screen
 
 export function createHud(root, { onPause, onSound, seenFirst = () => false, onFirst = () => {}, reduced = () => false }) {
@@ -267,6 +268,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     onEvent(e, world) {
       switch (e.type) {
         case 'first':
+          if (world.cat.lane === 'sky' && GROUND.has(e.key)) break;       // out of sight below; told in another run
           if (T.first[e.key] && !seenFirst(e.key) && !firsts.some((f) => f.key === e.key)) {
             firsts.push({ key: e.key, deadline: t + FIRST_WAIT });
             pumpFirst(world);
