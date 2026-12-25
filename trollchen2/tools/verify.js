@@ -8,6 +8,11 @@ function check(i) {
   l.map.forEach((r, k) => { if (r.length !== 18) out.err.push('Zeile ' + k + ' hat ' + r.length); });
   const flat = l.map.join(''); if ((flat.match(/S/g) || []).length !== 1) out.err.push('Start');
   if (!flat.includes('K')) out.err.push('kein Keks');
+  // nothing deadly may appear closer than three tiles to where the player triggers it
+  for (const r of l.rules || []) for (const [t, op, id, to] of r.do) {
+    const b = op === 'tp' && t < .3 && r.on[0] === 'zone' && (l.bodies || []).find(b => b.id === id); if (!b || !['saw', 'guard', 'crusher'].includes(b.k)) continue;
+    const [, zx, zy, zw, zh] = r.on, [, , w = 1, h = 1] = b.at, gap = Math.max(to[0] - zx - zw, zx - to[0] - w, to[1] - zy - zh, zy - to[1] - h); if (gap < 3) out.err.push(id + ' erscheint ohne Abstand (' + gap + ')');
+  }
   if (out.err.length) return out;
   const n = solve(l, { max: 300000 }), c = solve(l, { max: 300000, clumsy: true }), k = solve(l, { goal: 'cookie', max: 300000, clumsy: true });
   const kn = solve(l, { goal: 'cookie', max: 300000 });
