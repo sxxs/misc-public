@@ -41,6 +41,38 @@ Skurrile Situationen und Sätze, die in einem anderen Zusammenhang wiederkommen 
 
 Weitere Doppeldeutigkeiten auf Vorrat: abstauben (putzen, einstecken), auf den Arm nehmen (die Statue verliert Arme), durchgefallen (Prüfung, Stuhl), Satz (drei Sätze, einen Satz machen), aufgeschlagen (Buch, Knie), Noten (Musik, Schule), eine Eins stehen haben.
 
+## Handwerk: was in Folge 3 und 4 getragen hat
+
+**Aufbau**
+
+- Das Problem passt in einen Satz und steht in der ersten halben Minute fest („Die Mutter darf den Lehrer nicht treffen“).
+- Jeder Rettungsversuch des Helden macht es schlimmer, und zwar durch das, was gerade getippt wurde. Der getippte Satz treibt also die Handlung und kommentiert sie nicht nur.
+- Das neue Zeichen löst selbst etwas aus: Das verschluckte H macht aus halle@museum die Adresse alle@museum.
+- Alle Figuren handeln vernünftig, nur aus ihrer Sicht. Niemand macht absichtlich Witze.
+- Zwei Wege von etwa gleicher Güte laufen wieder zusammen. 35 bis 45 getippte Sätze je Weg sind die Obergrenze.
+- Das Ende beantwortet die Frage der Folge und stellt mit wenigen Worten eine neue („Betreff: Doch.“).
+
+**Bauarten von Pointen**
+
+| Bauart | Beispiel |
+|---|---|
+| Ein Satz wechselt die Bedeutung | „Darf Herrn Zahl nicht treffen“: begegnen, dann werfen, dann ein Eimer Wasser |
+| Ein Satz wechselt den Mund | „Ich bin zurzeit nicht da.“: automatische Antwort, der Lehrer im Schrank, der Held an den Dino |
+| Ein Gespräch läuft mit vertauschten Rollen noch einmal | „Der Aufzug klemmt doch immer.“ |
+| Jemand nimmt etwas wörtlich | Anhang: drei Omas und ein Hund stehen vor der Tür |
+| Ein Zeichen kippt den Sinn | „Kommt! Nicht alle sind krank!“ |
+| Ein Gegenstand wechselt die Aufgabe | Der Besen ist erst Bart, dann Besen |
+| Falscher Alarm, dann echter | „Bitte alles sofort löschen!“ „Die Nachricht hatten wir schon.“ |
+| Der Beweis spricht gegen den Helden | „Bei uns ist nie alles in Ordnung.“ |
+
+**Genau hinschauen**
+
+- Der Witz liegt auf dem letzten Wort. Danach kommt keine Erklärung, nur eine kurze Pause.
+- Die Vorbereitung muss beim ersten Mal selbst einen Zweck haben. Merkt man ihr an, dass sie vorbereitet, ist die Pointe verraten.
+- Das Bild muss zum Doppelsinn passen: Bei „Die sind alle“ ist der Grill leer.
+- Gesprochene Pointen müssen beim Hören funktionieren. Was man nur lesen kann, gehört auf ein Schild, einen Bildschirm oder in den getippten Satz.
+- Die Vertretung aus Folge 1 und 2 ist als Witz verbraucht. Muster dürfen wiederkehren, aber nicht in zwei Folgen nacheinander an derselben Stelle.
+
 ## Selbst erfundene Ausreden (offen)
 
 Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber billig, wenn alle dieselbe Antwort bekommen. Es lohnt sich erst, wenn die Figuren erkennbar auf den Inhalt eingehen:
