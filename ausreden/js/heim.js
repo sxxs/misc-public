@@ -27,8 +27,12 @@ export async function menue(liste, fuss = profil().menueKlar ? '' : 'Lostippen o
 let V = ''; export const einrichten = version => { V = version; };
 const text = (tag, cls, t) => { const e = el(tag, cls); e.textContent = t; return e; };
 export function brett(o, ...teile) { ort(o); const h = el('div', 'heim ' + (o === 'heim' ? 'start' : o)); h.append(...teile); R.tafel(h); return h; }
-/* a still; without it the petrol-coloured paper stays */
-export function foto(datei, cls = 'still') { const f = el('div', cls), i = el('img'); i.alt = ''; i.draggable = false; let nochmal = true; i.onerror = () => { if (!nochmal) return i.remove(); nochmal = false; setTimeout(() => { i.src += '&2'; }, 600); }; i.src = `bilder/${datei}.jpg?v=${V}`; f.append(i); return f; }
+/* A picture that does not arrive is asked for again, five times within about half a minute. Meanwhile, and if it never comes, the empty frame says so instead of standing there green */
+const LEER = 'Das Bild wird noch aufgehängt.';
+export function foto(datei, cls = 'still') {
+  const f = el('div', cls), i = el('img'), wo = `bilder/${datei}.jpg?v=${V}`; let n = 0; i.alt = ''; i.draggable = false; i.fetchPriority = 'high'; const sagt = setTimeout(() => { f.dataset.leer = LEER; }, 1500);
+  i.onload = () => { clearTimeout(sagt); delete f.dataset.leer; f.append(i); }; i.onerror = () => { f.dataset.leer = LEER; if (++n < 6) setTimeout(() => { i.src = `${wo}&${n + 1}`; }, 600 * 2 ** (n - 1)); }; i.src = wo; return f;
+}
 export const zettel = (t, cls = '') => { const z = el('div', 'zettel note ' + cls), p = el('div', 'p'); p.append(...[t].flat().map(x => text('span', '', x))); z.append(p); return z; };
 const platz = (cls = '') => el('div', 'platz ' + cls);
 /* the paper poster: a still, a small red line, a title, one or two lines, the large strip */
