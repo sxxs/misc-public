@@ -4,7 +4,7 @@ import { lies, alleSaetze, kennung, merken, wahlWorte } from '../js/skript.js';
 import { FOLGEN } from '../js/folgen.js';
 import { STELLEN, ausschnitt } from '../js/stellen.js';
 import { TAETER, REIHE, WER, WO2, REPARATUR, AUSSAGE } from '../js/faelle.js';
-import { DING, WO, WEIL, WO3, WEIL3, THEMEN, extraSaetze } from '../js/texte.js';
+import { DING, WO, WEIL, WO3, WEIL3, WO4, WEIL4, FRECH, THEMEN, extraSaetze } from '../js/texte.js';
 export const OPTIONEN = new Set(['luecken', 'milde', 'ohne', 'gross', 'verkleidung', 'enthuellung', 'merke', 'frech']);
 const pfad = p => new URL('../' + p, import.meta.url), text = p => fs.readFileSync(pfad(p), 'utf8');
 /* Walks through an episode like folge.js does; waehler(liste, nr) returns the index of the answer. Returns every line the player has to type, in full. */
@@ -19,18 +19,24 @@ export function weg(szenen, waehler, akte = [], ab = null) { // akte: remembered
   } return { tippt, besucht, ablauf, merk: M };
 }
 /* Continuity. Whoever says the first must have heard, on every route, the second before it */
-const VORHER = [[/^Mein Beileid/, /sein Enkel/], [/^Regal sieben. Sehr/, /abgegeben: eine Direktorin/], [/wirklich ein Nudelsieb/, /^Eigentlich ist das ein Nudelsieb/], [/^Das ist ein Helm für sehr kleine Könige!/, /^Das ist ein Helm für sehr kleine Könige\.$/], [/^Ich dachte, da steht/, /^Das ist eine sehr schüchterne Statue/], [/^Nein. Nichts/, /Das Nichts ist weg/], [/^Schon wieder einer zu viel/, /^Fünfundzwanzig/], [/wieder eine Zwei/, /eine Zwei in Mathe/], [/^Ach, die ist das/, /abgegeben: eine Direktorin/], [/nicht noch ein Mantel/, /^Hier hängen nur Mäntel|^Nein. Hier hängen/], [/^Zieh den Mantel aus/, /ein freier Mantel|so rumhängen|sogar wenden/], [/ist nett. Das habe ich gespeichert/, /^Das speichere ich/], [/so viele Schulden/, /^Der Kaiser hatte keine Kinder/], [/^Schon wieder so eine schlechte/, /noch nie gehört/], [/^Satz drei! Du hast/, /^Und Satz drei/], [/Enkel vom Kaiser/, /sein Enkel/], [/nur zugelaufen. Ich/, /mir nur zugelaufen/], [/^Man muss nur laut genug lügen/, /^Man muss nur laut genug lügen/]];
+const VORHER = [[/^Mein Beileid/, /sein Enkel/], [/^Regal sieben. Sehr/, /abgegeben: eine Direktorin/], [/wirklich ein Nudelsieb/, /^Eigentlich ist das ein Nudelsieb/], [/^Das ist ein Helm für sehr kleine Könige!/, /^Das ist ein Helm für sehr kleine Könige\.$/], [/^Ich dachte, da steht/, /^Das ist eine sehr schüchterne Statue/], [/^Nein. Nichts/, /Das Nichts ist weg/], [/^Schon wieder einer zu viel/, /^Fünfundzwanzig/], [/wieder eine Zwei/, /eine Zwei in Mathe/], [/^Ach, die ist das/, /abgegeben: eine Direktorin/], [/nicht noch ein Mantel/, /^Hier hängen nur Mäntel|^Nein. Hier hängen/], [/^Zieh den Mantel aus/, /ein freier Mantel|so rumhängen|sogar wenden/], [/ist nett. Das habe ich gespeichert/, /^Das speichere ich/], [/so viele Schulden/, /^Der Kaiser hatte keine Kinder/], [/^Schon wieder so eine schlechte/, /noch nie gehört/], [/^Satz drei! Du hast/, /^Und Satz drei/], [/Enkel vom Kaiser/, /sein Enkel/], [/nur zugelaufen. Ich/, /mir nur zugelaufen/], [/^Man muss nur laut genug lügen/, /^Man muss nur laut genug lügen/],
+  // episode 4
+  [/^Deine Mutter darf mich nicht treffen/, /^Meine Mutter darf Herrn Zahl nicht treffen/], [/^Löschen\? Wo brennt/, /^Bitte alles sofort löschen/], [/^Zwanzig Eltern antworten/, /Wo brennt es denn/], [/^Der steht schon vor der Tür/, /Alle mit Anhang/], [/^„?Kommt! Nicht alle/, /^Kommt nicht! Alle sind krank/], [/automatische Antwort/, /Das kommt automatisch/], [/^Ich bin zurzeit nicht da!/, /Herrn Zahl: Ich bin zurzeit nicht da/], [/nie alles in Ordnung/, /^Betreff: Alles in Ordnung/],
+  [/^Hier steht: Kein Feuer/, /^Betreff: Kein Feuer/], [/^Die Nachricht hatten wir schon/, /Betreff: Wir bringen Eimer/], [/Endlich treffe ich Sie/, /Womit wirft sie denn/], [/^Ihr Kind ist wunderbar/, /heute so schön ruhig/], [/meinen Pudding gegessen/, /mein Pudding ist weg/], [/^Seit deiner Nachricht an alle/, /^Meine Mutter darf Herrn Zahl/], [/langsam bin ich auch alle/, /^Nein. Die sind alle/], [/Der gehört zu mir. Ich bin doch Eltern/, /^Da gehe ich hin. Ich bin doch Eltern/],
+  [/Ausrufezeichen hängt wieder schief/, /Ausrufezeichen hing schief/], [/^„?Bleibt nicht! Nach Hause/, /Bleibt! Nicht nach Hause gehen/], [/Wer hat mich nass gemacht/, /trotzdem nass gemacht/], [/Wirklich an alle/, /^Gesendet. An alle/], [/Betreff: Doch/, /^Ich bin zurzeit nicht da\.$/]];
 const EINMAL = [/So eine schlechte Ausrede habe ich ja noch nie/, /^Fünfundzwanzig/];
 /* What the hero wears and holds. A scene must begin the way the one before ended, unless the script gives a reason (`umgezogen`) */
 export function anschluss(ablauf, sag) {
-  let an = 'aus', nase = false, szene = '', erste = true, gehoert = [];
+  let an = 'aus', nase = false, bart = '', davor = '', neu = false, szene = '', erste = true, gehoert = [];
   for (const z of ablauf) {
-    if (z.art === 'szene') { szene = z.id; continue; }
+    if (z.art === 'szene') { szene = z.id; davor = bart; neu = true; continue; }
     if (z.art === 'regie') {
+      if (z.b === 'kostuem') { bart = ''; if (z.a[1] === 'umgezogen') neu = false; } else if (z.b === 'besenbart') bart = z.a[0] === 'an' ? 'Besenbart' : 'Besen'; else if (z.b === 'besen') bart = z.a[0] === 'an' ? 'Besen' : '';
       if (z.b === 'kostuem') { const k = z.a[0]; if (k !== an && !erste && z.a[1] !== 'umgezogen') sag(`Anschluss: Szene ${szene} zeigt „${k}“, vorher trug der Held „${an}“`); an = k; erste = false; if (k === 'aus') nase = false; }
       else if (z.b === 'muetze') an = an === 'mantel' ? 'mantelwache' : 'wache'; else if (z.b === 'klebt') nase = false;
       else if (z.b === 'nase') { const n = z.a[0] === 'an'; if (n !== nase && szene !== 'nase') sag(`Anschluss: Szene ${szene}: Nase ${n ? 'plötzlich in der Hand' : 'plötzlich weg'}`); nase = n; }
     } else if (z.text) {
+      if (neu && bart !== davor) sag(`Anschluss: Szene ${szene}: Held mit „${bart || 'nichts'}“, vorher mit „${davor || 'nichts'}“`); neu = false;
       for (const [a, b] of VORHER) if (z.art === 'sag' && a.test(z.text) && !gehoert.some(t => b.test(t))) sag(`Anschluss: „${z.text}“ in ${szene}, aber „${b.source}“ kam auf diesem Weg nicht vor`);
       for (const e of EINMAL) if (z.art === 'sag' && e.test(z.text) && gehoert.some(t => e.test(t))) sag(`Anschluss: „${z.text}“ kommt zweimal vor`);
       gehoert.push(z.text); if (z.o?.verkleidung) an = 'statue'; if (z.o?.enthuellung) an = 'aus';
@@ -38,12 +44,17 @@ export function anschluss(ablauf, sag) {
   }
 }
 /* Who is on stage. Whoever speaks, types or is moved needs an entrance (@auf) since the last @ort and must not have left */
-const BRAUCHT = { telefon: ['SCHACHT'], zeig: ['BRÖMMEL'], bart: ['HELD', 'BRÖMMEL'], kopf: ['STATUE'], schueler: ['STATUE'], hatschi: ['STATUE'], zaehlen: ['ZAHL'], anruf: ['HELD'], balken: ['HELD'], nummer: ['HELD'], muetze: ['HELD'] };
+const BRAUCHT = { telefon: ['SCHACHT'], zeig: ['BRÖMMEL'], bart: ['HELD', 'BRÖMMEL'], kopf: ['STATUE'], schueler: ['STATUE'], hatschi: ['STATUE'], zaehlen: ['ZAHL'], anruf: ['HELD'], balken: ['HELD'], nummer: ['HELD'], muetze: ['HELD'], sieb: ['ZAHL'], handy: ['MUTTER'], platsch: ['MUTTER', 'BRÖMMEL', 'HELD'], stuhl: ['STATUE'], schatten: ['HELD'] };
+/* commands and shots that need the things of one place, or somebody to hold them */
+const NUR = { computer: 'buero', kammer: 'flur', grill: 'halle', rauch: 'halle', dino: 'halle', schatten: 'halle', platsch: 'halle' }, NURSCHUSS = { bildschirm: 'buero', kammer: 'flur', kammertuer: 'flur', grill: 'halle', dinoleer: 'halle' };
 export function besetzung(ablauf, sag) {
-  let da = new Set(), szene = ''; const fehlt = (wer, was) => { if (!da.has(wer)) sag(`Szene ${szene}: ${wer} ist nicht auf der Bühne: ${was}`); };
+  let da = new Set(), szene = '', ort = '', pc = false; const fehlt = (wer, was) => { if (!da.has(wer)) sag(`Szene ${szene}: ${wer} ist nicht auf der Bühne: ${was}`); };
   for (const z of ablauf) {
+    const muss = z.art === 'regie' && (NUR[z.b] ?? (z.b === 'schuss' && NURSCHUSS[z.a[0]])); if (muss && muss !== ort) sag(`Szene ${szene}: @${z.b} ${z.a} geht nur in ${muss}`);
+    if (z.b === 'computer') pc = true; if (z.b === 'senden' && !pc || z.b === 'schuss' && z.a[0] === 'guide') fehlt('AUDIOGUIDE', `@${z.b} ${z.a}`);
     if (z.art === 'szene') szene = z.id; else if (z.art === 'sag') fehlt(z.wer, `„${z.text}“`); else if (z.art === 'tippen') fehlt('HELD', `„${z.text}“`);
-    else if (z.b === 'ort') da = new Set(); else if (z.b === 'auf') da.add(z.a[0]); else if (z.b === 'ab') { fehlt(z.a[0], '@ab'); da.delete(z.a[0]); } else if (z.b === 'rueck') fehlt(z.a[0], '@rueck'); else for (const w of BRAUCHT[z.b] ?? []) fehlt(w, '@' + z.b);
+    else if (z.b === 'ort') { da = new Set(); ort = z.a[0]; pc = false; } else if (z.b === 'auf') da.add(z.a[0]); else if (z.b === 'ab') { fehlt(z.a[0], '@ab'); da.delete(z.a[0]); } else if (['rueck', 'eimer', 'nass', 'blicke'].includes(z.b)) fehlt(z.a[0], '@' + z.b);
+    else if (z.b === 'kammer') { if (z.a[0] === 'rein') { fehlt('ZAHL', '@kammer rein'); da.delete('ZAHL'); } } else if (z.b === 'eltern') { if (!['eimer', 'hund'].includes(z.a[0])) fehlt('ELTERN', '@eltern ' + z.a[0]); } else for (const w of BRAUCHT[z.b] ?? []) fehlt(w, '@' + z.b);
   }
 }
 if (process.argv[1]?.endsWith('pruefen.mjs')) {
@@ -53,7 +64,7 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   for (const { datei: d, nr, kurz, wege, vorgabe } of FOLGEN) {
     const S = lies(text('folgen/' + d), w => sag(d, w)), ids = S.map(s => s.id), Z = S.flatMap(s => s.zeilen).flatMap(z => z.art === 'wahl' ? [z, ...z.liste.flatMap(l => l.danach)] : [z]), tipp = Z.flatMap(z => z.art === 'wahl' ? z.liste : z.art === 'tippen' ? [z] : []);
     if (new Set(ids).size < ids.length) sag(d, 'Szene doppelt'); const gemerkt = new Set(tipp.map(t => t.o.merke).filter(Boolean));
-    for (const t of tipp) { for (const k in t.o) if (!OPTIONEN.has(k)) sag(d, `unbekannte Option „${k}“ bei „${t.text}“ (ein Satz darf nie vorzeitig enden)`); const x = t.text.replaceAll('{NAME}', '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag(d, `„${x[0]}“ in „${t.text}“ lässt sich nicht einfach tippen`); }
+    for (const t of tipp) { for (const k in t.o) if (!OPTIONEN.has(k)) sag(d, `unbekannte Option „${k}“ bei „${t.text}“ (ein Satz darf nie vorzeitig enden)`); const x = t.text.replaceAll('{NAME}', '').match(/[^A-Za-zÄÖÜäöüß0-9 @.,;:!?'"()\-]/); if (x) sag(d, `„${x[0]}“ in „${t.text}“ lässt sich nicht einfach tippen`); }
     for (const z of Z) {
       if (z.art === 'wahl') { const a = z.liste.map(l => l.text[0].toLowerCase()); if (z.liste.length < 2) sag(d, `nur eine Antwort: „${z.liste[0].text}“`); if (new Set(a).size < a.length) sag(d, `gleicher Anfangsbuchstabe: ${z.liste.map(l => l.text).join(' / ')}`); }
       if (z.art === 'regie') { if (!befehle.has(z.b)) sag(d, `Zeile ${z.nr + 1}: unbekannter Befehl @${z.b}`); if (z.b === 'schuss' && !schuesse.has(z.a[0])) sag(d, `Zeile ${z.nr + 1}: Einstellung ${z.a[0]} gibt es nicht`); if (z.b === 'ton' && !toene.has(z.a[0])) sag(d, `Zeile ${z.nr + 1}: Ton ${z.a[0]} gibt es nicht`); if (['auf', 'ab', 'rueck'].includes(z.b) && !figuren.has(z.a[0])) sag(d, `Zeile ${z.nr + 1}: Figur ${z.a[0]} gibt es nicht`); if (z.b === 'geh' && !ids.includes(z.a[0])) sag(d, `Zeile ${z.nr + 1}: Szene ${z.a[0]} gibt es nicht`); }
@@ -71,11 +82,13 @@ if (process.argv[1]?.endsWith('pruefen.mjs')) {
   }
   for (const s of extraSaetze()) if (!da.has(kennung(s.wer, s.text)) || !fs.existsSync(pfad(`stimmen/${kennung(s.wer, s.text)}.mp3`))) sag('Verhör', `keine Aufnahme: ${s.wer}: ${s.text}`);
   for (const t of TAETER) for (const k of ['a1', 'a2', 'az']) { const [a, b] = t[k]; if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`); if (b.length <= a.length) sag('Verhör', `die freche Antwort ist nicht länger: ${b}`); }
+  for (const [a, b] of [...FRECH.wo, ...FRECH.wo4].map(x => ['Ich war', x]).concat([...FRECH.weil, ...FRECH.weil4].map(x => ['Das ist nur so', x]))) if (a[0] === b[0]) sag('Verhör', `gleicher Anfangsbuchstabe: ${a} / ${b}`);
   for (const w of REIHE) if (TAETER.filter(t => t.wer === w).length < 3) sag('Verhör', `zu wenige Schuldige bei ${w}`);
-  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...WO3, ...WEIL3, ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
+  for (const t of [...TAETER.flatMap(t => [t.n, ...t.a1, ...t.a2, ...t.az]), ...DING.flat(), ...WO, ...WEIL, ...WO3, ...WEIL3, ...WO4, ...WEIL4, ...Object.values(FRECH).flat(), ...THEMEN.flatMap(t => t.a), ...WER, ...WO2, ...Object.values(REPARATUR), AUSSAGE]) { const x = t.replace(/\{.\}/g, '').match(/[^A-Za-zÄÖÜäöüß0-9 .,;:!?'"()\-]/); if (x) sag('Verhör', `„${x[0]}“ in „${t}“ lässt sich nicht einfach tippen`); }
   // all episodes in a row, with every combination of remembered answers that chance finds in 6000 evenings
   const teile = FOLGEN.map(f => lies(text('folgen/' + f.datei), () => { })), gemeldet = new Set(), wege = new Set(); for (let k = 0; k < 6000; k++) { let akte = [], alles = []; for (const S of teile) { const w = weg(S, l => Math.random() * l.length | 0, akte); alles.push(...w.ablauf); akte = [...akte, ...w.merk]; wege.add(w.merk.join()); } anschluss(alles, t => gemeldet.add(t)); besetzung(alles, t => gemeldet.add(t)); } gemeldet.forEach(t => sag('Folgen', t)); console.log(`Anschlüsse: ${wege.size} verschiedene Wege geprüft`);
   for (const [a] of VORHER) if (!teile.flatMap(alleSaetze).some(z => a.test(z.text))) sag('pruefen.mjs', `Anschlussregel ohne Satz: ${a.source}`);
+  for (const M of [[...FOLGEN.map(f => f.wort), 'Hauptmenü'], ...FOLGEN.slice(1).map(f => ['Folge ' + f.nr, 'Verhör', 'Nochmal', 'Hauptmenü'])]) if (new Set(M.map(x => x[0])).size < M.length) sag('main.js', `gleiche Anfangsbuchstaben im Menü: ${M}`);
   for (const s of STELLEN) if (!alleIds.has(s[2])) sag('stellen.js', `Szene ${s[2]} gibt es nicht`);
   console.log(fehler.length ? 'FEHLER\n' + fehler.join('\n') : 'alles in Ordnung'); process.exitCode = fehler.length ? 1 : 0;
 }

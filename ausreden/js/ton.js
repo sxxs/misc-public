@@ -16,7 +16,7 @@ export function starte(ctx) {
   halle = ac.createConvolver(); halle.buffer = ir; const hv = ac.createGain(); hv.gain.value = .5; halle.connect(hv).connect(comp);
   for (const [n, v, h] of [['musik', GRUND.musik * PEGEL.musik, 0], ['fx', GRUND.fx * PEGEL.fx, .2], ['stimme', GRUND.stimme * PEGEL.stimme, .1]]) { const g = ac.createGain(); g.gain.value = v; g.connect(comp); const s = ac.createGain(); s.gain.value = h; g.connect(s).connect(halle); bus[n] = g; }
   bus.halle = halle; ac.resume?.();
-  fetch('musik/tusch.mp3?v=0.8.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
+  fetch('musik/tusch.mp3?v=0.9.0').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { tuschBuf = b; }).catch(() => { });
 }
 const GRUND = { musik: .5, fx: 1.2, stimme: 1.1 };
 export const PEGEL = { musik: 1, fx: 1, stimme: 1 }; try { Object.assign(PEGEL, JSON.parse(localStorage.getItem('ausreden:pegel'))); } catch { }
@@ -58,6 +58,17 @@ export const fx = {
   code() { const t = ac.currentTime; [880, 698, 1047].forEach((f, i) => klang(t + i * .16, { typ: 'square', f, d: .09, v: .07, cut: 3200 })); },
   tor() { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 320, f2: 700, a: .15, d: 1.1, v: .5 }); for (let i = 0; i < 16; i++) rausch(t + i * .065, { f: 1700, q: 5, d: .03, v: .14 }); },
   fiep() { const t = ac.currentTime; for (const k of [0, .17]) klang(t + k, { f: 2300, f2: 3100, a: .01, d: .08, v: .1, x: -.3 }); },
+  // episode 4
+  klopf() { const t = ac.currentTime; for (const k of [0, .19, .38]) { klang(t + k, { f: 235, f2: 130, d: .09, v: .6, x: -.1 }); rausch(t + k, { f: 850, q: 1.6, d: .04, v: .4, x: -.1 }); } },
+  besen() { const t = ac.currentTime; for (const k of [0, .55]) { rausch(t + k, { f: 1500, f2: 3600, q: .7, a: .12, d: .26, v: .4, x: .3 - k }); rausch(t + k + .05, { f: 5200, q: 2, a: .1, d: .2, v: .1, x: .3 - k }); } },
+  wackel() { const t = ac.currentTime; for (let i = 0; i < 4; i++) klang(t + i * .1, { typ: 'triangle', f: i % 2 ? 430 : 380, d: .05, v: .2, x: .2 }); },
+  plopp() { const t = ac.currentTime; klang(t, { f: 260, f2: 900, a: .004, d: .07, v: .6, x: .2 }); klang(t + .012, { typ: 'triangle', f: 520, f2: 1300, d: .05, v: .2, x: .2 }); },
+  hammer() { const t = ac.currentTime; klang(t, { f: 320, f2: 150, d: .08, v: .7 }); klang(t, { typ: 'triangle', f: 1900, d: .06, v: .14 }); rausch(t, { f: 1300, q: .9, d: .045, v: .5 }); },
+  wasser() { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 2600, f2: 380, a: .006, d: .6, v: 1 }); klang(t, { f: 160, f2: 45, d: .25, v: .55 }); for (let i = 0; i < 12; i++) klang(t + .15 + i * .055 + Math.random() * .04, { f: 500 + Math.random() * 700, f2: 1100 + Math.random() * 900, d: .045, v: .11, x: Math.random() }); },
+  zisch() { const t = ac.currentTime; rausch(t, { typ: 'highpass', f: 3800, a: .03, d: 1.5, v: .28, x: .5 }); rausch(t, { f: 6200, q: 1.5, a: .1, d: 1, v: .14, x: .5 }); },
+  applaus() { const t = ac.currentTime; for (let i = 0; i < 90; i++) rausch(t + Math.random() * 1.5, { f: 900 + Math.random() * 1500, q: 1.3, a: .001, d: .035, v: .16 + Math.random() * .16, x: Math.random() * 1.2 - 1 }); },
+  trappel() { const t = ac.currentTime; for (let i = 0; i < 26; i++) { const x = -1 + i / 13; klang(t + i * .085 + Math.random() * .03, { f: 130 + Math.random() * 60, f2: 70, d: .06, v: .34, x }); rausch(t + i * .085, { f: 700, q: 1, d: .03, v: .14, x }); } },
+  wuff() { const t = ac.currentTime; for (const k of [0, .2]) { klang(t + k, { typ: 'sawtooth', f: 420, f2: 210, a: .008, d: .09, v: .3, cut: 1700 }); rausch(t + k, { f: 1100, q: 1.5, d: .06, v: .2 }); } },
   quassel() { const t = ac.currentTime; for (let i = 0; i < 11; i++) { const f = 260 + Math.random() * 240; klang(t + i * .115 + Math.random() * .03, { typ: 'sawtooth', f, f2: f * (.8 + Math.random() * .5), a: .012, d: .075, v: .09, cut: 2400, x: .4 }); } }, // somebody upset at the other end of the line
   hatschi() { // two gasps, then the sneeze at .95 s; the mouth in folge.js follows the same times
     const t = ac.currentTime; for (const [z, f, v] of [[0, 900, .3], [.45, 1300, .42]]) { rausch(t + z, { f, f2: f * 1.9, q: 1.1, a: .16, d: .1, v }); klang(t + z, { typ: 'triangle', f: 165, f2: 230, a: .12, d: .12, v: .12, cut: 900 }); }

@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # Paper theatre typing game (v0.8.0)
+├── ausreden/                  # Paper theatre typing game (v0.9.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # Knitted Christmas cat jump & run (v2.1.0)
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Ausreden
 
-Paper theatre typing game in episodes (v0.8.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
+Paper theatre typing game in episodes (v0.9.0). Physical keyboard required. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -62,7 +62,7 @@ Paper theatre typing game in episodes (v0.8.0). Physical keyboard required. Vani
 
 **Rules to keep:**
 - Reading is free: the clock starts with the first key. Suspicion (`B.st.sus`) rises only in pauses inside a sentence, relative to the player's own pace (`takt()`)
-- The key to press is never lit up at once, only after hesitation (paper keyboard)
+- The key to press is never lit up at once, only after hesitation (paper keyboard). Only exception: the first `@` is explained in words at once, the second after two seconds (`affen` in the profile). Slips with AltGr/Option or a forgotten ⇧ get a hint and never count as typos (`ausrutscher` in `tippen.js`)
 - The hero never speaks aloud: that is the player
 - Music stays in the background: no walking bass, no flute-like leads (rejected by the user)
 - Sweating follows the player's own error rate (`merkTaste` in `speicher.js`): generous start, then two or three typos in a row or a tenth more than usual. Only the first miss at a letter counts
@@ -79,19 +79,19 @@ Paper theatre typing game in episodes (v0.8.0). Physical keyboard required. Vani
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
 **Files:**
-- `folgen/folge-1.txt` to `folge-3.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
-- Episodes depend on returning and ambiguous lines: a sentence is planted casually and comes back soon after, within the same episode, where it fits unexpectedly. The plan is at the top of `folge-2.txt` and `folge-3.txt`. Answers of earlier episodes (`profil().akte`, `akten[2]` ...) may change what others say, never what the player types
+- `folgen/folge-1.txt` to `folge-4.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
+- Episodes depend on returning and ambiguous lines: a sentence is planted casually and comes back soon after, within the same episode, where it fits unexpectedly. The plan is at the top of `folge-2.txt`, `folge-3.txt` and `folge-4.txt`. New planted lines get a rule in `VORHER`. Answers of earlier episodes (`profil().akte`, `akten[2]` ...) may change what others say, never what the player types
 - `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (sentence frames x absurd slots), `faelle.js` its culprits and their follow-up questions, `speicher.js` progress per name (`localStorage` key `ausreden:v1`)
 - `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
 - `ton.js` synthesised effects and volumes, `stimme.js` recorded voices (`stimmen/<key>.mp3`) with lip sync, `musik.js` two-layer loops (`musik/<piece>-ruhig|voll.mp3`), the second layer follows the typing flow
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.8.0` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
+**Versioning:** bump `0.9.0` in all import map entries of `index.html`, `VERSION` in `main.js`, `musik.js` and `stimme.js`, and the fanfare URL in `ton.js`
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`). Add a place there whenever the user should look at or listen to a change
 
-**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays nine routes in a browser, about three minutes, not while voices are being rendered: both need much memory, `"Folge 2"` as argument plays only that episode, every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+**Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (script, a second) and `node ausreden/werkzeug/spieltest.mjs` (plays twelve routes in a browser, about six minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@`, `Reste` only what episode 4 leaves behind on the figures; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
 ### Pocket Heist
 

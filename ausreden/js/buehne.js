@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { card, put, gruppe, F, dispose } from './papier.js';
 import { ORTE } from './orte.js';
-import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, LAUNE, mundFuer } from './figuren.js';
+import { warte } from './uhr.js';
+import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
 
 const q = new URLSearchParams(location.search), LOW = q.has('low');
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10,13 +11,14 @@ const SCHUSS = { // camera shots: position, look-at
   zwei: [0, 2.7, 12, 0, 2.5, 0], total: [0, 3.1, 14.6, 0, 2.6, 0], held: [1.7, 2.35, 7.8, 1.75, 2.3, 0], npc: [-2.1, 2.9, 8.4, -2.05, 2.8, 0],
   thron: [2.3, 2.75, 11.4, 2.3, 2.5, 0], kisten: [-.3, 2.5, 5.3, -.3, 2.28, -2.3], kopfkiste: [4.65, 2.3, 3.9, 4.5, 1.78, -1.9], salat: [5.4, 2.5, 5.2, 5.05, 2.3, -.4], sieb: [5.9, 2.8, 4.2, 5.6, 2.75, .1], leer: [.9, 1.9, 2.4, .95, 1.63, -1.2], alle: [-.35, 2.85, 14, -.35, 2.5, 0],
   schild: [-.6, 3.1, 9.5, -.6, 3.9, -1.5], schloss: [.1, 2.3, 2.5, .1, 2.15, -1.4], yvonne: [-.42, 1.3, 2.2, -.42, 1.15, -2],
-  kaiser: [4, 2.5, 7.2, 4.1, 2.4, -.4], dino: [.1, 3.4, 6, .15, 3.3, -1.9], drei: [-.2, 2.8, 13, -.2, 2.5, 0], tuer: [-1.7, 2.7, 9.6, -1.9, 2.5, 0], hand: [2.3, 2.1, 6.4, 2.3, 2.1, .3], fern: [0, 3.4, 17, 0, 2.9, 0], helm: [5, 2.7, 6.8, 5, 2.4, .1], sockel: [.6, 2.6, 9.4, .7, 2.3, -.6], statue: [-3, 2.9, 8.2, -3.1, 2.7, -1], held2: [2.7, 2.35, 7.8, 2.75, 2.3, 0]
+  kaiser: [4, 2.5, 7.2, 4.1, 2.4, -.4], dino: [.1, 3.4, 6, .15, 3.3, -1.9], drei: [-.2, 2.8, 13, -.2, 2.5, 0], tuer: [-1.7, 2.7, 9.6, -1.9, 2.5, 0], hand: [2.3, 2.1, 6.4, 2.3, 2.1, .3], fern: [0, 3.4, 17, 0, 2.9, 0], helm: [5, 2.7, 6.8, 5, 2.4, .1], sockel: [.6, 2.6, 9.4, .7, 2.3, -.6], statue: [-3, 2.9, 8.2, -3.1, 2.7, -1], held2: [2.7, 2.35, 7.8, 2.75, 2.3, 0],
+  bildschirm: [4.1, 2.75, 4.7, 4.1, 2.85, 0], guide: [.1, 2.3, 1.9, .1, 2.36, -.4], kammer: [2.05, 2.85, 9.2, 2.05, 2.95, 0], kammertuer: [.4, 2.85, 10, .4, 2.75, 0], grill: [4.1, 2.9, 8.2, 4.1, 2.75, 0], flur: [-.35, 3.1, 14.2, -.35, 2.85, 0], besen: [1.15, 2.75, 10.6, 1.15, 2.55, 0], dinoleer: [-.3, 4.2, 11.2, -.3, 2.15, -1.2]
 };
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0, ratio = 1, slow = 0, frames = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern };
 const horcher = new Set();
 export const proBild = f => { horcher.add(f); return () => horcher.delete(f); };
 
@@ -48,12 +50,13 @@ export function init(canvas) {
 function groesse() { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }
 
 export function setzOrt(name, tag = false) { // tag: the same place by day
-  st.alarm = false; for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
+  st.alarm = false; tafelWeg(); for (const k in fig) fig[k].g.visible = false; // also when the place stays the same: whoever is needed gets an entrance
   if (ortName === name && ortTag === tag) return; if (ort) { S.remove(ort.g); dispose(ort.g); }
   ort = ORTE[name](tag); ortName = name; ortTag = tag; S.add(ort.g); const l = ort.licht; S.background.set(l.bg);
 }
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
+export const zielwerte = () => [...ziel].map(x => Math.round(x * 100) / 100);
 export function schuss(name, sofort) { const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
   const f = fig[name]; const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
@@ -79,6 +82,51 @@ export function konfetti(k = 70) {
   const cols = [F.rot, F.gelb, F.creme, '#2f7f86', '#e98fae']; const g = gruppe(S), teile = [];
   for (let i = 0; i < k; i++) { const c = new T.Mesh(new T.PlaneGeometry(.1 + Math.random() * .1, .07 + Math.random() * .1), new T.MeshStandardMaterial({ color: cols[i % 5], side: T.DoubleSide, roughness: .9 })); c.position.set((Math.random() - .5) * 9, 6 + Math.random() * 3.5, .4 + Math.random() * 2); c.userData = { v: 1.1 + Math.random() * 1.3, a: Math.random() * 6, r: Math.random() * 6 }; g.add(c); teile.push(c); }
   const weg = proBild((dt, t) => { let lebt = false; for (const c of teile) { const u = c.userData; if (c.position.y > .03) { lebt = true; c.position.y -= u.v * dt; c.position.x += Math.sin(t * 2 + u.a) * dt * .6; c.rotation.set(t * u.r, t * 2 + u.a, u.a); } } if (!lebt || t - t0 > 14) { weg(); S.remove(g); dispose(g); } }); const t0 = performance.now() / 1000;
+}
+/* ---------- episode 4: everything that flies or hangs. State first, then the movement in steps of 1/12 s ---------- */
+const TAKT = 1 / 12;
+/* a message leaves as a paper letter; x, y, z: where it comes from, nah: seen from close by */
+export async function brief(x, y, z, nah) {
+  const b = gruppe(S, x, y, z); put(b, card(1.3, .95, k => { k.rect(-.55, .06, 1.1, .76, F.creme, { edge: .04 }); k.line([[-.53, .8], [0, .36], [.53, .8]], '#c9a062', .035); k.ell(0, .38, .12, .12, F.rot, { n: 9, edge: .02 }); }, { glow: '#fff4dc', glowI: .25, cast: false }), 0, -.44, 0);
+  for (const [s, e] of [[-1, 0], [1, .02]]) { const f = put(b, card(1.4, .8, k => k.kurve([[s * .02, .1], [s * .3, .1], [s * .62, .42], [s * .56, .7], [s * .24, .46]], '#cfd6da', { edge: .025 }), { cast: false }), s * .46, -.1, -.03 + e); f.name = 'f'; }
+  const s = nah ? .42 : .85, h = nah ? .34 : .8; for (let i = 0; i < 10; i++) { const p = i / 9, q = s * Math.min(1, .3 + i * .28); b.scale.set(q, q, 1); b.position.set(x - Math.sin(p * 3) * h * .9 + p * p * h, y + (i < 3 ? i * .06 * h : (p * p * 5 + .1) * h), z + .1 + p * h * 1.4); b.rotation.z = Math.sin(i * 1.3) * .16 - p * .25; b.children.forEach(f => { if (f.name) f.scale.y = i % 2 ? 1 : -.5; }); await warte(TAKT); }
+  S.remove(b); dispose(b);
+}
+/* the notice: word cards on a board that hangs in front of everybody, with one loose red exclamation mark */
+let schildT = null; const TEXT = { kommt: ['KOMMT', 'NICHT', 'ALLE SIND KRANK!', true], bleibt: ['BLEIBT', 'NICHT', 'NACH HAUSE GEHEN!', false] }; // last: the mark starts behind the second word and moves to the first
+export function tafelWeg() { if (schildT) { S.remove(schildT.g); dispose(schildT.g); schildT = null; } }
+export function tafel(art, fertig) { // builds it; fertig: already changed
+  tafelWeg(); const [a, b, c, zurueck] = TEXT[art], g = gruppe(S, 0, .32, 3.1), G = document.createElement('canvas').getContext('2d'), wort = (t, gr, y, col) => { G.font = '100px Bowlby'; const w = G.measureText(t).width / 100 * gr + gr * .3; return Object.assign(put(g, card(w + .2, gr * 1.5, k => { k.cut([[-w / 2, .05], [w / 2, .08], [w / 2 - .02, gr * 1.24], [-w / 2 + .02, gr * 1.2]], col, { edge: .03 }); k.text(t, 0, gr * .3, gr); }, { px: 170, glow: '#ffffff', glowI: .42 }), 0, y, .05), { w }); };
+  put(g, card(6.7, 2.7, k => { k.cut([[-3.2, .08], [3.2, .05], [3.18, 2.5], [-3.18, 2.54]], '#c08a4c', { edge: .06 }); for (const y of [.65, 1.3, 1.95]) k.line([[-3.1, y], [3.1, y + .02]], 'rgba(90,50,15,.35)', .025); for (const x of [-2.9, 2.9]) k.dot(x, 2.3, .07, '#5a3a22'); }, { glow: '#ffffff', glowI: .3 }), 0, 0, 0);
+  for (const x of [-2.9, 2.9]) put(g, card(.2, 5, k => k.line([[0, 0], [0, 5]], '#e2cfa0', .07)), x, 2.3, .02);
+  const A = wort(a, .63, 1.36, F.creme), N = wort(b, .63, 1.32, F.creme), U = wort(c, .56, .28, F.gelb), m = gruppe(g, 0, 2.4, .12), mb = .5, lu = .14; A.rotation.z = .015; N.rotation.z = -.012; if (U.w > 6.1) U.scale.x = 6.1 / U.w;
+  put(m, card(.7, 1.4, k => { k.kurve([[-.15, 1.2], [.15, 1.2], [.09, .42], [-.09, .42]], F.rot, { edge: .045 }); k.ell(0, .2, .13, .13, F.rot, { n: 10, edge: .04 }); k.dot(0, 1.12, .035, '#d8d8d8'); }, { glow: '#ffffff', glowI: .55 }), 0, -1.16, 0);
+  // two layouts: the mark behind the first word (1) or behind the second (0)
+  const ges = A.w + N.w + mb + lu, l = -ges / 2, platz = p => { A.position.x = l + A.w / 2; N.position.x = l + A.w + lu * (.6 + p * .4) + N.w / 2 + p * mb; m.position.x = p > .5 ? l + A.w + mb / 2 + .03 : l + ges - mb / 2 + .06; }; const x1 = l + A.w + mb / 2 + .03, x0 = l + ges - mb / 2 + .06, von = zurueck ? 0 : 1; platz(fertig ? 1 - von : von);
+  const h = gruppe(g, 3.5, -.6, .3); put(h, card(3.4, 2.4, k => { k.kurve([[1.55, -.1], [1.55, .5], [.3, .62], [.25, .2]], '#c7b38c'); k.rect(-1.25, .32, 1.7, .13, '#b98b52', { edge: .03 }); k.kurve([[-1.42, -.02], [-1.12, -.02], [-1.1, .82], [-1.44, .82]], '#5c6a75', { edge: .04 }); k.kurve([[.02, .2], [.42, .18], [.46, .6], [.04, .62]], F.haut2, { edge: .035 }); }, { glow: '#ffffff', glowI: .4 }), 0, 0, 0); h.visible = false;
+  schildT = { g, h, m, x0, x1, von, platz }; return schildT;
+}
+export async function tafelSpiel(art, fx) {
+  const t = tafel(art), { g, h, m } = t, setzN = p => { const x = m.position.x; t.platz(p); m.position.x = x; };
+  for (const y of [6.5, 4.6, 2.4, .75, .1]) { g.position.y = y; await warte(TAKT); } fx.klatsch(); beben(.5); for (const y of [.5, .26, .32]) { g.position.y = y; await warte(TAKT); }
+  await warte(1.25); const von = t.von ? t.x1 : t.x0, nach = t.von ? t.x0 : t.x1; h.visible = true; h.position.set(von + 1.55, 1.95, .35);
+  for (let i = 0; i < 3; i++) { h.rotation.z = -.55; await warte(.13); h.rotation.z = .06; fx.hammer(); beben(.4); m.rotation.z = i === 2 ? .5 : (i % 2 ? -.12 : .12); await warte(.12); }
+  h.rotation.z = -.5; for (const r of [-.55, .4, -.25]) { m.rotation.z = r; await warte(TAKT); } fx.wusch(0); // it comes off its nail and slides over one word
+  const n = 7; for (let i = 1; i <= n; i++) { const p = i / n, e = p * p * (3 - 2 * p); m.position.set(von + (nach - von) * e, 2.4 + Math.sin(p * Math.PI) * .42, .2); m.rotation.z = Math.sin(p * 6.28) * .35; setzN(t.von ? 1 - e : e); await warte(TAKT); }
+  m.position.set(nach, 2.4, .12); m.rotation.z = 0; m.scale.set(1.25, 1.25, 1); fx.klatsch(); h.position.x = nach + 1.55; h.rotation.z = .06; await warte(TAKT); fx.hammer(); beben(.6); m.scale.set(1, 1, 1); await warte(.14); h.visible = false; await warte(1);
+}
+export async function tafelHoch(fx) { if (!schildT) return; fx.wusch(1); for (const y of [.2, 1.2, 3.2, 5.6]) { schildT.g.position.y = y; await warte(TAKT); } tafelWeg(); }
+/* A bucket of water in one long throw: from (x0, y0) over the top at y 4.75 down to x1. Returns when it lands */
+export async function schwall(x0, y0, x1, y1) {
+  const g = gruppe(S, 0, 0, .9), C = ['#6fb6da', '#8fd6e8', '#b9e4f4', '#4f9ccb'], T1 = Array.from({ length: 11 }, (_, i) => { const m = put(g, card(1.7, 1.4, k => { k.kurve([[-.75, .55], [-.3, .2], [.35, .2], [.75, .5], [.62, .95], [.1, 1.15], [-.4, 1]], C[i % 4], { edge: .04 }); k.kurve([[-.35, .6], [.1, .5], [.45, .7], [.1, .82]], '#dff6ff', { edge: 0 }); }, { glow: C[i % 4], glowI: .18 }), 0, 0, (i % 3) * .04); m.geometry.translate(0, -.7, 0); m.userData.t = i * .062; m.visible = false; return m; });
+  const D = Array.from({ length: 16 }, (_, i) => { const m = put(g, tropfen(1.3), 0, 0, .15); m.userData = { t: Math.random() * .6, y: (Math.random() - .3) * 1.1 }; m.visible = false; return m; });
+  const wo = p => { const u = 1 - p, sy = 2 * 4.75 - (y0 + y1) / 2; return [x0 + (x1 - x0) * p, u * u * y0 + 2 * u * p * sy + p * p * y1]; };
+  for (let i = 0; ; i++) { const p = i / 9; for (const m of [...T1, ...D]) { const q = p - m.userData.t; m.visible = q > 0 && q < 1.02; if (!m.visible) continue; const [x, y] = wo(q), [xx, yy] = wo(q + .03), dick = .55 + Math.sin(Math.min(1, q) * Math.PI) * .75; m.position.x = x; m.position.y = y + (m.userData.y ?? 0); m.rotation.z = m.userData.y === undefined ? Math.atan2(yy - y, xx - x) : 0; if (m.userData.y === undefined) m.scale.set(dick * 1.15, dick, 1); } if (i === 9) { platsch(x1, y1); return g; } await warte(TAKT); }
+}
+export const weg = g => { S.remove(g); dispose(g); };
+function platsch(x, y) { // the crown where it lands; everything is gone after a second
+  const g = gruppe(S, x, y - .75, 2.1), k0 = put(g, card(4.4, 3, k => { const P = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14, q = i % 2 ? 1.1 : 1.95 - Math.abs(i - 7) * .04; P.push([Math.cos(a) * q, .25 + Math.sin(a) * q * 1.05]); } k.cut(P, '#8fd6e8', { edge: .06 }); k.kurve([[-1.1, .2], [1.1, .2], [.7, .85], [0, 1.15], [-.7, .85]], '#dff6ff', { edge: .03 }); }, { glow: '#8fd6e8', glowI: .2 }), 0, 0, 0);
+  k0.scale.set(.4, .3, 1); (async () => { for (const [a, b] of [[.6, .8], [.78, .98], [.82, .94], [.82, .92], [.82, .92], [.86, .7], [.9, .4], [.9, .12]]) { k0.scale.set(a, b, 1); await warte(TAKT); } S.remove(g); dispose(g); })();
 }
 export const beben = (v = 1) => { if (!RUHIG) st.wackel = v; };
 

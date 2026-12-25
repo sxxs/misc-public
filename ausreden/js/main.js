@@ -14,7 +14,7 @@ import { FOLGEN } from './folgen.js';
 import { ausstellung, automat, nachspiel } from './ausstellung.js';
 import { sammlung, neue, meldung } from './sammlung.js';
 
-const VERSION = '0.8.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.9.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 async function menue(liste, fuss = 'Lostippen oder anklicken', bei = {}) { // bei.patzer(n) while typing, bei.fertig(result of tippe, null after a click), bei.ungezaehlt, bei.buchstabe(share, n, text), bei.anders(f) as in waehle; menu items are typed (or clicked), like everything else
@@ -46,11 +46,11 @@ async function folge(ab, f = FOLGEN[0]) {
   const S = szenen[f.nr]; await spieleFolge(S, ab, f); const b = Rueck.befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); R.tafel(R.unterzeile('Fortsetzung folgt', f.frage, true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('titel', true);
   const p = profil(), ids = new Set(S.flatMap(s => s.zeilen).flatMap(z => z.art === 'wahl' ? z.liste.map(l => l.id) : [])), alle = anzahlAntworten(S), da = p.wahl.filter(x => ids.has(x)).length;
   R.tafel(karte('MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), f.stempel, [['Beruf', f.beruf], ['Ausreden gefunden', `${da} von ${alle}`], ['Wege gefunden', `${f.wege.filter(w => gesehen(w[0])).length} von ${f.wege.length}`], ...griffZeilen()], f.wege.find(w => !gesehen(w[0]))?.[1] ?? (da < alle ? 'Du warst überall. Aber gesagt hast du noch nicht alles.' : 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.')));
-  const n = FOLGEN.find(x => x.nr === f.nr + 1); return menue([...(n ? [n.wort] : []), 'Verhör', 'Nochmal', 'Hauptmenü']);
+  const n = FOLGEN.find(x => x.nr === f.nr + 1); return menue([...(n ? ['Folge ' + n.nr] : []), 'Verhör', 'Nochmal', 'Hauptmenü']);
 }
 /* plays an episode, then whatever is chosen on the staff card, until somebody wants the main menu */
 async function abend(modus, ab, f) {
-  for (; ;) { const e = modus === 'v' ? await verhoer() : await folge(ab, f); R.tafel(); ab = null; imMenue = false; if (e === 'Hauptmenü') return; if (e === 'Verhör') modus = 'v'; const n = FOLGEN.find(x => x.wort === e); if (n) { f = n; modus = 'f'; } }
+  for (; ;) { const e = modus === 'v' ? await verhoer() : await folge(ab, f); R.tafel(); ab = null; imMenue = false; if (e === 'Hauptmenü') return; if (e === 'Verhör') modus = 'v'; const n = FOLGEN.find(x => 'Folge ' + x.nr === e); if (n) { f = n; modus = 'f'; } }
 }
 async function verhoer() { neueSitzung(); const e = await spieleVerhoer(); const b = Rueck.befund(); await portrait(); R.tafel(karte('MUSEUM FÜR FAST ALLES · VERHÖRPROTOKOLL', `${e.punkte} ${e.punkte === 1 ? 'Ausrede' : 'Ausreden'}`, e.rekord ? 'REKORD' : '', [['Name', name()], ['Dienstgrad', e.rang], ['Bestleistung', profil().best], ...(e.taeter ? [['Schuld war', e.taeter]] : []), ...griffZeilen().slice(0, 2)], b ? b[1] : '')); return (await menue(['Nochmal', 'Hauptmenü'])); }
 

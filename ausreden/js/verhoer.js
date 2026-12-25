@@ -6,7 +6,7 @@ import { spiele, fluss } from './musik.js';
 import { tippe, waehle, finde, hinweis, urteil } from './tippen.js';
 import { profil, schwaeche, sichern } from './speicher.js';
 import { paint, F } from './papier.js';
-import { START, saetzeVon, DING, WO, WEIL, WO3, WEIL3, THEMEN, JA, NEIN, fuerWen } from './texte.js';
+import { START, saetzeVon, DING, WO, WEIL, WO3, WEIL3, WO4, WEIL4, FRECH, punkt, THEMEN, JA, NEIN, fuerWen } from './texte.js';
 import { TAETER, danach, satz, WER, WO2, REPARATUR, AUSSAGE } from './faelle.js';
 import { warte } from './uhr.js';
 import { ladeSaetze } from './stimme.js';
@@ -23,8 +23,9 @@ function uebung(text) {
   return g.reduce((x, q) => x + schwaeche(q.g), 0) / (g.length || 1) + Math.min(1.5, text.toLowerCase().split(/[^a-zäöüß]+/).reduce((x, w) => x + (W[w] ?? 0), 0) * .3);
 }
 const beste = (n, f) => Array.from({ length: n }, f).map(x => [x, uebung(x) + Math.random() * .4]).sort((x, y) => y[1] - x[1])[0][0];
-/* places and reasons with digits and rare letters only once episode 3 has introduced them, and only in the bold answer: the safe one stays easy */
-const neu = schwer => schwer && (profil().gesehen ?? []).includes('zwoelf') && Math.random() < .6, ort = schwer => zieh(neu(schwer) ? WO3 : WO, alt.o), grund = schwer => zieh(neu(schwer) ? WEIL3 : WEIL, alt.w);
+/* places and reasons with digits and rare letters only once episode 3 has introduced them, signs once episode 4 has, and only in the bold answer: the safe one stays easy */
+const war = s => (profil().gesehen ?? []).includes(s), neu = (schwer, leicht, drei, vier) => { const L = [...war('zwoelf') ? [drei] : [], ...war('antwort') ? [vier, vier] : []]; return schwer && L.length && Math.random() < .6 + .1 * L.length ? eins(L) : leicht; };
+const ort = schwer => zieh(neu(schwer, WO, WO3, WO4), alt.o), grund = schwer => zieh(neu(schwer, WEIL, WEIL3, WEIL4), alt.w), frech = was => eins(war('antwort') && Math.random() < .6 ? FRECH[was + 4] : FRECH[was]);
 /* a question without memory */
 export function frage(t = zieh(THEMEN, alt.t)) {
   const f = zieh(t.f, alt.f), frei = t.a.filter(a => !alt.a.includes(a)), a = beste(3, () => eins(frei.length ? frei : t.a)); alt.a.push(a); if (alt.a.length > 6) alt.a.shift(); const d = zieh(DING, alt.d);
@@ -37,7 +38,7 @@ function akte() {
   const k = R.el('div', 'zettel akte leer'), p = R.el('div', 'p'), Z = {}; k.append(p); p.append(R.el('b', '', 'Akte')); for (const [w, t] of [['wer', 'Schuld'], ['wo', 'Du warst'], ['weil', 'Weil']]) { const z = R.el('div', 'zeile'), v = R.el('span'); z.append(R.el('small', '', t), v); z.hidden = true; p.append(z); Z[w] = [z, v]; }
   return { k, setz(w, t) { Z[w][1].textContent = t; Z[w][0].hidden = false; k.classList.remove('leer'); fx.papier(.5); }, zu(an) { k.classList.toggle('zu', an); fx.papier(); }, neu() { for (const w in Z) Z[w][0].hidden = true; k.classList.add('leer'); } };
 }
-const fuell = (t, o) => t.replace(/\{(.)\}/g, (_, k) => o[k]);
+const fuell = (t, o) => punkt(t.replace(/\{(.)\}/g, (_, k) => o[k]));
 
 export async function spieleVerhoer() {
   const stand = document.querySelector('#stand'), H = B.fig.HELD, p = profil(); let zeuge = TAETER.find(t => t.id === p.verhoer), wer = zeuge ? danach(zeuge.wer) : 'BRÖMMEL', punkte = 0, nasen = 3, runde = 0, erste = true, taeter = null;
@@ -65,10 +66,10 @@ export async function spieleVerhoer() {
     erste = false; const eigene = TAETER.filter(t => t.wer === wer), x = zieh(eigene, alt.n), y = zieh(eigene.filter(t => t !== x), alt.n), T = THEMEN[0], ich = T.a.filter(a => a[0] === 'I'), das = T.a.filter(a => a[0] === 'D');
     await sag('prueft', zieh(T.f, alt.f)); let a = await antwort([fuell(eins(das), x), fuell(eins(ich), y)], { fuss: runde < 9 ? 'Wer soll es gewesen sein? Merk es dir gut.' : '' }); const t = taeter = [x, y][a.k], anderer = [y, x][a.k]; p.verhoer = t.id; sichern(); A.setz('wer', t.n); if (nasen < 1) return;
     await sag('stutzt', t.q1); await antwort(t.a1, { dreist: 1 }); if (nasen < 1) return; await sag('prueft', t.q2); a = await antwort(t.a2, { dreist: 1 }); if (nasen < 1) return; if (a.ok) await sag('glaubt', t.r, { weiter: true });
-    await sag('prueft', fuerWen(zieh(THEMEN[2].f, alt.f), wer)); const o = [ort(), ort(true)]; while (o[1] === o[0]) o[1] = eins(WO); a = await antwort([`Ich war ${o[0]}.`, `Da war ich ${o[1]}. Und das ist nicht verboten.`], { dreist: 1 }); const wo = o[a.k], wo2 = o[1 - a.k]; A.setz('wo', wo); if (nasen < 1) return; if (a.ok) await ja();
+    await sag('prueft', fuerWen(zieh(THEMEN[2].f, alt.f), wer)); const o = [ort(), ort(true)]; while (o[1] === o[0]) o[1] = eins(WO); a = await antwort([`Ich war ${o[0]}.`, fuell(frech('wo'), { o: o[1] })], { dreist: 1 }); const wo = o[a.k], wo2 = o[1 - a.k]; A.setz('wo', wo); if (nasen < 1) return; if (a.ok) await ja();
     const q = frage(THEMEN[eins([1, 4])]); await sag('prueft', fuerWen(q.f, wer)); a = await antwort([q.a]); if (nasen < 1) return; if (a.ok) await ja();
     if (Math.random() < .6) await falle('wer', t.n, anderer.n); else await falle('wo', wo, wo2); if (nasen < 1) return;
-    await sag('prueft', fuerWen(zieh(THEMEN[3].f, alt.f), wer)); const w = [beste(2, () => grund()), beste(2, () => grund(true))]; while (w[1] === w[0]) w[1] = eins(WEIL); a = await antwort([`Das ist nur so, weil ${w[0]}.`, `Ich darf das, weil ${w[1]}.`]); A.setz('weil', w[a.k]); if (nasen < 1) return; if (a.ok) await ja();
+    await sag('prueft', fuerWen(zieh(THEMEN[3].f, alt.f), wer)); const w = [beste(2, () => grund()), beste(2, () => grund(true))]; while (w[1] === w[0]) w[1] = eins(WEIL); a = await antwort([`Das ist nur so, weil ${w[0]}.`, fuell(frech('weil'), { w: w[1] })]); A.setz('weil', w[a.k]); if (nasen < 1) return; if (a.ok) await ja();
     await sag('streng', satz('alles', wer)); a = await antwort([fuell(AUSSAGE, { n: t.n, o: wo, w: w[a.k] })], { wert: 2 }); if (nasen < 1) return; if (a.ok) await sag('glaubt', satz('akte', wer), { weiter: true }); zeuge = t;
   };
   for (; ;) { await fall(); if (nasen < 1) break; const neu = danach(wer); B.ab(wer); fx.wusch(0); A.neu(); B.auf(neu, -2.75); fx.wusch(1); wer = neu; ladeSaetze(saetzeVon(wer)); await warte(.7); stell(); }

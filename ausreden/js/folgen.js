@@ -9,5 +9,6 @@ export const FOLGEN = [
     wege: [['bus', 'Im Schulbus sitzt jemand auf deinem Platz.'], ['fund', 'Im Fundbüro wurdest du schon abgegeben.'], ['schule', 'In der Klasse fehlt noch jemand. Zahl hat nichts gemerkt.'], ['bleibt', 'Im Museum wäre noch ein Sockel frei.'], ['wechsel', 'Die Statue würde sich auch mal abwechseln.']] },
   { nr: 3, wort: 'Dritte Folge', datei: 'folge-3.txt', titel: 'Es fehlt nichts', vorgabe: ['depot'], frage: 'Und wie erklärt man das alles den Eltern?', beruf: 'Vertretungsdirektorinnenvertretung', stempel: 'ABGEHAKT',
     kurz: { inventur: 'Inventur', kopf: 'Kopf', depot: 'Depot', salat: 'Salat', kaiser: 'Majestät', zwoelf: 'Nichts', telefon: 'Telefon' },
-    wege: [['depot', 'Im Depot wartet eine Kiste auf jemanden, der acht gibt.'], ['kaiser', 'Der Sockel des Kaisers wäre für dich noch frei.']] }
+    wege: [['depot', 'Im Depot wartet eine Kiste auf jemanden, der acht gibt.'], ['kaiser', 'Der Sockel des Kaisers wäre für dich noch frei.']] },
+  { nr: 4, wort: 'Vierte Folge', datei: 'folge-4.txt', titel: 'Betreff: Alles in Ordnung', vorgabe: ['mechaniker'], frage: 'Was will der Dino?', beruf: 'Absender (an alle)', stempel: 'GESENDET', kurz: { elternabend: 'Klingel', post: 'Post', eimer: 'Eimer', mechaniker: 'Mechaniker', kammer: 'Besenkammer', grill: 'Grill', empfang: 'Treffer', antwort: 'Antwort' }, wege: [['mechaniker', 'Im Aufzug sucht eine Mutter noch einen Mechaniker.'], ['kammer', 'In der Besenkammer wäre noch Platz für eine automatische Antwort.']] }
 ];

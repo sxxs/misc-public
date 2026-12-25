@@ -1,6 +1,14 @@
 // Places worth rehearsing. No DOM, also checked by werkzeug/pruefen.mjs.
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
+  ['Folge 4: Der Klammeraffe', 'Erstes @ mit Hinweis, das H fällt aus dem Computer. Am besten selbst tippen', 'post', /In die Mitte gehört/, /^Was\? Nicht an alle/],
+  ['Folge 4: Zwanzig Eimer', 'Die Eltern rennen, Zahl verschwindet mit Sieb in der Besenkammer', 'eimer', /^@eltern eimer/, /^@auf SCHACHT/, { nimm: /20 Meter/ }],
+  ['Folge 4: Das Ausrufezeichen hängt schief', 'Kowalkes Schild, dann drei Omas und ein Hund', 'eimer', /^Noch mehr Leute/, /^@ton rums/],
+  ['Folge 4: Der Mechaniker', 'Neue Stimme und neue Figur: die Mutter', 'mechaniker', /Sind Sie der Mechaniker/, /Das kann dauern/, { nimm: /fegen/ }],
+  ['Folge 4: In der Besenkammer', 'Querschnitt, Klopfen, automatische Antwort', 'kammer', /^Und ich habe nur ein Sieb/, /Wie ist mein Kind/, { merk: ['kammer'] }],
+  ['Folge 4: Endlich treffe ich Sie!', 'Rauch und ein Eimer Wasser', 'empfang', /Und wo ist Herr Zahl/, /Mitten ins Sieb/],
+  ['Folge 4: Wer hat den Pudding gegessen?', 'Alle Blicke, dann der lange Satz', 'empfang', /^Nur eine Frage/, /Das kann nur meins/],
+  ['Folge 4: Was will der Dino?', 'Leerer Platz, nasse Spuren, Schatten', 'antwort', /^@musik traum/, /^@schwarz/],
   ['Folge 3: Gib acht!', 'Der Code zum Depot, Rolltor, wachsende Wörter', 'depot', /^Den Code darf/, /Guten Tag, Yvonne/, { nimm: /haltermaus/ }],
   ['Folge 3: Vorsicht, Kopf!', 'Die Kiste und was darin liegt', 'depot', /^Vorsicht, Kopf!/, /Kopfsalat/, { nimm: /Perfekt/ }],
   ['Folge 3: Die echte Direktorin', 'Neue Stimme, neue Figur', 'salat', /nur kurz weg/, /neue Frisur/, { nimm: /Gurken/ }],

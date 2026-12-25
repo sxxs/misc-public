@@ -14,12 +14,20 @@ Jede Folge bringt eine Neuerung. Sie steht zuerst in einem kurzen Satz, kommt in
 |---|---|---|
 | 1, 2 | häufige Wörter, kurze Sätze, Punkt und Komma | Ausreden im Museum |
 | 3 | Ziffern, lange Wörter, seltene Buchstaben (x, y, q) | Inventur |
-| 4 (Idee) | `!` `?` `:` `-` und `@` | E-Mails zum Elternabend |
-| 5 (Idee) | Anführungszeichen, Klammern, `/` | offen |
+| 4 | `!` `?` `:` `-` und `@` | Nachrichten an alle, Schilder, Elternabend |
+| 5 (Idee) | Anführungszeichen, Klammern, `/` | Der Dino antwortet |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
 - Neue Zeichen stehen beim ersten Mal in einer Zeile mit `milde`.
+
+Aus Folge 4 gelernt:
+
+- Das `@` findet niemand durch Suchen. Deshalb wird es beim ersten Mal sofort erklärt, beim zweiten nach zwei Sekunden, danach wie jede Taste erst nach Zögern. Alle anderen Tasten bleiben bei der Regel.
+- Fast richtige Griffe (Q ohne AltGr, AltGr noch gedrückt, 1 statt !) bekommen einen Hinweis und zählen nicht als Tippfehler.
+- Das `!` nutzt sich ab. Es gehört zu Panik, Befehlen und Schildern, trockene Sätze enden mit einem Punkt.
+- Ein Bindestrich steht nur, wo ihn die Rechtschreibung verlangt.
+- Ein versetztes Satzzeichen kann selbst der Witz sein: „Kommt nicht! Alle sind krank!“ und „Kommt! Nicht alle sind krank!“
 
 ## Humor: das Erkennungsmerkmal
 
@@ -44,5 +52,5 @@ Freies Schreiben wäre der nächste Lernschritt. Ein eigener Text wirkt aber bil
 
 ## Ideen
 
-- Folge 4: Elternabend im Museum. Alle Schilder müssen wieder hängen, die Eltern glauben alles oder nichts.
+- Folge 5: Der Dino antwortet. Folge 4 endet damit, dass er weg ist, nasse Spuren hinterlässt und auf „Ich bin zurzeit nicht da.“ mit „Doch.“ antwortet. Er hat die Nachricht an alle gelesen und fragt, wer ihn nass gemacht hat. Offen: Was will er? Zitate (Wer hat was gesagt?) bringen die Anführungszeichen, geflüsterte Bemerkungen die Klammern. Der Held hat am Anfang den Besen in der Hand.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.

@@ -71,10 +71,11 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 #tasten div { display: flex; gap: 5px; margin-bottom: 5px; justify-content: flex-start; }
 #tasten span { width: clamp(20px, 2.5vw, 36px); height: clamp(22px, 2.6vw, 37px); display: grid; place-items: center; background: var(--creme); font-size: clamp(12px, 1.25vw, 18px); border-radius: 3px; box-shadow: 0 3px 0 #8f6637; }
 #tasten span.lang { width: clamp(46px, 5.4vw, 80px); } #tasten span.leer { width: clamp(150px, 19vw, 290px); }
-#tasten span.an { background: var(--rot); color: #fff; transform: translateY(-3px) scale(1.12); box-shadow: 0 6px 0 #8c1f12; }
+#tasten span.los { background: none; box-shadow: none; outline: 2px dashed #8f6637; } #tasten span.an { background: var(--rot); color: #fff; transform: translateY(-3px) scale(1.12); box-shadow: 0 6px 0 #8c1f12; }
 
 #hinweis { position: fixed; left: 50%; bottom: 1.4vh; transform: translateX(-50%); font-size: clamp(13px, 1.25vw, 18px); color: var(--creme); text-shadow: 0 1px 3px #000, 0 0 12px #000; z-index: 6; text-align: center; white-space: nowrap; }
-#hinweis b { background: var(--creme); color: var(--tusche); padding: .06em .45em; border-radius: 3px; }
+#hinweis b { text-shadow: none; background: var(--creme); color: var(--tusche); padding: .06em .45em; border-radius: 3px; }
+#hinweis.gross { bottom: calc(max(5.4vh, 30px) + clamp(24px, 3.35vw, 54px) * 1.34 + 4.6vh); font-size: clamp(17px, 1.75vw, 28px); background: var(--tusche); padding: .42em .9em .46em; text-shadow: none; clip-path: polygon(.4% 6%, 60% 0, 99.6% 7%, 99.2% 95%, 40% 100%, 0 94%); } body:has(#hinweis.gross) #tasten { bottom: 25.5vh; }
 body:has(#tippen.menue) #hinweis { z-index: 11; } /* menus stand in front of the curtain */
 #stand { position: fixed; top: 10vh; right: 4vw; z-index: 6; display: flex; gap: 12px; align-items: center; }
 #stand .akte { position: absolute; top: calc(100% + 1.2vh); right: 0; width: clamp(200px, 22vw, 360px); font-size: clamp(13px, 1.45vw, 22px); text-align: left; transform: rotate(1.6deg); transition: transform .35s; } #stand .akte.leer { visibility: hidden; }

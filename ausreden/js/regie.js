@@ -9,10 +9,10 @@ import { aufUeberspringen, status } from './tippen.js';
 
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const wartetAufTaste = ms => new Promise(r => { const halt = nach(ms, () => { aufUeberspringen(null); status.weiter = false; r(); }); status.weiter = true; aufUeberspringen(() => { halt(); status.weiter = false; r(); }); });
-const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin' };
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter' };
 
-/* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand */
-export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : { armR: .12, foreR: -.12 };
+/* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand, the broom on the floor */
+export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : f.besen.visible ? { armR: .5, foreR: .55 } : { armR: .12, foreR: -.12 };
 
 let blase = null, blaseWer = null;
 export function stille(sofort) { if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
@@ -22,22 +22,33 @@ function neueBlase(wer, text) {
   const p = el('div', 'p'); b.append(p); const sp = [...text].map(c => { const s = el('span', 'zu'); s.textContent = c; p.append(s); return s; }); b.append(el('span', 'zipfel'));
   $('#blasen').append(b); blase = b; blaseWer = wer; setzBlase(); return sp;
 }
+/* the head of a character on the screen: middle, half width, top of the hair, forehead, eyes, chin */
+const kopf = k => { const f = B.fig[k], y = h => B.schirm(k, h)[1], h = f.headY; return { k, x: B.schirm(k)[0], r: (y(0) - y(1)) * .55, haar: y(f.scheitel ?? h + 1.3), stirn: y(h + 1.25), augen: y(h + .8), kinn: y(h) }; };
 /* also called after a change of shot, so that the strip never covers a face */
 export function setzBlase() {
   if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = ''; b.style.minWidth = 'min-content'; // a giant word may need more than the gap
   let y = innerHeight * .125; const off = innerWidth * .078;
   // keep the strip in the gap between speaker and the nearest other head that is tall enough to reach it
   const unten = y + b.offsetHeight + innerHeight * .03;
-  const oben = k => B.schirm(k, B.fig[k].scheitel)[1], andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'IDA' && B.fig[k].g.position.z > -.95 && oben(k) < unten), rand = L => { const a = L.map(k => B.schirm(k)[0]); return rechts ? Math.max(0, ...a.filter(q => q < x)) + off : Math.min(innerWidth, ...a.filter(q => q > x)) - off; };
+  const oben = k => B.schirm(k, B.fig[k].scheitel)[1], andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'ELTERN' && k !== 'IDA' && B.fig[k].g.position.z > -.95 && oben(k) < unten), rand = L => { const a = L.map(k => B.schirm(k)[0]); return rechts ? Math.max(0, ...a.filter(q => q < x)) + off : Math.min(innerWidth, ...a.filter(q => q > x)) - off; };
   let grenze = rand(andere); if (Math.abs((rechts ? x - off : x + off) - grenze) < innerWidth * .22) { y = innerHeight * .1; grenze = rand(andere.filter(k => oben(k) < oben(wer))); } // no room: rather over the hair of somebody smaller than over the speaker's own face
   let W = b.offsetWidth; const platz = Math.abs((rechts ? x - off : x + off) - grenze); if (W > platz && platz > innerWidth * .22) { b.style.maxWidth = platz + 'px'; W = b.offsetWidth; }
   let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l));
   const z = b.lastChild, em = parseFloat(getComputedStyle(b).fontSize), naeher = Object.keys(B.fig).some(k => { const t = l + Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)); return k !== wer && B.fig[k].g.visible && Math.abs(B.schirm(k)[0] - t) < Math.abs(x - t); });
   if (naeher && oben(wer) > y + b.offsetHeight + .5 * em) l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, rechts ? x - W + 1.9 * em : x - 1.9 * em)); // somebody else stands closer to the tail: right above the speaker's head then
+  // how badly a strip would sit: covered faces and hair, a tail that ends nearer to somebody else. The tail hangs from the lower edge or, beside a tall head, sticks out sideways
+  const ich = kopf(wer), leute = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && !['KLASSE', 'ELTERN'].includes(k) && Math.abs(B.fig[k].Z.x) < 7).map(kopf), deckt = (l, y, w, h, q, a, e) => Math.max(0, Math.min(l + w, q.x + q.r) - Math.max(l, q.x - q.r)) * Math.max(0, Math.min(y + h, e) - Math.max(y, a)) / (2 * q.r * Math.max(1, e - a));
+  const weit = (q, s, t) => Math.hypot(Math.max(0, Math.abs(q.x - s) - q.r * .5), Math.max(0, q.haar - t, t - q.kinn)), enden = (l, y, w, h) => { const u = [[l + Math.max(1.28 * em, Math.min(w - 1.28 * em, x - l)), y + h + .85 * em, 0]], s = x < l ? -1 : x > l + w ? 1 : 0; if (s && ich.augen < y + h + 1.5 * em) u.push([s < 0 ? l - .85 * em : l + w + .85 * em, Math.max(y + .7 * em, Math.min(y + h - .45 * em, ich.augen)), s]); return u; };
+  const maengel = (l, y, w, h, nurUnten) => { let n = deckt(l, y, w, h, ich, ich.stirn, ich.kinn) * 9 + deckt(l, y, w, h, ich, ich.haar, ich.stirn) * .9, best = null; for (const q of leute) n += deckt(l, y, w, h, q, q.stirn, q.kinn) * 4 + deckt(l, y, w, h, q, q.haar, q.stirn) * .5; for (const e of enden(l, y, w, h)) { if (nurUnten && e[2]) continue; const d = weit(ich, e[0], e[1]), v = d / innerWidth * 6 + (leute.some(q => d + 4 > weit(q, e[0], e[1]) * .8) ? 3 : 0); if (!best || v < best.v) best = { v, e }; } return { n: n + best.v, e: best.e }; };
+  let h = b.offsetHeight, seite = 0, spitzeY = 0; const jetzig = maengel(l, y, W, h, true).n, hoch = h > innerHeight * .24; if (jetzig > 1.6 || hoch) { // the usual place is bad: look for the best one, also with other proportions
+    let gut = null; const vorher = l, breite = b.style.maxWidth; for (const m of [b.style.maxWidth, innerWidth * .24 + 'px', innerWidth * .3 + 'px', innerWidth * .46 + 'px', innerWidth * .58 + 'px']) { b.style.maxWidth = m; const w = b.offsetWidth, hh = b.offsetHeight; for (const yy of [.1, .125]) for (let i = 0; i <= 70; i++) { const ll = innerWidth * .035 + (innerWidth * .93 - w) * i / 70, q = maengel(ll, innerHeight * yy, w, hh), n = q.n + Math.abs(ll - vorher) / innerWidth * .6 + hh / innerHeight * 3; if (!gut || n < gut.n) gut = { n, l: ll, y: innerHeight * yy, m, e: q.e }; } }
+    if (hoch || gut.n < jetzig - 1) { ({ l, y } = gut); [, spitzeY, seite] = gut.e; } b.style.maxWidth = hoch || gut.n < jetzig - 1 ? gut.m : breite; W = b.offsetWidth; h = b.offsetHeight; // hardly better, as with a speaker outside the picture: stay
+  }
   b.style.left = l + 'px'; b.style.top = y + 'px';
   // the tail points at the speaker, wherever the strip had to go
+  if (seite) { Object.assign(z.style, { left: (seite < 0 ? -.85 : W / em - .15) * em + 'px', right: 'auto', width: '1em', height: '1.1em', bottom: 'auto', top: spitzeY - y - .55 * em + 'px', clipPath: seite < 0 ? 'polygon(100% 0, 100% 100%, 0 50%)' : 'polygon(0 0, 0 100%, 100% 50%)' }); return; }
   const spitze = Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)), links = spitze < W / 2;
-  z.style.right = 'auto'; z.style.left = (links ? spitze - .08 * em : spitze - 1.22 * em) + 'px'; z.style.clipPath = `polygon(0 0, 100% 0, ${links ? 6 : 94}% 100%)`;
+  z.style.cssText = `right: auto; left: ${links ? spitze - .08 * em : spitze - 1.22 * em}px; clip-path: polygon(0 0, 100% 0, ${links ? 6 : 94}% 100%)`;
 }
 const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
 
@@ -59,7 +70,7 @@ export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}
 /* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
 export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
   const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
-  f.setz({ ...(f.hoerer.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
+  f.setz({ ...(f.hoerer.visible || f.besen.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), armL: -.75, foreL: -.5, lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
   for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
   f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...ruheArm(f), armL: -.12, foreL: .12, lean: 0, browA: .1, browY: 0, lid: .1 });
 }
@@ -84,7 +95,7 @@ export function einrichten() {
   malVorhang($('#vorhang .links')); malVorhang($('#vorhang .rechts'), true); malRahmen(); addEventListener('resize', malRahmen);
   const k = document.createElement('canvas'); k.width = k.height = 180; const g = k.getContext('2d'), im = g.createImageData(180, 180); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.random() * 255; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); $('#korn').style.backgroundImage = `url(${k.toDataURL()})`;
 }
-export async function vorhang(auf, sofort) { const v = $('#vorhang'); if (v.classList.contains('auf') === auf) return; v.classList.toggle('sofort', !!sofort); v.classList.toggle('auf', auf); if (sofort) return; if (an()) fx.vorhang(); await warte(auf ? .75 : 1.05); }
+export async function vorhang(auf, sofort) { const v = $('#vorhang'); if (v.classList.contains('auf') === auf) return; if (!auf) stille(); v.classList.toggle('sofort', !!sofort); v.classList.toggle('auf', auf); if (sofort) return; if (an()) fx.vorhang(); await warte(auf ? .75 : 1.05); }
 
 /* ---------- boards ---------- */
 export function tafel(...kinder) { $('#tafel').replaceChildren(...kinder); }

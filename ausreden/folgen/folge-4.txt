@@ -1,0 +1,507 @@
+# Folge 4: Betreff: Alles in Ordnung
+#
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 3.
+#
+# Das Problem in einem Satz: Heute saß die Statue für den Helden in der Schule. Wenn Herr Zahl das der Mutter erzählt, ist alles aus.
+# Jede Nachricht, die das verhindern soll, holt noch mehr Leute ins Museum.
+#
+# Neu zum Tippen: ! und ? (Szene 1), - (ab post, nur in Wörtern, die ihn wirklich brauchen: E-Mail, Wurst-im-Museum-Verbot, Alles-mit-Senf-Abend), @ (genau dreimal: halle@museum, alle@museum, dino@museum), : (ab post, erst nach dem ersten @).
+# Das ! gehört zu Panik, Befehlen und Schildern. Trockene Sätze enden mit einem Punkt, sonst verliert es seine Wirkung.
+# Neue Figuren: MUTTER (die des Helden, warm, knapp, sagt „Aha.“), ELTERN (stumme Gruppe). MAMA ist weiterhin die Mutter der Direktorin.
+#
+# Doppeldeutig, und wo es zündet:
+#   „Meine Mutter darf Herrn Zahl nicht treffen!“   sich begegnen > Zahl: „Womit wirft sie denn?“ > „Endlich treffe ich Sie!“, mit einem Eimer Wasser. Dazu eine Drohung auf dem Weg kammer
+#   „Bitte alles sofort löschen!“                   Nachrichten > ein Feuer, alle kommen mit Eimern > im Saal brennt es wirklich, und keiner glaubt es mehr
+#   halle@museum                                    ohne das erste H: alle@museum > „Sind die für alle?“ „Nein. Die sind alle.“ > die Mutter ist auch alle > „an alle“ heißt auch: an den Dino
+#   „Ich bin zurzeit nicht da.“                     automatische Antwort > Zahl ruft es aus der Besenkammer (Weg kammer) oder hinter dem Grill (Weg mechaniker) > der Held schreibt es dem Dino
+#   „Kommt nicht! Alle sind krank!“                 Kowalke hängt das Ausrufezeichen um: „Kommt! Nicht alle sind krank!“ > zum Schluss nutzt der Held das aus: „Bleibt! Nicht nach Hause gehen!“
+#   „Kein Feuer!“                                   Entwarnung > für Kowalke eine Beschwerde, er bringt den Grill
+#   Empfang                                         das Telefon hat keinen > die Direktorin gibt einen
+#   Anhang                                          an der Nachricht > er steht vor der Tür: drei Omas und ein Hund
+#   „Ich bin doch Eltern!“                          Ausrede der alten Direktorin, um mitzugehen > sie nimmt die Statue
+#   Der Besen                                       Bart > Besen
+#   „Alles in Ordnung“                              Betreff, und darunter steht das Gegenteil > bei dieser Mutter ist es der Beweis, dass etwas nicht stimmt
+
+== elternabend Es klingelt
+@zwischentitel Genau jetzt|Im Büro der Direktorin
+@ort buero
+@computer da
+@kostuem kittel
+@nase aus
+@auf SCHACHT -2.85 sofort
+@auf MAMA -.75 sofort
+@auf HELD 2.2 sofort
+@schuss zwei sofort
+@licht 0 2.1 .42 1
+@musik tango
+@vorhang auf
+@ton klingel
+@warte .9
+SCHACHT (schreck): Oh.
+> Ist das meine Mutter? | milde
+@auf ZAHL .8 z=-.6
+ZAHL (froh): Ich komme zum Elternabend.
+> Elternabend? Hier im Museum? | milde
+ZAHL (neutral): Die Schule hat nur siebzehn Stühle. Oder siebzig.
+MAMA (froh): Da gehe ich hin. Ich bin doch Eltern!
+SCHACHT (streng): Nein! Nein! Auf keinen Fall!
+@ab MAMA
+ZAHL (froh): Und du warst heute so schön ruhig in der Schule!
+> Heute war ich gar nicht da.
+ZAHL (glaubt): Genau so ruhig.
+ZAHL (froh): Das muss ich sofort deiner Mutter erzählen!
+> Nein! Bitte nicht!
+ZAHL (froh): Und so bescheiden!
+@ab ZAHL 8
+SCHACHT (prueft): Und wer saß heute in der Schule?
+@auf STATUE -.6 z=-.2
+@schueler an
+STATUE (froh): Ich! Und danach bei dir zu Hause. Auf dem Sofa!
+> Was? Meine Mutter weiß das doch nicht!
+STATUE (glaubt): Sie fand mich nur etwas kalt.
+@ton klingel
+@auf AUDIOGUIDE .85 z=-.5
+AUDIOGUIDE: Achtung. Der Aufzug klemmt. Inhalt: eine Mutter.
+SCHACHT (schreck): Und wenn Herr Zahl ihr alles erzählt?
+> Dann ist alles aus!
+SCHACHT (streng): Dann dürfen sich die zwei nie begegnen!
+STATUE (froh): Er hat siebzig Stühle gesagt!
+@ab STATUE
+@warte .5
+@titel
+
+== post Eine Nachricht
+@ort buero
+@computer an
+@kostuem kittel
+@nase aus
+@auf SCHACHT -2.85 sofort
+@auf AUDIOGUIDE .55 sofort z=-.6
+@auf HELD 2.2 sofort
+@schuss zwei sofort
+@licht 0 2.1 .42 1
+@musik schleich
+@vorhang auf
+SCHACHT (streng): Kowalke muss Herrn Zahl in der Halle festhalten!
+> Soll ich ihn rufen?
+SCHACHT (schreck): Und Herr Zahl hört mit? Schreiben Sie! Heimlich!
+@auf BRÖMMEL -.95 ohnelampe
+BRÖMMEL (streng): Vorsicht! Die Tastatur verschluckt immer das erste H.
+> In einer E-Mail merkt das keiner. | milde
+BRÖMMEL (neutral): In die Mitte gehört ein Klammeraffe. Den fängt man mit zwei Tasten.
+@schuss bildschirm
+> halle@museum | milde ohne
+> Meine Mutter darf Herrn Zahl nicht treffen! | ohne
+@senden verschluckt
+@schuss zwei
+AUDIOGUIDE: Gesendet. An alle.
+> Was? Nicht an alle! An Halle!
+BRÖMMEL (glaubt): Sag ich doch. Das erste H.
+@ton klingel
+@warte .6
+AUDIOGUIDE: Antwort von Herrn Zahl: Ich bin zurzeit nicht da.
+> Er ist nicht da? Zum Glück!
+AUDIOGUIDE: Das kommt automatisch. Er selbst liest noch.
+SCHACHT (schreck): Und Ihre Mutter?
+AUDIOGUIDE: Im Aufzug gibt es keinen Empfang.
+SCHACHT (streng): Noch eine! Und diesmal mit Absicht an alle!
+@schuss bildschirm
+> Betreff: Alles in Ordnung | milde ohne
+> Bitte alles sofort löschen! | ohne
+@senden
+@schuss zwei
+AUDIOGUIDE: Gesendet. An alle.
+BRÖMMEL (schreck): Löschen? Wo brennt es denn?
+@alarm
+@ab BRÖMMEL
+@ton klingel
+AUDIOGUIDE: Zwanzig Eltern antworten. Betreff: Wir bringen Eimer mit!
+@alarm aus
+@vorhang zu
+@zwischentitel Zwanzig Eimer später|Im Flur vor dem Aufzug
+
+== eimer Hilfe kommt
+@ort flur
+@kostuem kittel
+@nase aus
+@auf HELD 4.1 sofort
+@schuss flur sofort
+@licht 0 2.1 .5 1.1
+@musik polka
+@vorhang auf
+@eltern eimer
+@auf ZAHL -1.9
+@sieb an
+ZAHL (schreck): Deine Mutter darf mich nicht treffen! Womit wirft sie denn?
+? Meistens nur mit Fragen.
+  ZAHL (schreck): Das sind die schlimmsten.
+? Keine Ahnung. Aber sie trifft auf 20 Meter. | frech
+  ZAHL (traurig): Dann brauche ich ein größeres Sieb.
+ZAHL (schreck): Ich nehme die Besenkammer!
+@kammer rein
+@auf SCHACHT -3.7
+@auf AUDIOGUIDE -.3 z=-.6
+AUDIOGUIDE: Siebzehn Antworten. Alle mit Anhang.
+> Dann mache ich den Anhang auf.
+@auf KOWALKE -1.95
+KOWALKE (muede): Der steht schon vor der Tür. Drei Omas und ein Hund.
+SCHACHT (schreck): Noch mehr Leute? Da muss ein Schild hin!
+> Kommt nicht! Alle sind krank!
+KOWALKE (glaubt): Hängt gleich.
+@tafel kommt
+SCHACHT (schreck): „Kommt! Nicht alle sind krank!“
+KOWALKE (neutral): Das Ausrufezeichen hing schief. Ich habe es umgehängt.
+@tafel weg
+@eltern hund
+@warte .4
+@ab SCHACHT 8
+@ton rums
+@beben
+AUDIOGUIDE: Der Aufzug fährt weiter, wenn jemand etwas Nettes zu ihm sagt.
+AUDIOGUIDE: Die Mutter ist leider sehr nett.
+> Sie darf mich nicht sehen! Sonst muss ich mit zu Herrn Zahl!
+KOWALKE (muede): Dann nimm den Besen und sieh beschäftigt aus.
+@schuss besen
+@warte .5
+@besenbart an
+@warte .8
+KOWALKE (stutzt): So rum habe ich den noch nie gehalten.
+? Dann halte ich sie im Aufzug auf! | merke=mechaniker
+? Schnell! Ich muss auch in die Besenkammer! | frech merke=kammer
+@vorhang zu
+[kammer] @zwischentitel Sehr eng|In der Besenkammer
+[kammer] @geh kammer
+@zwischentitel Durch die Klappe im Dach|Im Aufzug
+
+== mechaniker Der Mechaniker
+@merke mechaniker
+@ort aufzug
+@kostuem kittel
+@besenbart an
+@nase aus
+@auf MUTTER -2 sofort
+@auf AUDIOGUIDE .1 sofort z=-.8
+@auf HELD 2 sofort
+@schuss zwei sofort
+@licht 0 2.2 .42 1
+@musik tango
+@vorhang auf
+MUTTER (froh): Sind Sie der Mechaniker?
+> Ja! Wo tut es denn weh?
+MUTTER (glaubt): Mir nicht. Aber der Aufzug seufzt so.
+MUTTER (prueft): Sie haben da einen Besen im Gesicht.
+? Das ist mein Bart.
+  MUTTER (glaubt): Aha. Er steht Ihnen.
+? So kann ich beim Reden gleich fegen. | frech
+  MUTTER (glaubt): Aha. Dann reden Sie mal weiter.
+MUTTER (neutral): Ich muss schnell zu Herrn Zahl.
+> Das kann dauern: Hier ist alles kaputt!
+MUTTER (froh): Ach was. Der Aufzug ist doch lieb!
+@ton klingel
+@beben
+> Halt! Bitte nicht loben!
+MUTTER (stutzt): Warum denn nicht?
+? Er wird sonst frech.
+  MUTTER (glaubt): Das kenne ich von zu Hause.
+? Zu viel Lob macht Aufzüge faul. | frech
+  MUTTER (glaubt): Das kenne ich von zu Hause.
+MUTTER (stutzt): Obwohl. Heute hat mein Kind sogar aufgeräumt.
+MUTTER (prueft): Und mein Pudding ist weg.
+> Dann ist doch alles in Ordnung.
+MUTTER (prueft): Eben. Bei uns ist nie alles in Ordnung.
+@ton klingel
+> Nächster Halt: Keller! Extra für Sie!
+AUDIOGUIDE: Nächster Halt: Große Halle. Er hört nicht auf Sie.
+@ton klingel
+@warte .5
+> Achtung: Hier steigt nur 1 Mechaniker aus.
+MUTTER (glaubt): Aha. Und danach steigt eine Mutter aus.
+@ab HELD 8
+@warte .5
+@ton rums
+@beben
+AUDIOGUIDE: Nein. Der Aufzug behält Sie noch.
+@vorhang zu
+@zwischentitel Kurz darauf|In der großen Halle
+@geh grill
+
+== kammer In der Besenkammer
+@merke kammer
+@ort flur
+@kammer auf
+@kostuem kittel
+@besenbart an
+@nase aus
+@auf AUDIOGUIDE -3.6 sofort z=-.5
+@auf ZAHL 1.35 sofort
+@sieb an
+@auf HELD 2.75 sofort
+@schuss kammer sofort
+@licht 1.85 2.2 .3 .7
+@musik schleich
+@vorhang auf
+ZAHL (stutzt): Warum hast du einen Besen im Gesicht?
+> Psst! Das ist mein Bart!
+ZAHL (traurig): Und ich habe nur ein Sieb.
+@schuss kammertuer
+@licht .3 2.3 .5 .8
+@ton klingel
+AUDIOGUIDE: Achtung. Der Aufzug fährt wieder. Jemand war nett zu ihm.
+@auf MUTTER -2.4
+MUTTER (froh): Ich suche Herrn Zahl.
+AUDIOGUIDE: Er versteckt sich in der Besenkammer.
+@rueck MUTTER -1.1
+@ton klopf
+@warte .5
+> Sagen Sie jetzt bloß nichts!
+ZAHL (schreck): Ich bin zurzeit nicht da!
+MUTTER (glaubt): Aha. Eine automatische Antwort.
+MUTTER (prueft): Dann frage ich eben die. Wie ist mein Kind in der Schule?
+? Sehr ruhig und sehr fleißig.
+  MUTTER (stutzt): Reden wir vom selben Kind?
+? Ein Genie: Es braucht nur mehr Taschengeld. | frech
+  MUTTER (stutzt): Reden wir vom selben Kind?
+> Moment! Ich zähle noch mal nach: 1, 2, 4!
+ZAHL (glaubt): Das hätte ich auch gesagt.
+MUTTER (stutzt): Obwohl. Heute hat mein Kind sogar aufgeräumt.
+MUTTER (prueft): Und mein Pudding ist weg.
+> Dann ist doch alles in Ordnung.
+MUTTER (prueft): Eben. Bei uns ist nie alles in Ordnung.
+> Bitte sprechen Sie nach dem Ton.
+MUTTER (stutzt): Nach welchem Ton?
+> Piep! | ohne
+MUTTER (neutral): Guten Tag, Herr Zahl. Heute treffe ich Sie noch!
+@ab MUTTER 8
+@warte .6
+ZAHL (schreck): Hast du gehört? Ab in die Halle!
+> Halt! Da geht sie doch auch hin!
+@vorhang zu
+@zwischentitel Kurz darauf|In der großen Halle
+
+== grill Kein Feuer
+@ort halle
+@kostuem kittel
+@besenbart an
+@nase aus
+@auf ELTERN -5 sofort z=-1
+@eltern warten
+@auf SCHACHT -3.5 sofort
+@auf BRÖMMEL -1.95 sofort ohnelampe
+@eimer BRÖMMEL
+@auf AUDIOGUIDE .1 sofort z=-.4
+@auf HELD 2.15 sofort
+@schuss drei sofort
+@licht -.3 2 .55 .95
+@musik polka
+@vorhang auf
+BRÖMMEL (traurig): Wir löschen seit zehn Minuten. Aber es brennt nicht.
+BRÖMMEL (froh): Den Dino haben wir trotzdem nass gemacht. Zur Sicherheit.
+@schuss dino
+@dino nass
+@warte 1.2
+@schuss drei
+> Quatsch! Hat der Dino denn gebrannt?
+BRÖMMEL (froh): Nein. Sehen Sie? Es wirkt.
+@ton klingel
+AUDIOGUIDE: Vierzig Eltern fragen: Wo brennt es?
+@schuss guide
+> An: alle@museum | ohne
+> Betreff: Kein Feuer! | ohne
+@senden
+@schuss drei
+AUDIOGUIDE: Gesendet. An alle.
+@auf KOWALKE 3.7 z=.9
+@licht 1.6 2.1 .66 1.05
+KOWALKE (stutzt): Hier steht: Kein Feuer.
+KOWALKE (muede): Alles muss man selber machen.
+@grill an
+@eltern froh
+> Nein! Hier gilt das Wurst-im-Museum-Verbot!
+KOWALKE (prueft): Mit Senf oder ohne?
+? Ohne alles.
+  KOWALKE (glaubt): Also nur Wurst.
+? Na gut: 2 mit Senf! | frech
+  KOWALKE (froh): Siehst du. Kaum brennt es, sind alle zufrieden.
+@grill leer
+SCHACHT (froh): Sind die Würstchen für alle?
+KOWALKE (muede): Nein. Die sind alle.
+@ab KOWALKE 8
+@ton klingel
+AUDIOGUIDE: Achtung. Eine Mutter nähert sich.
+> Schnell! Wo ist Herr Zahl?
+@auf ZAHL 4.9 z=-.7
+@sieb an
+[mechaniker] ZAHL (schreck): Ich bin zurzeit nicht da!
+[!mechaniker] ZAHL (froh): Hier! Hinter dem Grill findet mich keiner!
+@vorhang zu
+@zwischentitel Drei Schritte später|Kowalke holt neue Wurst
+
+== empfang Der Empfang
+@ort halle
+@grill vergessen
+@dino nass
+@kostuem kittel
+@besenbart an
+@nase aus
+@auf ELTERN -4.75 sofort z=-1.2
+@eltern froh
+@auf STATUE -2.6 sofort z=.1
+@schueler an
+@stuhl an
+@auf SCHACHT -5.1 sofort z=-.3
+@auf BRÖMMEL 1.05 sofort z=-.5 ohnelampe
+@eimer BRÖMMEL
+@auf ZAHL 4.9 sofort z=-.7
+@sieb an
+@auf HELD 2.6 sofort
+@schuss alle sofort
+@licht -.3 2.2 .6 .9
+@musik schleich
+@vorhang auf
+@auf MUTTER -.65
+@handy an
+MUTTER (froh): Ah! Endlich Empfang!
+SCHACHT (schreck): Ein Empfang? Musik! Konfetti! Alle klatschen!
+@licht MUTTER 2.2 .22 .7
+@ton tusch
+@konfetti
+@eltern klatschen
+@warte 1.6
+@ton klingel
+@licht -.3 2.2 .6 .9
+MUTTER (stutzt): Oh. So viele Nachrichten.
+@handy aus
+MUTTER (prueft): Und wo ist Herr Zahl?
+> Das ist kein Elternabend! Das ist ein Alles-mit-Senf-Abend!
+@rauch an
+@alarm
+> Bitte alles sofort löschen!
+BRÖMMEL (glaubt): Die Nachricht hatten wir schon.
+> Aber jetzt brennt es wirklich!
+MUTTER (streng): Darf ich mal?
+@platsch
+@alarm aus
+@rauch aus
+@musik aus
+@nass ZAHL
+@schuss grill
+@warte 1.4
+@schuss alle
+MUTTER (froh): Herr Zahl! Endlich treffe ich Sie!
+ZAHL (traurig): Mitten ins Sieb.
+@ab BRÖMMEL
+@musik tango
+ZAHL (froh): Ihr Kind ist wunderbar! So ruhig! Wie aus Stein!
+MUTTER (glaubt): Aha. Und wo ist es?
+@schuss statue
+@licht -2.2 2.3 .3 .8
+ZAHL (neutral): Da sitzt es doch.
+STATUE (froh): Hallo, Mama!
+@schuss alle
+@licht -.3 2.2 .6 .95
+> Stimmt. Das saß schon immer so da.
+ZAHL (stutzt): Oder steht es da drüben?
+MUTTER (streng): Nur eine Frage. Wer hat meinen Pudding gegessen?
+STATUE (froh): Ich! Er war sehr weich.
+@musik aus
+@blicke HELD
+@warte 1.1
+@schuss held2
+> Das war ich nicht! Der Teller war schon leer, und außerdem: Wer lässt denn einen Pudding so lange ganz allein? | gross
+@stille
+@schuss alle
+@warte .8
+MUTTER (froh): Das ist mein Kind!
+ZAHL (stutzt): Aber es war doch gar nicht schuld!
+MUTTER (froh): Eben. Das kann nur meins.
+@konfetti
+@ton tusch
+@musik polka
+@warte 1.4
+MUTTER (glaubt): Und jetzt runter mit dem Besen.
+@besenbart aus
+> Seit wann weißt du es?
+MUTTER (neutral): Seit deiner Nachricht an alle. Da stand: „Meine Mutter.“
+MUTTER (muede): Und langsam bin ich auch alle.
+ZAHL (schreck): Dann ist hier ein Kind zu viel!
+STATUE (traurig): Für mich ist keiner gekommen.
+@auf MAMA .95
+MAMA (froh): Doch! Der gehört zu mir. Ich bin doch Eltern!
+SCHACHT (schreck): Ich habe einen Bruder?
+MAMA (glaubt): Einen großen.
+@warte .5
+@vorhang zu
+@zwischentitel Drei Stunden später|Die Eltern sind immer noch da
+
+== antwort An alle
+@ort halle
+@dino nass
+@grill kalt
+@kostuem kittel
+@besen an
+@nase aus
+@auf ELTERN -5.2 sofort z=-1
+@eltern froh
+@auf SCHACHT -3.6 sofort
+@auf MAMA -2.1 sofort
+@auf MUTTER -.6 sofort
+@auf AUDIOGUIDE .9 sofort z=-.9
+@auf HELD 2.35 sofort
+@schuss drei sofort
+@licht -.3 2 .55 .9
+@musik polka
+@vorhang auf
+SCHACHT (muede): Die gehen einfach nicht.
+MAMA (froh): Es ist doch gerade so nett!
+> Ein neues Schild: Bleibt! Nicht nach Hause gehen!
+SCHACHT (streng): Nein! Nein! Auf keinen Fall!
+MAMA (froh): Das ist aber lieb!
+@auf KOWALKE 4.05 z=1.5
+@licht .4 2 .66 1
+KOWALKE (muede): Das Ausrufezeichen hängt wieder schief.
+@tafel bleibt
+AUDIOGUIDE: „Bleibt nicht! Nach Hause gehen!“
+@tafel weg
+@ab ELTERN
+MAMA (stutzt): Das stand da eben noch anders!
+> Das war ich nicht.
+KOWALKE (stutzt): Ich auch nicht.
+@ab KOWALKE 8
+@ab MAMA
+@ab SCHACHT
+MUTTER (prueft): Und wer macht hier sauber?
+? Dafür bin ich nicht zuständig.
+  MUTTER (glaubt): Aha. Und was hast du da in der Hand?
+? Ich. Mein Bart hat sowieso nichts vor. | frech
+  MUTTER (froh): Aha. Dann viel Spaß euch beiden.
+MUTTER (froh): Ich warte im Aufzug. Der ist so nett.
+@ab MUTTER
+@musik traum
+@schuss zwei
+@licht 2 2 .3 .4
+@ton besen
+@warte 1.6
+@ton klingel
+@warte .5
+AUDIOGUIDE: Eine neue Nachricht. Betreff: Wer hat mich nass gemacht?
+> Von wem ist die E-Mail denn?
+AUDIOGUIDE: Sie haben an alle geschrieben. Wirklich an alle.
+@musik aus
+@dino weg
+@schuss dinoleer sofort
+@licht .1 1.6 .4 .5
+@warte 2
+@schuss zwei
+@licht 2 2 .3 .35
+AUDIOGUIDE: Er schreibt noch.
+@schuss guide
+> An: dino@museum | ohne
+> Ich bin zurzeit nicht da. | ohne
+@senden
+@schuss zwei
+@warte .6
+@ton klingel
+@schatten dino
+@warte .8
+AUDIOGUIDE: Neue Nachricht. Betreff: Doch.
+@schwarz

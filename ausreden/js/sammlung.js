@@ -102,6 +102,6 @@ export async function sammlung(tafel, menue) {
 }
 /* rehearsal stage: nearly everything hangs, two pictures are still covered, then the last one */
 export async function probeSammlung(tafel, menue) {
-  Object.assign(profil(), { fertig: 1, fertig2: 1, fertig3: 1, best: 9, erst: 420, iv: Array(120).fill(260), gesehen: FOLGEN.flatMap(f => [...Object.keys(f.kurz), ...f.wege.map(w => w[0])]), recht: ['katze', 'wach', 'immer'].map(a => ({ a, x: '', w: a === 'immer' ? 'Schob immert war das sp.' : undefined })), tage: Object.fromEntries([1, 2, 3, 4, 5].map(i => [`2020-01-0${i}`, { z: 800, f: 20, n: 0, ms: 0, s: 20, e: 2, g: 0, b: { e: 130 }, bf: {}, v: {}, w: {} }])) });
+  Object.assign(profil(), { fertig: 1, ...Object.fromEntries(FOLGEN.slice(1).map(f => ['fertig' + f.nr, 1])), best: 9, erst: 420, iv: Array(120).fill(260), gesehen: FOLGEN.flatMap(f => [...Object.keys(f.kurz), ...f.wege.map(w => w[0])]), recht: ['katze', 'wach', 'immer'].map(a => ({ a, x: '', w: a === 'immer' ? 'Schob immert war das sp.' : undefined })), tage: Object.fromEntries([1, 2, 3, 4, 5].map(i => [`2020-01-0${i}`, { z: 800, f: 20, n: 0, ms: 0, s: 20, e: 2, g: 0, b: { e: 130 }, bf: {}, v: {}, w: {} }])) });
   profil().depot = Object.fromEntries(STUECKE.filter(x => !['ente', 'abstrakt', 'alles'].includes(x.id)).map(x => [x.id, '2020-01-05'])); await sammlung(tafel, menue);
 }

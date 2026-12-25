@@ -7,6 +7,12 @@ export const WEIL = ['mein Hamster das so will', 'ich sonst nicht schlafen kann'
 // from episode 3 on, once digits and the rare letters x, y, q have been introduced
 export const WO3 = ['in Regal 7', 'im Bus Nummer 14', 'auf einer Pyramide', 'beim Yoga mit 6 Ziegen', 'in einem Taxi mit 3 Hexen', 'in Zimmer 204', 'bei einem Boxkampf mit 2 Enten'];
 export const WEIL3 = ['ich 12 Geschwister habe', 'meine Oma Xylophon spielt', 'das Quietschen sonst nicht aufhört', 'ich schon 9 Quarkbrote hatte', 'ein Yak mir das befohlen hat', 'um 8 Uhr mein Taxi kommt', 'ich seit 100 Jahren Hunger habe'];
+// from the end of episode 4 on: ! ? : and the hyphen, only where German spelling really wants one. An ending ! or ? replaces the full stop (`punkt`)
+export const WO4 = ['als Sitzplatz in der U-Bahn', 'beim Erste-Hilfe-Kurs für Dinos', 'auf dem E-Bike von meiner Oma', 'beim Wer-zuerst-lacht-Turnier', 'beim Auf-der-Stelle-Rennen', 'in der Ist-das-Kunst-Ausstellung', 'im T-Shirt vom Kaiser'];
+export const WEIL4 = ['auf dem Schild stand: Bitte nicht lesen!', 'der Arzt gesagt hat: Nie wieder Montag!', 'mein Wecker gefragt hat: Muss das sein?', 'die Ente gerufen hat: Alle einsteigen!', 'mein E-Bike Heimweh hatte', 'im Kleingedruckten stand: Alles Quatsch!', 'meine Oma immer sagt: Wer fragt, muss abwaschen!'];
+/* bold answers to "where" and "why"; the second list comes with episode 4. First letters: never I for a place, never D for a reason */
+export const FRECH = { wo: ['Da war ich {o}. Und das ist nicht verboten.'], weil: ['Ich darf das, weil {w}.'], wo4: ['Da war ich {o}! Ist das etwa verboten?', 'Das ist geheim! Also gut: Ich war {o}.', 'Wo ich war? Ganz einfach: {o}!'], weil4: ['Immer diese Fragen! Ich darf das, weil {w}.', 'Ist das nicht klar? Das ist so, weil {w}.'] };
+export const punkt = t => t.replace(/([!?])[.!]/g, '$1');
 export const THEMEN = [
   { f: ['Wer hat den Kuchen gegessen?', 'Wer hat dem Kaiser einen Bart gemalt?', 'Wer hat im Brunnen gebadet?', 'Wer hat das Mammut rasiert?', 'Wer hat den Alarm ausgelöst?', 'Wer hat hier gepupst?', 'Wer hat die Ritter umgeworfen?'], a: ['Das war ich nicht. Das war {n}.', 'Ich habe nichts gemacht. Es war {n}.', 'Ich nicht. Aber da war {n}.', 'Das kann ich nicht sagen. Vielleicht war es {n}.'] },
   { f: ['Was ist in Ihrer Tasche?', 'Was bewegt sich da in Ihrem Rucksack?', 'Was haben Sie unter der Mütze?', 'Was verstecken Sie da?'], a: ['Das ist nur {n}.', 'Das ist nichts. Und wenn doch, ist es {n}.', 'Ich habe immer {a} dabei.', 'Nichts. Ich habe hier nur {a}.'] },
@@ -28,6 +34,6 @@ const DU = {
 export const fuerWen = (t, wer) => wer === 'KOWALKE' ? DU[t] ?? t : t;
 export const saetzeVon = wer => [...THEMEN.flatMap(t => t.f), ...JA, ...NEIN].map(t => ({ wer, text: fuerWen(t, wer) })).concat(wer === 'BRÖMMEL' ? [{ wer, text: START }] : [], fallSaetze(wer));
 // spoken outside the script, in the rescue scene
-export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!', IDA: 'Moment mal! Du schwitzt ja!', ZAHL: 'Moment mal! Sie schwitzen ja!', MAMA: 'Moment mal! Da schwitzt doch jemand!' };
+export const MOMENT = { 'BRÖMMEL': 'Moment mal! Sie schwitzen ja!', SCHACHT: 'Moment mal! Sie schwitzen ja!', KOWALKE: 'Moment mal! Du schwitzt ja!', STATUE: 'Moment mal! Sie schwitzen ja!', IDA: 'Moment mal! Du schwitzt ja!', ZAHL: 'Moment mal! Sie schwitzen ja!', MAMA: 'Moment mal! Da schwitzt doch jemand!', MUTTER: 'Aha. Da schwitzt aber jemand.' };
 export const WEITER = 'Schon wieder die. Wo waren wir?';
 export const extraSaetze = () => [...['BRÖMMEL', 'SCHACHT', 'KOWALKE'].flatMap(saetzeVon), ...Object.entries(MOMENT).map(([wer, text]) => ({ wer, text })), ...Object.keys(MOMENT).map(wer => ({ wer, text: WEITER })), { wer: 'BRÖMMEL', text: '{NAME}. Ein guter Name für eine Statue.' }];
