@@ -152,7 +152,7 @@ const A = {
   troll() {                                       // the band stops for one beat
     if (!this.ctx) return; const t = this.now(); if (t < (this.lastTroll || 0) + 4) return; this.lastTroll = t;
     this.nz(t, .09, 'bandpass', 3000, 3, .5, this.fx, 300); const b = this.dur() * 4;
-    this.hush = t + b; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.02, t + .04, .01); this.duck.gain.setTargetAtTime(this.talking > t ? .35 : 1, t + b, .02);
+    this.hush = t + b; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.02, t + .04, .01); const talk = this.talking > t + b; this.duck.gain.setTargetAtTime(talk ? .35 : 1, t + b, .02); if (talk) this.duck.gain.setTargetAtTime(1, this.talking + .05, .15);
   },
   f(type, a, b, dur, v, at = 0) { if (!this.ctx || !this.sfx) return; const t = this.now() + at, o = this.osc(type, a, t, t + dur + .05, this.env(t, .003, v, dur, this.fx)); if (b) o.frequency.exponentialRampToValueAtTime(b, t + dur); },
   n(dur, type, f, q, v, f2, at = 0) { if (this.ctx && this.sfx) this.nz(this.now() + at, dur, type, f, q, v, this.fx, f2); },

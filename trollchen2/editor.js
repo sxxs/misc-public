@@ -83,7 +83,7 @@ c.addEventListener('pointerdown', e => {
   E.drag = { a: p, b: p }; if (E.tab === 'set') { pid = null; E.drag = null; return tip('Zum Bauen oben auf einen anderen Reiter.'); } snap(); if (E.tool.length === 1) paint(p, p);
 });
 c.addEventListener('pointermove', e => { if (e.pointerId !== pid || !E.drag) return; const p = pos(e); if (E.tool.length === 1) paint(E.drag.b, p); E.drag.b = p; });
-const end = e => { if (e.pointerId !== pid) return; pid = null; const d = E.drag; E.drag = null; if (!d) return; if (e.type === 'pointercancel') { E.l = JSON.parse(E.undo.pop()); E.sim = new Sim(E.l); R.dirty = true; return; } if (E.tool.length === 1) { changed(); if (paintTool()) A.f('triangle', 300 + Math.random() * 60, 0, .04, .1); } else place(d); };
+const end = e => { if (e.pointerId !== pid) return; pid = null; const d = E.drag; E.drag = null; if (!d) return; if (e.type === 'pointercancel') { E.l = JSON.parse(E.undo.pop()); if (E.slot >= 0) T.save.own[E.slot] = E.l; E.sim = new Sim(E.l); R.dirty = true; return; } if (E.tool.length === 1) { changed(); if (paintTool()) A.f('triangle', 300 + Math.random() * 60, 0, .04, .1); } else place(d); };
 c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
 async function place(d) {
   const L = E.l, k = E.tool, q = rect(d), x = q[0], y = q[1], a = [Math.max(0, Math.min(17, d.a[0] | 0)), Math.max(0, Math.min(23, d.a[1] | 0))], b = [Math.max(0, Math.min(17, d.b[0] | 0)), Math.max(0, Math.min(23, d.b[1] | 0))], undo = () => { E.undo.pop(); };

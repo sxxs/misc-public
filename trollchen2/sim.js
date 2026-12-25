@@ -96,6 +96,7 @@ class Sim {
         else this.setTile(i, q);
         this.emit('tile', x, y, old, q);
       }
+      if (SOLID[q]) this.squeeze();
       this.emit(q === '^' ? 'pop' : q === '.' ? 'vanish' : 'appear', p[0], p[1]);
     } else if (op === 'arm') { if (this.tiles[p] === 'u') this.setTile(p, '^'); }
     else if (op === 'go' || op === 'patrol' || op === 'wrap') { const b = this.body(p); if (b) { b.gone = false; this.setMove(b, op, q, s, fr); this.emit('move', b.k, p); } }
@@ -106,7 +107,7 @@ class Sim {
     else if (op === 'tpp') { this.emit('tp', this.x, this.y, p[0] * TS, p[1] * TS); this.x = p[0] * TS + 3; this.y = p[1] * TS + 2; this.vx = this.vy = 0; this.ground = false; this.ride = -1; }
     else if (op === 'wake') { const b = this.body(p); if (b && b.st === 3) { b.st = 1; b.tm = 42; this.emit('alert', b.x + b.w / 2, b.y); } }
     else if (op === 'stop') { const b = this.body(p); if (b) b.m = 0; }
-    else if (op === 'tp') { const b = this.body(p); if (b) { this.emit('tp', b.x, b.y, q[0] * TS, q[1] * TS); b.x = q[0] * TS; b.y = q[1] * TS; b.m = 0; b.gone = false; } }
+    else if (op === 'tp') { const b = this.body(p); if (b) { this.emit('tp', b.x, b.y, q[0] * TS, q[1] * TS, b.k); b.x = q[0] * TS; b.y = q[1] * TS; b.m = 0; b.gone = false; } }
     else if (op === 'hide') { const b = this.body(p); if (b) { b.gone = true; this.emit('poof', b.x + b.w / 2, b.y + b.h / 2); } }
     else if (op === 'grav') { this.g = p === 1 || p === -1 ? p : -this.g; this.ground = false; this.coy = 0; this.rising = false; this.emit('grav', this.g); }
     else if (op === 'ctl') { this.ctl = p === 1 || p === -1 ? p : -this.ctl; this.emit('ctl', this.ctl); }
@@ -215,6 +216,15 @@ class Sim {
       if (n < 5 && (dy > 0 ? ny >= this.y - 1e-6 : ny <= this.y + 1e-6)) this.y = ny;
     }
     return hit;
+  }
+  // A wall or floor has just appeared inside the player: out by the shortest way, or crushed. Never stuck.
+  squeeze() {
+    const { x, y } = this; if (this.hitSolid(x, y) === -1) return;
+    const l = Math.floor(x / TS) * TS, t = Math.floor(y / TS) * TS, out = [];
+    for (let k = 0; k <= 2; k++) out.push([l + k * TS, y], [l + k * TS - PW, y], [x, t + k * TS], [x, t + k * TS - PH]);
+    out.sort((a, b) => Math.abs(a[0] - x) + Math.abs(a[1] - y) - Math.abs(b[0] - x) - Math.abs(b[1] - y));
+    for (const [nx, ny] of out) { if (Math.abs(nx - x) + Math.abs(ny - y) > 12) break; if (nx >= 0 && nx <= W - PW && this.hitSolid(nx, ny) === -1) { this.x = nx; this.y = ny; if (ny !== y) this.vy = 0; else this.vx = 0; return; } }
+    this.die('crush');
   }
   die(cause) { if (this.dead || this.won) return; this.dead = true; this.cause = cause; this.emit('die', cause); }
 
