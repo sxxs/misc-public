@@ -13,12 +13,19 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `solver.js`: sucht einen Weg in der echten Simulation, in Node und als Web Worker
 - `proof.js`: **generiert**, je Level und Unterwelt (`TProofU`) ein gefundener Lösungsweg (für „Vormachen“ und die Blitz-Zeit)
 - `tower.js`: 18 Etagen-Bausteine, zufällig gestapelt (Tagesturm: Datum als Seed)
-- `audio.js`: Musik und Geräusche (Web Audio), Kommentator. Die alten Sprachclips liegen in `../trollchen/speech/`, neue in `stimme/`
+- `audio.js`: Musik und Geräusche (Web Audio), Kommentator. Die alten Sprachclips liegen in `speech/` (Version 1 in `../trollchen/` benutzt sie mit), neue in `stimme/`
 - `stimme.js`: welche Sätze eine Aufnahme haben. `akte.js`: Unfallakte. `duell.js`: „Horsts Kekse“ (Räume, Fallen, Computer-Horst), ohne DOM
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
 - `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Freispielen, Speichern. `menue.js`: Titel, Karte, Schrank, Werkstatt, Spieler, Technik (alles in `#map`). `editor.js`: Editor
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
+
+## Adresse
+
+- Das Spiel zieht auf den eigenen Server nach `hierkeinpony.de` (`hier-kein-pony.de` leitet dorthin). Einrichten und Prüfen: `tools/server/ANLEITUNG.md`
+- Der Server holt nur diesen Ordner von `main`, ohne `tools/`. Nichts darf mit `../` hinausgreifen (`pruefen.js` achtet darauf), keine Inline-Skripte (`Content-Security-Policy` in `tools/server/htaccess`)
+- `umzug.js` leitet die alte Adresse weiter, sobald dort `LIVE = true` steht, und übergibt alle Spieler hinter dem `#`. `umzug()` in `main.js` prüft sie mit `gelesen`, fragt nach, wenn hier schon jemand spielt, und übernimmt jedes Paket nur einmal (`trollchen2_umzug`)
+- Neue Daten im Browser oder neue Verbindungen: `datenschutz.html` mitändern
 
 ## Vor jedem Push
 

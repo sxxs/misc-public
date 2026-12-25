@@ -212,18 +212,18 @@ function rngRange(rng, lo, hi){ return lo + Math.floor(rng()*(hi-lo+1)); }
 // Vertonte Troll-Sprüche (ElevenLabs) pro Spiel-Event. Ersetzen die TTS-Stimme;
 // fehlt eine Kategorie oder schlägt das Laden fehl, fällt speak() auf TTS zurück.
 const VOICE = {
-  teleport: ["speech/teleport-01.mp3","speech/teleport-02.mp3","speech/teleport-03.mp3","speech/teleport-04.mp3","speech/teleport-05.mp3","speech/teleport-06.mp3","speech/teleport-07.mp3","speech/teleport-08.mp3"],
-  spike:    ["speech/spike-01.mp3","speech/spike-02.mp3","speech/spike-03.mp3","speech/spike-04.mp3"],
-  move:     ["speech/move-01.mp3","speech/move-02.mp3"],
-  flip:     ["speech/flip-01.mp3","speech/flip-02.mp3"],
-  fade:     ["speech/fade-01.mp3","speech/fade-02.mp3"],
-  bridge:   ["speech/bridge-01.mp3","speech/bridge-02.mp3","speech/bridge-03.mp3","speech/bridge-04.mp3","speech/bridge-05.mp3","speech/bridge-06.mp3"],
-  death_1:  ["speech/death_1-01.mp3","speech/death_1-02.mp3","speech/death_1-03.mp3","speech/death_1-04.mp3","speech/death_1-05.mp3","speech/death_1-06.mp3","speech/death_1-07.mp3","speech/death_1-08.mp3","speech/death_1-09.mp3","speech/death_1-10.mp3","speech/death_1-11.mp3"],
-  death_2:  ["speech/death_2-01.mp3","speech/death_2-02.mp3","speech/death_2-03.mp3","speech/death_2-04.mp3","speech/death_2-05.mp3","speech/death_2-06.mp3","speech/death_2-07.mp3"],
-  death_3:  ["speech/death_3-01.mp3","speech/death_3-02.mp3","speech/death_3-03.mp3","speech/death_3-04.mp3","speech/death_3-05.mp3","speech/death_3-06.mp3","speech/death_3-07.mp3","speech/death_3-08.mp3","speech/death_3-09.mp3","speech/death_3-10.mp3","speech/death_3-11.mp3"],
-  death_4:  ["speech/death_4-01.mp3","speech/death_4-02.mp3","speech/death_4-03.mp3","speech/death_4-04.mp3","speech/death_4-05.mp3","speech/death_4-06.mp3","speech/death_4-07.mp3"],
-  win:      ["speech/win-01.mp3","speech/win-02.mp3","speech/win-03.mp3","speech/win-04.mp3","speech/win-05.mp3","speech/win-06.mp3","speech/win-07.mp3","speech/win-08.mp3","speech/win-09.mp3","speech/win-10.mp3"],
-  levelStart:["speech/levelStart-01.mp3","speech/levelStart-02.mp3","speech/levelStart-03.mp3","speech/levelStart-04.mp3","speech/levelStart-05.mp3","speech/levelStart-06.mp3","speech/levelStart-07.mp3"],
+  teleport: ["../trollchen2/speech/teleport-01.mp3","../trollchen2/speech/teleport-02.mp3","../trollchen2/speech/teleport-03.mp3","../trollchen2/speech/teleport-04.mp3","../trollchen2/speech/teleport-05.mp3","../trollchen2/speech/teleport-06.mp3","../trollchen2/speech/teleport-07.mp3","../trollchen2/speech/teleport-08.mp3"],
+  spike:    ["../trollchen2/speech/spike-01.mp3","../trollchen2/speech/spike-02.mp3","../trollchen2/speech/spike-03.mp3","../trollchen2/speech/spike-04.mp3"],
+  move:     ["../trollchen2/speech/move-01.mp3","../trollchen2/speech/move-02.mp3"],
+  flip:     ["../trollchen2/speech/flip-01.mp3","../trollchen2/speech/flip-02.mp3"],
+  fade:     ["../trollchen2/speech/fade-01.mp3","../trollchen2/speech/fade-02.mp3"],
+  bridge:   ["../trollchen2/speech/bridge-01.mp3","../trollchen2/speech/bridge-02.mp3","../trollchen2/speech/bridge-03.mp3","../trollchen2/speech/bridge-04.mp3","../trollchen2/speech/bridge-05.mp3","../trollchen2/speech/bridge-06.mp3"],
+  death_1:  ["../trollchen2/speech/death_1-01.mp3","../trollchen2/speech/death_1-02.mp3","../trollchen2/speech/death_1-03.mp3","../trollchen2/speech/death_1-04.mp3","../trollchen2/speech/death_1-05.mp3","../trollchen2/speech/death_1-06.mp3","../trollchen2/speech/death_1-07.mp3","../trollchen2/speech/death_1-08.mp3","../trollchen2/speech/death_1-09.mp3","../trollchen2/speech/death_1-10.mp3","../trollchen2/speech/death_1-11.mp3"],
+  death_2:  ["../trollchen2/speech/death_2-01.mp3","../trollchen2/speech/death_2-02.mp3","../trollchen2/speech/death_2-03.mp3","../trollchen2/speech/death_2-04.mp3","../trollchen2/speech/death_2-05.mp3","../trollchen2/speech/death_2-06.mp3","../trollchen2/speech/death_2-07.mp3"],
+  death_3:  ["../trollchen2/speech/death_3-01.mp3","../trollchen2/speech/death_3-02.mp3","../trollchen2/speech/death_3-03.mp3","../trollchen2/speech/death_3-04.mp3","../trollchen2/speech/death_3-05.mp3","../trollchen2/speech/death_3-06.mp3","../trollchen2/speech/death_3-07.mp3","../trollchen2/speech/death_3-08.mp3","../trollchen2/speech/death_3-09.mp3","../trollchen2/speech/death_3-10.mp3","../trollchen2/speech/death_3-11.mp3"],
+  death_4:  ["../trollchen2/speech/death_4-01.mp3","../trollchen2/speech/death_4-02.mp3","../trollchen2/speech/death_4-03.mp3","../trollchen2/speech/death_4-04.mp3","../trollchen2/speech/death_4-05.mp3","../trollchen2/speech/death_4-06.mp3","../trollchen2/speech/death_4-07.mp3"],
+  win:      ["../trollchen2/speech/win-01.mp3","../trollchen2/speech/win-02.mp3","../trollchen2/speech/win-03.mp3","../trollchen2/speech/win-04.mp3","../trollchen2/speech/win-05.mp3","../trollchen2/speech/win-06.mp3","../trollchen2/speech/win-07.mp3","../trollchen2/speech/win-08.mp3","../trollchen2/speech/win-09.mp3","../trollchen2/speech/win-10.mp3"],
+  levelStart:["../trollchen2/speech/levelStart-01.mp3","../trollchen2/speech/levelStart-02.mp3","../trollchen2/speech/levelStart-03.mp3","../trollchen2/speech/levelStart-04.mp3","../trollchen2/speech/levelStart-05.mp3","../trollchen2/speech/levelStart-06.mp3","../trollchen2/speech/levelStart-07.mp3"],
 };
 const audio = {
   ctx: null, muted: false, voice: null, lastSpeak: 0,
