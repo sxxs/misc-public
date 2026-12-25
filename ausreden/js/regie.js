@@ -31,9 +31,12 @@ export function setzBlase() {
   const oben = k => B.schirm(k, B.fig[k].scheitel)[1], andere = Object.keys(B.fig).filter(k => k !== wer && B.fig[k].g.visible && k !== 'AUDIOGUIDE' && k !== 'KLASSE' && k !== 'IDA' && B.fig[k].g.position.z > -.95 && oben(k) < unten), rand = L => { const a = L.map(k => B.schirm(k)[0]); return rechts ? Math.max(0, ...a.filter(q => q < x)) + off : Math.min(innerWidth, ...a.filter(q => q > x)) - off; };
   let grenze = rand(andere); if (Math.abs((rechts ? x - off : x + off) - grenze) < innerWidth * .22) { y = innerHeight * .1; grenze = rand(andere.filter(k => oben(k) < oben(wer))); } // no room: rather over the hair of somebody smaller than over the speaker's own face
   let W = b.offsetWidth; const platz = Math.abs((rechts ? x - off : x + off) - grenze); if (W > platz && platz > innerWidth * .22) { b.style.maxWidth = platz + 'px'; W = b.offsetWidth; }
-  let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l)); b.style.left = l + 'px'; b.style.top = y + 'px';
+  let l = rechts ? x - off - W : Math.min(x + off, grenze - W); l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, l));
+  const z = b.lastChild, em = parseFloat(getComputedStyle(b).fontSize), naeher = Object.keys(B.fig).some(k => { const t = l + Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)); return k !== wer && B.fig[k].g.visible && Math.abs(B.schirm(k)[0] - t) < Math.abs(x - t); });
+  if (naeher && oben(wer) > y + b.offsetHeight + .5 * em) l = Math.max(innerWidth * .035, Math.min(innerWidth * .965 - W, rechts ? x - W + 1.9 * em : x - 1.9 * em)); // somebody else stands closer to the tail: right above the speaker's head then
+  b.style.left = l + 'px'; b.style.top = y + 'px';
   // the tail points at the speaker, wherever the strip had to go
-  const z = b.lastChild, em = parseFloat(getComputedStyle(b).fontSize), spitze = Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)), links = spitze < W / 2;
+  const spitze = Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)), links = spitze < W / 2;
   z.style.right = 'auto'; z.style.left = (links ? spitze - .08 * em : spitze - 1.22 * em) + 'px'; z.style.clipPath = `polygon(0 0, 100% 0, ${links ? 6 : 94}% 100%)`;
 }
 const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
