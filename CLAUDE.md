@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.14.1)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.1)
+├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
@@ -149,7 +149,7 @@ Retro math learning game with troll mechanics.
 
 Called "JumpCat" and "Weihnachts-Katzen" until 2.4; folder and storage keys keep the old name. Lives at https://dielaufkatze.de/ on the own Apache server, which fetches `jumpcat/` from `main` every two minutes (`tools/server/ANLEITUNG.md`; changes to `tools/server/htaccess` are installed by hand). The old address on github.io forwards and hands over the save once (`umzug.js`, `adopt` in `save.js`; `LIVE = false` there stops the forwarding). The action `dielaufkatze.de` turns red when a push does not arrive there. No request to another host, no tracking. The present game is the Christmas edition (`T.subtitle`); an edition for the rest of the year is an idea, not begun.
 
-Jump & run in a knitted-jumper look (v2.5.1, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.5.2, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events

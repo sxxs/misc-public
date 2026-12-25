@@ -46,7 +46,7 @@ Retro-Style Multiplizierungsspiel zum Üben des kleinen 1x1 mit fiesen Troll-Mec
 
 Jump & Run im Strickpulli: Die Katze hat den Weihnachtsbaum umgeworfen und läuft durch 24 Türchen bis zur Bescherung.
 
-**[Play](https://dielaufkatze.de/)** | v2.5.1
+**[Play](https://dielaufkatze.de/)** | v2.5.2
 
 - Eine Taste: springen, länger halten, doppelt springen
 - Jedes Türchen neu gewürfelt, mit eigenem Ort, Wetter und eigener Aufgabe
