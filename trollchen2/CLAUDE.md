@@ -79,7 +79,7 @@ Der Dateiname ist eine Prüfsumme des Textes: Wer einen Satz ändert, muss ihn n
 - Eine Stimme für alles, keine zweite daneben. Sätze mit wechselnden Zahlen bleiben stumm
 - Es spricht immer nur ein Clip. Levelsätze (`say(t, 1, 1)`) lösen andere ab, allgemeine Sätze unterbrechen keinen Levelsatz
 - Kein Satz verrät eine Falle, bevor sie zuschlägt
-- Verdrehte Redensarten stehen in `REDEN` (`main.js`), nach Anlass sortiert, höchstens 30 (Bitmaske `save.rede`). Die erste ist immer die vom Ponyhof. Danach mindestens drei Minuten Abstand, und keine kommt wieder, bevor alle ihres Anlasses dran waren.
+- Verdrehte Redensarten stehen in `REDEN` (`main.js`), nach Anlass sortiert, gemerkt in `save.rd` nach Prüfsumme. Die erste ist immer die vom Ponyhof. Danach mindestens zweieinhalb Minuten Abstand, und keine kommt wieder, bevor alle ihres Anlasses dran waren. Höchstens jede fünfte handelt von Ponys, sonst ist der Titelwitz verbraucht. Nach „Reingelegt.“ kommt wirklich eins
 
 ## Horsts Kekse
 

@@ -8,7 +8,7 @@ const Q = new URLSearchParams(location.search), DEBUG = Q.get('debug') === '1', 
 const LEUTE = 'trollchen2_leute', OPFER = 'trollchen2_opfer', read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const leute = (l => l && Array.isArray(l.list) && l.list[l.cur] ? l : { cur: 0, list: [{ n: '', k: 'trollchen2_v1' }] })(read(LEUTE));
 const KEY = leute.list[leute.cur].k, nameOf = i => leute.list[i].n || 'Spieler ' + (i + 1), me = () => nameOf(leute.cur);
-const FRESH = () => ({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0, set: { music: true, sfx: true, voice: true, calm: false }, last: 0, skip: {}, dare: {}, fig: 1, sock: {}, down: {}, tally: {}, find: [], wait: 2, hop: '', spur: '', akte: AK.blank(), horst: 0, duel: 0, zettel: 0, rede: 0, post: [] });
+const FRESH = () => ({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0, set: { music: true, sfx: true, voice: true, calm: false }, last: 0, skip: {}, dare: {}, fig: 1, sock: {}, down: {}, tally: {}, find: [], wait: 2, hop: '', spur: '', akte: AK.blank(), horst: 0, duel: 0, zettel: 0, rd: {}, post: [] });
 const save = Object.assign(FRESH(), read(KEY) || {}); save.akte = Object.assign(AK.blank(), save.akte);
 if (!save.akte.v) { save.akte.v = 2; save.akte.k = save.akte.z = save.akte.f = 0; }   // before 3.3.3 these three were counted wrongly
 let alt = false, voll = false;                       // alt: another tab has written this save, so this one must not write any more
@@ -106,24 +106,27 @@ const LINES = {
   idle: ['Du stehst. Ist das Taktik?', 'Lass dir Zeit. Die Tür wird nicht jünger.', 'Ich sag jetzt nichts.', 'Die Pausentaste ist oben rechts.'],
   kind: ['Du bist nah dran. Ehrlich.', 'Soll ich es vormachen? Steht oben beim Tipp.', 'Kurz durchatmen. Dann klappt das.'],
 };
-// Proverbs, slightly off. Each one is heard once before any comes back (save.rede), with minutes in between: more often would be a tic.
+// Proverbs, slightly off, and things somebody famous almost said. Each one is heard once before any of its occasion comes back
+// (save.rd), with minutes in between: more often would be a tic.
 const REDEN = {
   leben: ['Das Leben ist kein Ponyhof. Das hier auch nicht.'],
-  fall: ['Es ist noch kein Meister vom Himmel gefallen. Du schon.', 'Viele Wege führen nach unten.', 'Hochmut kommt vor der Kante.', 'Stille Wasser sind tief. Löcher auch.'],
-  spike: ['Wer A sagt, muss auch Aua sagen.', 'Morgenstund hat Stacheln im Mund.', 'Wer nicht hören will, muss hüpfen.', 'Keine Rose ohne Dornen. Die Rose ist heute aus.'],
-  saw: ['Wo gehobelt wird, fallen Trolle.', 'Halbe Sachen macht hier nur die Säge.'],
-  crush: ['Alles Gute kommt von oben. Das hier auch.', 'Lieber den Spatz in der Hand als den Klotz auf dem Kopf.'],
-  guard: ['Wer zuletzt lacht, ist Horst.', 'Lügen haben kurze Beine. Horst auch. Er ist trotzdem schneller.'],
-  same: ['Durch Schaden wird man Stammkunde.', 'Steter Tropfen höhlt den Troll.', 'Aller guten Dinge sind drei. Du hast da etwas falsch verstanden.'],
-  win: ['Auch ein blindes Huhn findet mal die Tür.', 'Ende gut, Tür zu.', 'Man soll die Tür nicht vor dem Abend loben.'],
-  idle: ['Kommt Zeit, kommt Säge.', 'In der Ruhe liegt der Troll.'],
-  start: ['Das wird ein Spaziergang. Für mich.', 'Der Weg ist das Ziel. Sagt der Weg.'],
+  fall: ['Es ist noch kein Meister vom Himmel gefallen. Du schon.', 'Viele Wege führen nach unten.', 'Hochmut kommt vor der Kante.', 'Stille Wasser sind tief. Löcher auch.', 'Was der Troll nicht kennt, da fällt er rein.', 'Ich denke, also falle ich.', 'Ein kleiner Schritt für dich. Ein tiefes Loch für die Menschheit.', 'Da liegt der Hase im Pfeffer. Und der Troll im Loch.'],
+  spike: ['Wer A sagt, muss auch Aua sagen.', 'Morgenstund hat Stacheln im Mund.', 'Wer nicht hören will, muss hüpfen.', 'Keine Rose ohne Dornen. Die Rose ist heute aus.', 'Mit Speck fängt man … keine Ponys.', 'Veni, vidi, autsch.', 'Und wenn er nicht gestorben ist … Ach so. Doch.', 'Es war einmal ein Troll. War.'],
+  saw: ['Wo gehobelt wird, fallen Trolle.', 'Halbe Sachen macht hier nur die Säge.', 'Ich komme wieder, sagt die Säge.', 'Der frühe Troll fängt die Säge.', 'Viele Köche verderben den Brei. Bei dir reicht eine Säge.'],
+  crush: ['Alles Gute kommt von oben. Das hier auch.', 'Lieber den Spatz in der Hand als den Klotz auf dem Kopf.', 'Der Klügere gibt nach. Der Klotz nicht.', 'Sein oder nicht sein. Platt sein.', 'Pünktlichkeit ist die Höflichkeit der Klötze.'],
+  guard: ['Wer zuletzt lacht, ist Horst.', 'Lügen haben kurze Beine. Horst auch. Er ist trotzdem schneller.', 'Du kannst nicht vorbei! Das wollte Horst schon immer mal sagen.', 'Wenn zwei sich streiten, freut sich Horst.'],
+  same: ['Durch Schaden wird man Stammkunde.', 'Steter Tropfen höhlt den Troll.', 'Aller guten Dinge sind drei. Du hast da etwas falsch verstanden.', 'Gebranntes Kind scheut das Feuer. Du offenbar nicht.', 'Spieglein, Spieglein an der Wand, wer liegt da schon wieder im Sand?', 'Man soll aufhören, wenn es am schönsten ist. Also noch lange nicht.'],
+  win: ['Auch ein blindes Huhn findet mal die Tür.', 'Ende gut, Tür zu.', 'Man soll die Tür nicht vor dem Abend loben.', 'Ente gut, alles gut. Pony fehlt.', 'Ich glaub, mein Pony pfeift.', 'Einem geschenkten Pony schaut man nicht ins Maul. Du bekommst aber keins.'],
+  idle: ['Kommt Zeit, kommt Säge.', 'In der Ruhe liegt der Troll.', 'Schau mal da, ein rosarotes Pony! Reingelegt.', 'Wo ist Horst? Doch nicht etwa beim Ponyreiten?', 'Gut Ding will Pony haben.', 'Ich bin dein Vater. Quatsch. Ich bin nur der Erzähler.'],
+  start: ['Das wird ein Spaziergang. Für mich.', 'Der Weg ist das Ziel. Sagt der Weg.', 'Houston, wir haben kein Pony.', 'Lieber eine Katze im Sack als ein Pony.', 'Möge der Boden mit dir sein.', 'Wer im Glashaus sitzt, soll nicht hüpfen.'],
 };
-const ALLE = Object.values(REDEN).flat(); let redeT = 0;
+const PONY = REDEN.idle[2], WO = REDEN.idle[3]; let redeT = 0, letzte = '';
 function rede(k, p) {
-  const n = performance.now(); if (G.kind !== 'story' || G.demo || A.busy() || !REDEN[k] || n - redeT < (redeT ? 180e3 : 45e3) || Math.random() > p) return false;
-  const l = save.rede ? REDEN[k] : REDEN.leben, bit = t => 2 ** ALLE.indexOf(t), neu = t => !(save.rede & bit(t)); if (!l.some(neu)) for (const t of l) save.rede -= bit(t);
-  const t = pick('rede' + k, l.filter(neu)); decks['rede' + k] = null; if (!say(t, 1)) return false; save.rede += bit(t); redeT = n; store(); return true;
+  const n = performance.now(); if (G.kind !== 'story' || G.demo || A.busy() || !REDEN[k] || n - redeT < (redeT ? 150e3 : 45e3) || Math.random() > p) return false;
+  const horst = (G.level.bodies || []).some(b => b.k === 'guard'), neu = t => !save.rd[TStimme.key(t)], l = (Object.keys(save.rd).length ? REDEN[k] : REDEN.leben).filter(t => t !== WO || !horst); if (!l.some(neu)) for (const t of l) if (t !== letzte || l.length < 2) delete save.rd[TStimme.key(t)];
+  const r = l.filter(neu), t = r[Math.random() * r.length | 0]; if (!say(t, 1)) return false; save.rd[TStimme.key(t)] = 1; letzte = t; redeT = n; store();
+  if (t === PONY && !G.under) R.gast = { k: 'pony', t: -4.5, x: 0 };      // and then there is one after all
+  return true;
 }
 // the music follows the falls in rounds of 12: a semitone up at 3, 6 and 9, faster at 10, 11 and 12, then all over again
 const ROUND = 12, inRound = d => d ? (d - 1) % ROUND + 1 : 0;
@@ -195,7 +198,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.7.1', errs = [];
+const VERSION = '3.8.0', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -253,7 +256,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.7.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -445,8 +448,8 @@ function sichern() { store(); datei('trollchen2-' + (me().replace(/[^\wäöüÄ�
 // A save from a file is foreign data: only known fields of the right kind get through.
 function gelesen(q) {
   if (!q || q.app !== 'trollchen2-stand' || !q.save || typeof q.save !== 'object') return null; const o = FRESH(), s = q.save, num = v => Number.isFinite(v) ? v : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, flat = v => Object.fromEntries(Object.entries(obj(v)).slice(0, 400).filter(e => /^[\w:]{1,16}$/.test(e[0]) && Number.isFinite(e[1])));
-  for (const k of ['deaths', 'tower', 'last', 'fig', 'wait', 'horst', 'duel', 'seen', 'xmas', 'stomp', 'cookieSaid', 'zettel', 'rede']) if (Number.isFinite(s[k])) o[k] = Math.max(0, Math.floor(s[k])); o.last = Math.min(o.last, LEVELS.length - 1);
-  for (const k of ['hat', 'hop', 'spur']) if (typeof s[k] === 'string') o[k] = s[k].slice(0, 12); for (const k of ['skip', 'dare', 'sock', 'down', 'tally']) o[k] = flat(s[k]); for (const k in o.set) if (typeof obj(s.set)[k] === 'boolean') o.set[k] = s.set[k];
+  for (const k of ['deaths', 'tower', 'last', 'fig', 'wait', 'horst', 'duel', 'seen', 'xmas', 'stomp', 'cookieSaid', 'zettel']) if (Number.isFinite(s[k])) o[k] = Math.max(0, Math.floor(s[k])); o.last = Math.min(o.last, LEVELS.length - 1);
+  for (const k of ['hat', 'hop', 'spur']) if (typeof s[k] === 'string') o[k] = s[k].slice(0, 12); for (const k of ['skip', 'dare', 'sock', 'down', 'tally', 'rd']) o[k] = flat(s[k]); for (const k in o.set) if (typeof obj(s.set)[k] === 'boolean') o.set[k] = s.set[k];
   for (const [i, d] of Object.entries(obj(s.done))) if (LEVELS[i] && d && num(d.m) & 1) { const e = o.done[i] = { m: d.m & 7, t: Math.max(1, num(d.t)), d: Math.max(0, num(d.d)) }; if (typeof d.h === 'string' && Array.isArray(d.g) && d.g.length < 4000 && d.g.every(p => Array.isArray(p) && p[0] > 0 && p[0] < 9000 && p[1] >= 0 && p[1] < 8)) { e.h = d.h.slice(0, 12); e.g = d.g.map(p => [p[0] | 0, p[1] | 0]); } }
   for (const [k, d] of Object.entries(obj(s.day)).slice(-30)) if (/^\d{1,9}$/.test(k) && d) o.day[k] = { t: num(d.t), d: num(d.d) }; o.find = (Array.isArray(s.find) ? s.find : []).filter((k, i, a) => FINDS[k] && a.indexOf(k) === i); for (const [k, max] of [['own', 60], ['post', 10]]) o[k] = (Array.isArray(s[k]) ? s[k] : []).slice(0, max).map(l => TShare.clean(l)).filter(Boolean);
   const a = obj(s.akte); for (const k of ['c', 'l', 'o']) o.akte[k] = flat(a[k]); for (const k of ['j', 'm', 'z', 'k', 'f', 'v']) o.akte[k] = Math.max(0, num(a[k])); return { n: clean(typeof q.n === 'string' ? q.n : ''), save: o };
