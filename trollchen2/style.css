@@ -28,7 +28,7 @@ button,input,textarea{font:inherit;color:inherit}
 #hudR{display:flex;gap:6px;pointer-events:auto;flex:none}
 body.under .ib,body.under .key{color:#e9f6ff}
 .ib.hint{--b:var(--h);color:#0e1020!important;padding:0 13px;font:22px T,system-ui}
-.ib.hint.nudge{animation:nudge 2.4s infinite}
+.ib.nudge{animation:nudge 2.4s infinite}
 @keyframes nudge{0%,72%,100%{transform:none}78%{transform:rotate(-9deg) scale(1.1)}86%{transform:rotate(8deg) scale(1.1)}94%{transform:rotate(-4deg)}}
 
 #pad{position:fixed;z-index:3;left:0;right:0;bottom:env(safe-area-inset-bottom,0);height:130px;display:flex;align-items:center;gap:12px;padding:0 14px;max-width:620px;margin:0 auto;touch-action:none}
@@ -68,6 +68,7 @@ body:has(#card:not([hidden])) #hud,body:has(#card:not([hidden])) #pad{visibility
 .paper h2{font:clamp(36px,11.5vw,46px)/.95 T,system-ui;color:#c9ff3f;-webkit-text-stroke:9px #0e1020;paint-order:stroke fill;transform:rotate(-2.5deg);margin:0 0 10px;text-wrap:balance}
 .paper p{font-size:18px;line-height:1.25;margin-bottom:14px;white-space:pre-line;text-wrap:balance}
 #cNotes:not(:empty){margin:-2px 0 12px;display:grid;gap:8px}
+#cNotes .zimmer{width:100%;display:block;border:3px solid #0e1020;border-radius:3px 9px 4px 7px}
 #cNotes p{background:#e58bd0;border:3px solid #0e1020;border-radius:2px 8px 3px 6px;padding:8px 10px;margin:0;font-size:18px;line-height:1.15;transform:rotate(.8deg)}
 #peek{position:absolute;left:50%;top:-98px;width:120px;height:95px;margin-left:-60px;pointer-events:none}
 #medals{display:flex;justify-content:center;gap:4px;margin-bottom:14px}

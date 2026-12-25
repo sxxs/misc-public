@@ -18,6 +18,7 @@ const WORLDS = [
   { name: 'Nachtschicht', sub: 'Die Wachen sind nett. Zueinander.' },
   { name: 'Kopfstand', sub: 'Oben ist auch nur ein Vorschlag.' },
   { name: 'Hinter den Bildern', sub: 'Hier solltest du nicht sein.' },
+  { name: 'Liegen geblieben', sub: 'Hier räumt keiner auf.' },
 ];
 
 const LEVELS = [
@@ -358,6 +359,90 @@ const LEVELS = [
   rules: [
     { on: ['zone', 3, 16, 15, 4, 1], do: [[0, 'chase', 'door', 5], [0, 'shake', 6], [0.1, 'say', 'LAUF!'], [2, 'say', 'Oder bleib stehen. Sie will dich nur reinlassen.']] },
   ] },
+
+// ===== 7 Liegen geblieben =================================================
+// dolls: at most so many figures stay. plan: where the player has to fall, in this order (tools/verify.js proves every step). zettel: Horst's note before the stage.
+{ name: 'Streik', dolls: 3, plan: [[8, 16]], map: M({ 12: '........K.........', 16: '...S.^^^^^^^....D.' }, 17),
+  zettel: 'Ich habe dich insgesamt {mal} weggetragen. Ab heute streike ich.', zettel0: 'Ich hatte mit dir noch nie etwas zu tun. Ab heute streike ich.',
+  signs: [{ at: [2, 13.7], t: 'STREIK', alt: 'STREIK. IMMER NOCH.', post: 1 }],
+  rules: [
+    { on: ['near', 'door', 3], do: [[0, 'tp', 'door', [0, 16]], [0.4, 'say', 'Er steht ja noch da. Nimm ihn einfach nochmal.']] },
+    { on: ['doll', [0, 0, 18, 24]], do: [[0.3, 'say', 'Oh. Du bist ja noch da.']] },
+  ] },
+{ name: 'Allein zu zweit', dolls: 3, plan: [[8, 16]], map: M({ 8: '.............K....', 9: '..............xx..', 10: '..............xx..', 11: '..............xx..', 12: '.............^xx.D', 13: '.........#########', 14: '.........#########', 15: '.........#########', 16: '.S.......#########' }, 17),
+  zettel: 'Falls du irgendwo nicht hochkommst: Ich habe Pause.',
+  signs: [{ at: [4, 13.7], t: 'LEITER STREIKT AUCH', post: 1 }],
+  rules: [
+    { on: ['zone', 5, 0, 13, 24], do: [[0, 'set', [8, 16], '^']] },
+    { on: ['doll', [13, 12, 1, 1]], do: [] },
+    { on: ['zone', 15, 8, 3, 5], need: 1, do: [[0.1, 'say', 'Die Wand war aus Papier. Der da draußen hat sich umsonst hingestellt.']] },
+  ] },
+{ name: 'Papiergewicht', dolls: 3, plan: [[1, 14]], map: M({ 11: '.......K..........', 14: '.......##.........', 15: '####...##.........', 16: '####..S##.........', ...Object.fromEntries([17, 18, 19, 20, 21, 22, 23].map(r => [r, '##############..##'])) }),
+  zettel: 'Auf dem Knopf saß sonst immer ich. Das war mein Lieblingsdienst.',
+  bodies: [{ id: 'door', k: 'door', at: [16, 16], lock: 1 }, { id: 'auf', k: 'deco', at: [1, 14], skin: 'button' }, { id: 'zu', k: 'deco', at: [12, 16], skin: 'button' }],
+  signs: [{ at: [2, 11.5], t: 'GEDRÜCKT HALTEN', post: 1 }, { at: [12, 13.6], t: 'AUCH EIN KNOPF', alt: 'DER ANDERE KNOPF', post: 1 }],
+  rules: [
+    { on: ['held', [12, 16, 1, 1]], do: [[0, 'lock', 'door']] },
+    { on: ['held', [12, 16, 1, 1]], do: [[0.6, 'set', [12, 16], '^']] },
+    { on: ['zone', 12, 13, 1, 4, 1], do: [[0.3, 'say', 'Sehr gut gedrückt. Der hier macht zu.']] },
+    { on: ['held', [1, 14, 1, 1]], rep: 1, do: [[0, 'unlock', 'door']] },
+    { on: ['free', [1, 14, 1, 1]], rep: 1, do: [[0, 'lock', 'door']] },
+    { on: ['held', [1, 14, 1, 1]], do: [[0.6, 'set', [1, 14], '^']] },
+    { on: ['doll', [1, 14, 1, 1]], do: [[0.3, 'say', 'Endlich mal einer, der dranbleibt.']] },
+    { on: ['doll', [12, 16, 1, 1]], do: [[0.8, 'say', 'Auf „Zu“ sitzt einer. Oben rechts wird aufgeräumt.'], [0.8, 'neu']] },
+  ] },
+{ name: 'Im Weg', dolls: 3, plan: [[5, 16]], map: M({ 9: '........K.........', 12: '.................D', 13: '......######...###', 14: '......######...###', 15: '......######...###', 16: '.S............^###' }, 17),
+  zettel: 'Wohin ich dich sonst immer bringe? Dienstgeheimnis.',
+  signs: [{ at: [2, 13.7], t: 'BITTE FREIHALTEN', alt: 'DU BIST GEMEINT', post: 1 }],
+  rules: [
+    { on: ['zone', 3, 13, 3, 4], do: [[0, 'set', [5, 16], '^']] },
+    { on: ['zone', 10, 9, 2, 4], do: [[0, 'set', [15, 12], '^']] },
+    { on: ['doll', [5, 16, 1, 1]], do: [[0.6, 'say', 'Da steht wer im Weg. Kommt dir der bekannt vor?']] },
+  ] },
+{ name: 'Gewohnheit', dolls: 3, plan: [[2, 16], [8, 16]], map: M({ 5: '......K...........', 8: '.#####............', 11: '........####......', 14: '..............####', 16: '.....S..^.........' }, 17),
+  zettel: 'Ich streike weiter. Der Besen ist nur zum Anlehnen da.',
+  bodies: [{ id: 'door', k: 'door', at: [1, 7], lock: 1 }, { id: 'auf', k: 'deco', at: [2, 16], skin: 'button' }, { id: 'horst', k: 'deco', at: [12, 16], skin: 'besen', mv: { m: 'go', to: [1, 16], sp: 4 } }],
+  signs: [{ at: [11, 13.6], t: 'STREIKPOSTEN', alt: 'STREIKPOSTEN MIT BESEN', post: 1 }],
+  rules: [
+    { on: ['doll', [8, 16, 1, 1]], do: [] },
+    { on: ['bodyin', 'horst', 8, 16, 1, 1], need: 0, do: [[0.1, 'stop', 'horst'], [0.4, 'say', 'Da steht einer. Weiter kommt er im Streik nicht.'], [1.2, 'go', 'horst', [17, 16], 3]] },
+    { on: ['held', [2, 16, 1, 1]], rep: 1, do: [[0, 'unlock', 'door']] },
+    { on: ['free', [2, 16, 1, 1]], rep: 1, do: [[0, 'lock', 'door']] },
+    { on: ['held', [2, 16, 1, 1]], do: [[0.6, 'set', [2, 16], '^']] },
+    { on: ['doll', [2, 16, 1, 1]], do: [] },
+    { on: ['zone', 8, 9, 4, 2], do: [[0, 'set', [5, 7], '^']] },
+    { on: ['bodyin', 'horst', 2, 16, 1, 1], need: 5, do: [[0.5, 'say', 'Er streikt noch. Er hat es nur kurz vergessen.']] },
+  ] },
+{ name: 'Fuß drauf', dolls: 3, plan: [[14, 16]], map: M({ 9: '...............K..', 12: '................D.', 13: '...............###', 14: '...............###', 15: '...............###', 16: '.S.............###' }, 17),
+  zettel: 'Ich habe gestern aus Versehen gearbeitet. Kommt nicht wieder vor.',
+  signs: [{ at: [3, 13.7], t: 'BODEN GEPRÜFT', alt: 'BODEN GEPRÜFT. VON DIR.', post: 1 }],
+  rules: [
+    { on: ['free', [4, 16, 11, 1]], do: [] },
+    { on: ['zone', 5, 0, 13, 24], need: 0, do: [[0, 'set', [4, 16, 4, 1], '^'], [0, 'set', [14, 16], '^']] },
+    { on: ['doll', [4, 16, 10, 1]], do: [] },
+    { on: ['zone', 9, 0, 6, 24], need: 2, do: [[0, 'say', 'Die Falle klemmt. Da steht einer drauf.']] },
+    { on: ['zone', 13, 0, 2, 24], need: 2, do: [[1, 'say', 'Jetzt ist es hier sicher. Zu sicher. Oben rechts wird aufgeräumt.'], [1.5, 'neu']] },
+  ] },
+{ name: 'Aufstand', dolls: 3, plan: [[5, 16]], map: M({ 11: '.................D', 12: '...........K..####', 13: '..............####', 14: '..............####', 15: '..............####', 16: 'S.^^^^^^^.....####' }, 17),
+  zettel: 'Heute Nacht hat es im Flur geraschelt. Ich war es nicht, ich streike.',
+  signs: [{ at: [11, 13.7], t: 'RUHE BITTE', alt: 'ZU SPÄT', post: 1 }],
+  rules: [
+    { on: ['doll', [0, 0, 18, 24]], do: [] },
+    { on: ['zone', 12, 0, 6, 24], need: 0, do: [[0, 'rise', 5.6], [0.4, 'say', 'Guten Morgen.'], [2.6, 'say', 'Die wollen auch mal durch die Tür.']] },
+    { on: ['zone', 14, 8, 1, 4], do: [[0, 'set', [15, 11], '^']] },
+  ] },
+{ name: 'Feierabend', boss: 1, dolls: 3, plan: [[1, 16], [4, 13]], map: M({ 12: '...........K......', 14: '..#####...........', 16: '........S.........' }, 17),
+  zettel: 'Um fünf ist Feierabend. Bring alle mit.',
+  bodies: [{ id: 'door', k: 'door', at: [16, 16], lock: 1 }, { id: 'a', k: 'deco', at: [1, 16], skin: 'button' }, { id: 'b', k: 'deco', at: [4, 13], skin: 'button' }, { id: 'c', k: 'deco', at: [11, 16], skin: 'button' }, { id: 's', k: 'saw', at: [3.5, 8], mv: { to: [3.5, 13], sp: 4 } }, { id: 'horst', k: 'deco', at: [14, 16], skin: 'besen' }],
+  signs: [{ at: [12, 9.6], t: 'FEIERABEND: 17 UHR', alt: 'ES IST 16:59', post: 0 }],
+  rules: [
+    { on: ['doll', [0, 16, 2, 1], [2, 13, 4, 1]], do: [[0, 'go', 'horst', [11, 16], 8], [0.3, 'say', 'Er setzt sich dazu. Freiwillig.']] },
+    { on: ['bodyin', 'horst', 11, 16, 0.5, 1], need: 0, do: [[0.1, 'unlock', 'door']] },
+    { on: ['held', [11, 16, 1, 1]], rep: 1, do: [[0, 'go', 'horst', [11, 16], 5]] },
+    { on: ['held', [11, 16, 1, 1]], do: [[0.6, 'set', [11, 16], '^']] },
+    { on: ['held', [0, 16, 2, 1]], do: [[0.6, 'set', [0, 16, 2, 1], '^']] },
+    { on: ['zone', 12, 12, 6, 5], need: 1, do: [[0, 'lock', 'door'], [0, 'set', [15, 16], '^'], [0, 'go', 'horst', [15, 16], 8], [0.6, 'set', [15, 16], '.'], [0.7, 'go', 'horst', [11, 16], 8], [0.8, 'say', 'Den Stachel hat er noch weggefegt. Aus Gewohnheit.'], [1.3, 'unlock', 'door']] },
+  ] },
 ];
 // Two hints per stage: the first cryptic, the second one clearer. Same order as LEVELS.
 const TIPS = [
@@ -409,6 +494,14 @@ const TIPS = [
   ['Die Schilder lügen nicht. Ungewohnt, oder?', 'Einfach weiterlaufen, auch wo nichts ist.'],
   ['Diesmal meinen es die Schilder ernst.', 'Knopf überspringen, links runter, zur Papptür.'],
   ['Sie will dasselbe wie du.', 'Unten stehen bleiben. Sie kommt schon.'],
+  ['Da kommst du nicht drüber. Aber ihr.', 'Fall mitten in die Stacheln. Wo du stecken bleibst, kannst du danach drauftreten.'],
+  ['Du bist zu klein. Zweimal du reicht.', 'Unten an der Wand in den Stachel, dann auf den draufsteigen, der da steht. Oben über den Stachel springen, mitten in die Wand.'],
+  ['Einer muss dableiben.', 'Bleib auf dem ersten Knopf stehen, bis es piekst. Über den zweiten Knopf springst du drüber.'],
+  ['Wer im Weg steht, ist auch eine Stufe.', 'Vorne über dich selbst aufs Dach. Hinten weit springen.'],
+  ['Stell ihm jemanden in den Weg.', 'Einer auf den Knopf, einer in den Stachel in der Mitte. An dem kommt Horst nicht vorbei.'],
+  ['Zu sicher ist auch nichts.', 'Aufräumen, oben rechts. Dann über das Feld springen und erst ganz hinten an der Wand stürzen.'],
+  ['Wer dir nachläuft, hat auch einen Kopf.', 'Warte rechts an der Wand. Spring auf einen Kopf und von dort hoch.'],
+  ['Zwei Knöpfe sind deine. Den dritten kennt Horst.', 'Stürz auf dem Knopf links und auf dem unter der Säge. Dann geh nach rechts.'],
 ];
 // Optional dares, checked by sim.dareFail/dareWon and proven by tools/verify.js. Shown once a stage is done.
 // jumps: at most n, stop: never stand still, unseen: no guard notices you, rule: this rule must have fired
