@@ -62,7 +62,7 @@ export async function heim(szenen) {
 /* ---------- programme and page of an episode: { f, ab }, or null for the way back ---------- */
 export async function spielplan(szenen) {
   for (; ;) {
-    const p = profil(), W = weiterBei(p), r = el('div', 'raster'), P = [], unten = platz(); r.style.setProperty('--n', Math.min(6, FOLGEN.length));
+    const p = profil(), W = weiterBei(p), viele = FOLGEN.length > 6, r = el('div', 'raster' + (viele ? ' zwei' : '')), P = [], unten = platz(); r.style.setProperty('--n', viele ? Math.ceil(FOLGEN.length / 2) : FOLGEN.length);
     for (const f of FOLGEN) {
       const da = W?.lauf && W.f === f, k = el('div', 'folge' + (da ? ' da' : '')), q = platz(), s = da ? 'HIER BIST DU' : fertig(f, p) ? 'GESEHEN' : ''; k.append(foto('folge-' + f.nr), text('span', 'nr', f.nr)); if (s) k.append(text('i', '', s)); k.append(text('h3', '', f.titel), q); r.append(k); P.push(q);
     }

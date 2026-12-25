@@ -20,7 +20,7 @@ const BRETTER = [
   ['Startseite: mittendrin', 'Weiter in Folge 2, darunter drei kleine Streifen', { PAULI: { gesehen: GESEHEN.slice(0, 8), best: 1, ...fertig(1), ...lauf(2, 'bus') } }, 'heim'],
   ['Startseite: neue Folge', 'Folge 3 wartet', { PAULI: { gesehen: GESEHEN.slice(0, 15), best: 5, ...fertig(2) } }, 'heim'],
   ['Startseite: alles gespielt', 'Das Verhör steht groß in der Mitte', { PAULI: { gesehen: GESEHEN, best: 9, ...fertig(5) } }, 'heim'],
-  ['Spielplan', 'Sechs Plakate, dahinter die Seiten der Folgen', { PAULI: { gesehen: GESEHEN.slice(0, 26), ...fertig(3), ...lauf(4, 'eimer') } }, 'spielplan'],
+  ['Spielplan', 'Sieben Plakate, dahinter die Seiten der Folgen', { PAULI: { gesehen: GESEHEN.slice(0, 26), ...fertig(3), ...lauf(4, 'eimer') } }, 'spielplan'],
   ['Namen', 'Sieben Kinder, drei mit P. Auch einen unbekannten Namen probieren', Object.fromEntries(['PAULI', 'PAULA', 'PIA', 'MILA', 'EMIL', 'LOTTE', 'BEN'].map(n => [n, { ...fertig(1), gesehen: ['nase'] }])), 'namen'],
   ['Plakat für Handys', 'Erscheint sonst nur ohne Tastatur. Eine Taste führt zurück', {}, 'handzettel']
 ];
