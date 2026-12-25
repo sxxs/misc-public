@@ -88,7 +88,7 @@ async function kissen(z, zack, regie) {
 }
 
 /* where the dinosaur stands since episode 6: on the plinth, the duck on its head */
-const ZIEL = { aufzug: [-5.45, 3.15, 9.6, -5.45, 2.95, -2.6], stockwerk: [-5.75, 4.75, 4.6, -5.75, 5.05, -2.7], haken: [.35, 2.45, 7, .35, 2.4, -1.5], alle7: [-.1, 3, 14.9, -.1, 2.72, 0], links: [-2, 3, 14, -2, 2.78, 0], bild: [.35, 2.75, 10.8, .35, 2.6, 1.5], himmel: [0, 3.3, 14.8, 0, 3.05, 0], drei7: [.5, 2.75, 10.2, .5, 2.55, 0], rein: [-1.05, 3, 13.4, -1.05, 2.9, 0] };
+const ZIEL = { aufzug: [-5.45, 3.15, 9.6, -5.45, 2.95, -2.6], stockwerk: [-5.75, 4.75, 4.6, -5.75, 5.05, -2.7], haken: [.35, 2.45, 7, .35, 2.4, -1.5], alle7: [-.1, 3, 14.9, -.1, 2.72, 0], links: [-2, 3, 14, -2, 2.78, 0], bild: [0, 2.75, 10.8, 0, 2.6, 1.5], himmel: [0, 3.3, 14.8, 0, 3.05, 0], drei7: [.5, 2.75, 10.2, .5, 2.55, 0], rein: [-1.05, 3, 13.4, -1.05, 2.9, 0] };
 export const SCHUSS7 = ZIEL;
 export function einstellung7(name, sofort) { if (['aufzug', 'stockwerk', 'himmel', 'bild'].includes(name) && !sofort) R.stille(); if (name === 'held2') { const x = f('HELD').Z.x; return [x - .1, 2.9, 11, x - .1, 2.75, 0]; } return ZIEL[name] ?? name; }
 

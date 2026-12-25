@@ -63,7 +63,7 @@ const bild = k => {
 };
 export async function foto(z, zack) {
   if (z === 'blitz') { if (zack) return; const h = B.st.hellZ; fx.klack(0); fx.zisch?.(); B.st.hell = B.st.hellZ = 4.2; await warte(.12); B.st.hellZ = h; for (const n in B.fig) if (B.fig[n].g.visible) B.fig[n].impuls({ sq: -.05 }); await warte(.45); return; }
-  if (z === 'zeigen') { Q.foto ??= put(buehne(), card(4.3, 3.1, bild, { glow: '#ffffff', glowI: .34, px: 230 }), .25, 1, 1.5); Q.foto.rotation.z = -.02; B.st.ort().schutz = [[-1.8, 2.3, 1.2, 4, 1.5, 6]]; if (zack) return; fx.papier(1); const m = Q.foto; await lauf(8, p => { const e = p * (2 - p); m.position.set(2.7 - 2.45 * e, 1.6 - .6 * e, 1.5); m.scale.setScalar(.2 + .8 * e); m.rotation.z = -.4 + .38 * e; }); return; }
+  if (z === 'zeigen') { Q.foto ??= put(buehne(), card(4.3, 3.1, bild, { glow: '#ffffff', glowI: .34, px: 230 }), -.6, 1, 1.5); Q.foto.rotation.z = -.02; B.st.ort().schutz = [[-2.65, 1.45, 1.2, 4, 1.5, 6]]; if (zack) return; fx.papier(1); const m = Q.foto; await lauf(8, p => { const e = p * (2 - p); m.position.set(2.7 - 3.3 * e, 1.6 - .6 * e, 1.5); m.scale.setScalar(.2 + .8 * e); m.rotation.z = -.4 + .38 * e; }); return; }
   /* Kowalke has seen enough of it: it goes into his pocket */
   const m = Q.foto; if (!m) return; Q.foto = null; B.st.ort().schutz = null; if (zack) { m.visible = false; return; } const k = f('KOWALKE'), x0 = m.position.x; k.setz({ armR: 1.5, foreR: .2, lookX: 1 }); fx.wusch(-.4); await lauf(9, p => { const e = p * p * (3 - 2 * p); m.position.set(x0 + (k.P.x + .3 - x0) * e, 1 + .55 * e, 1.5 - .7 * e); m.scale.setScalar(1 - .93 * e); m.rotation.z = -.02 + 1.2 * e; }); m.visible = false; fx.papier(.6); k.setz({ armR: .25, foreR: .2, lookX: 0 });
 }
