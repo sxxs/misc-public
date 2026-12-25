@@ -1,10 +1,10 @@
 /* The move from github.io to hierkeinpony.de. A classic script in the head: it runs before the game reads its saves.
    Old address: goes to the new one and hands over what is stored here, behind the # (that part never reaches a server). Nothing is deleted here.
    New address: unpacks it into window.UMZUG; main.js checks it like a save from a file, asks if somebody plays here already, and takes it over once.
-   LIVE stays false until the new address works, otherwise players end up nowhere. */
+   LIVE = false stops the forwarding, should the new address ever be down for long. */
 (function () {
   'use strict';
-  var LIVE = false, ALT = 'sxxs.github.io', NEU = 'https://hierkeinpony.de/', VOR = '#umzug=', LINK = /^#(l=|s=|turm)/;
+  var LIVE = true, ALT = 'sxxs.github.io', NEU = 'https://hierkeinpony.de/', VOR = '#umzug=', LINK = /^#(l=|s=|turm)/;
   var lies = function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   var pack = function (o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   var h = location.hash;

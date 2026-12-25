@@ -40,7 +40,7 @@ for (const gr of [[320, 568], [844, 390], [1280, 800]]) L.push(['Größe ' + gr.
 // The whole move: both addresses are played from the folder, the new one with the headers of tools/server/htaccess
 const CSP = /Content-Security-Policy "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'trollchen2/tools/server/htaccess'), 'utf8'))[1], ALT = 'https://sxxs.github.io/misc-public/trollchen2/', NEU = 'https://hierkeinpony.de/';
 const umzug = fn => async u => {
-  const gib = (r, f, h = {}) => { f = path.join(ROOT, 'trollchen2', f.split(/[?#]/)[0] || 'index.html'); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let d = fs.readFileSync(f); if (f.endsWith('umzug.js')) d = d.toString().replace('LIVE = false', 'LIVE = true'); return r.fulfill({ body: d, headers: { 'content-type': ART[f.split('.').pop()] || 'text/plain', ...h } }); };
+  const gib = (r, f, h = {}) => { f = path.join(ROOT, 'trollchen2', f.split(/[?#]/)[0] || 'index.html'); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let d = fs.readFileSync(f); if (f.endsWith('umzug.js')) d = d.toString(); return r.fulfill({ body: d, headers: { 'content-type': ART[f.split('.').pop()] || 'text/plain', ...h } }); };
   await u.c.route(ALT + '**', r => gib(r, r.request().url().slice(ALT.length))); await u.c.route(NEU + '**', r => gib(r, r.request().url().slice(NEU.length), { 'content-security-policy': CSP }));
   const csp = []; u.p.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text()); }); u.neu = () => u.p.waitForFunction(() => location.hostname === 'hierkeinpony.de' && window.TGame && TGame.G.sim && !window.UMZUG);
   await fn(u); if (csp.length) throw Error(csp[0]);
