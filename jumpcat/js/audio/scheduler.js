@@ -3,12 +3,14 @@ import { scoreOf, holds, accompany, chordAt, nearestTone, midiAt } from './arran
 import { play, fadeMusic, addVoice, channelInput, gain, filter, noise, env, osc, seeded } from './synth.js';
 
 const LOW = new Set(['bass', 'tuba', 'arco']);
+const SOLID = new Set([...LOW, 'kick', 'snare', 'wood', 'brush', 'zacc', 'brassacc', 'organacc']);     // stays on the ground
 const THIN = new Set(['pad', 'brush', 'organacc', 'pianoacc', 'bells', 'brassacc']);   // rests at the last life
 const GRID = 0.25;                                 // scheduling window in quarters
 const dynGain = (d) => 0.35 + 0.65 * Math.max(0, Math.min(1, d));
 
 export const defaultMix = () => ({
   weather: 'klar', grey: 0, combo: 0, lives: 9, minze: false, tier: 0, phase: 1, neujahr: false, acc: true, lead: true, musicOff: false,
+  sky: '',                                                      // theme of the lane above the clouds she runs on
 });
 
 export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix(), begin = null } = {}) {
@@ -82,9 +84,10 @@ export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix(), beg
 
   function emit(ev, t, spb, barBeat) {
     if (mix.musicOff) return;
-    if (ev.voice) { if (mix.lead && (!mix.voices || mix.voices.includes(ev.voice.name))) { if (ev.voice.name !== 'bass' || mix.lives > 1 || p.sec.pattern === 'none') emitNote(ev, t, spb, barBeat); } return; }
+    if (ev.voice) { if (mix.lead && (!mix.voices || mix.voices.includes(ev.voice.name))) { if (ev.voice.name !== 'bass' || (mix.lives > 1 && !mix.sky) || p.sec.pattern === 'none') emitNote(ev, t, spb, barBeat); } return; }
     if (!mix.acc) return;
     const i = ev.i;
+    if (mix.sky && SOLID.has(i)) return;
     if (mix.weather === 'niesel' && i === 'brush') return;
     if (mix.weather === 'frost' && (i === 'brush' || (i === 'bells' && ev.b) || (i === 'zacc' && rnd() < 0.3))) return;
     if (mix.lives <= 1 && (LOW.has(i) || (THIN.has(i) && !(i === 'pad' && ev.b < 0.05 && p.sec.pattern === 'choral')))) return;
@@ -101,7 +104,16 @@ export function createPlayer(e, id, { door = 25, at = 0, mix = defaultMix(), beg
     if (mix.musicOff || !mix.acc || sec.pattern === 'none') return;
     const onBeat = Math.abs(barBeat % 1) < 1e-6, onBar = Math.abs(barBeat % sec.bar) < 1e-6;
     if (mix.combo >= 5 && mix.lives > 1 && onBeat && !sec.bells) play(e, 'bells', 'acc', 60, t + 0.003, 0.2, onBar ? 0.8 : 0.5);
-    if (mix.weather === 'polar' && onBar && sec.pattern !== 'musicbox') {
+    if (mix.sky) {                                   // the same tune without ground: a high chord and slow falling music-box notes
+      const c = p.chord(barBeat, sec);
+      if (onBar) [[c.pc, 63], [c.tones[1], 67], [c.tones[2], 70]].forEach(([pc, lo], k) => play(e, 'pad', 'acc', midiAt(pc, lo), t, sec.bar * spb, 0.6 - k * 0.08));
+      if (onBeat && (mix.sky !== 'mond' || Math.round(barBeat) % 2 === 0)) {
+        const step = Math.round(barBeat) % 4;
+        play(e, 'boxsoft', 'acc', midiAt(c.tones[(3 - step) % 3], step < 2 ? 84 : 76), t + 0.5 * spb, 0.5, 0.75);
+      }
+      if (mix.sky === 'rentier' && onBeat && !sec.bells) play(e, 'bells', 'acc', 60, t + 0.003, 0.2, onBar ? 0.7 : 0.45);
+    }
+    if (mix.weather === 'polar' && !mix.sky && onBar && sec.pattern !== 'musicbox') {
       const c = p.chord(barBeat, sec);
       play(e, 'pad', 'acc', midiAt(c.pc, 70), t, sec.bar * spb, 0.45);
       play(e, 'pad', 'acc', midiAt(c.tones[2], 74), t, sec.bar * spb, 0.35);

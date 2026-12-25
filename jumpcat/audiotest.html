@@ -28,6 +28,7 @@
   <button data-combo="0" class="on">Kombo 0</button><button data-combo="5">Kombo 5</button><button data-combo="10">Kombo 10</button>
   <label class="chk"><input type="checkbox" id="low"> letztes Leben</label>
   <label class="chk"><input type="checkbox" id="minze"> Katzenminze</label>
+  <label>Himmel <select id="sky"><option value="">unten</option><option>wolken</option><option>mond</option><option>rentier</option><option>polar</option></select></label>
   <label class="chk"><input type="checkbox" id="neujahr"> Neujahr</label>
   <label class="chk"><input type="checkbox" id="auto"> Sterne automatisch</label>
   <label class="chk"><input type="checkbox" id="music" checked> Musik</label>
@@ -55,7 +56,7 @@
     const tier = +$('#tier').value;
     return {
       chapter: boss ? 1 : +state.id.slice(2), door: +$('#door').value, weather: state.weather, grey: +$('#grey').value,
-      combo: state.combo, lives: $('#low').checked ? 1 : 3, cat: { big: $('#minze').checked ? 1 : 0 },
+      combo: state.combo, lives: $('#low').checked ? 1 : 3, cat: { big: $('#minze').checked ? 1 : 0, lane: $('#sky').value ? 'sky' : 'low' }, sky: { theme: $('#sky').value },
       eggs: { neujahr: $('#neujahr').checked },
       boss: boss && { id: boss, state: boss === 'saugi' && +$('#phase').value === 4 ? 'lap' : 'idle', hp: boss === 'baum' ? 3 - tier : 3, phase: boss === 'baum' ? tier + 1 : +$('#phase').value, gap: +$('#gap').value },
     };

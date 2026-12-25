@@ -178,6 +178,21 @@ export const SFX = {
     hiss(e, t, 'lowpass', 500, 0.08, 0.28, { a: 0.008 });
     note(e, 'boxsoft', tone(h, 0, 72), t + 0.05, 0.3, 1.3);
   },
+  // through the clouds, up and down again
+  skyup(e, t, info, h) {
+    hiss(e, t, 'bandpass', 700, 0.9, 0.1, { to: 4200, q: 1.2, a: 0.35 });
+    arp(h, 7, 67).forEach((m, k) => note(e, 'box', m, t + 0.12 + k * 0.085, k === 6 ? 1 : 0.4, 0.4));
+  },
+  skyfall(e, t) {
+    glide(e, t, [[0, 900], [0.35, 520]], 0.13, { a: 0.03 });
+    hiss(e, t + 0.3, 'lowpass', 700, 0.09, 0.8, { a: 0.004 });            // the hat opens
+    hiss(e, t + 0.38, 'bandpass', 900, 0.7, 0.07, { to: 500, q: 1.5, a: 0.1 });
+  },
+  skyland(e, t, info, h) {
+    hiss(e, t, 'lowpass', 420, 0.12, 0.6, { a: 0.006 });
+    note(e, 'boxsoft', tone(h, 0, 72), t + 0.04, 0.3, 1.2);
+  },
+  skyjoin(e, t, info, h) { arp(h, 4, 72).reverse().forEach((m, k) => note(e, 'box', m, t + k * 0.09, 0.35, 0.3)); },
   drop(e, t, info) {
     if (info.skin === 'knoedel' || info.skin === 'kugel') {
       hiss(e, t, 'lowpass', 420, 0.12, 0.35); glide(e, t, [[0, 150], [0.1, 80]], 0.13);

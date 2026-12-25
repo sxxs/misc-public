@@ -183,6 +183,7 @@ export function createAudio({ music = true, sfx = true } = {}) {
       mix.weather = world.weather; mix.grey = world.grey || 0;
       mix.combo = world.combo || 0; mix.lives = world.lives;
       mix.minze = !!(world.cat && world.cat.big > 0);
+      mix.sky = !boss && world.cat && world.cat.lane === 'sky' ? (world.sky && world.sky.theme) || 'wolken' : '';
       mix.tier = boss === 'baum' ? Math.max(0, Math.min(3, 3 - b.hp)) : 0;                // one semitone per tier
       mix.phase = boss ? phaseOf(b) : 1;
       mix.neujahr = !!(world.eggs && world.eggs.neujahr);
