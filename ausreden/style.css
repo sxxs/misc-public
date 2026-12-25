@@ -126,7 +126,7 @@ body:has(#tippen.menue) #hinweis { z-index: 11; } /* menus stand in front of the
 #links svg, #rechts svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } #links svg, #erwachsene svg { display: none; }
 #ton.stumm .an, #ton:not(.stumm) .aus, #menue .halt, body[data-ort=spiel] #menue .note { display: none; } body[data-ort=spiel] #menue .halt { display: inline; }
 #rechts, #links #menue { display: none; } body:not([data-ort]) #links, body[data-ort=handy] #links { display: none; }
-body:is([data-ort=heim], [data-ort=erst], [data-ort=ausweis]) #rechts, body:is([data-ort=heim], [data-ort=spiel]) #links #menue { display: flex; } body[data-ort=ausweis] #erwachsene { display: none; }
+body:is([data-ort=heim], [data-ort=erst], [data-ort=ausweis]) #rechts, body:is([data-ort=heim], [data-ort=erst], [data-ort=spiel]) #links #menue { display: flex; } body[data-ort=ausweis] #erwachsene { display: none; }
 @media (max-width: 760px) { #links svg, #erwachsene svg { display: block; } #links span, #rechts :not(.sagt) > span { display: none; } #links button, #rechts button, #rechts a { min-width: 38px; min-height: 38px; justify-content: center; } }
 @media (max-height: 760px) { body[data-ort=spiel] #links { bottom: auto; top: 5px; } } /* there it would lie on a long line that is being typed */
 
@@ -162,7 +162,7 @@ body:is([data-ort=heim], [data-ort=erst], [data-ort=ausweis]) #rechts, body:is([
 .heim.namen .zurueck { position: absolute; top: calc(50vh + var(--e) * 17.5); font-size: max(15px, calc(var(--e) * 1.35)); }
 body[data-ort=namen] #tippen { z-index: 11; bottom: auto; top: calc(50vh + var(--e) * 7); } body[data-ort=namen] #hinweis { z-index: 11; bottom: 56px; }
 /* first visit */
-.heim.erst .titel { font-size: calc(var(--e) * 10); top: calc(50vh - var(--e) * 23); } .heim.erst .note { top: calc(50vh + var(--e) * 3.6); } body[data-ort=erst] #tippen { bottom: max(52px, calc(50vh - var(--e) * 22.5)); } body[data-ort=erst] .klopf { font-size: max(20px, calc(var(--e) * 3.3)); }
+.heim.erst .titel { font-size: calc(var(--e) * 10); top: calc(50vh - var(--e) * 26); } .heim.erst .note { top: calc(50vh + var(--e) * .6); } body[data-ort=erst] #tippen { bottom: max(52px, calc(50vh - var(--e) * 25)); } body[data-ort=erst] .klopf { font-size: max(20px, calc(var(--e) * 3.3)); }
 /* staff card */
 .heim.ausweis { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--e) * 1.4); padding: 7vh 0 48px; } .heim.ausweis > * { position: relative; left: 0; translate: 0; } .heim.ausweis .karte { margin: 0; font-size: clamp(14px, calc(var(--e) * 1.8), 30px); width: min(calc(var(--e) * 74), 94vw); } .unten { display: flex; align-items: center; justify-content: center; gap: calc(var(--e) * 2); } .unten .platz.gross { font-size: max(20px, calc(var(--e) * 2.9)); min-height: 2.3em; }
 @media (max-height: 560px) { .tuer p { display: none; } }
