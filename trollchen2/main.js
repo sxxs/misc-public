@@ -132,12 +132,15 @@ function laid(s) {
 }
 function newLog() { const lk = lkey(G.level); if (!G.log || G.log.key !== lk) G.log = { key: lk, kind: G.kind, idx: G.idx, level: G.level, runs: [] }; }
 function title() { const { kind, level, idx } = G; $('hName').textContent = G.under ? level.name : kind === 'story' ? (idx + 1) + '. ' + level.name : kind === 'day' ? 'Tagesturm' : kind === 'duell' ? (G.du.zwei ? (G.du.shift ? 'Zweite' : 'Erste') + ' Schicht' : 'Raum ' + (G.du.n + 1) + ': ' + level.name) : kind === 'tower' ? 'Etage ' + (G.floor * 3 + 1) + '–' + (G.floor * 3 + 3) : level.name; }
+// a best run recorded before a change of the physics may no longer arrive: then there is no ghost (checked once per stage and visit)
+const ghosts = {};
+function reaches(level, inp) { const s = new Sim(level, { loud: false }); while (s.t < inp.length + 2 && !s.dead && !s.won) s.step(inp[s.t] || 0); return s.won; }
 function begin() {
   logRun(); closeTip(); $('bRe').classList.remove('nudge'); G.dareBad = false; G.trans = R.trans = null; document.body.classList.toggle('under', G.under);
   G.sim = new Sim(G.level, { dolls: G.level.dolls ? G.dolls : null }); G.sim.d0 = G.dolls; G.acc = 0; G.rec = []; G.over = 0; G.idleSaid = 0; G.roll = 0; A.rollOff(); G.D = G.kind === 'duell' ? new TDuell.Duell(G.sim, G.du.zwei ? { got: G.got, fill: 165 } : { got: G.got, start: 1, fill: Math.max(85, 210 - G.du.n * 14), skill: Math.min(.92, .3 + G.du.n * .07) }) : null; F.fig = figNow(); R.spur = save.find.includes('spur:' + save.spur) ? save.spur : ''; R.level(G.sim, G.world); R.hat = G.hatNow = hatNow(); A.inv = false; A.near = 0; A.respawn();
   if (G.under) { R.tally = save.tally[G.idx] || 0; R.met = !!save.down[G.idx] && save.down[G.idx] > 1; if (G.carry & 2) for (let i = 0; i < G.sim.tiles.length; i++) if (G.sim.tiles[i] === 'K') G.sim.setTile(i, '.'); }
-  const n = inRound(Math.max(0, G.deaths - (G.level.dolls ? G.level.plan.length : 0))), up = Math.min(3, n / 3 | 0), was = A.shift; M.mood(up, Math.max(0, n - 9)); if (up !== was) { if (!up) say(pick('again', ['So. Von vorn. Die Musik tut, als wäre nichts gewesen.', 'Die Musik hat aufgegeben und fängt neu an. Du auch?', 'Zurück auf Anfang. Gilt nur für die Musik.']), 1); if (up === 3) say(pick('lift', ['Höher geht die Musik nicht. Du bist dran.', 'Noch höher, und nur Hunde hören mit.', 'Das war der letzte Halbton. Mehr hab ich nicht.']), 1); }
-  let inp = null; const d = G.kind === 'story' && !G.under && !G.level.dolls && save.done[G.idx]; if (d && d.g && d.h === lkey(G.level)) inp = unpack(d.g);
+  const n = inRound(Math.max(0, G.deaths - (G.level.dolls ? G.level.plan.length : 0))), up = Math.min(3, n / 3 | 0), was = A.shift; G.mood = [up, Math.max(0, n - 9)]; M.mood(...G.mood); if (up !== was) { if (!up) say(pick('again', ['So. Von vorn. Die Musik tut, als wäre nichts gewesen.', 'Die Musik hat aufgegeben und fängt neu an. Du auch?', 'Zurück auf Anfang. Gilt nur für die Musik.']), 1); if (up === 3) say(pick('lift', ['Höher geht die Musik nicht. Du bist dran.', 'Noch höher, und nur Hunde hören mit.', 'Das war der letzte Halbton. Mehr hab ich nicht.']), 1); }
+  let inp = null; const d = G.kind === 'story' && !G.under && !G.level.dolls && save.done[G.idx]; if (d && d.g && d.h === lkey(G.level)) { inp = unpack(d.g); if (ghosts[G.idx] !== d.g && !reaches(G.level, inp)) { delete d.g; delete d.h; inp = null; store(); } else ghosts[G.idx] = d.g; }
   G.ghost = inp && !G.demo && !save.set.calm ? new Sim(G.level, { loud: false }) : null; G.gin = inp; hud();
 }
 // ---- the way down (through the scratched gap) and back up (by toilet) ----
@@ -156,7 +159,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.4.1', errs = [];
+const VERSION = '3.4.2', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -213,7 +216,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.4.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.4.2'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -369,6 +372,7 @@ function el(t, c, x) { const e = document.createElement(t); if (c) e.className =
 // ---- the map: one ink picture per world with a path through it; below it whatever has been discovered down there ----
 const SPOT = [[12, 30], [37, 19], [62, 31], [87, 20], [87, 63], [62, 73], [37, 61], [12, 72]];
 function map() {
+  if (G.mode === 'pause') G.back = { sim: G.sim, under: G.under, mood: G.mood || [0, 0] }; else if (G.mode !== 'map') G.back = null;
   A.pause(false); G.trans = R.trans = null; hideAll(); document.body.classList.remove('under'); G.under = R.under = false; G.mode = 'map'; M.mood(0, 0); $('hud').hidden = $('pad').hidden = true; $('map').hidden = false; A.deaths = 0; if (M.where === 'unten' || M.silent) M.want(tune(G.idx | 0)); F.fig = figNow(); const B = $('mBody'); B.textContent = '';
   const m = Object.values(save.done).reduce((a, d) => a + (d.m & 1) + (d.m >> 1 & 1) + (d.m >> 2 & 1), 0), seen = DEEP.filter(i => save.down[i]).length; $('mStat').textContent = `${doneCount()} von ${LEVELS.length} Leveln · ${m} von ${LEVELS.length * 3} Medaillen` + (dares() ? ` · ${dares()} von ${DARES.length} Mutproben` : '') + (seen ? ` · ${pairs()} von ${DEEP.length} Sockenpaaren` : '');
   const sec = (h, p) => { const s = el('section', 'act'); s.append(el('h2', '', h), el('p', '', p)); B.append(s); return s; }, btn = (t, f, go) => { const b = el('button', 'btn' + (go ? ' go' : ''), t); b.onclick = () => { A.init(); A.ui(); f(); }; return b; };
@@ -439,7 +443,11 @@ $('aNext').onclick = () => { A.paper(); blatt++; akte(); }; $('aClose').onclick 
 const map2 = () => { const y = $('map').scrollTop; map(); $('map').scrollTop = y; };
 const calm = () => { R.still = save.set.calm || matchMedia('(prefers-reduced-motion:reduce)').matches; };
 function dayStart() { G.day = TTower.daySeed(new Date()); const l = TTower.tower(G.day); l.world = G.day % 6; start('day', 0, l); }
-function closeMap() { const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1, under: G.level.under }); else start('story', n.id, n, { quiet: 1 }); }
+// back from the map: the interrupted run goes on where it was, with its dolls, hearts and falls
+function back() {
+  const b = G.back; if (!b || b.sim !== G.sim || G.sim.won) return false; G.under = b.under; hideAll(); document.body.classList.toggle('under', G.under); F.fig = figNow(); R.level(G.sim, G.world); R.hat = G.hatNow = hatNow(); G.mode = 'play'; M.mood(...b.mood); if (G.under) M.want(tune(G.idx), 'unten'); layout(); return true;
+}
+function closeMap() { if (back()) return; const n = LEVELS.find(l => !save.done[l.id]) || LEVELS[0]; if (G.kind === 'story' && !G.sim.won) start('story', G.idx, LEVELS[G.idx], { quiet: 1, under: G.level.under }); else start('story', n.id, n, { quiet: 1 }); }
 $('mBack').onclick = () => { A.init(); A.ui(); closeMap(); }; $('bMenu').onclick = () => { unlock(); if (G.film) return filmEnd(); G.demo ? (stopDemo(), pause()) : pause(); }; $('bRe').onclick = () => { unlock(); restart(); }; $('bHint').onclick = () => { unlock(); hintTap(); }; $('tipX').onclick = () => { A.ui(); closeTip(); };
 
 function layout() {
@@ -491,7 +499,7 @@ function frame(t) {
   if (!$('card').hidden) R.peek($('peek'), dt, G.mode === 'card');
   if (G.mode === 'editor') TEditor.draw(dt); else if (G.mode !== 'map') R.draw({ sim: G.sim, a: G.mode === 'play' && !G.sim.dead && !G.sim.won ? G.acc : 1, ghost: G.ghost, film: G.film && G.film.list, horst: G.D && G.D.look(), signs: G.level.signs, deaths: G.deaths, title: G.title && !G.under }, G.mode === 'pause' ? 0 : dt);
 }
-window.TGame = { duell, duellNext, horstTap, film, akte, gelesen, leute, UNTEN, dive, FIGS, luck, openReport, report, G, save, store, say, ask, share, solve, start, map, layout, el, fromProof, hideAll, demoOf(l, inp) { G.fromEd = true; start('custom', 0, l); G.solved = inp; G.demo = inp; begin(); say('Zuschauen. Nicht klatschen.', 1); } };
+window.TGame = { lkey, duell, duellNext, horstTap, film, akte, gelesen, leute, UNTEN, dive, FIGS, luck, openReport, report, G, save, store, say, ask, share, solve, start, map, layout, el, fromProof, hideAll, demoOf(l, inp) { G.fromEd = true; start('custom', 0, l); G.solved = inp; G.demo = inp; begin(); say('Zuschauen. Nicht klatschen.', 1); } };
 // ---- go: no title menu, the page opens on a stage ----
 R.init($('c')); R.snow = XMAS; calm(); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.classList.add('keyb');
 if (XMAS && !save.xmas) { save.xmas = 1; if (!save.hat) save.hat = 'xmas'; }
