@@ -27,7 +27,7 @@ addEventListener('storage', e => {
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // Safari brings old pages back as they were
 const frisch = () => { if (alt && !document.hidden) location.reload(); }; addEventListener('focus', frisch); document.addEventListener('visibilitychange', frisch);
 const now = new Date(), XMAS = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() < 7);
-const HATS = [['', 'ohne', -1], ['xmas', 'Weihnachten', -2], ['cone', '', 0], ['chef', '', 1], ['helm', '', 2], ['cap', '', 3], ['prop', '', 4], ['crown', '', 5], ['besen', '', 6], ['pants', 'für 3 Mutproben', -3, 3], ['heap', 'für alle Mutproben', -3, 99], ['ente', 'Badeente', -4], ['topf', 'Kochtopf', -4], ['fisch', 'Fisch', -4], ['rolle', 'Klorolle', -4], ['poempel', 'Pömpel', -4], ['pony', 'Kein Pony', -4]];
+const HATS = [['', 'ohne', -1], ['xmas', 'Weihnachten', -2], ['cone', '', 0], ['chef', '', 1], ['helm', '', 2], ['cap', '', 3], ['prop', '', 4], ['crown', '', 5], ['besen', '', 6], ['pants', 'für 3 Mutproben', -3, 3], ['heap', 'für alle Mutproben', -3, 99], ['ente', 'Badeente', -4], ['topf', 'Kochtopf', -4], ['fisch', 'Fisch', -4], ['rolle', 'Klorolle', -4], ['poempel', 'Pömpel', -4], ['pony', 'Steckenpferd', -4]];
 const DARES = LEVELS.filter(l => l.dare), dares = () => DARES.filter(l => save.dare[l.id]).length;
 const worldDone = w => LEVELS.filter(l => l.world === w).every(l => save.done[l.id]), hatOk = h => h[2] === -1 || (h[2] === -2 ? XMAS : h[2] === -4 ? save.find.includes('hut:' + h[0]) : h[2] === -3 ? dares() >= Math.min(h[3], DARES.length) : worldDone(h[2]));
 // ---- who can play, and what turns up by chance ----
@@ -37,7 +37,7 @@ const FIGS = [
   { n: 'Klotz', f: 2, how: 'wohnt hinter dem Endgegner', ok: () => !!save.done[23], hi: 'Klotz spielt jetzt mit. Grumbold war sein Chef.' }, { n: 'Horst', f: 3, how: 'will erst sechs Sockenpaare', ok: () => pairs() >= 6, hi: 'Horst hat seine Socken wieder. Er spielt mit. In der Freizeit.' }];
 const figOk = q => DEBUG || q.ok(), figNow = () => { const q = FIGS.find(x => x.f === save.fig); return q && figOk(q) ? q.f : 1; };
 // Finds: every one turns up exactly once, after an irregular number of new achievements. No dates, no streaks, nothing expires.
-const FINDS = { 'hut:ente': 'eine Badeente. Für den Kopf.', 'hop:hupe': 'eine Hupe. Springen klingt jetzt anders.', 'hut:topf': 'ein Kochtopf. Riecht nach Suppe.', 'spur:klecks': 'nasse Farbe an den Füßen.', 'hut:fisch': 'ein Fisch. Er war vorher auch schon tot.', 'hop:pups': 'ein Geräusch. Du wirst es beim Springen hören. Alle werden es hören.', 'hut:rolle': 'eine Klorolle. Fast voll.', 'spur:staub': 'ein Staubwölkchen. Es läuft dir nach.', 'hut:poempel': 'ein Pömpel. Unbenutzt. Angeblich.', 'hop:quak': 'ein Quaken. Die Ente dazu fehlt.', 'spur:glut': 'heiße Sohlen.', 'hut:pony': 'zwei Ohren aus Pappe. Das macht dich nicht zum Pony.' };
+const FINDS = { 'hut:ente': 'eine Badeente. Für den Kopf.', 'hop:hupe': 'eine Hupe. Springen klingt jetzt anders.', 'hut:topf': 'ein Kochtopf. Riecht nach Suppe.', 'spur:klecks': 'nasse Farbe an den Füßen.', 'hut:fisch': 'ein Fisch. Er war vorher auch schon tot.', 'hop:pups': 'ein Geräusch. Du wirst es beim Springen hören. Alle werden es hören.', 'hut:rolle': 'eine Klorolle. Fast voll.', 'spur:staub': 'ein Staubwölkchen. Es läuft dir nach.', 'hut:poempel': 'ein Pömpel. Unbenutzt. Angeblich.', 'hop:quak': 'ein Quaken. Die Ente dazu fehlt.', 'spur:glut': 'heiße Sohlen.', 'hut:pony': 'ein Besenstiel mit Pferdekopf. Also kein Pony.' };
 function luck(n) { const left = Object.keys(FINDS).filter(k => !save.find.includes(k)); if (!n || !left.length || --save.wait > 0) return ''; save.wait = 2 + (Math.random() * 4 | 0); const k = left[Math.random() * Math.min(5, left.length) | 0], [a, b] = k.split(':'); save.find.push(k); save[a === 'hut' ? 'hat' : a] = b; return 'Lag im Weg: ' + FINDS[k]; }
 const HOP = { hupe: () => { A.f('sawtooth', 233, 220, .16, .13); A.f('sawtooth', 294, 277, .16, .1); }, pups: () => { A.f('sawtooth', 95 + Math.random() * 30, 48, .2, .3); A.n(.16, 'lowpass', 420, 2, .3); }, quak: () => { A.f('square', 620, 380, .09, .13); A.f('sawtooth', 560, 330, .11, .12, .02); } };
 const hop = () => (save.find.includes('hop:' + save.hop) && HOP[save.hop] || (() => A.jump()))();
@@ -195,7 +195,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.7.0', errs = [];
+const VERSION = '3.7.1', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -253,7 +253,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.7.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.7.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };

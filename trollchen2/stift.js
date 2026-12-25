@@ -55,7 +55,7 @@ const P = {
     else if (o.mouth === 'tongue') { P.fill([[x - w, y - 1.6], [x, y - .6], [x + w, y - 2], [x + w * .7, y + 2.6], [x, y + 3.8], [x - w * .7, y + 2.6]], K); const t = P.smooth([[x - 1.4, y + .6], [x + 2.8, y + .4], [x + 3.2, y + 5], [x + 1.8, y + 7.4], [x - .4, y + 7.2], [x - 1.4, y + 5]], 4); P.fill(t, '#a77bf3'); P.line(t, .7, true, K); P.line([[x + .9, y + 2], [x + 1, y + 5.4]], .5, false, K); }
     else P.line([[x - w, y - .4], [x, y + .5], [x + w, y - 1]], 1.1, false, K);
     for (const q of teeth || []) if (o.mouth !== 'o') { const t = [[x + q - 1.1, y + .3], [x + q, y - 3], [x + q + 1.1, y + .2]]; P.fill(t, T.eye); P.line(t, .55, true, K); } },
-  troll(o = {}) { const u = o.up || 0; [P.zottel, P.ruebe, P.klotz, P.frei][P.fig](o, o.step || 0, u); if (o.hat) { const [x, y, z] = P.HAT[P.fig]; g.save(); g.translate(x, y); g.scale(z, z); P.hut(o.hat); g.restore(); } },
+  troll(o = {}) { const u = o.up || 0; if (o.hat === 'pony') P.stecken(); [P.zottel, P.ruebe, P.klotz, P.frei][P.fig](o, o.step || 0, u); if (o.hat && o.hat !== 'pony') { const [x, y, z] = P.HAT[P.fig]; g.save(); g.translate(x, y); g.scale(z, z); P.hut(o.hat); g.restore(); } },
   as(f, fn) { const o = P.fig; P.fig = f; fn(); P.fig = o; },
   // a heap of fur with a nose
   zottel(o, run, u) {
@@ -139,13 +139,17 @@ const P = {
     else if (h === 'topf') { sh([[-9.4, 1.6], [-9, -9], [9, -9], [9.4, 1.6]], '#a9bcc6'); sh([[-10.6, -.6], [10.6, -.6], [10.6, 2], [-10.6, 2]], '#a9bcc6'); P.line([[10, -6], [19, -8]], 3.4, false, K); P.line([[10, -6], [18.4, -7.8]], 1.6, false, T.eye); P.line([[-6, -7], [-6.2, -2]], 1.2, false, T.eye); }
     else if (h === 'rolle') { sh(P.ell(0, -1, 7, 2.4, 14), T.eye); P.fill(P.rect(-7, -11, 14, 10), T.eye); P.line([[-7, -11], [-7, -1]], 1.2, false, K); P.line([[7, -11], [7, -1]], 1.2, false, K); sh(P.ell(0, -11, 7, 2.6, 14), T.eye); P.fill(P.ell(0, -11, 2.8, 1.2, 10), K); sh([[-7, -9], [-12, -4], [-11, 6], [-6.4, 5], [-7, -2]], T.eye); }
     else if (h === 'poempel') { P.line([[0, -7], [1, -21]], 4, false, K); P.line([[0, -7], [1, -20.6]], 1.8, false, '#b9a6ff'); sh(S([[-8, 1.4], [-7, -5], [-2, -8.6], [2, -8.6], [7, -5], [8, 1.4]], 4), '#ff5c93'); P.line([[-4.6, -4], [-5, -1]], 1.1, false, T.eye); }
-    else if (h === 'pony') {
-      const L = '#c3b4ff', M = '#ff86b4'; sh(S([[-7, -1], [-15, -4], [-17, 5], [-14, 14], [-11, 10], [-9, 13], [-7, 5]], 4), M);
-      for (const [x, d] of [[-5.4, -1.6], [6, 1.6]]) { sh(S([[x - 2.6, 0], [x - 3 + d * .5, -7], [x + d, -14.5], [x + 3 + d * .5, -7], [x + 2.6, 0]], 4), L); P.line([[x + d * .3, -3], [x + d * .8, -9.5]], 1.7, false, M); }
-      sh(S([[-4, -4], [-1, -9], [4, -7.6], [7, -2], [9.6, 4.6], [5, 2.6], [3.4, 5.6], [1, 1.6], [-2.4, 3]], 4), M);
-    }
     else if (h === 'pants') { sh([[-10, 2.4], [10, 2.4], [11, -5.4], [5, -8], [2, -4.4], [-2, -4.4], [-5, -8], [-11, -5.4]], T.eye); for (const [a, b] of [[-6.4, -3], [6.4, -3], [0, -1.6]]) P.fill(P.ell(a, b, 1.4, 1.4, 8), '#ff86b4'); P.fill(P.rect(-9.6, .8, 19.2, 1.8), '#2fd6ff'); }
     else if (h === 'heap') { const c = '#6f63d6'; sh(P.ell(0, -.6, 9, 3.4, 16), c); sh(P.ell(-.3, -4.8, 6.4, 3, 16), c); sh(S([[-4, -7], [-2, -10], [2, -11], [3, -15], [5.4, -10.4], [4, -6.6]], 4), c); P.fill(P.ell(-2, -5, 1.1, 1.3, 8), T.eye); P.fill(P.ell(2, -5, 1.1, 1.3, 8), T.eye); }
+  },
+  // a broomstick with a cardboard pony head, held in front. Everybody can see that it is no pony
+  stecken() {
+    const K = T.K || '#07070d', L = '#c3b4ff', M = '#ff86b4', sh = (p, c, w = 1.2) => { P.fill(p, c); P.line(p, w, true, K); }, S = P.smooth;
+    P.line([[14, 0], [12.4, -24]], 3.6, false, K); P.line([[14, 0], [12.4, -24]], 1.7, false, '#d9e2f5');
+    sh([[8.6, -22], [7.4, -32], [9.6, -36.4], [15, -37.6], [25.4, -30], [26, -26.6], [22.6, -24.4], [17.4, -26.6], [16.6, -21.6]], L); sh(S([[11.2, -36], [10.4, -42], [13, -43.4], [15.6, -36.8]], 4), L, 1.1);
+    sh([[14.6, -39.4], [9.4, -40.6], [8.6, -36.6], [4, -35.4], [6.4, -32], [2.8, -28.6], [6.2, -26.4], [4.6, -22.4], [9.4, -23], [10.6, -32], [13.6, -35.4]], M);
+    P.fill(P.ell(16.4, -32.6, 1.9, 2.2, 12), T.eye || '#f4fff9'); P.line(P.ell(16.4, -32.6, 1.9, 2.2, 12), .8, true, K); P.fill(P.ell(17, -32.2, .9, 1, 8), K); P.fill(P.ell(23.4, -28.6, .7, .9, 8), K); P.line([[19.6, -26.4], [24.4, -26]], .8, false, K);
+    sh([[8, -23.4], [17.4, -23], [17, -20.4], [8.2, -20.8]], '#c9ff3f', 1);
   },
   // there is none. Facing right, feet at 0
   pony(step) {

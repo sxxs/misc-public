@@ -7,12 +7,12 @@ await p.evaluate(() => {
   g.save(); g.translate(1010, y); g.scale(7.4, 7.4); F.on(g, 1, 8, q => F.tuer(q.door || '#c9ff3f', {})); g.restore(); g.save(); g.translate(180, y + 4); g.scale(8.6, 8.6); F.on(g, 1, 4242, () => F.as(1, () => { F.troll({}); F.pupils(.8, .1); })); g.restore();
   g.save(); g.translate(250, 12); g.scale(1.95, 1.95); R.drawTitle(g, 0); g.restore(); document.body.append(c);
 }); await p.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '../vorschau.png') }); 
-// the icons: the hero with cardboard ears, who is no pony either
+// the icons: the hero with a pony on a stick
 for (const n of [512, 192, 180]) {
   const u = await p.evaluate(n => {
     const R = TRender, F = STIFT, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.scale(n / 512, n / 512); F.world(0);
     F.on(g, 1, 3, q => { g.fillStyle = q.acc; g.fillRect(0, 0, 512, 512); const m = F.ell(256, 250, 214, 214, 60); F.fill(m, '#c9ff3f'); F.line([[-9, 440], [256, 434], [521, 441], [521, 521], [-9, 521]], 12, true, q.K); F.fill([[-9, 440], [256, 434], [521, 441], [521, 521], [-9, 521]], q.K); });
-    g.save(); g.translate(236, 440); g.scale(11, 11); F.on(g, 1, 4242, () => F.as(1, () => { F.troll({ hat: 'pony' }); F.pupils(.9, .1); })); g.restore(); return c.toDataURL('image/png');
+    g.save(); g.translate(212, 440); g.scale(9.2, 9.2); F.on(g, 1, 4242, () => F.as(1, () => { F.troll({ hat: 'pony' }); F.pupils(.9, .1); })); g.restore(); return c.toDataURL('image/png');
   }, n); fs.writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../icon-' + n + '.png'), Buffer.from(u.split(',')[1], 'base64'));
 }
 await b.close();

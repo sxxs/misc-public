@@ -183,5 +183,6 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 ## Freispielen und Überraschungen
 
 - `FIGS` in `main.js`: Rübe von Anfang an, Zottel beim ersten Sockenpaar, Klotz nach Level 24, Horst nach sechs Paaren
+- Der Hut `pony` ist ein Steckenpferd (`P.stecken`): Es steht vor der Figur, nicht auf dem Kopf. Auch das App-Symbol zeigt es
 - `FINDS`: Hüte, Sprunggeräusche und Spuren. Nach zwei bis fünf neuen Erfolgen (`save.wait`) taucht eines auf, jedes genau einmal. Keine Tagesbelohnung, keine Serien, nichts verfällt, nichts kostet etwas
 - Manchmal zieht im Hintergrund etwas vorbei (`R.gast`), ohne Einfluss auf das Spiel. Ist es ein Pony, sagt der Erzähler danach „Da war kein Pony.“ Mehr wird dazu nie erklärt

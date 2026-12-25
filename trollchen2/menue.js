@@ -40,14 +40,14 @@ function titel() {
 }
 function malen(bild, voll) {
   const w = bild.clientWidth, h = bild.clientHeight, quer = land(), kl = innerHeight < 640 && !quer, flach = quer && innerHeight < 560, n = T.naechstes(), wi = T.laeuft() ? G.world : n ? n.world : 6, hat = T.hatNow(), [c, g] = leinwand(w, h);
-  const boden = h - (quer ? 46 : kl ? voll ? 66 : 46 : voll ? 80 : 54), z = Math.min(quer && flach ? 4.2 : 6, (h - (quer ? 156 : kl ? voll ? 192 : 160 : voll ? 218 : 190)) / (hat ? 31 : 27)), lw = Math.min(w - (quer ? 24 : 20), 430), xt = w * .31, xd = Math.min(w * .77, w - z * 15);
+  const boden = h - (quer ? 46 : kl ? voll ? 66 : 46 : voll ? 80 : 54), z = Math.min(quer && flach ? 4.2 : 6, (h - (quer ? 156 : kl ? voll ? 192 : 160 : voll ? 218 : 190)) / (hat === 'pony' ? 42 : hat ? 31 : 27)), lw = Math.min(w - (quer ? 24 : 20), 430), xt = w * (hat === 'pony' ? .25 : .31), xd = Math.min(w * .77, w - z * 15);
   cover(g, wi, w, h); F.world(wi); F.on(g, 1, 3, q => { const p = [[-9, boden], [w * .3, boden - 3], [w * .7, boden + 2], [w + 9, boden - 1], [w + 9, h + 9], [-9, h + 9]]; F.fill(p, q.K); F.line(p.slice(0, 4), 4, false, q.edge); });
   const gl = g.createRadialGradient(xd, boden - 50, 5, xd, boden - 50, z * 22); gl.addColorStop(0, '#c9ff3f77'); gl.addColorStop(1, '#c9ff3f00'); g.fillStyle = gl; g.fillRect(0, 0, w, h); bild.append(c);
   // the door is a button. It has seen this game before.
   const tw = z * 30, th = z * 38, [dc, dg] = leinwand(tw, th), d = el('button', 'tuer'); d.setAttribute('aria-label', 'Grüne Tür'); d.style.cssText = `left:${xd - tw / 2}px;top:${boden - th + z * 3}px;width:${tw}px;height:${th}px`; dg.translate(tw / 2, th - z * 3); dg.scale(z * .95, z * .95); F.on(dg, 1, 8, q => F.tuer(q.door || '#c9ff3f', {})); d.append(dc); let weg = 0;
   d.onclick = () => { A.init(); if (++weg > 3) { A.ui(); return weiter()[2](); } A.hop(); d.className = 'tuer w' + weg; }; bild.append(d);
   const [lc, lg] = leinwand(w, Math.min(h, 250)), y = quer ? flach ? 116 : 134 : kl ? 104 : 142; lc.className = 'logo'; lg.translate((w - lw) / 2, y - 92 * lw / 360); lg.scale(lw / 360, lw / 360); R.drawTitle(lg, 0);
-  const fw = z * 44, fh = z * 42, [fc, fg] = leinwand(fw, fh); fc.className = 'figur'; fc.style.left = xt - z * 18 + 'px'; fc.style.top = boden + 2 - fh + z * 2 + 'px'; bild.append(fc, lc); art = { g: fg, z, w: fw, h: fh, hat, wi, t: 0, k: '' }; blick(0);
+  const fw = z * 48, fh = z * 50, [fc, fg] = leinwand(fw, fh); fc.className = 'figur'; fc.style.left = xt - z * 18 + 'px'; fc.style.top = boden + 2 - fh + z * 2 + 'px'; bild.append(fc, lc); art = { g: fg, z, w: fw, h: fh, hat, wi, t: 0, k: '' }; blick(0);
   if (voll) { const b = el('button', 'um'); b.style.cssText = `left:${xt - z * 16}px;width:${z * 32}px;top:${boden - z * 30}px;height:${z * 30 + (quer || kl ? 30 : 36)}px`; b.append(el('span', '', 'Umziehen')); b.onclick = tap(schrank); bild.append(b); }
 }
 // Trollchen looks around and blinks

@@ -348,7 +348,7 @@ const R = {
   // the player looks over the edge of a card
   peek(c, dt, mood) { const g = c.getContext('2d'); this.time += dt; const n = this.time, k = this.under, q = this.Q; this.under = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(4.4, 4.4); if (this.Q !== 4.4) { this.Q = 4.4; const s = this.sprites; this.sprites = this.big || (this.big = {}); this.troll(g, 26, 46 + (this.still ? 0 : Math.sin(n * 2.4) * 1.2), { hat: this.hat, mouth: mood ? 'tongue' : '', lid: Math.sin(n * .9) > .97 ? 1 : 0, lx: Math.sin(n * .7), ly: .3 }); this.sprites = s; } this.Q = q; this.under = k; },
   // one figure on its own canvas (wardrobe, map)
-  face(c, w, h, o = {}) { const z = Math.min(3, window.devicePixelRatio || 1), g = c.getContext('2d'), k = o.z || 1.6; c.width = w * z; c.height = h * z; g.scale(z, z); g.translate(w / 2 - 2, h - 5); g.scale(k, k); P.on(g, 1, 4242, () => P.as(o.fig == null ? P.fig : o.fig, () => { P.troll(o); P.pupils(.8, .1); })); },
+  face(c, w, h, o = {}) { const z = Math.min(3, window.devicePixelRatio || 1), g = c.getContext('2d'), p = o.hat === 'pony', k = (o.z || 1.6) * (p ? .78 : 1); c.width = w * z; c.height = h * z; g.scale(z, z); g.translate(w / 2 - (p ? 8 : 2), h - 5); g.scale(k, k); P.on(g, 1, 4242, () => P.as(o.fig == null ? P.fig : o.fig, () => { P.troll(o); P.pupils(.8, .1); })); },
   // the baked backdrop of a world, for the title and the map
   hinten(w) { return this.backs[w] || (this.backs[w] = this.mkBack(w, 0)); },
   drawTitle(g, t) {
