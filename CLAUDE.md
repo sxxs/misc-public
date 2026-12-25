@@ -8,7 +8,7 @@ This is a mono-repo with multiple independent web projects:
 misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
-├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.14.0)
+├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.15.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.1)
@@ -54,7 +54,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 
 ### Tipp dich raus! (folder `ausreden`)
 
-Called "Ausreden" until 0.10; folder, address and storage keys keep that name. Paper theatre typing game in episodes (v0.14.0). Physical keyboard required. Lives at https://tippdichraus.de/ on an own Apache server, which fetches `ausreden/` from `main` every two minutes (`werkzeug/server/AUTOMATIK.md`; first set up with `ANLEITUNG.md`). The action `tippdichraus.de` turns red when a push does not arrive there: look at it after every push to `main`. Changes to `server/htaccess` have to be installed by hand. Vanilla ES modules, no build step, no service worker.
+Called "Ausreden" until 0.10; folder, address and storage keys keep that name. Paper theatre typing game in episodes (v0.15.0). Physical keyboard required. Lives at https://tippdichraus.de/ on an own Apache server, which fetches `ausreden/` from `main` every two minutes (`werkzeug/server/AUTOMATIK.md`; first set up with `ANLEITUNG.md`). The action `tippdichraus.de` turns red when a push does not arrive there: look at it after every push to `main`. Changes to `server/htaccess` have to be installed by hand. Vanilla ES modules, no build step, no service worker.
 
 **Learning goal:** fast typing of real German sentences with any fingers, not ten-finger technique. Frequent words and patterns (`GRIFFE` in `tippen.js`) repeat in ever new funny lines; a pattern typed cleanly and quickly gives a stamp, a sound and a chain.
 
@@ -91,18 +91,19 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 - The story has no game over: full suspicion leads to a distraction line (a duck). Only the endless interrogation has lives (noses)
 
 **Files:**
-- `folgen/folge-1.txt` to `folge-6.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
-- Episodes depend on returning and ambiguous lines: a sentence is planted casually and comes back soon after, within the same episode, where it fits unexpectedly. The plan is at the top of `folge-2.txt` to `folge-6.txt`. New planted lines get a rule in `VORHER`. Answers of earlier episodes (`profil().akte`, `akten[2]` ...) may change what others say, never what the player types
+- `folgen/folge-1.txt` to `folge-7.txt` - scripts of the episodes; the format is explained at the top of the first, commands are in `regie` in `folge.js`. `js/folgen.js` lists the episodes (title, scene names for the menu, routes); scene ids are unique across episodes
+- Episodes depend on returning and ambiguous lines: a sentence is planted casually and comes back soon after, within the same episode, where it fits unexpectedly. The plan is at the top of `folge-2.txt` to `folge-7.txt`. New planted lines get a rule in `VORHER`. Answers of earlier episodes (`profil().akte`, `akten[2]` ...) may change what others say, never what the player types
 - `skript.js` script parser and key of a recorded line (pure, also used by the tools), `texte.js` sentences outside the script, `folge.js` player, `regie.js` speech bubbles, curtain, title, `tippen.js` typing engine, `verhoer.js` interrogation (claims, file, checks), `faelle.js` its culprits, their questions and checks, ranks and rules (pure), `speicher.js` progress per name (`localStorage` key `ausreden:v1`), `heim.js` home, programme, page of an episode, names, `main.js` start, pause, evening loop, staff card, first visit, phone poster
 - `titel.js` is the one place for title, taglines and public address; where they also stand in static files is listed in `werkzeug/LIESMICH.md`. `erwachsene.html`, `impressum.html` and `datenschutz.html` share `seite.css`. `bilder/` is rendered by `werkzeug/bilder.mjs`. A small classic script in `index.html` puts up a note when the modules do not start
 - Writing surfaces: `@schuss schildchen`, `formular`, `guide` or `bildschirm` fills the picture with what the hero writes on (`flaechen.js`, forms in `FORM`), typed lines there carry `ohne`; `druckfehler.js` and `dino.js` hold the props and the dinosaur of episode 5, every function takes `zack` (final state at once, for resuming)
 - Episode 6: `eigen.js` recognises what kind of thing was written (pure, word lists, no dictionary) and gives the flags `was_tier`, `warum_klo`, `wer_offen` ...; `schreiben.js` input and saving, `stand(lu)` is what hangs there; `regie6.js` its stage commands and shots, on top of `schlange.js` (queue), `gleich.js` (sign, board, dinosaur), `voegel.js` (birds). A bot sees `status.erwartet === 'EIGEN'` and `status.eigen`
+- Episode 7 has nothing new to type, only the story. `regie7.js` its stage commands and shots (listed at the top of `folge-7.txt`), on top of `schwarm.js` (birds in the hall, the corridor and the cloakroom), `aufzug.js` (lift that opens, front door, photo) and `fremder.js` (the stranger, figure `FREMDER`, never speaks and is never named; who he is stands only in the script). It has to work without episode 6. The surface `notiz` shows either the hero's note or the stranger's (`rueck`). It is `probt: true` in `folgen.js` until it is released
 - `papier.js` paper cards from canvas drawings, `figuren.js` characters, `orte.js` sets, `buehne.js` three.js stage, light, camera (characters move at 12 fps, light and camera at full rate)
 - `ton.js` synthesised effects and volumes, `stimme.js` recorded voices (`stimmen/<key>.mp3`) with lip sync, `musik.js` two-layer loops (`musik/<piece>-ruhig|voll.mp3`), the second layer follows the typing flow
 - `werkzeug/` renders voices (Qwen3-TTS) and music (FluidSynth) in advance, see `werkzeug/LIESMICH.md`. **After changing any spoken line, render its voice again**, otherwise that line is silent
 - `lib/three.min.js` is a tree-shaken three.js 0.188 bundle: only the exports used exist, rebuild it with esbuild to add more
 
-**Versioning:** bump `0.14.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
+**Versioning:** bump `0.15.0` in `VERSION` in `main.js`, all `?v=` of `index.html`, `erwachsene.html` (there also in the text), `impressum.html` and `datenschutz.html`, in the landing page, `README.md` and here; `pruefen.mjs` reports what was forgotten. `MEDIEN` in `ton.js` (voices, music, fanfare) is raised only when sound has been rendered again
 
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 

@@ -2,6 +2,11 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 7: Komm, mein Spatz', 'Vierzig landen auf der Mutter, dann rennen alle hinein, und das Kissen treibt davon', 'hinten', /^Komm, mein Spatz/, /^So\. Der Ausgang ist frei/, { merk: ['foto'] }],
+  ['Folge 7: Das Familienfoto', 'Es blitzt, und hinten steht einer zu viel', 'foto', /^Die Großen nach hinten/, /^Welches Bild/, { merk: ['foto'] }],
+  ['Folge 7: Der Mantel mit den Stiefeln', 'In der Garderobe, dort schlafen auch drei', 'spur', /^Ich suche jemanden/, /^Jetzt hat die Sache/, { merk: ['spur'] }],
+  ['Folge 7: Alle fliegen raus', 'Der lange Satz, dann fliegt die ganze Halle davon. Drei bleiben stehen', 'fuss', /^Fuß Nummer zehn/, /^Haben Sie den gesehen/, { merk: ['foto'] }],
+  ['Folge 7: Der Aufzug', 'Hinter dem Rücken des Helden, dann ein Spatz und das letzte Bild', 'oben', /^Bitte sehr\. Der/, /^@schwarz/, { merk: ['foto'] }],
   ['Folge 6: Es wird aufgerufen', 'Nummernausgabe, Auftritt Brömmel und Statue, Herr Zahl zählt', 'nummern', /^Personal zuerst/, /^@grosser nickt/, { merk: ['nummern'] }],
   ['Folge 6: Am Schwanz', 'Die Schlange frisst Brömmel', 'schwanz', /^Sie wächst/, /^@grosser nickt/, { merk: ['schwanz'], nimm: /Schild/ }],
   ['Folge 6: Grund der Verspätung', 'Die zweite eigene Zeile, die Mutter wacht auf', 'grund', /^Verspätung darf/, /^Nur ein paar Leute/, { merk: ['nummern'] }],

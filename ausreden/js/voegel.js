@@ -8,9 +8,9 @@ import { WEITE } from './orte.js';
 import * as Fl from './flaechen.js';
 
 const TAKT = 1 / 12, TU = F.tusche; let G = null, Q = {};
-const beinchen = (k, x, h, c = '#d9701c') => { for (const s of [-1, 1]) { k.line([[x + s * .13, h], [x + s * .13, .1]], c, .055); k.kurve([[x + s * .13 - .1, .03], [x + s * .13 + .16, .03], [x + s * .13 + .02, .15]], '#f08a24', { edge: .02 }); } }, auge = (k, x, y, r = .045) => { k.dot(x, y, r * 1.5, '#fff'); k.dot(x + r * .3, y, r, TU); };
+export const beinchen = (k, x, h, c = '#d9701c') => { for (const s of [-1, 1]) { k.line([[x + s * .13, h], [x + s * .13, .1]], c, .055); k.kurve([[x + s * .13 - .1, .03], [x + s * .13 + .16, .03], [x + s * .13 + .02, .15]], '#f08a24', { edge: .02 }); } }, auge = (k, x, y, r = .045) => { k.dot(x, y, r * 1.5, '#fff'); k.dot(x + r * .3, y, r, TU); };
 /* [width, height, neck (x, y) where the slip hangs, how it is drawn] */
-const ARTEN = {
+export const ARTEN = {
   ente: [2, 1.7, .22, .82, k => { beinchen(k, -.1, .4); k.kurve([[-.85, .92], [-.6, .4], [.2, .3], [.55, .62], [.35, .96], [-.3, 1]], F.creme); k.kurve([[-.55, .8], [-.4, .5], [.1, .5], [.2, .72], [-.1, .84]], '#cfd6da', { edge: .025 }); k.kurve([[.14, .7], [.42, .66], [.6, 1.05], [.56, 1.36], [.3, 1.44], [.12, 1.18]], '#3f7d4a'); k.kurve([[.54, 1.1], [.88, 1.05], [.88, 1.16], [.56, 1.26]], '#f08a24', { edge: .03 }); auge(k, .4, 1.26); }],
   huhn: [1.9, 1.8, .18, .86, k => { beinchen(k, 0, .4, '#c98a1c'); k.kurve([[-.8, 1.3], [-.62, .56], [-.1, .32], [.42, .5], [.5, .94], [.1, .94], [-.4, 1]], '#b5502a'); k.cut([[-.62, .9], [-.86, 1.42], [-.6, 1.36], [-.52, 1.5], [-.34, 1]], '#7a2f14', { edge: .03 }); k.kurve([[.06, .8], [.44, .8], [.5, 1.3], [.28, 1.44], [.08, 1.28]], '#c9682a'); k.kurve([[.12, 1.38], [.18, 1.58], [.28, 1.44], [.36, 1.6], [.42, 1.4]], F.rot, { edge: .02 }); k.cut([[.46, 1.24], [.7, 1.16], [.46, 1.1]], F.gelb, { edge: .02 }); auge(k, .34, 1.24, .04); }],
   taube: [1.8, 1.4, .24, .68, k => { beinchen(k, .02, .34, '#c9434a'); k.kurve([[-.86, .56], [-.4, .3], [.2, .28], [.48, .56], [.2, .84], [-.3, .8]], '#8a9fb5'); for (const x of [-.3, -.12]) k.line([[x, .4], [x + .06, .74]], '#4c5963', .06); k.kurve([[.12, .66], [.42, .62], [.52, 1.02], [.32, 1.16], [.14, 1]], '#6b7fa0'); k.cut([[.5, 1], [.72, .92], [.5, .9]], '#3a3a40', { edge: .02 }); auge(k, .36, 1.02, .035); }],
@@ -20,7 +20,7 @@ const ARTEN = {
   pinguin: [1.4, 1.8, .02, .84, k => { for (const s of [-1, 1]) k.kurve([[s * .32, .03], [s * .04, .03], [s * .06, .18], [s * .26, .18]], '#f08a24', { edge: .025 }); k.kurve([[-.42, .12], [.42, .12], [.48, .8], [.34, 1.5], [0, 1.62], [-.34, 1.5], [-.48, .8]], '#241f2e'); k.kurve([[-.28, .16], [.28, .16], [.32, .8], [.24, 1.26], [0, 1.16], [-.24, 1.26], [-.32, .8]], '#fff', { edge: 0 }); for (const s of [-1, 1]) { k.kurve([[s * .44, 1.06], [s * .62, .56], [s * .5, .5], [s * .38, .9]], '#241f2e', { edge: .025 }); auge(k, s * .12, 1.34, .035); } k.cut([[-.08, 1.24], [.08, 1.24], [0, 1.1]], '#f08a24', { edge: .02 }); }],
   kueken: [.8, .7, 0, .44, k => { for (const s of [-1, 1]) k.line([[s * .06, .16], [s * .06, .04]], '#d9701c', .03); k.kurve([[-.2, .12], [.2, .12], [.24, .36], [.12, .54], [-.12, .54], [-.24, .36]], F.gelb, { edge: .025 }); k.cut([[.12, .42], [.28, .38], [.12, .34]], '#f08a24', { edge: .012 }); k.dot(.05, .43, .028, TU); }]
 };
-const bilder = {}, malBild = a => (bilder[a] ??= (reseed(50 + a.length), paint(ARTEN[a][0], ARTEN[a][1], ARTEN[a][4], 150)));
+const bilder = {}; export const malBild = a => (bilder[a] ??= (reseed(50 + a.length), paint(ARTEN[a][0], ARTEN[a][1], ARTEN[a][4], 150)));
 /* row, column > which bird: mostly ducks, hens and pigeons, seldom something nobody expects */
 const REIHE = ['ente', 'taube', 'huhn', 'ente', 'eule', 'taube', 'ente', 'huhn', 'storch', 'ente', 'taube', 'pinguin', 'huhn', 'ente'], wer = (r, i) => ((r * 7 + i * 3) % 41 + 41) % 41 === 5 ? 'strauss' : ((r * 5 + i * 11) % 29 + 29) % 29 === 3 ? 'kueken' : REIHE[((i * 5 + r * 3 + (i * i % 3)) % 14 + 14) % 14];
 
@@ -70,5 +70,20 @@ export async function voegel(z, zack, { text = Fl.eigenIst('zettel').text, hand 
   if (z === 'horizont') { if (zack) { o.haeuser.visible = false; return; } const alt = Q; Q.vorn.forEach((v, i) => { v.g.tief = 6 + (i * 5) % 11; }); fx.wusch(-1); fx.vorhang?.(true); for (let i = 1; i <= 20; i++) { const p = i / 20; o.haeuser.position.y = 9.5 * p * p; o.haeuser.rotation.z = Math.sin(i * 1.1) * .006; await warte(TAKT); if (Q !== alt) return; } o.haeuser.visible = false; fx.quak(); return; }
   o.haeuser.visible = false; if (zack) { malFeld(1, 1); return; } const alt = Q; for (const { g } of Q.vorn) g.hopp = 3; fx.papier(1); fx.wusch(0); for (const [w, s] of [[.62, 0], [.12, 0], [.14, 1], [.7, 1], [1.12, 1], [1, 1]]) { malFeld(w, s); await warte(TAKT); if (Q !== alt) return; } fx.papier(1); fx.klatsch(); B.beben(.6);
 }
-B.schritte.add(n => { if (!G) return; if (Q.ente) { const e = Q.ente; e.rotation.z = Math.sin(n * .09) * .016; e.position.y = n % 70 < 2 ? .03 : 0; } for (const { g } of Q.vorn ?? []) { if (g.tief > 0) g.tief--; g.position.y = g.tief > 0 ? -Math.min(4.6, g.tief * .8) : g.hopp > 0 ? .12 : 0; if (g.hopp) g.hopp--; g.rotation.z = Math.sin(n * .1 + g.p) * .02; } });
+/* ---------- episode 7: everybody goes in at once. strom: the front rows run through the door, over and over again; durch: the rest follows, then the street is empty ---------- */
+const BAHN = [-1.9, -.95, 1.75], RECHTS = 9.5, LINKS = -11.5;
+const laeufer = a => { const m = (Q.muster ??= {})[a] ??= card(ARTEN[a][0], ARTEN[a][1], ARTEN[a][4]), q = new T.Mesh(m.geometry, m.material); q.castShadow = false; return q; }; // birds of one kind share their picture
+export async function strom(z, zack) {
+  if (!Q.feld) return; const X = Q.feld.position.x, Z = Q.feld.position.z; if (!Q.strom) {
+    Q.strom = 1; for (const v of Q.vorn) { const r = v.g.position.z + Z; v.bahn = r < -1 ? 0 : r < .5 ? 1 : 2; } let i = 0;
+    for (const [bahn, x0, s, L] of [[0, -19, 1.12, ['ente', 'huhn', 'storch', 'taube', 'ente']], [1, -18, 1.18, ['taube', 'ente', 'eule', 'huhn', 'ente']], [2, -18, 1.26, ['huhn', 'ente', 'taube', 'kueken', 'ente', 'pinguin']]]) L.forEach((a, j) => { const g = gruppe(Q.feld, x0 + j * 1.75 * s - X - 3, 0, BAHN[bahn] - Z); put(g, laeufer(a)); g.scale.setScalar(s); g.p = i++ * 1.7; Q.vorn.push({ g, bahn }); });
+    Q.vorn.forEach((v, j) => { v.g.position.z = BAHN[v.bahn] - Z; v.g.tief = 0; v.v = .3 + (j * 7 % 5) * .018 + v.bahn * .02; if (zack) v.g.position.x = LINKS - X + (j * 5.3) % (RECHTS - LINKS); }); if (!zack) { fx.trappel?.(); fx.wusch(1); }
+  }
+  if (z !== 'durch') return; const weg = () => { Q.feld.visible = false; if (Q.ente) Q.ente.visible = false; Q.strom = 0; }; if (zack) return weg();
+  Q.strom = 2; const alt = Q, A = Q.feld.children.filter(m => m.isMesh); fx.trappel?.(); for (let i = 1; i <= 34; i++) { A.forEach(m => { m.position.x = 14.5 * (i / 34) ** 1.6; m.rotation.z = Math.sin(i * 1.3) * .006; }); await warte(TAKT); if (Q !== alt) return; if (i === 15) fx.trappel?.(); } weg();
+}
+function laufen(n) { const X = Q.feld.position.x; for (const v of Q.vorn) { const p = v.g.position; if (Q.strom === 2 && p.x + X < LINKS + 1) continue; p.x += v.v * (Q.strom === 2 ? 1.5 : 1); if (p.x + X > RECHTS) { if (Q.strom === 2) { v.g.visible = false; continue; } p.x -= RECHTS - LINKS; } p.y = Math.abs(Math.sin(n * .9 + v.g.p)) * .16; v.g.rotation.z = Math.sin(n * .9 + v.g.p) * .07 - .05; } if (Q.ente?.visible) { Q.ente.position.x += .17; if (Q.ente.position.x > RECHTS) Q.ente.visible = false; } if (Q.strom === 1) for (const m of Q.feld.children) if (m.isMesh) m.position.x = Math.sin(n * .5) * .05; }
+B.schritte.add(n => { if (!G) return; if (Q.ente) { const e = Q.ente; e.rotation.z = Math.sin(n * .09) * .016; e.position.y = n % 70 < 2 ? .03 : 0; } if (Q.strom) return laufen(n); for (const { g } of Q.vorn ?? []) { if (g.tief > 0) g.tief--; g.position.y = g.tief > 0 ? -Math.min(4.6, g.tief * .8) : g.hopp > 0 ? .12 : 0; if (g.hopp) g.hopp--; g.rotation.z = Math.sin(n * .1 + g.p) * .02; } });
 B.raeumer.add(() => { if (G) { G.removeFromParent(); G.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.map?.dispose(); m.material.bumpMap?.dispose(); m.material.dispose(); } }); G = null; } Q = {}; });
+/* episode 7: zettel, strom or leer */
+export const strasse = () => !Q.feld ? '' : !Q.feld.visible ? 'leer' : Q.strom ? 'strom' : 'zettel';

@@ -15,6 +15,7 @@ const BILDER = {
   'folge-4': { folge: 4, szene: 'empfang', ab: /./, sek: 3, kamera: [-.15, 2.7, 12.6, -.15, 2.15, 0] },
   'folge-5': { folge: 5, szene: 'doch', ab: /Und wer hat mich nass/, sek: 3, kamera: [-.3, 2.6, 10.8, -.3, 2.4, 0] },
   'folge-6': { folge: 6, szene: 'dran', ab: /Der ist noch gar nicht dran/, sek: 3, kamera: [-.7, 2.9, 12, -.7, 2.75, -.6] },
+  'folge-7': { folge: 7, szene: 'fuss', ab: /Vogelfuß. Vogelfuß/, sek: 1, kamera: [-.1, 2.85, 12.8, -.1, 2.6, 0] },
   verhoer: { sek: 5, kamera: [.15, 2.6, 11.2, .15, 2.4, 0] }
 };
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png' };

@@ -18,6 +18,9 @@ export const ALLE = [
     wege: [['diktat', 'Die Direktorin kann zwei Sachen gleichzeitig. Das müsste mal jemand aufschreiben.'], ['zeuge', 'Im Depot schweigt ein Zeuge. Du könntest für ihn reden.']] },
   { nr: 6, wort: 'Gleich', datei: 'folge-6.txt', titel: 'Gleich hier', vorgabe: ['nummern'], frage: 'Wer räumt den Ausgang, wenn draußen alle verwandt sind?', beruf: 'Fachkraft für gleich', stempel: 'ANGESTELLT',
     kurz: { warten: 'Kurz', gleich: 'Gleich', nummern: 'Nummern', schwanz: 'Schwanz', grund: 'Tafel', dran: 'Dran', ente: 'Ente' },
-    wege: [['nummern', 'Es sind noch Nummern übrig. Man müsste sie nur aufrufen.'], ['schwanz', 'Am hinteren Ende der Schlange war noch keiner von uns.']] }
+    wege: [['nummern', 'Es sind noch Nummern übrig. Man müsste sie nur aufrufen.'], ['schwanz', 'Am hinteren Ende der Schlange war noch keiner von uns.']] },
+  { nr: 7, wort: 'Familie', datei: 'folge-7.txt', titel: 'Familie ist umsonst', vorgabe: ['foto'], probt: true, frage: 'Was ist im dritten Stock, wenn das Haus nur zwei hat?', beruf: 'Nicht verwandt', stempel: 'UMSONST',
+    kurz: { hinten: 'Afrika', familie: 'Gummistiefel', foto: 'Foto', spur: 'Mantel', beweis: 'Beweis', fuss: 'Kontrolle', oben: 'Oben' },
+    wege: [['foto', 'Das Familienfoto wurde nie gemacht. Der Platz an der Wand ist noch frei.'], ['spur', 'In der Garderobe hängt ein Mantel, nach dem noch keiner gefragt hat.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

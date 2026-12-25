@@ -101,7 +101,7 @@ export async function omas(art, zack) {
 }
 
 /* ---------- the mother's pillow ---------- */
-const kissenKarte = () => card(1.5, 1, k => { k.kurve([[-.66, .12], [-.3, .16], [.3, .14], [.66, .1], [.6, .46], [.66, .84], [.28, .8], [-.3, .82], [-.66, .86], [-.6, .46]], '#e9edf6'); k.line([[-.44, .3], [-.3, .46], [-.42, .64]], '#aab6d0', .025); k.line([[.42, .28], [.32, .46], [.44, .66]], '#aab6d0', .025); for (const x of [-.18, 0, .18]) k.dot(x, .47 + Math.abs(x) * .3, .05, '#7fa8d8'); });
+export const kissenKarte = () => card(1.5, 1, k => { k.kurve([[-.66, .12], [-.3, .16], [.3, .14], [.66, .1], [.6, .46], [.66, .84], [.28, .8], [-.3, .82], [-.66, .86], [-.6, .46]], '#e9edf6'); k.line([[-.44, .3], [-.3, .46], [-.42, .64]], '#aab6d0', .025); k.line([[.42, .28], [.32, .46], [.44, .66]], '#aab6d0', .025); for (const x of [-.18, 0, .18]) k.dot(x, .47 + Math.abs(x) * .3, .05, '#7fa8d8'); });
 /* arm: under her arm. schlaf: puts it down, lies on it and turns over. weg */
 export async function kissen(art, zack) {
   const m = f('MUTTER'); if (art === 'weg') { weg(Q.kissen); Q.kissen = null; return; }

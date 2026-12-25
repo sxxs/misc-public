@@ -6,6 +6,7 @@ import { warte, pausiert } from './uhr.js';
 import { lesen, schreiben } from './speicher.js';
 import { regen } from './ton.js';
 import { dino, dinokopf } from './dino.js';
+import { fremder } from './fremder.js';
 import * as Fl from './flaechen.js';
 import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
 
@@ -24,7 +25,7 @@ let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortNa
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder };
 const horcher = new Set();
 export const schritte = new Set(), raeumer = new Set(), szene = () => S; // called 12 times a second; called before every change of place
 export const proBild = f => { horcher.add(f); return () => horcher.delete(f); };

@@ -269,8 +269,8 @@ export const ORTE = {
     put(q, card(1, 3.6, k => { k.g.translate(.1, 0); k.g.rotate(.06); k.rect(-.05, .5, .1, 2.9, '#c9a062', { edge: .03 }); for (let i = -4; i < 5; i++) k.kurve([[i * .07 - .06, .02], [i * .07 + .06, .02], [i * .045 + .05, .58], [i * .045 - .05, .58]], i % 2 ? '#d9d4c6' : '#b9b4a8', { edge: .02 }); }), 3.42, 0, -.12); put(q, card(1, 1, k => eimerle(k, 0, .05, '#c93524')), 3.3, 0, .5);
     const b = r.birne = gruppe(q, 1.86, H, -.5); put(b, card(.5, 1, k => { k.line([[0, 1], [0, .32]], F.tusche, .035); k.rect(-.06, .28, .12, .14, '#4c4c52', { edge: .015 }); }), 0, -.75, 0); put(b, card(.5, .5, k => k.kurve([[-.07, .42], [.07, .42], [.15, .22], [0, .06], [-.15, .22]], '#ffe9a6', { edge: .02 }), { glow: '#ffd878', glowI: 1.3, cast: false }), 0, -.86, .03);
     r.auf = r.aufZ = 0; r.offen = an => { v.visible = !an; q.visible = an; wand.forEach(m => { m.material.color.setScalar(an ? .5 : 1); }); if (r.licht) Object.assign(r.licht, an ? { himmel: ['#a9b6ee', '#2c2440', 1.3], warm: ['#ffb45a', 9, 1.95, 4.2, 1.7], kalt: ['#a8c4ff', 15, -2.6, 4, 2.4] } : LICHT); };
-    r.zurueck = () => { r.auf = r.aufZ = 0; r.zettel.visible = false; r.offen(false); };
-    r.tick = n => { r.auf += (r.aufZ - r.auf) * .55; t.rotation.y = -r.auf * 1.75; z.rotation.z = .3 + (n % 7 < 2 ? .16 : 0) + Math.sin(n * .7) * .05; b.rotation.z = Math.sin(n * .09) * .07; };
+    r.zurueck = () => { r.auf = r.aufZ = 0; r.zettel.visible = false; r.zeigt = undefined; r.offen(false); }; r.zeiger = z;
+    r.tick = n => { r.auf += (r.aufZ - r.auf) * .55; t.rotation.y = -r.auf * 1.75; if (r.zeigt === undefined) z.rotation.z = .3 + (n % 7 < 2 ? .16 : 0) + Math.sin(n * .7) * .05; else z.rotation.z += (r.zeigt - z.rotation.z) * .45; /* episode 7: it points at one floor */ b.rotation.z = Math.sin(n * .09) * .07; };
     const LICHT = { himmel: ['#b9a6e0', '#3a2a3c', 1.35], warm: ['#ffc07a', 14, -2.2, 4.4, 2.2], kalt: ['#ffd2b8', 13, 5, 3.6, 2.6] }; r.licht = { ...LICHT, spot: ['#ffe6b8', 88], bg: '#120c1c' };
     return r;
   },

@@ -85,9 +85,10 @@ export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}
 /* The hero performs what was typed, in the typed rhythm, compressed to about a second. */
 export async function vortrag(text, iv, { laenge = 1350, gut = true } = {}) {
   const f = B.fig.HELD; stille(true); const sp = neueBlase('HELD', text), sum = iv.reduce((a, b) => a + Math.min(b, 900), 0) || 1, k = Math.min(.55, laenge / sum); let ab = false; aufUeberspringen(() => { ab = true; }); status.weiter = true; mag('HELD');
-  f.setz({ ...(f.hoerer.visible || f.besen.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), ...(f.traegt ? {} : { armL: -.75, foreL: -.5 }), lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
+  const voll = !!(f.beide?.visible && f.beide.parent); // both hands are holding something: they stay there
+  f.setz({ ...(voll ? {} : f.hoerer.visible || f.besen.visible ? ruheArm(f) : { armR: 1.15, foreR: .75 }), ...(f.traegt || voll ? {} : { armL: -.75, foreL: -.5 }), lean: gut ? -.03 : .06, lookX: -1, lookY: .1, browA: gut ? -.08 : .4, browY: .12, lid: gut ? .22 : 0 });
   for (let i = 0; i < sp.length; i++) { sp[i].className = ''; if (ab) continue; const c = text[i]; if (/[a-zäöüß]/i.test(c)) { f.sagMund(B.mundFuer(c)); f.impuls({ nod: .02 }); } else f.sagMund('zu'); await warte(Math.min(900, iv[i] ?? 60) * k / 1000); }
-  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...ruheArm(f), ...(f.traegt ? {} : { armL: -.12, foreL: .12 }), lean: 0, browA: .1, browY: 0, lid: .1 });
+  f.sagMund(gut ? 'grins' : 'zu'); if (!ab) await warte(.32); aufUeberspringen(null); status.weiter = false; f.setz({ ...(voll ? {} : ruheArm(f)), ...(f.traegt || voll ? {} : { armL: -.12, foreL: .12 }), lean: 0, browA: .1, browY: 0, lid: .1 });
 }
 
 /* ---------- curtain and frame ---------- */

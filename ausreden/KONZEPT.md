@@ -156,7 +156,7 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Folge 7 „Familie ist umsonst“: Das Drehbuch steht in `folgen/folge-7.txt`.
+- Folge 7 „Familie ist umsonst“: Gebaut, aber noch nicht freigegeben (`probt` in `js/folgen.js`). Drehbuch und Regie stehen in `folgen/folge-7.txt`.
 - Folge 8 (entschieden): oben im dritten Stock, den es nicht gibt. Dort wohnt der Fahrgast, der vor zwanzig Jahren in den Aufzug stieg. Am Ende kommen Held und Mutter nach Hause. Damit ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet, und zwar wirklich.
 - Folge 9 (Vorschlag): Nicht der Held hat etwas vergessen, sondern das Museum: ihn. Er steht noch in der Inventarliste, also kommt das Museum zu ihm nach Hause. Kowalke hängt „Bitte nicht berühren“ an die Zimmertür, Schacht verkauft Karten fürs Kinderzimmer im Originalzustand. Erst ist das wunderbar, denn aufräumen ist verboten. Dann darf er selbst nichts mehr anfassen. Braucht einen neuen Ort.
 - Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er sechs Folgen lang hinauswollte, braucht er jetzt umgekehrt.
