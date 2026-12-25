@@ -18,7 +18,8 @@ export function perfectRuns(mode, RUNS = 200) {
         } else if (d.passed) {
           normal++;
           // the door with the vacuum ride carries an extra stretch
-          if (d.time < 13 || d.time > (d.taxi ? 32 : d.challenge === 'vogel' ? 23 : 21)) outside++;
+          // and the hard way to play has longer doors (MODES.strasse.secs)
+          if (d.time < 13 || d.time > (d.taxi ? 32 : mode === 'strasse' ? 25 : d.challenge === 'vogel' ? 23 : 21)) outside++;
           if (!d.challenge) continue;   // plain fallback door
           const c = (challenges[d.challenge] ??= { n: 0, won: 0 });
           c.n++; if (d.win) c.won++;
@@ -34,6 +35,6 @@ export function perfectRuns(mode, RUNS = 200) {
     for (const [door, a] of Object.entries(doors)) assert.ok(a.hits / a.n <= 0.03, `door ${door}: ${(a.hits / a.n).toFixed(3)} hits`);
     for (const [id, b] of Object.entries(bosses)) assert.ok(b.min >= (mode === 'strasse' ? 13 : 20) && b.max <= 45, `${id}: ${b.min.toFixed(1)}-${b.max.toFixed(1)} s`);
     for (const [id, c] of Object.entries(challenges)) assert.ok(c.won / c.n >= 0.9, `${id}: ${c.won}/${c.n}`);
-    assert.equal(outside, 0, `${outside} doors outside 13-21 s`);
+    assert.equal(outside, 0, `${outside} doors outside the time limits`);
   });
 }

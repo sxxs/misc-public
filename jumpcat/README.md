@@ -10,7 +10,7 @@ Die Katze läuft von selbst. Es gibt nur eine Aktion: springen. Jedes Türchen i
 
 ## Zwei Spielweisen
 
-Der Schalter auf dem Titelbild wird gemerkt.
+Umschalten im Zahnrad auf dem Titelbild; die Wahl wird gemerkt.
 
 - **Stubenkatze** (gemütlich): die Voreinstellung.
 - **Straßenkatze** (schwer): deutlich anspruchsvoller. Im Spiel an der Pfote am Wollknäuel zu erkennen.
@@ -19,9 +19,9 @@ Bestwerte und erreichte Kapitel zählen getrennt. Was die Straßenkatze erreicht
 
 ## Nach dem Kalender
 
-- **Heute:** jeden Tag eine neue Strecke, für alle dieselbe. Bestwert je Datum und Spielweise (60 Tage gespeichert), gezählt werden gelaufene Tage, es gibt keine Serie, die reißen kann. „Ergebnis teilen“ gibt den Ergebnistext mit der Adresse des Spiels weiter.
-- **Wunschzettel:** 25 Wünsche, drei sind jeweils offen. Jeder erfüllte strickt ein Kleidungsstück.
-- **Kleiderschrank:** antippen zum Anziehen.
+- **Heute:** jeden Tag eine neue Strecke, für alle dieselbe. Bestwert je Datum und Spielweise (60 Tage gespeichert), gezählt werden gelaufene Tage, es gibt keine Serie, die reißen kann. „Teilen“ verschickt einen Link mit Datum, Spielweise, Türchen und Sternen; wer ihn öffnet, läuft dieselbe Strecke.
+- **Pullis:** 25 Wünsche, drei sind jeweils offen. Jeder erfüllte strickt ein Kleidungsstück, antippen zum Anziehen.
+- **Weiter:** ein unterbrochener Lauf geht am Anfang des letzten Türchens weiter.
 - **Kapitel:** Starttürchen 1, 6, 11, 16, 21; wer die Bescherung erreicht hat, kann direkt ab Türchen 25 endlos laufen.
 - **Gabelungen** (endloser Teil und „Heute“): zwei Türen mit Preis und Gewinn; die gewählte Regel gilt für den Rest des Laufs.
 

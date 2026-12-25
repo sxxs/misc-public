@@ -11,6 +11,19 @@ const BIRD_LEAD = 0.27;
 
 const gravity = (world) => (world.floaty || world.weather === 'polar' || world.weather2 === 'polar' ? P.polarG : 1);
 
+// A bunch of baubles or falling things is one wide obstacle to a player's eye.
+function bunched(list) {
+  const out = [], by = new Map();
+  for (const e of list) {
+    if (!e.clu || e.state === 'gone' || e.state === 'smashed') { out.push(e); continue; }
+    let o = by.get(e.clu);
+    if (!o) { by.set(e.clu, o = { ...e }); out.push(o); continue; }
+    const l = Math.min(o.x - o.w / 2, e.x - e.w / 2), r = Math.max(o.x + o.w / 2, e.x + e.w / 2);
+    o.x = (l + r) / 2; o.w = r - l;
+  }
+  return out;
+}
+
 export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
   const r = makeRng((seed * 7919 + 13) >>> 0);
   const errors = new Map();
@@ -144,20 +157,20 @@ export function createBot({ sigma = 0, seed = 1, fork = 'bottom' } = {}) {
 
     // things to jump over
     let first = null, second = null, tasse = false;
-    for (const e of world.entities) {
+    for (const e of bunched(world.entities)) {
       const ex = e.x - c.x;
       if (ex < -30 || ex > 700 || ex - e.w / 2 > world.sight || e.state === 'gone' || e.state === 'smashed') continue;
       let speed = 0, hold = 0.12, lead = 0.23;
-      if (e.type === 'post') {
-        // candle stacks: a full jump, centred over the whole width
-        if (e.skin === 'kerzen' && e.w > 26) { hold = 0.5; lead = 0.05 + Math.max(0, 0.63 - (e.w + 18) / v) / 2; }
+      if (e.type === 'post' || e.clu) {
+        // candle stacks and bunches: a full jump, centred over the whole width
+        if ((e.skin === 'kerzen' || e.clu) && e.w > 28) { hold = 0.5; lead = 0.05 + Math.max(0, 0.63 / gravity(world) - (e.w + 18) / v) / 2; }
         else if (e.w > 40) hold = 0.3;
       }
       else if (e.type === 'drop') { if (Math.abs(e.landY - c.y) > 30) continue; }
       else if (e.type === 'pulse') { hold = 0.4; lead = 0.25; }
       else if (e.type === 'haenger') continue;
       else if (e.type === 'welle') speed = e.wake ? 0 : 60;
-      else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = 40; }
+      else if (e.type === 'kugel') { if (e.size !== 's' || e.state !== 'roll') continue; speed = e.wake ? 0 : 40; }
       else if (e.type === 'berg') { if (e.state !== 'idle') continue; }
       else if (e.type === 'kabel') { if (e.state !== 'idle') continue; hold = 0.3; lead = 0.16; }
       else if (e.type === 'teig') { if (world.challenge.id !== 'naschen') continue; hold = 0.07; lead = 0.2; }

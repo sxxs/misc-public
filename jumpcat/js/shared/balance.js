@@ -36,8 +36,6 @@ export const postOf = (d) => Math.max(0.65, lerp(0.95, 0.75, Math.min(d, 0.28)) 
 export const capDelay = (door) => (door <= 5 ? 0.65 : door <= 10 ? 0.50 : door <= 19 ? 0.42 : 0.36);
 export const CAP_REST = 0.40;                               // s of running the cap is longer than that: running on never works
 export const pairOf = (door) => (door <= 3 ? 0 : Math.min(0.95, 0.35 + (door - 4) * 0.04));       // chance of a second hazard on a platform
-// chance that a hazard rolls towards her; in the endless part candle rows take over
-export const waveOf = (door) => (door <= 10 ? 0 : door <= 24 ? Math.min(0.30, 0.15 + (door - 10) * 0.015) : 0.04);
 // widest candle stack a door may hold, in seconds of running (the jump over it lasts about 0.63 s)
 export const stackOf = (door, heat = 0) => {
   const base = door <= 2 ? 0 : door <= 10 ? lerp(0.38, 0.45, (door - 3) / 7) : door <= 24 ? lerp(0.45, 0.49, (door - 11) / 13) : 0.49 + (door - 24) * 0.002;
@@ -46,17 +44,34 @@ export const stackOf = (door, heat = 0) => {
   return Math.max(0, Math.min(cap, base + heat * HEAT.stack + (door >= 20 ? 0.015 : 0)));
 };
 export const stackShareOf = (door) => (door <= 24 ? 0.9 : 0.95);   // how often a post is such a stack
+// What stands in the way, chapter by chapter: weights for each kind of obstacle. Every chapter has a
+// lead of its own; hangers come in phrases (phrase: added chance), crumbling runs as platforms (runs).
+// post: single thing or candle row, kugel: a rolling bauble, welle: a rolling flame, drop: falls, pulse: pops up.
+export const MIX = {
+  1: { kugel: 5, post: 3 },                                              // Vorgarten: rolling baubles
+  2: { drop: 3, kugel: 3, welle: 1, post: 5 },                           // Weihnachtsmarkt: falling hearts
+  3: { welle: 2, drop: 2, pulse: 1, kugel: 1, post: 5, phrase: 0.35 },   // Winterwald: things that hang
+  4: { drop: 2, pulse: 2, welle: 2, kugel: 2, post: 5, runs: 1 },        // Dächer: crumbling runs
+  5: { pulse: 5, kugel: 3, drop: 2, welle: 1, post: 7 },                 // Wohnzimmer: things that pop up
+  6: { kugel: 2, welle: 2, drop: 2, pulse: 2, post: 5 },                 // between the years one of them leads (LEADS)
+};
+export const LEADS = ['kugel', 'drop', 'phrase', 'runs', 'pulse', 'welle'];
+export const FROM = { drop: 6, pulse: 8 };                  // first level a kind turns up
+// one door per chapter without a single post
+export const postFree = (door) => [4, 8, 13, 18, 22].includes(door) || (door > 24 && (door - 25) % 5 === 2);
+export const RUN = 3;                                       // crumbling caps in a row
+
 // The two ways to play. Every difference between them stands in this table.
 export const MODES = {
   stube: {                                   // cosy (default)
-    speedMul: 1, heatStart: 0, heatUp: 0.16, heatDown: 0.10, heatMax: 1.1, speedMax: 399,
-    pre: 1, post: 1, pairSpace: 1.0, pair: 0, triple: 0, hazards: 1, posts: 0, hazardsFrom: 3, phrase: 0.3, phraseLate: 0.42, stack: 0.033, stackCap: 0.59, earlyCap: 0.543,
-    mercy: 0.85, milk: 12, milkLow: 8, eveLives: 0, cleanBossOnly: false, maxLives: 9, forkLives: 5, endlessLives: 3, bossTier: 0, bossHeat: 0, capMul: 1, wave: 1,
+    heatStart: 0, heatUp: 0.16, heatDown: 0.10, heatMax: 1.1, speedMax: 399,
+    pre: 0.8, post: 0.8, pairSpace: 1.0, pair: 0.4, triple: 0.3, hazards: 4, postShare: 0.45, bunch: 0.7, cluster: 12, hazardsFrom: 3, secs: 0, phrase: 0.18, phraseLate: 0.25, width: 1, stack: 0.14, stackCap: 0.595, earlyCap: 0.55,
+    mercy: 0.85, milk: 15, milkLow: 8, eveLives: 0, cleanBossOnly: true, maxLives: 9, forkLives: 5, endlessLives: 3, bossTier: 0, bossHeat: 0, capMul: 1,
   },
   strasse: {                                 // hard
-    speedMul: 1, heatStart: 0.45, heatUp: 0.14, heatDown: 0.04, heatMax: 0.9, speedMax: 430,
-    pre: 0.8, post: 0.8, pairSpace: 0.85, pair: 0.36, triple: 0.36, hazards: 6, posts: 12, hazardsFrom: 1, phrase: 0.25, phraseLate: 0.25, stack: 0.17, stackCap: 0.595, earlyCap: 0.55,
-    mercy: 1, milk: 15, milkLow: 15, eveLives: -1, cleanBossOnly: true, maxLives: 3, forkLives: 5, endlessLives: 3, bossTier: 1, bossHeat: 0.5, capMul: 0.85, wave: 0.2,
+    heatStart: 0.9, heatUp: 0.14, heatDown: 0, heatMax: 0.9, speedMax: 430,
+    pre: 0.6, post: 0.6, pairSpace: 0.65, pair: 0.8, triple: 0.7, hazards: 10, postShare: 0.36, bunch: 0.9, cluster: 12, hazardsFrom: 1, secs: 4, phrase: 0.05, phraseLate: 0.08, width: 0.92, stack: 0.2, stackCap: 0.596, earlyCap: 0.52,
+    mercy: 1, milk: 99, milkLow: 99, eveLives: -1, cleanBossOnly: true, maxLives: 3, forkLives: 3, endlessLives: 3, bossTier: 1, bossHeat: 0.5, capMul: 0.85,
   },
 };
 
@@ -83,6 +98,7 @@ export const SHAPE = {
   storeys: { w: 1.4, gap: 0.6, y: 'flat', deck: true, free: 1 },
 };
 
+const FORK_NAPS = 2;
 // Modifiers chosen at a fork (names and texts: T.fork.mod). max: how often one can be taken.
 export const MODS = {
   glatt:   { kind: 'stars', stars: 2, max: 1, not: 'eilig' },      // ice and hurry: too fast to jump cleanly
@@ -94,21 +110,46 @@ export const MODS = {
   sieben:  { kind: 'lives', lives: 2, stars: 0.5, max: 2 },
   leicht:  { kind: 'odd', max: 1 },
   magnet:  { kind: 'odd', lives: -1, max: 1 },
-  ruhe:    { kind: 'odd', stars: 0.5, max: 99 },            // three doors only
+  ruhe:    { kind: 'odd', stars: 0.5, max: FORK_NAPS },     // three doors only
 };
 export const FORK = {
-  daily: [6, 11, 16, 21], from: 26, every: 3,               // calendar forks (daily run only); then every 3rd ordinary door
+  daily: [3, 7, 12, 17, 22], from: 26, every: 3,               // calendar forks (daily run only); then every 3rd ordinary door
   at: 3.2, after: 1.2,                                      // s of flat before the choice, and behind it
   deck: 108,                                                // height of the upper path (u)
-  ruheDoors: 3, starCap: 8,
+  ruheDoors: 3, naps: FORK_NAPS, napGap: 9, starCap: 8,
 };
 
 // Sight in fog: seconds of running ahead at slow and at fast doors.
 export const FOG = { slow: 1.15, fast: 0.95, vSlow: 225, vFast: 420, far: 1100, secs: 1 };
 
-// The endless part tightens door by door, so that every run ends. All values are per door after 24.
-export const ENDLESS = { speed: 3, speedMax: 445, hazards: 6, pair: 0.06, stack: 0.004, stackCap: 0.595, squeeze: 0.02, minSqueeze: 0.8, posts: 6 };
-export const squeezeOf = (door) => Math.max(ENDLESS.minSqueeze, 1 - ENDLESS.squeeze * Math.max(0, door - 24));   // free run before and after hazards
+// The endless part tightens door by door and never quite stops doing so, so that every run ends.
+// Per door after 24: speed, hazards, chance of a second one, candle width, seconds of course.
+export const ENDLESS = { speed: 2, speedMax: 445, hazards: 0.8, pair: 0.05, bunch: 0.06, stack: 0.004, stackCap: 0.59, squeeze: 0.66, ease: 40, secs: 0.16, longer: 2 };
+const endlessN = (door) => Math.max(0, door - 24);
+// free run before and after hazards: approaches ENDLESS.squeeze, never reaches it
+export const squeezeOf = (door) => ENDLESS.squeeze + (1 - ENDLESS.squeeze) * Math.exp(-endlessN(door) / ENDLESS.ease);
+
+// Today's run: the same for everyone, so nothing in it follows how this player is doing.
+// It starts at the level of about door 5 and climbs faster than the calendar.
+export const DAILY = { start: 5, rise: 1.25, top: 23, heat: 0.6, secs: 12 };
+// The level a door is built at: its number, except in today's run.
+export const levelOf = (door, daily) => {
+  if (!daily || door > 24) return door;
+  const n = Math.min(DAILY.top, Math.round(DAILY.start + (door - 1) * DAILY.rise));
+  return n === 15 || n === 20 ? n - 1 : n;                  // the table is easier at a boss level
+};
+// its heat by the door number: about 60 % of what a clean run would feel
+export const dailyHeat = (door, mode) => {
+  const m = MODES[mode];
+  return m.heatStart + Math.min(m.heatMax - m.heatStart, m.heatUp * Math.max(0, door - HEAT.from)) * DAILY.heat;
+};
+// seconds of course behind the threshold
+export const secsOf = (door, daily) => (daily && door <= 24 ? DAILY.secs : DOOR_SECS) + (door > 24 ? ENDLESS.longer : 0) + ENDLESS.secs * endlessN(door);
+
+// Seconds of free run before and behind a hazard on its platform, never less than one can react to.
+export const FREE_MIN = { before: 0.48, after: 0.45, light: 0.12 };
+export const freeBefore = (d, m, door, light) => Math.max(FREE_MIN.before, preOf(d) * m.pre * squeezeOf(door)) + (light ? FREE_MIN.light : 0);
+export const freeAfter = (d, m, door, light) => Math.max(FREE_MIN.after, postOf(d) * m.post * squeezeOf(door)) + (light ? FREE_MIN.light : 0);
 
 // Hangers: lower edge above the platform (u), top edge, the door they start at.
 export const HANGER = { low: 64, high: 128, polar: 15, top: 300, from: 7 };
@@ -117,8 +158,11 @@ export const DOOR_SECS = 14;                                // s of course after
 export const THRESH_SECS = 1.9;                             // s of flat safe threshold under the door card
 export const CARD_SECS = 1.7;
 export const REWARD = { goal: 10, boss: 20, lifeEnd: 10, combo10: 5, combo20: 10, umbrella: 3 };
+export const STARS_PER_BOX = 100;                         // every so many stars: a cardboard box (shield)
+// a jump that counts against a boss: off the ground after at least this long, and no second jump
+export const RUNUP = 0.25;
 export const BOSS_LIVES = 1;                                // lives gained for a boss (max 9)
-export const ITEM_EVERY = 2;                                // one power-up in every 2nd non-boss door
+export const ITEM_EVERY = 3;                                // one power-up in every 3rd non-boss door
 export const RETRY = { step: 0.05, max: 0.15 };             // d taken off after game overs in a row at this start door
 export const POWER = { minze: 6, lametta: 10, magnet: 130 };  // s, s, u
 // Weather per chapter: [id, weight]. minDoor below overrides.

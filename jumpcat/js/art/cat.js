@@ -528,6 +528,25 @@ export function drawCat(g, cat, world, now, k = {}) {
   }
 }
 
+// Head and hat, close up: the app icon. About 32 x 34 stitches, anchor = middle of the face.
+export function drawPortrait(g, x, y) {
+  const G = new Grid(48, 48, 24, 26);
+  const hx = -11, hy = -6;
+  hatCone(G, hx + 11, hy, -12, -15, true);
+  G.stamp(BIG_EAR, hx - 2, hy - 7, { rim: ['R', 'D'] });
+  G.stamp(BIG_EAR, hx + 15, hy - 7, { flip: true, rim: ['R', 'D'] });
+  G.stamp(BIG_HEAD, hx, hy, { rim: ['W', 'S'] });
+  for (const ex of [5, 14]) G.stamp(['.EEE.', 'EGGEE', 'EGGEE', 'EEEEE', 'EEEGE', '.EEE.'], hx + ex - 1, hy + 3);
+  G.rect(hx + 10, hy + 9, 4, 1, 'N'); G.rect(hx + 11, hy + 10, 2, 1, 'N');
+  for (const [mx, my] of [[10, 12], [11, 11], [12, 11], [13, 12], [9, 12], [14, 12]]) G.set(hx + mx, hy + my, 'K');
+  G.rect(hx + 2, hy + 9, 3, 2, 'P'); G.rect(hx + 19, hy + 9, 3, 2, 'P');
+  band(G, hx + 4, hy - 2, 14, true);
+  bobble(G, -12, -15, true);
+  G.outline('K');
+  for (const [wx, wy] of [[0, 10], [-1, 10], [-2, 9], [0, 12], [-1, 13], [-2, 13]]) { G.set(hx + wx - 1, hy + wy, 'T'); G.set(hx + 23 - wx + 1, hy + wy, 'T'); }
+  putGrid(g, G.sprite(PALETTE), x, y);
+}
+
 // ---------- the mitten that rescues her ----------
 const MITTEN = sprite([
   '......KKKKKKK......',

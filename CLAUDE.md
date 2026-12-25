@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # Paper theatre typing game (v0.9.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
-├── jumpcat/                   # Knitted Christmas cat jump & run (v2.1.0)
+├── jumpcat/                   # Knitted Christmas cat jump & run (v2.2.0)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10)
@@ -132,7 +132,7 @@ Retro math learning game with troll mechanics.
 
 ### JumpCat (Weihnachts-Katzen, Türchen für Türchen)
 
-Jump & run in a knitted-jumper look (v2.1.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
+Jump & run in a knitted-jumper look (v2.2.0, a rewrite of the old v6.2). One action: jump. 24 advent doors in 6 chapters, bosses at doors 5, 10, 15, 20 and 24, endless afterwards. Vanilla ES modules, no build step, no assets besides the icons.
 
 **Rules to keep:**
 - `js/sim` is a deterministic fixed-step simulation (120 Hz, seeded). It knows nothing of drawing or sound; everything else listens to its events
@@ -141,6 +141,13 @@ Jump & run in a knitted-jumper look (v2.1.0, a rewrite of the old v6.2). One act
 - Jumping must not always be right: `haenger` hang from above, below low ones she stays on the ground (the drawn cat ducks), below high ones only a short hop fits
 - Every ordinary door is a place of its own (`world.place`, `T.place`, `js/art/places.js`) with its own course shape (`SHAPES`); two doors must never look alike
 - Fog limits sight (`world.sight`, about 1 s ahead); drawing and bot obey it, and she runs slower
+- The title stays simple: one gold button (continue where she was), one row (Kapitel, Heute, Pullis) that appears with progress, a gear. No screen may scroll at game over; nothing may cover a button (`test/menus.test.mjs`)
+- First run: a finger with "Tippen!" until the first jump, the clock runs slower before the first gap; one explanation at a time
+- A run survives closing the app: `snapshot(world)` at every door start, `createWorld({ resume })`
+- Today's run is identical for everybody: nothing in its course may depend on lives or performance
+- Posts must not dominate: every chapter has a lead obstacle of its own; blind tapping must not beat a boss
+- `sw.js` serves `?v=` files from the cache only with an exact match and never mixes versions; `js/shell/update.js` reloads on the title only
+- Shared results are links `#heute=date.mode.door.stars` (`js/shell/share.js`); every 100 stars give a cardboard box
 - Long play: today's run (`daily`, seeded by date, the same on every device, own records), 25 wishes (`js/shell/wishes.js`) that each knit a garment, forks (`js/sim/forks.js`) with lasting modifiers from door 26 on and before each chapter of today's run
 - Visual language: good things are round, bob and have thin golden rays (no ring, it blurred the stars); what costs a life is dark, spiky, trembles and has a red-orange rim. Functional platforms look the same in every chapter
 - Good things sit at running height or at the end of a star arc, never next to a hazard

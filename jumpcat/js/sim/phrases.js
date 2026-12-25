@@ -1,12 +1,12 @@
 // Hangers and the phrases built with them: stay down, hop short, jump late, do not hop on landing.
 // A hanger is an entity like a bird: x its middle, y its LOWER edge, h upwards.
 import { PHYS as P } from '../shared/const.js';
-import { HANGER, preOf, postOf, squeezeOf } from '../shared/balance.js';
+import { HANGER, MIX, postFree, freeBefore, freeAfter } from '../shared/balance.js';
 import { rnd, int, pick } from '../shared/rng.js';
-import { postHazard, MAX_SECS } from './generator.js';
+import { postHazard } from './generator.js';
 
-export const pre = (B) => preOf(B.d) * B.m.pre * squeezeOf(B.door) * B.v;       // free run before a hazard on its platform
-export const post = (B) => postOf(B.d) * B.m.post * squeezeOf(B.door) * B.v;    // and behind it
+export const pre = (B) => freeBefore(B.d, B.m, B.door, polar(B)) * B.v;          // free run before a hazard on its platform
+export const post = (B) => freeAfter(B.d, B.m, B.door, polar(B)) * B.v;         // and behind it
 
 // Is a cat with her feet at (x, y) inside it?
 export const hangerHit = (e, x, y) => x + P.halfW >= e.x - e.w / 2 + P.hazInset && x - P.halfW <= e.x + e.w / 2 - P.hazInset
@@ -52,12 +52,13 @@ const PHRASES = {
 
 // Should the next hazard platform be a phrase? Returns its plan or null.
 export function planPhrase(B, used) {
-  if (B.door < HANGER.from || B.ctx.noHanger) return null;
-  const first = B.door === HANGER.from && !B.hangers;      // the first door that may have them shows one
-  const often = (B.shape.phrase ?? (B.door >= 11 ? B.m.phraseLate : B.m.phrase)) + 0.3 * B.mods.filter((m) => m === 'tief').length;
+  if (B.lvl < HANGER.from || B.ctx.noHanger) return null;
+  const first = B.lvl === HANGER.from && !B.hangers;      // the first door that may have them shows one
+  const often = (B.shape.phrase ?? (B.lvl >= 11 ? B.m.phraseLate : B.m.phrase)) + 0.3 * B.mods.filter((m) => m === 'tief').length
+    + (MIX[B.chapter].phrase ?? 0) + (B.lead === 'phrase' ? 0.35 : 0);
   if (!first && rnd(B.r) >= often) return null;
-  const plan = PHRASES[pick(B.r, ['duck', 'hop', 'postLow', 'late', 'landLow'])](B);
-  if (B.hazLeft < plan.n || used + plan.w > MAX_SECS * B.v) return null;
+  const plan = PHRASES[pick(B.r, postFree(B.door) ? ['duck', 'late', 'landLow'] : ['duck', 'hop', 'postLow', 'late', 'landLow'])](B);
+  if (B.hazLeft < plan.n || used + plan.w > (B.secs + 0.5) * B.v) return null;
   return plan;
 }
 
@@ -71,7 +72,7 @@ export function placePhrase(B, p, plan) {
 
 // On a free, long enough platform one may simply hang there: no work for someone who stays down.
 export function idleHanger(B, p) {
-  if (B.door < HANGER.from || B.ctx.noHanger || p.kind !== 'solid' || p.busy || p.hazard || B.afterTail) return;
+  if (B.lvl < HANGER.from || B.ctx.noHanger || p.kind !== 'solid' || p.busy || p.hazard || B.afterTail) return;
   const w = int(B.r, 80, 130), x = p.x + pre(B) + w / 2;
   if (x + w / 2 + post(B) > p.x + p.w || B.entities.some((e) => e.platId === p.id && e.type !== 'star')) return;
   hanger(B, p, x, w, true, (B.hangers = (B.hangers || 0) + 1));

@@ -229,40 +229,6 @@ const STRIPS = {
       poly(g, [[310, -22], [334, -34], [358, -22]], '#5E3D27'); line(g, 310, -23, 334, -35, Y.snow, 2); line(g, 334, -35, 357, -23, Y.snow, 2);
     },
   },
-  4: {
-    far(g, c) {
-      const r = rand(41);
-      let x = 0;
-      while (x < SW - 12) {
-        const w = 18 + Math.floor(r() * 24), h = 14 + Math.floor(r() * 34);
-        gable(g, x, 14, w, h, c.far, c.farDark, '#E8B450', { lit: 0.28, snowC: '#6E62A8', pitch: r() * 0.4 });
-        x += w + 2;
-      }
-      box(g, 0, 14, SW, 40, c.far);
-    },
-    mid(g, c) {
-      // church tower
-      box(g, 180, -72, 24, 90, c.mid); box(g, 198, -72, 6, 90, c.midDark);
-      poly(g, [[176, -72], [192, -112], [208, -72]], '#4B7F77'); box(g, 191, -120, 2, 9, Y.gold); box(g, 188, -117, 8, 1, Y.gold);
-      disc(g, 192, -58, 7, Y.cream); line(g, 192, -58, 192, -63, Y.ink); line(g, 192, -58, 195, -56, Y.ink);
-      box(g, 188, -42, 8, 14, c.midDark); box(g, 189, -40, 6, 12, c.win); box(g, 192, -40, 1, 12, c.midDark);
-      for (const [x, w, h] of [[4, 56, 28], [70, 44, 44], [122, 50, 22], [214, 40, 36], [262, 62, 24], [334, 50, 40]]) {
-        gable(g, x, 6, w, h, c.mid, c.midDark, c.win, { chimney: '#5A3458', snowC: '#A9A3D6', lit: 0.5 });
-      }
-      box(g, 0, 6, SW, 40, c.mid);
-    },
-    near(g, c) {
-      for (let x = 0; x < SW; x += 80) { poly(g, [[x, 6], [x + 24, -14], [x + 56, -14], [x + 80, 6]], c.near); line(g, x + 24, -15, x + 56, -15, '#8D88C0', 2); }
-      box(g, 0, 6, SW, 44, c.near);
-      for (let x = 4; x < SW; x += 9) for (let y = 8; y < 36; y += 7) box(g, x + (y % 2) * 4, y, 4, 1, '#1E1A40');
-      const chimney = (x, h) => { box(g, x, -h, 14, h, '#4A2440'); box(g, x - 2, -h - 3, 18, 3, '#6B3458'); box(g, x - 2, -h - 5, 18, 2, '#D8D2F0'); for (let y = -h + 3; y < -12; y += 4) box(g, x + (y % 8 ? 1 : 7), y, 5, 1, '#6B3458'); };
-      chimney(36, 36); chimney(206, 30); chimney(340, 42);
-      const aerial = (x, h) => { box(g, x, -h - 10, 1, h, '#8D88C0'); for (let i = 0; i < 4; i++) box(g, x - 5 + i, -h - 10 + i * 4, 11 - i * 2, 1, '#8D88C0'); };
-      aerial(104, 34); aerial(290, 28); aerial(386, 22);
-      // a row of sleeping pigeons
-      for (let i = 0; i < 5; i++) motif(g, ['.gg...', 'gkg...', '.gggg.', '.ggggg', '..wwg.', '..o.o.'], 134 + i * 9, -20, null, { g: i === 3 ? '#B7B2D8' : '#77739E', k: '#D8D2F0', w: '#5C5884', o: '#C8705A' });
-    },
-  },
   5: {
     far(g, c) {
       box(g, 0, -150, SW, 200, c.far);
@@ -274,7 +240,9 @@ const STRIPS = {
       for (const x of [56, 256]) {
         box(g, x - 3, -97, 58, 68, '#C28A4E'); box(g, x, -94, 52, 62, '#1E2A55');
         for (let i = 0; i < 26; i++) { const r = rand(x + i); dot(g, x + 1 + r() * 50, -93 + r() * 46, '#8FA0D8'); }
+        g.save(); g.beginPath(); g.rect(x, -94, 52, 62); g.clip();     // the house outside must not show below the sill
         fir(g, x + 12, -34, 30, '#2E4468', null, '#AFC0E0'); gable(g, x + 26, -36, 20, 14, '#2A3560', '#1A2040', '#FFC94F', { snowC: '#AFC0E0' });
+        g.restore();
         box(g, x, -38, 52, 6, '#DDE6F4');
         box(g, x + 25, -94, 2, 62, '#C28A4E'); box(g, x, -66, 52, 2, '#C28A4E'); box(g, x - 5, -30, 62, 4, '#D79B55');
         for (const [sx, dir] of [[x - 12, 1], [x + 52, -1]]) { box(g, sx, -103, 12, 74, '#7B2D3A'); for (let i = 2; i < 12; i += 4) box(g, sx + i, -101, 1, 70, '#5E2130'); box(g, sx, -62 + dir, 12, 3, Y.gold); }
@@ -360,7 +328,6 @@ const VEIL = {
   1: { far: 'rgba(190,140,185,.30)', mid: 'rgba(96,84,160,.22)', near: 'rgba(40,70,110,.24)' },
   2: { far: 'rgba(120,90,160,.20)', mid: 'rgba(80,50,110,.14)', near: 'rgba(46,30,70,.20)' },
   3: { far: 'rgba(100,170,190,.26)', mid: 'rgba(40,110,130,.22)', near: 'rgba(16,62,74,.26)' },
-  4: { far: 'rgba(80,60,140,.28)', mid: 'rgba(44,32,92,.20)', near: 'rgba(20,14,48,.22)' },
   5: { far: 'rgba(180,90,60,.14)', mid: 'rgba(130,56,46,.16)', near: 'rgba(70,24,34,.34)' },
   6: { far: 'rgba(130,130,170,.24)', mid: 'rgba(80,76,112,.20)', near: 'rgba(46,44,66,.22)' },
 };
@@ -384,6 +351,7 @@ function strip(ch, layer) {
   return c;
 }
 export function preloadStrips(ch) {
+  if (!STRIPS[ch]) return Promise.resolve();      // a chapter without boss door needs none
   return ['far', 'mid', 'near'].reduce((p, l) => p.then(() => new Promise((res) => setTimeout(() => { strip(ch, l); res(); }, 0))), Promise.resolve());
 }
 export const stripStats = () => ({ count: cache.size, bytes: cache.size * SW * SH * 4 });
@@ -507,7 +475,6 @@ function dynamic(g, ch, layer, ox, oy, t, env) {   // ox, oy: screen position of
   if (ch === 3 && layer === 'mid') deerHead(g, 277, -20, t);
   if (ch === 3 && layer === 'near') { smoke(g, 71, -6, t, c.sky[3]); smoke(g, 249, -6, t + 0.4, c.sky[3]); }
   if (ch === 5 && layer === 'far') for (const x of [56, 256]) windowWeather(g, x, t, env.weather);
-  if (ch === 4 && layer === 'near') smoke(g, 42, -42, t, '#6E62A8');
   if (ch === 5 && layer === 'mid') clockHands(g, 216, -80, env.door);
   if (ch === 5 && layer === 'near') smoke(g, 261, -22, t, '#9A7A70');
   if (layer === 'near' && env.ice && ch !== 5) grittingLorry(g, 150 + Math.round(Math.sin(t * 0.2) * 10), t);
@@ -527,6 +494,8 @@ export function drawParallax(g, ch, cam, view, unit, cols, rows, t, env = {}) {
         const lean = Math.round(3 + Math.sin(t * 2.3) * 1.5);
         for (let j = 0; j < SH; j += 8) g.drawImage(img, 0, j, SW, 8, x + Math.round(lean * Math.max(0, HY - j) / 60), baseY - HY + j, SW, 8);
       } else g.drawImage(img, x, baseY - HY);
+      // indoors the wallpaper and the threads go on up to the ceiling
+      if (ch === 5 && layer !== 'near' && baseY > HY) g.drawImage(img, 0, 0, SW, 1, x, 0, SW, baseY - HY);
       dynamic(g, ch, layer, x, baseY, t, env);
     }
     const under = baseY - HY + SH;
@@ -559,6 +528,5 @@ export function drawHem(g, ch, scrollSt, top, cols, rows, t) {
   box(g, 0, rib, cols, 1, c.ribDark);
   for (let x = -(s % 6); x < cols; x += 6) box(g, x, rib + 1, 3, rows - rib - 1, c.ribDark);
   box(g, 0, rows - 4, cols, 4, c.ribDark);
-  void t;
 }
 const HEM_NOSE = '#FF7A4F';

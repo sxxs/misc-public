@@ -1,7 +1,9 @@
 // The 25 wishes: three are open at a time, each fulfilled one knits a garment. Pure: no DOM, no storage.
 import { CHAPTERS, BOSS_DOORS, chapterOf } from '../shared/const.js';
 
-const best = (d) => Math.max(d.bestDoor, d.strasse.bestDoor);
+// The furthest door, today's runs included (they unlock chapters but keep their own records).
+const far = (r) => Math.max(r.bestDoor, r.reached);
+const best = (d) => Math.max(far(d), far(d.strasse));
 const counted = (id, need) => ({ need, have: (d) => d.wishes.n[id] ?? 0 });
 const clean = (boss) => ({ fact: (d) => d.trophies[boss] === 2 });
 
@@ -16,9 +18,9 @@ export const WISHES = [
   { id: 'einfach', wear: 'norweger' },
   { id: 'heute3', wear: 'schal', need: 3, have: (d) => d.dailyCount },
   { id: 'gans', wear: 'gans', ...clean('gans') },
-  { id: 'strasse10', wear: 'mond', strasse: true, fact: (d) => d.strasse.bestDoor >= 10 },
+  { id: 'strasse10', wear: 'mond', strasse: true, fact: (d) => far(d.strasse) >= 10 },
   { id: 'fahrt', wear: 'kissen' },
-  { id: 'leben9', wear: 'oma' },
+  { id: 'leben9', wear: 'oma' },          // six lives since 2.2.0; the id stays for old saves
   { id: 'sturm', wear: 'regen' },
   { id: 'nebel', wear: 'elfe', ...counted('nebel', 3) },
   { id: 'milch0', wear: 'zebra' },
@@ -39,8 +41,14 @@ export const unlocked = (data) => WISHES.filter((w) => data.wishes.done.includes
 
 export function openWishes(data) {
   const todo = WISHES.filter((w) => !data.wishes.done.includes(w.id));
-  const street = data.strasse.bestDoor > 0 || todo.every((w) => w.strasse);
+  const street = data.strasse.bestDoor > 0 || data.strasse.reached > 1 || todo.every((w) => w.strasse);
   return todo.filter((w) => street || !w.strasse).slice(0, 3);
+}
+
+// The open wish with the most progress: the one worth showing after a run.
+export function closestWish(data) {
+  const share = (w) => (w.need ? Math.min(1, w.have(data) / w.need) : 0);
+  return openWishes(data).reduce((a, w) => (!a || share(w) > share(a) ? w : a), null);
 }
 
 export const progressOf = (data, w) => (w.need ? { have: Math.min(w.need, w.have(data)), need: w.need } : null);
@@ -65,6 +73,7 @@ export function createTracker(data, { mode = 'stube', startDoor = 1 } = {}) {
   let door = null;                 // the door she is in
   let milk = false, streak = 0;
   let chapter = 0;                 // chapter she entered at its first door and has not lost a life in
+  let lives = null;
 
   return {
     onEvent(e, world) {
@@ -72,7 +81,10 @@ export function createTracker(data, { mode = 'stube', startDoor = 1 } = {}) {
       const got = [];
       const grant = (id) => { if (open.has(id) && !data.wishes.done.includes(id)) { data.wishes.done.push(id); got.push(id); } };
       const count = (id) => { if (open.has(id)) data.wishes.n[id] = (data.wishes.n[id] ?? 0) + 1; };
-      const scratch = () => { if (door) door.clean = false; streak = 0; chapter = 0; };
+      const scratch = () => { if (door) door.clean = false; streak = 0; };
+      // A free fall costs no life and keeps the chapter.
+      if (lives !== null && world.lives < lives) chapter = 0;
+      lives = world.lives;
       const finishDoor = () => {
         if (!door || door.done) return;
         door.done = true;
@@ -97,7 +109,7 @@ export function createTracker(data, { mode = 'stube', startDoor = 1 } = {}) {
           };
           const c = chapterOf(e.door);
           if (c <= 5 && CHAPTERS[c - 1].first === e.door) chapter = c;
-          if (startDoor === 1 && e.door >= 10 && !milk) grant('milch0');
+          if (startDoor === 1 && e.door >= 17 && !milk) grant('milch0');
           break;
         }
         case 'star':
@@ -120,7 +132,7 @@ export function createTracker(data, { mode = 'stube', startDoor = 1 } = {}) {
           break;
         default:
       }
-      if (world.lives >= 9) grant('leben9');
+      if (world.lives >= 6) grant('leben9');
       return got.length || e.type === 'door' || e.type === 'finale' || e.type === 'schubs' || e.type === 'gurke' || e.type === 'fork'
         ? got.concat(settle(data)) : got;
     },

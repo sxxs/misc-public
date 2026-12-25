@@ -30,17 +30,3 @@ export function airtime(dy, { hold = 1, dbl = false, vy0 = P.jump, gm = 1, bounc
 export function reach(v, dy, opts = {}) {
   return v * (opts.vx ?? 1) * airtime(dy, opts);
 }
-
-// Positions every 0.11 s along a jump (relative to take-off), ending once she is below the start again.
-export function trajectory(v, { hold = 1, dblAt = null, gm = 1 } = {}) {
-  const out = [];
-  const b = { y: 0, vy: -P.jump };
-  let t = 0, next = 0.11, dbl = false;
-  while (t < 2.5) {
-    airStep(b, t < hold, gm); t += DT;
-    if (!dbl && dblAt !== null && t >= dblAt) { b.vy = -P.dbl; dbl = true; }
-    if (t + 1e-9 >= next) { out.push({ x: v * t, y: b.y }); next += 0.11; }
-    if (b.vy > 0 && b.y >= 0 && (dblAt === null || dbl)) break;
-  }
-  return out;
-}

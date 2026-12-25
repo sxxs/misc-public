@@ -1,6 +1,7 @@
 // DOM HUD: row 1 (lives, stars, goal, sound, pause) and one text slot.
 import { T } from '../shared/texts.js';
 import { ICON } from './icons.js';
+import { MODS } from '../shared/balance.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -8,15 +9,16 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 // Priorities of the slot. A lower one is dropped while a higher one is up.
 // first = one-time explanation of a thing, hint = the three jump hints of door 1.
 export const PRIO = { other: 1, goal: 2, first: 2.5, hint: 2.7, card: 3, boss: 4 };
-const FIRST_DUR = 1.8, FIRST_WAIT = 1.5, FIRST_GAP = 4;
+const FIRST_DUR = 2.5, FIRST_WAIT = 1.5, FIRST_GAP = 4;
+const SEEN_AFTER = 1.5;          // an explanation counts as seen only after this long on screen
 
-export function createHud(root, { onPause, onSound, seenFirst = () => false, onFirst = () => {} }) {
+export function createHud(root, { onPause, onSound, seenFirst = () => false, onFirst = () => {}, reduced = () => false }) {
   root.innerHTML = '';
   const row = el('div', 'hud-row');
   const left = el('div', 'hud-group');
   const right = el('div', 'hud-group');
   const lives = el('div', 'chip lives', `<span class="ball">${ICON.wool}<span class="flame">${ICON.flame}</span></span><b></b>`);
-  const stars = el('div', 'chip', `${ICON.star}<b></b>`);
+  const stars = el('div', 'chip stars', `<span class="ring">${ICON.star}</span><b></b>`);
   const goal = el('div', 'chip goal', `<span class="gi"></span><b></b>`);
   const soundBtn = el('button', 'hud-btn', ICON.sound);
   soundBtn.type = 'button';
@@ -33,13 +35,20 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   // the two doors of a fork (high and low, like the doors) and the modifiers that apply
   const forkTop = el('div', 'fork top'), forkBot = el('div', 'fork bot'), modRow = el('div', 'mods');
   let shownFork = '', shownMods = '';
+  // what a modifier gives and takes, as symbols: stars x2 or x½, balls of wool +1, +2 or -1
+  function effects(id) {
+    const m = MODS[id] || {};
+    const wool = m.lives ? `<span>${ICON.wool}${m.lives > 0 ? `+${m.lives}` : `\u2212${-m.lives}`}</span>` : '';
+    const star = m.stars ? `<span>${ICON.star}${m.stars < 1 ? '\u00d7\u00bd' : `\u00d7${m.stars}`}</span>` : '';
+    return wool + star || `<span>${ICON.mod[id] || ''}</span>`;
+  }
   function forkAndMods(world) {
     const f = world.fork, key = f ? `${f.top}|${f.bottom}` : '';
     if (key !== shownFork) {
       shownFork = key;
       for (const [box, side] of [[forkTop, 'top'], [forkBot, 'bottom']]) {
         const m = f && T.fork.mod[f[side]];
-        box.innerHTML = m ? `${ICON.mod[f[side]] || ''}<span><b>${esc(T.fork[side])}: ${esc(m.name)}</b><small>${esc(m.sub)}</small></span>` : '';
+        box.innerHTML = m ? `<span class="effects">${effects(f[side])}</span><b>${esc(m.name)}</b>` : '';
         box.classList.toggle('on', !!m);
       }
       root.classList.toggle('forking', !!f);
@@ -53,16 +62,22 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
   }
   const live = el('div', 'sr-only');
   live.setAttribute('aria-live', 'polite');
-  root.append(row, slot, forkTop, forkBot, modRow, live);
+  // next to the cat: the pulsing finger of the very first run, and the word for a hit
+  const finger = el('div', 'finger', `${ICON.finger}<b></b>`), ouch = el('div', 'ouch');
+  finger.querySelector('b').textContent = T.menu.tap;
+  finger.hidden = ouch.hidden = true;
+  let ouchUntil = 0;
+  root.append(row, slot, forkTop, forkBot, modRow, finger, ouch, live);
 
   let cur = null;          // { prio, until, html, cls }
   let waiting = [];        // items that may wait for the slot
-  let t = 0;               // seconds of running game time, stops with the game
+  let t = 0;               // seconds of running time, stops with the game
+  let quiet = false;       // door 1 of the very first run: no door card, no jokes
   let boss = null;         // bubble bookkeeping
   let shown = { lives: null, stars: null, goal: null };
-  let platSeen = 0, lastPlat = 0, hints = null;
+  let hints = null;
   let lastSpoken = '';
-  let firsts = [], lastFirst = -Infinity, shownHeat = 0;
+  let firsts = [], lastFirst = -Infinity, shownHeat = 0, reading = null;
 
   function paint() {
     const html = cur ? cur.html : '';
@@ -76,6 +91,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     paint();
   }
   // wait: seconds the item may queue while something more important is up.
+  // Explanations are never dropped or shortened by jokes.
   function show(cls, html, { prio = PRIO.other, dur = 1.4, wait = 0, speak = '' } = {}) {
     const item = { cls, html, prio, dur, speak, until: t + dur };
     if (cur && cur.prio > prio && cur.until > t) {
@@ -84,12 +100,12 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     }
     put(item);
   }
-  const toast = (text, opts) => show('toast', `<div>${esc(text)}</div>`, opts);
+  const toast = (text, opts) => { if (!quiet) show('toast', `<div>${esc(text)}</div>`, opts); };
+  // an instruction, in its own gold look
+  const tip = (text, icon = '') => show('toast first', `<div>${icon}<span>${esc(text)}</span></div>`, { prio: PRIO.hint, dur: FIRST_DUR, wait: 3 });
 
   function card(e, place) {
-    const what = e.boss ? T.boss[e.boss].card : T.challenge[e.challenge]?.card;
-    const weather = [e.weather, e.weather2].filter(Boolean).map((w) => T.weather[w]).join(' + ');
-    const line = [weather, what].filter(Boolean).join(' · ');
+    const line = (e.boss ? T.boss[e.boss].card : T.challenge[e.challenge]?.card) || '';
     const where = e.boss ? '' : T.place[place] || '';
     show('doorcard', `<div class="head"><b class="num">${e.door}</b>${where ? `<b class="place">${esc(where)}</b>` : ''}</div><div class="sub">${esc(line)}</div>`,
       { prio: PRIO.card, dur: 1.7, speak: `${T.door(e.door)}. ${[where, line].filter(Boolean).join('. ')}` });
@@ -97,6 +113,7 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
 
   // One-time explanations wait for their turn; only a shown one counts as seen.
   function pumpFirst(world) {
+    if (!finger.hidden) return;                    // one thing at a time: first the finger
     firsts = firsts.filter((f) => f.deadline >= t && !seenFirst(f.key));
     const f = firsts[0];
     if (!f || t - lastFirst < FIRST_GAP) return;
@@ -113,7 +130,33 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
     }
     firsts.shift();
     lastFirst = t;
-    onFirst(f.key);
+    reading = { key: f.key, text: esc(text), since: t };
+  }
+  // Seen only if it really stood there long enough.
+  function markRead() {
+    if (!reading) return;
+    if (!slot.textContent.includes(T.first[reading.key])) { reading = null; return; }
+    if (t - reading.since >= SEEN_AFTER) { onFirst(reading.key); reading = null; }
+  }
+
+  // Halten after the first jump, "in the air again" after a held one; each once, ever.
+  function moveHints(world) {
+    const c = world.cat;
+    if (!hints) return;
+    if (c.jumps > 0) {
+      if (hints.jumpedAt === null) hints.jumpedAt = t;
+      if (c.jumps === 1 && c.held && !c.cut && c.jumpT > 0.22) hints.held = true;
+    }
+    if (hints.jumpedAt !== null && !seenFirst('hold') && !hints.saidHold && t - hints.jumpedAt > 1.2 && !cur) {
+      hints.saidHold = t;
+      tip(T.hintHold, ICON.finger);
+      onFirst('hold');
+    }
+    if (hints.held && !seenFirst('double') && !cur && c.grounded && t - (hints.saidHold || 0) > 3) {
+      tip(T.hintDouble, ICON.finger);
+      onFirst('double');
+      hints = null;
+    }
   }
 
   function bossBubble(world) {
@@ -187,10 +230,30 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
       shown.lives = null;
     },
     setSound(on) { soundBtn.innerHTML = on ? ICON.sound : ICON.mute; soundBtn.setAttribute('aria-pressed', String(on)); },
-    // Show the three movement hints of door 1.
-    setHints(on) { hints = on ? { hold: false, double: false } : null; platSeen = 0; lastPlat = 0; if (on) toast(T.hintTap, { prio: PRIO.hint, dur: 2.4, wait: 4 }); },
+    // Teach holding and jumping twice. first: the very first run of all.
+    setHints(on, first = false) {
+      hints = on ? { jumpedAt: null, held: false, saidHold: 0 } : null;
+      quiet = first;
+    },
+    tip,
+    // p = CSS px of the cat, or null to take the finger away
+    finger(p) {
+      finger.hidden = !p;
+      if (p) Object.assign(finger.style, { left: `${Math.round(p.x)}px`, top: `${Math.round(p.y)}px` });
+    },
+    hurt(p) {
+      ouch.textContent = T.hit[Math.floor(Math.random() * T.hit.length)];
+      Object.assign(ouch.style, { left: `${Math.round(p.x)}px`, top: `${Math.round(p.y)}px` });
+      ouch.hidden = false;
+      ouchUntil = t + 1;
+      if (reduced()) return;
+      lives.classList.remove('bump');
+      void lives.offsetWidth;
+      lives.classList.add('bump');
+    },
     reset() {
-      cur = null; waiting = []; boss = null; t = 0; hints = null; lastSpoken = '';
+      cur = null; waiting = []; boss = null; t = 0; hints = null; lastSpoken = ''; reading = null; quiet = false;
+      finger.hidden = ouch.hidden = true;
       firsts = []; lastFirst = -Infinity; setHeat(0);
       forkAndMods({});
       shown = { lives: null, stars: null, goal: null }; paint();
@@ -205,13 +268,15 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
             pumpFirst(world);
           }
           break;
-        case 'door': card(e, world?.place ?? e.door); break;
+        case 'door':
+          if (e.door > 1) quiet = false;
+          if (!quiet) card(e, world?.place ?? e.door);
+          break;
         case 'fork': if (e.step === 'taken' && T.fork.mod[e.id]) toast(`${T.fork.active}: ${T.fork.mod[e.id].name}`, { prio: PRIO.goal, dur: 2, wait: 3 }); break;
         case 'goal': { const c = T.challenge[e.id] || T.challenge[world.challenge?.id]; if (c) toast(e.win ? c.win : c.fail, { prio: PRIO.goal, wait: 2 }); break; }
         case 'pickup': if (T.pickup[e.id]) toast(T.pickup[e.id]); break;
-        case 'hit': if (!e.box && e.lives > 0) toast(T.hit[Math.floor(Math.random() * T.hit.length)]); break;
         case 'rescued': toast(T.rescue[Math.floor(Math.random() * T.rescue.length)]); break;
-        case 'combo': if (T.combo[e.n]) toast(T.combo[e.n], { dur: 1 }); break;
+        case 'starBox': if (!e.stored) toast(T.starBox, { prio: PRIO.goal, dur: 2, wait: 3 }); break;
         case 'schirm': toast(T.umbrella); break;
         case 'grey': toast(T.grey); break;
         case 'boss': if (e.step === 'done') {
@@ -232,19 +297,19 @@ export function createHud(root, { onPause, onSound, seenFirst = () => false, onF
         put({ ...next, until: t + next.dur });
       }
       if (shown.lives !== world.lives) { shown.lives = world.lives; setText(lives, String(world.lives)); lives.setAttribute('aria-label', T.livesLeft(world.lives) + (lives.classList.contains('strasse') ? `, ${T.mode.strasse.name}` : '')); }
-      if (shown.stars !== world.stars) { shown.stars = world.stars; setText(stars, String(world.stars)); }
+      if (shown.stars !== world.stars) {
+        shown.stars = world.stars;
+        setText(stars, String(world.stars));
+        stars.style.setProperty('--box', `${world.stars % 100}%`);        // the ring fills towards the next cardboard box
+      }
+      if (!ouch.hidden && t > ouchUntil) ouch.hidden = true;
       setHeat(world.heat || 0);
       goalChip(world);
       forkAndMods(world);
+      markRead();
       pumpFirst(world);
       bossBubble(world);
-      if (hints) {
-        const p = world.cat.platId;
-        if (world.cat.grounded && p && p !== lastPlat) { if (lastPlat) platSeen++; lastPlat = p; }
-        if (platSeen >= 2 && !hints.hold) { hints.hold = true; toast(T.hintHold, { prio: PRIO.hint, dur: 2.4, wait: 3 }); }
-        if (platSeen >= 4 && !hints.double) { hints.double = true; toast(T.hintDouble, { prio: PRIO.hint, dur: 2.4, wait: 3 }); }
-        if (hints.double || world.door > 1) hints = null;
-      }
+      moveHints(world);
     },
   };
 }

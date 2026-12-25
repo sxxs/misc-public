@@ -134,7 +134,7 @@ export function createKnit(canvas) {
   const cv = LAYERS.map(() => document.createElement('canvas'));
   const ctx = cv.map((c) => c.getContext('2d', { willReadFrequently: true }));
   const off = new Float32Array(8);
-  let stale = true;                          // all textures must be uploaded again
+  let stale = true;                          // all textures must be allocated and uploaded again
   const k = { g: {}, cols: 0, rows: 0, px: 6, unit: STITCH, begin, setOffset, present, resize, get lost() { return lost; } };
   LAYERS.forEach((n, i) => { k.g[n] = ctx[i]; });
 
@@ -158,7 +158,9 @@ export function createKnit(canvas) {
     });
   }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { init(); lost = false; });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try { init(); lost = false; } catch (e) { console.warn('the picture did not come back', e.message); }   // stays lost: the shell offers a reload
+  });
   try { init(); } catch (e) {
     console.warn('knitting without WebGL', e.message);
     gl = null;
@@ -185,8 +187,11 @@ export function createKnit(canvas) {
         flat.fillRect(0, 0, canvas.width, canvas.height);
       }
       if (i === 0 && fog > 0) {
-        flat.fillStyle = `rgba(${fogCol.map((v) => Math.round(v * 255)).join(',')},${fog * 0.6})`;
-        flat.fillRect(canvas.width * 0.45, 0, canvas.width, canvas.height);
+        const rgb = fogCol.map((v) => Math.round(v * 255)).join(','), x0 = canvas.width * 0.2;
+        const veil = flat.createLinearGradient(x0, 0, Math.max(x0 + 1, Math.min(canvas.width, sight * n)), 0);
+        veil.addColorStop(0, `rgba(${rgb},0)`); veil.addColorStop(1, `rgba(${rgb},${fog * 0.6})`);
+        flat.fillStyle = veil;
+        flat.fillRect(0, 0, canvas.width, canvas.height);
       }
       if (i === 1 && grey > 0) {
         flat.globalCompositeOperation = 'saturation'; flat.globalAlpha = grey; flat.fillStyle = '#808080';
@@ -204,14 +209,20 @@ export function createKnit(canvas) {
     flat.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  // wCss, hCss: canvas size in CSS px; scale: CSS px per world unit
-  function resize(wCss, hCss, scale, dpr) {
-    canvas.width = Math.round(wCss * dpr); canvas.height = Math.round(hCss * dpr);
-    k.px = Math.max(3, Math.round(STITCH * scale * dpr));
-    k.unit = k.px / (scale * dpr);          // exact world units per stitch
-    k.cols = Math.ceil(canvas.width / k.px) + 2; k.rows = Math.ceil(canvas.height / k.px) + 2;
-    for (const c of cv) { c.width = k.cols; c.height = k.rows; }
-    stale = true;
+  // wCss, hCss: canvas size in CSS px; scale: CSS px per world unit; dpr: the sharpest wanted.
+  // `level` 1, 2 takes device pixels away from every stitch (less work for a slow GPU). The size of a
+  // stitch in world units stays the same on every level, so sprites never change against the hitboxes.
+  function resize(wCss, hCss, scale, dpr, level = 0) {
+    const full = Math.max(3, Math.round(STITCH * scale * dpr));
+    k.px = Math.max(3, full - level);
+    k.unit = full / (scale * dpr);          // exact world units per stitch
+    const eff = k.px / (k.unit * scale);    // device px per CSS px actually used
+    const w = Math.round(wCss * eff), h = Math.round(hCss * eff);
+    // setting a canvas size throws its memory away: only when it really changes (camera zooms)
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    k.cols = Math.ceil(w / k.px) + 2; k.rows = Math.ceil(h / k.px) + 2;
+    for (const c of cv) if (c.width !== k.cols || c.height !== k.rows) { c.width = k.cols; c.height = k.rows; stale = true; }
   }
   // names: the layers to wipe and draw again (all when left out); the others keep their picture
   function begin(names = LAYERS) {
@@ -224,7 +235,9 @@ export function createKnit(canvas) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     cv.forEach((c, i) => {
       if (!stale && !changed.includes(LAYERS[i])) return;
-      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]);
+      if (stale) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);      // allocates
+      else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, c);
     });
     stale = false;
     gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform2f(u.grid, k.cols, k.rows);

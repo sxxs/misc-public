@@ -37,7 +37,7 @@ function unravel(g, s, x, y, n, colour, now, dir = -1) {
   for (let q = i; q <= e; q++) if (s.rows[from][q] !== '.' && (q + Math.floor(now * 10)) % 3 === 0) g.fillRect(x - s.ox + q, top - 1, 1, 2);
 }
 // What is left in the end: a ball of yarn with eyes.
-export function yarnBall(g, x, y, colour, dark, now, { roll = 0 } = {}) {
+function yarnBall(g, x, y, colour, dark, now, { roll = 0 } = {}) {
   const f = ((roll % 4) + 4) % 4;
   const s = cache(`yarn${colour}${f}`, () => {
     const G = new Grid(24, 20, 12, 20);

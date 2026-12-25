@@ -66,3 +66,32 @@ test('the save proves a wish as soon as it opens, never before', () => {
   d.wishes.done = WISHES.slice(0, 18).map((w) => w.id);
   assert.deepEqual(settle(d), ['bescherung']);
 });
+
+test('door wishes count today\'s runs, and six lives are enough', () => {
+  const d = defaults();
+  d.strasse.reached = 12;
+  d.wishes.done = WISHES.slice(0, 9).map((w) => w.id);
+  assert.equal(settle(d)[0], 'strasse10');
+  d.wishes.done = WISHES.slice(0, 11).map((w) => w.id);
+  const t = createTracker(d);
+  assert.deepEqual(t.onEvent({ type: 'pickup', id: 'milch' }, world({ lives: 6 })), ['leben9']);
+});
+
+test('a free fall keeps the chapter, a lost life does not; milk counts until door 17', () => {
+  for (const [lives, want] of [[3, true], [2, false]]) {
+    const d = defaults();
+    d.wishes.done = WISHES.slice(0, 16).filter((w) => w.id !== 'kapitel').map((w) => w.id);
+    const t = createTracker(d);
+    let got = [];
+    for (let n = 1; n <= 6; n++) {
+      got = got.concat(t.onEvent({ type: 'door', door: n }, world({ lives: n < 2 ? 3 : lives })));
+      if (n === 1) t.onEvent({ type: 'fall' }, world({ lives: 3 }));
+    }
+    assert.equal(got.includes('kapitel'), want);
+  }
+  for (const [door, want] of [[16, false], [17, true]]) {
+    const d = defaults();
+    d.wishes.done = WISHES.slice(0, 14).map((w) => w.id);
+    assert.equal(createTracker(d).onEvent({ type: 'door', door }, world()).includes('milch0'), want);
+  }
+});

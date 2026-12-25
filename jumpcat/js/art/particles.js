@@ -15,7 +15,8 @@ export function createParticles({ reduced = false } = {}) {
   const pool = Array.from({ length: MAX }, () => ({ life: 0 }));
   let next = 0, live = 0, seed = 1;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const amount = (n) => Math.max(1, Math.round(n * (reduced ? 0.3 : 1)));
+  let calm = reduced;
+  const amount = (n) => Math.max(1, Math.round(n * (calm ? 0.3 : 1)));
 
   // shape: 'dot' (1 stitch), 'fluff' (2x2), 'thread' (curly strand), 'twinkle' (cross), 'ring'
   function spawn(layer, shape, x, y, vx, vy, life, colour, g = 500, drag = 1) {
@@ -67,8 +68,8 @@ export function createParticles({ reduced = false } = {}) {
       case 'goal': if (e.win) burst(26, c.x, c.y - 40, { cols: COL.confetti, speed: 200, up: 190, life: 1.1 }); break;
       case 'near': burst(3, c.x - 10, c.y - 30, { shape: 'thread', cols: COL.cat, speed: 40, up: 30, life: 0.4 }); break;
       case 'hit':                             // she loses a few stitches and a bit of yarn
-        burst(10, c.x, c.y - 18, { cols: e.box ? ['#C28A4E', '#8E5D32'] : COL.cat, shape: 'fluff', speed: 130, up: 90, life: 0.7 });
-        burst(4, c.x, c.y - 18, { shape: 'thread', cols: e.box ? ['#C28A4E'] : COL.cat, speed: 80, up: 70, life: 1.0, g: 160 });
+        burst(26, c.x, c.y - 18, { cols: e.box ? ['#C28A4E', '#8E5D32'] : [...COL.cat, '#E8321E'], shape: 'fluff', speed: 210, up: 120, life: 0.8 });
+        burst(9, c.x, c.y - 18, { shape: 'thread', cols: e.box ? ['#C28A4E'] : [...COL.cat, '#FF8A6A'], speed: 140, up: 110, life: 1.1, g: 160 });
         break;
       case 'smash': burst(18, x, y - 14, { shape: 'fluff', cols: COL.shard, speed: 190, up: 110, life: 0.7, g: 800, drag: 0.5 }); break;
       case 'fall': burst(6, c.x, c.y - 10, { shape: 'thread', cols: COL.cat, speed: 60, up: 120, life: 0.8 }); break;
@@ -119,5 +120,5 @@ export function createParticles({ reduced = false } = {}) {
     }
   }
 
-  return { onEvent, step, draw, get count() { return live; } };
+  return { onEvent, step, draw, setReduced: (on) => { calm = !!on; }, get count() { return live; } };
 }

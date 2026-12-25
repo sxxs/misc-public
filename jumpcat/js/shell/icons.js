@@ -72,3 +72,8 @@ ICON.mod = {
   sieben: svg(line('M7 3h10l-2 18H9zM8 10h8')),
   ruhe: svg(line('M5 6h6l-6 7h6M13 13h6l-6 7h6')),
 };
+
+ICON.gear = svg('<g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/><circle cx="12" cy="12" r="6"/></g>');
+ICON.close = svg('<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>');
+
+ICON.finger = svg('<path fill="#F1E9DA" stroke="#232B33" stroke-width="1.6" stroke-linejoin="round" d="M9 12V4.500a2 2 0 014 0V11l5 1.200c1.300.4 2 1.400 1.800 2.800L19 20c-.3 1.400-1.300 2-2.600 2h-5c-1 0-1.700-.4-2.300-1.200L4.500 15c-1-1.600 1-3.300 2.600-2z"/>');
