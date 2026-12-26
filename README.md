@@ -8,10 +8,10 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://tippdichraus.de/)** | v0.16.0 (acht Folgen)
+**[Play](https://tippdichraus.de/)** | v0.18.0 (zehn Folgen)
 
 - Braucht eine richtige Tastatur
-- Folge 1 „Ich bin nicht hier“, danach vier weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
+- Folge 1 „Ich bin nicht hier“, danach neun weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
 - Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
 - Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
 - Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät
@@ -84,7 +84,7 @@ Spaced Repetition Karteikarten-App mit FSRS-Algorithmus. Importiere Markdown-Dat
 
 Troll-Jump-'n'-Run in Tusche: Ziel ist die grüne Tür, das Bild schummelt. Unter manchen Löchern liegt eine Unterwelt aus Kratzbildern.
 
-**[Play](https://hierkeinpony.de/)** | v3.8.12
+**[Play](https://hierkeinpony.de/)** | v3.9.1
 
 - 56 Level in 7 Welten und 12 Unterwelten, jedes automatisch auf Schaffbarkeit geprüft
 - Tagesturm (für alle gleich) und Endlosturm

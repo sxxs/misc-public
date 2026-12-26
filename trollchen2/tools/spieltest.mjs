@@ -5,7 +5,7 @@ const srv = http.createServer((q, a) => { let f = path.join(ROOT, decodeURICompo
 const URL0 = `http://localhost:${srv.address().port}/trollchen2/`, b = await chromium.launch(), nur = process.argv[2]; let schlecht = 0;
 const stand = (n, o = {}) => { const s = Object.assign({ done: {}, deaths: 99, last: Math.min(n, 55), seen: 1, set: { music: false, sfx: true, voice: false, calm: false } }, o); for (let i = 0; i < n; i++) s.done[i] = { m: 1, t: 900, d: 1 }; return s; };
 async function test(name, fn, o = {}) {
-  if (nur && !name.includes(nur)) return; const [w, h] = o.gr || [390, 844], c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 1000, serviceWorkers: o.sw ? 'allow' : 'block', acceptDownloads: true }), p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.setDefaultTimeout(6000);
+  if (nur && !name.includes(nur)) return; const [w, h] = o.gr || [390, 844], c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!o.touch || w < 1000, isMobile: !!o.touch || w < 1000, serviceWorkers: o.sw ? 'allow' : 'block', acceptDownloads: true }), p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.setDefaultTimeout(6000);
   const u = { c, p, geh: async (h = '') => { await p.goto('about:blank'); await p.goto(URL0 + h); await p.waitForFunction(() => window.TGame && TGame.G.sim); await p.waitForTimeout(250); }, da: async (f, t) => { try { await p.waitForFunction(f, null, { timeout: o.warte || 6000 }); } catch (e) { throw Error(t + ' | Modus ' + await p.evaluate(() => TGame.G.mode + ' ' + TMenue.seite + ' Karte: ' + document.getElementById('cTitle').textContent)); } }, knopf: t => p.locator('button:visible', { hasText: t }).first().click(),
     setz: s => p.evaluate(s => { localStorage.setItem('trollchen2_v1', JSON.stringify(s)); }, s),
     // lets the stored proof play the stage through the real loop
@@ -37,6 +37,35 @@ const L = [
   ['Ohne Netz', async u => { await u.geh(); await u.p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => 1)); await u.p.waitForTimeout(1200); await u.c.setOffline(true); srv.closeAllConnections(); await u.p.reload(); await u.p.waitForFunction(() => window.TMenue && TMenue.seite === 'titel'); await u.p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); }); await u.c.setOffline(false); await u.p.reload(); await u.p.waitForTimeout(1500); await u.c.setOffline(true); await u.p.reload(); await u.p.waitForFunction(() => window.TMenue && TMenue.seite === 'titel'); }, { sw: 1, stand: stand(5) }],
 ];
 for (const gr of [[320, 568], [844, 390], [1280, 800]]) L.push(['Größe ' + gr.join('x'), async u => { await u.geh(); for (const s of ['', '.breit', '.um', '.drei .ink:nth-child(3)', '.oben .btn']) { if (s) await u.p.click(s); await u.p.waitForTimeout(100); const k = await u.p.evaluate(() => [document.documentElement.scrollWidth > innerWidth ? 'zu breit' : '', ...[...document.querySelectorAll('#map button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 43.5 || r.right > innerWidth + 1 || r.left < -1; }).map(b => 'Knopf „' + (b.textContent || b.className) + '“')].filter(Boolean)); if (k.length) throw Error((s || 'Titel') + ': ' + k.join(', ')); if (s) await u.p.click('.kopf .ink'); } }, { gr, stand: stand(21) }]);
+// Inside the iOS app: a stand-in for the Capacitor bridge, its native store lives here in Node
+const alsApp = (nativ, fn, kaputt) => async u => {
+  await u.c.exposeFunction('nativRuf', (m, o) => { if (m === 'keys') return kaputt ? new Promise(() => {}) : { keys: Object.keys(nativ) }; if (m === 'get') return { value: nativ[o.key] ?? null }; if (m === 'set') nativ[o.key] = o.value; if (m === 'remove') delete nativ[o.key]; return {}; });
+  await u.c.addInitScript(() => { window.geteilt = []; window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{ name: 'Preferences' }], nativePromise: (p, m, o) => window.nativRuf(m, o) }; navigator.canShare = () => true; navigator.share = async d => { window.geteilt.push(d.files ? { name: d.files[0].name, text: await d.files[0].text() } : d); }; });
+  await fn(u, nativ);
+};
+{
+  const drin = { trollchen2_v1: JSON.stringify(stand(9)), 'trollchen2_v1:x': JSON.stringify(stand(4)), trollchen2_leute: JSON.stringify({ cur: 1, list: [{ n: 'A', k: 'trollchen2_v1' }, { n: 'B', k: 'trollchen2_v1:x' }] }), fremd: 'x' };
+  L.push(['App: Stand', alsApp(drin, async (u, nativ) => {
+    const lage = () => u.p.evaluate(() => [TGame.me(), TGame.doneCount(), TGame.leute.list.length, localStorage.fremd || ''].join()), will = async (w, t) => { const l = await lage(); if (l !== w) throw Error(t + ': ' + l); };
+    await u.geh(); await will('B,4,2,', 'nicht geholt'); await u.p.evaluate(() => { TGame.save.done[4] = { m: 1, t: 500, d: 1 }; TGame.store(); });
+    await u.p.waitForTimeout(200); if (Object.keys(JSON.parse(nativ['trollchen2_v1:x']).done).length !== 5) throw Error('nicht gespiegelt');
+    await u.p.evaluate(() => localStorage.clear()); await u.geh(); await will('B,5,2,', 'nach dem Leeren weg');
+    await u.p.evaluate(() => { TGame.wechsel(0); }); await u.p.waitForTimeout(900); await will('A,9,2,', 'Wechsel'); if (JSON.parse(nativ.trollchen2_leute).cur !== 0) throw Error('Wechsel nicht gespiegelt');
+    nativ.trollchen2_v1 = JSON.stringify(stand(1)); await u.geh(); await will('A,9,2,', 'alter Stand gewinnt'); await u.p.waitForTimeout(200); if (Object.keys(JSON.parse(nativ.trollchen2_v1).done).length !== 9) throw Error('nicht nachgetragen');
+  })]);
+  const stumm = { trollchen2_v1: JSON.stringify(stand(9)) }, vorher = stumm.trollchen2_v1;
+  L.push(['App: Speicher antwortet nicht', alsApp(stumm, async (u, nativ) => { await u.p.goto('about:blank'); await u.p.goto(URL0); await u.p.waitForFunction(() => window.TGame && TGame.G.sim, null, { timeout: 12000 }); await u.p.evaluate(() => { TGame.save.deaths = 5; TGame.store(); }); await u.p.waitForTimeout(200); if (nativ.trollchen2_v1 !== vorher) throw Error('Stand überschrieben'); }, true)]);
+  L.push(['App: Teilen', alsApp({ trollchen2_v1: JSON.stringify(stand(9)) }, async u => {
+    await u.geh(); await u.p.click('.oben .btn'); await u.knopf('Sichern'); await u.da(() => geteilt.length === 1, 'nichts geteilt'); const [q, ziel, extern] = await u.p.evaluate(() => [geteilt[0], TApp.adresse(), [...document.querySelectorAll('#map a')].filter(a => a.target).length]);
+    if (!/\.json$/.test(q.name) || JSON.parse(q.text).app !== 'trollchen2-stand') throw Error('falsche Datei'); if (ziel !== 'https://hierkeinpony.de/') throw Error('Adresse ' + ziel); if (extern) throw Error('Rechtstexte gehen hinaus');
+    await u.p.evaluate(() => { geteilt.length = 0; TGame.G.day = 20261226; TGame.save.day['20261226'] = { t: 900, d: 1 }; TGame.share('x', TApp.adresse() + '#turm'); }); await u.da(() => geteilt[0] && geteilt[0].url === 'https://hierkeinpony.de/#turm', 'Link falsch');
+  })]);
+}
+for (const gr of [[768, 1024], [1024, 1366], [1366, 1024], [1080, 810]]) L.push(['Tablet ' + gr.join('x'), async u => {
+  await u.p.evaluate(() => localStorage.clear()); await u.geh('#s=12'); await u.p.evaluate(() => { document.body.classList.remove('keyb'); dispatchEvent(new Event('resize')); }); await u.p.waitForTimeout(300);
+  const r = await u.p.evaluate(() => { const k = [...document.querySelectorAll('.key')].map(e => e.getBoundingClientRect()), R = TRender; return { links: k[0].left, rechts: innerWidth - k[2].right, breit: Math.min(...k.map(q => q.width)), frei: k[1].right < k[2].left, unten: R.oy + 480 * R.s, oben: k[0].top, land: document.body.classList.contains('land'), bildL: R.ox, bildR: R.ox + 360 * R.s, k1: k[1].right, k2: k[2].left }; });
+  if (r.links > 40 || r.rechts > 40 || r.breit < 90 || !r.frei) throw Error('Tasten: ' + JSON.stringify(r)); if (r.land ? r.k1 > r.bildL + 1 || r.k2 < r.bildR - 1 : r.unten > r.oben + 1) throw Error('Tasten liegen auf dem Bild: ' + JSON.stringify(r));
+}, { gr, touch: 1 }]);
 // The whole move: both addresses are played from the folder, the new one with the headers of tools/server/htaccess
 const CSP = /Content-Security-Policy "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'trollchen2/tools/server/htaccess'), 'utf8'))[1], ALT = 'https://sxxs.github.io/misc-public/trollchen2/', NEU = 'https://hierkeinpony.de/';
 const umzug = fn => async u => {

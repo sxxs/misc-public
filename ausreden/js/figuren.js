@@ -21,8 +21,10 @@ export class Figur {
     put(g, card(r * 3, r * 3, k => k.ell(0, r * 1.5, r, r * 1.12, white, { edge: .035, shade: .12 })), 0, -r * 1.5, 0);
     const p = put(g, card(r * 2, r * 2, k => { k.dot(0, r, r * .5, F.tusche); k.dot(r * .16, r * 1.2, r * .14, '#fff'); }, { cast: false }), 0, -r, .02);
     const lid = put(g, card(r * 3, r * 3, k => { const G = k.g; G.fillStyle = lidCol; G.beginPath(); G.ellipse(0, r * 1.5, r * 1.12, r * 1.24, 0, 0, Math.PI); G.fill(); k.line([[-r * 1.05, r * 1.5], [r * 1.05, r * 1.5]], F.haar, .03); }, { cast: false }), 0, -r * 1.5, .04);
-    this.eyes.push({ g, p, lid, r }); return g;
+    this.eyes.push({ g, p, lid, r, lidCol }); return g;
   }
+  /* asleep, or blissful: lid 2. Neither white nor pupil, only skin and the line of the lashes. Drawn when it is needed for the first time */
+  schliesst(e, an) { if (!an && !e.zu?.visible) return; const r = e.r; e.zu ??= put(e.g, card(r * 3, r * 3, k => { k.ell(0, r * 1.5, r * 1.05, r * 1.05, e.lidCol, { edge: .02, shade: .12 }); k.g.lineCap = 'round'; k.line([[-r * .92, r * 1.42], [-r * .5, r * 1.12], [0, r * 1.0], [r * .5, r * 1.12], [r * .92, r * 1.42]], F.haar, .05); }, { cast: false }), 0, -r * 1.5, .045); e.zu.visible = an; e.g.children[0].visible = e.p.visible = !an; if (an) e.lid.visible = false; }
   braue(x, y, w, col, h = .15) { const b = put(this.head, card(w * 1.6, .5, k => k.cut([[-w / 2, .15], [w / 2, .17], [w * .46, .17 + h], [-w * .46, .15 + h * 1.1]], col, { edge: .03 })), x, y - .25, .13); b.userData.y = y - .25; this.brows.push(b); }
   muender(x, y, s = 1, z = .07) {
     this.m = {};
@@ -53,13 +55,13 @@ export class Figur {
     if (this.eis) return; const P = this.P, Z = this.Z; // eis: frozen in the middle of a movement
     for (const k in P) P[k] += (Z[k] - P[k]) * (SPEED[k] ?? .4);
     if (--this.blink < 0) this.blink = 22 + Math.random() * 46;
-    const lid = this.blink < 1.5 && !this.starr ? 1 : P.lid;
+    const zu = P.lid > 1.4, lid = this.blink < 1.5 && !this.starr && !zu ? 1 : P.lid;
     const boil = () => (Math.random() - .5) * .007;
     this.g.position.x = P.x; this.g.position.y = P.y;
     this.body.rotation.z = P.lean + boil(); const breathe = Math.sin(n * .19 + this.phase) * .008 * this.atem;
     this.body.scale.set(1 - P.sq * .5, 1 + P.sq + breathe, 1);
     this.head.rotation.z = P.tilt + boil() * 1.6; this.head.position.y = this.headY + P.nod;
-    for (const e of this.eyes) { e.p.position.x = P.lookX * e.r * .44; e.p.position.y = -e.r + P.lookY * e.r * .42; e.lid.visible = lid > .04; e.lid.position.y = -e.r * 1.5 + e.r * (1.02 - lid * 1.02); e.lid.scale.y = .35 + lid * .75; e.lid.position.y = -e.r * 1.5 * e.lid.scale.y + e.r * (1 - lid); }
+    for (const e of this.eyes) { e.p.position.x = P.lookX * e.r * .44; e.p.position.y = -e.r + P.lookY * e.r * .42; e.lid.visible = lid > .04; e.lid.position.y = -e.r * 1.5 + e.r * (1.02 - lid * 1.02); e.lid.scale.y = .35 + lid * .75; e.lid.position.y = -e.r * 1.5 * e.lid.scale.y + e.r * (1 - lid); this.schliesst(e, zu); }
     this.brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * P.browA + boil(); b.position.y = b.userData.y + P.browY; });
     if (this.armR) { this.armR.rotation.z = P.armR + boil(); this.armR.userData.E.rotation.z = P.foreR; }
     if (this.armL) { this.armL.rotation.z = P.armL + boil(); this.armL.userData.E.rotation.z = P.foreL; }
@@ -233,7 +235,7 @@ export function broemmel(parent) {
     brezel: put(hand, card(1.2, 1, k => { const g = k.g; g.lineCap = 'round'; for (const [c, w] of [[F.pappe, .24], ['#8a4a1c', .17], ['#a9622a', .08]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-.18, .16); g.bezierCurveTo(.1, .4, .5, .5, .38, .74); g.bezierCurveTo(.28, .94, .02, .84, 0, .6); g.bezierCurveTo(-.02, .84, -.28, .94, -.38, .74); g.bezierCurveTo(-.5, .5, -.1, .4, .18, .16); g.stroke(); } [[-.3, .62], [.3, .62], [-.12, .3], [.14, .32], [.2, .84]].forEach(([x, y]) => k.dot(x, y, .025, '#fff')); }), 0, -.42, .08) };
   for (const k in f.zeigt) f.zeigt[k].visible = false; f.eimer = gruppe(hand, 0, .05, .1); put(f.eimer, eimer(), 0, -.86, 0); f.eimer.visible = false; // episode 4
   f.setz({ armR: 1.15, foreR: .42, armL: -.2, foreL: .25 });
-  const alt = f.tick; f.extra = () => { f.bart.position.y = .32 + (f.mund === 'zu' ? 0 : .05); f.lampe.rotation.z = -(f.P.armR + f.P.foreR) + (f.lampeW ?? 0); for (const k in f.zeigt) f.zeigt[k].rotation.z = -(f.P.armR + f.P.foreR); haenge(f.eimer, f); };
+  const alt = f.tick; f.extra = n => { f.bart.position.y = .32 + (f.mund === 'zu' ? 0 : .05) + (f.schlaeft ? Math.max(0, Math.sin(n * .2)) * .07 : 0); f.lampe.rotation.z = -(f.P.armR + f.P.foreR) + (f.lampeW ?? 0); for (const k in f.zeigt) f.zeigt[k].rotation.z = -(f.P.armR + f.P.foreR); haenge(f.eimer, f); };
   return f;
 }
 
@@ -426,8 +428,7 @@ export function mutter(parent) {
     for (const s of [-1, 1]) { k.kurve([[s * .72, .5], [s * .16, .46], [s * .14, 1.4], [s * .13, 2.5], [s * .4, 2.46], [s * .66, 2.2], [s * .58, 1.4]], J); k.line([[s * .2, .56], [s * .19, 2.36]], J2, .05); k.rect(s * .43 - .17, .78, .34, .32, '#cc7716', { edge: .025 }); for (let i = 0; i < 6; i++) k.line([[s * (.27 + i * .075), .52], [s * (.27 + i * .072), .64]], J2, .02); } [1.9, 1.55, 1.2].forEach(y => k.dot(.21, y, .045, F.creme));
   }), 0, 0, 0);
   // the strap runs across, the bag holds everything
-  put(B, card(2.4, 2.9, k => { k.line([[.4, 2.42], [-.62, 1.12]], '#174a4e', .13); k.line([[.4, 2.42], [-.62, 1.12]], '#2f7f86', .08); }), 0, 0, .06);
-  put(B, card(1.6, 1.4, k => { k.kurve([[-.5, .06], [.5, .06], [.56, .5], [.48, .96], [-.48, .96], [-.56, .5]], '#2f7f86'); k.kurve([[-.52, .5], [0, .36], [.52, .5], [.5, 1], [-.5, 1]], '#276d74', { edge: .03 }); k.ell(0, .5, .09, .09, F.gold, { n: 8, edge: .02 }); k.kurve([[.12, .94], [.36, .92], [.4, 1.16], [.2, 1.22]], F.creme, { edge: .02 }); }), -.72, .42, .3);
+  f.tasche = [put(B, card(2.4, 2.9, k => { k.line([[.4, 2.42], [-.62, 1.12]], '#174a4e', .13); k.line([[.4, 2.42], [-.62, 1.12]], '#2f7f86', .08); }), 0, 0, .06), put(B, card(1.6, 1.4, k => { k.kurve([[-.5, .06], [.5, .06], [.56, .5], [.48, .96], [-.48, .96], [-.56, .5]], '#2f7f86'); k.kurve([[-.52, .5], [0, .36], [.52, .5], [.5, 1], [-.5, 1]], '#276d74', { edge: .03 }); k.ell(0, .5, .09, .09, F.gold, { n: 8, edge: .02 }); k.kurve([[.12, .94], [.36, .92], [.4, 1.16], [.2, 1.22]], F.creme, { edge: .02 }); }), -.72, .42, .3)];
   f.arm('armL', -.56, 2.2, .12, .56, J, { w: .16 }); f.arm('armR', .56, 2.2, .24, .56, J, { w: .16 });
   const H = f.head; H.position.set(0, 2.36, .1);
   put(H, card(2.2, 2.1, k => { k.kurve([[-.62, .02], [-.2, .1], [.2, .1], [.62, .02], [.82, .5], [.78, 1.1], [.5, 1.6], [0, 1.72], [-.5, 1.6], [-.78, 1.1], [-.82, .5]], haar); k.line([[-.66, .3], [-.68, 1]], '#4a3040', .03); k.line([[.66, .3], [.68, 1]], '#4a3040', .03); }), 0, 0, -.06);

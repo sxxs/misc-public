@@ -1,0 +1,600 @@
+# Folge 10: Nur noch fünf Minuten
+#
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 9.
+#
+# Das Problem in einem Satz: Zum ersten Mal will der Held freiwillig ins Bett, aber das Bett steht im geschlossenen Museum, und darin liegt die Statue, die erst aufsteht, wenn sie einmal geschlafen hat, und nicht weiß, wie das geht.
+# Er redet zuerst wie ein Kind, das etwas will, dann wie seine eigene Mutter und zuletzt wie ein Erzähler. Alles spielt in einer einzigen Nacht.
+# Stand: veröffentlicht. Befehle und Einstellungen in js/regie10.js, Orte in js/nachtort.js, Requisiten in js/rollbett.js, hallenacht.js, glastuer.js und fahrt.js.
+#
+# Neu zum Tippen: nichts. Aus den Elternsätzen und der Geschichte kommen eines, wurde, dir, der, die, und von selbst, diese nur auf dem Weg draussen.
+#
+# Was hier NIEMAND sagt: Der Dino nimmt Gesagtes genau. „Ohne mein Bett gehe ich morgen nicht in die Schule!“ hört er vom Sockel aus. Er ist hellwach und schaut zum Bett, zur roten Kordel und zum Ausgang. Keine Figur sieht es, wir schon. In der Nacht bringt er das Bett auf den Weg zur Schule.
+# Wie er hinauskommt: Die Statue dreht mit Mütze und Lampe erst ihre Runde. Währenddessen steigt er vom Sockel, knotet die rote Kordel ans Bett und geht zur Tür hinaus. Als sie dort ankommt, steht die Tür einen Spalt offen, und die Kordel läuft hindurch. Sie merkt es nicht: Sie leuchtet nach innen, auf Kopfhöhe, und die Kordel liegt unten im Dunkeln hinter ihren Füßen.
+# Die Statue bleibt wach, weil der Held selbst ihr die Geschichte verboten hat. Sie sagt ihm das später, mehr erklärt niemand. Das Einschlafen misslingt ihr bis zum Schluss, und genau das löst die Nacht.
+# Brömmel weiß, wen er vor sich hat. Er hält sich an die Liste und an die Schilder, nicht an Gesichter. Den Helden siezt er wie immer.
+# Das Bett hat kleine Rollen. Das sieht man ab `besetzt`, niemand spricht davon. Die Socke kommt auf beiden Wegen zu Brömmel zurück, auf dem Weg draussen ohne ein Wort.
+# Die Mutter ist in jeder Szene bei ihrem Kind, auch im rollenden Bett. Das letzte Bild ist gemütlich: warme Laternen, langsames Tempo, die Decke bis ans Kinn, keine Fahrbahn, und von Anfang an wippt vorn der Schwanz des Dinos im Takt der Musik. Wer zieht und wohin, weiß man also, nur die beiden im Bett wissen es nicht. Offen ist, was passiert, wenn man im Bett mit der schlafenden Mutter vor der Klasse ankommt. Das bleibt offen bis Folge 20.
+#
+# Doppeldeutig, und wo es zündet:
+#   „Raus darf jeder.“                 Abfuhr für die Mutter > Erlaubnis für die Statue, die mal muss (Weg dieb: „Nur der Dieb nicht.“) > die Statue hält einem Bett die Tür auf, in dem auch der Dieb liegt
+#   „Einer muss ja wach bleiben.“      Brömmel sagt es, und dann nickt er ein > die Statue setzt seine Mütze auf
+#   „Nur noch fünf Minuten.“           „Nur fünf Minuten!“, der Held bittet um Einlass > die Statue will nicht aufstehen > die Mutter im fahrenden Bett
+#   „… ohne Geschichte ins Bett!“      eine Drohung: „Gern. Gute Nacht.“ > „Ich musste ja ohne Geschichte ins Bett.“
+#   „Und dann?“                        nach der Drei > hinter geschlossenen Augen > als alle schlafen, nur sie nicht. Im großen Satz tippt der Held es selbst, viermal, und jedes Mal wird es ringsum stiller
+#   „Seit zweitausend Jahren.“         das erste Mal liegen > sie muss mal
+#   „Wer liegt da in meinem Bett?“     der Held findet die Statue > die Statue findet die Mutter
+#   „Da ist kein Schild dran.“         der Held darf nicht hinein, weil er kein Ausstellungsstück ist > die Statue ist gerade auch keins
+#   „Da ist kein Platz. Da liege ich.“ das Bett der Mutter > „Da ist doch noch Platz.“ „Jetzt nicht mehr.“ > „Mama, rück mal ein Stück.“
+#   „Ohne mein Bett gehe ich morgen nicht in die Schule!“   Trotz > wird stumm ausgeführt: Im letzten Bild fährt das Bett am Wegweiser „Schule“ vorbei und biegt ab
+#   niemand                            „Nachts darf hier niemand rein.“ > Weg draussen: „Wer ist da?“ „Niemand.“ „Bitte eintreten.“ > die Statue bekommt keine Antwort: „Ach so. Niemand.“
+#   nie weg müssen                     Brömmel ist stolz darauf > Weg draussen: Deshalb kann er nicht draußen stehen > „Sie sind doch schon drin.“ Deshalb darf er am Ende hinein
+#   „Das kann jeder sagen.“            Weg draussen: Brömmel zum Helden > der Held zu Brömmel. Freche Antwort ebenso: „Dann kommen Sie morgen wieder, ab neun ist offen!“
+#   „Das war ich.“                     Weg dieb: Der Held gesteht, und Brömmel verteidigt ihn mit lauter Ausreden, bis ihm einfällt, wem das Bett gehört
+#
+# Echos aus Folge 9 sind erwünscht, wenn sie im neuen Zusammenhang etwas anderes bedeuten. Man soll sie wiedererkennen, aber nicht kennen müssen:
+#   Wieder fährt das Bett davon. In Folge 9 trug das Museum es hinaus, weil es einen Satz falsch verstanden hat. Hier zieht es der Dino, weil er zugehört hat: freundlich und stolz, kein Diebstahl. Es rollt auf Rollen, Trägerfüße hat es nicht.
+#   Wieder schläft Brömmel ein. In Folge 9 schlief er beim Bewachen, hier hat er gerade erklärt, dass er nie schläft. Er kämpft im Stehen dagegen an und rutscht dann in den Pulloverberg, in dem in Folge 9 Herr Zahl steckte.
+#   Wieder ist kein Schild dran: In Folge 9 rettete das den Helden, hier sperrt es ihn aus, und dann hat die Statue deswegen frei.
+#   Anders als Folge 9, die immer voller und lauter wurde, wird diese von Szene zu Szene leerer und leiser.
+#
+# Orte: eingang nachts, wie in Folge 8 im Schnitt: Die Wand mit Tür, Klingel und Sprechanlage steht bei x = -.6. Wer klingelt oder etwas durch die Tür reicht, steht deshalb bei -1.35 bis -1.5 und kein anderer dazwischen. Links ist die Straße mit einer Laterne, rechts das Museum. Zum ersten Mal steht der Held links. Neu sind eine Glastür und eine Sprechanlage neben der Klingel. Ganz hinten rechts sieht man durch die Halle das Bett, sehr klein.
+#   Dazu halle abend. Darin steht das Zimmer aus Folge 9: links bei x = -5.3 ein leerer Sockel mit dem Schild der Statue, bei x = -3.6 der Pulloverberg, daneben der Wecker auf seinem kleinen Sockel, rechts von x = 1.6 bis 5.2 das Bett, Kopfende rechts, dahinter eine Lampe. Links vom Fußende hängt zwischen zwei Pfosten eine rote Kordel. Der Dino steht hinten bei x = -.3 auf seinem Sockel im Halbdunkel. Links geht es hinaus in den Flur.
+#   Das Bett ist 3,6 lang und die Statue 4,4 hoch: Wenn sie liegt, schauen unten immer die Füße heraus.
+#
+# Eigene Befehle dieser Folge:
+#   @ort eingang nacht   siehe oben
+#   @zwischentitel a|b|1100|ohne   die Tafel steht so viele Millisekunden, und die Bemerkung der Verwaltung wartet bis zur nächsten Pause. Ohne diese beiden Angaben ist alles wie sonst
+#   @tuer zu|spalt|weit         die Glastür ist zu, man redet durch die Scheibe | einen Spalt offen | steht offen
+#   @tuer aufschliessen|zufallen|ruettelt|summt   Brömmel dreht innen den Schlüssel um, der steckt danach gut sichtbar innen im Schloss | Brömmel ist hinausgetreten und zieht sie hinter sich zu | er rüttelt am Griff, sie bewegt sich nicht | sie summt und geht von selbst auf
+#   @stimme AUDIOGUIDE anlage   wie in Folge 8: Stimme und Sprechblase kommen aus der Sprechanlage, ein Lämpchen leuchtet. Gilt bis zum nächsten @ort
+#   @klingelt BRÖMMEL|HELD      wer auf die Klingel drückt, dazu @ton klingel
+#   @socke hand|hoch|tasche|licht|weg|zurueck     der Held hat die Socke in der Hand | hält sie hoch, außer Reichweite | steckt sie ein | der Strahl der Taschenlampe wandert zur Socke und bleibt darauf stehen | Brömmel nimmt sie mit zwei Fingern | der Held hält sie am langen Arm hin, Brömmel nimmt sie und hält sie vor sich hoch. Danach klemmt sie an seiner Liste
+#   @leuchtet HELD              Brömmel leuchtet den Helden ab, von oben bis unten
+#   @liste, @liste haken        er schaut in seine Liste (Klemmbrett) | er klemmt die Socke an die Liste und macht zufrieden einen Haken
+#   @bett fern|regt             durch die Glastür, klein: das Bett, eine Lampe, unter der Decke ein Hügel | der Hügel dreht sich deutlich um, das Bett wackelt dabei. Immer mit @schuss bettfern10. Das Fußende liegt im Dunkeln: Dass Füße aus Marmor herausschauen, sieht man erst in `besetzt`
+#   @bett huegel|statue|decke   unter der Decke liegt jemand, nur zwei Marmorfüße schauen heraus | die Decke rutscht: Die Statue liegt kerzengerade, genau in ihrer Haltung vom Sockel, ein Arm in der Luft. STATUE spricht von dort | sie zieht die Decke bis ans Kinn, der Arm bleibt draußen
+#   @bett mutter         die Mutter schläft darin, falsch herum und schräg: der Kopf auf ihrem eigenen Kissen am Fußende, die Füße oben auf dem Kopfkissen, ein Arm hängt vorn heraus
+#   @bett schiebt        der Held schiebt mit beiden Händen an ihr, sie bewegt sich kein Stück
+#   @bett voll           die Statue liegt vorn, dahinter schauen versetzt der Kopf und das Kissen der Mutter hervor. Es ist kein Platz mehr
+#   @bett platz          die Statue steht auf, und kaum ist sie weg, rollt die Mutter im Schlaf in die Lücke: Sie liegt wieder schräg über dem ganzen Bett
+#   @bett beide          die Mutter dreht sich im Schlaf einmal ganz herum und liegt richtig, erst danach steigt der Held hinein. Die Decke bis ans Kinn
+#   @bett ruckt          es rollt von selbst zwei Handbreit nach links und steht wieder
+#   @bett kommt|rollt|sitzt     am Eingang, vor @vorhang auf: Beide liegen schon darin und schlafen, und während der Vorhang aufgeht, rollt es von rechts ins Licht und bleibt stehen | die Kordel spannt sich, es rollt langsam hinter der Statue vorbei durch die Tür auf den Gehweg, der blaue Teppich hinterher, und sie salutiert. Es rollt weiter, während sie spricht | der Held setzt sich auf, das Bett fährt weiter
+#   @statue zu|offen            ihre Augen gehen zu, es knirscht wie Stein | gehen wieder auf
+#   @statue zeigt               sie zeigt mit dem freien Arm auf sich, dann hinüber zum Sockel
+#   @statue trinkt              der Held gibt ihr das Glas, sie trinkt es im Liegen aus, in einem Zug
+#   @statue geht                sie steht auf und geht steif nach links hinaus, der Arm bleibt oben
+#   @statue schaut              sie dreht den Kopf und hält dreimal an, jedes Mal .6: Brömmel, Wecker, Mutter
+#   @statue wache               sie nimmt Brömmel vorsichtig Mütze und Lampe ab und setzt die Mütze auf. Beides behält sie. Im Eingang leuchtet sie nach innen, auf Kopfhöhe, nie auf den Boden
+#   @statue leuchtet            der Strahl wandert langsam über die beiden schlafenden Köpfe im Bett
+#   @glas                       ein volles Glas steht neben der Lampe
+#   @setzt MUTTER bett          sie setzt sich auf die Bettkante
+#   @nickt BRÖMMEL              die Augen fallen zu, die Lampe sinkt, dann schreckt er hoch
+#   @dino horcht                der Kopf geht mit einem Ruck hoch, die Augen sind weit offen. Dann schaut er zum Bett, zur roten Kordel und nach links zum Ausgang und hält jedes Mal .5 an. Er ist hellwach und hat etwas vor, das darf nicht schläfrig wirken. Sonst bewegt sich nichts. Dazu @ton knarz, leise
+#   @wecker tickt        leise, ab `besetzt` in jeder Szene in der Halle. Bei @stille hört man nur noch ihn
+#   @sinkt an            gilt für die nächste getippte Zeile, bei jedem fertigen „und dann“. 1: Brömmels Kopf sinkt | 2: Brömmel rutscht in den Pulloverberg und schläft | 3: Dem Helden fallen fast die Augen zu | 4: Der Wecker hört auf zu ticken
+#                        Es wird dabei immer stiller. `gross` macht sonst das Gegenteil (spieleZeile in folge.js: ab 12 % spielt `schleich`, `fluss.min` steigt mit jedem Buchstaben). Solange @sinkt gilt, fällt beides weg: keine Musik, nur der Wecker, leiser bei 1, 2 und 3, stumm bei 4. Nach der Zeile auch kein Stempel (`urteil`)
+#   @dinosockel leer     hinten steht nur noch der Sockel, die Pfosten sind leer. Die rote Kordel ist ans Fußende geknotet und führt straff nach links hinaus
+#   @wegweiser           am Gehweg zieht ein Schild vorbei: „Schule“, mit Pfeil. Der Dinoschwanz biegt in Pfeilrichtung ab, das Bett folgt. Groß genug, um es in einer Sekunde zu lesen
+#   @kordel tuer         sie läuft von rechts unten im Dunkeln über den Boden, hinter den Füßen der Statue vorbei und durch den Türspalt hinaus
+#   Wie bisher: @jahreskarte (Folge 9; hier tritt die Mutter dafür an die Scheibe und geht danach an ihren Platz zurück), @kissen arm. @ton: klingel, tuer, spuelung, knarz, neu quietsch (kleine Rollen)
+# Einstellungen: tuerweit (Folge 8), draussen10 (dasselbe weiter links: Vor der Tür stehen drei nebeneinander, und keiner verdeckt den anderen), bettfern10 (durch die Glastür herangeholt: Bett, Lampe und Hügel füllen das Bild), socke10 (die Hand mit der Socke, nah), klinke10 (die Türklinke und der Held daneben mit der Socke, damit beide Antworten im Bild stehen), halle10 (alles), sockel10 (der leere Sockel mit dem Schild „Statue“, nah), bett10 (das Bett, nah), berg10 (Pulloverberg, Wecker und der Weg nach links hinaus), dino10 (der Dino im Halbdunkel, vor ihm die rote Kordel zwischen den Pfosten und das Fußende vom Bett, links der Weg hinaus), fahrt10 (der Gehweg unter den Laternen, das Bett zieht langsam vorbei, ganz links groß der Schwanz des Dinos).
+# Kostüm: aus, die ganze Folge.
+#
+# Titel, Kurznamen und Wege stehen in js/folgen.js.
+# Vorher gehört sein muss (VORHER in pruefen.mjs): „Bitte eintreten“ braucht „Nachts darf hier niemand rein“, „Die Nachtwache ist drin“ braucht „Nie. Ich bin die Nachtwache“, „Sie sind doch schon drin“ braucht „Die Nachtwache ist drin“, „Ich habe frei“ braucht „Da ist kein Schild dran“, „Nur der Dieb nicht“ braucht „der Dieb kommt mit“, „Ich musste ja ohne Geschichte ins Bett“ braucht „gehst du ohne Geschichte ins Bett“.
+
+== tuer Vor der Tür
+@zwischentitel Mitten in der Nacht|Im Museum steht seit heute ein ganzes Kinderzimmer
+@ort eingang nacht
+@tuer zu
+@bett fern
+@kostuem aus
+@nase aus
+@auf MUTTER -4.1 sofort z=.5
+@kissen arm
+@auf HELD -2.3 sofort z=.6
+@socke hand
+@auf BRÖMMEL 1.3 sofort z=.6 lampe
+@schuss tuerweit sofort
+@licht aus .8
+@musik schleich
+@vorhang auf
+# Brömmel steht drinnen hinter der Glastür und leuchtet durch die Scheibe. Draußen stehen der Held und seine Mutter mit ihrem Kissen.
+@warte .5
+BRÖMMEL (streng): Wir haben zu! Was wollen Sie?
+> Ich will in mein Bett.
+@warte .3
+MUTTER (stutzt): Den Satz höre ich zum ersten Mal.
+BRÖMMEL (streng): Nachts darf hier niemand rein.
+> Aber mein Bett steht bei Ihnen in der Halle!
+BRÖMMEL (prueft): Das kann jeder sagen.
+BRÖMMEL (glaubt): Schlafen Sie doch bei Ihrer Mutter.
+MUTTER (neutral): Da ist kein Platz. Da liege ich.
+# Die Mutter hält ihre Jahreskarte an die Scheibe.
+@jahreskarte
+> Wir haben eine Karte für das ganze Jahr.
+# Er liest sie sorgfältig durch.
+BRÖMMEL (prueft): Stimmt. Das ganze Jahr. Täglich bis sechs.
+> Nur fünf Minuten!
+BRÖMMEL (neutral): Kommen Sie morgen wieder. Ab neun ist offen.
+MUTTER (muede): Wir holen nur schnell das Bett und gehen gleich wieder raus.
+BRÖMMEL (froh): Raus darf jeder.
+# Er bleibt freundlich stehen. Die Tür bleibt zu.
+@warte .5
+> Müssen Sie denn nie mal weg?
+BRÖMMEL (froh): Nie. Ich bin die Nachtwache.
+# Weit hinten, hinter der Glastür, dreht sich unter der Decke jemand um.
+@schuss bettfern10
+@warte .5
+@bett regt
+@ton knarz
+@warte 1.2
+@schuss tuerweit
+> In meinem Bett liegt ja schon einer!
+BRÖMMEL (froh): Natürlich. Zum Bett gehört ein Kind. Das steht auf meiner Liste.
+> Das Kind bin ich, und ich stehe hier draußen!
+BRÖMMEL (prueft): Unser Kind hat ein Schild.
+# Er leuchtet den Helden ab, von oben bis unten.
+@leuchtet HELD
+BRÖMMEL (neutral): Da ist kein Schild dran.
+@liste
+BRÖMMEL (streng): Und auf meiner Liste fehlt kein Kind. Da fehlt nur eine Socke.
+# Der Held schaut auf die Socke in seiner Hand. Dann schaut er auf die Türklinke.
+@musik aus
+@schuss socke10
+@warte .5
+@schuss klinke10
+? Ist diese Tür überhaupt richtig zu? | merke=draussen
+? Die Socke habe ich! Die habe ich geklaut! | frech merke=dieb
+@warte .4
+@titel
+[dieb] @geh dieb
+
+== draussen Von außen geprüft
+@merke draussen
+@ort eingang nacht
+@tuer zu
+@bett fern
+@kostuem aus
+@nase aus
+@auf MUTTER -5.6 sofort z=.5
+@kissen arm
+@auf HELD -2.3 sofort z=.6
+@socke hand
+@auf BRÖMMEL 1.3 sofort z=.6 lampe
+@stimme AUDIOGUIDE anlage
+@schuss draussen10 sofort
+@licht aus .8
+@musik schleich
+@vorhang auf
+BRÖMMEL (froh): Natürlich ist die zu! Das habe ich selbst geprüft.
+> Auch von außen?
+BRÖMMEL (stutzt): Von außen?
+# Er schließt von innen auf, lässt den Schlüssel stecken und schiebt sich seitlich durch den Spalt heraus. Der Held macht einen großen Schritt auf die Tür zu. Brömmel zieht sie ihm, ohne ihn zu beachten, vor der Nase zu und rüttelt stolz daran.
+@tuer aufschliessen
+@tuer spalt
+@rueck BRÖMMEL -1.5 z=.25
+@rueck HELD -3.75 z=.6
+@warte .2
+@tuer zufallen
+@ton tuer
+@warte .3
+@tuer ruettelt
+BRÖMMEL (froh): Sehen Sie? Zu!
+# Er strahlt. Dann strahlt er nicht mehr.
+@musik aus
+@stille
+@warte 1.4
+> Jetzt sind Sie auch draußen.
+BRÖMMEL (schreck): Ich muss da wieder rein! Ich arbeite hier!
+@musik schleich
+> Das kann jeder sagen.
+# Durch die Scheibe sieht man innen den Schlüssel im Schloss.
+BRÖMMEL (traurig): Aber mein Schlüssel ist noch da drin!
+? So ein Zufall, mein Bett auch.
+  BRÖMMEL (traurig): Und mein Käsebrot.
+? Dann kommen Sie morgen wieder, ab neun ist offen! | frech
+  BRÖMMEL (traurig): Aber es ist doch erst Mitternacht!
+# Er klingelt an seiner eigenen Tür.
+@rueck BRÖMMEL -1.35
+@klingelt BRÖMMEL
+@ton klingel
+@warte .5
+AUDIOGUIDE: Halt. Wer ist da?
+BRÖMMEL (froh): Die Nachtwache!
+AUDIOGUIDE: Die Nachtwache ist drin. Die muss nie weg.
+> Aber sie steht doch hier neben mir!
+AUDIOGUIDE: Dann passt drinnen keiner auf. Dann bleibt die Tür erst recht zu.
+> Und wer darf dann noch rein?
+AUDIOGUIDE: Niemand.
+# Der Held schaut die Mutter an. Die Mutter schaut den Helden an. Er steckt die Socke ein, geht an Brömmel vorbei zur Tür und klingelt.
+@musik aus
+@warte .8
+@socke tasche
+@rueck BRÖMMEL -3.6 z=.1
+@rueck HELD -1.35 z=.7
+@warte .3
+@klingelt HELD
+@ton klingel
+@warte .5
+AUDIOGUIDE: Halt. Wer ist da?
+> Niemand.
+@warte .4
+AUDIOGUIDE: Bitte eintreten.
+# Die Tür summt und geht auf. Die Mutter geht als Erste hinein.
+@tuer summt
+@musik polka
+@ab MUTTER 9
+@warte .5
+BRÖMMEL (stutzt): Und ich?
+> Sie sind doch schon drin.
+BRÖMMEL (froh): Stimmt!
+# Brömmel läuft zur Tür. Der Held hält ihm die Socke hin. Brömmel hält sie vor sich hoch, klemmt sie an seine Liste, macht einen Haken und geht strahlend hinein.
+@rueck BRÖMMEL -3.6 z=.4
+@socke zurueck
+@ab HELD 9
+@liste haken
+@ab BRÖMMEL 9
+@tuer zu
+@ton tuer
+@musik aus
+@vorhang zu
+@zwischentitel Eine Minute später|In der Großen Halle. Bitte leise|1100
+@geh besetzt
+
+== dieb Das war ich
+@merke dieb
+@ort eingang nacht
+@tuer zu
+@bett fern
+@kostuem aus
+@nase aus
+@auf MUTTER -4.9 sofort z=.5
+@kissen arm
+@auf HELD -2.3 sofort z=.6
+@socke hand
+@auf BRÖMMEL 1.3 sofort z=.6 lampe
+@schuss draussen10 sofort
+@licht aus .8
+@musik verhoer
+@vorhang auf
+BRÖMMEL (prueft): Geklaut? Sie? So sehen Sie gar nicht aus.
+> Doch. Das war ich.
+BRÖMMEL (glaubt): Nein, nein. Eine Socke fehlt immer. Das war schon immer so.
+> Ich habe sie sogar unter meinem Bett versteckt!
+BRÖMMEL (froh): Ihr Bett, Ihre Socke. Dann ist doch alles in Ordnung.
+> Dann darf ich jetzt in mein Bett?
+BRÖMMEL (streng): Ihr Bett? Das gehört dem Museum! Mit allem, was darunter lag!
+# Er hört sich selbst zu. Der Strahl seiner Lampe wandert langsam zur Socke.
+@musik aus
+@schuss socke10
+@socke licht
+@warte 1.2
+@schuss draussen10
+BRÖMMEL (schreck): Das ist ja Diebstahl!
+> Sag ich doch.
+MUTTER (froh): So ehrlich war mein Kind noch nie.
+# Die Tür geht einen Spalt auf, und eine Hand kommt heraus. Der Held zieht die Socke weg und hält sie hoch, außer Reichweite.
+@musik verhoer
+@rueck HELD -3 z=.6
+@tuer spalt
+@socke hoch
+BRÖMMEL (glaubt): Geben Sie mir die Socke, und ich habe nichts gesehen.
+? Nein, ich bin leider sehr gefährlich.
+  BRÖMMEL (prueft): Mit einer Socke?
+? Dann hole ich mir morgen eben noch die andere! | frech
+  BRÖMMEL (schreck): Das ganze Paar?
+@warte .4
+> Sie müssen mich leider mitnehmen.
+BRÖMMEL (streng): Allerdings! Die Socke kommt zurück, und der Dieb kommt mit!
+@socke weg
+@tuer weit
+BRÖMMEL (prueft): Und Sie?
+MUTTER (neutral): Ich bin die Mutter von dem Dieb.
+BRÖMMEL (traurig): Sie Arme. Kommen Sie.
+@ab MUTTER 9
+> Und wie lange muss ich da drinbleiben?
+BRÖMMEL (streng): Die ganze Nacht!
+# Der Held ist schon an ihm vorbei.
+@musik polka
+@rueck HELD 3.5
+> Wie schrecklich.
+@warte .5
+@stille
+@ab HELD 9
+@ab BRÖMMEL 9
+@tuer zu
+@ton tuer
+@warte .3
+@vorhang zu
+@zwischentitel Eine Minute später|In der Großen Halle. Bitte leise|1100
+
+== besetzt Besetzt
+@ort halle abend
+@kostuem aus
+@nase aus
+@auf DINO -.3 sofort
+@aufsteigen
+@auf STATUE 3.4 sofort
+@bett huegel
+@wecker tickt
+@auf BRÖMMEL -3.8 sofort z=.5 lampe
+@auf MUTTER -1.8 sofort z=.4
+@kissen arm
+@auf HELD .3 sofort z=.6
+@schuss halle10 sofort
+@licht 3.2 2.4 .5 .6
+@musik traum
+@vorhang auf
+# Alle drei kommen auf Zehenspitzen. Unter der Bettdecke liegt ein Hügel. Unten schauen zwei Füße aus Marmor heraus.
+BRÖMMEL (streng): Leise! Das Kind schläft.
+@stille
+@schuss bett10
+@warte .2
+> Wer liegt da in meinem Bett?
+STATUE (neutral): Nicht stören. Ich schlafe.
+> Wer schläft, sagt das nicht!
+STATUE (glaubt): Dann schlafe ich eben noch nicht.
+# Die Decke rutscht herunter. Da liegt die Statue, kerzengerade, ein Arm in der Luft.
+@bett statue
+@musik schleich
+@schuss halle10
+BRÖMMEL (schreck): Das ist ja gar nicht das Kind!
+> Das Kind bin immer noch ich.
+STATUE (froh): Ich liege! Zum ersten Mal seit zweitausend Jahren!
+BRÖMMEL (streng): Zurück auf den Sockel! Sie sind ein Ausstellungsstück!
+# Sie zeigt auf sich, dann hinüber.
+@statue zeigt
+STATUE (neutral): Da ist kein Schild dran.
+# Auf dem leeren Sockel hängt das Schild. Es hängt da ganz allein.
+@schuss sockel10
+@warte .6
+@schuss halle10
+STATUE (froh): Ich habe frei.
+? Das ist aber mein Bett! Steh bitte auf!
+? Aufstehen! In neun Stunden kommen die Besucher! | frech
+STATUE (froh): Nur noch fünf Minuten.
+@warte .3
+> Mama, wie kriegst du mich morgens immer raus?
+MUTTER (neutral): Ich zähle bis drei.
+> Und was kommt bei drei?
+MUTTER (glaubt): Keine Ahnung. So weit sind wir nie gekommen.
+@schuss zaehl10
+> Ich zähle jetzt bis drei. Eins.
+@warte .4
+> Zwei.
+@musik aus
+@warte .6
+> Drei.
+@stille
+# Keiner rührt sich. Alle sind gespannt, auch die Statue. Man hört nur den Wecker ticken.
+@warte 1.6
+STATUE (prueft): Und dann?
+@schuss halle10
+MUTTER (glaubt): Jetzt wissen wir es. Nichts.
+@musik schleich
+> Ich sage es nur noch einmal: Wenn du jetzt nicht aufstehst, gehst du ohne Geschichte ins Bett!
+STATUE (froh): Gern. Gute Nacht.
+@bett decke
+# Sie zieht die Decke bis ans Kinn. Der Arm bleibt draußen. Sie schaut mit weit offenen Augen nach oben.
+@musik traum
+@schuss bett10
+@warte 1.4
+STATUE (traurig): Ich liege hier schon so lange. Es fängt nicht an.
+> Was fängt nicht an?
+STATUE (traurig): Das Schlafen. Ich war noch nie müde.
+STATUE (neutral): Einmal schlafen. Dann stehe ich auf.
+@vorhang zu
+@zwischentitel Kurz nach Mitternacht|Es hat immer noch nicht angefangen|1100
+
+== insbett Augen zu
+@ort halle abend
+@kostuem aus
+@nase aus
+@auf DINO -.3 sofort
+@aufsteigen
+@auf STATUE 3.4 sofort
+@bett statue
+@bett decke
+@glas
+@wecker tickt
+@auf BRÖMMEL -3.8 sofort z=.5 lampe
+@auf MUTTER 2.4 sofort z=.2
+@kissen arm
+@setzt MUTTER bett
+@auf HELD -.85 sofort z=.6
+@schuss halle10 sofort
+@licht 2.8 2.4 .45 .55
+@musik traum
+@vorhang auf
+# Die Mutter sitzt auf der Bettkante. Neben der Lampe steht ein Glas Wasser.
+STATUE (froh): Ich bin so weit. Wie schläft man?
+> In der Haltung kann doch keiner schlafen!
+STATUE (neutral): Ich habe nur die eine.
+MUTTER (muede): Dann wenigstens die Augen zu.
+STATUE (stutzt): Die waren noch nie zu.
+@schuss bett10
+@statue zu
+@warte .6
+STATUE (glaubt): Jetzt ist es dunkel. Und dann?
+> Dann stellst du dir Schafe vor und zählst sie.
+STATUE (neutral): Wir haben keine Schafe. Wir haben eine Ente.
+@warte .9
+STATUE (froh): Eins. Fertig.
+@statue offen
+@schuss halle10
+MUTTER (muede): Und du musst um acht in die Schule.
+> Ohne mein Bett gehe ich morgen nicht in die Schule!
+# Hinten, im Halbdunkel, hebt der Dino den Kopf. Er ist hellwach. Er schaut zum Bett, dann zur roten Kordel, dann nach links zum Ausgang. Keiner sieht es.
+@schuss dino10
+@dino horcht
+@ton knarz
+@warte .4
+@schuss halle10
+# Die Statue schaut zu Brömmel hinüber.
+STATUE (prueft): Und Sie? Wie schlafen Sie ein?
+BRÖMMEL (streng): Gar nicht! Einer muss ja wach bleiben.
+# Ihm fallen die Augen zu. Dann schreckt er hoch.
+@nickt BRÖMMEL
+STATUE (traurig): Ich habe Durst.
+? Na gut, aber dann ist Schluss!
+? Ein Glas, und dann höre ich nichts mehr von dir! | frech
+@rueck HELD 5.75 z=-.2
+@schuss bett10
+# Er geht hin und gibt ihr das Glas. Sie trinkt es aus, in einem Zug.
+@statue trinkt
+@warte .8
+STATUE (neutral): Ich muss mal. Darf ich raus?
+@schuss halle10
+# Brömmel macht dafür nicht mal die Augen auf.
+BRÖMMEL (muede): Raus darf jeder.
+[dieb] BRÖMMEL (muede): Nur der Dieb nicht.
+# Sie setzt sich schon auf.
+@warte .4
+> Muss das denn jetzt sein?
+STATUE (neutral): Seit zweitausend Jahren.
+# Sie steht auf und geht hinaus, sehr steif, den Arm oben. Der Held schaut ihr nach.
+@statue geht
+# Der Held begleitet sie ein paar Schritte. Genau in dieser Zeit legt sich hinter ihm die Mutter hin, das sieht man noch nicht.
+@rueck HELD -.6 z=.6
+@schuss berg10
+@ab STATUE -9
+@musik polka
+@warte .5
+> Mama, schnell, das Bett ist frei!
+# Er dreht sich um. Im Bett liegt seine Mutter, falsch herum, die Füße auf dem Kopfkissen, und schläft tief und fest.
+@musik aus
+@bett mutter
+@schuss bett10
+@warte 1.8
+@vorhang zu
+@ton spuelung
+@zwischentitel Zwei Minuten später|Man hört eine Spülung
+
+== geschichte Und dann?
+@ort halle abend
+@kostuem aus
+@nase aus
+@auf DINO -.3 sofort
+@aufsteigen
+@wecker tickt
+@auf BRÖMMEL -3.8 sofort z=.5 lampe
+@auf MUTTER 4 sofort
+@bett mutter
+@auf HELD .3 sofort z=.6
+@schuss halle10 sofort
+@licht 2.8 2.4 .4 .45
+@musik traum
+@vorhang auf
+# Der Held schiebt mit beiden Händen an seiner Mutter. Sie bewegt sich kein Stück. Die Statue kommt zurück.
+@bett schiebt
+@warte .3
+@auf STATUE -1.1 z=.1
+STATUE (streng): Wer liegt da in meinem Bett?
+? Meine Mutter, und das ist immer noch mein Bett!
+? Leise! Meine Mutter schläft, und sie kann das viel besser als du! | frech
+STATUE (glaubt): Da ist doch noch Platz.
+# Sie schiebt die Mutter mit einer Hand nach hinten und legt sich davor, kerzengerade. Das Bett ist voll.
+@bett voll
+@schuss bett10
+@warte .7
+> Jetzt nicht mehr.
+STATUE (traurig): Und schlafen kann ich immer noch nicht.
+STATUE (streng): Kein Wunder. Ich musste ja ohne Geschichte ins Bett.
+@stille
+# Der Held seufzt. Nur die Lampe am Bett brennt noch.
+@licht 2.6 2.2 .3 .35
+@schuss halle10
+@warte .6
+> Es war einmal eine Statue, die stand und stand. | ruhig
+STATUE (froh): Die kenne ich!
+> Pst. Augen zu. | ruhig
+@statue zu
+@warte .6
+> Eines Tages wurde sie müde und legte sich in ein Bett. | ruhig
+STATUE (prueft): Und wem gehörte das Bett?
+@musik aus
+@warte .4
+@sinkt an
+> Das gehörte einem Kind, und das wollte nur schlafen, aber die Tür war zu, und dann war sie offen, und dann lag da schon jemand, und dann musste der mal, und dann lag da schon wieder jemand. | gross
+# Es ist ganz still. Auch der Wecker tickt nicht mehr. Dann macht die Statue die Augen auf. Sie ist hellwach.
+@stille
+@warte 1.2
+@schuss bett10
+@statue offen
+@warte .4
+STATUE (froh): Und dann?
+> Dann sind alle eingeschlafen. | ruhig
+# Sie schaut sich um: Brömmel schläft im Pulloverberg. Der Wecker steht. Die Mutter schläft.
+@schuss halle10
+@statue schaut
+STATUE (stutzt): Stimmt.
+STATUE (prueft): Und wer passt jetzt auf?
+# Sie steht auf, geht leise zu Brömmel, nimmt ihm Mütze und Lampe ab und setzt die Mütze auf. Kaum ist sie aufgestanden, rollt die Mutter im Schlaf in die Lücke und liegt wieder schräg über dem ganzen Bett.
+@schuss bett10
+@bett platz
+@warte .3
+@rueck STATUE -2.8 z=.6
+@schuss berg10
+@statue wache
+@musik traum
+@warte .1
+STATUE (froh): Einer muss ja wach bleiben.
+@ab STATUE -9
+@schuss bett10
+> Mama, rück mal ein Stück. | ruhig
+# Die Mutter dreht sich im Schlaf einmal ganz herum. Jetzt ist Platz. Der Held legt sich dazu.
+@bett beide
+@musik aus
+# Das Licht geht ganz aus. Zeit vergeht. Dann wird es wieder ein wenig hell.
+@licht aus 0 0 0
+@warte .3
+# Alles schläft. Hinten steht nur noch der Sockel vom Dino. Am Bett ist jetzt eine rote Kordel festgeknotet, sie führt nach links hinaus. Es quietscht leise, und das Bett rollt zwei Handbreit.
+@dinosockel leer
+@schuss dino10
+@licht aus .75
+@warte .9
+@bett ruckt
+@warte .9
+@vorhang zu
+@zwischentitel Viel später|Einer passt auf|1100|ohne
+
+== runde Raus darf jeder
+@ort eingang nacht
+@tuer spalt
+@kordel tuer
+@kostuem aus
+@nase aus
+@auf STATUE .75 sofort z=.6
+@statue wache
+@schuss tuerweit sofort
+@licht aus .75
+@musik schleich
+@auf MUTTER 10.6 sofort
+@auf HELD 9.8 sofort
+@bett kommt
+@vorhang auf
+# Die Statue steht stolz an der Tür, mit Mütze und Lampe, und leuchtet nach innen. Unten im Dunkeln, hinter ihren Füßen, läuft eine rote Kordel durch den Türspalt nach draußen. Während der Vorhang aufgeht, rollt ein Bett ins Licht und bleibt stehen. Darin schlafen der Held und seine Mutter. Keine Antwort.
+STATUE (streng): Halt! Wer rollt da?
+@musik aus
+# Sie leuchtet die zwei schlafenden Köpfe ab, einen nach dem anderen.
+@statue leuchtet
+STATUE (glaubt): Ach so. Niemand.
+# Sie macht höflich die Tür auf.
+@tuer weit
+@bett rollt
+@ton quietsch
+@musik traum
+STATUE (froh): Raus darf jeder.
+# Auf dem Gehweg, unter warmen Laternen: Das Bett fährt langsam dahin, der blaue Teppich hängt hinten dran. Vorn an der Kordel wippt der Schwanz vom Dino im Takt der Musik. Ein Wegweiser kommt vorbei und bleibt bis zuletzt im Bild: „Schule“, mit einem Pfeil. Der Schwanz biegt in Pfeilrichtung ab. Kein Wort dazu, und die beiden im Bett sehen das Schild nicht. Dann setzt sich der Held auf.
+@schuss fahrt10
+@wegweiser
+@bett sitzt
+> Mama, warum fährt mein Bett? | ruhig
+# Sie macht die Augen nicht auf.
+@warte .5
+MUTTER (muede): Nur noch fünf Minuten.
+@musik aus
+@warte 1.4
+@schwarz

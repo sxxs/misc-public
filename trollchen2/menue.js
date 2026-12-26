@@ -73,7 +73,7 @@ function zu() { const b = document.querySelector('#map .blatt'); if (!b) return 
 function turm() { const day = save.day[String(TTower.daySeed(new Date()))]; blatt('Trollturm', 'Drei Etagen, jeden Tag anders, für alle gleich. Oder endlos mit fünf Herzen.', [[day ? 'Turm von heute: ' + T.fmt(day.t) : 'Turm von heute', T.dayStart, 1], [save.tower ? 'Endlos (Rekord: ' + save.tower + ')' : 'Endlos', T.towerStart], ['Zurück']]); }
 function kekse() { blatt('Horsts Kekse', 'Fünf Kekse, eine Tür. Horst stellt die Fallen: der echte, oder jemand, der neben dir sitzt.', [['Gegen Horst' + (save.horst ? ' (Rekord: ' + save.horst + ')' : ''), () => T.duell(0), 1], ['Zu zweit', () => T.duell(1)], ['Zurück']]); }
 function technik() {
-  const u = el('div', 'cset'); u.append(T.schalter()); const v = el('p', 'klein', 'Version ' + T.VERSION + ' · '), seite = (t, u) => { const l = el('a', '', t); l.href = u; l.target = '_blank'; l.rel = 'noopener'; return l; }; v.append(seite('Impressum', 'impressum.html'), ' · ', seite('Datenschutz', 'datenschutz.html'));      // two taps from the title
+  const u = el('div', 'cset'); u.append(T.schalter()); const v = el('p', 'klein', 'Version ' + T.VERSION + ' · '), seite = (t, u) => { const l = el('a', '', t); l.href = u; if (!TApp.nativ) { l.target = '_blank'; l.rel = 'noopener'; } return l; }; v.append(seite('Impressum', 'impressum.html'), ' · ', seite('Datenschutz', 'datenschutz.html'));      // two taps from the title
   blatt('Technik', 'Ton und Wackeln.', [['Fehler melden', () => T.openReport()], ['Wer war das?', wer], ['Zurück']], u).querySelector('.paper').append(v);
 }
 function wer() {
