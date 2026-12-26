@@ -1,6 +1,7 @@
 // Kein Pony - level editor. Edits the same data format the built-in stages use.
 (function () {
 'use strict';
+if (window.UMZIEHEN) return;
 const { TS, W, H, COLS, ROWS, Sim, isSolid, HZ } = TSim, R = TRender, A = TAudio, M = MUSIK, T = TGame, $ = id => document.getElementById(id);
 const TOOLS = [
   ['bau', '#', 'Boden'], ['bau', '.', 'Radierer'], ['bau', 'S', 'Start'], ['bau', 'D', 'Tür'], ['bau', '^', 'Stachel'], ['bau', '~', 'Brösel'], ['bau', 'T', 'Trampolin'], ['bau', 'x', 'Schein-boden'], ['bau', 'o', 'Unsicht-bar'], ['bau', 'w', 'Papp-stachel'], ['bau', '(', 'Band ←'], ['bau', ')', 'Band →'], ['bau', 'K', 'Keks'],
@@ -138,6 +139,6 @@ async function check(weiter) {
 }
 $('eCheck').onclick = () => check();
 $('eShare').onclick = async () => { A.init(); if (!ready()) return; if (!proven()) { tip('Erst beweisen, dass es geht.'); return check(true); } schicken(); };
-const schicken = () => { T.share('Ich hab dir ein Level gebaut: ' + E.l.name + '. Viel Glück.', location.origin + location.pathname + '#l=' + TShare.encode(E.l), null, tip); };
+const schicken = () => { T.share('Ich hab dir ein Level gebaut: ' + E.l.name + '. Viel Glück.', TApp.adresse() + '#l=' + TShare.encode(E.l), null, tip); };
 window.TEditor = { open, openOwn, draw, proven() { if (T.G.testSig === sig(E.l)) { E.l.ok = T.G.testSig; T.store(); } }, E };
 })();

@@ -38,6 +38,8 @@ body.under .ib,body.under .key{color:#e9f6ff}
 .key svg{width:50px;height:50px;fill:currentColor;stroke:none}
 .key.pulse{animation:pl 1s infinite}
 @keyframes pl{50%{--b:#c9ff3f;transform:scale(1.07)}}
+/* tablet: the thumbs hold it at the edges */
+@media (min-width:700px) and (min-height:700px){#pad{max-width:none;height:164px;gap:16px;padding:0 max(22px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left))}.key{width:124px;height:124px}.key.jump{width:168px}.key svg{width:64px;height:64px}}
 .keyb #pad{display:none}
 #tasten{position:fixed;z-index:3;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:8px;color:#f4fff9;font-size:19px;pointer-events:none}
 #tasten i{font:22px/1 T,system-ui;background:#e4eeea;color:#0e1020;border:3px solid #0e1020;box-shadow:0 0 0 2px #d3efe2;border-radius:3px 9px 4px 7px;padding:7px 12px 8px}#tasten .l{margin-left:12px;padding:7px 26px 8px}
@@ -209,6 +211,7 @@ dialog input,#rep textarea{display:block;width:100%;border:3px solid #0e1020;bor
 .land #hudL{max-width:calc(50vw - 42vh);flex:none}.land #hud{justify-content:space-between}
 .land .key:not(.jump){width:min(96px,calc((100vw - 75vh)/4 - 14px));min-width:56px}.land #pad{gap:6px}.land .sheet{padding:4px 16px}.land #cSet .btn{flex:1 1 20%}.land #tip{right:auto;max-width:calc(100vw - 200px)}
 .land .paper{margin-top:0;padding:12px 16px;width:min(480px,100%)}.land #peek{display:none}.land .medal i{width:44px;height:44px;margin-bottom:3px}.land #medals{margin-bottom:10px}.land .paper h2{font-size:32px}
+@media (min-height:700px){.land .key:not(.jump){width:min(124px,calc((100vw - 75vh)/4 - 14px))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:360px){.paper .btn:not(.big){font-size:18px;padding:8px 12px}#akte{padding:12px 14px}#akte .btn{font-size:18px;padding:8px 13px}#aList p{font-size:17px}#aList div{padding:7px 0 8px}}
 .paper .klein + .row { margin-top: 12px; }

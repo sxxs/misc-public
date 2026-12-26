@@ -18,6 +18,7 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
 - `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Freispielen, Speichern. `menue.js`: Titel, Karte, Schrank, Werkstatt, Spieler, Technik (alles in `#map`). `editor.js`: Editor
+- `app.js`: Unterschiede in der iOS-App (Capacitor), im Browser ohne Wirkung. Spielstände nur mit `TApp.set` und `TApp.del` schreiben (sie landen zusätzlich im nativen Speicher), Links nur mit `TApp.adresse()` bauen, Dateien nur mit `TApp.datei` herausgeben. Die App braucht das Plugin `@capacitor/preferences`
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
 
 ## Adresse
