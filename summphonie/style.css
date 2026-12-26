@@ -531,12 +531,6 @@ h1 {
   background: var(--soft);
   color: var(--bg);
 }
-#save {
-  width: 58px;
-  height: 58px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
 .row + .row {
   margin-top: 8px;
 }
@@ -802,7 +796,9 @@ dialog h2 {
   letter-spacing: -0.03em;
 }
 #dismiss,
-#exit {
+#exit,
+#beat-exit,
+#film-exit {
   position: absolute;
   top: 14px;
   right: 12px;
@@ -819,7 +815,9 @@ dialog ul {
   list-style: none;
 }
 #gotit,
-#join {
+#join,
+#beat-apply,
+#film-save {
   width: 100%;
   margin-top: 20px;
 }
@@ -879,12 +877,181 @@ dialog ul {
   color: var(--soft);
 }
 
+/* Beat */
+#beat {
+  width: 100%;
+  margin-top: 12px;
+}
+#beat-info {
+  min-height: 2.8em;
+  margin: 8px 0 14px;
+}
+.beat-row {
+  display: grid;
+  grid-template-columns: 52px repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.beat-row b {
+  font-size: 15px;
+}
+.beat-row button {
+  height: 48px;
+  border-radius: 5px;
+  background: var(--hover);
+}
+/* The four beats of the bar stand out from the steps between them. */
+.beat-row button:nth-child(even) {
+  background: var(--line);
+}
+.beat-row button[aria-pressed='true'] {
+  background: var(--tone);
+}
+[data-drum='kick'] {
+  --tone: #cf3619;
+}
+[data-drum='snare'] {
+  --tone: #2f6fdb;
+}
+[data-drum='hat'] {
+  --tone: #e0a100;
+}
+.beat-row button.now {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+@media (max-width: 480px) {
+  #drummer {
+    padding: 16px 14px;
+  }
+  .beat-row {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .beat-row b {
+    grid-column: span 8;
+    margin-top: 2px;
+  }
+  .beat-row button:nth-child(odd) {
+    background: var(--hover);
+  }
+}
+#drummer .row {
+  margin-top: 10px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#beat-auto {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Effects */
+#effects {
+  margin-bottom: 28px;
+}
+#fx-idea {
+  flex: none;
+}
+.soft {
+  margin: 4px 0 10px;
+  color: var(--soft);
+}
+#fx-pad {
+  position: relative;
+  overflow: hidden;
+  height: 132px;
+  border-radius: 8px;
+  background: var(--hover);
+  touch-action: none;
+  cursor: crosshair;
+}
+#fx-pad canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#fx-pad i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--accent);
+  visibility: hidden;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chips button {
+  flex: 1 0 auto;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.chips button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+#effects h3 {
+  margin-top: 16px;
+}
+.gap {
+  margin-top: 24px;
+}
+.gap + .sliders label:first-child {
+  margin-top: 4px;
+}
+
+/* Film */
+#cinema {
+  width: min(420px, calc(100vw - 24px));
+  max-height: 94svh;
+  padding: 14px;
+}
+#film-info {
+  min-height: 44px;
+  padding-right: 48px;
+}
+#screen,
+#result {
+  display: block;
+  height: min(64svh, 640px);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  margin: 8px auto 0;
+  border-radius: 8px;
+  background: #000;
+}
+.film-track {
+  height: 6px;
+  margin-top: 10px;
+  background: var(--line);
+}
+#film-bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
 @media (hover: hover) {
   .primary:enabled:hover {
     background: var(--press);
   }
   .text-btn:hover,
-  #save:hover,
   #restore:enabled:hover,
   dialog .icon:hover,
   .speed button:enabled:hover,

@@ -1,6 +1,6 @@
-import { align } from './clock.js?v=6'
-import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=6'
-import { hop } from './contour.js?v=6'
+import { align } from './clock.js?v=7'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=7'
+import { hop } from './contour.js?v=7'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.
@@ -13,6 +13,8 @@ export const defaults = {
   sync: true,
   autoTune: true,
   bpm: 100,
+  beat: null,
+  voices: [1, 1],
 }
 const clamp = (x, low, high) => Math.max(low, Math.min(x, high))
 const length = (n) => n.end - n.start

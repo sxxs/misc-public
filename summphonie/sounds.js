@@ -1,4 +1,4 @@
-import { table } from './sounds/table.js?v=6'
+import { table } from './sounds/table.js?v=7'
 
 export const rate = 32000
 const clickAt = 0.1
@@ -46,7 +46,8 @@ async function fetchOne(name) {
 export async function load(names) {
   const bank = {}
   await Promise.all(
-    [...new Set(names)].map(async (name) => {
+    // Synthesizers have no recording.
+    [...new Set(names)].filter((name) => table[name]).map(async (name) => {
       if (!loaded.has(name)) loaded.set(name, fetchOne(name))
       try {
         bank[name] = await loaded.get(name)

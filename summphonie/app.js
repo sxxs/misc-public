@@ -1,12 +1,16 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=6'
-import { inspiration } from './inspiration.js?v=6'
-import { defaults, interpret } from './interpret.js?v=6'
-import { paint } from './artwork.js?v=6'
-import { asWave } from './wave.js?v=6'
-import { examplePCM } from './contour.js?v=6'
-import { guideKey } from './harmony.js?v=6'
-import { instruments, worlds } from './variations.js?v=6'
-import { load } from './sounds.js?v=6'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=7'
+import { inspiration } from './inspiration.js?v=7'
+import { defaults, interpret } from './interpret.js?v=7'
+import { paint } from './artwork.js?v=7'
+import { asWave } from './wave.js?v=7'
+import { drummer } from './drummer.js?v=7'
+import { effects } from './effects.js?v=7'
+import { chain, at as effectAt, print } from './fx.js?v=7'
+import { painter, camera, canFilm } from './show.js?v=7'
+import { examplePCM } from './contour.js?v=7'
+import { guideKey } from './harmony.js?v=7'
+import { instruments, worlds } from './variations.js?v=7'
+import { load } from './sounds.js?v=7'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -38,7 +42,8 @@ let details = { counts: [], changes: [], keys: [] }
 const pitchLabels = ['Sehr grob', 'Grob', 'Mittel', 'Fein', 'Alle Details']
 const lengthLabels = ['2 Längen', '4 Längen', 'Leicht gerastert', 'Fast frei', 'Original']
 function getKey(scene, number) {
-  return JSON.stringify([scene, number, options])
+  // The sounds of a beat are named by its number.
+  return JSON.stringify([scene, number, options], (key, value) => (key === 'sounds' ? undefined : value))
 }
 function updateSliders() {
   for (const [id, labels] of [
@@ -191,9 +196,27 @@ function showSettings() {
     : '<span>Kurz oder lang</span><span>Wie gesummt</span>'
   genres.forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.style === options.style)))
   updateSliders()
+  options.voices.forEach((v, i) => mixVoice(i, v * 100))
+  $('#voice-name').textContent = variant === 4 ? 'Deine Stimme' : 'Erste Stimme'
+  $('#beat span').textContent = options.beat ? 'Dein Beat' : 'Beat machen'
   shown = null
   chords()
   method()
+}
+function mixVoice(i, value) {
+  const range = $('#voice' + (i + 1))
+  range.value = value
+  range.style.setProperty('--percentage', value / 1.5 + '%')
+  $('#voice' + (i + 1) + 'Text').textContent = Math.round(value) + ' %'
+}
+for (const i of [0, 1]) {
+  const range = $('#voice' + (i + 1))
+  range.oninput = () => mixVoice(i, +range.value)
+  range.onchange = () => {
+    // Go on where the music is, so that the change can be compared.
+    entry = position()
+    adjust({ voices: options.voices.with(i, range.value / 100) })
+  }
 }
 function adjust(patch) {
   options = { ...options, ...patch }
@@ -241,6 +264,10 @@ let world = 0,
   example = false,
   parts = [],
   audioBuffer
+let entry = 0,
+  pulse,
+  begun = null,
+  filter
 let ctx, master, meter, source, frame, worker, microphone, recording, timeout
 setting()
 showSettings()
@@ -280,8 +307,10 @@ function update(next, message) {
     state === 'reference' ? 'Zur Musik' : 'Original',
     state === 'reference' ? 'again' : 'play',
   )
-  for (const el of variants) el.disabled = busy || recordingNow
-  $('#save').hidden = !ready || !audioBuffer
+  for (const el of [...variants, $('#beat')]) el.disabled = busy || recordingNow
+  const heard = (ready || state === 'playing') && !!audioBuffer
+  $('#save').hidden = !heard
+  $('#film').hidden = !heard || !canFilm()
   $('#reset').hidden = !ready || !parts.length || example || parts.length >= 4
   secondary.disabled = state === 'working'
   secondary.style.visibility = state === 'working' ? 'hidden' : ''
@@ -365,6 +394,8 @@ function silence() {
     source.disconnect()
     source = null
   }
+  begun = null
+  studio.playhead(null)
   microphone?.stop()
   microphone = null
   recording = null
@@ -397,6 +428,8 @@ function buildAudio(rate) {
   meter = ctx.createAnalyser()
   meter.fftSize = 1024
   meter.connect(master).connect(ctx.destination)
+  filter = chain(ctx)
+  filter.output.connect(meter)
 }
 // Safari can leave a context running without a sound, after the microphone, a
 // break or a change of headphones, and nothing in the page can tell. So every
@@ -438,13 +471,16 @@ function play(reference = false) {
     )
   source = ctx.createBufferSource()
   source.buffer = playingBuffer
-  source.connect(meter)
+  source.connect(reference ? meter : filter.input)
   source.onended = () => {
     silence()
     idle()
   }
-  const begin = ctx.currentTime
-  source.start()
+  const from = reference ? 0 : Math.max(0, Math.min(entry, playingBuffer.duration - 1))
+  entry = 0
+  const begin = ctx.currentTime - from
+  begun = reference ? null : begin
+  source.start(0, from)
   let current = -1
   function tick() {
     const t = ctx.currentTime - begin
@@ -473,7 +509,11 @@ function play(reference = false) {
       ]
       title(heading, text)
     }
-    if (!reference) follow(t)
+    if (!reference) {
+      follow(t)
+      filter.set(effectAt(studio.fx, t, playingBuffer.duration, pulse))
+      studio.playhead(t / playingBuffer.duration)
+    }
     if (index >= 0 && details.changes.length)
       chords(details.changes.findLast((c) => c.at <= t + 0.01)?.section ?? 0, t + 0.01)
     meter.getFloatTimeDomainData(levels)
@@ -482,6 +522,8 @@ function play(reference = false) {
   }
   tick()
 }
+// Seconds into the piece that plays, or 0.
+const position = () => (begun === null || state !== 'playing' ? 0 : ctx.currentTime - begun)
 function originalAudio() {
   const gap = Math.floor(ctx.sampleRate * 0.32)
   // Takes can differ in sample rate, for example with and without a headset.
@@ -524,7 +566,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       () => false,
     )
     const begin = () =>
-      audible ? play() : idle(['Dein Stück ist fertig', 'Tippe auf „Nochmal anhören“, dann geht es los.'])
+      audible ? arrive() : idle(['Dein Stück ist fertig', 'Tippe auf „Nochmal anhören“, dann geht es los.'])
     if (id !== session) return
     const cached = cache.get(getKey(scene, number))
     if (!pcm && cached) {
@@ -534,12 +576,13 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       audioBuffer = cached.buffer
       cues = cached.cues
       pages = cached.pages
+      pulse = cached.pulse
       begin()
       return
     }
-    const bank = await load(instruments(scene, options.style))
+    const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=6', { type: 'module' })
+    worker = new Worker('./composer.js?v=7', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -570,8 +613,9 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       example = isDemo
       cues = data.cues
       pages = data.pages ?? []
+      pulse = data.pulse
       if (cache.size >= 3) cache.delete(cache.keys().next().value)
-      cache.set(getKey(world, variant), { buffer: audioBuffer, cues, pages, details })
+      cache.set(getKey(world, variant), { buffer: audioBuffer, cues, pages, pulse, details })
       begin()
     }
     worker.postMessage({
@@ -587,6 +631,14 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
   } catch {
     if (id === session) soundError()
   }
+}
+// A new piece: the effects follow its sections. After a change of the beat it
+// starts where the beat comes in.
+function arrive() {
+  const length = audioBuffer.duration
+  studio.marks(cues.filter((c) => c.kind !== 'solo').map((c) => c.time / length))
+  if (entry === 'beat') entry = Math.max(0, (cues.find((c) => c.step === 2)?.time ?? 0) - 1.2)
+  play()
 }
 async function replay(reference = false) {
   silence()
@@ -700,6 +752,31 @@ const openInspiration = inspiration({
     compose(example ? [] : parts, false, take, variant, world, guide)
   },
 })
+const studio = effects({ suggestFor: () => options.style, replay: () => state === 'ready' && replay() })
+let beatNumber = 0
+const openDrummer = drummer({
+  audio: async (fresh) => {
+    await audio(fresh)
+    if (muted) $('#volume').click()
+    return { ctx, bus: master }
+  },
+  closed: () => idle(),
+  complete: (beat) => {
+    entry = 'beat'
+    const { bpm, ...rest } = beat ?? {}
+    const patch = { beat: beat && { ...rest, id: ++beatNumber } }
+    if (bpm) patch.bpm = bpm
+    if (beat && variant !== 4) patch.sync = true
+    if (!parts.length) entry = 0
+    adjust(patch)
+    if (!parts.length) idle(beat && ['Dein Beat ist bereit', 'Jetzt summ eine Melodie dazu.'])
+  },
+})
+$('#beat').onclick = () => {
+  silence()
+  idle()
+  openDrummer(options)
+}
 $('#inspire').onclick = () => {
   silence()
   openInspiration(options)
@@ -714,18 +791,139 @@ $('#volume').onclick = () => {
   $('#volume use').setAttribute('href', muted ? '#mute' : '#sound')
   $('#volume').setAttribute('aria-label', muted ? 'Ton einschalten' : 'Ton ausschalten')
 }
-$('#save').onclick = () => {
+const fileName = (ending) =>
+  [
+    'Summphonie',
+    worlds[world].name,
+    variants[numbers.indexOf(variant)].textContent.trim(),
+    genres.find((el) => el.dataset.style === options.style).textContent.trim(),
+    options.four && '4Akkorde',
+  ]
+    .filter(Boolean)
+    .join('-') +
+  '.' +
+  ending
+// Phones get their own menu with "save" and "send", computers a download.
+async function hand(blob, name) {
+  const file = new File([blob], name, { type: blob.type })
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] })
+      return
+    } catch (error) {
+      if (error.name === 'AbortError') return
+    }
+  }
   const link = document.createElement('a')
-  const names = [variants[numbers.indexOf(variant)], genres.find((el) => el.dataset.style === options.style)]
-  link.download =
-    ['Summphonie', worlds[world].name, ...names.map((el) => el.textContent.trim()), options.four && '4Akkorde']
-      .filter(Boolean)
-      .join('-') + '.wav'
-  link.href = URL.createObjectURL(asWave(audioBuffer))
+  link.download = name
+  link.href = URL.createObjectURL(blob)
   document.body.append(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+$('#save').onclick = async () => {
+  const name = fileName('wav')
+  hand(asWave(await print(audioBuffer, studio.fx, pulse)), name)
+}
+
+// The film: plays the piece once and records picture and sound meanwhile.
+const cinema = $('#cinema'),
+  screen = $('#screen'),
+  result = $('#result')
+let film, awake, shooting
+function cut() {
+  shooting = null
+  cancelAnimationFrame(frame)
+  film?.stop().catch(() => {})
+  film = null
+  awake?.release().catch(() => {})
+  awake = null
+}
+function leaveCinema() {
+  cut()
+  silence()
+  if (result.src) URL.revokeObjectURL(result.src)
+  result.removeAttribute('src')
+  result.load()
+  cinema.close()
+  idle()
+}
+$('#film').onclick = async () => {
+  silence()
+  idle()
+  screen.hidden = false
+  result.hidden = $('#film-save').hidden = true
+  $('#film-info').textContent = 'Die Vögel machen sich bereit …'
+  $('#film-bar').style.transform = 'scaleX(0)'
+  cinema.showModal()
+  const run = (shooting = {})
+  const id = session
+  const alive = () => shooting === run && id === session
+  try {
+    await audio()
+    const { duration } = audioBuffer
+    const paintFrame = await painter(screen, {
+      world,
+      festive: options.style === 'christmas',
+      pages,
+      cues,
+      pulse,
+      duration,
+    })
+    if (!alive()) return
+    paintFrame(0)
+    navigator.wakeLock?.request('screen').then(
+      (lock) => (alive() ? (awake = lock) : lock.release()),
+      () => {},
+    )
+    film = camera(screen, ctx, meter)
+    $('#film-info').textContent = 'Das Video wird aufgenommen. Lass die Seite so lange offen.'
+    source = ctx.createBufferSource()
+    source.buffer = audioBuffer
+    source.connect(filter.input)
+    const begin = ctx.currentTime + 0.15
+    source.start(begin)
+    let last = -1
+    const tick = () => {
+      if (!alive()) return
+      const t = Math.max(0, ctx.currentTime - begin)
+      filter.set(effectAt(studio.fx, t, duration, pulse))
+      if (t >= duration) return finishFilm()
+      // Thirty pictures a second are enough and spare the phone.
+      if (t - last > 0.028) {
+        last = t
+        meter.getFloatTimeDomainData(levels)
+        paintFrame(t, rms(levels))
+        $('#film-bar').style.transform = `scaleX(${t / duration})`
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    tick()
+    async function finishFilm() {
+      const blob = await film.stop()
+      film = null
+      if (!alive()) return
+      cut()
+      silence()
+      const name = fileName(blob.type.includes('mp4') ? 'mp4' : 'webm')
+      result.src = URL.createObjectURL(blob)
+      screen.hidden = true
+      result.hidden = $('#film-save').hidden = false
+      $('#film-info').textContent = 'Fertig! Schau es dir an oder speichere es.'
+      $('#film-save').onclick = () => hand(blob, name)
+    }
+  } catch {
+    if (!alive()) return
+    cut()
+    silence()
+    $('#film-info').textContent = 'Das Video hat nicht geklappt. Versuch es noch einmal oder speichere nur den Ton.'
+  }
+}
+$('#film-exit').onclick = leaveCinema
+cinema.oncancel = (e) => {
+  e.preventDefault()
+  leaveCinema()
 }
 function compare(number, scene) {
   if (!parts.length) select(number, scene)
@@ -739,6 +937,8 @@ variants.forEach((el, i) => {
   el.onclick = () => compare(numbers[i], world)
 })
 function leave() {
+  // A hidden page paints no pictures, the film would have a hole.
+  if (shooting) return leaveCinema()
   if (['recording', 'permission', 'playing', 'reference', 'working'].includes(state)) {
     silence()
     idle()

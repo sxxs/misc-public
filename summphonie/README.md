@@ -66,11 +66,19 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 - `sounds/` enthält Aufnahmen aus dem Soundfont FluidR3 (MIT-Lizenz, siehe `sounds/LICENSE.txt`). `tools/sounds.py` erzeugt sie neu und braucht dafür FluidSynth, das Paket `fluid-soundfont-gm` und ffmpeg.
 - `artwork.js` zeichnet Klangwelten und Vogel, `style.css` enthält alle Farben, hell und dunkel (`prefers-color-scheme`). Beim Abspielen zeigt das Bild jeden Abschnitt als eine Seite Noten (`pages` aus `variations.js`): eigene Töne, erfundene Fortsetzung und zweite Stimme in drei Farben. Jede Stimme hat einen Vogel, der auf ihrem Ton sitzt. Die Schriftart Familjen Grotesk liegt mit ihrer Lizenz in `fonts/`.
 
+## Beat, Effekte und Video
+
+- `beat.js` erkennt in einer Aufnahme einzelne Schläge, unterscheidet nach der Helligkeit des Klangs Bumm, Tschak und Tss und fasst mehrere Takte zu einem mit acht Feldern zusammen. Das lauteste Beispiel jeder Art wird auf Wunsch selbst zum Instrument. `drummer.js` ist das Fenster dazu. Ein eigener Beat ersetzt das Schlagzeug des Stils.
+- `fx.js` legt eine Kurve über das ganze Stück, die ein Filter steuert: unten dumpf, oben dünn, in der Mitte normal. Dazu kommen Bewegungen im Takt. Beim Abspielen wirkt alles sofort, für „Ton speichern“ rechnet ein `OfflineAudioContext` dasselbe. `effects.js` zeichnet das Feld.
+- `synth.js` erzeugt die Klänge der Stile 8-Bit und Elektro ohne Aufnahmen.
+- `show.js` malt das Video. Jedes Bild hängt nur von der Zeit im Stück ab. `MediaRecorder` nimmt Bild und Ton beim Abspielen auf, das dauert so lange wie das Stück.
+- Safari unterbricht die Audioausgabe einer verlassenen Seite und meldet das nicht. Darum bekommt jeder Tipp eine neue Ausgabe (`audio` in `app.js`).
+
 ## Tests
 
 `node --test tests/*.test.mjs` prüft mit synthetischen Signalen Tonerkennung, Wiederholungen, Oberton-Fehler, Notenwerte, Tonart, Form und Stereoausgabe. Die Tests brauchen ffmpeg für die Instrumente. Getestet mit Node 24.
 
-`python3 tests/browser.py`, `python3 tests/inspiration.py` und `python3 tests/mic.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium` (anderer Pfad: Umgebungsvariable `CHROME`). Sie verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`. `mic.py` stellt Störungen nach: hängende Audioausgabe, belegtes Gerät, stummes Mikrofon, verweigerte Freigabe.
+`python3 tests/browser.py`, `tests/inspiration.py`, `tests/mic.py`, `tests/leave.py` und `tests/studio.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium` (anderer Pfad: Umgebungsvariable `CHROME`). Sie verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`. `mic.py` stellt Störungen nach: hängende Audioausgabe, belegtes Gerät, stummes Mikrofon, verweigerte Freigabe. `leave.py` verlässt die Seite und kehrt zurück, wie auf dem iPhone. `studio.py` prüft Beat, Effekte, Lautstärken und Video.
 
 ## Beim Ausprobieren
 

@@ -1,4 +1,4 @@
-// Four styles that need more than a pattern: the ones where players take
+// Styles that need more than a pattern: the ones where players take
 // turns. Every function writes the accompaniment for a few bars. `tools`
 // comes from band.js: play, drum, the changes and the level from 0 to 2.
 
@@ -29,6 +29,18 @@ export const casts = {
     { lead: ['celesta', 76, 1.45], second: ['cello', 55, 0.72], room: 1.4 },
     { lead: ['trumpet', 69, 0.7], second: ['celesta', 77, 1.2], room: 1.4 },
   ],
+  chip: [
+    { lead: ['pulse', 74, 0.72], second: ['square', 62, 0.6], room: 0.35 },
+    { lead: ['square', 71, 0.78], second: ['pulse', 62, 0.55], room: 0.35 },
+    { lead: ['pulse', 77, 0.68], second: ['chip', 62, 0.8], room: 0.5 },
+    { lead: ['square', 74, 0.78], second: ['pulse', 64, 0.55], room: 0.35 },
+  ],
+  electro: [
+    { lead: ['saw', 71, 1.05], second: ['pluck', 64, 1.8], room: 0.9 },
+    { lead: ['pluck', 72, 2.6], second: ['hollow', 60, 0.75], room: 0.9 },
+    { lead: ['hollow', 72, 1.1], second: ['pluck', 66, 1.8], room: 1.4 },
+    { lead: ['saw', 74, 1.05], second: ['hollow', 60, 0.75], room: 1.2 },
+  ],
 }
 
 // When both themes come together, more players join the first one:
@@ -37,6 +49,8 @@ export const joins = {
   orchestra: { unison: [['strings', 0, 0.3], ['violin', 12, 0.2]] },
   swing: { block: ['brass', 0.2] },
   children: { unison: [['glocken', 12, 0.15]] },
+  chip: { unison: [['square', -12, 0.26], ['blip', 12, 0.24]] },
+  electro: { unison: [['saw', 12, 0.16]], block: ['hollow', 0.2] },
   christmas: { unison: [['glocken', 12, 0.15]], block: ['choir', 0.16] },
 }
 
@@ -288,7 +302,107 @@ function christmas({ play, drum, changes, level, first, total, end, hands, near 
   if (level < 0.5) drum('triangle', first, 0.14)
 }
 
+// A console has only a few voices: chords are played as very fast arpeggios.
+function chip({ play, drum, changes, level, first, total, fill, end, hands, near }) {
+  if (end) {
+    const c = changes[0]
+    const v = [...hands[0], ...spread(hands[0], 12)]
+    v.forEach((p, i) => play('blip', c.at + i / 8, 0.2, p + 12, 0.5))
+    hands[0].forEach((p) => play('square', c.at + 1, 1.6, p, 0.26))
+    play('chip', c.at, 2.6, near(c.root, 45), 0.62)
+    drum('kick8', c.at, 0.6)
+    drum('crash8', c.at + 1, 0.3)
+    return
+  }
+  changes.forEach((c, index) => {
+    const v = hands[index],
+      root = near(c.root, 45)
+    const run = [v[0], v[1], v[2], v[0] + 12]
+    const pace = level === 0 ? 2 : 4
+    for (let k = 0; k < c.beats * pace; k++) {
+      const up = level === 2 && Math.floor(k / 4) % 2 ? 12 : 0
+      play('blip', c.at + k / pace, 0.9 / pace, run[k % 4] + 12 + up, k % 4 ? 0.3 : 0.4, { pan: k % 2 ? 0.35 : -0.35, wet: 0.05 })
+    }
+    for (let k = 0; k < c.beats * 2; k++) {
+      if (level === 0 && k % 2) continue
+      play('chip', c.at + k / 2, level ? 0.42 : 0.9, root + (k % 2 ? 12 : 0), 0.62, { wet: 0.02 })
+    }
+  })
+  for (let k = 0; k < total; k++) {
+    const at = first + k,
+      roll = fill && k >= total - 2
+    if (level === 0) {
+      drum('hat8', at + 0.5, 0.14)
+      continue
+    }
+    if (k % 2 === 0) drum('kick8', at, 0.62)
+    else if (!roll) drum('snare8', at, level === 2 ? 0.42 : 0.34)
+    if (k % 4 === 2) drum('kick8', at + 0.5, 0.42)
+    for (const [when, vel] of [[0, 0.17], [0.5, 0.2], ...(level === 2 ? [[0.75, 0.12]] : [])]) drum('hat8', at + when, vel)
+    if (roll) for (let n = 0; n < 4; n++) drum('snare8', at + n / 4, 0.16 + 0.05 * n + 0.08 * (k - total + 2))
+  }
+  if (level === 2) drum('crash8', first, 0.24)
+}
+
+// Four to the floor, the bass between the beats, a long rise before the drop.
+function electro({ play, drum, changes, level, first, total, fill, end, hands, near }) {
+  if (end) {
+    const c = changes[0]
+    hands[0].forEach((p) => {
+      play('pluck', c.at, 1.2, p + 12, 0.5)
+      play('pad', c.at, 3, p, 0.4)
+    })
+    play('sub', c.at, 2.6, near(c.root, 36), 0.8)
+    drum('kickE', c.at, 0.8)
+    drum('crashE', c.at, 0.34)
+    return
+  }
+  const stop = fill ? first + total - 2 : Infinity
+  changes.forEach((c, index) => {
+    const v = hands[index],
+      root = near(c.root, 36)
+    for (let k = 0; k < c.beats; k++) {
+      const at = c.at + k
+      // Starting anew after every beat makes the pad breathe with the drum.
+      v.forEach((p, i) => play('pad', at + (level ? 0.2 : 0), level ? 0.72 : 1, p, level === 2 ? 0.42 : 0.5, { pan: (i - 1) * 0.5, wet: 0.35 }))
+      if (at >= stop) continue
+      if (level === 0) play('sub', at, 0.9, root, 0.5)
+      else
+        for (const [when, up] of level === 2 ? [[0.25, 0], [0.5, 0], [0.75, 12]] : [[0.5, 0]])
+          play('sub', at + when, 0.22, root + up, 0.74, { wet: 0.02 })
+    }
+    // Three, three, two: the pattern of half the dance floor.
+    if (level)
+      for (let k = 0; k < c.beats * 4; k++) {
+        if (level < 2 && ![0, 3, 6].includes(k % 8)) continue
+        const p = [v[0], v[1], v[2], v[1]][k % 4] + 12
+        play('pluck', c.at + k / 4, 0.24, p, [0, 3, 6].includes(k % 8) ? 0.42 : 0.2, { pan: k % 2 ? 0.45 : -0.45, wet: 0.3 })
+      }
+  })
+  for (let k = 0; k < total; k++) {
+    const at = first + k
+    if (level === 0) {
+      drum('hatE', at + 0.5, 0.2)
+      continue
+    }
+    if (at < stop) {
+      drum('kickE', at, 0.52)
+      drum('openE', at + 0.5, level === 2 ? 0.15 : 0.11)
+      if (k % 2) drum('clapE', at, level === 2 ? 0.27 : 0.21)
+      if (level === 2) for (const when of [0.25, 0.75]) drum('hatE', at + when, 0.1)
+    }
+    if (fill && k >= total - 4) {
+      const n = k >= total - 2 ? 4 : 2
+      for (let i = 0; i < n; i++) drum('clapE', at + i / n, 0.07 + 0.045 * (k - total + 4) + 0.02 * i)
+    }
+  }
+  if (fill && total >= 4) drum('rise', first + total - 3.2, 0.28)
+  if (level === 2) drum('crashE', first, 0.17)
+}
+
 export const genres = {
+  chip: { write: chip, volume: 0.46, tempo: 125, players: ['chip', 'blip', 'square'] },
+  electro: { write: electro, volume: 0.6, tempo: 124, players: ['pad', 'sub', 'pluck', 'hollow'] },
   orchestra: { write: orchestra, volume: 0.8, tempo: 92, players: ['pizz', 'strings', 'contrabass', 'cello', 'brass', 'timpani', 'violin', 'drums'] },
   swing: { write: swing, volume: 0.68, tempo: 124, players: ['piano', 'contrabass', 'brass', 'sax', 'drums'] },
   children: { write: children, volume: 0.75, tempo: 108, players: ['nylon', 'contrabass', 'accordion', 'glocken', 'drums'] },

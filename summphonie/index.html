@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=6" />
-    <script type="module" src="app.js?v=6"></script>
+    <link rel="stylesheet" href="style.css?v=7" />
+    <script type="module" src="app.js?v=7"></script>
   </head>
   <body>
     <svg
@@ -37,6 +37,10 @@
       <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" stroke-width="3.4" /></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
       <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol id="video" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z" /></symbol>
+      <symbol id="drum" viewBox="0 0 24 24">
+        <path d="M4 11v7q8 5 16 0v-7M4 11q8-5 16 0-8 5-16 0zM9 9 3 3m12 6 6-6" />
+      </symbol>
       <symbol id="again" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6" /></symbol>
     </svg>
     <main class="studio">
@@ -71,14 +75,13 @@
               <button id="primary" class="primary">
                 <svg><use href="#mic" /></svg><span>Aufnahme starten</span>
               </button>
-              <button
-                id="save"
-                class="icon"
-                hidden
-                aria-label="Als WAV speichern"
-                title="Als WAV speichern"
-              >
-                <svg><use href="#download" /></svg>
+            </div>
+            <div class="row" id="keep">
+              <button id="film" class="text-btn" hidden>
+                <svg><use href="#video" /></svg>Video machen
+              </button>
+              <button id="save" class="text-btn" hidden>
+                <svg><use href="#download" /></svg>Ton speichern
               </button>
             </div>
             <div class="row">
@@ -105,6 +108,9 @@
               <button aria-pressed="false">Remix</button>
             </div>
             <p id="method" aria-live="polite">Folgt deinem Summen, ein Echo spielt mit.</p>
+            <button id="beat" class="text-btn">
+              <svg><use href="#drum" /></svg><span>Beat machen</span>
+            </button>
           </section>
       <section class="worlds" aria-labelledby="world-title">
         <h2 id="world-title">Klangwelt</h2>
@@ -113,6 +119,19 @@
         </div>
       </div>
         <section id="mixer" aria-label="Musikstudio">
+          <div id="effects">
+            <div class="setting-head">
+              <h2>Effekte</h2>
+              <button id="fx-idea" class="text-btn">Vorschlag</button>
+            </div>
+            <p class="soft">Mal mit dem Finger eine Kurve. Oben klingt es wie Radio, unten wie unter Wasser.</p>
+            <div id="fx-pad" role="group" aria-label="Klangkurve über das ganze Stück">
+              <canvas></canvas><i></i>
+            </div>
+            <div class="chips" id="fx-presets" role="group" aria-label="Vorlagen für die Kurve"></div>
+            <h3>Im Takt</h3>
+            <div class="chips" id="fx-moves" role="group" aria-label="Effekt im Takt"></div>
+          </div>
           <div class="setting-head">
             <h2>Feinabstimmung
             </h2>
@@ -174,6 +193,13 @@
                 ><span>Kurz oder lang</span><span>Wie gesummt</span></span
               >
             </div>
+            <h3 class="gap">Lautstärke</h3>
+            <div class="sliders">
+              <label for="voice1"><span id="voice-name">Erste Stimme</span> <output id="voice1Text"></output></label>
+              <input id="voice1" type="range" min="0" max="150" step="10" value="100" />
+              <label for="voice2">Zweite Stimme <output id="voice2Text"></output></label>
+              <input id="voice2" type="range" min="0" max="150" step="10" value="100" />
+            </div>
             <div class="style-header">
               <h3 id="genre-label">Musikstil</h3>
               <select id="mode" aria-label="Tongeschlecht">
@@ -199,6 +225,8 @@
               <button data-style="swing">Bigband</button>
               <button data-style="children">Kinderlied</button>
               <button data-style="christmas">Weihnachten</button>
+              <button data-style="chip">8-Bit</button>
+              <button data-style="electro">Elektro</button>
             </div>
             <label class="pop-toggle" for="four"
               ><span id="four-label">Vier Pop-Akkorde</span
@@ -237,6 +265,19 @@
           und in drei Schritten kommen Akkorde, Rhythmus und die ganze Band dazu.
         </li>
       </ul>
+      <p><b>Beat und Effekte</b></p>
+      <ul>
+        <li>
+          „Beat machen“ öffnet acht Felder für Bumm, Tschak und Tss. Tippe sie an oder tippe auf „Beat
+          vormachen“ und mach den Rhythmus mit Mund, Händen oder Tisch. Mit „Meine Geräusche“ trommeln
+          deine eigenen Laute.
+        </li>
+        <li>
+          Die Kurve bei „Effekte“ läuft von links nach rechts mit dem Stück. In der Mitte klingt alles
+          normal.
+        </li>
+        <li>„Video machen“ spielt das Stück einmal ab und nimmt dabei den Film mit den Vögeln auf.</li>
+      </ul>
       <p><b>Feinabstimmung</b></p>
       <ul>
         <li>
@@ -271,7 +312,8 @@
       </ul>
       <p>
         Du kannst bis zu vier Teile verbinden. Deine Aufnahme bleibt zum Vergleichen im Browser, bis du
-        neu anfängst oder die Seite neu lädst. Die WAV-Datei enthält nur die Instrumentalmusik.
+        neu anfängst oder die Seite neu lädst. „Ton speichern“ und „Video machen“
+        legen das fertige Stück mit deinen Effekten auf deinem Gerät ab. Nichts davon wird hochgeladen.
       </p>
       <button class="primary" id="gotit">Alles klar</button>
     </dialog>
@@ -304,6 +346,8 @@
             <option value="swing">Bigband</option>
             <option value="children">Kinderlied</option>
             <option value="christmas">Weihnachten</option>
+            <option value="chip">8-Bit</option>
+            <option value="electro">Elektro</option>
           </select></label
         >
         <div class="speed">
@@ -313,6 +357,35 @@
       </fieldset>
       <button class="primary" id="join">Dazu summen</button>
       <p class="tip">Mit Kopfhörern erkennt das Mikrofon deine Stimme besser.</p>
+    </dialog>
+    <dialog id="drummer" aria-labelledby="beat-title">
+      <button id="beat-exit" class="icon" aria-label="Beat schließen">
+        <svg><use href="#close" /></svg>
+      </button>
+      <h2 id="beat-title">Dein Beat</h2>
+      <p id="beat-info" aria-live="polite"></p>
+      <div id="beat-grid"></div>
+      <div class="row">
+        <button id="beat-loop" class="text-btn">Anhören</button>
+        <button id="beat-idea" class="text-btn">Überrasch mich</button>
+        <button id="beat-clear" class="text-btn">Leeren</button>
+      </div>
+      <div class="row">
+        <button id="beat-record" class="text-btn">Beat vormachen</button>
+      </div>
+      <label class="check" hidden><input type="checkbox" id="beat-own" />Meine Geräusche</label>
+      <button id="beat-apply" class="primary">In die Musik</button>
+      <button id="beat-auto" class="text-btn" hidden>Wieder die Band trommeln lassen</button>
+    </dialog>
+    <dialog id="cinema" aria-label="Video">
+      <button id="film-exit" class="icon" aria-label="Video schließen">
+        <svg><use href="#close" /></svg>
+      </button>
+      <p id="film-info" aria-live="polite"></p>
+      <canvas id="screen" aria-hidden="true"></canvas>
+      <video id="result" controls playsinline hidden></video>
+      <div class="film-track"><i id="film-bar"></i></div>
+      <button id="film-save" class="primary" hidden>Video speichern</button>
     </dialog>
   </body>
 </html>

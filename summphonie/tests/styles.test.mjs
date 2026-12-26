@@ -7,10 +7,11 @@ import { accompany, players, triad } from '../band.js'
 import { genres, below, push, riff } from '../genres.js'
 import { major, minor } from '../harmony.js'
 import { render, instruments, cast } from '../variations.js'
+import { synths, beat } from '../synth.js'
 import { table } from '../sounds/table.js'
 
 const pc = (x) => ((Math.round(x) % 12) + 12) % 12
-const lows = ['bass', 'contrabass', 'pizz']
+const lows = ['bass', 'contrabass', 'pizz', 'chip', 'sub']
 
 for (const style of Object.keys(genres))
   test(`${style}: accompaniment stays in its bars, bass on the root`, () => {
@@ -22,10 +23,11 @@ for (const style of Object.keys(genres))
         for (const e of events) {
           assert.ok(e.at >= 8 && e.at < 16.05, `${e.inst ?? e.drum} at ${e.at}`)
           assert.ok(e.vel > 0 && e.vel < 1)
-          assert.ok(e.drum ? table.drums.names.includes(e.drum) : players[style].includes(e.inst), e.inst ?? e.drum)
+          assert.ok(e.drum ? table.drums.names.includes(e.drum) || beat(e.drum) : players[style].includes(e.inst), e.inst ?? e.drum)
         }
-        for (const c of changes) {
-          const bass = events.filter((e) => lows.includes(e.inst) && Math.abs(e.at - c.at) < 0.01).sort((a, b) => a.pitch - b.pitch)[0]
+        // Before the drop the electronic bass is silent.
+        for (const c of changes.slice(0, style === 'electro' ? 3 : 4)) {
+          const bass = events.filter((e) => lows.includes(e.inst) && e.at >= c.at - 0.01 && e.at < c.at + (style === 'electro' ? 0.55 : 0.01)).sort((a, b) => a.pitch - b.pitch)[0]
           assert.ok(bass, 'no bass at ' + c.at)
           // A children's bass may take the fifth, but only inside a long chord.
           assert.equal(pc(bass.pitch), pc(c.root))
@@ -36,9 +38,9 @@ for (const style of Object.keys(genres))
 test('Every soloist exists and plays inside the recorded range', () => {
   for (const style of Object.keys(genres))
     for (let world = 0; world < 4; world++) {
-      for (const name of instruments(world, style)) assert.ok(table[name], name)
+      for (const name of instruments(world, style)) assert.ok(table[name] || synths[name], name)
       const { lead, second } = cast(world, style)
-      for (const [name, middle] of [lead, second]) {
+      for (const [name, middle] of [lead, second].filter(([n]) => table[n])) {
         assert.ok(middle >= table[name].notes[0] - 4 && middle <= table[name].notes.at(-1), name)
       }
     }

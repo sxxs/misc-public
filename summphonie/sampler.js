@@ -1,5 +1,6 @@
-import { rate } from './sounds.js?v=6'
-import { hop } from './contour.js?v=6'
+import { rate } from './sounds.js?v=7'
+import { hop } from './contour.js?v=7'
+import { synths, voice as synth, beat } from './synth.js?v=7'
 
 const hertz = (p) => 440 * 2 ** ((p - 69) / 12)
 const extended = new WeakMap()
@@ -36,6 +37,10 @@ export class Mixer {
 
   // One note, or a sung line: with `bend(t)` in semitones and `level(t)`.
   note({ inst, at, dur, pitch, vel, pan = 0, wet = 0.2, bend, level }) {
+    if (synths[inst]) {
+      const { release } = synths[inst]
+      return this.write({ at, dur, release, vel, pan, wet, level }, synth(inst, pitch, bend))
+    }
     const voice = this.bank[inst]
     if (!voice) return this.synth({ at, dur, pitch, vel, pan, wet, bend, level })
     let near = 0
@@ -62,6 +67,8 @@ export class Mixer {
   }
 
   drum({ name, at, vel, pan = 0, wet = 0.08 }) {
+    const made = beat(name)
+    if (made) return this.clip({ data: made, at, vel, pan, wet })
     const kit = this.bank.drums
     if (!kit) {
       const kick = name === 'kick'

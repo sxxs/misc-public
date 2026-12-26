@@ -1,12 +1,14 @@
-import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=6'
-import { rate } from './sounds.js?v=6'
-import { Mixer, follow } from './sampler.js?v=6'
-import { compose, remix } from './theme.js?v=6'
-import { Voice } from './voice.js?v=6'
-import { casts, joins, below, phrase } from './genres.js?v=6'
+import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=7'
+import { rate } from './sounds.js?v=7'
+import { Mixer, follow } from './sampler.js?v=7'
+import { compose, remix } from './theme.js?v=7'
+import { Voice } from './voice.js?v=7'
+import { strike } from './beat.js?v=7'
+import { kits } from './synth.js?v=7'
+import { casts, joins, below, phrase } from './genres.js?v=7'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
-import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=6'
+import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=7'
 function rhythm(notes) {
   const spans = notes
     .slice(1)
@@ -156,13 +158,13 @@ export const ensembles = [
   { lead: ['violin', 72, 0.6], second: ['horn', 57, 0.62], room: 1.2 },
 ]
 export const cast = (world, style) => casts[style]?.[world] ?? ensembles[world]
-export function instruments(world, style) {
+export function instruments(world, style, beat) {
   const { lead, second } = cast(world, style)
-  return [...new Set([lead[0], second[0], ...players[style]])]
+  return [...new Set([lead[0], second[0], ...players[style], ...(beat ? ['drums'] : [])])]
 }
 
 const held = new Set(
-  'clarinet violin cello horn strings trumpet muted trombone sax flute recorder oboe accordion choir brass'.split(' '),
+  'pulse square saw hollow clarinet violin cello horn strings trumpet muted trombone sax flute recorder oboe accordion choir brass'.split(' '),
 )
 // A phrase breathes: weight on the bar, less on the small notes between.
 const accent = (at) => (at % 4 === 0 ? 1.06 : at % 2 === 0 ? 1 : at % 1 === 0 ? 0.93 : 0.86)
@@ -180,7 +182,11 @@ function perNote(analysis) {
 export function render(takes, world, variant, options = { style: 'free' }, bank = {}) {
   const analyses = takes.map(perNote)
   const style = options.style ?? 'free'
-  const { lead, second, room } = cast(world, style)
+  const { room, ...chosen } = cast(world, style)
+  const [loud, loud2] = options.voices ?? [1, 1]
+  const lead = chosen.lead.with(2, chosen.lead[2] * loud),
+    second = chosen.second.with(2, chosen.second[2] * loud2)
+  const own = options.beat
   // What the picture shows: one page of notes per section, times in seconds.
   const pages = []
   const cues = [],
@@ -206,7 +212,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       ...(sung && { bend: sung.bend, level: sung.level }),
     })
   }
-  let length
+  let length, pulse
   let begin = 0.05
   if (analyses.every((a) => a.clock)) {
     const parts = analyses.map((a) => ({
@@ -234,6 +240,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       pages.push({ kind: 'solo', from: begin, to: begin + time + 0.25, lead: notes, second: [] })
       begin += time + 0.25
     }
+    pulse = { from: begin, beat }
     song.sections.forEach((s, number) => {
       const { theme, kind } = s
       const at = begin + s.start * beat
@@ -250,7 +257,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
         const start = at + lilt(style, n.at) * beat
         const add = (pitch, vel, pan) => {
           const { data, before } = voice.sing({ from, to, length: at + lilt(style, n.end) * beat - start, pitch })
-          events.push({ clip: data, at: Math.max(0, start - before), vel, pan, wet: 0.24 })
+          events.push({ clip: data, at: Math.max(0, start - before), vel: vel * loud, pan, wet: 0.24 })
         }
         add(n.sung, 1.35)
         // In the last round the voice sings along with itself.
@@ -310,10 +317,19 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
         if (!some.length) return
         for (const e of accompany(style, some, level, { ...extra, tune: solo ? s.voice : (s.sing ?? s.lead) })) {
           // The rhythm waits for the second round.
-          if (e.drum && s.step === 1) continue
+          if (e.drum && (s.step === 1 || (own && kind !== 'end'))) continue
           events.push({ ...e, at: at + lilt(style, e.at) * beat, dur: e.dur * beat })
         }
       }
+      // The own beat takes the place of the drums of the style.
+      if (own && kind !== 'end' && s.step !== 1)
+        for (const e of strike(own, alone, s.length, s.level === 2)) {
+          const when = at + lilt(style, e.at) * beat,
+            noise = own.sounds?.[e.drum]
+          if (noise) events.push({ clip: noise, at: when, vel: e.vel * 1.25, wet: 0.06 })
+          // A little of the real drum gives the mouth some weight.
+          events.push({ ...e, drum: kits[style]?.[e.drum] ?? e.drum, at: when, vel: noise ? (e.drum === 'kick' ? e.vel * 0.4 : 0) : e.vel })
+        }
       if (kind === 'end') band(0, 4, 2, { end: true })
       else if (solo) {
         band(0, 8, 0)
@@ -376,6 +392,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
     rate,
     cues,
     pages,
+    pulse,
     changes,
     keys: keys.map((k) => ({ root: k.root, minor: k.scale === minor })),
   }
