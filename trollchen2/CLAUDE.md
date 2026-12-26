@@ -55,6 +55,14 @@ node tools/verify-tower.js 30  # die nächsten 30 Tagestürme und Stichproben
 node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im Hintergrund starten)
 ```
 
+```bash
+node tools/spielraum.js        # wie gutmütig sind die Sprünge? Alle Räume, ca. 2 min; mit `keks` dahinter samt Keks oder Socke
+```
+
+Sucht je Raum den gutmütigsten Weg und nennt, wie weit der Absprung daneben liegen darf (in Millisekunden). Unter 100 ist
+unfair, ab 300 bequem. Gemessen wird nur der Zeitpunkt des Absprungs, nicht Überraschungen, das Lenken in der Luft oder
+der Weg zum Kellerloch. Welt 7 wird mit den Figuren aus `plan` gemessen.
+
 Geprüft wird jedes Level zweimal: normal und mit einer ungeschickten Figur (95 % Tempo, 97 % Sprungkraft,
 größere Trefferfläche). Außerdem muss der Keks erreichbar sein,
 und in Leveln mit Keller die Socke und das Loch in einem Lauf.
