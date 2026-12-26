@@ -1,12 +1,12 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=5'
-import { inspiration } from './inspiration.js?v=5'
-import { defaults, interpret } from './interpret.js?v=5'
-import { paint } from './artwork.js?v=5'
-import { asWave } from './wave.js?v=5'
-import { examplePCM } from './contour.js?v=5'
-import { guideKey } from './harmony.js?v=5'
-import { instruments, worlds } from './variations.js?v=5'
-import { load } from './sounds.js?v=5'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=6'
+import { inspiration } from './inspiration.js?v=6'
+import { defaults, interpret } from './interpret.js?v=6'
+import { paint } from './artwork.js?v=6'
+import { asWave } from './wave.js?v=6'
+import { examplePCM } from './contour.js?v=6'
+import { guideKey } from './harmony.js?v=6'
+import { instruments, worlds } from './variations.js?v=6'
+import { load } from './sounds.js?v=6'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -398,10 +398,14 @@ function buildAudio(rate) {
   meter.fftSize = 1024
   meter.connect(master).connect(ctx.destination)
 }
-// A context that does not start again is replaced instead of waited for.
+// Safari can leave a context running without a sound, after the microphone, a
+// break or a change of headphones, and nothing in the page can tell. So every
+// tap gets a new one. Without a tap a new one would not be allowed to start,
+// then the old one goes on.
 async function audio(fresh) {
   audioSession()
-  if (!ctx || ctx.state === 'closed' || fresh) buildAudio(fresh?.rate)
+  const tapped = navigator.userActivation?.isActive ?? true
+  if (!ctx || ctx.state === 'closed' || fresh || (tapped && !microphone)) buildAudio(fresh?.rate)
   if (!((await wake(ctx)) && (await ticking(ctx))) && !fresh) {
     buildAudio()
     await wake(ctx)
@@ -513,7 +517,14 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
   update('working')
   const id = session
   try {
-    await audio()
+    // The composer works without a running output, for example when a take ends
+    // by itself. Only playing needs one.
+    const audible = await audio().then(
+      () => true,
+      () => false,
+    )
+    const begin = () =>
+      audible ? play() : idle(['Dein Stück ist fertig', 'Tippe auf „Nochmal anhören“, dann geht es los.'])
     if (id !== session) return
     const cached = cache.get(getKey(scene, number))
     if (!pcm && cached) {
@@ -523,12 +534,12 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       audioBuffer = cached.buffer
       cues = cached.cues
       pages = cached.pages
-      play()
+      begin()
       return
     }
     const bank = await load(instruments(scene, options.style))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=5', { type: 'module' })
+    worker = new Worker('./composer.js?v=6', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -561,7 +572,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       pages = data.pages ?? []
       if (cache.size >= 3) cache.delete(cache.keys().next().value)
       cache.set(getKey(world, variant), { buffer: audioBuffer, cues, pages, details })
-      play()
+      begin()
     }
     worker.postMessage({
       parts: nextParts,
@@ -699,6 +710,7 @@ $('#dismiss').onclick = $('#gotit').onclick = () => help.close()
 $('#volume').onclick = () => {
   muted = !muted
   if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.015)
+  $('#volume').classList.toggle('off', muted)
   $('#volume use').setAttribute('href', muted ? '#mute' : '#sound')
   $('#volume').setAttribute('aria-label', muted ? 'Ton einschalten' : 'Ton ausschalten')
 }
@@ -735,5 +747,11 @@ function leave() {
 window.addEventListener('pagehide', leave)
 document.addEventListener('visibilitychange', () => {
   // The question for the microphone may itself cover the page.
-  if (document.hidden && state !== 'permission') leave()
+  if (!document.hidden || state === 'permission') return
+  leave()
+  // Safari interrupts the output of a page that is left, and the old one stays
+  // silent when somebody comes back. Dialogs look after themselves.
+  if (document.querySelector('dialog[open]:not(#help-dialog)')) return
+  ctx?.close().catch(() => {})
+  ctx = master = null
 })

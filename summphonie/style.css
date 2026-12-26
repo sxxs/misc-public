@@ -343,6 +343,11 @@ nav {
   gap: 8px;
   margin-right: -10px;
 }
+/* A silent page has to be seen. */
+#volume.off {
+  background: var(--accent);
+  color: #fff;
+}
 #how {
   padding: 0 10px;
 }

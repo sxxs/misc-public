@@ -17,7 +17,10 @@ let recording = false
 export function session(on = recording) {
   recording = on
   try {
-    if (navigator.audioSession) navigator.audioSession.type = on ? 'play-and-record' : 'playback'
+    if (!navigator.audioSession) return
+    // Passing through "auto" wakes a session that was interrupted meanwhile.
+    if (!on) navigator.audioSession.type = 'auto'
+    navigator.audioSession.type = on ? 'play-and-record' : 'playback'
   } catch {
     // Older browsers decide for themselves.
   }
@@ -25,7 +28,7 @@ export function session(on = recording) {
 
 // After a call or a recording a context can claim to run while its clock
 // stands still. Then nothing is heard.
-export async function ticking(ctx, patience = 400) {
+export async function ticking(ctx, patience = 1500) {
   const from = ctx.currentTime
   for (let waited = 0; waited < patience; waited += 20) {
     if (ctx.currentTime > from) return true
@@ -53,7 +56,7 @@ async function request(echo) {
 const modules = new WeakMap()
 async function connect(ctx, stream, receive) {
   if (ctx.audioWorklet && !modules.has(ctx)) {
-    const loaded = ctx.audioWorklet.addModule('capture.js?v=5').then(
+    const loaded = ctx.audioWorklet.addModule('capture.js?v=6').then(
       () => true,
       () => false,
     )

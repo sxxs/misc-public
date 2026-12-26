@@ -1,5 +1,5 @@
-import { rate } from './sounds.js?v=5'
-import { hop } from './contour.js?v=5'
+import { rate } from './sounds.js?v=6'
+import { hop } from './contour.js?v=6'
 
 const hertz = (p) => 440 * 2 ** ((p - 69) / 12)
 const extended = new WeakMap()
