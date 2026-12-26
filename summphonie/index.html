@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=2" />
-    <script type="module" src="app.js?v=2"></script>
+    <link rel="stylesheet" href="style.css?v=3" />
+    <script type="module" src="app.js?v=3"></script>
   </head>
   <body>
     <svg
@@ -43,6 +43,7 @@
       <div class="performer">
         <div class="scene">
           <div id="landscape" aria-hidden="true"></div>
+          <div id="festive" aria-hidden="true"></div>
           <header>
             <div class="brand">Summphonie</div>
             <nav>
@@ -60,6 +61,7 @@
           </section>
           <div class="stage" aria-hidden="true">
             <div class="bars"></div>
+            <div class="singer second" hidden></div>
             <div class="singer"></div>
           </div>
         </div>
@@ -196,6 +198,10 @@
               </button>
               <button data-style="classical">Klassisch
               </button>
+              <button data-style="orchestra">Orchester</button>
+              <button data-style="swing">Bigband</button>
+              <button data-style="children">Kinderlied</button>
+              <button data-style="christmas">Weihnachten</button>
             </div>
             <label class="pop-toggle" for="four"
               ><span id="four-label">Vier Pop-Akkorde</span
@@ -246,7 +252,12 @@
         <li>Zieh „Tonwechsel“ nach links, wenn kurze Tonrutscher als eigene Noten erklingen.</li>
         <li>
           „Frei“ spielt dein Motiv solo und begleitet die Antwort. Die anderen Stile bringen schon beim
-          ersten Ton eine Band oder ein Ensemble dazu. Die Klangwelt bestimmt die beiden Soloinstrumente.
+          ersten Ton eine Band oder ein Ensemble dazu. Klangwelt und Stil bestimmen die beiden
+          Soloinstrumente.
+        </li>
+        <li>
+          Im Bild läuft das Stück mit. Dunkle oder weiße Balken sind deine Töne, die farbigen hat das
+          Programm erfunden. Der rote Vogel singt die erste Stimme, der blaue die zweite.
         </li>
         <li>
           Ohne Auto-Tune kann das Motiv alle zwölf Halbtöne verwenden. Dur oder Moll bestimmt dann die
@@ -289,6 +300,10 @@
             <option value="rock">Rockig</option>
             <option value="pop">Poppig</option>
             <option value="classical">Klassisch</option>
+            <option value="orchestra">Orchester</option>
+            <option value="swing">Bigband</option>
+            <option value="children">Kinderlied</option>
+            <option value="christmas">Weihnachten</option>
           </select></label
         >
         <div class="speed">

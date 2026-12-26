@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     heading('Das Beispiel')
     page.wait_for_timeout(150)
     shot('pop')
-    for style in ['funk','classical','rock','groove','free','pop']:
+    for style in ['funk','classical','rock','groove','free','orchestra','swing','children','christmas','pop']:
         click(f'[data-style={style}]')
         heading('Das Beispiel')
         expect(page.locator(f'[data-style={style}]')).to_have_attribute('aria-pressed','true')

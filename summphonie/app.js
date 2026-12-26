@@ -1,7 +1,7 @@
 import { openMic, explain, wake } from './input.js'
 import { inspiration } from './inspiration.js'
 import { defaults, interpret } from './interpret.js'
-import { paint } from './artwork.js?v=2'
+import { paint } from './artwork.js?v=3'
 import { worlds, asWave } from './orchestra.js'
 import { examplePCM } from './contour.js'
 import { guideKey } from './harmony.js'
@@ -12,7 +12,8 @@ const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
 const cards = [...document.querySelectorAll('.card')]
 const bars = [...document.querySelectorAll('.bars i')]
-const singer = $('.singer')
+const singer = $('.singer:not(.second)')
+const partner = $('.singer.second')
 const primary = $('#primary'),
   secondary = $('#secondary')
 const help = $('#help-dialog')
@@ -52,11 +53,35 @@ function updateSliders() {
     $('#' + id + 'Text').textContent = label
   }
 }
-let currentBar = null
+// Notes as bars in the picture. `voices` holds one or two lists of notes
+// with `at`, `end` and `pitch`.
+function draw(voices, from, to) {
+  $('.roll')?.remove()
+  const all = voices.flat()
+  if (!all.length) return []
+  const low = Math.min(...all.map((n) => n.pitch)),
+    high = Math.max(...all.map((n) => n.pitch))
+  const chart = document.createElement('span')
+  chart.className = 'roll' + (high - low > 12 || all.length > 14 ? ' dense' : '')
+  const bars = voices.flatMap((notes, voice) =>
+    notes.map((n) => {
+      const el = document.createElement('i')
+      el.className = voice ? 'other' : n.own ? '' : 'new'
+      el.style.left = ((n.at - from) / (to - from)) * 100 + '%'
+      el.style.width = 'max(3px, calc(' + ((n.end - n.at) / (to - from)) * 100 + '% - 2px))'
+      el.style.top = 50 + (50 * (high + low - 2 * n.pitch)) / Math.max(5, high - low) + '%'
+      chart.append(el)
+      return { el, voice, at: n.at, end: n.end }
+    }),
+  )
+  $('.stage').append(chart)
+  return bars
+}
 function method(choice = options) {
   const el = $('#method')
   $('.roll')?.remove()
-  perch(null)
+  perch(singer, null)
+  perch(partner, null)
   const count = details.counts.reduce((sum, n) => sum + n, 0)
   if (variant === 1 || !parts.length) {
     el.textContent =
@@ -66,48 +91,44 @@ function method(choice = options) {
   const phrases = parts.map((p, i) =>
     interpret(p.analysis, { ...choice, key: details.keys[i] && guideKey(details.keys[i]) }),
   )
-  const notes = phrases.flatMap((p) => p.notes)
-  const low = Math.min(...notes.map((n) => n.pitch)),
-    high = Math.max(...notes.map((n) => n.pitch))
-  const duration = phrases.reduce((s, p) => s + p.duration + 0.22, -0.22)
-  const chart = document.createElement('span')
-  chart.className = 'roll'
   let offset = 0
-  for (const [index, phrase] of phrases.entries()) {
-    for (const n of phrase.notes) {
-      const bar = document.createElement('i')
-      bar.style.left = ((offset + n.start) / duration) * 100 + '%'
-      bar.style.width = 'max(2px, calc(' + ((n.end - n.start) / duration) * 100 + '% - 2px))'
-      bar.style.top = 50 + (50 * (high + low - 2 * n.pitch)) / Math.max(5, high - low) + '%'
-      bar.dataset.part = index
-      bar.dataset.start = n.start
-      bar.dataset.end = n.end
-      chart.append(bar)
-    }
+  const notes = phrases.flatMap((phrase) => {
+    const moved = phrase.notes.map((n) => ({ at: offset + n.start, end: offset + n.end, pitch: n.pitch, own: true }))
     offset += phrase.duration + 0.22
-  }
-  $('.stage').append(chart)
-  perch(chart.firstChild)
+    return moved
+  })
+  const bars = draw([notes], 0, offset - 0.22)
+  if (bars.length) perch(singer, bars[0].el)
   el.textContent = notes.length + (notes.length === 1 ? ' Ton · ' : ' Töne · ') + descriptions[variant - 1]
 }
 // The bird sits on the note that sounds, or beside the wave.
-function perch(note) {
-  singer.classList.toggle('perched', !!note)
-  singer.style.left = note ? `clamp(22px, calc(${note.style.left} + 14px), calc(100% - 30px))` : ''
-  singer.style.top = note ? `calc(var(--head) + (100% - var(--head)) * ${parseFloat(note.style.top) / 100})` : ''
+function perch(bird, note) {
+  bird.classList.toggle('perched', !!note)
+  if (bird === partner) bird.hidden = !note
+  bird.style.left = note ? `clamp(22px, calc(${note.style.left} + 14px), calc(100% - 30px))` : ''
+  bird.style.top = note ? `calc(var(--head) + (100% - var(--head)) * ${parseFloat(note.style.top) / 100})` : ''
 }
-function lightNote(cue, time) {
-  const next =
-    cue && !cue.responding
-      ? [...document.querySelectorAll('.roll i')].find(
-          (el) => +el.dataset.part === cue.index && time >= +el.dataset.start && time < +el.dataset.end,
-        )
-      : null
-  if (currentBar === next) return
-  currentBar?.classList.remove('on')
-  next?.classList.add('on')
-  if (next) perch(next)
-  currentBar = next
+// While the music plays, the picture shows the section that sounds. Every
+// voice has its own bird. The classic variant has no notes to show.
+let pages = []
+let page = null
+let sheet = []
+function follow(time) {
+  const next = pages.findLast((p) => p.from <= time + 0.02) ?? pages[0]
+  if (!next) return
+  if (next !== page) {
+    page = next
+    sheet = draw([page.lead, page.second], page.from, page.to)
+    // Whoever begins later waits at the first note.
+    for (const [voice, bird] of [singer, partner].entries())
+      perch(bird, sheet.find((n) => n.voice === voice)?.el)
+    singer.hidden = !page.lead.length
+  }
+  for (const n of sheet) {
+    const on = time >= n.at - 0.02 && time < n.end
+    if (on && !n.on) perch(n.voice ? partner : singer, n.el)
+    if (on !== !!n.on) n.el.classList.toggle('on', (n.on = on))
+  }
 }
 let shown = null
 function chords(section = 0, now = -1) {
@@ -150,6 +171,7 @@ function chords(section = 0, now = -1) {
   chips.forEach((el, i) => el.classList.toggle('on', active >= 0 && i === active % chips.length))
 }
 function showSettings() {
+  document.body.dataset.genre = variant === 1 ? '' : options.style
   $('#pitch').value = options.pitch
   $('#timing').value = options.timing
   $('#mode').value = options.mode
@@ -328,7 +350,12 @@ function idle(message) {
   update(parts.length ? 'ready' : 'home', message)
 }
 function silence() {
-  lightNote(null)
+  if (page) {
+    page = null
+    sheet = []
+    singer.hidden = false
+    method()
+  }
   session++
   clearTimeout(timeout)
   cancelAnimationFrame(frame)
@@ -436,7 +463,7 @@ function play(reference = false) {
       ]
       title(heading, text)
     }
-    if (index >= 0) lightNote(timeline[index], t - timeline[index].time)
+    if (!reference) follow(t)
     if (index >= 0 && details.changes.length)
       chords(details.changes.findLast((c) => c.at <= t + 0.01)?.section ?? 0, t + 0.01)
     meter.getFloatTimeDomainData(levels)
@@ -489,6 +516,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       select(number, scene)
       audioBuffer = cached.buffer
       cues = cached.cues
+      pages = cached.pages
       play()
       return
     }
@@ -531,8 +559,9 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       audioBuffer = buf
       example = isDemo
       cues = data.cues
+      pages = data.pages ?? []
       if (cache.size >= 3) cache.delete(cache.keys().next().value)
-      cache.set(getKey(world, variant), { buffer: audioBuffer, cues, details })
+      cache.set(getKey(world, variant), { buffer: audioBuffer, cues, pages, details })
       play()
     }
     worker.postMessage({

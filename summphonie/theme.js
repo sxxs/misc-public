@@ -52,15 +52,17 @@ function move(a, b, middle) {
 
 // One path of chords, two beats each, instead of the best chord for every
 // spot by itself. `set` fixes single places, for example a cadence.
-function palette(key, offset) {
+function palette(key, offset, plain) {
   const small = key.scale === minor
   const extra = small ? [0, 9, 0.5, 0.05, 0.1, 0.05, 0.15] : [0, 0.15, 0.45, 0, 0, 0.05, 9]
+  // Children's songs get along with three chords.
+  if (plain) extra.forEach((x, d) => (extra[d] = [0, 3, 4].includes(d) ? 0 : 9))
   const all = extra.map((_, d) => d).filter((d) => extra[d] < 9)
   const chords = Object.fromEntries(all.map((d) => [d, chordOf(key, d, offset)]))
   return { chords, extra, all }
 }
-export function harmonise(notes, slots, key, offset, set = {}) {
-  const { chords, extra, all } = palette(key, offset)
+export function harmonise(notes, slots, key, offset, set = {}, plain = false) {
+  const { chords, extra, all } = palette(key, offset, plain)
   return path(notes, slots, chords, extra, all, set).list
 }
 function path(notes, slots, chords, extra, all, set) {
@@ -177,7 +179,7 @@ function rhythm(notes, from, to, by) {
 }
 
 // The hummed motif becomes a theme of four bars.
-function makeTheme(motif, length, key, offset, loop, echo) {
+function makeTheme(motif, length, key, offset, loop, echo, plain) {
   const mean = motif.reduce((s, n) => s + n.pitch, 0) / motif.length
   const low = Math.min(mean - 7, ...motif.map((n) => n.pitch - 2)),
     high = Math.max(mean + 7, ...motif.map((n) => n.pitch + 2))
@@ -189,7 +191,7 @@ function makeTheme(motif, length, key, offset, loop, echo) {
   if (length > 8) {
     // A long take is a theme already.
     const open = motif.at(-1).end <= 12.01
-    degrees ??= harmonise(motif, 8, key, offset, open ? { 6: 4, 7: 0 } : { 7: 0 })
+    degrees ??= harmonise(motif, 8, key, offset, open ? { 6: 4, 7: 0 } : { 7: 0 }, plain)
     const chords = chordList(degrees)
     // Three bars get a fourth one that closes.
     const close = open
@@ -207,7 +209,7 @@ function makeTheme(motif, length, key, offset, loop, echo) {
   if (length === 8) {
     // Two bars question, two bars answer: same beginning, new ending.
     if (!degrees) {
-      const first = harmonise(motif, 4, key, offset)
+      const first = harmonise(motif, 4, key, offset, {}, plain)
       degrees = [...first, first[0], first[1], first[1] === 4 ? 3 : 4, 0]
       // The answer may lean on another chord before it closes.
       if (degrees[4] === 0 && degrees[5] === 0) degrees[5] = 3
@@ -238,9 +240,9 @@ function makeTheme(motif, length, key, offset, loop, echo) {
   // One bar: say it, say it again on the next chord, chase its beginning,
   // close. Most folk songs and themes of the classical period do this.
   if (!degrees) {
-    const first = harmonise(motif, 2, key, offset)
-    const rest = harmonise([], 6, key, offset, { 0: first[0] === 0 ? 4 : 0, 4: 4, 5: 0 })
-    degrees = [...first, rest[0], rest[0], 5, 3, 4, 0]
+    const first = harmonise(motif, 2, key, offset, {}, plain)
+    const rest = harmonise([], 6, key, offset, { 0: first[0] === 0 ? 4 : 0, 4: 4, 5: 0 }, plain)
+    degrees = [...first, rest[0], rest[0], plain ? 0 : 5, 3, 4, 0]
   }
   const chords = chordList(degrees)
   const chordAt = at(chords)
@@ -351,7 +353,7 @@ export function compose(parts, variant, options, { lead = 69, second = 57 } = {}
     const four = small ? [0, 5, 2, 6] : [0, 4, 5, 3]
     const loop = clock.guide ? [...four, ...four] : options.four ? four.flatMap((d) => [d, d]) : null
     const length = clock.beats <= 4 ? 4 : clock.beats <= 8 ? 8 : 16
-    const theme = makeTheme(motif, length, key, tuning, loop, variant === 2)
+    const theme = makeTheme(motif, length, key, tuning, loop, variant === 2, options.style === 'children')
     const register = around(second, theme.notes.reduce((s, n) => s + n.pitch, 0) / theme.notes.length - 9)
     const low = Math.max(second - 9, Math.min(second, register) - 7),
       high = Math.min(second + 11, low + 16)
