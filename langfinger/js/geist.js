@@ -99,10 +99,7 @@ export function lantern(g, { t = 0, swing = 0, on = true, s = 1 } = {}) {
   g.restore();
 }
 
-// ---------- what the bat wears, her shadow wears
-/** On the bat, in her units (span 1, origin between the eyes), drawn right after bat() inside the same transform. */
-const ONBAT = { hut: [.0, -.3, 1.12, .12], fliege: [0, .17, .9, 0], monokel: [.058, -.012, .72, 0], uhr: [.13, .32, .78, .2] }; // she wears one thing only: drawn large enough to be told apart on a phone
-export function onBat(g, ids, { hang = false } = {}) { if (hang) { g.scale(1, -1); g.translate(0, -.47); } for (const id of ['uhr', 'fliege', 'monokel', 'hut']) if (ids.includes(id)) { const [x, y, s, r] = ONBAT[id]; clothes(g, id, x, y, { s, rot: r }); } }
+// ---------- what the count wears
 /** On the wall: only black and cuts of light, painted into the shadow mask with the two colours of count(). Units of the count (head 0,0, floor .92). */
 export function shadowClothes(g, col, cut, ids, lean = 0) {
   g.save(); g.transform(1, 0, -lean, 1, 0, 0); g.lineJoin = g.lineCap = 'round'; const ink = f => { g.globalCompositeOperation = 'lighter'; g.fillStyle = g.strokeStyle = col; f(); }, light = f => { g.globalCompositeOperation = 'multiply'; g.fillStyle = g.strokeStyle = cut; f(); };
@@ -113,7 +110,7 @@ export function shadowClothes(g, col, cut, ids, lean = 0) {
   g.restore(); g.globalCompositeOperation = 'source-over';
 }
 
-/** His portrait on a card: the count in the light of a lamp, black with lines of light where he wears what she wears. */
+/** His portrait on a card: the count in the light of a lamp, black with lines of light where he wears something. */
 export function portrait(canvas, ids, k = 2) {
   const W = 300, Hh = 210; canvas.width = W * k; canvas.height = Hh * k; const g = canvas.getContext('2d'), m = document.createElement('canvas'); m.width = W * k; m.height = Hh * k; const q = m.getContext('2d');
   g.scale(k, k); g.fillStyle = INK; g.fillRect(0, 0, W, Hh); g.save(); g.beginPath(); g.moveTo(-6, Hh); g.quadraticCurveTo(18, 30, W / 2, 6); g.quadraticCurveTo(W - 18, 30, W + 6, Hh); g.closePath(); g.clip(); g.fillStyle = '#eca034'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#c9622c'; for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) disc(g, 14 + i * 27 + (j % 2) * 13, 12 + j * 27, 3.4), g.fill();

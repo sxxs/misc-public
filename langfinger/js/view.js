@@ -1,325 +1,146 @@
-// The picture. Below: one WebGL pass that lights the back walls with the formula of light.js and cuts the shadows out of it.
-// Above: a 2D canvas with everything that stands in front of the wall. Nothing here changes the world.
-import { CLOTHES } from './nights.js';
-import { HOUSE as H } from './house.js';
-import { glsl, lux, moonLux, strength, HOLD, TAN } from './light.js';
-import * as F from './figures.js'; import * as G from './geist.js'; import { camera as lens, settle } from './camera.js'; import { TUNE, find } from './sim.js';
-const { INK, CREAM, LILAC, at } = F, { sin, cos, abs, max, min, floor, ceil, round, hypot, atan2, PI } = Math;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = (a, b, k, dt) => dt === Infinity ? b : b + (a - b) * Math.exp(-k * dt);
-const rnd = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); };
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = h => `vec3(${rgb(h).map(c => c.toFixed(4)).join(',')})`;
-const WALL = { x: -.3, y: -.3, w: 12.6, h: 6.8 }, SPAN = .46; // metres of the wall texture; drawn wing span of the bat
-// wall, pattern, furniture, highlight: by night, in lamp light, in moonlight, in the torch
-export const TONES = { night: ['#161437', '#201d4c', '#272356', '#38337a'], lamp: ['#eca034', '#c9622c', '#8f4526', '#d9772e'], moon: ['#96bee1', '#6c94c8', '#4a68a4', '#7ea6d6'], torch: ['#fdf4d6', '#f0d99a', '#d3a868', '#f3dfa6'] };
+// The picture and the finger. The house by night, a round hole of light in it, and in the hole the count: he is what is missing in the light. All on one 2D canvas.
+// The rules are in sim.js; cards and saving in main.js.
+import { HOUSE as H } from './house.js'; import * as F from './figures.js'; import * as G from './geist.js'; 
+import { createWorld, step, wanted, goal, aim, next, onBack, tickles, RULE, DT } from './sim.js'; import { CLOTHES } from './nights.js';
+const { INK, CREAM, GOLD, RED, LILAC, TONES, at, outlined } = F, { sin, cos, abs, min, max, round, floor, ceil, hypot, exp, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, near = (a, b, rate, dt) => b + (a - b) * exp(-rate * dt);
+const WALL = { x: -.3, y: -.3, w: 12.6, h: 6.8 }, $ = s => document.querySelector(s), canvas = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, ceil(w)); c.height = max(1, ceil(h)); return [c, c.getContext('2d')]; };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1] };
 
-const FRAG = `precision highp float;
-uniform sampler2D uWall,uMask; uniform vec4 uCam,uMR,uL[4],uT,uB; uniform vec3 uCh[4],uM; uniform vec4 uPow,uDens; uniform vec4 uLead;
-${glsl(H)}
-const vec3 INK=${v3(INK)}, SKY=${v3(F.SKY)}, EARTH=${v3(F.EARTH)}, PALE=vec3(.29,.2,.33), WARM=vec3(1.,.86,.52);
-float hash(float n){ return fract(sin(n*12.9898)*43758.547); }
-float cut(float v, float l, float w){ return mix(smoothstep(-w,w,l-abs(fract(v)-.5)*2.),clamp(l,0.,1.),smoothstep(.3,.7,w)); } // too fine for the screen: a flat tone instead of flicker
-vec3 ton(vec3 a, vec3 b, vec3 c, vec3 d, vec3 t){ return mix(mix(mix(a,b,t.r),mix(c,d,t.r),t.b),INK,t.g); }
-void main(){
-  float px=uCam.z; vec2 p=vec2(uCam.x+gl_FragCoord.x*px, uCam.y+gl_FragCoord.y*px);
-  if(p.x<-.3||p.x>12.3||p.y<-.3||p.y>6.5){ gl_FragColor=vec4(p.y<0.?EARTH:SKY,1.); return; }
-  vec3 t=texture2D(uWall,(p-vec2(${WALL.x},${WALL.y}))/vec2(${WALL.w},${WALL.h})).rgb;
-  vec3 night=ton(${TONES.night.map(v3).join(',')},t);
-  float bd=length(p-uB.xy); night=mix(night,night*1.45+vec3(.015,.012,.04),uB.z*(1.-smoothstep(.2,.62,bd))); // a breath of light around the bat, so that one never loses it
-  night=mix(mix(INK,${v3('#312c70')},t.b*(1.-t.g)*.45+t.r*.12),night,uM.z);
-  vec2 mv=(p-uMR.xy)*uMR.z; vec3 mk=vec3(0.), hl=vec3(0.); if(mv.x>0.&&mv.y>0.&&mv.x<1.&&mv.y<1.){ mk=texture2D(uMask,mv).rgb; float o=uB.w*uMR.z; hl=max(max(texture2D(uMask,mv+vec2(o,0.)).rgb,texture2D(uMask,mv-vec2(o,0.)).rgb),max(texture2D(uMask,mv+vec2(0.,o)).rgb,texture2D(uMask,mv-vec2(0.,o)).rgb)); }
-  vec4 e,m,h; float all=AMB, mo=moonLux(p,uM.y,uM.x), td=length(p-uT.xy), to=uT.w>.5&&td*td<=uT.z*uT.z?TORCH:0.; vec3 q=vec3(p,0.);
-  ${[0, 1, 2, 3].map(i => `e[${i}]=lampLux(uL[${i}],q,uM.y); m[${i}]=e[${i}]>0.?smoothstep(.5-uMR.w,.5+uMR.w,dot(mk,uCh[${i}])):0.; h[${i}]=dot(hl,uCh[${i}]);`).join('\n  ')}
-  all+=mo+to+e.x+e.y+e.z+e.w; vec4 share=e/all, holds=step(HOLD,share), rest=e*(1.-m);
-  vec4 own=m*uLead, il=own*holds, pl=own*(1.-holds)*step(.045,share), ot=(m-own)*step(.045,share); // only the count who has hands is black; the other lamps throw a faint silhouette
-  float ink=max(max(il.x,il.y),max(il.z,il.w)), pale=max(max(pl.x,pl.y),max(pl.z,pl.w)), faint=max(max(ot.x,ot.y),max(ot.z,ot.w));
-  vec3 c=night; float best=max(max(rest.x,rest.y),max(rest.z,rest.w)), full=max(max(e.x,e.y),max(e.z,e.w));
-  if(full>0.){ vec4 L=uL[0]; float pw=uPow.x, dn=uDens.x, hh=h.x; if(e.y>=full){ L=uL[1]; pw=uPow.y; dn=uDens.y; hh=h.y; } if(e.z>=full){ L=uL[2]; pw=uPow.z; dn=uDens.z; hh=h.z; } if(e.w>=full){ L=uL[3]; pw=uPow.w; dn=uDens.w; hh=h.w; }
-    vec2 d=p-L.xy; float r=length(d), a=atan(d.x,-d.y), in0=-d.y-sqrt(d.x*d.x+L.z*L.z)/${TAN.toFixed(1)}; // how far inside the rim of the light
-    float E=full, tone=min(.98,1.7*E/(E+1.7))*(L.z>0.&&L.y==uL[2].y&&L.x==uL[2].x?1.-.42*smoothstep(2.2,5.6,r):1.); tone*=smoothstep(-.05,.11,in0); tone=max(tone,hh*.93*step(.0,in0)*min(1.,E))*pw; // light is cut as rays; around the count the knife leaves the wall bright
-    float wob=(sin(r*13.+a*31.)+sin(r*7.3-a*17.))*.035, v=a*dn+wob, w=max(.05,dn*px/max(r,.1));
-    t*=1.-.8*hh; vec3 lit=ton(${TONES.lamp.map(v3).join(',')},t); lit=mix(lit,mix(lit,WARM,.42),cut(v*.5+.25,(E-6.)*.09,w)*(1.-t.g)); c=mix(night,lit,cut(v,tone,w)); }
-  if(mo>max(best,.2)){ float yy=p.y+${H.moon.slope}*p.x; c=mix(night,ton(${TONES.moon.map(v3).join(',')},t),cut(yy*13.,1.12*mo/(mo+1.2),max(.05,13.*px))*(.35+.65*uM.z)); }
-  c=mix(c,PALE,faint*(1.-max(ink,pale))*.42);
-  if(pale>0.){ float o=uCam.w*uMR.z, d=o*.71; vec4 a=vec4(texture2D(uMask,mv+vec2(o,0.)).r,texture2D(uMask,mv-vec2(o,0.)).r,texture2D(uMask,mv+vec2(0.,o)).r,texture2D(uMask,mv-vec2(0.,o)).r), b=vec4(texture2D(uMask,mv+vec2(d,d)).r,texture2D(uMask,mv-vec2(d,d)).r,texture2D(uMask,mv+vec2(d,-d)).r,texture2D(uMask,mv-vec2(d,-d)).r); a=min(a,b);
-    c=mix(mix(c,PALE,pale*.66),vec3(.085,.06,.16),pale*(1.-smoothstep(.3,.62,min(min(a.x,a.y),min(a.z,a.w))))); } // pale: a flat veil, but his outline stays whole
-  c=mix(c,INK,ink);
-  // light in the air: rays under each shade, a glow around the bulb
-  ${[0, 1, 2, 3].map(i => `if(uL[${i}].w>0.){ vec2 d=p-uL[${i}].xy; float r=length(d); if(r<1.9){ float a=atan(d.x,-d.y), k=a*uDens[${i}]*.33, len=(.8+1.25*hash(floor(k)+${i}.))*mix(1.,.55,smoothstep(.5,1.35,abs(a))); if(passes(uL[${i}].xyz,vec3(p,uL[${i}].z))){ c=mix(c,WARM,(1.-ink)*uPow[${i}]*.62*step(abs(a),1.38)*cut(k,.5,max(.08,uDens[${i}]*.33*px/max(r,.05)))*max(0.,1.-r/len)); d.y+=.02; c+=WARM*uPow[${i}]*(1.-ink)*.7*exp(-dot(d,d)*6.5); } } }`).join('\n  ')}
-  { float yy=p.y+${H.moon.slope}*p.x; if(p.x>0.&&p.x<${H.moon.z0}&&p.y>3.2&&yy>${H.moon.y0}&&yy<${H.moon.y1}) c=mix(c,${v3('#96bee1')},uM.x*(1.-ink)*.42*cut(yy*13.,.24,max(.05,13.*px))); }
-  if(to>0.){ vec3 tc=ton(${TONES.torch.map(v3).join(',')},t*vec3(1.,.55,1.)); c=tc; } if(uT.w>.5) c=mix(c,vec3(.06,.055,.15),smoothstep(2.2*px,.6*px,abs(td-uT.z+1.7*px)));
-  gl_FragColor=vec4(c,1.);
-}`;
+/** One thing, whatever it is, about .4 m. */
+const item = (g, id, x = 0, y = 0, { s = 1, rot = 0 } = {}) => id === 'muetze' ? at(g, x, y, s, () => G.muetze(g), rot) : id === 'sarg' ? at(g, x, y + .2 * s, .42 * s, () => { outlined(g, () => { g.beginPath(); g.moveTo(-.26, 0); g.lineTo(-.42, -.72); g.lineTo(-.2, -1.06); g.lineTo(.2, -1.06); g.lineTo(.42, -.72); g.lineTo(.26, 0); g.closePath(); }, '#7040b0', .04, .04); g.fillStyle = GOLD; at(g, 0, -.62, .5, () => F.batShape(g, .4)); }) : F.thing(g, id, x, y - (CLOTHES[id] ? 0 : .02 * s), { s, rot });
 
-/** view.whole: the whole house is visible. view.still(w, { tour: true }): on a phone the next pictures travel once from the coffin to the bat (view.touring). */
-export function createView(glCanvas, inkCanvas, { low = false } = {}) {
-  const g = inkCanvas.getContext('2d'), new2d = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
-  let N = low ? 256 : 512; let [maskC, mg] = new2d(N, N, { alpha: false }), chans = [['#f00', '#0ff'], ['#0f0', '#f0f'], ['#00f', '#ff0']];
-  let gl = null, prog, U, texWall, texMask, wallC, frontC, frontK = 1, flat = null, W = 390, Hh = 844, dpr = 1, glK = 1, base = 97, tall = true;
-  const cam = { x: 2, k: 97, sky: 100 }, V = { scale: 97, finger: false };
-  // own animation state
-  const A = { t: 0, pose: 0, pt: 0, lean: 0, hx: null, vx: 0, open: 1, shock: 0, pops: H.lamps.map(() => 0), swing: H.lamps.map(() => 0), was: H.lamps.map(() => false), last: null, parts: [], shake: 0, caseOpen: 0, lid: 1, lever: 1, roll: 0, cartX: null, swingT: {}, net: 0, wipe: 0, flick: 1, show: 0, grip: 0, bump: 0, side: 1, push: 0, tour: null, tw: null, badge: 0, nope: 0, wob: 0, fist: 0, hm: { why: '', t: 0 }, hit: {}, need: 0, peek: null };
-  const calm = !!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches; // then nothing shakes
+/** mem: { knows, tries } what the player has learned, kept by the shell. over(w) is called when a night has ended and its last moment was seen. */
+export function createStage({ ink, snd, mem, over }) {
+  const g = ink.getContext('2d'); let w = null, state = 'off', wear = [], acc = 0, after = 0, W = 390, Hh = 844, dpr = 1, k = 97, sky = 100, camX = 2, pics = null, picK = 0, front = null, frontK = 1, t = 0, pose = 0, parts = [], shake = 0;
+  const an = { tilt: 0, drag: 0, rise: 0, face: 1, x: 0, y: 0, lean: 0, hx: null, grow: 0, off: 0 }; let fig, fg, inv, ig, disc, dg, D = 0;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let low = new URLSearchParams(location.search).has('low');
 
-  // ---------- WebGL
-  function initGL() {
-    const opt = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }; try { gl = glCanvas.getContext('webgl', opt) || glCanvas.getContext('experimental-webgl', opt); } catch { gl = null; } if (!gl) return;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); return s; };
-    try {
-      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(prog));
-    } catch (err) { console.warn('wall shader', err); V.error = String(err); gl = null; return; }
-    gl.useProgram(prog); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    U = Object.fromEntries(['uWall', 'uMask', 'uCam', 'uMR', 'uL', 'uCh', 'uPow', 'uDens', 'uT', 'uB', 'uM', 'uLead'].map(n => [n, gl.getUniformLocation(prog, n)])); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-    texWall = tex(0); texMask = tex(1); gl.uniform1i(U.uWall, 0); gl.uniform1i(U.uMask, 1);
-  }
-  glCanvas.addEventListener?.('webglcontextlost', e => { e.preventDefault(); V.lost = true; const k = 60, [c, x] = new2d(WALL.w * k, WALL.h * k, { alpha: false }); x.setTransform(k, 0, 0, k, -WALL.x * k, (WALL.y + WALL.h) * k); F.paintWalls(x, H); flat = plainWalls(c, 1); }); // the 2D picture steps in
-  glCanvas.addEventListener?.('webglcontextrestored', () => { V.lost = false; flat = null; initGL(); painted = 0; paint(); });
-  function upload() { if (!gl || !wallC) return; gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, wallC); }
-  /** Pictures that never change: the walls as tones, and the things in front of them. Painted once per screen size. */
-  let painted = 0;
+  // ---------- pictures that never change
   function paint() {
-    const maxT = gl ? min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)) : 2048, k = min(maxT / WALL.w, base * dpr), kk = min(210, base * dpr); if (abs(k / painted - 1) < .04) return; painted = k;
-    let c; [wallC, c] = new2d(round(WALL.w * k), round(WALL.h * k), { alpha: false }); c.setTransform(k, 0, 0, k, -WALL.x * k, (WALL.y + WALL.h) * k); F.paintWalls(c, H);
-    const f = F.FRONT; frontK = kk; [frontC, c] = new2d(ceil((f.x1 - f.x0) * kk), ceil((f.y1 - f.y0) * kk)); c.setTransform(kk, 0, 0, kk, -f.x0 * kk, f.y1 * kk); F.paintFront(c, H);
-    if (gl) { upload(); wallC = null; } else flat = plainWalls(wallC);
+    const r = ink.getBoundingClientRect(); W = r.width || innerWidth; Hh = r.height || innerHeight; dpr = min(low ? 1 : 2.5, devicePixelRatio || 1); ink.width = round(W * dpr); ink.height = round(Hh * dpr); k = min(W / 4, Hh / 7.2); if (k * 12.6 > W && k * 12.6 < W * 1.3) k = W / 12.6; sky = (Hh - 6.2 * k) * (Hh - 6.2 * k > 200 ? .55 : .62);
+    const kk = min(170, k * dpr); if (!pics || abs(kk / picK - 1) > .04) { picK = kk;
+      const [src, c] = canvas(WALL.w * kk, WALL.h * kk); c.fillStyle = '#000'; c.fillRect(0, 0, src.width, src.height); c.setTransform(kk, 0, 0, kk, -WALL.x * kk, (WALL.y + WALL.h) * kk); F.paintWalls(c, H); const d = c.getImageData(0, 0, src.width, src.height).data, I = hex(INK);
+      pics = ['night', 'torch'].map(n => { const T = TONES[n].map(hex), [o, x] = canvas(src.width, src.height), im = x.createImageData(o.width, o.height), q = im.data, lit = n === 'torch' ? .55 : 1; for (let i = 0; i < d.length; i += 4) { const a = d[i] / 255, b = d[i + 1] / 255 * lit, e = d[i + 2] / 255; for (let j = 0; j < 3; j++) { const v = mix(mix(T[0][j], T[1][j], a), mix(T[2][j], T[3][j], a), e); q[i + j] = mix(v, I[j], b); } q[i + 3] = 255; } x.putImageData(im, 0, 0); return o; });
+      const f = F.FRONT; frontK = kk; const [fc, x] = canvas((f.x1 - f.x0) * kk, (f.y1 - f.y0) * kk); x.setTransform(kk, 0, 0, kk, -f.x0 * kk, f.y1 * kk); F.paintFront(x, H); front = fc; }
+    D = ceil(2 * RULE.R * k * dpr); [fig, fg] = canvas(D, D); [inv, ig] = canvas(D, D); [disc, dg] = canvas(D, D);
   }
-  V.resize = () => {
-    const r = inkCanvas.getBoundingClientRect?.() || {}; W = r.width || innerWidth || 390; Hh = r.height || innerHeight || 844; dpr = low ? 1 : clamp(window.devicePixelRatio || 1, 1, 2);
-    base = min(W / 4, Hh / 7.2); if (base * 12.6 > W && base * 12.6 < W * 1.3) base = W / 12.6; tall = base * 12.6 > W + 1; V.whole = !tall;
-    for (const [c, k] of [[inkCanvas, dpr], [glCanvas, dpr * glK]]) { const w = round(W * k), h = round(Hh * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
-    paint(); cam.k = base; frame();
-  };
-  /** Called when 50 pictures took long. Halves the wall once and looks whether that helped; a phone that saves power simply shows 30 pictures a second and gets its fine picture back. */
-  const pace = { last: 0, avg: 0, before: 0, state: 0 };
-  V.coarser = () => { if (pace.state === 0) { pace.before = pace.avg; pace.state = 1; glK = dpr > 1 ? .5 : .7; V.resize(); } else if (pace.state === 1) { pace.state = 2; if (pace.avg > pace.before * .8) { glK = 1; V.resize(); } } };
-  function frame() { settle(cam, W); V.scale = cam.k; const free = Hh - 6.2 * cam.k; cam.sky = free * (free > 200 ? .55 : .62); }
-  V.toHouse = (px, py) => ({ x: cam.x + (px - W / 2) / cam.k, y: 6.2 - (py - cam.sky) / cam.k });
-  V.toScreen = (x, y) => [W / 2 + (x - cam.x) * cam.k, cam.sky + (6.2 - y) * cam.k];
-  const toS = V.toScreen;
+  const X = x => W / 2 + (x - camX) * k, Y = y => sky + (6.2 - y) * k;
+  function camera(dt) { const to = w.man.x - w.man.dir * .55, half = W / 2 / k; camX = dt === Infinity ? to : near(camX, to, 3.2, dt); camX = 12.6 * k <= W + 1 ? 6 : clamp(camX, half - .3, 12.3 - half); }
 
-  // ---------- fallback without WebGL: the same tones as two finished pictures and a coarse map of the light
-  function plainWalls(src, s = .5) {
-    const w = round(src.width * s), h = round(src.height * s), out = {}; const [c, x] = new2d(w, h); x.drawImage(src, 0, 0, w, h); const d = x.getImageData(0, 0, w, h);
-    for (const n of ['night', 'lamp', 'moon']) { const T = TONES[n].map(q => rgb(q).map(v => v * 255)), I = rgb(INK).map(v => v * 255), [cc, y] = new2d(w, h), o = y.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const r = d.data[i] / 255, gr = d.data[i + 1] / 255, b = d.data[i + 2] / 255; for (let k = 0; k < 3; k++) { const v = mix(mix(T[0][k], T[1][k], r), mix(T[2][k], T[3][k], r), b); o.data[i + k] = mix(v, I[k], gr); } o.data[i + 3] = 255; } y.putImageData(o, 0, 0); out[n] = cc; }
-    out.key = ''; const G = 20; out.maps = ['lamp', 'moon'].map(() => new2d(ceil(WALL.w * G), ceil(WALL.h * G))); out.lit = ['lamp', 'moon'].map(() => new2d(w, h)); out.G = G; return out;
+  // ---------- the picture
+  function draw() {
+    const K = k * dpr, m = w.man, L = w.lan, sx = shake && !calm ? sin(t * 70) * shake * 5 : 0, blinkOf = s => (t + s) % 3.7 < .12; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = F.SKY; g.fillRect(0, 0, ink.width, ink.height); g.fillStyle = F.EARTH; g.fillRect(0, Y(0) * dpr, ink.width, ink.height); g.translate(sx * dpr, 0);
+    { g.fillStyle = '#b9b4e6'; for (let i = 0; i < 40; i++) { const a = sin(i * 127.1) * 43758.5453, b = sin(i * 311.7) * 24634.6345; g.globalAlpha = .3 + .5 * (i % 7) / 7; g.fillRect((a - floor(a)) * W * dpr, (b - floor(b)) * (sky - 6) * dpr, dpr * (i % 5 ? 1.2 : 2.2), dpr * (i % 5 ? 1.2 : 2.2)); } g.globalAlpha = 1; }
+    const wall = (c, i, ox, oy) => c.drawImage(pics[i], ox, oy, WALL.w * K, WALL.h * K), wx = X(WALL.x) * dpr, wy = Y(WALL.y + WALL.h) * dpr; wall(g, 0, wx, wy);
+    // the circle: bright wall, and the count is what is missing in it
+    const cx = X(L.x) * dpr, cy = Y(L.y) * dpr, R = RULE.R * K; dg.setTransform(1, 0, 0, 1, 0, 0); dg.globalCompositeOperation = 'source-over'; dg.fillStyle = F.SKY; dg.fillRect(0, 0, D, D); wall(dg, 1, wx - cx + R, wy - cy + R);
+    const s = shadow(); if (s) { ig.globalCompositeOperation = 'source-over'; ig.fillStyle = '#fff'; ig.fillRect(0, 0, D, D); ig.globalCompositeOperation = 'difference'; ig.drawImage(fig, 0, 0); dg.globalCompositeOperation = 'multiply'; dg.drawImage(inv, 0, 0); dg.globalCompositeOperation = 'lighten'; dg.fillStyle = INK; dg.fillRect(0, 0, D, D); }
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.drawImage(disc, cx - R, cy - R); g.restore();
+    const look = m.mode === 'look' || m.mode === 'snatch', ha = tickles(w), warn = m.mode === 'warn' && !ha, q = warn ? clamp(m.tm / m.len, 0, 1) : 0; g.lineWidth = (look ? 7 : warn ? 5 : 3) * dpr; g.strokeStyle = look ? RED : INK; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); if (warn) { g.strokeStyle = GOLD; g.lineCap = 'butt'; g.beginPath(); g.arc(cx, cy, R, -PI / 2 + q * 2 * PI, 1.5 * PI); g.stroke(); } // the rim runs out while he is quiet, and is red while he looks
+    g.setTransform(1, 0, 0, 1, sx * dpr, 0); { const f = F.FRONT, k2 = K / frontK; g.drawImage(front, X(f.x0) * dpr, Y(f.y1) * dpr, front.width * k2, front.height * k2); }
+    g.setTransform(K, 0, 0, K, (X(0) + sx) * dpr, Y(0) * dpr); furniture();
+    if (s && w.on) { g.lineCap = 'round'; const lx = L.x, ly = -(L.y + RULE.R - .22); for (const e of [-1, 1]) { g.strokeStyle = 'rgba(180,120,30,.75)'; g.lineWidth = 1.6 / k; g.beginPath(); g.moveTo(lx, ly); g.lineTo(s.x + e * .262 * s.u, -(s.y + .085 * s.u)); g.stroke(); } }
+    keeper(look, warn, ha, q, blinkOf);
+    at(g, L.x, -(L.y + RULE.R - .2), 1.15, () => G.lantern(g, { t: pose, swing: clamp((w.man.x - w.man.dir * RULE.back - L.x) * .3, -.4, .4) }));
+    { const l = wanted(w); g.lineCap = 'round'; for (const o of l) { const p = w.pull[o.id]; if (p) for (const [c, e] of [[INK, .1], [GOLD, .055]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.arc(o.x, -o.y, .27, -PI / 2, -PI / 2 + max(.05, p) * 6.283); g.stroke(); } } if (w.arm.there) F.fist(g, w.arm.x, -w.arm.y, clamp(w.h * .8, 1, 1.9), w.arm.side); }
+    // the bat: what she got hangs from her feet for a moment, then it is up in the row
+    const bed = w.over === 'won' && w.done.sarg ? after : 0; if (bed < 1) { const b = bed ? { ...w.bat, x: mix(w.bat.x, 9.82, min(1, bed * 1.4)), y: mix(w.bat.y, 4.15, min(1, bed * 1.4)) } : w.bat, sp = hypot(b.vx, b.vy), flap = [-.75, .1, .95, .3][floor(t * (9 + min(5, sp))) % 4], size = max(.46, 24 / k); if (m.mode === 'snatch') F.bat(g, b.x + sin(t * 40) * .03, -b.y, size, { flap: sin(t * 30), mood: 'oh', tilt: sin(t * 17) * .3 }); else F.bat(g, b.x, -b.y + flap * .02, size, { flap, tilt: clamp((b.vx - m.dir * (m.mode === 'walk' ? 1 : 0)) * .08, -.35, .35), look: [m.x > b.x ? .7 : -.7, .2], blink: blinkOf(1), mood: w.over === 'won' ? 'happy' : look && w.on ? 'oh' : 'smirk' }); }
+    edge(); effects(); row();
   }
-  function drawPlain(w, shadows) {
-    const x = V.lost ? g : glCanvas.getContext('2d'); if (!x || !flat) return; const cv = x.canvas, S = cv.width / W, k = cam.k * S, [ox, oy] = toS(WALL.x, WALL.y + WALL.h); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = F.SKY; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = F.EARTH; x.fillRect(0, toS(0, 0)[1] * S, cv.width, cv.height);
-    const key = w.lamps.map(l => +l.on).join('') + round(w.moon * 4) + round(w.cart.x * 20); if (key !== flat.key) { flat.key = key;
-      flat.maps.forEach(([c, m], n) => { const im = m.createImageData(c.width, c.height); for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const X = WALL.x + (i + .5) / flat.G, Y = WALL.y + WALL.h - (j + .5) / flat.G; if (X < 0 || X > 12 || Y < 0 || Y > 6.2) continue; const E = n ? moonLux(H, X, Y, w.cart.x, w.moon) : w.lamps.reduce((a, l) => a + (l.on ? lux(H, l, X, Y, 0, w.cart.x) : 0), 0); im.data[(j * c.width + i) * 4 + 3] = 255 * min(1, 1.3 * E / (E + 1.4)); } m.putImageData(im, 0, 0); const [d, y] = flat.lit[n]; y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, d.width, d.height); y.drawImage(c, 0, 0, d.width, d.height); y.globalCompositeOperation = 'source-in'; y.drawImage(n ? flat.moon : flat.lamp, 0, 0); }); }
-    for (const c of [flat.night, flat.lit[0][0], flat.lit[1][0]]) x.drawImage(c, ox * S, oy * S, WALL.w * k, WALL.h * k);
-    if (shadows.length) { const im = mg.getImageData(0, 0, N, N), d = im.data, B = 4, K = mr.s / N, [mx, my] = toS(mr.x, mr.y + mr.s); // the mask becomes ink where the lamp holds, a veil where it is pale
-      for (let j = 0; j < N; j += B) for (let i = 0; i < N; i += B) { const X = mr.x + (i + B / 2) * K, Y = mr.y + mr.s - (j + B / 2) * K; let a = [0, 0, 0]; if (d[(j * N + i) * 4] | d[(j * N + i) * 4 + 1] | d[(j * N + i) * 4 + 2] | d[((j + 3) * N + i + 3) * 4] | d[((j + 3) * N + i + 3) * 4 + 1] | d[((j + 3) * N + i + 3) * 4 + 2]) a = shadows.map(s => { const k = strength(H, w.lamps, s.i, X, Y, w.cart.x, w.moon, w.man.torch); return k <= .045 ? 0 : !s.lead ? .3 : k >= HOLD ? 1 : .6; });
-        for (let y = j; y < j + B; y++) for (let x = i; x < i + B; x++) { const o = (y * N + x) * 4; d[o + 3] = max(d[o] * a[0], d[o + 1] * (a[1] || 0), d[o + 2] * (a[2] || 0)); d[o] = 9; d[o + 1] = 8; d[o + 2] = 24; } }
-      ink ||= new2d(N, N); ink[1].putImageData(im, 0, 0); x.drawImage(ink[0], mx * S, my * S, mr.s * k, mr.s * k); }
-    const T = w.man.torch; if (T.on && A.net < .9) { const [tx, ty] = toS(T.x, T.y); x.fillStyle = TONES.torch[0]; x.beginPath(); x.arc(tx * S, ty * S, T.r * k, 0, 7); x.fill(); }
+  /** The count as a black figure in the circle; in his hand he shrinks and is pulled away. */
+  function shadow() {
+    const m = w.man, pull = m.mode === 'snatch' ? clamp((m.tm - .35) / .6, 0, 1) : 0; if (!w.on || w.over === 'lost' || pull >= 1) return null; const fl = w.lan.y - RULE.up, e = pull * pull, grown = 1 - (1 - an.grow) ** 2, h = w.h * grown * (1 - e * .9), hand = grip(), x = mix(w.head.x, hand[0], e), y = mix(fl + h, hand[1], e), u = max(.05, h / F.FLOOR), K = k * dpr;
+    fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalCompositeOperation = 'source-over'; fg.fillStyle = '#000'; fg.fillRect(0, 0, D, D); fg.setTransform(u * K, 0, 0, u * K, (x - w.lan.x + RULE.R) * K, (w.lan.y - y + RULE.R) * K); const a = w.arm, o = wanted(w).find(q => q.id === a.id), p = o && w.pull[o.id] || 0, scared = m.mode === 'snatch' || m.mode === 'look', dx = o ? o.x - x : 0;
+    F.count(fg, '#fff', '#000', { lean: an.lean + (pull ? sin(t * 24) * .15 : 0), sway: pose * 2.2, flap: sin(pose * 13) * .8, open: scared ? 1.35 : 1, look: [clamp(dx, -1, 1), .2], mood: scared ? 'oh' : p > .5 ? 'grin' : 'smirk', arm: a.out > .02 && grown > .9 ? { out: a.out, side: a.side, x: (a.x - x) / u, y: (y - a.y) / u, grip: a.there ? 1 : 0 } : null }); if (grown > .9 && worn().length) G.shadowClothes(fg, '#fff', '#000', worn(), an.lean); return { x, y, u };
   }
-  let ink;
-
-  // ---------- shadows of the bat, one per burning lamp; the leading one is the count with arms
-  const mr = { x: 0, y: 0, s: 4 };
-  function headroom(w, l, x, y, h) { let r = 0; while (r < .3 * h && lux(H, l, x, y + r + .04, 0) > 0) r += .04; return r; }
-  function shadowList(w) {
-    const b = w.bat, out = []; if (b.mode === 'coffin' || b.mode === 'caught') return out;
-    w.lamps.forEach((l, i) => {
-      if (!l.on) return; const lead = i === w.lead, fl = l.y < 3.1 || l.id === 'leuchter' ? 0 : H.slab.y1;
-      if (lead) { const h0 = max(.5, w.head.y - fl), room = headroom(w, l, w.head.x, w.head.y, h0), cutTop = max(0, .2 * h0 - room), h = h0 - cutTop; out.unshift({ i, l, lead, x: w.head.x, y: fl + h, fl, h, u: h / F.FLOOR, ear: clamp((room + cutTop - .13 * h0) / (.13 * h0), 0, 1) }); return; }
-      if (b.z >= l.z - .15 || !lux(H, l, b.x, b.y, b.z)) return; const s = l.z / (l.z - b.z), x = l.x + (b.x - l.x) * s, y = l.y + (b.y - l.y) * s, h = y - fl; if (h < .5 || s > 12) return; out.push({ i, l, x, y, fl, h, u: h / F.FLOOR, ear: 1 });
-    }); return out.slice(0, 3);
+  const worn = () => [...wear, ...Object.keys(w.done)];
+  const grip = () => { const m = w.man; return [m.x + m.face * .62, m.y + 1.05]; }; // where the ghost pulls the shadow to
+  function keeper(look, warn, ha, q, blinkOf) {
+    const m = w.man, up = next(w), T = pose, sit = m.what === 'tea' && m.rest > 0 && !look; let reach = null;
+    if (m.mode === 'snatch') { const e = clamp(m.tm / .16, 0, 1), p = clamp((m.tm - .35) / .6, 0, 1) ** 2, tx = mix(w.head.x, grip()[0], p), ty = mix(w.lan.y - RULE.up + w.h * .8, grip()[1], p); reach = [mix(.3, (tx - m.x) * m.face, e), -mix(1, ty - m.y, e)]; }
+    else if (m.what === 'dust' && m.rest > 0 && m.mode === 'walk') reach = [.5 + sin(t * 6) * .1, -1.15 - sin(t * 6 + 1) * .12]; // he wipes the dust away
+    const mood = m.mode === 'snatch' ? 'happy' : look ? 'hunt' : warn ? 'sus' : 'calm', sn = m.mode === 'sneeze' ? .6 + .4 * clamp(m.tm / .5, 0, 1) : ha ? .59 * clamp((m.tm - m.len * .4) / (m.len * .6), .02, 1) : 0, has = id => w.n.back.some(o => o.id === id);
+    g.save(); g.translate(m.x, -m.y - (sit ? .12 : 0)); const f = abs(an.face) < .25 ? .25 * (an.face < 0 ? -1 : 1) : an.face; g.scale(f, 1); G.ghost(g, { t: T, tilt: an.tilt, drag: an.drag, rise: an.rise, mood, reach, sit, sip: sit && m.mode === 'walk' ? clamp(sin(t * 1.5) * 3 - 1.6, 0, 1) : 0, sneeze: sn, lit: true, blink: blinkOf(2), hat: has('hut') && !w.done.hut, bald: has('muetze') && !!w.done.muetze });
+    if (reach && m.mode === 'walk') outlined(g, () => { g.beginPath(); g.ellipse(reach[0] + .06, reach[1], .1, .07, sin(t * 6) * .4, 0, 7); }, '#e07a5a', .02, .016); g.restore();
+    for (const o of [...w.n.back].reverse()) { if (w.done[o.id]) continue; const p = onBack(w, o), now = o === up, held = now && w.arm.there && w.arm.id === o.id; if (now && !held) call(p.x, p.y, .16); if (o.id !== 'muetze' && o.id !== 'hut') item(g, o.id, p.x + (held ? sin(t * 38) * .02 : 0), -p.y, { s: now ? 1.05 : .8, rot: sin(t * 3 + p.y) * .12 }); } // what comes next calls
+    const by = -(m.y + (has('hut') && !w.done.hut ? 2.4 : 2.02)), a = look ? 1 : warn ? .55 + .45 * q : ha ? .9 : 0; if (a) at(g, m.x + m.dir * .1, by - .06, 1.25 * a, () => ha ? tickle() : sign(look ? '!' : '?')); else if (m.mode === 'walk') for (const i of [0, 1]) { const c = (t * .9 + i * .5) % 1; g.globalAlpha = min(1, 3 * (1 - c)); note(m.x + m.dir * (.38 + c * .35), -(m.y + 1.3 + c * .6), 1.7); g.globalAlpha = 1; }
   }
-  const fistSize = s => clamp(s.u * .8, 1, 2.6); let armNow = null;
-  // one thing to wear, never more: while the new one runs up to her the old one is on its way to the ceiling
-  const onBatNow = w => { const id = w.dress ? (w.dress.p > .5 ? w.dress.id : w.dress.p < .15 ? w.wears : null) : w.wears; return id === 'hut' && w.man.hat ? null : id; };
-  const onShadow = w => { const id = w.dress ? (w.dress.p > .72 ? w.dress.id : w.dress.p < .15 ? w.wears : null) : w.wears; return id === 'hut' && w.man.hat ? null : id; };
-  function drawMask(w, list) {
-    let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const s of list) { x0 = min(x0, s.x - .62 * s.h); x1 = max(x1, s.x + .62 * s.h); y0 = min(y0, s.fl - .02); y1 = max(y1, s.y + .32 * s.h); if (s.lead && w.arm.out > 0) { x0 = min(x0, w.arm.x - .3 * s.h); x1 = max(x1, w.arm.x + .3 * s.h); y1 = max(y1, w.arm.y + .3 * s.h); } }
-    const half = W / 2 / cam.k + .1; x0 = max(x0, cam.x - half); x1 = min(x1, cam.x + half); y1 = min(y1, 6.3); mr.s = max(1, ceil(max(x1 - x0, y1 - y0) * 4) / 4) + .02; const tx = mr.s / N; mr.x = floor(x0 / tx) * tx; mr.y = floor(y0 / tx) * tx;
-    mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#000'; mg.fillRect(0, 0, N, N); const K = N / mr.s;
-    list.forEach((s, n) => {
-      const u = s.u * K, [col, cut] = chans[n]; mg.setTransform(u, 0, 0, u, (s.x - mr.x) * K, N - (s.y - mr.y) * K); let arm = null; const a = w.arm;
-      if (s.lead && a.out > .02) arm = { out: a.out, side: a.side, x: (a.x - s.x) / s.u, y: (s.y - a.y + (A.grip >= 1 ? .055 * fistSize(s) : 0)) / s.u, grip: A.grip };
-      if (s.lead) armNow = arm; const shock = A.shock > 0, look = lookAt(w, s); F.count(mg, col, cut, { lean: s.lead ? A.lean : 0, sway: A.pt * 2.2, flap: sin(A.pt * 13) * .8, ear: s.ear * (shock ? .75 : 1) * (s.lead && A.bump > .12 ? .1 : 1), open: s.lead ? eyesOpen() : .9, plain: !s.lead, look, mood: shock ? 'oh' : w.over === 'worn' || w.dress ? 'grin' : 'smirk', arm });
-      const q = s.lead && onShadow(w); if (q) { G.shadowClothes(mg, col, cut, [q], A.lean); if (arm && arm.out > .02) { mg.globalCompositeOperation = 'lighter'; mg.fillStyle = col; F.reachOut(mg, arm, A.lean, A.pt * 2.2); mg.globalCompositeOperation = 'source-over'; } } // the arm lies over the clothes, ink exactly where he holds
-    });
+  const call = (x, y, r) => { const c = (t * .8) % 1; g.strokeStyle = `rgba(255,205,40,${(.9 * (1 - c)).toFixed(3)})`; g.lineWidth = .035; g.beginPath(); g.arc(x, -y, r + c * .22, 0, 7); g.stroke(); };
+  function tickle() { outlined(g, () => { g.beginPath(); g.moveTo(-.04, .16); g.lineTo(.0, .3); g.lineTo(.1, .15); g.ellipse(0, 0, .31, .18, 0, 1.2, 7.2); g.closePath(); }, CREAM, .02, .016, CREAM); g.fillStyle = INK; g.font = '100px Lang,system-ui,sans-serif'; g.textAlign = 'center'; at(g, 0, .065, .0021, () => g.fillText('Ha…', 0, 0)); }
+  function sign(c) { outlined(g, () => { g.beginPath(); g.moveTo(-.04, .2); g.lineTo(.03, .32); g.lineTo(.08, .19); g.arc(0, 0, .21, 1.2, 7.2); g.closePath(); }, c === '!' ? RED : GOLD, .02, .016, CREAM); g.strokeStyle = g.fillStyle = c === '!' ? CREAM : INK; g.lineWidth = .055; g.lineCap = 'round'; g.beginPath(); if (c === '!') { g.moveTo(0, -.11); g.lineTo(0, .015); } else { g.arc(0, -.055, .058, -2.9, .9); g.quadraticCurveTo(0, .02, 0, .035); } g.stroke(); g.beginPath(); g.arc(0, .115, .03, 0, 7); g.fill(); }
+  function note(x, y, s) { at(g, x, y, s, () => { for (const [c, e] of [[INK, .05], [CREAM, 0]]) { g.strokeStyle = g.fillStyle = c; g.lineCap = 'round'; g.lineWidth = .022 + e; g.beginPath(); g.moveTo(.035, 0); g.lineTo(.035, -.16); g.quadraticCurveTo(.06, -.1, .1, -.1); g.stroke(); g.beginPath(); g.ellipse(0, 0, .04 + e / 2, .028 + e / 2, -.3, 0, 7); g.fill(); } }); }
+  function furniture() {
+    for (const l of H.lamps) at(g, l.x, -l.y, 1, () => (l.big ? F.chandelier : F.lamp)(g, {}));
+    const c = H.coffin, D = w.done, end = w.over === 'won' && D.sarg, free = D.schlossStern && D.schlossMond ? 1 : 0, lid = end ? clamp((after - 1.15) / .5, 0, 1) : 1 - (w.pull.sarg || 0) * .8; an.glass = near(an.glass || 0, free, 5, 1 / 60);
+    at(g, c.x0, -c.y0, 1, () => F.coffin(g, c.x1 - c.x0, c.y1 - c.y0, { open: an.glass, lid, inside: end && after > 1, lit: abs(w.lan.x - 9.7) < 1.2 && w.lan.y > 4 }));
+    for (const id of ['schlossStern', 'schlossMond']) { const o = LOCKS[id], can = wanted(w).some(q => q.id === id); if (!free || an.glass < .5) F.lock(g, id, o[0], -o[1], !!D[id], w.pull[id] || 0, can ? (t * .8) % 1 : 0); }
+    at(g, H.chair.x, 0, 1, () => { g.scale(-1, 1); F.chair(g, false); }); at(g, H.chair.x + .78, 0, 1, () => F.table(g, false));
+    for (const o of w.n.house) if (!D[o.id] && !o.lock && o.id !== 'sarg') { const held = w.arm.there && w.arm.id === o.id; if (!held) call(o.x, o.y, .16); item(g, o.id, o.x + (held ? sin(t * 38) * .02 : 0), -o.y, { s: 1.05 }); } if (wanted(w).some(o => o.id === 'sarg') && !w.pull.sarg) call(9.82, 3.95, .3);
   }
-  const eyesOpen = () => A.open * (blink(A.pt, 1) ? .08 : 1) * (A.shock > 0 ? 1.35 : 1) * (A.bump > .2 ? .12 : 1);
-  const blink = (t, seed) => { const k = floor(t / 2.7), p = t / 2.7 - k; return p > .3 + rnd(k, seed) * .6 && p < .345 + rnd(k, seed) * .6; };
-  function lookAt(w, s) { let tx = null, ty = 0, d = 3.2; if (w.arm.reach && w.arm.out > .1) { tx = w.arm.x; ty = w.arm.y; } else if (w.man.torch.on && hypot(w.man.x - s.x, w.man.y + 1 - s.y) < 4) { tx = w.man.x; ty = w.man.y + 1.2; } else for (const id in w.things) { const o = w.things[id], q = hypot(o.x - s.x, o.y - s.y); if (q < d && (o.at === 'place' || o.at === 'table')) { d = q; tx = o.x; ty = o.y; } } if (tx === null) return [clamp(A.lean * 3, -1, 1), 0]; const l = hypot(tx - s.x, ty - s.y) || 1; return [(tx - s.x) / l, -(ty - s.y) / l]; }
-
-  // ---------- one picture
-  V.draw = (w, dt = 0, { ghost = null, intro = null, finger = false } = {}) => { if (!w) return; V.finger = finger; { const n = performance.now(), d = n - pace.last; pace.last = n; if (d < 250) pace.avg += (d - pace.avg) * .06; } if (A.tour !== null && !(intro === 0)) A.tour += dt; V.lastWorld = w; animate(w, dt); camera(w, dt); picture(w, ghost, intro); };
-  V.still = (w, { tour = false } = {}) => { A.parts.length = 0; A.bump = 0; A.badge = -1; A.nope = A.wob = A.fist = A.hm.t = A.need = 0; A.hit = {}; A.peek = null; A.tour = tour && tall ? 0 : null; A.tw = { x: w.want.x, y: w.want.y }; A.shake = A.shock = A.lean = A.vx = A.show = 0; A.open = 1; A.hx = null; A.pops.fill(0); A.swing.fill(0); w.lamps.forEach((l, i) => A.was[i] = l.on); A.t = A.pt = 2; animate(w, Infinity); camera(w, Infinity); picture(w); };
-  function animate(w, dt) {
-    const real = dt === Infinity ? 0 : dt; A.t += real; if (A.t - A.pt >= 1 / 12) A.pt = floor(A.t * 12) / 12;
-    const hx = w.lead >= 0 ? w.head.x : w.bat.x; if (A.hx !== null && real > 0 && abs(hx - A.hx) < 1) A.vx = ease(A.vx, clamp((hx - A.hx) / real, -3, 3), 9, real); A.hx = hx; if (real && A.pt !== A.pose) { A.pose = A.pt; A.lean = clamp(A.vx * .11, -.3, .3) - (A.bump > .1 ? A.side * .16 * sin(A.bump * 22) : 0); }
-    w.lamps.forEach((l, i) => { if (l.on !== A.was[i]) { A.was[i] = l.on; if (l.on) { A.pops[i] = 1; A.open = 0; } A.swing[i] = 1; } A.pops[i] = max(0, A.pops[i] - real * 3); A.swing[i] = max(0, A.swing[i] - real * .9); });
-    if (w.lead >= 0) A.open = min(1, A.open + real * 2.6 * (A.pops.some(p => p > .3) ? .2 : 1)); A.shock = max(0, A.shock - real); A.bump = max(0, A.bump - real); for (const k of ['nope', 'wob', 'fist', 'need']) A[k] = max(0, A[k] - real); A.hm.t = max(0, A.hm.t - real); for (const k in A.hit) A.hit[k] = max(0, A.hit[k] - real); if (A.peek && (A.peek.t -= real) <= 0) A.peek = null;
-    { const h = w.held && w.lead >= 0 ? 1 : 0; if (dt === Infinity) A.grip = h; else if (!h) A.grip = 0; else if (A.pt === A.pose && A.gp !== A.pt) { A.gp = A.pt; A.grip = min(1, A.grip + .5); } } // open, closing, closed
-    const done = w.locks.schlossStern && w.locks.schlossMond, lid = w.bat.mode === 'coffin' ? clamp(((w.tm || 0) - .4) / .7, 0, 1) : w.over === 'won' ? 1 : done ? 0 : 1; A.caseOpen = ease(A.caseOpen, done && w.bat.mode !== 'coffin' ? 1 : 0, 5, dt); A.lid = w.bat.mode === 'coffin' ? lid : ease(A.lid, lid, 4, dt);
-    if (A.cartX !== null) A.roll += (w.cart.x - A.cartX) / .07; A.cartX = w.cart.x; A.net = w.man.mode === 'catch' ? (dt === Infinity ? 2 : min(2, A.net + real * 3)) : 0; A.dt = real; A.shake = calm ? 0 : max(0, A.shake - real * 3);
-    for (const p of A.parts) { p.age += real; p.x += (p.vx || 0) * real; p.y += (p.vy || 0) * real; if (p.g) p.vy -= p.g * real; } A.parts = A.parts.filter(p => p.age < p.life);
-    if (w.lead >= 0) A.last = { x: w.head.x, y: w.head.y, h: w.h || 1, floor: w.floor };
+  const LOCKS = { schlossStern: [8.8, 4.3], schlossMond: [9.3, 4.3] };
+  /** What waits outside the picture: a sign at its edge points there. */
+  function edge() {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); let n = 0; for (const o of wanted(w)) { const x = X(o.x); if (x > 0 && x < W || w.over) continue; const s = x < 0 ? -1 : 1, px = s < 0 ? 34 : W - 34, y = Y(o.y) - 4 + n++ * 56, b = sin(t * 5) * 3 * s; g.save(); g.translate(px + b, y); g.lineJoin = 'round'; g.beginPath(); g.moveTo(s * 30, 0); g.lineTo(s * 14, -13); g.lineTo(s * 14, 13); g.closePath(); g.fillStyle = GOLD; g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.fill(); g.beginPath(); g.arc(0, 0, 20, 0, 7); g.stroke(); g.fillStyle = '#1b1840'; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.stroke(); at(g, 0, 0, 66, () => o.lock ? F.lock(g, o.id, 0, .05, false) : item(g, o.id)); g.restore(); }
   }
-  function camera(w, dt) {
-    const lead = w.lead >= 0, b = w.bat;
-    if (A.tour !== null && dt !== Infinity && (lead || (b.mode !== 'fly' && b.mode !== 'hang') || hypot(w.want.x - A.tw.x, w.want.y - A.tw.y) > .2 || A.tour > TOUR)) A.tour = null; // whoever acts has seen enough
-    lens(cam, w, dt, W, base, V.finger);
-    if (A.tour !== null) { const half = W / 2 / cam.k, p = clamp((A.tour - .4) / (TOUR - .4), 0, 1), e = p * p * (3 - 2 * p); const rest = { x: cam.x, k: cam.k }; lens(rest, w, Infinity, W, base); cam.x = mix(clamp(w.les ? w.les.x : 9.7, half - .3, 12.3 - half), rest.x, calm ? +(p > .5) : e); }
-    V.touring = A.tour !== null; frame();
+  /** Above the house: what she has, and how often he may still catch the count. */
+  function row() {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); slots().forEach((id, i) => { const [x, y, s] = place(i), has = w.done[id], flies = parts.some(p => p.kind === 'climb' && p.id === id), lock = { stern: 'schlossStern', mond: 'schlossMond' }[id]; g.globalAlpha = has && !flies ? 1 : .28; at(g, x, y, s, () => item(g, id, 0, 0, { s: id === 'muetze' ? .75 : 1 })); g.globalAlpha = 1; if (w.done[lock] && w.n.house.some(o => o.id === lock)) at(g, x + 11, y + 12, 44, () => F.lock(g, lock, 0, 0, true)); });
+    const two = W < 480 && slots().length > 3, y = two ? 82 : 40; for (let i = 0; i < RULE.lives; i++) { const x = W - (two ? 28 : 74) - i * 34, gone = i >= RULE.lives - w.lost; g.globalAlpha = gone ? .3 : 1; at(g, x, y - 6, 30, () => { g.fillStyle = CREAM; F.batShape(g, 0); }); if (gone) { g.globalAlpha = .9; g.strokeStyle = RED; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10, y - 14); g.lineTo(x + 10, y + 4); g.stroke(); } g.globalAlpha = 1; }
   }
-  const TOUR = 2.6; let now = null;
-  function picture(w, ghost, intro) { now = w;
-    if (intro === true) intro = w.lamps.some(l => l.on) ? 1 : clamp(w.clock / 4 - .2, 0, .55); const dark = intro === null || intro === false || intro === undefined ? 1 : intro, list = shadowList(w), b = w.bat; armNow = null; if (list.length) drawMask(w, list);
-    if (gl && !V.lost) {
-      const K = glCanvas.width / W; gl.viewport(0, 0, glCanvas.width, glCanvas.height); if (list.length) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, maskC); }
-      const o = V.toHouse(0, Hh), px = 1 / (cam.k * K); gl.uniform4f(U.uCam, o.x, o.y, px, 1.7 / cam.k); gl.uniform4f(U.uMR, list.length ? mr.x : -99, mr.y, 1 / mr.s, clamp(.5 * N / mr.s * px, .06, .34));
-      const L = [], C = [], P = []; w.lamps.forEach((l, i) => { L.push(l.x, l.y, l.z, l.on ? l.cd : 0); const n = list.findIndex(s => s.i === i); C.push(+(n === 0), +(n === 1), +(n === 2)); const p = A.pops[i]; P.push(p > .75 ? 1.15 : p > .55 ? .35 : p > .4 ? .95 : p > .3 ? .6 : 1); });
-      gl.uniform4fv(U.uL, L); gl.uniform3fv(U.uCh, C); gl.uniform4fv(U.uPow, P); { const q = glK < 1 ? .62 : 1; gl.uniform4f(U.uDens, 42 * q, 42 * q, 60 * q, 42 * q); } const T = w.man.torch; gl.uniform4f(U.uT, T.x, T.y, T.r, T.on && A.net < .9 ? 1 : 0); gl.uniform3f(U.uM, w.moon, w.cart.x, dark); gl.uniform4f(U.uB, b.x, b.y, b.mode === 'coffin' ? 0 : 1, list.length ? .02 * list[0].u : .02); gl.uniform4fv(U.uLead, w.lamps.map((l, i) => +(!!list[0]?.lead && list[0].i === i))); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    } else if (!V.lost) drawPlain(w, list);
-    front(w, list, ghost, dark);
+  const slots = () => [...w.n.back, ...w.n.house.filter(o => !o.lock)].map(o => o.id), place = i => { const n = slots().length, d = min(46, (W - 84) / n); return [d * .5 + 8 + i * d, 40, min(92, d * 2)]; };
+  function effects() {
+    for (const p of parts) { const f = p.age / p.life; if (p.kind === 'burst') { g.strokeStyle = p.col; g.lineCap = 'round'; g.lineWidth = .045 * (1 - f) + .008; g.globalAlpha = 1 - f * f; g.beginPath(); for (let i = 0; i < p.n; i++) { const a = i / p.n * 6.283 + p.n, r0 = p.r * (.25 + .7 * f), r1 = p.r * (.3 + .8 * Math.sqrt(f)); g.moveTo(p.x + cos(a) * r0, -p.y + sin(a) * r0); g.lineTo(p.x + cos(a) * r1, -p.y + sin(a) * r1); } g.stroke(); g.globalAlpha = 1; }
+      else if (p.kind === 'climb') { const b = w.bat, q = clamp(f * 2, 0, 1), r = clamp(f * 2 - 1, 0, 1) ** 2, [lx, ly] = place(max(0, slots().indexOf(p.id))), tx = camX + (lx - W / 2) / k, ty = 6.2 - (ly - sky) / k, hx = p.back ? p.x : mix(p.x, b.x, q), hy = p.back ? p.y : mix(p.y, b.y - .3, q); const x = p.back ? mix(tx, w.man.x, f * f) : mix(hx, tx, r), y = p.back ? mix(ty, w.man.y + .9, f * f) : mix(hy, ty, r); item(g, p.id, x, -y, { rot: sin(f * 9) * .5 }); } }
   }
 
-  // ---------- everything in front of the wall
-  function front(w, list, ghost, dark) {
-    const k = cam.k * dpr, t = A.pt, b = w.bat, sx = A.shake ? sin(A.t * 70) * A.shake * 3 : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, inkCanvas.width, inkCanvas.height); if (V.lost) drawPlain(w, list); g.setTransform(1, 0, 0, 1, 0, 0); sky(w); g.setTransform(1, 0, 0, 1, 0, 0);
-    { const f = F.FRONT, x0 = max(f.x0, cam.x - W / 2 / cam.k), x1 = min(f.x1, cam.x + W / 2 / cam.k), top = min(f.y1, V.toHouse(0, 0).y), bot = max(f.y0, V.toHouse(0, Hh).y), [X, Y] = toS(x0, top), all = () => g.drawImage(frontC, (x0 - f.x0) * frontK, (f.y1 - top) * frontK, (x1 - x0) * frontK, (top - bot) * frontK, X * dpr, Y * dpr, (x1 - x0) * k, (top - bot) * k), s = list[0]?.lead && list[0];
-      if (s && s.x > 4 && s.x < 8) { const [fx, fy] = toS(s.x, s.y - .02 * s.h), face = r => { g.save(); g.beginPath(); if (r) g.rect(0, 0, inkCanvas.width, inkCanvas.height); g.ellipse(fx * dpr, fy * dpr, .12 * s.h * k, .15 * s.h * k, 0, 0, 7); g.clip('evenodd'); all(); g.restore(); }; face(true); g.globalAlpha = .12; face(false); g.globalAlpha = 1; } else all(); } // the stairs never cross out his face
-    const [ox, oy] = toS(0, 0); g.setTransform(k, 0, 0, k, (ox + sx) * dpr, oy * dpr); // from here on metres, y down
-    const on = id => w.lamps.find(l => l.id === id).on, lead = w.lead >= 0 ? w.lamps[w.lead] : null, call = (A.t * .8) % 1, held = w.held, open = w.locks.schlossStern && w.locks.schlossMond, H0 = lead ? w.head : null;
-    clocks(w); const seen = x => abs(x - cam.x) < W / 2 / cam.k + 1.2;
-    // coffin, locks, hooks, box
-    if (seen(9.7)) { const c = H.coffin, lit = on('leuchter'); at(g, c.x0, -c.y0, 1, () => { F.coffin(g, c.x1 - c.x0, c.y1 - c.y0, { open: A.caseOpen, lid: A.lid, inside: b.mode === 'coffin', lit, glow: open }); if (open && b.mode !== 'coffin' && b.mode !== 'toCoffin') ring(1.12, -.72, .55 + call * .35, 1 - call); });
-      for (const l of H.locks) if (l.id !== 'kasten' && A.caseOpen < .3 && A.lid > .7) F.lock(g, l.id, l.x, -l.y, w.locks[l.id], w.turning?.id === l.id ? w.turning.p : 0, find(w) === l.thing && !w.turning ? call || .01 : dark < 1 ? call : 0); }
-    { const l = H.locks[0], full = w.locks.kasten; F.leverBox(g, l.x, -l.y, full, { down: full && !on('leuchter'), call: find(w) === 'hebel' || (full && !on('leuchter') && on('kammer')) ? call || .01 : 0 }); }
-    if (seen(w.cart.x)) at(g, w.cart.x, -H.cart.floor, 1, () => F.cart(g, H.cart, on('biblio'), A.roll, w.lead === 3 && held !== 'cart' && w.moon > 0 ? call || .01 : 0));
-    if (seen(2.3)) F.outlined(g, () => { const c = H.cart, X = c.max + c.w; g.beginPath(); g.moveTo(X + .015, -c.floor); g.lineTo(X + .015, -c.floor - .1); g.lineTo(X + .22, -c.floor); g.closePath(); }, '#4a4590', .012, .01, F.LILAC); // stop for the cart
-    if (armNow && lead && w.arm.k >= HOLD && min(w.arm.x, list[0].x) < w.cart.x + H.cart.w + .15 && w.arm.y > H.cart.floor && w.arm.y < H.cart.floor + H.cart.h + .3) { const c = H.cart; g.save(); g.beginPath(); g.rect(w.cart.x - .03, -c.floor - c.h - .03, c.w + .2, c.h + .1); g.clip(); at(g, list[0].x, -list[0].y, list[0].u, () => { for (const [q, e] of [[LILAC, .014 / list[0].u], [INK, 0]]) { g.fillStyle = g.strokeStyle = q; g.lineWidth = e * 2; g.lineJoin = 'round'; F.reachOut(e ? edged(g) : g, armNow, A.lean, A.pt * 2.2); } }); g.restore(); } // his arm falls on the trolley too
-    // rays that tie the shadow to the bat
-    if (lead && list[0]?.lead && w.ready !== false) { const s = list[0]; g.lineCap = 'round'; for (const q of [-1, 1]) { const gr = g.createLinearGradient(lead.x, -lead.y, s.x + q * .262 * s.u, -(s.y + .085 * s.u)); gr.addColorStop(0, 'rgba(255,241,207,.95)'); gr.addColorStop(1, 'rgba(255,241,207,.25)'); g.strokeStyle = gr; g.lineWidth = 1.7 / cam.k; g.beginPath(); g.moveTo(lead.x, -lead.y + .05); g.lineTo(s.x + q * .262 * s.u, -(s.y + .085 * s.u)); g.stroke(); } }
-    { const T = w.man.torch; if (T.on && A.net < .9 && b.mode !== 'coffin' && hypot(b.x - T.x, b.y - T.y) < T.r) { g.save(); g.beginPath(); g.arc(T.x, -T.y, T.r, 0, 7); g.clip(); g.fillStyle = INK; at(g, b.x, -b.y, 1.25, () => F.batShape(g, sin(A.pt * 20))); g.restore(); } } // the torch throws the shadow of the bat herself: seen
-    if (w.moon < 1) { const q = H.moon; g.fillStyle = `rgba(15,14,42,${((1 - w.moon) * .8).toFixed(2)})`; g.fillRect(-.2, -q.y1, .12, q.y1 - q.y0); }
-    // things
-    for (const id in w.things) { const o = w.things[id]; if (!['place', 'table'].includes(o.at) || !seen(o.x) || w.dress?.id === id) continue; const near = lead && !find(w) && hypot(o.x - w.head.x, o.y - w.head.y) < 2.6; let rot = 0;
-      if (id === w.les?.id && !w.les.long) { F.thing(g, id, o.x, -o.y, { s: 1 + .06 * sin(t * 5), glow: call || .01 }); continue; } // what this night is about calls all the time
-      if (A.hit[id] > 0) rot += sin(A.t * 22) * A.hit[id] * .5; F.thing(g, id, o.x, -o.y, { rot: rot + (id === 'hebel' ? 0 : sin(t * 1.3 + o.x) * .05), glow: near && o.at === 'place' ? call || .01 : 0 }); }
-    if (held && list[0]?.lead && A.grip >= 1 && w.arm.k >= HOLD && !w.turning) F.fist(g, w.arm.x, -w.arm.y, fistSize(list[0]), w.arm.side);
-    if (w.turning) { const l = H.locks.find(q => q.id === w.turning.id), box = l.id === 'kasten', p = w.turning.p, r = box ? .42 : .31; // the key comes from below, so that star or moon stay visible above it
-      if (find(w) === l.thing) { F.thing(g, l.thing, l.x, -l.y + .24, { s: box ? .8 : .62, rot: box ? sin(p * PI) * .5 : PI + sin(p * PI) * .5 }); if (list[0]?.lead) F.fist(g, l.x, -l.y + .27, 1.05, w.arm.side); }
-      g.lineCap = 'round'; for (const [c, e] of [[INK, .1], [CREAM, .055]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.arc(l.x, -l.y, r, -PI / 2, -PI / 2 + max(.05, p) * 6.283); g.stroke(); } }
-    // eyes of a pale count
-    if (list[0]?.lead) { const s = list[0], k = strength(H, w.lamps, w.lead, s.x, s.y, w.cart.x, w.moon, w.man.torch); if (k < HOLD && k > .045) at(g, s.x, -s.y, s.u, () => F.eyes(g, { open: eyesOpen(), look: lookAt(w, s), lean: A.lean })); }
-    for (const id in A.hit) if (A.hit[id] > 0 && id === 'kasten') ring(H.locks[0].x, -H.locks[0].y, .3 + (.9 - A.hit[id]) * .3, A.hit[id]); if (A.need > 0) { F.wantedHand(g, H.locks[0].x - .46 + .06 * sin(A.pt * 6), -H.locks[0].y, 1.7 * min(1, A.need * 4)); }
-    if (A.peek) { const q = A.peek, l = sin(q.t * 5); at(g, q.x, -q.y + q.h * .02, q.h * .92, () => { for (const e of [-1, 1]) { g.fillStyle = F.CREAM; g.beginPath(); g.ellipse(e * .05, -.07, .04, .032, 0, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(e * .05 + l * .018, -.07, .016, 0, 7); g.fill(); } }); }
-    // lamps
-    const dir = w.man.dir, m = w.man; w.lamps.forEach((l, i) => { if (!seen(l.x)) return; const h = H.lamps[i], sw = sin(A.t * 7) * A.swing[i] * .16, pull = m.mode === 'switch' && m.goal && m.goal.lamp === i, hang = (b.mode === 'knob') && w.goalTap?.lamp === i;
-      if (h.knob) { let kx = h.knob.x - l.x, ky = l.y - h.knob.y; if (pull) { kx = m.x + dir * .3 - l.x; ky = l.y - m.y - 1.62; } else if (hang) ky += .05 + sin(min(1, (w.tm || 0) / .35) * PI) * .1; else kx += sin(A.t * 5) * A.swing[i] * .1; const nearest = !w.lamps.some(q => q.on) && abs(l.x - b.x) < 2.2 && abs(l.y - b.y) < 2.2 && b.mode !== 'toKnob'; g.save(); g.translate(l.x, -l.y); F.cord(g, kx, ky, nearest || (dark < 1 && i === 0 && !l.on) ? call || .01 : 0, l.on); g.restore(); }
-      at(g, l.x, -l.y, 1, () => (h.box ? F.chandelier : F.lamp)(g, { on: l.on, pop: A.pops[i], swing: sw, hot: !l.on && i === 0 && dark < 1 })); });
-    caretaker(w, on);
-    // the watch: how long a light still burns unnoticed; the monocle: where he is going
-    if (w.wears === 'uhr' && !w.man.away) w.lamps.forEach((l, i) => { if (!l.on || i === 1 || w.over) return; const k = clamp(1 - l.since / TUNE.notice[l.id], 0, 1); if (k <= 0) return; const late = k < .3 && sin(A.pt * 14) > 0; for (const [c, q] of [[INK, .11], [late ? F.RED : F.GOLD, .06]]) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = 'round'; g.beginPath(); g.arc(l.x, -l.y - .1, .56, -PI / 2, -PI / 2 + k * PI * 2); g.stroke(); } });
-    if (w.wears === 'monokel' && w.man.goal && !['sit', 'catch', 'prize'].includes(w.man.mode)) { const q = w.man.goal, X = q.kind === 'home' ? H.chair.x : q.x; if (abs(X - w.man.x) > .6) { g.globalAlpha = .8 + .2 * sin(A.pt * 6); g.setLineDash([.1, .07]); g.lineDashOffset = -A.pt * .4; for (const [c, e] of [[INK, .075], [CREAM, .04]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.ellipse(X, -q.y - .03, .42, .09, 0, 0, 7); g.stroke(); } g.setLineDash([]); g.globalAlpha = .7; at(g, X, -q.y - .42, .9, () => G.lantern(g, { t: A.pt, on: false })); g.globalAlpha = 1; } }
-    // bat
-    if (ghost?.bat) { g.globalAlpha = .4; F.bat(g, ghost.bat.x, -ghost.bat.y, SPAN, { flap: sin(A.t * 20), dim: true }); g.globalAlpha = 1; }
-    if (b.mode === 'caught') { if (A.net < .92) { const [nx, ny] = G.capAt(1), q = clamp((A.net - .5) / .4, 0, 1) ** 2; F.bat(g, mix(b.x, m.x + dir * nx, q), mix(-b.y, -m.y + ny, q), SPAN, { flap: sin(A.t * 30), mood: 'oh', tilt: sin(A.t * 17) * .3 }); } }
-    else if (b.mode !== 'coffin') batNow(w);
-    dressing(w); effects(w); if (tall) badge(w);
+  // ---------- what happens
+  function heard(e) {
+    const buzz = p => { try { navigator.vibrate?.(p); } catch { } }; snd.event(e, w);
+    if (e.e === 'in') an.grow = 0; else if (e.e === 'out') { parts.push({ kind: 'burst', x: e.x, y: e.y - w.h * .3, r: .5, n: 7, col: LILAC, age: 0, life: .3 }); if (['warn', 'look'].includes(w.man.mode) && !tickles(w)) mem.knows++; } else if (e.e === 'grab') { parts.push({ kind: 'burst', x: e.x, y: e.y, r: .6, n: 12, col: GOLD, age: 0, life: .45 }, { kind: 'climb', id: e.id, x: e.x, y: e.y, age: 0, life: .9 }); buzz([15, 30, 40]); } else if (e.e === 'lock') { parts.push({ kind: 'burst', x: e.x, y: e.y, r: .7, n: 14, col: GOLD, age: 0, life: .5 }); buzz([15, 30, 40]); }
+    else if (e.e === 'warn') buzz(10); else if (e.e === 'snatch') { shake = 1; parts.push({ kind: 'burst', x: e.x, y: e.y, r: 1, n: 14, col: RED, age: 0, life: .5 }); buzz([40, 50, 90]); }
   }
-  /** The same context, but every filled shape also gets a rim. */
-  const edged = c => new Proxy(c, { get: (t, k) => k === 'fill' ? () => { t.fill(); t.stroke(); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k], set: (t, k, v) => { t[k] = v; return true; } });
-  const ring = (x, y, r, a) => { g.strokeStyle = `rgba(255,205,40,${(.85 * a).toFixed(3)})`; g.lineWidth = .03; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
-  function batNow(w) {
-    const b = w.bat, t = A.pt, size = max(SPAN, 24 / cam.k), up = clamp(b.vy || 0, -2, 2), sp = hypot(b.vx || 0, b.vy || 0), scared = w.man.sees === 'bat' || w.man.alarm > .5 || A.nope > 0, bl = blink(t, 5), wob = A.nope > 0 ? sin(A.t * 26) * .45 * min(1, A.nope * 2) : A.wob > 0 ? sin(A.t * 20) * A.wob : 0; let lx = 0, ly = 0; if (w.lead >= 0) ly = .6; else { let d = 9; for (const id in w.things) { const o = w.things[id], q = hypot(o.x - b.x, o.y - b.y); if (o.at === 'place' && q < d) { d = q; lx = (o.x - b.x) / q; ly = (b.y - o.y) / q; } } } if (scared) { const q = hypot(w.man.x - b.x, w.man.y + 1.4 - b.y) || 1; lx = (w.man.x - b.x) / q; ly = (b.y - w.man.y - 1.4) / q; }
-    const draw = (y, sz, o) => { F.bat(g, b.x, y, sz, o); dress(w, b.x, y, sz, o); };
-    if (b.mode === 'hang') return draw(-b.y - .15 + .01, size * 1.25, { hang: 1, blink: bl, look: [lx, ly], tilt: sin(t * 1.6) * .07 + wob, mood: scared ? 'oh' : 'smirk' });
-    if (b.mode === 'knob') return draw(-b.y - .1 + .06, size * 1.1, { hang: 1, tilt: sin(A.t * 14) * .3, look: [0, 1], mood: 'happy' });
-    const f = floor((A.t * (9 + min(5, sp * 2) + up)) * 1), flap = [-.75, .1, .95, .3][((f % 4) + 4) % 4]; draw(-b.y + flap * .02, size, { flap, tilt: clamp((b.vx || 0) * .09, -.35, .35) + wob, look: [lx, ly], blink: bl, mood: scared ? 'oh' : 'smirk' });
-  }
-  /** Her one piece of clothing, and in her feet her one find. */
-  function dress(w, x, y, s, o) {
-    const id = onBatNow(w); if (id) { g.save(); g.translate(x, y); g.rotate(o.tilt || 0); g.scale(s, s); G.onBat(g, [id], { hang: !!o.hang }); g.restore(); }
-    const f = find(w); if (f && !(w.turning && H.locks.find(q => q.id === w.turning.id).thing === f) && !A.parts.some(p => p.kind === 'climb' && p.id === f)) at(g, x + (o.tilt || 0) * s * .2, y + s * (o.hang ? (id === 'hut' ? 1.24 : 1.08) : .62), 1, () => F.thing(g, f, 0, 0, { s: .52 * s / SPAN, rot: sin(A.t * 3) * .12 }));
-  }
-  /** A piece of clothing on its way: from the hand up to her, while the old one flies up out of the way. */
-  function dressing(w) {
-    const d = w.dress; if (!d) return; const b = w.bat, p = d.p, c = CLOTHES[d.id];
-    if (p < .5) { const q = clamp(p / .5, 0, 1), e = q * q * (3 - 2 * q); F.thing(g, d.id, mix(d.x, b.x, e), -mix(d.y, b.y, e) - sin(e * PI) * .25, { s: mix(1, .7, e), rot: c.rot * e + sin(e * PI) * .5 }); }
-    if (w.wears && p >= .15 && p < .8) { const q = (p - .15) / .65; g.globalAlpha = 1 - q * q; F.thing(g, w.wears, b.x - .5 * q, -b.y - .2 - 1.6 * q * q, { s: .7, rot: -q * 4 }); g.globalAlpha = 1; }
-  }
-  function clocks(w) { // clock in the stairwell and on the kitchen wall show the time of the night
-    const m = w.clock, hm = m / 60 * PI / 6, mm = m / 60 * PI * 2; for (const [x, y, r] of [[6.42, 1.33, .15]]) { g.lineCap = 'round'; for (const [c, e] of [[INK, .022]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.moveTo(x, -y); g.lineTo(x + sin(mm) * r * .82, -y - cos(mm) * r * .82); g.moveTo(x, -y); g.lineTo(x + sin(hm) * r * .52, -y - cos(hm) * r * .52); g.stroke(); } }
-  }
-  function sky(w) {
-    const hy = cam.sky - .3 * cam.k; const K = dpr; g.setTransform(K, 0, 0, K, 0, 0); g.fillStyle = '#b9b4e6'; for (let i = 0; i < 46; i++) { const x = ((rnd(i, 1) * 1.3 * max(W, 500) - cam.x * 7) % (W + 20) + W + 20) % (W + 20) - 10, y = rnd(i, 2) * (cam.sky - 4), s = (rnd(i, 3) > .8 ? 2.2 : 1.2) * (sin(A.pt * (1 + rnd(i, 4) * 2) + i) > .92 ? .4 : 1); g.globalAlpha = .35 + rnd(i, 5) * .55; g.fillRect(x, y, s, s); } g.globalAlpha = 1;
-    const strip = (W - 12.6 * cam.k) / 2, side = strip > 50 && hy < 60, top = cam.sky - .44 * cam.k; if (!side && top < 26) return; // a low sky: the moon hangs beside the house, or nowhere
-    const r = side ? clamp(strip * .26, 14, 24) : clamp(min(hy * .24, top * .38), 9, 30), x = side ? strip * .5 : W * .3 - (cam.x - 2) * 4, y = side ? max(92, Hh * .3) : clamp(hy * .42, r + 4, 120); g.save(); g.translate(x, y); g.scale(r, r); if (side) { g.beginPath(); g.rect(-x / r, -9, (strip - .35 * cam.k) / r, 18); g.clip(); } g.fillStyle = '#c9dcf2'; g.strokeStyle = INK; g.lineWidth = .1; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.fillStyle = '#96bee1'; g.beginPath(); g.arc(0, 0, 1, -1.2, 1.9); g.quadraticCurveTo(.55, .3, .36, -.93); g.fill(); for (const [a, c, d] of [[-.35, -.3, .2], [.1, .35, .14], [-.45, .4, .11], [.25, -.45, .1]]) { g.beginPath(); g.arc(a, c, d, 0, 7); g.fill(); }
-    const cl = (dx, a, s) => { g.save(); g.translate(dx, .15); g.scale(s, s); g.globalAlpha = a; g.fillStyle = '#2b2760'; g.beginPath(); g.moveTo(-1.9, .55); g.quadraticCurveTo(-2.1, .05, -1.35, .02); g.quadraticCurveTo(-1.1, -.75, -.3, -.5); g.quadraticCurveTo(.2, -1.1, .85, -.45); g.quadraticCurveTo(1.6, -.5, 1.6, .05); g.quadraticCurveTo(2.2, .2, 1.95, .55); g.closePath(); g.fill(); g.strokeStyle = '#4a4590'; g.lineWidth = .07; g.stroke(); g.restore(); }; cl((w.moon) * 4.2 + .1, 1, 1); cl(w.moon * -5 - 3.4, .7, .8); g.restore();
-  }
-  function caretaker(w, on) {
-    const m = w.man, t = m.torch, x = m.x, y = m.y, lit = w.lamps.some(l => l.on && lux(H, l, x, y + 1.1, .9) > 0), sit = m.mode === 'sit', ch = H.chair; if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.2) { at(g, ch.x - .02, 0, 1, () => F.chair(g, on('kueche'))); }
-    if (abs(x - cam.x) < W / 2 / cam.k + 2) {
-      const sg = m.goal, switching = m.mode === 'switch', lamp = switching && sg ? H.lamps[sg.lamp] : null, lampGoal = m.mode === 'walk' && sg?.kind === 'light' && w.lamps[sg.lamp]?.on && abs(H.lamps[sg.lamp].x - x) < 3.4; let reach = null;
-      if (lamp) reach = lamp.knob ? [.3, -1.62] : [(H.locks[0].x - x) * m.dir, -1.2];
-      const T = A.pt, Q = A.gh ||= { x, y, tilt: 0, drag: 0, rise: 0, shock: 0, face: m.dir, was: false }, dt = clamp(A.dt || 0, 0, .1), lp = (a, b, tau) => b + (a - b) * Math.exp(-dt / tau), vx = dt ? clamp((x - Q.x) / dt, -6, 6) * m.dir : 0, vy = dt ? clamp((y - Q.y) / dt, -3, 3) : 0, gliding = m.mode === 'walk' || m.mode === 'home'; Q.x = x; Q.y = y;
-      if (A.dt === 0) { Q.tilt = gliding ? .16 : 0; Q.drag = gliding ? .26 : 0; Q.rise = 0; Q.face = m.dir; Q.shock = 0; } else { Q.tilt = lp(Q.tilt, clamp(vx * .13, -.1, .3), .25); Q.drag = lp(Q.drag, vx * .22, .35); Q.rise = lp(Q.rise, vy, .35); Q.face = lp(Q.face, m.dir, .07); }
-      if (m.mode === 'stare' && !Q.was) Q.shock = 1; Q.was = m.mode === 'stare'; Q.shock = max(0, Q.shock - dt / .7);
-      const mood = m.mode === 'prize' ? 'happy' : m.mode === 'stare' ? 'shock' : sg?.kind === 'bat' ? 'hunt' : m.sees || m.alarm > .3 || m.mode === 'search' ? 'sus' : 'calm', cargo = m.carries[0], flying = A.parts.some(p => p.kind === 'hat');
-      g.save(); g.translate(x, -y); g.scale(abs(Q.face) < .25 ? .25 * (Q.face < 0 ? -1 : 1) : Q.face, 1); G.ghost(g, { t: T, tilt: Q.tilt, drag: Q.drag, rise: Q.rise, shock: Q.shock, mood, sit, sip: sit ? clamp(sin(T * .45) * 4 - 3, 0, 1) : 0, reach, catch: A.net, hat: !!m.hat && !flying, lit, blink: blink(T, 9), inside: cargo ? c => F.thing(c, cargo, 0, 0, { s: .8 }) : null }); g.restore();
-      if (t.on && m.mode !== 'catch') at(g, t.x, -t.y, 1, () => G.lantern(g, { t: T, swing: clamp(-vx * m.dir * .1, -.3, .3) }));
-      const by = -(y + (sit ? 1.95 : 2.05)); if (m.alarm > .03) { const a = m.alarm, hot = m.sees || m.mode === 'stare' || m.mode === 'catch' || sg?.kind === 'bat', s = .55 + .45 * a; at(g, x, by, s, () => sign(hot && (a > .55 || sg?.kind === 'bat') ? '!' : '?', a, hot)); } // question mark that fills up
-      else if (m.mode === 'walk' && lampGoal && sin(T * 2) > -.2) at(g, x - m.dir * .1, by, 1, () => mutter(T)); else if (A.hm.t > 0 && A.hm.why === 'light') at(g, x + .05, by, 1, () => mutter(T)); else if (sit && !w.lamps.some((l, i) => l.on && i !== 1) && sin(T * .9) > .6) note(x, by, T); else if ((m.mode === 'walk' || m.mode === 'home') && sin(T * 1.3) > -.3) note(x, by, T); // on his way he whistles as long as nothing is wrong
-    }
-    if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.6) at(g, ch.x + .78, 0, 1, () => F.table(g, on('kueche')));
-  }
-  function sign(c, a, hot) { g.save(); g.lineJoin = 'round'; F.outlined(g, () => { g.beginPath(); g.moveTo(-.04, .2); g.lineTo(.03, .32); g.lineTo(.08, .19); g.arc(0, 0, .21, 1.2, 1.2 + 6); g.closePath(); }, hot ? '#d63c30' : CREAM, .02, .016, CREAM); if (!hot) { g.save(); g.beginPath(); g.arc(0, 0, .19, 0, 7); g.clip(); g.fillStyle = '#ffcd28'; g.fillRect(-.3, .2 - .4 * a, .6, .5); g.restore(); } g.strokeStyle = hot ? CREAM : INK; g.fillStyle = g.strokeStyle; g.lineWidth = .055; g.lineCap = 'round'; g.beginPath(); if (c === '!') { g.moveTo(0, -.11); g.lineTo(0, .015); } else { g.arc(0, -.055, .058, -2.9, .9); g.quadraticCurveTo(.0, .02, 0, .035); } g.stroke(); g.beginPath(); g.arc(0, .115, .03, 0, 7); g.fill(); g.restore(); }
-  function mutter(T) { F.outlined(g, () => { g.beginPath(); g.moveTo(-.05, .14); g.lineTo(.02, .27); g.lineTo(.09, .13); g.ellipse(0, 0, .3, .15, 0, 1.2, 1.2 + 6); g.closePath(); }, CREAM, .016, .01); g.strokeStyle = INK; g.lineWidth = .026; g.beginPath(); for (let i = 0; i <= 16; i++) { const x = -.2 + i * .025, y = sin(i * 1.9 + floor(T * 5)) * .05 * (i % 5 ? 1 : .2); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-  /** On a phone he is often outside the picture: a badge at that edge, at his height, larger as he comes nearer. */
-  function badge(w) {
-    const m = w.man, half = W / 2 / cam.k, off = abs(m.x - cam.x) - half, side = m.x > cam.x ? 1 : -1, up = m.mode !== 'sit', lamp = m.torch.on && abs(m.torch.x - cam.x) < half - .2, want = off > .15 && !lamp && m.x < 13 && w.over === null && V.touring !== true && (up || m.alarm > .05) ? 1 : 0; A.badge = A.badge < 0 ? want : clamp(A.badge + (want ? .12 : -.2), 0, 1); if (A.badge <= 0) return;
-    const near = clamp(1.25 - off / 5, .5, 1), hot = m.sees || m.mode === 'stare' || m.goal?.kind === 'bat', K = dpr, r = (15 + 13 * near) * A.badge, [, y0] = toS(0, m.y + 1.35), x = side > 0 ? W - r - 9 : r + 9, y = clamp(y0, 80, Hh - 50) + (up ? abs(sin(A.pt * 7)) * -3 : 0); g.setTransform(K * r, 0, 0, K * r, x * K, y * K); g.lineJoin = g.lineCap = 'round';
-    F.outlined(g, () => { g.beginPath(); g.arc(0, 0, 1, .42, 5.863); g.lineTo(1.32, 0); g.closePath(); if (side < 0) { g.beginPath(); g.arc(0, 0, 1, 3.5616, 2.7216 + 6.2832); g.lineTo(-1.32, 0); g.closePath(); } }, hot ? F.RED : '#565098', .09, .07);
-    g.save(); g.scale(side, 1); // his cap, nose and moustache
-    F.outlined(g, () => { g.beginPath(); g.arc(-.05, .12, .5, 0, 7); }, '#cfe0ee', .05, 0); F.outlined(g, () => { g.beginPath(); g.moveTo(-.62, -.02); g.quadraticCurveTo(-.66, -.68, -.05, -.7); g.quadraticCurveTo(.5, -.68, .48, -.16); g.lineTo(.74, -.08); g.quadraticCurveTo(.74, .02, .5, .0); g.quadraticCurveTo(-.05, -.16, -.62, -.02); g.closePath(); }, F.BLUE, .05, 0); g.fillStyle = F.GOLD; g.beginPath(); g.arc(.2, -.4, .1, 0, 7); g.fill();
-    F.outlined(g, () => { g.beginPath(); g.moveTo(-.12, .42); g.quadraticCurveTo(.12, .2, .5, .36); g.quadraticCurveTo(.3, .56, -.12, .42); g.closePath(); }, '#e9e4f2', .035, 0); F.outlined(g, () => { g.beginPath(); g.arc(.4, .18, .15, 0, 7); }, '#f0805a', .04, 0); g.fillStyle = INK; g.beginPath(); g.arc(.12, .1, .06, 0, 7); g.fill(); g.restore();
-    if (m.alarm > .05 || hot) { g.setTransform(K * r * 2.6, 0, 0, K * r * 2.6, (x - side * r * .55) * K, (y - r * 1.25) * K); sign(hot ? '!' : '?', m.alarm, hot); }
-  }
-  function note(x, y, T) { g.save(); g.translate(x + .22 + sin(T * 2) * .05, y + .1 - ((T * .9) % 1) * .2); g.strokeStyle = g.fillStyle = F.LILAC; g.lineWidth = .022; g.beginPath(); g.moveTo(.035, 0); g.lineTo(.035, -.16); g.quadraticCurveTo(.06, -.1, .1, -.1); g.stroke(); g.beginPath(); g.ellipse(0, 0, .04, .028, -.3, 0, 7); g.fill(); g.restore(); } // he hums
-
-  // ---------- small pictures that answer an event
-  const FACES = [[2.98, 1.62, .58], [6, 4.42, 1.2], [4.86, 2.62, .7], [7.18, 5, .62]]; // ancestors on the wall: poked, they look back
-  const bump = (side, x, y) => { if (A.bump > .15) return; const h = A.last?.h || 1; A.bump = .5; A.side = side; A.shake = max(A.shake, .35); add({ kind: 'burst', x: x + side * .16 * h, y, life: .4, r: .22 * h, n: 7, col: '#fff1cf' }); };
-  const add = p => { if (A.parts.length < 90) A.parts.push({ age: 0, life: .6, ...p }); };
-  const flits = (n, x, y, spread, up = 1) => { for (let i = 0; i < n; i++) add({ kind: 'flit', x: x + (rnd(i, A.t) - .5) * spread, y: y + (rnd(i + 9, A.t) - .5) * spread, vx: (rnd(i, A.t + 3) - .5) * 3.2, vy: up * (.4 + rnd(i, A.t + 5) * 1.8), life: .6 + rnd(i, 7) * .5, s: .1 + rnd(i, 8) * .12 }); };
-  V.effect = e => {
-    const x = e.x, y = e.y; switch (e.e) {
-      case 'light': { const l = H.lamps.find(q => q.id === e.lamp), big = l.id === 'leuchter'; if (e.on) { add({ kind: 'burst', x: l.x, y: l.y, life: big ? .7 : .4, r: big ? 3 : 1.1, n: big ? 30 : 16, col: '#fff1cf' }); if (big) { A.shake = 1; A.show = 1.8; } } else { add({ kind: 'puff', x: l.x, y: l.y - .05, vy: .25, life: .9, s: .12 }); if (A.last) flits(big ? 14 : 8, A.last.x, A.last.floor + A.last.h * .7, A.last.h * .6); } break; }
-      case 'knob': add({ kind: 'burst', x, y, life: .25, r: .3, n: 8, col: '#fff1cf' }); break;
-      case 'grab': add({ kind: 'burst', x, y, life: .35, r: .42, n: 10, col: '#ffcd28' }); if (e.id !== 'cart' && !now?.dress) add({ kind: 'climb', id: e.id, x0: x, y0: y, x, y, life: .4 }); break;
-      case 'hat': add({ kind: 'hat', x0: x, y0: y, x, y, life: .7 }); break;
-      case 'back': add({ kind: 'burst', x, y, life: .5, r: .4, n: 10, col: '#fff1cf' }); break;
-      case 'lock': add({ kind: 'burst', x, y, life: .6, r: .8, n: 16, col: '#ffcd28' }); A.shake = .5; break;
-      case 'bump': bump(e.side || e.dir || (e.x > 6 ? 1 : -1), x, y); break;
-      case 'nope': A.nope = .8; A.hit[e.id] = .9; add({ kind: 'burst', x, y, life: .3, r: .3, n: 6, col: '#fff1cf' }); if (e.id === 'kasten') A.need = 2.4; break; // she has no hands
-      case 'poke': if (e.id === 'bat') A.wob = .6; else if (e.id === 'graf') { A.open = 0; A.shock = max(A.shock, .7); } else if (e.id === 'man') A.fist = .9; else if (e.id) A.hit[e.id] = .9; else { const f = FACES.find(q => abs(q[0] - x) < q[2] * .5 && abs(q[1] - y) < q[2] * .6); if (f) A.peek = { x: f[0], y: f[1], h: f[2], t: 1.3 }; else add({ kind: 'puff', x, y, vy: .15, life: .5, s: .08 }); } break;
-      case 'hm': A.hm = { why: e.why, t: e.why === 'light' ? 1.2 : 2.6 }; break;
-      case 'chase': A.fist = 1.4; break;
-      case 'fade': case 'wipe': A.shock = .9; flits(e.e === 'wipe' ? 6 : 3, x, y, .5); break;
-      case 'step': add({ kind: 'puff', x, y: y + .05, vy: .1, life: .35, s: .06 }); break;
-      case 'caught': A.shake = 1; add({ kind: 'burst', x, y, life: .5, r: .9, n: 14, col: '#fff1cf' }); break;
-      case 'worn': A.shake = .6; add({ kind: 'burst', x, y, life: .8, r: 1, n: 20, col: '#ffcd28' }); add({ kind: 'wave', x, y, life: 1, r: 1.6 }); flits(10, x, y, .6); break;
-      case 'won': add({ kind: 'wave', x: 9.8, y: 4, life: 1.4, r: 3 }); flits(14, 9.8, 4.2, 1); break;
-    }
-  };
-  function effects(w) {
-    for (const p of A.parts) { const f = p.age / p.life, x = p.x, y = -p.y; g.lineCap = 'round';
-      if (p.kind === 'burst') { g.strokeStyle = p.col; g.lineWidth = .035 * (1 - f) + .008; g.globalAlpha = 1 - f * f; g.beginPath(); for (let i = 0; i < p.n; i++) { const a = i / p.n * 6.283 + p.n, r0 = p.r * (.25 + .7 * f), r1 = p.r * (.25 + .75 * Math.sqrt(f)) + .08 * (i % 2); g.moveTo(x + cos(a) * r0, y + sin(a) * r0); g.lineTo(x + cos(a) * r1, y + sin(a) * r1); } g.stroke(); }
-      else if (p.kind === 'wave') { g.strokeStyle = CREAM; g.lineWidth = .02; for (const q of [0, .22]) { const r = p.r * clamp(f - q, 0, 1); if (r > 0) { g.globalAlpha = (1 - f) * .8; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } } }
-      else if (p.kind === 'puff') { g.globalAlpha = (1 - f) * .7; g.strokeStyle = F.LILAC; g.lineWidth = .018; for (const q of [-1, 0, 1]) { g.beginPath(); g.arc(x + q * p.s * (1 + f), y - abs(q) * .02 - f * p.s, p.s * (.5 + f * .6), 0, 7); g.stroke(); } }
-      else if (p.kind === 'flit') { g.globalAlpha = 1 - f * f; at(g, x, y, p.s * 2, () => { const fl = sin(p.age * 40 + p.x * 9); g.fillStyle = g.strokeStyle = F.LILAC; g.lineWidth = .09; g.lineJoin = 'round'; F.batShape(g, fl); g.fillStyle = INK; at(g, 0, 0, .86, () => F.batShape(g, fl)); }); }
-      else if (p.kind === 'climb' && now) { const b = now.bat, e = f * f * (3 - 2 * f); F.thing(g, p.id, mix(p.x0, b.x, e), -mix(p.y0, b.y - .25, e), { s: mix(1, .66, e), rot: sin(e * PI) * .7 }); }
-      else if (p.kind === 'hat' && now) { const m = now.man, e = f * f * (3 - 2 * f); F.thing(g, 'hut', mix(p.x0, m.x, e), -mix(p.y0, m.y + 1.75, e) - sin(e * PI) * .5, { s: .8, rot: e * 6.283 }); }
-      g.globalAlpha = 1; }
+  function animate(dt) {
+    t += dt; if (t - pose >= 1 / 12) pose = floor(t * 12) / 12; const m = w.man, d = max(dt, .001), vx = clamp((m.x - an.x) / d, -4, 4) * m.dir, vy = clamp((m.y - an.y) / d, -3, 3); an.x = m.x; an.y = m.y; an.tilt = near(an.tilt, clamp(vx * .13, -.1, .3) - (m.mode === 'warn' ? .08 : 0), 4, dt); an.drag = near(an.drag, max(0, vx) * .22, 3, dt); an.rise = near(an.rise, vy, 3, dt); an.face = near(an.face, m.face, 18, dt); an.grow = min(1, an.grow + dt * 7); shake = max(0, shake - dt * 3);
+    const rel = w.head.x - w.lan.x, hv = an.hx === null || !w.on ? 0 : clamp((rel - an.hx) / d, -3, 3); an.hx = w.on ? rel : null; an.lean = near(an.lean, clamp(hv * .1, -.28, .28), 10, dt); for (const p of parts) p.age += dt; parts = parts.filter(p => p.age < p.life);
   }
 
-  initGL(); if (!gl) { N = 256; [maskC, mg] = new2d(N, N, { alpha: false, willReadFrequently: true }); } V.gl = () => gl; V.cam = cam; V.anim = A; V.strength = (w, x, y) => w.lead < 0 ? 0 : strength(H, w.lamps, w.lead, x, y, w.cart.x, w.moon, w.man.torch); V.resize();
-  Object.defineProperty(V, 'size', { get: () => [W, Hh, dpr] }); return V;
+  // ---------- the hand that shows it: into the light, to the thing, and out when he is quiet
+  let quiet = 0, hp = 0, shown = null; const strokes = () => { // [name, s of patience, dx, dy in px]
+    const m = w.man, a = aim(w); if (state !== 'play' || w.over || m.mode === 'snatch') return null; if (['warn', 'look'].includes(m.mode)) return w.on && mem.knows < 5 && !tickles(w) ? ['raus', 0, 0, .62 * min(W, Hh)] : null; if (m.mode !== 'walk' || !a) return null;
+    const go = [clamp((a.x - w.want.x) * k, -150, 150), clamp(-(a.y - w.want.y) * k, -200, 200)]; return !w.on ? ['rein', mem.tries > 2 ? 4 : .8, ...go] : w.arm.there || w.arm.out > .3 || hypot(...go) < 14 ? null : ['hin', mem.tries > 2 ? 3 : 1.4, ...go]; };
+  function hint(dt) {
+    const l = strokes(), el = $('#hint'); quiet += dt; if (l?.[0] !== shown) { shown = l?.[0] || null; hp = 0; if (shown !== 'raus') quiet = 0; } const on = !!l && (l[0] === 'raus' || quiet > l[1]); el.classList.toggle('on', on); P.hint = on ? l : null; if (!on) { hp = 0; return; }
+    hp += dt / (l[0] === 'raus' ? .9 : 2.2); const p = hp % 1, up = l[0] === 'raus', dx = l[2], dy = up ? -l[3] : l[3], e = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, ax = clamp(W * .6 - dx / 2, 50, W - 50), ay = Hh - 90 - max(0, dy), u = e((p - .12) / .55), x = ax + dx * u, y = ay + dy * u, seen = e(p / .08) * (1 - e((p - .85) / .15)), ring = $('#hint .ring'); $('#hint .hand').setAttribute('transform', `translate(${x} ${y})`); $('#hint .hand').style.opacity = seen; ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 14); ring.style.opacity = seen * .7; $('#hint .trail').setAttribute('d', `M${x} ${y}L${ax} ${ay}`); $('#hint .trail').style.opacity = seen * .9;
+  }
+
+  // ---------- finger, mouse, keys: all measured from the middle of the light
+  let steer = null, keys = new Set(), mouse = null; const want = { x: 0, y: 0 }; const ui = e => e.target.closest?.('button,a,.over:not([hidden])');
+  addEventListener('pointerdown', e => { if (state !== 'play' || ui(e) || e.pointerType === 'mouse' || steer) return; document.body.classList.remove('pointer'); steer = { id: e.pointerId, x: e.clientX, y: e.clientY }; mouse = null; });
+  addEventListener('pointermove', e => { if (state !== 'play') return; if (e.pointerType === 'mouse') { document.body.classList.add('pointer'); mouse = [e.clientX, e.clientY]; quiet = 0; return; } if (steer?.id !== e.pointerId) return; want.x += (e.clientX - steer.x) / k; want.y -= (e.clientY - steer.y) / k; steer.x = e.clientX; steer.y = e.clientY; quiet = 0; clampWant(); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (steer?.id === e.pointerId) steer = null; });
+  addEventListener('keydown', e => { if (state === 'play' && MOVE[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); keys.add(e.code); mouse = null; quiet = 0; } }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); steer = null; });
+  const clampWant = () => { const r = hypot(want.x, want.y), far = RULE.R + RULE.far; if (r > far) { want.x *= far / r; want.y *= far / r; } }; // the way back into the light starts at once
+  function input(dt) { if (keys.size) { let x = 0, y = 0; for (const c of keys) { x += MOVE[c][0]; y += MOVE[c][1]; } const l = hypot(x, y) || 1; want.x += x / l * 4.2 * dt; want.y += y / l * 4.2 * dt; clampWant(); } else if (mouse) { want.x = camX + (mouse[0] - W / 2) / k - w.lan.x; want.y = 6.2 - (mouse[1] - sky) / k - w.lan.y; clampWant(); } }
+
+  const back = () => { an.x = w.man.x; an.y = w.man.y; an.face = w.man.face; an.hx = null; an.glass = 0; parts = []; after = acc = shake = 0; want.x = w.want.x; want.y = w.want.y; camera(Infinity); };
+  const slow = () => mem.knows < 2 && w.on && w.man.mode === 'warn' && !tickles(w) && w.night === 0 ? .45 : 1; // the first times the house holds its breath
+  function tick(dt) {
+    input(dt); acc += dt * slow(); let n = 0; while (acc >= DT && n++ < 6 && !w.over) { acc -= DT; const was = w.man.mode === 'snatch'; step(w, want); if (was && w.man.mode !== 'snatch') { want.x = w.want.x; want.y = w.want.y; if (w.gone) { parts.push({ kind: 'climb', back: true, id: w.gone, x: 0, y: 0, age: 0, life: .5 }); w.gone = null; } } for (const e of w.events) heard(e); } if (n >= 6) acc = 0; if (w.over) after = 0;
+  }
+  let sum = 0, count = 0; const cheap = real => { if (low) return; sum += real; if (++count < 60) return; if (sum / count > .026 && sum / count < .2) { low = true; paint(); } count = sum = 0; }; // a slow computer gets fewer pixels
+  const P = { hint: null, get w() { return w; }, get state() { return state; }, want, get k() { return k; }, get after() { return after; }, at: (x, y) => [X(x), Y(y)],
+    /** Puts a night on the stage; it stands still until play(). */
+    set(o) { wear = o.wear || []; w = createWorld(o); if (!pics) paint(); back(); state = 'still'; snd.event({ e: 'in' }, w); draw(); },
+    play() { state = 'play'; quiet = 0; mouse = null; steer = null; keys.clear(); snd.pause(false); }, pause() { if (state === 'play') state = 'still'; steer = null; keys.clear(); $('#hint').classList.remove('on'); snd.pause(true); },
+    resize() { paint(); if (w) { camera(Infinity); draw(); } },
+    frame(dt, real = dt) { if (state !== 'play') return; cheap(real); if (!w.over) tick(dt); else if ((after += dt) > (w.done.sarg && w.over === 'won' ? 2.6 : 1.7)) { P.pause(); return over(w); } animate(dt); camera(dt); snd.frame(w, dt); draw(); hint(dt); },
+  }; return P;
+}
+
+/** The picture on a card: he from behind, the count over him in his light. n: 'steal' | 'lost'; id: what he is after; wear: what the count has on. */
+export function scene(c, n, id, wear = []) {
+  const x = c.getContext('2d'); c.width = 600; c.height = 336; x.setTransform(2, 0, 0, 2, 0, 0); const lost = n === 'lost', hut = id === 'hut' && !wear.includes('hut');
+  x.save(); x.beginPath(); x.arc(118, 88, 79, 0, 7); x.fillStyle = TONES.torch[0]; x.fill(); x.clip(); const [a, b] = canvas(600, 336), [q, r] = canvas(600, 336); b.fillStyle = '#000'; b.fillRect(0, 0, 600, 336); b.setTransform(264, 0, 0, 264, 210, 112); F.count(b, '#fff', '#000', { sway: 1, mood: lost ? 'oh' : 'grin', look: [.9, .3], open: lost ? 1.35 : 1, arm: lost ? null : { out: 1, side: 1, x: .62, y: hut ? .05 : .25, grip: 0 } }); G.shadowClothes(b, '#fff', '#000', wear); r.fillStyle = '#fff'; r.fillRect(0, 0, 600, 336); r.globalCompositeOperation = 'difference'; r.drawImage(a, 0, 0); x.globalCompositeOperation = 'multiply'; x.drawImage(q, 0, 0, 300, 168); x.restore();
+  x.save(); x.translate(222, 164); x.scale(lost ? -84 : 84, 84); G.ghost(x, { t: 1, mood: lost ? 'hunt' : 'calm', lit: true, tilt: .05, hat: hut }); x.restore(); if (id && !hut) item(x, id, 194, 84, { s: id === 'sarg' ? 60 : 92 }); at(x, 48, 34, 84, () => G.lantern(x, { t: 1 }));
 }

@@ -21,16 +21,16 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 
 ### [Graf Langfinger](langfinger/)
 
-Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hundert Jahren in ihr altes Schloss zurück, in dem jetzt der Geist des Hausmeisters spukt. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand: er greift, sie trägt. Sie soll den verschlossenen Sarg öffnen, ohne sich im Licht erwischen zu lassen.
+Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hundert Jahren in ihr altes Schloss zurück. Dort spukt jetzt der Geist des Hausmeisters, und er hat alles, was ihr gehört. Fledermäuse haben keine Hände, aber ihr Schatten: der Graf. Er lebt nur im Licht der Laterne, die hinter dem Geist schwebt, und klaut ihm die Sachen vom Rücken.
 
-**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.6.0
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.7.0
 
-- Ein ganzes Haus im Schnitt: fünf Räume, Licht fällt durch die Türen von einem in den anderen
-- Je näher an der Lampe, desto größer der Graf, unter dem Leuchter bis zu fünf Meter
-- Der Geist des Hausmeisters geht zu jedem Licht, das brennt, und zu jedem, der etwas mitgehen lässt
-- Sechs kurze Nächte vor dem ganzen Schloss: Hut, Fliege, Monokel und Uhr (immer nur eines wird getragen, jedes kann etwas), dann die zwei Schlüssel
-- Der Graf ist der Bass der Musik, die Laterne schneidet ihn heraus
-- Die schnellste Nacht lässt sich als Link verschicken
+- Wie „Ochs am Berg“: Solange er pfeift, wird geklaut. Wird er still, muss der Graf aus dem Licht
+- Sechs kurze Nächte, jede mit etwas Neuem: Hut, Fliege, Monokel, Uhr und die zwei Schlüssel zum Sarg
+- Danach das ganze Schloss, ohne Ende, jede Nacht passt der Geist besser auf
+- Der Graf trägt, was er zurückgeholt hat
+- Sein Pfeifen ist Teil der Musik: Wenn sie abbricht, wird es ernst
+- Die geschaffte Nacht lässt sich als Link verschicken
 
 ### [Pocket Heist](pocket-heist/)
 

@@ -7,28 +7,22 @@
 <meta name="theme-color" content="#090818">
 <meta name="description" content="Eine Fledermaus, eine Lampe, ein Schatten mit langen Fingern. Ein Schleichspiel für einen Finger.">
 <title>Graf Langfinger</title>
-<link rel="stylesheet" href="font.css?v=0.6.0">
-<link rel="stylesheet" href="style.css?v=0.6.0">
+<link rel="stylesheet" href="font.css?v=0.7.0">
+<link rel="stylesheet" href="style.css?v=0.7.0">
 </head>
 <body>
-<canvas id="wall" aria-hidden="true"></canvas>
-<canvas id="ink" role="img" aria-label="Ein altes Schloss bei Nacht, im Schnitt. Eine Fledermaus fliegt darin herum."></canvas>
+<canvas id="ink" role="img" aria-label="Ein altes Schloss bei Nacht, im Schnitt. Der Geist des Hausmeisters schwebt hindurch, hinter ihm seine Laterne, und in ihrem Licht steht der Schatten einer Fledermaus."></canvas>
 <svg id="hint" aria-hidden="true"><path class="trail"/><circle class="ring" r="22"/><g class="hand"><path class="touch" transform="rotate(-18)" d="M-8 8a8 8 0 0 1 16 0V32q3 -4 8 -3t6 6q5 -3 9 0t3 6q5 -1 7 4V60q0 24 -24 24H8q-11 0 -17 -9L-25 53q-4 -7 1 -10t11 3l5 6Z"/><path class="mouse" d="M0 0V34L8 27L14 40L20 37L14 25H25Z"/></g></svg>
-<div id="hud" hidden><time id="clock"></time><button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="hud" hidden><button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
 
-<section id="title" class="over"><header><h1><small>Graf</small>Langfinger</h1><p id="hello"></p></header><div class="wardrobe" hidden></div><div class="plan"></div><button class="gold" data-do="go">Los</button><button class="trial" data-do="ochs">Test: Ochs am Berg</button></section>
+<section id="title" class="over"><header><h1><small>Graf</small>Langfinger</h1></header><canvas class="pic" aria-hidden="true"></canvas><div class="words"><p class="say"></p><p class="tip"></p></div><button class="gold" data-do="go">Los</button></section>
 
-<section id="pause" class="over card" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="plan"></div><div class="col"><div class="hangers" role="group" aria-label="Nächte"></div><div class="row extra"><button class="castle" hidden>Das ganze Schloss</button><button class="trial" data-do="ochs">Test: Ochs am Berg</button></div><button class="gold" data-do="resume">Weiter</button><div class="row"><button data-do="music"></button><button data-do="mute"></button></div><button class="quiet" data-do="reset"></button></div></section>
+<section id="pause" class="over card" role="dialog" aria-modal="true" aria-label="Pause" hidden><canvas class="pic" aria-hidden="true"></canvas><div class="col"><h2></h2><p class="tip"></p><div class="hangers" role="group" aria-label="Nächte"></div><button class="castle" hidden>Das ganze Schloss</button><button class="gold" data-do="resume">Weiter</button><div class="row"><button data-do="music"></button><button data-do="mute"></button></div><button class="quiet" data-do="reset"></button></div></section>
 
-<section id="caught" class="over card" role="dialog" aria-modal="true" aria-label="Erwischt" hidden><div class="wardrobe" hidden></div><div class="col"><div class="scene"></div><h2></h2><p class="kept"></p></div><div class="col"><div class="plan"></div><div class="row"><button data-do="fresh">Haus von vorn</button><button class="gold" data-do="again">Wieder rein</button></div></div></section>
-
-<section id="worn" class="over card" role="dialog" aria-modal="true" aria-label="Angezogen" hidden><div class="wardrobe" hidden></div><canvas class="portrait" aria-hidden="true"></canvas><div class="col"><h2></h2><p class="kann"></p><p class="say"></p><button class="gold" data-do="next">Weiter</button></div></section>
-
-<section id="won" class="over card" role="dialog" aria-modal="true" aria-label="Geschafft" hidden><div class="wardrobe" hidden></div><div class="col"><div class="scene"></div></div><div class="col"><h2></h2><p></p><div class="row"><button data-do="send">Verschicken</button><button class="gold" data-do="fresh">Noch eine Nacht</button></div></div></section>
-
-<section id="ochs" class="over card" role="dialog" aria-modal="true" aria-label="Ochs am Berg" hidden><div class="col"><canvas class="portrait wide" aria-hidden="true"></canvas></div><div class="col"><h2></h2><p class="say"></p><p class="kept"></p><button class="gold" data-do="ochsgo">Los</button><button class="quiet" data-do="ochsend">Zurück zum Schloss</button></div></section>
+<section id="end" class="over card" role="dialog" aria-modal="true" aria-label="Die Nacht ist vorbei" hidden><canvas class="pic" aria-hidden="true"></canvas><div class="scene" hidden></div><div class="col"><h2></h2><p class="say"></p><div class="then"><p class="next"></p><p class="tip"></p></div><div class="row"><button data-do="send">Verschicken</button><button class="gold" data-do="go"></button></div></div></section>
 
 <div id="toast" role="status"></div><small id="ver"></small>
-<script type="module" src="js/main.js?v=0.6.0"></script>
+<script type="importmap">{ "imports": { "./js/audio.js": "./js/audio.js?v=0.7.0", "./js/figures.js": "./js/figures.js?v=0.7.0", "./js/geist.js": "./js/geist.js?v=0.7.0", "./js/house.js": "./js/house.js?v=0.7.0", "./js/icons.js": "./js/icons.js?v=0.7.0", "./js/nights.js": "./js/nights.js?v=0.7.0", "./js/sim.js": "./js/sim.js?v=0.7.0", "./js/view.js": "./js/view.js?v=0.7.0" } }</script>
+<script type="module" src="js/main.js?v=0.7.0"></script>
 </body>
 </html>
