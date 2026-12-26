@@ -1,5 +1,5 @@
 import { align } from './clock.js'
-import { inferKey, tune, snapPitch, guideKey } from './harmony.js'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js'
 import { hop } from './contour.js'
 
 // Both controls go from essential (0) to full detail (4). Always work from
@@ -58,13 +58,11 @@ export function interpret(analysis, options = {}) {
   if (pitch === 4 && timing === 4 && !autoTune && !sync && !analysis.guide) return analysis
   const reduced = reduceNotes(analysis.notes, pitch)
   const clock = align(reduced, analysis, options)
-  const offset = autoTune && !analysis.guide ? tune(reduced) : 0
   const key = analysis.guide
     ? guideKey(analysis.guide)
-    : inferKey(
-        reduced.map((n) => ({ ...n, pitch: Math.round(n.pitch - offset) })),
-        mode,
-      )
+    : (options.key ?? pick(keyOptions(mode), (k) => fitKey(reduced, k).cost))
+  const offset = autoTune && !analysis.guide ? fitKey(reduced, key).offset : 0
+  const tuned = autoTune ? snapAll(reduced, key, offset) : null
   const typical = clamp(median(reduced.map(length)), 0.13, 0.85)
   // Set the short/long boundary from both sides of the distribution.
   // This also handles two notes where the longer one is the upper median.
@@ -93,7 +91,7 @@ export function interpret(analysis, options = {}) {
       end = Math.min(clock.times[i + 1]?.start ?? clock.span, start + quantize(end - start))
     }
     const duration = end - start
-    const target = autoTune ? snapPitch(n.pitch - offset, key) : n.pitch
+    const target = tuned ? tuned[i] : n.pitch
     notes.push({ start, end, pitch: target, level: n.level })
     // Rebuild the continuous Echo track too. Merely cleaning up the MIDI
     // notes would leave all the audible scoops in the resynthesized voice.
@@ -125,7 +123,7 @@ export function interpret(analysis, options = {}) {
     track,
     clock,
     corrected: !!autoTune,
-    key: autoTune || analysis.guide ? key : null,
+    key: autoTune || analysis.guide || options.key ? key : null,
     duration: clock?.span ?? cursor,
   }
 }

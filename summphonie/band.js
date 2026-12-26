@@ -1,5 +1,4 @@
 import { guideKey } from './harmony.js'
-import { rate } from './orchestra.js'
 
 // Four harmonic slots per sung part, two under the motif and two under its
 // answer. Fit the band's beat to the voice, leaving the lead's timing intact.
@@ -7,7 +6,7 @@ const tempo = { free: 94, groove: 93, funk: 109, rock: 125, pop: 110, classical:
 const near = (note, register) => note + 12 * Math.round((register - note) / 12)
 const sharp = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 const flat = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B']
-function triad(key, degree, offset) {
+export function triad(key, degree, offset) {
   const root = key.root + key.scale[degree]
   const third = (key.scale[(degree + 2) % 7] - key.scale[degree] + 12) % 12
   const relativeMajor = (key.root + (key.scale[2] === 3 ? 3 : 0)) % 12
@@ -89,154 +88,148 @@ export function scoreBand(part, { style, four }) {
   return { turn, length, beat, changes, style }
 }
 
-// Synthesize the kit locally. The kick drops in pitch, the snare combines a
-// resonant shell with noise, and the hats use a high-passed noise burst.
-function percussion(buffer, at, kind, volume) {
-  const first = Math.round(at * rate)
-  const kick = kind === 'kick',
-    snare = kind === 'snare'
-  const span = kick ? 0.28 : snare ? 0.17 : 0.09
-  let seed = first + 137,
-    last = 0
-  for (let j = 0; j < span * rate && first + j < buffer.length; j++) {
-    seed = (seed * 16807) % 2147483647
-    const t = j / rate,
-      x = seed / 1073741824 - 1
-    let v
-    if (kick) v = Math.sin(2 * Math.PI * (53 * t + 1.6 * (1 - Math.exp(-45 * t)))) * Math.exp(-15 * t)
-    else if (snare) v = (x + 0.4 * Math.sin(2 * Math.PI * 181 * t)) * Math.exp(-24 * t)
-    else v = (x - last) * Math.exp(-59 * t)
-    last = x
-    buffer[first + j] += v * volume
-  }
+// Which recordings a style needs, besides the two leading instruments.
+export const players = {
+  free: ['piano', 'strings', 'contrabass'],
+  pop: ['piano', 'bass', 'drums', 'strings', 'steel'],
+  groove: ['epiano', 'bass', 'drums', 'strings'],
+  funk: ['clean', 'epiano', 'bass', 'drums'],
+  rock: ['drive', 'bass', 'drums', 'piano'],
+  classical: ['piano', 'contrabass', 'strings'],
 }
 
-export function playBand(buffer, start, band, tone) {
-  const { style, beat, changes } = band
-  let index = 0
-  for (const event of changes) {
-    const { at, tones, beats, root } = event
-    const bass = near(root, 41)
-    const chord = tones.map((p) => near(p, 59)).sort((a, b) => a - b)
-    const play = (
-      when,
-      duration,
-      note,
-      volume,
-      partials,
-      attack,
-      decay,
-      sustain = 0,
-      release = 0.14,
-    ) => {
-      tone(
-        buffer,
-        start + at + when * beat,
-        Math.min(duration, beats - when) * beat,
-        note,
-        volume,
-        partials,
-        attack,
-        decay,
-        sustain,
-        release,
-      )
+// Move from chord to chord by the shortest way, as a pianist's hand does.
+function voicing(tones, previous) {
+  const options = []
+  for (const low of [50, 52, 54, 56, 58]) {
+    options.push(tones.map((t) => t + 12 * Math.ceil((low - t) / 12)).sort((a, b) => a - b))
+  }
+  const cost = (v) =>
+    previous
+      ? v.reduce((s, p, i) => s + Math.abs(p - previous[i]), 0) + Math.abs(v[1] - 60) * 0.15
+      : Math.abs(v[1] - 60)
+  return options.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+}
+
+// The melody has to stay in front: level of the whole band per style, and of
+// the bright cymbals.
+const volume = { free: 0.85, pop: 0.72, groove: 0.74, funk: 0.6, rock: 0.62, classical: 0.85 }
+const metal = { crash: 0.5, hat: 0.65, open: 0.6, ride: 0.75 }
+
+export const swing = { groove: 0.62 }
+// Late off-beats for the band and the melody alike, position in beats.
+export function lilt(style, at) {
+  const late = swing[style]
+  if (!late) return at
+  const whole = Math.floor(at + 1e-6),
+    part = at - whole
+  return whole + (part < 0.5 ? part * 2 * late : late + (part - 0.5) * 2 * (1 - late))
+}
+
+// The accompaniment as a list of notes. Times are beats, `level` goes from 0
+// (alone with the melody) over 1 (band) to 2 (everybody).
+export function accompany(style, changes, level, { fill = false, end = false } = {}) {
+  const events = []
+  let hand
+  const first = changes[0].at
+  const total = changes.at(-1).at + changes.at(-1).beats - first
+  const drum = (name, at, vel) => events.push({ drum: name, at, vel: vel * volume[style] * (metal[name] ?? 1) })
+  const play = (inst, at, dur, pitch, vel, extra) => 
+    events.push({ inst, at, dur, pitch, vel: vel * volume[style] * (inst === 'clean' ? 0.8 : 1), ...extra })
+  if (end) {
+    const c = changes[0],
+      v = voicing(c.tones),
+      root = near(c.root, 40)
+    const [keys, low] = players[style]
+    v.forEach((p, i) => play(keys, c.at + (style === 'classical' || style === 'free' ? i * 0.09 : 0), 3.2, p, 0.42))
+    play(low === 'strings' ? 'contrabass' : low, c.at, 3.2, root, 0.62)
+    if (players[style].includes('strings')) v.forEach((p) => play('strings', c.at, 3, p, 0.22))
+    if (players[style].includes('drums')) {
+      drum('kick', c.at, 0.75)
+      drum('crash', c.at, 0.3)
     }
-    const pad = (volume) =>
-      chord.forEach((p, i) => play(0.014 * i, beats, p, volume, [1, 0.32, 0.13], 0.1, 0.66, 0.42, 0.3))
-    if (style === 'free' || style === 'pop' || style === 'classical')
-      pad(style === 'classical' ? 0.041 : 0.031)
+    return events
+  }
+  changes.forEach((c, index) => {
+    const v = (hand = voicing(c.tones, hand))
+    const root = near(c.root, 40),
+      fifth = root + 7 > 48 ? root - 5 : root + 7
+    const next = changes[index + 1]
+    if (level === 2 && players[style].includes('strings'))
+      v.forEach((p) => play('strings', c.at, c.beats, p + 12, style === 'classical' ? 0.2 : 0.13, { wet: 0.35 }))
     if (style === 'free') {
-      play(0, beats, bass, 0.102, [1, 0.5, 0.15], 0.04, 0.74, 0.24)
-      continue
+      play('contrabass', c.at, c.beats, root, 0.42)
+      if (level) v.forEach((p) => play('strings', c.at, c.beats, p, 0.15, { wet: 0.4 }))
+      const notes = [v[0], v[1], v[2], v[1]]
+      for (let k = 0; k < c.beats * 2; k++) play('piano', c.at + k / 2, 1, notes[k % 4], k ? 0.2 : 0.27)
+      return
     }
-    for (let k = 0; k < beats; k++, index++) {
-      const count = index % 4
-      const drum = (fraction, kind, vol) =>
-        percussion(buffer, start + at + (k + fraction) * beat, kind, vol)
-      const low = (fraction, pitch, duration, vol) =>
-        play(k + fraction, duration, pitch, vol, [1, 0.53, 0.27, 0.12], 0.007, 2, 0.15, 0.075)
-      const stab = (fraction, duration, vol, decay) =>
-        chord.forEach((p, i) => {
-          play(
-            k + fraction + i * 0.009,
-            duration,
-            p,
-            vol,
-            [1, 0.55, 0.31, 0.16, 0.09],
-            0.004,
-            decay,
-            0.07,
-            0.055,
-          )
-        })
-      if (style === 'classical') {
-        if (!k) play(0, beats, bass + 12, 0.084, [1, 0.6, 0.23, 0.09], 0.06, 0.65, 0.25, 0.32)
-        // Broken triads with a bowed bass, no drums.
-        for (let j = 0; j < 3; j++) {
-          const degree = k % 2 ? 2 - j : j
-          play(
-            k + j / 3,
-            0.61,
-            chord[degree],
-            0.092 - j * 0.012,
-            [1, 0.42, 0.22, 0.11, 0.08],
-            0.012,
-            3.8,
-            0,
-            0.24,
-          )
-        }
+    if (style === 'classical') {
+      play('contrabass', c.at, c.beats * 0.9, root, 0.46)
+      // Broken triads: low, high, middle, high.
+      const notes = [v[0], v[2], v[1], v[2]]
+      for (let k = 0; k < c.beats * 2; k++) play('piano', c.at + k / 2, 0.6, notes[k % 4], k % 4 ? 0.2 : 0.29)
+      if (level === 1) v.forEach((p) => play('strings', c.at, c.beats, p, 0.13, { wet: 0.35 }))
+      return
+    }
+    for (let k = 0; k < c.beats; k++) {
+      const at = c.at + k,
+        count = (at - first) % 4
+      if (style === 'pop') {
+        play('bass', at, 0.9, count === 3 && !next ? fifth : root, k ? 0.42 : 0.52)
+        if (count === 1 || count === 3) play('bass', at + 0.5, 0.45, k % 2 ? root : fifth, 0.32)
+        v.forEach((p) => play('piano', at, 0.85, p, count % 2 ? 0.17 : 0.23))
+        if (level === 2) v.forEach((p, i) => play('steel', at + 0.5 + i * 0.012, 0.4, p + 12, 0.1, { pan: 0.45 }))
       } else if (style === 'groove') {
-        // Laid-back shuffle with a late backbeat and electric piano.
-        if (count % 2 === 0) drum(0, 'kick', 0.185)
-        else drum(0.035, 'snare', 0.105)
-        drum(0, 'hat', 0.025)
-        drum(0.63, 'hat', 0.032)
-        if (k === 0 || count === 2) low(0, bass, 0.79, 0.144)
-        if (count % 2) low(0.63, bass + 7, 0.31, 0.105)
-        if (!k || count % 2 === 1) stab(0.04, 0.57, 0.047, 2.4)
-        if (count === 2) stab(0.63, 0.24, 0.046, 3.8)
+        if (!k) v.forEach((p) => play('epiano', at, 0.9, p, 0.27))
+        if (count % 2) v.forEach((p) => play('epiano', at + 0.5, 0.4, p, 0.2))
+        play('bass', at, count === 0 ? 1.2 : 0.55, count === 2 ? fifth : root, 0.48)
+        if (count === 3) play('bass', at + 0.5, 0.4, next ? near(next.root, root) - 1 : fifth, 0.36)
       } else if (style === 'funk') {
-        // Interlocking sixteenth-note bass, muted offbeat chords and hats.
-        if (count === 0 || count === 2) drum(0, 'kick', 0.17)
-        if (count === 1 || count === 3) drum(0, 'snare', 0.12)
-        if (count === 1) drum(0.75, 'kick', 0.13)
-        for (let n = 0; n < 4; n++) drum(n / 4, 'hat', [0.036, 0.013, 0.024, 0.016][n])
-        if (!k || count % 2 === 0) low(0, bass, 0.33, 0.15)
-        low(count % 2 ? 0.75 : 0.5, bass + (count % 2 ? 7 : 12), 0.2, 0.12)
-        if (count % 2 === 0) stab(0.25, 0.135, 0.062, 5.4)
-        stab(count % 2 ? 0.5 : 0.75, 0.13, 0.06, 5.4)
-      } else if (style === 'rock') {
-        // Dense, slightly detuned fifths. A quiet third keeps the mode audible.
-        drum(0, count % 2 ? 'snare' : 'kick', count % 2 ? 0.152 : 0.216)
-        drum(0, 'hat', 0.052)
-        drum(0.5, 'hat', 0.031)
-        if (count === 2) drum(0.5, 'kick', 0.17)
-        low(0, bass, 0.91, 0.118)
+        if (count % 2 === 0) play('bass', at, 0.4, root, 0.54)
+        play('bass', at + (count % 2 ? 0.75 : 0.5), 0.2, count % 2 ? fifth : root + 12, 0.4)
+        for (const [when, vel] of count % 2 ? [[0.5, 0.26]] : [[0.25, 0.22], [0.75, 0.24]])
+          v.forEach((p) => play('clean', at + when, 0.13, p + 12, vel, { pan: 0.4, wet: 0.06 }))
+        if (!k) v.forEach((p) => play('epiano', at, 0.8, p, 0.18, { pan: -0.3 }))
+      } else {
         for (const half of [0, 0.5]) {
-          const amount = half ? 0.036 : 0.053
-          for (const d of [12, 19.035, 24.015])
-            play(
-              k + half,
-              0.42,
-              bass + d,
-              amount,
-              [1, 0.73, 0.6, 0.4, 0.32, 0.22, 0.17, 0.09],
-              0.004,
-              1.9,
-              0.26,
-              0.06,
-            )
+          play('bass', at + half, 0.45, root, half ? 0.38 : 0.48)
+          const long = level === 0
+          if (!long || (!half && !k))
+            for (const p of [root + 12, root + 19])
+              play('drive', at + half, long ? c.beats : 0.42, p, half ? 0.13 : 0.19, { pan: p % 2 ? 0.45 : -0.45, wet: 0.08 })
         }
-        play(k, 0.85, near(tones[1], 61), 0.043, [1, 0.37], 0.02, 1.4)
-      } else if (style === 'pop') {
-        drum(0, 'kick', 0.163)
-        if (count % 2) drum(0.016, 'snare', 0.1)
-        drum(0.5, 'hat', 0.037)
-        low(0, bass + (k % 2 ? 12 : 0), 0.82, 0.122)
-        play(k + 0.5, 0.4, chord[(index + 1) % 3] + 12, 0.087, [1, 0.33, 0.1], 0.009, 3.7)
+        // The power chords leave the third open, the piano says it.
+        if (!k) v.forEach((p) => play('piano', at, c.beats * 0.9, p, 0.17))
       }
     }
+  })
+  if (players[style].includes('drums')) {
+    for (let k = 0; k < total; k++) {
+      const at = first + k,
+        count = k % 4
+      const roll = fill && k === total - 1
+      if (level === 0) {
+        if (count % 2) drum('stick', at, 0.16)
+        drum('hat', at + 0.5, 0.1)
+      } else {
+        if (style === 'funk') {
+          if (count % 2 === 0) drum('kick', at, 0.6)
+          if (count === 1) drum('kick', at + 0.75, 0.42)
+          for (let n = 0; n < 4; n++) drum('hat', at + n / 4, [0.17, 0.07, 0.13, 0.08][n])
+        } else {
+          if (count % 2 === 0) drum('kick', at, 0.62)
+          if (count === 2 && style !== 'groove') drum('kick', at + 0.5, 0.42)
+          if (count === 1 && style === 'groove') drum('kick', at + 0.5, 0.36)
+          const cymbal = level === 2 && style !== 'groove' ? 'ride' : 'hat'
+          drum(cymbal, at, 0.16)
+          drum(cymbal, at + 0.5, 0.11)
+        }
+        if (count % 2 && !roll) drum(level < 1 ? 'stick' : 'snare', at, level === 2 ? 0.46 : 0.32)
+      }
+      if (roll) for (const [when, vel] of [[0, 0.3], [0.25, 0.2], [0.5, 0.34], [0.75, 0.42]]) drum('snare', at + when, vel)
+    }
+    if (level === 2) drum('crash', first, 0.24)
   }
+  return events
 }

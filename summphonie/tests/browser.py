@@ -1,7 +1,8 @@
 """Run from the workspace with the static server on port 3000 and Playwright installed."""
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
-import math, struct, wave, array
+import math, struct, wave, array, os
+CHROME=os.environ.get('CHROME','/usr/bin/chromium')
 scratch=Path('scratch').absolute()
 scratch.mkdir(exist_ok=True)
 sr=48000
@@ -14,7 +15,7 @@ with wave.open(str(scratch/'tones.wav'),'wb') as f:
     f.writeframes(array.array('h',(tone(i/sr) for i in range(7*sr))).tobytes())
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=[
+    browser=pw.chromium.launch(executable_path=CHROME, args=[
         '--no-sandbox','--use-fake-device-for-media-stream',
         '--use-file-for-fake-audio-capture='+str(scratch/'tones.wav')])
     url='http://127.0.0.1:3000/'
@@ -41,7 +42,9 @@ with sync_playwright() as pw:
     expect(page.locator('#volume')).to_have_attribute('aria-label','Ton einschalten')
     click('#volume')
     heading('Die Antwort')
-    heading('Jetzt bist du dran!',8500)
+    heading('Das zweite Thema',15000)
+    heading('Alle zusammen',15000)
+    heading('Jetzt bist du dran!',20000)
     shot('done')
     expect(page.locator('#method')).to_contain_text('3 Töne')
     def set_range(name,value):
@@ -103,7 +106,7 @@ with sync_playwright() as pw:
     downloaded.value.save_as(file)
     with wave.open(str(file),'rb') as f:
         assert f.getnchannels()==2 and f.getframerate()==32000
-        assert f.getnframes()>4*32000
+        assert f.getnframes()>20*32000
         data=array.array('h',f.readframes(f.getnframes()))
         print('WAV',len(data)//2/32000,'seconds, peak',max(data))
         assert 8000<max(data)<32767

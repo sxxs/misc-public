@@ -1068,7 +1068,8 @@ select:focus-visible {
 }
 #changes {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
   min-height: 26px;
   margin-top: 7px;
   align-items: center;
@@ -1077,8 +1078,9 @@ select:focus-visible {
   font-size: 14px;
 }
 #changes span {
-  padding: 3px 12px;
-  min-width: 46px;
+  flex: 1 1 0;
+  max-width: 64px;
+  padding: 3px 4px;
   background: #ece5f8;
   border-radius: 9px;
   color: #5b4088;
@@ -1253,17 +1255,13 @@ select:focus-visible {
   box-shadow: 0 0 0 2px #fff8;
 }
 #changes small {
-  margin-left: 4px;
+  flex-basis: 100%;
   font-size: 13px;
   font-weight: 750;
 }
 @media (max-width: 375px) {
   #changes small {
     font-size: 11px;
-  }
-  #changes span {
-    padding: 3px 6px;
-    min-width: 37px;
   }
 }
 .correction {

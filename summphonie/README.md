@@ -21,7 +21,7 @@ Wähle „Inspiration“ in Echo oder Dialog. Eine Schleife mit vier Akkorden sp
 1. Setz möglichst Kopfhörer auf. Bei offenen Lautsprechern kann die Begleitung trotz Echounterdrückung in die Aufnahme gelangen.
 2. Tippe auf „Dazu summen“ und erlaube den Mikrofonzugriff. Nach vier Klicks beginnt die Aufnahme automatisch.
 3. Summ zwei Takte lang mit. Jeder Akkord dauert zwei Schläge. Die Aufnahme endet nach dem achten Schlag. Die vier Punkte markieren den Puls, die hervorgehobene Kachel den aktuellen Akkord.
-4. Die erzeugte Melodie und ihre Antwort laufen jeweils über dieselben vier Akkorde. Wenn du bereits eigene Teile hast, wird die neue Aufnahme angehängt. Tonart und Akkorde bleiben für einen begleiteten Teil fest. Bei einem Tempowechsel folgt der Teil dem neuen Tempo.
+4. Das ganze Stück läuft über dieselben vier Akkorde und schließt auf dem Grundton. Wenn du bereits eigene Teile hast, wird die neue Aufnahme angehängt. Tonart und Akkorde bleiben für einen begleiteten Teil fest. Bei einem Tempowechsel folgt der Teil dem neuen Tempo.
 
 Die App nutzt die vom Browser gemeldete Ausgabelatenz. Gerade bei Bluetooth-Kopfhörern und älteren Browsern kann der tatsächliche Versatz abweichen.
 
@@ -30,8 +30,16 @@ Die App nutzt die vom Browser gemeldete Ausgabelatenz. Gerade bei Bluetooth-Kopf
 Einmal aufnehmen und dann 1, 2 und 3 antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. Die Schaltfläche mit dem Pfeil nach unten speichert die aktive Variante als Stereo-WAV.
 
 - **1 · Klassik** verwendet den bisherigen Algorithmus aus `melody.js` und `orchestra.js` unverändert. Tonerkennung nach McLeod, Dur-Pentatonik, ein oder zwei 4/4-Takte, Achtelraster und rhythmisch feste Begleitung. Das ursprüngliche Gesamtprojekt liegt zusätzlich im separaten Archiv `Summphonie-Variante-1.zip`.
-- **2 · Echo** ist voreingestellt. Ein synthetisches Instrument folgt der geschätzten Tonhöhe und Lautstärke alle 10 Millisekunden. Die Antwort versetzt diese Kurve um ein zur Melodie passendes Intervall. Bei freien Aufnahmen erklingen zum Schluss bis zu drei Töne des Anfangs in umgekehrter Reihenfolge.
-- **3 · Dialog** teilt den Tonverlauf in stabile Abschnitte und rundet die Tonhöhe nach einer gemeinsamen Stimmungskorrektur auf Halbtöne. Das Rhythmusraster oder die freien Notenlängen bestimmen das Timing. Der Anfang kehrt wieder. Für die Antwort bewertet das Programm mögliche Tonfolgen nach Intervallbewegung, Sprungweite und Rückkehr zum geschätzten Grundton. Wiederholte gleich hohe Töne können so einen melodischen Bogen bekommen.
+- **2 · Echo** ist voreingestellt. Das Soloinstrument folgt der geschätzten Tonhöhe und Lautstärke alle 10 Millisekunden. Die Antwort setzt dein Motiv auf einer anderen Tonstufe an. Ein zweites Instrument spielt das Thema zwei Schläge später nach und passt es an die Akkorde an.
+- **3 · Dialog** spielt einzelne Töne. Die Antwort beginnt wie dein Motiv und endet mit einer Kadenz. Dazu erfindet das Programm ein zweites Thema, das sich dort bewegt, wo deine Melodie hält.
+
+Mit „Im Takt“ entsteht aus einer Aufnahme ein Stück von 13 Takten:
+
+1. **Thema** (4 Takte): dein Motiv und seine Antwort. Ein eintaktiges Motiv wird wiederholt, verkürzt und dann geschlossen. In langen Haltetönen antwortet das zweite Instrument.
+2. **Zweites Thema** (4 Takte): das andere Instrument allein, über denselben Akkorden. Es endet offen.
+3. **Alle zusammen** (4 Takte und Schlussakkord): beide Themen gleichzeitig mit voller Besetzung.
+
+Bei mehreren Aufnahmen bekommt jede ihr eigenes Thema, alle in derselben Tonart. Danach kehrt das erste zurück. Ohne „Im Takt“ gibt es nur Motiv und Antwort im gesungenen Zeitmaß.
 
 ## Feinabstimmung für Echo und Dialog
 
@@ -39,26 +47,29 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 
 - **Tonwechsel** bestimmt, wie streng die Analyse kurze Nebentöne mit benachbarten längeren Tönen verbindet. Auf der linken Seite werden kleine Rutscher auch im Tonverlauf von Echo stärker geglättet. Bewusst kurz gesungene Verzierungen können dabei verloren gehen.
 - **Auto-Tune** korrigiert die Instrumentalmelodie nach der Aufnahme auf die geschätzte oder vorgegebene Dur- oder Molltonleiter. Kleine Tonbewegungen bleiben je nach Reglerstellung teilweise erhalten. Bei ausgeschalteter Korrektur folgt Echo wieder der gesungenen Tonhöhe und Dialog verwendet chromatische Halbtöne. Das Original bleibt unverändert.
-- **Im Takt** richtet die Einsatzzeiten am gemeinsamen Raster von Melodie und Begleitung aus. Kurze Lücken werden geschlossen, deutliche Pausen dürfen bleiben. Das Raster wird bei dichten Folgen automatisch feiner, damit keine Töne wegfallen. Die Vorgabe ist ein Achtelraster bei 100 BPM. Die Tempoauswahl reicht von 75 bis 135 BPM. Ohne Taktkorrektur regelt „Notenlängen“ die Dauer vom einfachen Kurz-lang-Muster bis zur gemessenen Länge.
-- **Dur und Moll** beeinflussen die Begleitung und die Fortsetzung. Bei sehr kurzen Motiven lässt sich die Tonart oft auf mehrere Arten deuten.
+- **Im Takt** richtet die Einsatzzeiten am gemeinsamen Raster von Melodie und Begleitung aus. Kurze Lücken werden geschlossen, deutliche Pausen dürfen bleiben. Das Raster wird bei dichten Folgen automatisch feiner, damit keine Töne wegfallen. Die Vorgabe ist ein Achtelraster bei 100 BPM. Das Tempo der Stimme wird aus den Einsätzen geschätzt, nicht aus der Länge der Aufnahme. Die Tempoauswahl reicht von 75 bis 135 BPM. Ohne Taktkorrektur regelt „Notenlängen“ die Dauer vom einfachen Kurz-lang-Muster bis zur gemessenen Länge.
+- **Dur und Moll** beeinflussen die Begleitung und die Fortsetzung. Bei sehr kurzen Motiven lässt sich die Tonart oft auf mehrere Arten deuten. Klingt die Begleitung falsch, hilft es, Dur oder Moll vorzugeben.
 - **Musikstile** unterscheiden sich in Besetzung, Tempo und Anschlägen. Groovy nutzt einen Shuffle, Funky setzt Bass und kurze Akkorde gegeneinander, Rockig betont Quinten und Schlagzeug, Poppig hat einen durchgängigen Beat und Klassisch spielt gebrochene Dreiklänge mit gestrichenem Bass. Frei lässt zunächst das Motiv allein erklingen, solange die Popfolge ausgeschaltet ist.
-- **Vier Pop-Akkorde** verteilt vier Akkorde auf Motiv und Antwort. Die Folge in Dur ist I–V–vi–IV, etwa C–G–Am–F. In Moll startet derselbe Kreis auf der Mollstufe i–VI–III–VII, etwa Am–F–C–G. Die Anzeige nutzt internationale Akkordnamen. Die Folge kann sich mit einzelnen Melodietönen reiben. Ohne den Schalter werden die Akkorde pro Abschnitt nach den gesungenen oder erzeugten Tönen ausgewählt.
+- **Vier Pop-Akkorde** verteilt vier Akkorde auf Motiv und Antwort. Die Folge in Dur ist I–V–vi–IV, etwa C–G–Am–F. In Moll startet derselbe Kreis auf der Mollstufe i–VI–III–VII, etwa Am–F–C–G. Die Anzeige nutzt internationale Akkordnamen. Die Folge kann sich mit einzelnen Melodietönen reiben. Ohne den Schalter sucht das Programm eine zusammenhängende Akkordfolge, die zur Melodie passt und mit einer Kadenz endet.
 
 ## Signalweg
 
 - `app.js`, `input.js` und `capture.js` erfassen bei freier Aufnahme bis zu fünf Sekunden einkanaliges Audio, im Inspirationsmodus zwei Takte. Bei Aufnahmeende wird der Mikrofonzugriff beendet. Die Aufnahme bleibt zum Vergleich im Arbeitsspeicher der Seite. Das Programm lädt sie weder hoch noch schreibt es sie in den Browserspeicher. Ein Neuladen verwirft den Stand. Die WAV-Datei enthält nur die Instrumentalmusik.
 - `composer.js` verarbeitet die Aufnahme in einem Web Worker. Beide Analysen werden einmal pro Teil berechnet und für alle Varianten und Klangwelten verwendet. Wenn ein Verfahren zu wenige brauchbare Töne findet, wird die zugehörige Auswahl deaktiviert.
-- `contour.js` schätzt die Tonhöhe mit einer YIN-Differenzfunktion. Mehrere Periodenkandidaten werden über aufeinanderfolgende Fenster verglichen. Eine zweite dynamische Optimierung bestimmt die Notengrenzen. Das Beispiel erzeugt ein ungleichmäßig gesungenes synthetisches Motiv und durchläuft dieselben Analysen.
-- `variations.js` komponiert und rendert Echo und Dialog. Die vier Klangwelten verändern bei diesen Varianten die Klangfarbe und den Raumklang. Die freie Begleitung setzt bei der Antwort ein.
-- `inspiration.js` plant Einzähler und Begleitung auf der Audio-Zeitachse. `clock.js` setzt relative Einsatzzeiten und Pausen ins Taktraster, `harmony.js` übernimmt Tonart und Stimmung.
-- `interpret.js` reduziert Nebentöne und vereinfacht Längen aus der ursprünglichen Analyse. `band.js` legt das Tempo und die Akkorde für jeden Teil fest und synthetisiert die Begleitstimmen.
+- `input.js` öffnet das Mikrofon. Die Freigabe wird direkt beim Tippen erfragt. Die Aufnahme beginnt erst, wenn Ton ankommt. Hängt die Audioausgabe, ist das Gerät belegt oder passt die Abtastrate nicht, folgt ein zweiter Versuch.
+- `contour.js` schätzt die Tonhöhe mit einer YIN-Differenzfunktion. Mehrere Periodenkandidaten werden über aufeinanderfolgende Fenster und mit der Stimmlage verglichen. Eine zweite dynamische Optimierung bestimmt die Notengrenzen aus Tonhöhe und Lautstärke, damit auch „da da da“ auf einem Ton drei Noten ergibt. Das Beispiel erzeugt ein ungleichmäßig gesungenes synthetisches Motiv und durchläuft dieselben Analysen.
+- `clock.js` schätzt den Puls und ordnet die Einsätze Notenwerten zu. `harmony.js` bestimmt Stimmung und Tonart gemeinsam und rückt die Töne in die Tonleiter. `interpret.js` fasst Nebentöne zusammen.
+- `theme.js` komponiert auf dem Taktraster: Akkordfolge, Antwort, zweites Thema und Form. `band.js` schreibt die Begleitung der Musikstile. `variations.js` setzt beides zusammen und komponiert die freie Fassung ohne Takt.
+- `sampler.js` spielt die aufgenommenen Instrumente ab und mischt sie mit Raumklang. `sounds.js` lädt nur die Instrumente, die gerade gebraucht werden. Fehlt eines, springt ein einfacher synthetischer Ton ein.
+- `inspiration.js` plant Einzähler und Begleitung auf der Audio-Zeitachse.
+- `sounds/` enthält Aufnahmen aus dem Soundfont FluidR3 (MIT-Lizenz, siehe `sounds/LICENSE.txt`). `tools/sounds.py` erzeugt sie neu und braucht dafür FluidSynth, das Paket `fluid-soundfont-gm` und ffmpeg.
 - `artwork.js`, `bird.svg` und `style.css` zeichnen die Seite. Die Schriftarten Baloo 2 und Nunito liegen mit ihren Lizenzen in `fonts/`.
 
 ## Tests
 
-`node --test tests/*.test.mjs` prüft mit synthetischen Signalen Tonerkennung, Wiederholungen, Halbtonschritte, rhythmische Abstände, Antwortbildung und Stereoausgabe. Für beide neuen Varianten werden am gerenderten Beispiel die Tonhöhen und Einsätze in allen vier Klangwelten geprüft. Getestet mit Node 24.
+`node --test tests/*.test.mjs` prüft mit synthetischen Signalen Tonerkennung, Wiederholungen, Oberton-Fehler, Notenwerte, Tonart, Form und Stereoausgabe. Die Tests brauchen ffmpeg für die Instrumente. Getestet mit Node 24.
 
-`python3 tests/browser.py` und `python3 tests/inspiration.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium`. Beide verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`.
+`python3 tests/browser.py`, `python3 tests/inspiration.py` und `python3 tests/mic.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium` (anderer Pfad: Umgebungsvariable `CHROME`). Sie verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`. `mic.py` stellt Störungen nach: hängende Audioausgabe, belegtes Gerät, stummes Mikrofon, verweigerte Freigabe.
 
 ## Beim Ausprobieren
 
