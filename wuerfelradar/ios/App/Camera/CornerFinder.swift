@@ -9,8 +9,9 @@ enum CornerFinder {
     /// Vision misses the corners by up to 6 px, the paper edges lie within this distance
     static let reach = 10.0
 
-    /// `camera` nil while nothing is known about its pose; then size and level of the sheet are not checked
-    static func find(in image: PixelImage, camera: CameraPose?) -> [Vec2]? {
+    /// With the `plane` of the table the sheet may have any size, without it only A4 can be checked. `camera` nil while
+    /// nothing is known about its pose; then nothing is checked.
+    static func find(in image: PixelImage, camera: CameraPose?, plane: TablePlane?) -> [Vec2]? {
         var best: (corners: [Vec2], score: Double)?
         for raw in candidates(in: image) + (camera.map { fromAbove(image, $0) } ?? []) {
             let refined = refineCorners(raw, image: image, reach: reach)
@@ -19,7 +20,9 @@ enum CornerFinder {
             let corners = good ? refined : raw
             guard let paper = paperScore(corners, in: image) else { continue }
             var score = paper
-            if let camera {
+            if let camera, let plane {
+                guard case .success = placeField(corners: corners, kind: .paper, camera: camera, plane: plane) else { continue }
+            } else if let camera {
                 switch placeSheet(corners: corners, camera: camera, size: nil) {
                 case .success(let fit): score /= 1 + fit.error / 3
                 case .failure: continue

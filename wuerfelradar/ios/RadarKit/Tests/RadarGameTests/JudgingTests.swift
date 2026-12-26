@@ -148,21 +148,143 @@ final class JudgingTests: XCTestCase {
         XCTAssertEqual(missingText([]), "")
     }
 
-    func testPauseNeverGrowsWhenAPieceComesCloser() {
-        var last = Double.infinity
+    /// The rule of the web version: a piece that comes closer never sounds farther off
+    func testBeepsNeverGetSlowerOrFewerWhenAPieceComesCloser() {
+        var last = beat(40, settings)
         for i in 0...800 {
-            let p = pause(40 - Double(i) * 0.05, settings)
-            XCTAssertTrue(p <= last + 1e-12 && p > 0)
-            last = p
+            let b = beat(40 - Double(i) * 0.05, settings)
+            XCTAssertTrue(b.step <= last.step + 1e-12 && b.step > 0 && b.count >= last.count)
+            last = b
         }
-        XCTAssertEqual(pause(12, settings), 0.6, accuracy: 1e-9)
-        XCTAssertEqual(pause(30, settings), 0.6, accuracy: 1e-9)
-        XCTAssertEqual(pause(4.001, settings), 0.07, accuracy: 0.001)
+        for far in [12.0, 30, .infinity, .nan] {
+            XCTAssertEqual(beat(far, settings).count, 2)
+            XCTAssertEqual(beat(far, settings).step, 0.48, accuracy: 1e-9)
+        }
         for tolerance in [1.0, 8, 12, 15] {
             var s = settings
             s.tolerance = tolerance
-            XCTAssertTrue(pause(13, s).isFinite)
+            XCTAssertEqual(beat(7, s).step, beat(7, settings).step, "the same distance sounds the same")
         }
+    }
+
+    // MARK: News since the last judgement
+
+    let want = [P(.rot, 5, 5), P(.rot, 25, 5), P(.gelb, 15, 15)]
+
+    private func again(_ old: [Piece], _ new: [Piece], _ pattern: [Piece]? = nil) -> Verdict {
+        var heard: [Verdict.Item] = [], result = Verdict(items: [], missing: [], won: false)
+        for found in [old, new] {
+            result = judge(pattern: pattern ?? want, found: found, tolerance: 4)
+            heard = result.compare(with: heard)
+        }
+        return result
+    }
+
+    func testFirstJudgementIsAllNews() {
+        var first = judge(pattern: want, found: [P(.rot, 5, 12), P(.rot, 25, 5), P(.blau, 9, 9)], tolerance: 4)
+        XCTAssertEqual(first.compare(with: []), first.items)
+        XCTAssertTrue(first.items.allSatisfy { $0.moved && $0.trend == nil })
+    }
+
+    func testOnlyMovedPiecesAreNews() {
+        let old = [P(.rot, 5, 14), P(.rot, 25, 5), P(.gelb, 15, 6)]
+        // from left to right: red, yellow, red
+        XCTAssertEqual(again(old, old).items.map(\.moved), [false, false, false])
+        let closer = again(old, [P(.rot, 5.3, 14.4), P(.rot, 25, 5.5), P(.gelb, 15, 8)])
+        XCTAssertEqual(closer.items.map(\.moved), [false, true, false], "0.5 cm are no move")
+        XCTAssertEqual(closer.items[1].trend, .warmer)
+        let farther = again(old, [P(.rot, 5, 14), P(.rot, 25, 5), P(.gelb, 15, 4)])
+        XCTAssertEqual(farther.items.map(\.moved), [false, true, false])
+        XCTAssertEqual(farther.items[1].trend, .colder)
+        // Round the wanted place: moved, but neither nearer nor farther
+        let round = again(old, [P(.rot, 5, 14), P(.rot, 25, 5), P(.gelb, 24, 15)])
+        XCTAssertEqual(round.items[1].moved, true)
+        XCTAssertEqual(round.items[1].trend, .same)
+        XCTAssertEqual(again(old, [P(.rot, 5, 12), P(.rot, 25, 6), P(.gelb, 15, 7)]).items.map(\.moved), [true, true, true])
+    }
+
+    func testALostHitIsNews() {
+        let old = [P(.rot, 5, 8.8), P(.rot, 25, 5), P(.gelb, 15, 15)]
+        // even when it was only pushed over the border
+        let lost = again(old, [P(.rot, 5, 9.2), P(.rot, 25, 5), P(.gelb, 15, 15)])
+        XCTAssertEqual(lost.items.map(\.hit), [false, true, true])
+        XCTAssertEqual(lost.items.map(\.moved), [true, false, false])
+        let far = again(old, [P(.rot, 5, 13), P(.rot, 25, 5), P(.gelb, 15, 15)])
+        XCTAssertEqual(far.items[0].trend, .colder)
+        XCTAssertEqual(score(far, settings).sounds.first?.kind, .beep)
+    }
+
+    func testNewAndVanishedPieces() {
+        // The yellow one was taken away, a green one lies there
+        let swapped = again([P(.rot, 5, 5), P(.rot, 25, 5), P(.gelb, 15, 15)], [P(.rot, 5, 5), P(.rot, 25, 5), P(.gruen, 15, 15)])
+        XCTAssertEqual(swapped.items.map(\.color), [.rot, .gruen, .rot])
+        XCTAssertEqual(swapped.items.map(\.moved), [false, true, false])
+        XCTAssertNil(swapped.items[1].trend)
+        XCTAssertEqual(swapped.missing, [.gelb])
+    }
+
+    /// Two of one colour: the moved one is found by its place, and a wanted place that changes hands is news for both
+    func testPiecesOfOneColour() {
+        let two = [P(.rot, 5, 5), P(.rot, 25, 5)]
+        let one = again([P(.rot, 5, 14), P(.rot, 25, 14)], [P(.rot, 25, 14), P(.rot, 5, 12)], two)
+        XCTAssertEqual(one.items.map(\.moved), [true, false])
+        let changed = again([P(.rot, 14, 5), P(.rot, 27, 5)], [P(.rot, 14, 5), P(.rot, 1, 5)], two)
+        XCTAssertEqual(changed.items.map(\.hit), [true, false])
+        XCTAssertEqual(changed.items.map(\.moved), [true, true])
+    }
+
+    /// Several small pushes are a move in the end
+    func testCreepingIsHeard() {
+        var heard: [Verdict.Item] = [], moved: [Bool] = []
+        for y in [14, 13.6, 13.2, 12.8] {
+            var v = judge(pattern: [P(.rot, 5, 5)], found: [P(.rot, 5, y)], tolerance: 4)
+            heard = v.compare(with: heard)
+            moved.append(v.items[0].moved)
+        }
+        XCTAssertEqual(moved, [true, false, true, false])
+    }
+
+    // MARK: Direction
+
+    func testDirectionIsTheLongerAxis() {
+        func way(_ x: Double, _ y: Double) -> Direction? { judge(pattern: [P(.rot, 15, 10)], found: [P(.rot, x, y)], tolerance: 4).items[0].direction }
+        XCTAssertEqual(way(25, 8), .left)
+        XCTAssertEqual(way(5, 14), .right)
+        XCTAssertEqual(way(12, 2), .away)
+        XCTAssertEqual(way(17, 19), .closer)
+        XCTAssertNil(way(15, 9), "a hit stays where it is")
+        XCTAssertNil(judge(pattern: [P(.rot, 15, 10)], found: [P(.blau, 1, 1)], tolerance: 4).items[0].direction)
+    }
+
+    /// The phone may stand at any side of the field: then it must not be named, for the front edge is another one
+    func testDirectionsNameTheField() {
+        let want = Vec2(15, 10), found = Vec2(15, 18)
+        for turn in 0..<4 {
+            // The same two places in the room, with another front edge
+            func seen(_ p: Vec2) -> Piece { let q = (0..<turn).reduce(p) { q, k in Vec2(q.y, (k % 2 == 0 ? 30 : 20) - q.x) }; return P(.rot, q.x, q.y) }
+            let hint = judge(pattern: [seen(want)], found: [seen(found)], tolerance: 4).hint ?? ""
+            XCTAssertEqual(hint, "Rot: \(["näher zur vorderen Kante", "weiter nach links", "weiter weg von der vorderen Kante", "weiter nach rechts"][turn]).")
+            XCTAssertFalse(hint.contains("iPhone"))
+        }
+    }
+
+    func testHintIsForTheFarthestMovedPiece() {
+        let pattern = [P(.gruen, 5, 5), P(.blau, 25, 5), P(.gelb, 15, 18)]
+        let old = [P(.gruen, 14, 5), P(.blau, 25, 17), P(.gelb, 15, 12)]
+        XCTAssertEqual(judge(pattern: pattern, found: old, tolerance: 4).hint, "Blau: näher zur vorderen Kante.")
+        XCTAssertEqual(again(old, [P(.gruen, 12, 5), P(.blau, 25, 17), P(.gelb, 15, 13)], pattern).hint, "Grün: weiter nach links.")
+        XCTAssertNil(again(old, [P(.gruen, 6, 5), P(.blau, 25, 17), P(.gelb, 15, 12)], pattern).hint, "the moved one is right")
+    }
+
+    /// The name must not leave open which of two green ones is meant
+    func testHintNamesOneOfTwo() {
+        let pattern = [P(.gruen, 5, 5), P(.gruen, 25, 5)]
+        XCTAssertEqual(judge(pattern: pattern, found: [P(.gruen, 5, 15), P(.gruen, 25, 18)], tolerance: 4).hint, "Das rechte grüne Teil: näher zur vorderen Kante.")
+        XCTAssertEqual(judge(pattern: [P(.gruen, 5, 5), P(.gruen, 5, 15)], found: [P(.gruen, 16, 5), P(.gruen, 15, 15)], tolerance: 4).hint,
+                       "Das vordere grüne Teil: weiter nach links.")
+        XCTAssertNil(judge(pattern: pattern, found: [P(.gruen, 14, 12), P(.gruen, 15, 13)], tolerance: 4).hint)
+        // Only one has been moved: it is clear which
+        XCTAssertEqual(again([P(.gruen, 5, 16), P(.gruen, 25, 16)], [P(.gruen, 5, 16), P(.gruen, 25, 14)], pattern).hint, "Grün: näher zur vorderen Kante.")
     }
 
     func testMotionIgnoresExposureAndCellsWithoutValue() {

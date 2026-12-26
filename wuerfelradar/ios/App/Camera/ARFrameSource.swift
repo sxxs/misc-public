@@ -1,5 +1,4 @@
 import ARKit
-import QuartzCore
 import RadarLog
 import RadarTypes
 import UIKit
@@ -32,8 +31,6 @@ final class ARFrameSource: NSObject, FrameSource {
     private var wanted = false, running = false, holding = false
     private var failures = 0, plan = Plan.best
     private var trouble: String?
-    /// Search for the sheet, for the log
-    private var hunt: (since: Double, last: Double, found: Bool, kept: Bool)?
 
     /// What to give up when ARKit refuses a configuration
     private enum Plan: Int { case best, defaultFormat, noDepth }
@@ -103,7 +100,7 @@ final class ARFrameSource: NSObject, FrameSource {
         let c = ARWorldTrackingConfiguration()
         c.worldAlignment = .gravity
         c.isAutoFocusEnabled = true
-        c.planeDetection = []
+        c.planeDetection = .horizontal // for phones without LiDAR, and until it has measured the table
         c.environmentTexturing = .none
         c.isLightEstimationEnabled = false
         if plan == .best, let format = Self.format { c.videoFormat = format }
@@ -198,28 +195,8 @@ final class ARFrameSource: NSObject, FrameSource {
     func suggestCorners() async -> [Vec2]? {
         guard running else { return nil }
         guard let (image, camera) = await pump.picture(longSide: 960, within: 2) else { return nil }
-        let corners = await Task.detached(priority: .userInitiated) { CornerFinder.find(in: image, camera: camera) }.value
-        searched(corners, image, camera)
-        return corners
-    }
-
-    /// A search that leads nowhere is the first thing that can go wrong on a real table, so its picture is kept, once per search
-    private func searched(_ corners: [Vec2]?, _ image: PixelImage, _ camera: CameraPose) {
-        let now = CACurrentMediaTime(), found = corners != nil
-        var hunt = self.hunt.flatMap { now - $0.last < 5 ? $0 : nil } ?? (since: now, last: now, found: !found, kept: false)
-        if hunt.found != found {
-            Recorder.shared.note(.sheet, found ? "Vier Ecken gefunden" : "Kein leeres Blatt gefunden",
-                                 corners.map { ["corners": .list($0.map { [.number($0.x, digits: 1), .number($0.y, digits: 1)] })] } ?? [:])
-            hunt.since = now
-        }
-        hunt.found = found
-        hunt.last = now
-        if !found, !hunt.kept, now - hunt.since > 6 {
-            hunt.kept = true
-            Recorder.shared.moment("Blatt nicht gefunden", frame: CameraFrame(time: now, image: image, depth: nil, camera: camera, tracking: .normal, trackingReason: "nicht vermerkt"),
-                                   sheet: nil, settings: Settings(), learned: nil, pattern: nil, sight: nil)
-        }
-        self.hunt = hunt
+        let plane = pump.plane
+        return await Task.detached(priority: .userInitiated) { CornerFinder.find(in: image, camera: camera, plane: plane) }.value
     }
 
     func holdLook(_ hold: Bool) {

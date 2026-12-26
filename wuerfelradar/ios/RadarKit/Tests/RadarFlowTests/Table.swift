@@ -19,6 +19,10 @@ final class Table {
     private(set) var fit: SheetFit?
     /// Where the app believes the sheet
     private(set) var sheet: Sheet?
+    /// The bare table between four marks instead of paper
+    var board: Board?
+    var marks: [Thing] = []
+    private var field: Field?, look: TableLook?
     /// Everything the game has asked for so far
     private(set) var effects: [Effect] = []
     private var seed = 0
@@ -54,6 +58,20 @@ final class Table {
         }
     }
 
+    /// The same on the bare table: plane from the depth, marks from the picture, their colours for the game
+    func placeMarks(file: StaticString = #filePath, line: UInt = #line) {
+        game.kind = .table
+        let c = camera(now), pose = Self.pose(c), image = render(c, marks, light: light, seed: 991, board: board)
+        guard let plane = fitPlane(roughDepth(renderDepth(c, marks), c), camera: pose) else { return XCTFail("no plane", file: file, line: line) }
+        let seen = Array(findMarks(image, camera: pose, plane: plane, settings: game.settings).prefix(4))
+        guard case .success(let field) = placeField(marks: seen, camera: pose, plane: plane) else { return XCTFail("no field from \(seen.count) marks", file: file, line: line) }
+        self.field = field
+        sheet = field.sheet
+        look = TableLook(field: field)
+        XCTAssertNotNil(field.learned, file: file, line: line)
+        effects += game.sheetPlaced(now: now, size: field.sheet.size, learned: field.learned)
+    }
+
     /// Somebody pushes the sheet by so many cm. The scene is drawn from the sheet, so the place where the app believes it moves.
     func push(_ x: Double, _ y: Double) {
         guard var sheet else { return }
@@ -67,22 +85,25 @@ final class Table {
     func run(_ seconds: Double) -> [Effect] {
         guard let sheet else { return [] }
         let times = Array(stride(from: now + step, through: now + seconds + 1e-9, by: step))
-        let cameras = times.map(camera), first = seed, things = things, light = light, lidar = lidar, table = table
+        let cameras = times.map(camera), first = seed, things = things + marks, light = light, lidar = lidar, table = table, board = board
         seed += times.count
         // The pictures of one stretch are computed side by side, otherwise a round takes minutes
         var pictures = [(PixelImage, DepthMap?)?](repeating: nil, count: times.count)
         pictures.withUnsafeMutableBufferPointer { all in
             nonisolated(unsafe) let all = all
             DispatchQueue.concurrentPerform(iterations: times.count) { i in
-                all[i] = (render(cameras[i], things, light: light, noise: 3, seed: first + i, table: table), lidar ? noisy(renderDepth(cameras[i], things), first + i) : nil)
+                all[i] = (render(cameras[i], things, light: light, noise: 3, seed: first + i, table: table, board: board), lidar ? noisy(renderDepth(cameras[i], things), first + i) : nil)
             }
         }
         var out: [Effect] = []
         for (i, time) in times.enumerated() {
             now = time
             let view = SheetView(sheet: sheet, camera: Self.pose(cameras[i])), (image, depth) = pictures[i]!
-            out += game.step(now: now, eyes: FrameEyes(image: image, depth: depth, view: view),
-                             trackingTrouble: view.sees(rim: game.settings.margin) ? nil : "Blatt nicht ganz im Bild", always: false)
+            // As long as the field is empty the app learns what the table looks like
+            if let field, game.phase == .empty, look?.ready == false { look?.add(image, view: view, field: field) }
+            let whole = field.map { view.sees($0, rim: game.settings.margin) } ?? view.sees(rim: game.settings.margin)
+            out += game.step(now: now, eyes: FrameEyes(image: image, depth: depth, view: view, field: field, look: look),
+                             trackingTrouble: whole ? nil : "Blatt nicht ganz im Bild", always: false)
         }
         effects += out
         return out
@@ -107,8 +128,9 @@ final class Table {
     }
 
     /// Sheet, colours, pattern, clearing: afterwards the copy may be built
-    func reachRebuild(_ pattern: [Thing], file: StaticString = #filePath, line: UInt = #line) {
-        reachPattern(file: file, line: line)
+    /// `placed`: marks stand on the table already and have shown the colours
+    func reachRebuild(_ pattern: [Thing], placed: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        if placed { wait(.empty, file: file, line: line) } else { reachPattern(file: file, line: line) }
         change(pattern)
         run(0.4)
         XCTAssertTrue(game.canTap, file: file, line: line)
@@ -157,7 +179,7 @@ func place(_ t: Thing) -> (color: PieceColor, at: Vec2)? {
     switch t {
     case let .die(c, x, y, _, _): (c, Vec2(x, y))
     case let .pawn(c, x, y, _): (c, Vec2(x, y))
-    case .hand: nil
+    case .hand, .fallen: nil
     }
 }
 

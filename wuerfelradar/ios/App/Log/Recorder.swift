@@ -120,9 +120,10 @@ final class Recorder: @unchecked Sendable {
     /// What became of a moment
     enum Kept: Sendable { case all, noPicture, nothing }
 
-    /// Everything needed to compute this picture again. `learned` are the colours that were known when `sight` was seen.
+    /// Everything needed to compute this picture again. `learned` are the colours that were known when `sight` was seen,
+    /// `ground` is what was known of the empty table.
     /// `picture` nil: as the owner has set it. `then` is always called, on any queue.
-    func moment(_ reason: String, frame: CameraFrame, sheet: Sheet?, settings: Settings, learned: [LearnedColor]?, pattern: [Piece]?, sight: Sight?,
+    func moment(_ reason: String, frame: CameraFrame, field: Field?, ground: TableLook?, settings: Settings, learned: [LearnedColor]?, pattern: [Piece]?, sight: Sight?,
                 picture: Bool? = nil, then: (@Sendable (Kept) -> Void)? = nil) {
         let clock = CACurrentMediaTime()
         let most = reason == Self.reported ? Self.mostWaiting + 2 : Self.mostWaiting
@@ -139,8 +140,9 @@ final class Recorder: @unchecked Sendable {
             }
             now.moments += 1
             open = now
-            let new = Moment(number: now.moments, reason: reason, t: frame.time - now.begun, camera: frame.camera, sheet: sheet, settings: settings,
-                             learned: learned, pattern: pattern, sight: sight, tracking: frame.trackingReason, look: frame.look)
+            let new = Moment(number: now.moments, reason: reason, t: frame.time - now.begun, camera: frame.camera, sheet: field?.sheet, settings: settings,
+                             learned: learned, pattern: pattern, sight: sight, tracking: frame.trackingReason, look: frame.look,
+                             field: field, ground: ground, plane: frame.plane)
             take(Entry(t: clock, kind: .app, text: "Moment \(new.number): \(reason)", data: ["moment": .number(Double(new.number))]))
             pictures.async { [self] in
                 let kept = save(new, frame, in: now.folder, picture: picture ?? keepsPictures)

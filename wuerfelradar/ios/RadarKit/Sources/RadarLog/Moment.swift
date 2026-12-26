@@ -30,7 +30,8 @@ public struct DepthFile: Codable, Equatable, Sendable {
 
 /// Everything needed to compute one picture again
 public struct Moment: Equatable, Sendable {
-    public static let currentFormat = 1
+    /// 2: with the field, the look of the table and its plane. Files of format 1 have only a sheet of A4.
+    public static let currentFormat = 2
     public var format = Moment.currentFormat
     public var number: Int
     public var reason: String
@@ -38,6 +39,12 @@ public struct Moment: Equatable, Sendable {
     public var t: Double
     public var camera: CameraPose
     public var sheet: Sheet?
+    /// nil in files of format 1; its frame is `sheet`
+    public var field: Field?
+    /// What the app knew of the empty table when it looked at this picture
+    public var ground: TableLook?
+    /// The top of the table as measured by then. Only for looking into it later: the field contains it.
+    public var plane: TablePlane?
     public var settings: Settings
     /// The colours the app knew when it looked at this picture. nil: before learning.
     public var learned: [LearnedColor]?
@@ -51,16 +58,18 @@ public struct Moment: Equatable, Sendable {
     public var depth: DepthFile?
 
     public init(number: Int, reason: String, t: Double, camera: CameraPose, sheet: Sheet?, settings: Settings, learned: [LearnedColor]?,
-                pattern: [Piece]?, sight: Sight?, tracking: String, look: CameraLook? = nil, picture: String? = nil, depth: DepthFile? = nil) {
+                pattern: [Piece]?, sight: Sight?, tracking: String, look: CameraLook? = nil, picture: String? = nil, depth: DepthFile? = nil,
+                field: Field? = nil, ground: TableLook? = nil, plane: TablePlane? = nil) {
         self.number = number; self.reason = reason; self.t = t; self.camera = camera; self.sheet = sheet; self.settings = settings
         self.learned = learned; self.pattern = pattern; self.sight = sight; self.tracking = tracking; self.look = look
         self.picture = picture; self.depth = depth
+        self.field = field; self.ground = ground; self.plane = plane
     }
 }
 
 extension Moment: Codable {
     private enum CodingKeys: String, CodingKey {
-        case format, number, reason, t, camera, sheet, settings, learned, pattern, sight, tracking, look, picture, depth
+        case format, number, reason, t, camera, sheet, settings, learned, pattern, sight, tracking, look, picture, depth, field, ground, plane
     }
 
     /// By hand because of the settings: a later version has more of them
@@ -75,7 +84,9 @@ extension Moment: Codable {
                   learned: try c.decodeIfPresent([LearnedColor].self, forKey: .learned),
                   pattern: try c.decodeIfPresent([Piece].self, forKey: .pattern), sight: try c.decodeIfPresent(Sight.self, forKey: .sight),
                   tracking: try c.decode(String.self, forKey: .tracking), look: try c.decodeIfPresent(CameraLook.self, forKey: .look),
-                  picture: try c.decodeIfPresent(String.self, forKey: .picture), depth: try c.decodeIfPresent(DepthFile.self, forKey: .depth))
+                  picture: try c.decodeIfPresent(String.self, forKey: .picture), depth: try c.decodeIfPresent(DepthFile.self, forKey: .depth),
+                  field: try c.decodeIfPresent(Field.self, forKey: .field), ground: try c.decodeIfPresent(TableLook.self, forKey: .ground),
+                  plane: try c.decodeIfPresent(TablePlane.self, forKey: .plane))
         format = try c.decode(Int.self, forKey: .format)
     }
 }
@@ -99,11 +110,14 @@ extension Sheet: Codable {
     }
 }
 
-/// Looks at a recorded picture again, exactly as the app does. Other `settings` show what they would have changed.
-/// Without a sheet, or with a picture of another size, there is nothing to see.
-public func replay(_ moment: Moment, image: PixelImage, depth: DepthMap?, settings: Settings? = nil) -> Sight {
+/// The eyes of the app for a recorded picture. nil without a sheet, or with a picture of another size.
+public func eyes(_ moment: Moment, image: PixelImage, depth: DepthMap?) -> FrameEyes? {
     guard let sheet = moment.sheet, image.width == moment.camera.width, image.height == moment.camera.height,
-          image.pixels.count == image.width * image.height * 4 else { return Sight() }
-    let eyes = FrameEyes(image: image, depth: depth, view: SheetView(sheet: sheet, camera: moment.camera))
-    return eyes.look(colors: moment.learned, settings: settings ?? moment.settings)
+          image.pixels.count == image.width * image.height * 4 else { return nil }
+    return FrameEyes(image: image, depth: depth, view: SheetView(sheet: sheet, camera: moment.camera), field: moment.field, look: moment.ground)
+}
+
+/// Looks at a recorded picture again, exactly as the app does. Other `settings` show what they would have changed.
+public func replay(_ moment: Moment, image: PixelImage, depth: DepthMap?, settings: Settings? = nil) -> Sight {
+    eyes(moment, image: image, depth: depth)?.look(colors: moment.learned, settings: settings ?? moment.settings) ?? Sight()
 }

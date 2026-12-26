@@ -1,6 +1,7 @@
 import ARKit
 import RadarLog
 import RadarTypes
+import RadarVision
 
 /// Receives the pictures of ARKit on a queue of its own, copies what is needed and lets go of them at once
 final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
@@ -29,6 +30,10 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
     private var notes: [String] = []
     private var copyTime = 0.0
     private var look: LookHold?
+    private var table: (plane: TablePlane?, measured: Bool) = (nil, false)
+
+    // used on `work` only
+    private var keeper = PlaneKeeper()
 
     // used on the queue only
     private let copy = PixelCopy()
@@ -45,14 +50,21 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
     /// Only the tracking is watched then, and single pictures are still answered
     func setIdle(_ on: Bool) { lock.withLock { idle = on } }
 
+    /// The top of the table as measured so far
+    var plane: TablePlane? { lock.withLock { table.plane } }
+
     /// Lines about the pictures as they really arrive
     var facts: [String] {
-        lock.withLock { notes + (copyTime > 0 ? [String(format: "Bild kopieren: %.1f ms", locale: Locale(identifier: "de_DE"), copyTime * 1000)] : []) }
+        lock.withLock { notes + ["Tischfläche: \(table.plane == nil ? "noch nicht gefunden" : table.measured ? "mit LiDAR gemessen" : "von ARKit")"] + (copyTime > 0 ? [String(format: "Bild kopieren: %.1f ms", locale: Locale(identifier: "de_DE"), copyTime * 1000)] : []) }
     }
 
     /// A new coordinate system or a new format
     func reset() {
         queue.async { [self] in searchingSince = nil; reported = false; steady = false; described = false }
+        work.async { [self] in
+            keeper = PlaneKeeper()
+            lock.withLock { table = (nil, false) }
+        }
     }
 
     /// The next picture in the wanted size, nil if none comes in time
@@ -118,6 +130,7 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
         let copied = CameraFrame(time: frame.timestamp, image: image, depth: depth, camera: pose(frame.camera, image), tracking: tracking,
                                  trackingReason: reason, look: look?.look(exposure: frame.camera.exposureDuration), dropped: dropped)
         dropped = 0
+        let patches = tracking == .normal ? frame.anchors.compactMap { ($0 as? ARPlaneAnchor).flatMap(PlanePatch.init) } : []
         let took = ProcessInfo.processInfo.systemUptime - start
         let receive = lock.withLock { () -> (@Sendable (CameraFrame) -> Void)? in
             copyTime = copyTime == 0 ? took : copyTime * 0.95 + took * 0.05
@@ -126,6 +139,15 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
         }
         guard let receive else { return }
         work.async { [self] in
+            var copied = copied
+            // While ARKit is unsure of the place of the camera its measurements would spoil the plane
+            if tracking == .normal {
+                let known = keeper.plane != nil
+                keeper.see(copied.depth, camera: copied.camera, patches: patches)
+                lock.withLock { table = (keeper.plane, keeper.measured) }
+                if !known, keeper.plane != nil { Recorder.shared.note(.camera, "Tischfläche \(keeper.measured ? "mit LiDAR gemessen" : "von ARKit")") }
+            }
+            copied.plane = keeper.plane
             receive(copied)
             lock.withLock { working = false }
         }
@@ -153,7 +175,7 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
                 result = .limited("Zu schnell. Halt das iPhone ruhiger.")
             case .insufficientFeatures:
                 raw = "limited.insufficientFeatures"
-                result = .limited("Ich erkenne zu wenig. Mach mehr Licht oder leg etwas Gemustertes neben das Blatt.")
+                result = .limited("Ich erkenne zu wenig. Mach mehr Licht oder leg etwas Gemustertes auf den Tisch.")
             case .relocalizing:
                 searching = true
                 raw = "limited.relocalizing"
@@ -196,5 +218,17 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
 
     private func fourLetters(_ code: OSType) -> String {
         String(bytes: [24, 16, 8, 0].map { UInt8(code >> $0 & 255) }, encoding: .ascii) ?? "\(code)"
+    }
+}
+
+private extension PlanePatch {
+    /// The anchor is exactly level. Since iOS 16 its extent has a rotation of its own around the vertical axis.
+    init?(_ anchor: ARPlaneAnchor) {
+        guard anchor.alignment == .horizontal else { return nil }
+        let t = anchor.transform, extent = anchor.planeExtent, up = t.columns.1
+        guard up.y > 0.9 else { return nil }
+        let turned = simd_quatf(angle: extent.rotationOnYAxis, axis: SIMD3(0, 1, 0)).act(SIMD3(1, 0, 0))
+        func vec(_ v: SIMD4<Float>) -> Vec3 { Vec3(Double(v.x), Double(v.y), Double(v.z)) }
+        self.init(centre: vec(t * SIMD4(anchor.center, 1)), up: vec(up), along: vec(t * SIMD4(turned, 0)), width: Double(extent.width), depth: Double(extent.height))
     }
 }

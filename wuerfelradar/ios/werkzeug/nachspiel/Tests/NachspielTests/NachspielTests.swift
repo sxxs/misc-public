@@ -76,6 +76,30 @@ final class NachspielTests: XCTestCase {
         XCTAssertTrue(text.contains("blau 9,"), "distance of the judgement: \(text)")
     }
 
+    /// Marks, the look of the empty table and its plane come back from the files, too
+    func testFieldOnTheTable() throws {
+        let camera = SceneCamera(height: 22, dist: 14, size: SheetSize(width: 30, depth: 22), f: 0.74, width: 960, tall: 720, aim: 0.45), pose = camera.pose
+        let marks = zip([Vec2(0, 0), Vec2(30, 0), Vec2(30, 22), Vec2(0, 22)], [PieceColor.gelb, .gruen, .blau, .rot]).map { Thing.pawn($1, $0.x, $0.y, height: 2.5) }
+        func picture(_ things: [Thing], _ seed: Int) -> PixelImage { render(camera, marks + things, light: .day, noise: 3, seed: seed, board: Board()) }
+        let empty = renderDepth(camera, marks), plane = try XCTUnwrap(fitPlane(empty, camera: pose))
+        let found = findMarks(picture([], 1), camera: pose, plane: plane, settings: Settings())
+        let field = try placeField(marks: Array(found.prefix(4)), camera: pose, plane: plane).get()
+        let view = SheetView(sheet: field.sheet, camera: pose)
+        var ground = TableLook(field: field)
+        for i in 0..<3 { ground.add(picture([], 10 + i), view: view, field: field) }
+        let things: [Thing] = [.die(.rot, 9, 8), .pawn(.gelb, 18, 12)], image = picture(things, 20), depth = renderDepth(camera, marks + things)
+        let sight = FrameEyes(image: image, depth: depth, view: view, field: field, look: ground).look(colors: field.learned, settings: Settings())
+        let folder = try SessionLibrary(root).create()
+        try folder.write(SessionHead(id: folder.id, begun: Date(), app: "1", build: "1", debug: true, system: "iOS 17.0.0", model: "iPhone0,0", demo: true, facts: []))
+        try folder.write(Moment(number: 1, reason: "Urteil", t: 1, camera: pose, sheet: field.sheet, settings: Settings(), learned: field.learned, pattern: sight.pieces, sight: sight,
+                                tracking: "normal", field: field, ground: ground, plane: plane), png: try XCTUnwrap(PictureFile.png(image)), depth: depth)
+        let target = root.appendingPathComponent("bilder"), (text, report, _) = try run([folder.url.path, "--bilder", target.path])
+        XCTAssertEqual(report.differing, [])
+        for words in ["= identisch", "Hütchen als Ecken: gelb 0,0|0,0", "Leerer Tisch: aus 3 Bildern", "Tischfläche: bekannt", "Hütchen neben dem Soll: 0,"] { XCTAssertTrue(text.contains(words), "\(words) in \(text)") }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.path).count, 1)
+        if let keep = ProcessInfo.processInfo.environment["NACHSPIEL_BILDER"] { try? FileManager.default.copyItem(atPath: target.path, toPath: keep + "-tisch") }
+    }
+
     func testPicturesKeepTheirBytes() throws {
         var random = SceneRandom(3)
         for (w, h) in [(960, 720), (1, 1), (7, 3)] {

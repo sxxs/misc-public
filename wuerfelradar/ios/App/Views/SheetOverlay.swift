@@ -12,7 +12,7 @@ extension PictureMapping {
     }
 }
 
-/// Everything that is drawn on the sheet while playing
+/// Everything that is drawn on the field while playing
 struct SheetOverlay: View {
     let model: AppModel
     let mapping: PictureMapping
@@ -23,8 +23,8 @@ struct SheetOverlay: View {
             // Read here as well, because nobody watches what the canvas reads while it draws
             let _ = (model.now.round, model.marks?.begun, model.playing?.finale, model.sweep, model.settings, model.showsDiagnosis)
             Canvas { pen, _ in
-                guard let view = model.now.view else { return }
-                let painter = SheetPainter(view: view, mapping: mapping), clock = CACurrentMediaTime()
+                guard let field = model.now.field, let camera = model.now.camera else { return }
+                let painter = SheetPainter(field: field, camera: camera, mapping: mapping), clock = CACurrentMediaTime()
                 pen.clip(to: Path(mapping.frame))
                 painter.shade(pen, strength: 0.62)
                 let flat = painter.flat(pen, behind: model.now.live?.pieces ?? [])
@@ -45,7 +45,7 @@ struct SheetOverlay: View {
         // What the app sees right now answers the beam. These are the pieces lying there, never the places wanted.
         for p in model.now.live?.pieces ?? [] {
             let echo = still ? 0.6 : painter.echo(p.x, p.y, clock)
-            painter.mark(rings, p.x, p.y, radius: 1.5 + (still ? 0 : 0.7 * (1 - echo)), color: p.color?.paint ?? Theme.sea, width: 0.16, opacity: level * echo)
+            painter.mark(rings, p.x, p.y, radius: 1.5 + (still ? 0 : 0.7 * (1 - echo)), color: p.color?.paint ?? painter.tint, width: 0.16, opacity: level * echo)
         }
     }
 
@@ -83,6 +83,11 @@ struct SheetOverlay: View {
                     let k = age / 0.6
                     painter.mark(pen, item.x, item.y, radius: 1 + 3.8 * (1 - pow(1 - k, 2.4)), color: paint, width: 0.42 * (1 - k) + 0.08, opacity: pow(1 - k, 1.2))
                 }
+            case .trend:
+                // Not another ring for a beep: this note says whether the piece has come nearer, so its ring closes in or goes away
+                guard age < 0.7, let trend = item.trend, trend != .same else { continue }
+                let k = age / 0.7, far = trend == .warmer ? 1 - k : k
+                painter.mark(pen, item.x, item.y, radius: still ? 2.2 : 1.6 + 2.6 * far, color: paint, width: 0.3, opacity: still ? 1 : 1 - k * k)
             case .buzz:
                 guard age < sound.duration + 0.25 else { continue }
                 let k = age / (sound.duration + 0.25), shiver = still ? 0 : 0.35 * (1 - k) * sin(age * 95)
@@ -108,7 +113,7 @@ struct SheetOverlay: View {
         for (i, c) in (colors + colors).enumerated() {
             let k = (t - Double(i) * 0.15) / 0.95
             guard k > 0, k < 1 else { continue }
-            painter.mark(sheet, painter.size.width / 2, painter.size.depth / 2, radius: 20 * (1 - pow(1 - k, 2)), color: c.paint, width: 1.1 * (1 - k) + 0.2, opacity: 1 - k)
+            painter.mark(sheet, painter.middle.x, painter.middle.y, radius: 20 * (1 - pow(1 - k, 2)), color: c.paint, width: 1.1 * (1 - k) + 0.2, opacity: 1 - k)
         }
         for i in 0..<64 {
             func dice(_ n: Int) -> Double { let x = sin(Double(i * 7 + n) * 12.9898) * 43758.5453; return x - x.rounded(.down) }
@@ -131,7 +136,7 @@ struct SheetOverlay: View {
     // MARK: Diagnosis
 
     private func diagnosis(_ pen: GraphicsContext, _ painter: SheetPainter) {
-        pen.stroke(painter.grid(), with: .color(Theme.sea.opacity(0.55)), lineWidth: 0.7)
+        pen.stroke(painter.grid(), with: .color(painter.tint.opacity(0.55)), lineWidth: 0.7)
         pen.stroke(painter.outline(), with: .color(Theme.glow), lineWidth: 1.5)
         for p in model.now.pattern ?? [] {
             guard let paint = p.color?.paint else { continue }

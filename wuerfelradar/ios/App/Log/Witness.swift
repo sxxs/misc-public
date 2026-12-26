@@ -7,7 +7,7 @@ import RadarVision
 
 /// Eyes that remember what they were asked for: a judgement can only be checked later with exactly the same sight
 final class WatchedEyes: Eyes {
-    private let eyes: FrameEyes
+    let eyes: FrameEyes
     private(set) var sight: Sight?
     private var edge: Double??
     init(_ eyes: FrameEyes) { self.eyes = eyes }
@@ -37,7 +37,7 @@ final class Witness {
     private var noted = "", notedAt = -Double.infinity
     private var standstill = Standstill()
 
-    private var last: (frame: CameraFrame, sight: Sight?, learned: [LearnedColor]?)?
+    private var last: (frame: CameraFrame, field: Field?, ground: TableLook?, sight: Sight?, learned: [LearnedColor]?)?
 
     // since the last line about the performance
     private var since: Double?, pictures = 0, dropped = 0, looked = 0
@@ -53,15 +53,15 @@ final class Witness {
 
     // MARK: Pictures
 
-    /// After every picture. `eyes` is nil without a sheet.
-    func saw(_ frame: CameraFrame, sheet: Sheet?, eyes: WatchedEyes?, before: Game, after: Game, effects: [Effect], cost: Double) {
+    /// After every picture. `eyes` is nil without a field.
+    func saw(_ frame: CameraFrame, eyes: WatchedEyes?, before: Game, after: Game, effects: [Effect], cost: Double) {
         if let last, frame.time - last.frame.time > 1 {
             if !paused { recorder.note(.camera, "\(german(frame.time - last.frame.time)) s lang kein Bild") }
             since = nil
         }
         paused = false
         let sight = eyes?.sight
-        last = (frame, sight, before.learned)
+        last = (frame, eyes?.eyes.field, eyes?.eyes.ground, sight, before.learned)
         recorder.frame(FrameState(t: frame.time, motion: after.motion, pieces: sight.map(Self.short), odd: sight?.odd.count,
                                   raised: sight?.raised, tracking: frame.trackingReason, cost: cost))
         perform(frame, after, sight != nil, cost)
@@ -71,9 +71,9 @@ final class Witness {
         if let eyes { measure(eyes, frame.time, before, after, decided) }
         compare(before, after, effects, unclear: unclear, blind: frame.tracking != .normal, drift: eyes.map { $0.drift } )
 
-        guard let sheet else { return }
+        guard let seen = eyes?.eyes, let field = seen.field else { return }
         func keep(_ reason: String) {
-            recorder.moment(reason, frame: frame, sheet: sheet, settings: before.settings, learned: before.learned,
+            recorder.moment(reason, frame: frame, field: field, ground: seen.ground, settings: before.settings, learned: before.learned,
                             pattern: after.pattern ?? before.pattern, sight: sight)
         }
         if after.checks > before.checks { keep("Urteil") }
@@ -86,7 +86,7 @@ final class Witness {
         let news = standstill.saw(phase: waits ? "\(after.phase)" : nil, note: after.note, judged: after.measuring && settled(after, frame.time), now: frame.time)
         if let line = news.line { recorder.note(empties ? .sheet : .colors, line, ["phase": .text("\(after.phase)")]) }
         if news.moment {
-            let reason = empties ? "Blatt nicht leer" : "Farben nicht gelernt"
+            let reason = empties ? "\(field.kind.name) nicht leer" : "Farben nicht gelernt"
             recorder.note(.problem, "\(reason): \(after.note)", ["phase": .text("\(after.phase)")])
             keep(reason)
         }
@@ -190,38 +190,51 @@ final class Witness {
         compare(before, after, effects)
     }
 
-    func tapped(before: Game, after: Game) {
-        recorder.note(.tap, after.wantsStore && !before.wantsStore ? "Tipp: Muster merken" : "Tipp ohne Wirkung",
-                      ["phase": .text("\(before.phase)"), "canTap": .flag(before.canTap), "wantsStore": .flag(before.wantsStore)])
-        compare(before, after, [])
+    func tapped(before: Game, after: Game, effects: [Effect]) {
+        let what = after.wantsStore && !before.wantsStore ? "Tipp: Muster merken" : before.phase == .rebuild && !effects.isEmpty ? "Tipp: Urteil noch einmal" : "Tipp ohne Wirkung"
+        recorder.note(.tap, what, ["phase": .text("\(before.phase)"), "canTap": .flag(before.canTap), "canRepeat": .flag(before.canRepeat), "wantsStore": .flag(before.wantsStore)])
+        compare(before, after, effects)
     }
 
-    /// `still` is the frozen picture in which somebody has set the corners by hand
-    func placed(_ sheet: Sheet, fit: SheetFit?, still: CameraFrame?, before: Game, after: Game, effects: [Effect]) {
+    /// `still` is the frozen picture in which somebody has set the corners by hand, `error` how well A4 fits them if the plane
+    /// of the table was not known
+    func placed(_ field: Field, error: Double?, still: CameraFrame?, before: Game, after: Game, effects: [Effect]) {
         guard let frame = still ?? last?.frame else { return }
-        let view = SheetView(sheet: sheet, camera: frame.camera), s = sheet.size
-        let corners = [view.toImage(0, 0), view.toImage(s.width, 0), view.toImage(s.width, s.depth), view.toImage(0, s.depth)]
-        func list(_ points: [Vec2?]) -> Value { .list(points.map { p in p.map { [.number($0.x, digits: 1), .number($0.y, digits: 1)] } ?? "hinter der Kamera" }) }
+        let view = SheetView(sheet: field.sheet, camera: frame.camera), s = field.sheet.size
         var data: [String: Value] = [
-            "byHand": .flag(still != nil), "width": .number(s.width), "depth": .number(s.depth), "corners": list(corners),
-            "cameraHeight": .number(view.cameraOnSheet.z, digits: 1), "angle": .number(view.angle, digits: 1), "whole": .flag(view.wholeSheetVisible)]
-        if let fit {
-            data["error"] = .number(fit.error, digits: 2)
-            data["given"] = list(fit.corners)
+            "field": .text(field.kind.rawValue), "byHand": .flag(still != nil), "width": .number(s.width), "depth": .number(s.depth),
+            "outline": .list(field.outline.map { [.number($0.x, digits: 1), .number($0.y, digits: 1)] }),
+            "corners": .list(field.outline.map { p in view.toImage(p.x, p.y).map { [.number($0.x, digits: 1), .number($0.y, digits: 1)] } ?? "hinter der Kamera" }),
+            "cameraHeight": .number(view.cameraOnSheet.z, digits: 1), "angle": .number(view.angle, digits: 1), "whole": .flag(view.sees(field, rim: 0))]
+        if let error { data["error"] = .number(error, digits: 2) }
+        if !field.marks.isEmpty {
+            data["marks"] = .list(field.marks.map { m in
+                ["color": .text(m.color?.rawValue ?? "?"), "hue": .number(m.hue, digits: 0), "saturation": .number(m.saturation, digits: 2)] })
         }
-        recorder.note(.sheet, "Blatt gesetzt: \(german(s.width)) × \(german(s.depth)) cm, Kamera \(german(view.cameraOnSheet.z, 0)) cm hoch, Blick \(german(view.angle, 0))° steil", data)
+        recorder.note(.sheet, "\(field.kind.name) gesetzt: \(german(s.width)) × \(german(s.depth)) cm, Kamera \(german(view.cameraOnSheet.z, 0)) cm hoch, Blick \(german(view.angle, 0))° steil", data)
         compare(before, after, effects)
-        recorder.moment("Blatt gesetzt", frame: frame, sheet: sheet, settings: after.settings, learned: after.learned, pattern: after.pattern, sight: nil)
+        recorder.moment("\(field.kind.name) gesetzt", frame: frame, field: field, ground: nil, settings: after.settings, learned: after.learned, pattern: after.pattern, sight: nil)
     }
 
     /// `then` hears what has been kept, always
-    func reported(_ choice: String, words: String, picture: Bool, sheet: Sheet?, game: Game, then: @escaping @Sendable (Recorder.Kept) -> Void) {
+    func reported(_ choice: String, words: String, picture: Bool, game: Game, then: @escaping @Sendable (Recorder.Kept) -> Void) {
         var data: [String: Value] = ["phase": .text("\(game.phase)"), "round": .number(Double(game.round)), "said": .text(game.hint)]
         if !words.isEmpty { data[Entry.typed] = .text(words) }
         recorder.note(.problem, "Gemeldet: \(choice)", data)
         guard let last else { return then(.noPicture) }
-        recorder.moment(Recorder.reported, frame: last.frame, sheet: sheet, settings: game.settings, learned: last.learned, pattern: game.pattern, sight: last.sight,
+        recorder.moment(Recorder.reported, frame: last.frame, field: last.field, ground: last.ground, settings: game.settings, learned: last.learned, pattern: game.pattern, sight: last.sight,
                         picture: picture, then: then)
+    }
+
+    /// The coordinates of ARKit were a little off, the marks have told by how much
+    func followed(from old: Field, to new: Field) {
+        func corners(_ f: Field) -> [Vec3] { f.outline.map { p in
+            func at(_ o: Double, _ r: Double, _ b: Double) -> Double { o + (p.x * r + p.y * b) / 100 }
+            let s = f.sheet
+            return Vec3(at(s.origin.x, s.right.x, s.back.x), at(s.origin.y, s.right.y, s.back.y), at(s.origin.z, s.right.z, s.back.z))
+        } }
+        let far = zip(corners(old), corners(new)).map { a, b in 100 * hypot(hypot(a.x - b.x, a.y - b.y), a.z - b.z) }.max() ?? 0
+        recorder.note(.sheet, "Feld still nachgeführt: \(german(far)) cm", ["by": .number(far, digits: 2)])
     }
 
     /// Whoever drags a slider changes the value many times: only where it stops is worth a line.
@@ -264,6 +277,9 @@ extension Value {
     static func item(_ i: Verdict.Item) -> Value {
         var d: [String: Value] = ["color": .text(i.color.rawValue), "x": .number(i.x, digits: 2), "y": .number(i.y, digits: 2), "hit": .flag(i.hit), "extra": .flag(i.extra)]
         if let distance = i.distance { d["distance"] = .number(distance, digits: 2) }
+        d["moved"] = .flag(i.moved)
+        if let trend = i.trend { d["trend"] = .text(trend.rawValue) }
+        if let direction = i.direction { d["direction"] = .text(direction.rawValue) }
         return .group(d)
     }
 
@@ -271,4 +287,9 @@ extension Value {
         ["exposureMs": .number(l.exposure * 1000, digits: 2), "iso": .number(l.iso, digits: 0), "balance": .list(l.balance.map { .number($0, digits: 2) }),
          "exposureHeld": .flag(l.exposureHeld), "balanceHeld": .flag(l.balanceHeld)]
     }
+}
+
+extension FieldKind {
+    /// In the log and in sentences: paper is called what it is
+    var name: String { self == .paper ? "Blatt" : "Feld" }
 }

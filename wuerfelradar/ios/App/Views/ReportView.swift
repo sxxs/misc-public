@@ -13,7 +13,7 @@ struct ReportView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var large = 50.0
     @Environment(\.dynamicTypeSize) private var type
 
-    private static let choices = ["Farbe falsch", "Ort falsch", "Hand nicht erkannt", "Kein Ton", "Blatt sitzt falsch", "Sonstiges"]
+    private static let choices = ["Farbe falsch", "Ort falsch", "Hand nicht erkannt", "Kein Ton", "Feld sitzt falsch", "Sonstiges"]
 
     var body: some View {
         if done {

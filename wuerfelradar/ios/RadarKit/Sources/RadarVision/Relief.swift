@@ -38,14 +38,17 @@ struct Relief {
 
     /// Something high is over the sheet, or between camera and sheet and hides it. Counted in cells of 1 cm that hang together,
     /// so the tops of several pawns do not add up to a hand.
-    func raised(_ settings: Settings, _ size: SheetSize) -> Bool {
+    func raised(_ settings: Settings, _ size: SheetSize) -> Bool { covers(settings.handHeight, of: size) >= settings.handArea }
+
+    /// Largest connected area with something higher than `high` cm over it or before it, cm²
+    func covers(_ high: Double, of size: SheetSize) -> Double {
         let cols = Int(size.width.rounded(.up)), rows = Int(size.depth.rounded(.up))
         var over = [Int](repeating: 0, count: cols * rows), behind = over
-        for p in points where p.at.z > settings.handHeight {
+        for p in points where p.at.z > high {
             if p.at.x >= 0, p.at.y >= 0, p.at.x < size.width, p.at.y < size.depth { over[Int(p.at.y) * cols + Int(p.at.x)] += 1 }
             if let h = p.hidden { behind[Int(h.y) * cols + Int(h.x)] += 1 }
         }
-        return max(largest(over, cols, rows), largest(behind, cols, rows)) >= settings.handArea
+        return max(largest(over, cols, rows), largest(behind, cols, rows))
     }
 
     private func largest(_ cells: [Int], _ cols: Int, _ rows: Int) -> Double {

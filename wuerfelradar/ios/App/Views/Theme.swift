@@ -11,6 +11,8 @@ enum Theme {
     static let sea = Color(red: 0.02, green: 0.46, blue: 0.44)
     /// The same on dark ground
     static let glow = Color(red: 0.561, green: 0.890, blue: 0.816)
+    /// The table in the light of the lamp
+    static let wood = Color(red: 0.56, green: 0.40, blue: 0.27)
     static let amber = Color(red: 1.0, green: 0.71, blue: 0.33)
 
     /// Widest column of text and controls, points
@@ -47,6 +49,8 @@ struct RoomButton: ButtonStyle {
     var main = false
     /// Without an outline, for what is needed rarely
     var quiet = false
+    /// For the running game: easy to hit without a push
+    var large = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -54,8 +58,8 @@ struct RoomButton: ButtonStyle {
             .font(main ? .headline : .subheadline.weight(.medium))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .padding(.horizontal, main ? 20 : quiet ? 8 : 13)
-            .frame(minWidth: 44, minHeight: main ? 52 : 44)
+            .padding(.horizontal, main ? 20 : quiet ? 8 : large ? 11 : 13)
+            .frame(minWidth: large ? 72 : 44, minHeight: large ? 56 : main ? 52 : 44)
             .foregroundStyle(main ? Theme.ink : Theme.paper.opacity(quiet ? 0.8 : 1))
             .background {
                 let shape = RoundedRectangle(cornerRadius: 5)

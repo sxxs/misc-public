@@ -11,7 +11,9 @@ struct RadarSnapshot: Sendable {
     var generation = 0
     var phase = Phase.corners
     var title = "", hint = ""
-    var canTap = false, wantsStore = false, measuring = false
+    /// A tap stores the pattern, or plays the last judgement once more
+    var canTap = false, canRepeat = false
+    var wantsStore = false, measuring = false
     var learned: [LearnedColor]?
     var pattern: [Piece]?
     var verdict: Verdict?
@@ -20,9 +22,11 @@ struct RadarSnapshot: Sendable {
     /// Setting the sheet anew would not end the round; the player has been told to do it
     var keepsPattern = false, asksForSheet = false
     var motion = 0.0
-    /// nil until the sheet is set
+    /// nil until the corners are set
     var view: SheetView?
+    var field: Field?
     var camera: CameraPose?
+    var plane: TablePlane?
     var tracking = Tracking.normal
     var hasDepth = false
     /// s for one picture
@@ -37,7 +41,16 @@ final class RadarWorker: @unchecked Sendable {
 
     // only on the queue
     private var game: Game
-    private var sheet: Sheet?
+    private var field: Field?
+    /// The field before this one: whether the waiting round fits depends on its corners, not only on its size
+    private var before: Field?
+    /// The empty table between the marks
+    private var ground: TableLook?
+    /// The player has said that nothing lies there, whatever it looks like
+    private var trusted = false
+    /// The colours were shown with pieces although the marks have some: those stay
+    private var taught = false
+    private var follower = FieldFollower()
     private var always = false
     private var generation = 0
     private var last = RadarSnapshot()
@@ -54,8 +67,10 @@ final class RadarWorker: @unchecked Sendable {
     }
 
     /// `deliver` is called on the queue of the worker, in order
-    init(settings: Settings, deliver: @escaping @Sendable (RadarSnapshot, [Effect]) -> Void) {
+    /// `pieces`: how many a pattern should have, nil if the number grows
+    init(settings: Settings, pieces: Int?, deliver: @escaping @Sendable (RadarSnapshot, [Effect]) -> Void) {
         game = Game(settings: settings)
+        game.fixedCount = pieces
         witness = Witness(settings: settings)
         self.deliver = deliver
     }
@@ -72,29 +87,55 @@ final class RadarWorker: @unchecked Sendable {
         let begun = CACurrentMediaTime()
         clock = frame.time
         last.camera = frame.camera
+        last.plane = frame.plane
         last.tracking = frame.tracking
         last.hasDepth = frame.depth != nil
         last.view = nil
         var effects: [Effect] = []
         let before = game
         var eyes: WatchedEyes?
-        if let sheet {
-            let view = SheetView(sheet: sheet, camera: frame.camera)
+        if let old = field {
+            let steady = frame.tracking == .normal
+            if steady { follow(frame) }
+            let field = field ?? old, view = SheetView(sheet: field.sheet, camera: frame.camera)
             last.view = view
-            let trouble: String?
+            let whole = view.sees(field, rim: game.settings.margin), trouble: String?
             switch frame.tracking {
             // What lies outside the picture cannot be judged. The rim that is ignored anyway may be cut off:
             // corners set by hand at the edge of the picture would otherwise stop the game for good.
-            case .normal: trouble = view.sees(rim: game.settings.margin) ? nil : "Das Blatt ist nicht ganz im Bild. Stell das iPhone zurecht oder richte das Blatt neu aus."
+            case .normal: trouble = whole ? nil : "Das \(field.kind.name) ist nicht ganz im Bild. Stell das iPhone zurecht oder richte das \(field.kind.name) neu aus."
             case .limited(let text), .unavailable(let text): trouble = text
             }
-            let watched = WatchedEyes(FrameEyes(image: frame.image, depth: frame.depth, view: view))
+            if steady, whole { learn(frame, field, view) }
+            let watched = WatchedEyes(FrameEyes(image: frame.image, depth: frame.depth, view: view, field: field, look: ground))
             eyes = watched
             effects = game.step(now: clock, eyes: watched, trackingTrouble: trouble, always: always)
         }
         last.cost = CACurrentMediaTime() - begun
         publish(effects)
-        witness.saw(frame, sheet: sheet, eyes: eyes, before: before, after: game, effects: effects, cost: last.cost)
+        witness.saw(frame, eyes: eyes, before: before, after: game, effects: effects, cost: last.cost)
+    }
+
+    /// Before anything is measured the marks tell whether ARKit still has the right place
+    private func follow(_ frame: CameraFrame) {
+        guard let old = field, let new = follower.follow(old, image: frame.image, camera: frame.camera, look: ground, settings: game.settings,
+                                                         resting: game.phase != .empty && game.measuring) else { return }
+        field = new
+        witness.followed(from: old, to: new)
+    }
+
+    /// While the field is empty the app learns what the bare table looks like: its grain, knots, a reflection. A piece that
+    /// still lies there must not become a part of the table, so a picture counts only if it shows nothing, or if the player
+    /// has said that there is nothing.
+    private func learn(_ frame: CameraFrame, _ field: Field, _ view: SheetView) {
+        guard field.kind == .table, game.phase == .empty, ground?.ready != true else { return }
+        if !trusted {
+            let seen = FrameEyes(image: frame.image, depth: frame.depth, view: view, field: field).look(colors: game.learned, settings: game.settings)
+            guard seen.pieces.isEmpty, !seen.blocked else { return }
+        }
+        var new = ground ?? TableLook(field: field)
+        new.add(frame.image, view: view, field: field)
+        ground = new.pictures > 0 ? new : nil
     }
 
     private func publish(_ effects: [Effect]) {
@@ -103,6 +144,8 @@ final class RadarWorker: @unchecked Sendable {
         last.title = game.title
         last.hint = game.hint
         last.canTap = game.canTap
+        last.canRepeat = game.canRepeat
+        last.field = field
         last.wantsStore = game.wantsStore
         last.measuring = game.measuring
         last.learned = game.learned
@@ -119,23 +162,48 @@ final class RadarWorker: @unchecked Sendable {
 
     // MARK: Commands. The time is that of the last picture, because the game compares it with the pictures.
 
-    /// `fit` and `still`, the frozen picture if the corners were set by hand, are for the log only
-    func place(_ sheet: Sheet, generation: Int, fit: SheetFit? = nil, still: CameraFrame? = nil) {
+    /// `error` and `still`, the frozen picture if the corners were set by hand, are for the log only
+    func place(_ new: Field, generation: Int, error: Double? = nil, still: CameraFrame? = nil) {
         queue.async { [self] in
-            self.sheet = sheet
+            field = new
             self.generation = generation
-            let before = game, effects = game.sheetPlaced(now: clock, size: sheet.size)
+            let state = game, fits = before.map { new.fits($0) }
+            before = new
+            follower = FieldFollower()
+            game.kind = new.kind
+            let effects = game.sheetPlaced(now: clock, size: new.sheet.size, learned: taught && game.learned != nil ? nil : new.learned, fits: fits)
+            // What is known of the empty table stays good for a round that goes on, because pieces may lie there now
+            if game.phase == .empty { emptied() }
             publish(effects)
-            witness.placed(sheet, fit: fit, still: still, before: before, after: game, effects: effects)
+            witness.placed(new, error: error, still: still, before: state, after: game, effects: effects)
         }
     }
 
-    func forgetSheet(generation: Int) {
+    private func emptied() {
+        ground = nil
+        trusted = false
+    }
+
+    /// `kind`: what the player is about to use as corners
+    func forgetSheet(generation: Int, kind: FieldKind) {
         queue.async { [self] in
-            sheet = nil
+            field = nil
             self.generation = generation
             last.view = nil
-            command(.app, "Blatt wird gesucht") { $0.forgetSheet(now: clock) }
+            command(.app, "\(kind.name) wird gesucht") {
+                $0.kind = kind
+                return $0.forgetSheet(now: clock)
+            }
+        }
+    }
+
+    /// The player says that nothing lies between the marks, although the app sees something: then it belongs to the table
+    func trustEmpty() {
+        queue.async { [self] in
+            guard game.phase == .empty else { return }
+            emptied()
+            trusted = true
+            command(.tap, "Knopf: Ist leer") { _ in [] }
         }
     }
 
@@ -145,13 +213,19 @@ final class RadarWorker: @unchecked Sendable {
         witness.did(kind, text, before: before, after: game, effects: effects)
     }
 
-    func learnAgain() { queue.async { [self] in command(.tap, "Knopf: Farben neu lernen") { $0.learnAgain(now: clock) } } }
+    func learnAgain() {
+        queue.async { [self] in
+            taught = true
+            command(.tap, "Knopf: Farben neu lernen") { $0.learnAgain(now: clock) }
+            if game.phase == .empty { emptied() }
+        }
+    }
     func newPattern() { queue.async { [self] in command(.tap, "Knopf: neues Muster") { $0.newPattern(now: clock) } } }
     func tap() {
         queue.async { [self] in
-            let before = game
-            publish(game.tap(now: clock))
-            witness.tapped(before: before, after: game)
+            let before = game, effects = game.tap(now: clock)
+            publish(effects)
+            witness.tapped(before: before, after: game, effects: effects)
         }
     }
     func use(_ settings: Settings) {
@@ -162,10 +236,15 @@ final class RadarWorker: @unchecked Sendable {
     }
     /// Somebody says that something is wrong: keeps the picture the game saw last and the seconds before it
     func problem(_ choice: String, words: String, picture: Bool, then: @escaping @Sendable (Recorder.Kept) -> Void) {
-        queue.async { [self] in witness.reported(choice, words: words, picture: picture, sheet: sheet, game: game, then: then) }
+        queue.async { [self] in witness.reported(choice, words: words, picture: picture, game: game, then: then) }
     }
     /// Before pictures come again after the menu
-    func goOn() { queue.async { [self] in witness.paused = true } }
+    func goOn(pieces: Int?) {
+        queue.async { [self] in
+            witness.paused = true
+            game.fixedCount = pieces
+        }
+    }
     /// Look at every picture, for the diagnosis
     func look(always: Bool) { queue.async { [self] in self.always = always } }
 }

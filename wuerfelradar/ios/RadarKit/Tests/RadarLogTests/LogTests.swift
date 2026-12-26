@@ -206,6 +206,52 @@ final class LogTests: XCTestCase {
         XCTAssertEqual(folder.info.moments, 3)
     }
 
+    /// The bare table: field, learned look and plane go through the file, too
+    func testReplayOnTheTable() throws {
+        let camera = SceneCamera(height: 22, dist: 14, size: SheetSize(width: 30, depth: 22), f: 0.74, width: 960, tall: 720, aim: 0.45), pose = camera.pose
+        let marks = zip([Vec2(0, 0), Vec2(30, 0), Vec2(30, 22), Vec2(0, 22)], [PieceColor.gelb, .gruen, .blau, .rot]).map { Thing.pawn($1, $0.x, $0.y, height: 2.5) }
+        func picture(_ things: [Thing], _ seed: Int) -> PixelImage { render(camera, marks + things, light: .day, noise: 3, seed: seed, board: Board()) }
+        let plane = try XCTUnwrap(fitPlane(renderDepth(camera, marks), camera: pose))
+        let empty = picture([], 1), found = findMarks(empty, camera: pose, plane: plane, settings: Settings())
+        let field = try placeField(marks: Array(found.prefix(4)), camera: pose, plane: plane).get()
+        var ground = TableLook(field: field)
+        let view = SheetView(sheet: field.sheet, camera: pose)
+        for i in 0..<3 { ground.add(picture([], 10 + i), view: view, field: field) }
+
+        let things: [Thing] = [.die(.rot, 9, 8), .pawn(.gelb, 18, 12)], image = picture(things, 20), depth = renderDepth(camera, marks + things)
+        let sight = FrameEyes(image: image, depth: depth, view: view, field: field, look: ground).look(colors: field.learned, settings: Settings())
+        XCTAssertEqual(Set(sight.pieces.map(\.color)), [.rot, .gelb])
+        let folder = try SessionLibrary(root).create()
+        let moment = Moment(number: 1, reason: "Urteil", t: 1, camera: pose, sheet: field.sheet, settings: Settings(), learned: field.learned, pattern: nil, sight: sight,
+                            tracking: "normal", field: field, ground: ground, plane: plane)
+        try folder.write(moment, png: Data([1]), depth: depth)
+        let back = try folder.moment(1)
+        XCTAssertEqual(back.field, field)
+        XCTAssertEqual(back.ground, ground)
+        XCTAssertEqual(back.plane, plane)
+        XCTAssertEqual(replay(back, image: image, depth: folder.depth(of: back)), sight)
+        XCTAssertEqual(eyes(back, image: image, depth: nil)?.drift() ?? 9, 0, accuracy: 0.5)
+    }
+
+    /// Sessions of version 0.2 know nothing of fields
+    func testReadsFormatOne() throws {
+        let folder = try SessionLibrary(root).create(), camera = SceneCamera(height: 16, dist: 24, f: 0.74, width: 960, tall: 720, aim: 0.42)
+        let sheet = Sheet(size: .landscape, origin: Vec3(0, 0, 0), right: Vec3(1, 0, 0), back: Vec3(0, 0, -1), up: Vec3(0, 1, 0))
+        try folder.write(Moment(number: 1, reason: "Farben gelernt", t: 0, camera: camera.pose, sheet: sheet, settings: Settings(), learned: nil, pattern: nil, sight: nil, tracking: "normal"), png: nil, depth: nil)
+        let file = folder.moments.appendingPathComponent("001.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["format"] = 1
+        var settings = try XCTUnwrap(json["settings"] as? [String: Any])
+        for name in ["groundDistance", "markRadius", "helpLevel"] { settings[name] = nil }
+        json["settings"] = settings
+        XCTAssertNil(json["field"]); XCTAssertNil(json["ground"]); XCTAssertNil(json["plane"])
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+        let back = try folder.moment(1)
+        XCTAssertEqual([back.format, back.settings == Settings() ? 1 : 0], [1, 1])
+        XCTAssertNil(back.field)
+        XCTAssertEqual(replay(back, image: render(camera, [.die(.rot, 9, 8)]), depth: nil).pieces.count, 1)
+    }
+
     func testNothingToSeeWithoutSheetOrWithAnotherPicture() {
         let pose = SceneCamera(width: 40, tall: 30).pose
         var moment = Moment(number: 1, reason: "a", t: 0, camera: pose, sheet: nil, settings: Settings(), learned: nil, pattern: nil, sight: nil, tracking: "normal")

@@ -2,7 +2,8 @@ import RadarTypes
 import RadarVision
 import SwiftUI
 
-/// The four corners: proposal of the app or points set by hand, with a grid that shows whether they are right
+/// The four corners: proposal of the app or points set by hand, with a grid that shows whether they are right.
+/// Marks get a ring round their foot in the colour the app has seen.
 struct CornerEditor: View {
     let model: AppModel
     let mapping: PictureMapping
@@ -15,8 +16,8 @@ struct CornerEditor: View {
 
     var body: some View {
         let camera = desk.still?.frame.camera ?? model.now.camera
-        let painter = desk.sheet.flatMap { sheet in camera.map { SheetPainter(view: SheetView(sheet: sheet, camera: $0), mapping: mapping) } }
-        let handles = desk.still != nil ? desk.points.map { Optional($0) } : painter.map { CornerDesk.corners($0.view) } ?? []
+        let painter = desk.field.flatMap { field in camera.map { SheetPainter(field: field, camera: $0, mapping: mapping) } }
+        let handles = desk.still != nil ? desk.points.map { Optional($0) } : painter.flatMap { p in camera.map { CornerDesk.corners(p.field, $0) } } ?? []
         let places = handles.compactMap { $0.map { p in let q = mapping.toView(p); return CGPoint(x: q.x, y: q.y) } }
         ZStack {
             if let picture = desk.still?.picture {
@@ -26,26 +27,36 @@ struct CornerEditor: View {
                 pen.clip(to: Path(mapping.frame))
                 if let painter {
                     painter.shade(pen, strength: 0.35)
-                    pen.fill(painter.outline(), with: .color(Theme.sea.opacity(0.10)))
-                    pen.stroke(painter.grid(), with: .color(Theme.sea.opacity(0.7)), lineWidth: 1)
-                    pen.stroke(painter.outline(), with: .color(Theme.sea), lineWidth: 1.5)
-                    let brackets = painter.brackets(length: 3.2)
-                    pen.stroke(brackets, with: .color(Theme.ink.opacity(0.6)), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-                    pen.stroke(brackets, with: .color(Theme.glow), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+                    pen.fill(painter.outline(), with: .color(painter.tint.opacity(0.10)))
+                    pen.stroke(painter.grid(), with: .color(painter.tint.opacity(painter.field.kind == .paper ? 0.7 : 0.5)), lineWidth: 1)
+                    pen.stroke(painter.outline(), with: .color(painter.tint), lineWidth: 1.5)
+                    if painter.field.kind == .paper {
+                        let brackets = painter.brackets(length: 3.2)
+                        pen.stroke(brackets, with: .color(Theme.ink.opacity(0.6)), style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+                        pen.stroke(brackets, with: .color(Theme.glow), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+                    }
+                    // By hand the handles are enough
+                    for m in painter.field.marks where desk.still == nil {
+                        // On a small picture a thick line would fill the ring and hide the foot
+                        let ring = painter.ring(m.at.x, m.at.y, 1.5), width = min(4, 0.28 * painter.scale(m.at.x, m.at.y))
+                        pen.stroke(ring, with: .color(Theme.ink.opacity(0.6)), lineWidth: 1.75 * width)
+                        pen.stroke(ring, with: .color(m.color?.paint ?? Theme.paper), lineWidth: width)
+                    }
                     label("vorn", pen, painter)
                 } else if places.count > 1 {
                     var path = Path()
                     path.addLines(places)
                     pen.stroke(path, with: .color(Theme.glow.opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
                 }
-                for (i, p) in places.enumerated() {
+                // The rings of the marks are enough until somebody takes hold of one
+                for (i, p) in places.enumerated() where desk.still != nil || painter?.field.kind == .paper {
                     let r = desk.dragging == i ? 16.0 : 11
                     let circle = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
                     pen.stroke(circle, with: .color(Theme.ink.opacity(0.6)), lineWidth: 5)
                     pen.stroke(circle, with: .color(Theme.paper), lineWidth: 2.5)
                 }
             }
-            if desk.still == nil, desk.fit == nil, model.trouble == nil { Searching(still: still) }
+            if desk.still == nil, desk.field == nil, model.trouble == nil { Searching(still: still) }
         }
         .overlay {
             if let i = desk.dragging, let desk = desk.still, model.corners.points.indices.contains(i) {
@@ -64,20 +75,23 @@ struct CornerEditor: View {
             }
         }.onEnded { _ in desk.release() })
         .accessibilityElement()
-        .accessibilityLabel(desk.fit == nil ? "Kamerabild, Blatt noch nicht gefunden" : "Kamerabild, Blatt gefunden")
+        .accessibilityLabel("Kamerabild, \(desk.kind == .table ? "Hütchen" : "Blatt") \(desk.field == nil ? "noch nicht gefunden" : "gefunden")")
     }
 
-    /// Between two lines of the grid
+    /// Inside, in the middle of the front edge
     private func label(_ text: String, _ pen: GraphicsContext, _ painter: SheetPainter) {
-        guard let p = painter.at(12.5, 1.6), let edge = painter.at(12.5, 0), let line = painter.at(12.5, 5) else { return }
-        let words = Text(text).font(.footnote.weight(.semibold))
-        // Where the first row of the grid is too flat for a word, it stands outside the sheet. The front edge may be the far one.
-        let out = CGPoint(x: edge.x - line.x, y: edge.y - line.y), length = max(1, hypot(out.x, out.y))
-        if abs(out.y) > 26 || abs(out.x) > 44 {
-            pen.draw(words.foregroundStyle(Theme.sea), at: p)
-        } else {
-            pen.draw(words.foregroundStyle(Theme.paper), at: CGPoint(x: edge.x + out.x / length * 24, y: edge.y + out.y / length * 14))
-        }
+        let a = painter.field.outline[0], b = painter.field.outline[1], x = (a.x + b.x) / 2, y = (a.y + b.y) / 2
+        guard let p = painter.at(x, y + 1.6), let edge = painter.at(x, y), let line = painter.at(x, y + 5) else { return }
+        // Light on dark, whatever lies below: paper, light or dark wood
+        let onPaper = painter.field.kind == .paper, words = pen.resolve(Text(text).font(.footnote.weight(.semibold)).foregroundStyle(onPaper ? Theme.sea : Theme.paper))
+        // Where the first row of the grid is too flat for a word, it stands outside the field. The front edge may be the far one.
+        let out = CGPoint(x: edge.x - line.x, y: edge.y - line.y), length = max(1, hypot(out.x, out.y)), fits = abs(out.y) > 26 || abs(out.x) > 44
+        var at = fits ? p : CGPoint(x: edge.x + out.x / length * 24, y: edge.y + out.y / length * 14)
+        let s = words.measure(in: CGSize(width: 200, height: 40)), room = pen.clipBoundingRect.insetBy(dx: s.width / 2 + 9, dy: s.height / 2 + 4)
+        if room.width > 0, room.height > 0 { at = CGPoint(x: min(room.maxX, max(room.minX, at.x)), y: min(room.maxY, max(room.minY, at.y))) }
+        if onPaper, fits { return pen.draw(words, at: at) }
+        pen.fill(Path(roundedRect: CGRect(x: at.x - s.width / 2 - 7, y: at.y - s.height / 2 - 2, width: s.width + 14, height: s.height + 4), cornerRadius: 5), with: .color(Theme.ink.opacity(0.75)))
+        pen.draw(onPaper ? pen.resolve(Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.paper)) : words, at: at)
     }
 }
 
@@ -136,7 +150,7 @@ private struct Magnifier: View {
     }
 }
 
-/// A beam over the whole picture while the app is looking for the sheet
+/// A beam over the whole picture while the app is looking for the field
 private struct Searching: View {
     let still: Bool
 

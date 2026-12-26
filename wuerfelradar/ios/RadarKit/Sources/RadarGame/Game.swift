@@ -17,15 +17,23 @@ public struct Game: Sendable {
             // The copy that lies there may be right now. The rest starts anew with every step of a slider.
             guard phase == .rebuild, !settings.judgesLike(oldValue) else { return }
             changed = true
+            heard = [] // every piece may be judged differently now
             restingSince = max(restingSince, clock)
             if told { told = false; message = "" }
         }
     }
+    /// What the field is, for the words. The app says it before the corners are set.
+    public var kind = FieldKind.paper
+    /// Always so many pieces; nil: the number grows with the rounds won
+    public var fixedCount: Int?
+    /// How many pieces the next pattern should have. Only a suggestion: whatever lies there is stored.
+    public var suggested: Int { fixedCount ?? level }
     public private(set) var phase = Phase.corners
     /// The player has tapped, the pattern is stored as soon as the sheet rests
     public private(set) var wantsStore = false
     public private(set) var learned: [LearnedColor]?
     public private(set) var pattern: [Piece]?
+    /// `moved` and `trend` of its pieces refer to the judgement before
     public private(set) var verdict: Verdict?
     /// What the last picture looked at shows, for the diagnosis
     public private(set) var live: Sight?
@@ -38,13 +46,16 @@ public struct Game: Sendable {
     /// A sheet that is set anew now would take the round along: places are stored in sheet coordinates
     public var keepsPattern: Bool { pattern != nil && !crooked && (phase == .clearing || phase == .rebuild || waiting != nil) }
     /// The player has just been told to set the sheet anew
-    public var asksForSheet: Bool { phase != .corners && hint.contains(Self.again) }
+    public var asksForSheet: Bool { phase != .corners && hint.contains(again) }
 
     /// News for the player, empty most of the time: what the app has seen, or why it cannot see.
     /// `hint` contains it already.
     public var note: String { trouble?.text ?? message }
 
     private var message = ""
+    /// The pieces of this round as they were when each of them last sounded
+    private var heard: [Verdict.Item] = []
+    private var level = Self.levels.lowerBound
     private var trouble: (text: String, since: Double)?
     /// The player has heard that this trouble prevents an answer
     private var complained = false
@@ -77,20 +88,32 @@ public struct Game: Sendable {
     private static let settle = 0.25
     /// cm
     private static let driftLimit = 1.0
-    /// Part of every sentence that sends the player back to the corners
-    private static let again = "das Blatt neu aus"
-    private static let slipped = "Das Blatt oder das iPhone ist verrutscht. Richte \(again)."
-    private static let strange = "Ich sehe eine Hand oder etwas neben dem Blatt. Ist es verrutscht, richte \(again)."
-    private static let otherSize = "Das Blatt liegt anders herum als vorher. Das alte Muster gilt nicht mehr."
+    /// cm: a field measured twice is not exactly the same
+    private static let sameSize = 1.0
+    private static let levels = 2...4
 
     public init(settings: Settings) { self.settings = settings }
 
     // MARK: Texts
 
+    private var paper: Bool { kind == .paper }
+    /// Part of every sentence that sends the player back to the corners
+    private var again: String { paper ? "das Blatt neu aus" : "das Feld neu aus" }
+    private var slipped: String {
+        "\(paper ? "Das Blatt oder das iPhone ist verrutscht." : "Die Hütchen oder das iPhone sind verrutscht.") Richte \(again)."
+    }
+    /// Two pieces side by side are as large as a hand. That is far more likely than a sheet that has slipped, so the
+    /// corners are not asked for; the menu has them.
+    private var strange: String {
+        let who = paper ? "eine Hand oder etwas neben dem Blatt" : "eine Hand oder etwas Fremdes im Feld"
+        let seen = phase == .clearing ? "Ich sehe \(who)." : "Berühren sich zwei Teile? Sonst sehe ich \(who)."
+        return "\(seen) \(paper ? "Ist es verrutscht, richte es" : "Sind die Hütchen verrutscht, richte das Feld") im Menü neu aus."
+    }
+
     public var title: String {
         switch phase {
         case .corners: "Sitzen die Ecken?"
-        case .empty: "Blatt leer?"
+        case .empty: paper ? "Blatt leer?" : "Feld leer?"
         case .colors: "Farben lernen"
         case .pattern: wantsStore ? "Moment …" : "Muster legen, dann tippen"
         case .clearing: "Abräumen"
@@ -111,10 +134,12 @@ public struct Game: Sendable {
 
     private func task(of phase: Phase) -> String {
         switch phase {
-        case .corners: "Die vier Punkte gehören auf die Ecken des leeren Blatts. Zieh sie zurecht, wenn sie danebenliegen. Passt das Blatt nicht ins Bild, dreh das iPhone quer."
-        case .empty: "Es darf nichts auf dem Blatt liegen."
-        case .colors: "Leg je ein rotes, gelbes, grünes und blaues Teil mit Abstand auf das Blatt. Dann Hand weg."
-        case .pattern: wantsStore ? "Hände weg, ich schaue." : "2 bis 3 Teile. Tippe leicht auf das Bild, damit das iPhone nicht verrutscht."
+        case .corners: paper
+            ? "Die vier Punkte gehören auf die Ecken des leeren Blatts. Zieh sie zurecht, wenn sie danebenliegen. Passt das Blatt nicht ins Bild, dreh das iPhone quer."
+            : "Stell vier Hütchen als Ecken auf den Tisch. Die vier Punkte gehören an ihren Fuß. Zieh sie zurecht, wenn sie danebenliegen. Passt das Feld nicht ins Bild, dreh das iPhone quer."
+        case .empty: paper ? "Es darf nichts auf dem Blatt liegen." : "Zwischen den Hütchen darf nichts liegen."
+        case .colors: "Leg je ein rotes, gelbes, grünes und blaues Teil mit Abstand \(paper ? "auf das Blatt" : "in das Feld"). Dann Hand weg."
+        case .pattern: wantsStore ? "Hände weg, ich schaue." : "Vorschlag: \(count(suggested)). Tippe leicht auf das Bild, damit das iPhone nicht verrutscht."
         case .clearing: "Falsch gemerkt? Tippe noch einmal auf das Bild."
         case .rebuild: "\(count(pattern?.count ?? 0)), dann Hand weg."
         }
@@ -122,26 +147,34 @@ public struct Game: Sendable {
 
     /// A tap would store the pattern
     public var canTap: Bool { (phase == .pattern || phase == .clearing) && !wantsStore && clock >= busyUntil }
+    /// A tap would play the last judgement again
+    public var canRepeat: Bool { phase == .rebuild && verdict != nil && clock >= busyUntil }
 
     // MARK: What the player does
 
     /// The player has confirmed the corners. Colours learned before stay valid. So does the pattern of a running round
     /// if the sheet has the same size as before; its front edge must be the same one, too (see Sheet.facing).
-    public mutating func sheetPlaced(now: Double, size new: SheetSize) -> [Effect] {
-        let next = waiting, same = new == size
+    /// `learned`: the colours of the four marks. Nobody has to show them once more.
+    /// `fits`: whether it is the same field as before, if somebody knows more about it than its size.
+    public mutating func sheetPlaced(now: Double, size new: SheetSize, learned marks: [LearnedColor]? = nil, fits: Bool? = nil) -> [Effect] {
+        let next = waiting, old = size
+        let same = fits ?? old.map { abs($0.width - new.width) <= Self.sameSize && abs($0.depth - new.depth) <= Self.sameSize } ?? false
         waiting = nil
         size = new
+        if let marks, Set(marks.map(\.color)).count == PieceColor.allCases.count { learned = marks }
         if let next, same {
             settling = []
             realigned = true
             // Whatever lies there is looked at anew, a finished copy as well
             go(next, now, next == .rebuild ? "Das Muster gilt noch: \(task(of: next))" : "Das Muster gilt noch.")
-            return [.holdLook(true), .log("Blatt neu ausgerichtet, das Muster bleibt")]
+            return [.holdLook(true), .log("\(paper ? "Blatt" : "Feld") neu ausgerichtet, das Muster bleibt")]
         }
         forget()
-        farewell = next == nil ? "" : Self.otherSize
+        let turned = old.map { abs($0.width - new.depth) <= Self.sameSize && abs($0.depth - new.width) <= Self.sameSize } ?? false
+        let how = !paper ? "Das Feld ist anders als vorher." : turned ? "Das Blatt liegt anders herum als vorher." : "Das Blatt hat eine andere Größe als vorher."
+        farewell = next == nil ? "" : "\(how) Das alte Muster gilt nicht mehr."
         go(.empty, now, farewell)
-        return [.holdLook(false)] + (next == nil ? [] : [.speak(farewell), .log("Blatt in anderer Größe, das Muster verfällt")])
+        return [.holdLook(false)] + (next == nil ? [] : [.speak(farewell), .log("\(paper ? "Blatt" : "Feld") in anderer Größe, das Muster verfällt")])
     }
 
     /// Back to the corners. A running round waits for them.
@@ -165,6 +198,10 @@ public struct Game: Sendable {
     }
 
     public mutating func newPattern(now: Double) -> [Effect] {
+        // Whoever has begun to build and wants another one could not do this one
+        if (phase == .corners ? waiting : phase) == .rebuild, let laid = pattern?.count {
+            level = max(Self.levels.lowerBound, min(level, laid - 1))
+        }
         if phase == .corners { forget() }
         guard phase == .pattern || phase == .clearing || phase == .rebuild else { return [] }
         forget()
@@ -172,15 +209,24 @@ public struct Game: Sendable {
         return []
     }
 
-    /// "Muster merken". The tap shakes the phone, so the rest starts anew.
+    /// "Muster merken", or the last judgement again while the copy is built. The tap shakes the phone, so the rest starts anew.
     public mutating func tap(now: Double) -> [Effect] {
         clock = max(clock, now)
+        if phase == .rebuild { return repeatVerdict(now: now) }
         guard canTap else { return [] }
         go(.pattern, now)
         wantsStore = true
         complained = false
         tappedAt = now
         return []
+    }
+
+    /// All pieces once more, also those that rest: four of them are hard to remember
+    public mutating func repeatVerdict(now: Double) -> [Effect] {
+        clock = max(clock, now)
+        guard canRepeat, let verdict else { return [] }
+        restart(now)
+        return [play(score(verdict, settings, all: true), now)] + words(verdict, all: true) + [.log("Urteil noch einmal: \(verdict.text)")]
     }
 
     // MARK: One picture
@@ -243,15 +289,17 @@ public struct Game: Sendable {
 
         case .empty:
             guard case .success(let pieces) = seen, pieces.isEmpty else {
-                message = frames.last?.raised == true ? Trouble.odd.text
-                    : "Ich sehe noch etwas Farbiges. Wenn es der Tisch ist: Richte \(Self.again), die Ecken etwas weiter innen."
+                message = frames.last?.raised == true ? words(.odd)
+                    : paper ? "Ich sehe noch etwas Farbiges. Wenn es der Tisch ist: Richte \(again), die Ecken etwas weiter innen."
+                    : "Ich sehe noch etwas im Feld. Ist da nichts, tippe auf „Ist leer“."
                 return []
             }
             placedDrift = eyes.drift()
-            let log = Effect.log("Blatt leer. \(driftText(placedDrift))")
+            let log = Effect.log("\(paper ? "Blatt" : "Feld") leer. \(driftText(placedDrift))")
             guard learned == nil else { go(.pattern, now, farewell); return [log, .holdLook(true)] }
             go(.colors, now, farewell)
-            return [log]
+            // The look of the bare table has just been learned. On paper the pieces come first: they decide about the exposure.
+            return [log] + (paper ? [] : [.holdLook(true)])
 
         case .colors:
             let pieces: [Piece]
@@ -272,12 +320,14 @@ public struct Game: Sendable {
 
         case .pattern:
             wantsStore = false
+            told = true // the message is about what lies there now
             switch seen {
             case .failure(let why): return unclear(reason(why, placedDrift, eyes), now)
             case .success(let pieces) where pieces.isEmpty: return unclear("Ich sehe kein Teil.", now)
             case .success(let pieces):
                 pattern = pieces
                 verdict = nil
+                heard = []
                 checks = 0
                 round += 1
                 storedDrift = eyes.drift()
@@ -285,7 +335,7 @@ public struct Game: Sendable {
                 let text = rememberText(pieces)
                 let far = storedDrift.map { $0.isFinite && $0 > Self.driftLimit } ?? false
                 crooked = far || moved(placedDrift, storedDrift)
-                go(.clearing, now, crooked ? "\(text) Achtung: \(Self.slipped) Dann leg das Muster noch einmal." : text)
+                go(.clearing, now, crooked ? "\(text) Achtung: \(slipped) Dann leg das Muster noch einmal." : text)
                 changed = false // the pattern may lie there as long as the players like
                 return [.speak(text), .log("Runde \(round): \(text) \(describe(pieces)). \(driftText(storedDrift))")]
             }
@@ -294,11 +344,11 @@ public struct Game: Sendable {
             switch seen {
             case .success(let pieces) where pieces.isEmpty:
                 let drift = eyes.drift()
-                if moved(storedDrift, drift) { return doubt(Self.slipped, still, now, edgeText(drift)) }
+                if moved(storedDrift, drift) { return doubt(slipped, still, now, edgeText(drift)) }
                 go(.rebuild, now)
                 return [play(.tick, now)]
             case .success(let pieces) where changed && pieces.count < pattern?.count ?? 0:
-                return doubt("Ich sehe noch \(count(pieces.count)).", still, now)
+                return miscounted("Ich sehe noch \(count(pieces.count)).", still, eyes, now)
             case .failure(let why) where changed:
                 return doubt(reason(why, storedDrift, eyes), still, now)
             default: return []
@@ -311,12 +361,12 @@ public struct Game: Sendable {
                 guard still >= settings.checkTime else { return [] }
                 // Distances to places on a sheet that has moved mean nothing
                 let drift = eyes.drift()
-                return moved(storedDrift, drift) ? doubt(Self.slipped, still, now, edgeText(drift)) : check(pieces, edgeText(drift), now)
+                return moved(storedDrift, drift) ? doubt(slipped, still, now, edgeText(drift)) : check(pieces, edgeText(drift), now)
             }
             switch seen {
             case .failure(let why): return doubt(reason(why, storedDrift, eyes), still, now)
             case .success(let pieces) where !pieces.isEmpty:
-                return doubt("Ich sehe \(count(pieces.count)) statt \(wanted). Berühren oder verdecken sich zwei?", still, now)
+                return miscounted("Ich sehe \(count(pieces.count)) statt \(wanted). Berühren oder verdecken sich zwei?", still, eyes, now)
             case .success:
                 return []
             }
@@ -324,17 +374,42 @@ public struct Game: Sendable {
     }
 
     private mutating func check(_ found: [Piece], _ edge: String, _ now: Double) -> [Effect] {
-        let result = judge(pattern: pattern ?? [], found: found, tolerance: settings.tolerance)
-        verdict = result
-        checks += 1
+        var result = judge(pattern: pattern ?? [], found: found, tolerance: settings.tolerance)
+        let first = heard.isEmpty
+        heard = result.compare(with: heard)
         changed = false
         told = false
         measuring = false
         frames = []
-        if result.won { go(.pattern, now, "Alles richtig!") } else { message = result.text }
-        // Speech waits for the end of the tones, see Effect
-        return [play(score(result, settings), now)] + (result.missing.isEmpty ? [] : [.speak(missingText(result.missing))]) + [
-                .log("Runde \(round), Prüfung \(checks): \(result.text) Gesehen: \(describe(found)). \(edge)")]
+        // An arm has passed, or somebody has only touched a piece. Whoever waits hears that it was seen.
+        guard result.won || result.items.contains(where: \.moved) else {
+            message = "\(result.text) Nichts hat sich bewegt."
+            return [play(.tick, now), .log("Nichts bewegt: \(result.text) \(edge)")]
+        }
+        // What was heard last stays: that is what is repeated
+        verdict = result
+        checks += 1
+        if result.won {
+            level = min(Self.levels.upperBound, max(level, found.count + 1))
+            go(.pattern, now, "Alles richtig!")
+        } else { message = result.text }
+        return [play(score(result, settings), now)] + words(result) + [
+            .log("Runde \(round), Prüfung \(checks): \(result.text)\(first ? "" : " Bewegt: \(news(result)).") Gesehen: \(describe(found)). \(edge)")]
+    }
+
+    /// Speech waits for the end of the tones, see Effect. One sentence after the other in a single text: a second text
+    /// would cut the first one off.
+    private func words(_ verdict: Verdict, all: Bool = false) -> [Effect] {
+        let hint = verdict.hint ?? (all ? verdict.hint(all: true) : nil)
+        let all = (verdict.missing.isEmpty ? [] : [missingText(verdict.missing)]) + (settings.help == .direction ? [hint].compactMap { $0 } : [])
+        return all.isEmpty ? [] : [.speak(all.joined(separator: " "))]
+    }
+
+    private func news(_ verdict: Verdict) -> String {
+        verdict.items.filter(\.moved).map { item in
+            let trend = switch item.trend { case .warmer: " wärmer"; case .colder: " kälter"; case .same: " gleich weit"; case nil: "" }
+            return ColorInfo.of(item.color).name + trend
+        }.joined(separator: ", ")
     }
 
     // MARK: Helpers
@@ -342,6 +417,7 @@ public struct Game: Sendable {
     private mutating func forget() {
         pattern = nil
         verdict = nil
+        heard = []
         live = nil
         storedDrift = nil
         reference = nil
@@ -417,6 +493,13 @@ public struct Game: Sendable {
     /// The player has waited for an answer to the tap for longer than any trouble may last
     private var overdue: Bool { wantsStore && clock - tappedAt >= 2 * settings.unclearTime && clock >= busyUntil }
 
+    /// A mark that was pushed into the field looks like one piece too many
+    private mutating func miscounted(_ text: String, _ still: Double, _ eyes: Eyes, _ now: Double) -> [Effect] {
+        guard still >= settings.unclearTime, !told else { return [] }
+        let drift = eyes.drift()
+        return moved(storedDrift, drift) ? doubt(slipped, still, now, edgeText(drift)) : doubt(text, still, now)
+    }
+
     /// Said once and only when it lasts: the next pictures may be better
     private mutating func doubt(_ text: String, _ still: Double, _ now: Double, _ detail: String = "") -> [Effect] {
         guard still >= settings.unclearTime, !told else { return [] }
@@ -439,13 +522,15 @@ public struct Game: Sendable {
 
     /// On a coloured table a sheet that has slipped shows the table where the app expects paper, which looks like a hand
     private func reason(_ why: Trouble, _ then: Double?, _ eyes: Eyes) -> String {
-        guard why == .odd else { return why.text }
-        if frames.last?.raised == true { return phase == .clearing ? Self.strange : why.text }
-        return moved(then, eyes.drift()) ? Self.slipped : Self.strange
+        guard why == .odd else { return words(why) }
+        if frames.last?.raised == true { return phase == .clearing ? strange : words(why) }
+        return moved(then, eyes.drift()) ? slipped : strange
     }
 
+    private func words(_ why: Trouble) -> String { why == .odd && !paper ? "Hand oder etwas Fremdes im Feld." : why.text }
+
     private static func amount(_ cm: Double?) -> String { cm.map { $0.isFinite ? "\(decimal($0)) cm" : "nicht gefunden" } ?? "nicht prüfbar" }
-    private func driftText(_ cm: Double?) -> String { "Blattkante \(Self.amount(cm))\(cm?.isFinite == true ? " neben dem Soll" : "")" }
+    private func driftText(_ cm: Double?) -> String { "\(paper ? "Blattkante" : "Hütchen") \(Self.amount(cm))\(cm?.isFinite == true ? " neben dem Soll" : "")" }
     private func edgeText(_ cm: Double?) -> String { "\(driftText(cm)), \(realigned ? "nach dem Ausrichten" : "beim Merken") \(Self.amount(storedDrift))" }
 
     private func describe(_ pieces: [Piece]) -> String {
@@ -461,7 +546,8 @@ public struct Game: Sendable {
 public extension Settings {
     /// The same picture gives the same judgement. Waiting times and tones do not matter for that.
     func judgesLike(_ other: Settings) -> Bool {
-        let values: [KeyPath<Settings, Double>] = [\.tolerance, \.margin, \.satMin, \.hueTolerance, \.skinSat, \.minArea, \.maxWidth, \.maxHeight, \.handHeight, \.handArea]
+        let values: [KeyPath<Settings, Double>] = [\.tolerance, \.margin, \.satMin, \.hueTolerance, \.skinSat, \.minArea, \.maxWidth, \.maxHeight, \.handHeight, \.handArea,
+                                                    \.groundDistance, \.markRadius]
         return values.allSatisfy { self[keyPath: $0] == other[keyPath: $0] }
     }
 }

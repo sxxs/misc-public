@@ -22,6 +22,10 @@ private struct Voice {
         case .hit:
             partials = [(1, 1, d * 1.6), (2, 0.38, d * 1.1), (3, 0.2, d * 0.7), (4, 0.12, d * 0.3)]
             gain = 0.75; attack = 0.014; release = min(0.16, d * 0.4)
+        case .trend:
+            // Nearly a whistle: colours sound like wood or a bell
+            partials = [(1, 1, d * 2), (3, 0.06, d)]
+            gain = 0.5; attack = 0.012; release = d * 0.35
         case .buzz:
             // The speaker of a phone hardly plays 110 Hz: the overtones carry the pitch
             partials = (1...9).map { (Double($0), exp(-Double($0) / 5), d * 2) }

@@ -50,6 +50,7 @@ func color(_ t: Thing) -> PieceColor? {
     switch t {
     case let .die(c, _, _, _, _): return c
     case let .pawn(c, _, _, _): return c
+    case let .fallen(c, _, _, _): return c
     case .hand: return nil
     }
 }
@@ -58,6 +59,7 @@ func place(_ t: Thing) -> Vec2 {
     case let .die(_, x, y, _, _): return Vec2(x, y)
     case let .pawn(_, x, y, _): return Vec2(x, y)
     case let .hand(x, y, _): return Vec2(x, y)
+    case let .fallen(_, x, y, _): return Vec2(x, y)
     }
 }
 func colors(_ list: [Thing]) -> [String] { list.compactMap { color($0)?.rawValue }.sorted() }

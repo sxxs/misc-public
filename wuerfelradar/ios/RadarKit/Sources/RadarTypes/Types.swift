@@ -38,6 +38,27 @@ public struct DepthMap: Sendable {
     }
 }
 
+/// The top of the table in the world, m. `normal` is a unit vector pointing up.
+public struct TablePlane: Codable, Equatable, Sendable {
+    public var point, normal: Vec3
+    public init(point: Vec3, normal: Vec3) { self.point = point; self.normal = normal }
+}
+
+/// What the field is made of: a sheet of paper, or the bare table between four marks
+public enum FieldKind: String, Codable, Sendable {
+    case paper, table
+}
+
+/// How much the sounds and signs give away
+public enum Help: String, Codable, CaseIterable, Sendable {
+    /// distance only
+    case beeps
+    /// also whether a piece got nearer
+    case trend
+    /// also where it has to go
+    case direction
+}
+
 public struct SheetSize: Equatable, Codable, Sendable {
     public var width, depth: Double
     public init(width: Double, depth: Double) { self.width = width; self.depth = depth }
@@ -95,6 +116,8 @@ public struct Settings: Equatable, Codable, Sendable {
     public var maxHeight = 5.5         // cm
     public var handHeight = 3.8        // LiDAR points higher than this above the sheet belong to a hand, cm
     public var handArea = 6.0          // so much of the sheet must lie below such points, cm²
+    public var groundDistance = 5.0    // on a bare table: so far from the colours of the ground, in their own spread
+    public var markRadius = 2.0        // on a bare table: nothing so near to a mark is a piece, cm
     // rest
     public var motionDiff = 0.07       // brightness change that counts, share of the mean
     public var motionShare = 0.15      // so much of the sheet has to change, percent
@@ -106,6 +129,12 @@ public struct Settings: Equatable, Codable, Sendable {
     public var tolerance = 4.0         // cm
     public var far = 12.0              // cm, slowest beeping from here on
     public var pauseFar = 0.6, pauseNear = 0.07, beep = 0.05, piece = 1.2, hit = 0.8, buzz = 0.35, gap = 0.4 // s
+    /// `help` as its place in the list of cases: the log keeps all settings as numbers
+    public var helpLevel = 1.0
+    public var help: Help {
+        get { Help.allCases[min(Help.allCases.count - 1, max(0, Int(helpLevel)))] }
+        set { helpLevel = Double(Help.allCases.firstIndex(of: newValue)!) }
+    }
     public init() {}
 }
 
@@ -129,7 +158,8 @@ public protocol Eyes {
     func sample() -> [Float]
     /// Finds the pieces. `colors` is nil before learning.
     func look(colors: [LearnedColor]?, settings: Settings) -> Sight
-    /// How far the visible edge of the paper lies from where it should be, cm; nil if that cannot be told
+    /// How far the visible edge of the paper, or the marks on a bare table, lie from where they should be, cm;
+    /// nil if that cannot be told
     func drift() -> Double?
 }
 

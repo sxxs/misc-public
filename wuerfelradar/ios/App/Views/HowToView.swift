@@ -11,12 +11,19 @@ struct HowToView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var large = 44.0
 
     private static let steps: [(title: String, text: String)] = [
-        ("Blatt und iPhone", "Leg ein leeres weißes A4-Blatt auf den Tisch. Lehn das iPhone so an ein Glas, dass die Kamera das ganze Blatt sieht."),
-        ("Farben zeigen", "Leg je ein rotes, gelbes, grünes und blaues Teil auf das Blatt, Würfel oder Spielfiguren. Die App lernt die Farben."),
-        ("Muster legen", "Leg zwei oder drei Teile und tippe auf das Bild. Die App merkt sich, wo sie liegen. Dann räumst du ab."),
-        ("Nachbauen", "Jemand anderes baut das Muster aus dem Gedächtnis nach. Hand weg, und die App prüft von selbst."),
+        ("Feld abstecken", "Stell vier Hütchen oder Würfel als Ecken auf den Tisch, am besten ein rotes, gelbes, grünes und blaues. Dann kennt die App die Farben gleich. Ein Blatt Papier geht auch."),
+        ("iPhone hinstellen", "Stell das iPhone in ein Glas oder lehn es daran, hochkant oder quer. Die Kamera muss alle vier Ecken sehen. Danach nicht mehr verschieben."),
+        ("Muster legen", "Leg zwei Teile in das Feld, Würfel oder Hütchen, und tippe auf „Merken“. Die App merkt sich, wo sie liegen. Dann räumst du ab."),
+        ("Nachbauen", "Jemand anderes baut das Muster aus dem Gedächtnis nach. Hand weg, und die App prüft von selbst. Danach klingen nur die Teile, die sich bewegt haben."),
         ("Hinhören", "Je schneller es piept, desto näher liegt das Teil an seinem Platz. Ein langer Ton: Es sitzt."),
     ]
+
+    /// Whoever has chosen only the beeps never hears the two notes
+    private func text(_ i: Int) -> String {
+        guard i == 4 else { return Self.steps[i].text }
+        let trend = model.settings.help == .beeps ? "" : " Zwei kurze Töne danach: Steigen sie, liegt es näher als vorher, fallen sie, weiter weg."
+        return "\(Self.steps[i].text)\(trend) „Noch mal“ spielt alles von vorn."
+    }
 
     var body: some View {
         GeometryReader { space in
@@ -56,7 +63,7 @@ struct HowToView: View {
     private func go(_ by: Int) {
         let next = min(Self.steps.count - 1, max(0, step + by))
         withAnimation(still ? nil : .easeInOut(duration: 0.3)) { step = next }
-        AccessibilityNotification.Announcement("\(Self.steps[next].title). \(Self.steps[next].text)").post()
+        AccessibilityNotification.Announcement("\(Self.steps[next].title). \(text(next))").post()
     }
 
     private var words: some View {
@@ -67,8 +74,9 @@ struct HowToView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .accessibilityAddTraits(.isHeader)
-                Text(Self.steps[step].text).font(.title3).fixedSize(horizontal: false, vertical: true)
-                if step == 4 { SampleButton(model: model, names: false).padding(.top, 6) }
+                // Before the words: on a small iPhone they are longer than the screen
+                if step == 4 { SampleButton(model: model, names: false).padding(.bottom, 4) }
+                Text(text(step)).font(.title3).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 12)
@@ -101,10 +109,8 @@ struct HowToView: View {
 
     @ViewBuilder private var picture: some View {
         switch step {
-        case 0: LeaningPhone()
-        case 1:
-            let four: [(PieceColor, Double, Double, Double)] = [(.rot, 5, 7, 0.4), (.gelb, 11.5, 12, 0.2), (.gruen, 18, 7, 1), (.blau, 24.5, 12, 0.6)]
-            TableScene(dice: four.map { .init(color: $0.0, x: $0.1, y: $0.2, turn: $0.3) }, beam: true)
+        case 0: TableScene(dice: [])
+        case 1: LeaningPhone()
         case 2: TableScene(dice: Self.pattern, rings: Self.pattern.map { .init(color: $0.color, x: $0.x, y: $0.y) }, beam: false)
         case 3: TableScene(dice: Self.copy, wanted: Self.pattern.map { .init(color: $0.color, x: $0.x, y: $0.y) }, beam: false)
         default: Beeps(sounding: model.sampling)
@@ -115,7 +121,7 @@ struct HowToView: View {
     private static let copy: [TableScene.Die] = [.init(color: .blau, x: 14.2, y: 14.4, turn: 0.1), .init(color: .gelb, x: 21.5, y: 14.8, turn: 0.7), .init(color: .rot, x: 7.7, y: 6, turn: 0.3)]
 }
 
-/// Seen from the side: the phone looks over a low glass down at the sheet
+/// Seen from the side: the phone looks over a low glass down at the field between the pawns
 private struct LeaningPhone: View {
     var body: some View {
         Canvas { pen, size in
@@ -129,9 +135,13 @@ private struct LeaningPhone: View {
 
             let cone = Path { p in p.addLines([eye, CGPoint(x: 376, y: floor - 3), CGPoint(x: 186, y: floor - 3)]); p.closeSubpath() }
             pen.fill(cone, with: .linearGradient(Gradient(colors: [Theme.glow.opacity(0.55), Theme.glow.opacity(0.08)]), startPoint: eye, endPoint: CGPoint(x: 290, y: floor)))
-            pen.fill(Path(CGRect(x: 186, y: floor - 5, width: 190, height: 5)), with: .color(Theme.paper))
-            for (x, color) in [(222.0, PieceColor.rot), (282, .gelb), (336, .blau)] {
-                pen.fill(Path(roundedRect: CGRect(x: x - 9, y: floor - 23, width: 18, height: 18), cornerRadius: 3), with: .color(color.paint))
+            for (x, color) in [(196.0, PieceColor.rot), (366, .gelb)] {
+                let body = Path { p in p.addLines([CGPoint(x: x - 9, y: floor - 1), CGPoint(x: x - 2.5, y: floor - 24), CGPoint(x: x + 2.5, y: floor - 24), CGPoint(x: x + 9, y: floor - 1)]); p.closeSubpath() }
+                pen.fill(body, with: .color(color.paint))
+                pen.fill(Path(ellipseIn: CGRect(x: x - 6.5, y: floor - 34, width: 13, height: 13)), with: .color(color.paint))
+            }
+            for (x, color) in [(252.0, PieceColor.gruen), (310, .blau)] {
+                pen.fill(Path(roundedRect: CGRect(x: x - 9, y: floor - 19, width: 18, height: 18), cornerRadius: 3), with: .color(color.paint))
             }
 
             let glass = Path { p in p.addLines([CGPoint(x: 122, y: 150), CGPoint(x: 128, y: floor - 1), CGPoint(x: 164, y: floor - 1), CGPoint(x: 170, y: 150)]) }

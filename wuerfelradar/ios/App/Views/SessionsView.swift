@@ -220,7 +220,7 @@ struct CourseList: View {
         .accessibilityHint(e.data == nil ? "" : "Zeigt die Zahlen dazu")
     }
 
-    private static let steps = ["corners": "Blatt suchen", "empty": "Blatt leer?", "colors": "Farben lernen", "pattern": "Muster legen", "clearing": "Abräumen", "rebuild": "Nachbauen"]
+    private static let steps = ["corners": "Feld suchen", "empty": "Feld leer?", "colors": "Farben lernen", "pattern": "Muster legen", "clearing": "Abräumen", "rebuild": "Nachbauen"]
 
     /// The log names the steps as the code does
     private func words(_ e: Entry) -> String {

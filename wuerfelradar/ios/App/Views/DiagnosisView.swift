@@ -53,14 +53,14 @@ struct DiagnosisView: View {
         let t = model.telemetry
         return VStack(alignment: .leading, spacing: 5) {
             row("Lage", tracking(t.tracking))
-            if let view = t.view {
+            if let view = t.view, let field = t.field {
                 row("Kamera", "\(german(view.cameraOnSheet.z)) cm hoch, Blick \(german(view.angle, 0))° steil")
-                row("Blatt", "\(german(view.sheet.size.width)) × \(german(view.sheet.size.depth)) cm, \(view.wholeSheetVisible ? "ganz im Bild" : "ragt aus dem Bild")")
+                row("Feld", "\(field.kind == .paper ? "Papier" : "Hütchen"), \(german(view.sheet.size.width)) × \(german(view.sheet.size.depth)) cm, \(view.sees(field, rim: 0) ? "ganz im Bild" : "ragt aus dem Bild")")
             } else {
-                row("Blatt", "noch nicht gesetzt")
+                row("Feld", "noch nicht gesetzt")
             }
-            row("Bewegung", "\(german(t.motion, 2)) % des Blatts\(t.measuring ? ", messe" : "")")
-            row("LiDAR", t.hasDepth ? (t.live?.raised == true ? "Hand über dem Blatt" : "keine Hand") : model.preferences.usesLidar ? "keine Tiefe in diesem Bild" : "in den Einstellungen aus")
+            row("Bewegung", "\(german(t.motion, 2)) % des Felds\(t.measuring ? ", messe" : "")")
+            row("LiDAR", t.hasDepth ? (t.live?.raised == true ? "Hand über dem Feld" : "keine Hand") : model.preferences.usesLidar ? "keine Tiefe in diesem Bild" : "in den Einstellungen aus")
             row("Rechenzeit", "\(Int((t.cost * 1000).rounded())) ms je Bild")
             row("Runde", "\(t.round), Prüfung \(t.checks)")
             row("Ton", model.sound.state)

@@ -15,6 +15,9 @@ enum Launch {
 
     static let demo = arguments.contains("-demo") || snapshots != nil
 
+    /// Begins with a sheet of paper instead of marks on the table
+    static let paper = arguments.contains("-papier")
+
     /// Folder for pictures of every state. Debug builds only.
     static let snapshots: String? = {
         #if DEBUG

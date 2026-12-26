@@ -133,6 +133,86 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(table.game.verdict?.won, true)
     }
 
+    /// One piece after the other is corrected. The others are measured anew each time, and stay silent.
+    func testOnlyTheMovedPieceSounds() {
+        for hand in [false, true] {
+            // Leaning, or held by somebody whose hand wanders
+            let table = Table { t in
+                hand ? SceneCamera(height: 34 + 2 * sin(t / 5), dist: 16 + 2 * cos(t / 4), side: 3 * sin(t / 6), f: 0.74, width: 960, tall: 720, aim: 0.45) : Self.leaning
+            }
+            table.reachRebuild(pattern)
+            var copy: [Thing] = [.die(.rot, 7.4, 15), .pawn(.blau, 13.6, 5), .die(.gelb, 15, 8, turn: 0.7)]
+            table.change(copy)
+            XCTAssertEqual(Set(table.check()?.sounds.compactMap(\.piece) ?? []), [0, 1, 2])
+            let steps: [(Int, Thing, PieceColor, [Sound.Kind])] = [
+                (0, .die(.rot, 7.4, 12), .rot, [.trend, .trend]), (2, .die(.gelb, 12.5, 6.8, turn: 0.2), .gelb, [.trend, .trend]),
+                (1, .pawn(.blau, 13.6, 14), .blau, [.hit]), (2, .die(.gelb, 22, 9), .gelb, [.hit])]
+            for (i, thing, color, end) in steps {
+                copy[i] = thing
+                table.change(copy)
+                let score = table.check(), items = table.game.verdict?.items ?? []
+                XCTAssertEqual(items.filter(\.moved).map(\.color), [color], "hand \(hand)")
+                XCTAssertEqual(score.map { Array($0.sounds.suffix(end.count)).map(\.kind) }, end)
+                XCTAssertLessThan(score?.total ?? 9, 1.5)
+            }
+            table.change(good)
+            let last = table.check()
+            XCTAssertEqual(table.game.verdict?.won, true)
+            XCTAssertEqual(last?.sounds.compactMap(\.piece), [0, 1, 2], "a won round sounds completely")
+        }
+    }
+
+    // MARK: The bare table
+
+    private func bareTable() -> Table {
+        let table = Table { _ in SceneCamera(height: 24, dist: 20, side: 2, f: 0.74, width: 960, tall: 720, aim: 0.42) }
+        table.board = Board()
+        table.marks = [.pawn(.rot, 0, 0), .pawn(.gelb, 29, 1), .pawn(.gruen, 28, 20), .pawn(.blau, 1, 21)]
+        table.placeMarks()
+        return table
+    }
+
+    /// Four marks give the field and the colours. One of them is pushed away in the middle of the round: nobody has to care.
+    func testRoundOnTheBareTable() {
+        let table = bareTable()
+        table.wait(.empty)
+        XCTAssertEqual(table.game.phase, .pattern, "nobody has to teach the colours")
+        XCTAssertTrue(table.game.task.hasPrefix("Vorschlag: 2 Teile."))
+        let pattern: [Thing] = [.die(.rot, 8, 7, turn: 0.4), .pawn(.gruen, 20, 12)]
+        table.change(pattern)
+        table.run(0.4)
+        _ = table.game.tap(now: table.now)
+        table.wait(.pattern)
+        XCTAssertEqual(table.words, ["Gemerkt: ein rotes, ein grünes."])
+        table.change([])
+        table.wait(.clearing)
+        table.change([.die(.rot, 8.6, 7.5), .pawn(.gruen, 11, 13)])
+        XCTAssertEqual(table.check()?.sounds.filter { $0.kind == .hit }.map(\.frequency), [ColorInfo.of(.rot).frequency])
+        XCTAssertEqual(table.game.verdict?.items.first { $0.color == .gruen }?.distance ?? 0, 9.05, accuracy: 0.6)
+        table.marks[1] = .pawn(.gelb, 32, 0)
+        table.change([.die(.rot, 8.6, 7.5), .pawn(.gruen, 14.5, 13)])
+        let score = table.check()
+        XCTAssertEqual(table.game.verdict?.items.filter(\.moved).map(\.color), [.gruen])
+        XCTAssertEqual(table.game.verdict?.items.first { $0.color == .gruen }?.trend, .warmer)
+        XCTAssertLessThan(score?.total ?? 9, 1.5)
+        table.change([.die(.rot, 8.6, 7.5), .pawn(.gruen, 19, 12)])
+        _ = table.check()
+        XCTAssertEqual(table.game.verdict?.won, true, table.game.hint)
+        XCTAssertFalse(scores(table.effects).contains(.unclear))
+        XCTAssertEqual(table.game.suggested, 3)
+    }
+
+    /// All marks lie elsewhere: nobody can tell what the distances mean
+    func testAllMarksPushedIsNotJudged() {
+        let table = bareTable()
+        table.reachRebuild([.die(.rot, 8, 7), .pawn(.gruen, 20, 12)], placed: true)
+        table.marks = [.pawn(.rot, 3, 2), .pawn(.gelb, 26, 3), .pawn(.gruen, 25, 18), .pawn(.blau, 3, 17)]
+        table.change([.die(.rot, 8, 7), .pawn(.gruen, 20, 12)])
+        XCTAssertEqual(scores(table.run(7)), [.unclear])
+        XCTAssertNil(table.game.verdict)
+        XCTAssertTrue(table.game.asksForSheet && table.game.hint.contains("Hütchen"), table.game.hint)
+    }
+
     /// The sheet slips while the copy is built. Its colours do not give it away on a grey table. The copy is right on the
     /// paper, but nobody can tell: a neutral tone, no judgement.
     func testSlippedSheetIsNotJudged() {

@@ -3,8 +3,8 @@
 
 PRODUCT_NAME = Wuerfelradar
 PRODUCT_BUNDLE_IDENTIFIER = io.github.sxxs.wuerfelradar
-MARKETING_VERSION = 0.2.0
-CURRENT_PROJECT_VERSION = 2
+MARKETING_VERSION = 0.3.0
+CURRENT_PROJECT_VERSION = 3
 
 SDKROOT = iphoneos
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
@@ -30,7 +30,9 @@ ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
 
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_CFBundleDisplayName = Würfelradar
-INFOPLIST_KEY_NSCameraUsageDescription = Die Kamera sucht das Blatt und die farbigen Teile darauf. Die Bilder bleiben auf dem iPhone.
+INFOPLIST_KEY_NSCameraUsageDescription = Die Kamera sucht das Feld auf dem Tisch und die farbigen Teile darin. Die Bilder bleiben auf dem iPhone.
+INFOPLIST_KEY_NSMicrophoneUsageDescription = Das Mikrofon hört auf „Merken“, „Neues Muster“ und „Noch mal“. Die App speichert keinen Ton und schickt nichts weg.
+INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = Die App erkennt drei Befehle und nutzt dafür nur die Erkennung auf dem iPhone. Sie schickt keinen Ton an Apple oder andere.
 INFOPLIST_KEY_UIUserInterfaceStyle = Dark
 INFOPLIST_KEY_UILaunchScreen_Generation = YES
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES

@@ -52,6 +52,9 @@ final class AppModel {
     private(set) var title = ""
     private(set) var hint = ""
     private(set) var canTap = false
+    private(set) var canRepeat = false
+    /// Something seems to lie on the table that the app is about to learn, and nobody but the player knows better
+    private(set) var asksIfEmpty = false
     private(set) var wantsStore = false
     private(set) var tracking = Tracking.normal
     /// The camera as a whole does not work
@@ -98,6 +101,7 @@ final class AppModel {
     let corners = CornerDesk()
     let sound = SoundPlayer()
     let speaker = Speaker()
+    let listener: Listener
 
     private(set) var source: FrameSource?
     @ObservationIgnored private var worker: RadarWorker?
@@ -120,8 +124,9 @@ final class AppModel {
     @ObservationIgnored private var sample: Task<Void, Never>?
     /// The game would like exposure and white balance to be held
     @ObservationIgnored private var wantsHold = false
-    @ObservationIgnored private var lastSheet: Sheet?
-    @ObservationIgnored private var lastSize: SheetSize?
+    @ObservationIgnored private var lastField: Field?
+    /// ARKit has begun anew since `lastField` was set
+    @ObservationIgnored private var worldLost = false
     @ObservationIgnored private var roundPhase = Phase.rebuild
     @ObservationIgnored private var toldFacts = false
 
@@ -133,6 +138,9 @@ final class AppModel {
         #else
         preferences = Preferences()
         #endif
+        if Launch.paper { preferences.kind = .paper }
+        listener = Listener(sound: sound, speaker: speaker)
+        listener.onCommand = { [weak self] in self?.obey($0) }
         speaker.prepare()
         sound.silent = Launch.snapshots != nil
         speaker.silent = Launch.snapshots != nil
@@ -201,6 +209,7 @@ final class AppModel {
         speaker.stop()
         if let playing, (sound.elapsed ?? .infinity) < playing.score.total - 0.3 { interrupted = playing }
         sound.stop()
+        listener.stop()
         playing = nil
         celebrating = false
     }
@@ -209,11 +218,12 @@ final class AppModel {
         Recorder.shared.note(.app, "Spiel geht weiter")
         endSample()
         speaker.stop()
-        worker?.goOn()
+        worker?.goOn(pieces: preferences.pieces.fixed)
         gate.isOpen = true
         source?.idle(false)
         corners.waits = false
-        sound.prepare()
+        listen()
+        sound.wake() // the app may have been in the background while the menu was open
         // With another accuracy the game judges the copy anew, so the old judgement would only confuse
         if phase == .rebuild, !settings.judgesLike(heldSettings) { interrupted = nil }
         if let interrupted { play(interrupted, CACurrentMediaTime()) }
@@ -258,6 +268,8 @@ final class AppModel {
         let volume = preferences.volume
         preferences.reset()
         if volume != preferences.volume { noteVolume() }
+        // A waiting round needs the field it was laid in
+        if phase == .corners, corners.kept == nil, corners.kind != preferences.kind { searchSheet() }
     }
 
     /// Far, near, hit, as loud as in the game
@@ -291,10 +303,11 @@ final class AppModel {
     func start(demo: Bool = false) {
         isDemo = demo || Launch.demo || !Self.hasCamera
         if !isDemo, !preferences.knowsHow { return open(.howTo(first: true)) }
+        listen()
         sound.prepare()
 
-        let source: FrameSource = isDemo ? DemoFrameSource() : ARFrameSource()
-        let worker = RadarWorker(settings: settings) { [weak self] snapshot, effects in
+        let source: FrameSource = isDemo ? DemoFrameSource(kind: preferences.kind) : ARFrameSource()
+        let worker = RadarWorker(settings: settings, pieces: preferences.pieces.fixed) { [weak self] snapshot, effects in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.take(snapshot, effects) } }
         }
         gate.isOpen = true
@@ -308,10 +321,11 @@ final class AppModel {
         }
         source.onWorldLost = { [weak self] in
             guard let self else { return }
-            lastSheet = nil
-            // Corners that were set but not confirmed belong to the old world, too, and so does the sheet of a waiting round
-            guard phase != .corners || corners.fit != nil || corners.still != nil || corners.kept?.sheet != nil else { return }
-            Recorder.shared.note(.sheet, "Blatt muss neu gesetzt werden, ARKit hat neu begonnen")
+            worldLost = true
+            corners.forgetPictures()
+            // Corners that were set but not confirmed belong to the old world, too, and so does the field of a waiting round
+            guard phase != .corners || corners.field != nil || corners.still != nil || corners.kept?.lost == false else { return }
+            Recorder.shared.note(.sheet, "Feld muss neu gesetzt werden, ARKit hat neu begonnen")
             searchSheet()
             corners.notice = "Das iPhone hat die Stelle verloren."
         }
@@ -321,8 +335,8 @@ final class AppModel {
         screen = .play
         Recorder.shared.begin(facts: preferences.facts + [Self.display] + source.facts, demo: isDemo)
         toldFacts = false
-        lastSheet = nil
-        lastSize = nil
+        lastField = nil
+        worldLost = false
         source.start()
         searchSheet()
         if let demo = source as? DemoFrameSource {
@@ -354,7 +368,9 @@ final class AppModel {
         worker = nil
         endSample()
         speech?.cancel()
+        listener.awaited = []
         sound.stop()
+        listener.stop()
         speaker.stop()
         Recorder.shared.end()
         generation += 1
@@ -391,28 +407,50 @@ final class AppModel {
 
     // MARK: Buttons
 
-    /// Back to the corners. A running round waits and goes on afterwards, if the sheet still has the same shape.
+    private func listen() {
+        if preferences.listens, !isDemo { listener.start() }
+    }
+
+    private func obey(_ command: VoiceCommand) {
+        switch command {
+        case .remember: if canTap { tap() }
+        case .again: if phase == .rebuild { tap() }
+        case .newPattern: if canStartPattern { newPattern() }
+        }
+    }
+
+    /// What the corners are: marks on the table or paper
+    func choose(_ kind: FieldKind) {
+        // After a reset the running search may still be for the other kind
+        guard kind != preferences.kind || (phase == .corners && kind != corners.kind) else { return }
+        preferences.kind = kind
+        if phase == .corners { searchSheet() }
+    }
+
+    /// Back to the corners. A running round waits and goes on afterwards, if the field still has the same shape.
     func searchSheet() {
         guard let worker, let source else { return }
         speech?.cancel()
-        let kept = keepsPattern ? lastSize.map { CornerDesk.Kept(size: $0, sheet: lastSheet) } : nil
+        let kept = keepsPattern ? lastField.map { CornerDesk.Kept(field: $0, lost: worldLost) } : nil
+        let kind = kept?.field.kind ?? preferences.kind
         if phase == .clearing || phase == .rebuild { roundPhase = phase }
         asksForSheet = false
         generation += 1
-        worker.forgetSheet(generation: generation)
+        (source as? DemoFrameSource)?.kind = kind
+        worker.forgetSheet(generation: generation, kind: kind)
         phase = .corners
         marks = nil
         playing = nil
         celebrating = false
-        corners.begin(worker: worker, source: source, kept: kept)
+        corners.begin(worker: worker, source: source, kind: kind, kept: kept)
     }
 
-    var canPlace: Bool { corners.fit != nil && corners.dragging == nil && (corners.still != nil || tracking == .normal) }
+    var canPlace: Bool { corners.field != nil && corners.dragging == nil && (corners.still != nil || tracking == .normal) }
 
     func placeSheet() {
-        guard canPlace, let fit = corners.fit, let sheet = corners.sheet, let worker else { return }
-        lastSheet = sheet
-        lastSize = sheet.size
+        guard canPlace, let field = corners.field, let worker else { return }
+        lastField = field
+        worldLost = false
         generation += 1
         // The words of the next step at once, not only when the worker answers
         if corners.kept != nil, !corners.losesPattern {
@@ -421,12 +459,13 @@ final class AppModel {
             hint = "Das Muster gilt noch."
         } else {
             var next = Game(settings: settings)
-            _ = next.sheetPlaced(now: 0, size: sheet.size)
+            next.kind = field.kind
+            _ = next.sheetPlaced(now: 0, size: field.sheet.size)
             phase = next.phase
             title = next.title
             hint = next.hint
         }
-        worker.place(sheet, generation: generation, fit: fit, still: corners.still?.frame)
+        worker.place(field, generation: generation, error: corners.error, still: corners.still?.frame)
         corners.end()
     }
 
@@ -439,9 +478,9 @@ final class AppModel {
         speech?.cancel()
         worker?.newPattern()
         guard phase == .corners, let worker, let source else { return }
-        // There is no round any more that the sheet would have to fit
+        // There is no round any more that the field would have to fit
         keepsPattern = false
-        corners.begin(worker: worker, source: source)
+        corners.begin(worker: worker, source: source, kind: preferences.kind)
     }
 
     var canLearnAgain: Bool { learnedColors && phase != .corners }
@@ -460,6 +499,9 @@ final class AppModel {
 
     func tap() { worker?.tap() }
 
+    /// Nothing lies between the marks, whatever the app sees there
+    func trustEmpty() { worker?.trustEmpty() }
+
     func touchCorner(_ p: Vec2, reach: Double) { corners.touch(p, reach: reach, frame: worker?.latest) }
 
     // MARK: News from the worker
@@ -470,6 +512,8 @@ final class AppModel {
         let before = phase, clock = CACurrentMediaTime()
         now = new
         corners.lastCamera = new.camera
+        corners.lastPlane = new.plane
+        if let field = new.field { lastField = field } // it may have been corrected
         if let camera = new.camera {
             set(\.pictureSize, CGSize(width: camera.width, height: camera.height))
         }
@@ -481,6 +525,8 @@ final class AppModel {
         set(\.phase, new.phase)
         set(\.tracking, new.tracking)
         set(\.canTap, new.canTap)
+        set(\.canRepeat, new.canRepeat)
+        set(\.asksIfEmpty, new.phase == .empty && new.field?.kind == .table && new.live.map { !$0.raised && !($0.pieces.isEmpty && $0.odd.isEmpty) } ?? false)
         set(\.wantsStore, new.wantsStore)
         set(\.learnedColors, new.learned != nil)
         set(\.keepsPattern, new.keepsPattern)
@@ -524,6 +570,12 @@ final class AppModel {
         // after the effects: a round that is won changes the title
         set(\.title, new.title)
         set(\.hint, new.hint)
+        listener.awaited = switch phase {
+        case .pattern: canTap ? [.remember] : []
+        case .clearing: canTap ? [.remember, .newPattern] : [.newPattern]
+        case .rebuild: new.verdict == nil ? [.newPattern] : [.again, .newPattern]
+        default: []
+        }
     }
 
     private func set<T: Equatable>(_ path: ReferenceWritableKeyPath<AppModel, T>, _ value: T) {

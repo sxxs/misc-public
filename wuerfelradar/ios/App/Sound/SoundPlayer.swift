@@ -34,6 +34,20 @@ final class SoundPlayer {
     var volume = 1.0 { didSet { setVolume() } }
     /// The last problem, for the diagnosis
     private(set) var problem: String?
+    /// The microphone will be needed. Set it while nothing sounds. Without it the session stays one that only plays, and
+    /// the microphone cannot be opened.
+    var records = false {
+        didSet {
+            guard records != oldValue, engine.isRunning else { return } // otherwise the next `prepare` does it
+            engine.pause()
+            prepare()
+        }
+    }
+    /// Nothing has taken the sound away
+    var isAwake: Bool { rests.isEmpty }
+    /// A score begins to sound, or it has ended
+    var onBusy: ((Bool) -> Void)?
+    private var ending: Task<Void, Never>?
 
     var state: String {
         if let problem { return problem }
@@ -103,13 +117,16 @@ final class SoundPlayer {
         if engine.isRunning { return true }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default) // sounds with the silent switch on
+            // Both sound with the silent switch on. While recording the sound would come from the earpiece. Headphones keep
+            // their good sound because their microphone stays out: .allowBluetoothHFP would make a telephone of them.
+            if records { try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]) }
+            else { try session.setCategory(.playback, mode: .default) }
             try session.setActive(true)
             engine.prepare()
             try engine.start()
             latency = session.outputLatency
             problem = nil
-            Recorder.shared.note(.sound, "Ton bereit", Self.output.merging(["latencyMs": .number(latency * 1000, digits: 0)]) { $1 })
+            Recorder.shared.note(.sound, records ? "Ton bereit, mit Mikrofon" : "Ton bereit", Self.output.merging(["latencyMs": .number(latency * 1000, digits: 0)]) { $1 })
             return true
         } catch {
             failed(error)
@@ -138,6 +155,25 @@ final class SoundPlayer {
         unheard = nil
         rests = []
         samples = []
+        busy(nil)
+    }
+
+    /// Until so many seconds from now, nil: no longer
+    private func busy(_ seconds: Double?) {
+        let was = ending != nil
+        ending?.cancel()
+        ending = nil
+        guard let seconds else {
+            if was { onBusy?(false) }
+            return
+        }
+        if !was { onBusy?(true) }
+        ending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, !Task.isCancelled else { return }
+            ending = nil
+            onBusy?(false)
+        }
     }
 
     /// The app goes to the background
@@ -158,6 +194,7 @@ final class SoundPlayer {
         if first, unheard != nil { Recorder.shared.note(.sound, "Klang abgebrochen") }
         node.stop()
         engine.pause()
+        busy(nil)
     }
 
     /// Half a score tells nothing, so it is played again from its beginning
@@ -187,6 +224,7 @@ final class SoundPlayer {
 
     private func start() {
         // Without sound the rings still run
+        busy(length - skipped + latency)
         began = CACurrentMediaTime() - skipped
         unheard = began
         let first = Int(skipped * Self.rate), count = samples.count - first

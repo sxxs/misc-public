@@ -6,7 +6,7 @@ import RadarTypes
 import RadarVision
 
 /// The picture with everything the app believed about it:
-/// grid of the sheet every 5 cm, front edge thick; every piece with its box and a cross on its foot;
+/// grid every 5 cm, outline of the field with its front edge thick, a ring round every mark; every piece with its box and a cross on its foot;
 /// thin white boxes for what the app itself saw; magenta for things that are no pieces;
 /// the pattern as dashed circles with the radius of the tolerance.
 public func annotate(_ image: PixelImage, _ moment: Moment, seen: Sight, settings: Settings) -> CGImage? {
@@ -51,9 +51,16 @@ public func annotate(_ image: PixelImage, _ moment: Moment, seen: Sight, setting
     let faint = CGColor(red: 0.3, green: 0.9, blue: 1, alpha: 0.7)
     for x in stride(from: 5.0, to: W, by: 5) { line([view.toImage(x, 0), view.toImage(x, D)], faint, 0.7) }
     for y in stride(from: 5.0, to: D, by: 5) { line([view.toImage(0, y), view.toImage(W, y)], faint, 0.7) }
-    line([view.toImage(0, 0), view.toImage(W, 0), view.toImage(W, D), view.toImage(0, D)], faint, 1.5, closed: true)
-    line([view.toImage(0, 0), view.toImage(W, 0)], faint, 4)
-    if let p = view.toImage(W / 2, 0) { write("vorn", p, faint, 11) }
+    let outline = moment.field?.outline ?? [Vec2(0, 0), Vec2(W, 0), Vec2(W, D), Vec2(0, D)]
+    line(outline.map { view.toImage($0.x, $0.y) }, faint, 1.5, closed: true)
+    line(outline.prefix(2).map { view.toImage($0.x, $0.y) }, faint, 4)
+    if let p = view.toImage((outline[0].x + outline[1].x) / 2, (outline[0].y + outline[1].y) / 2) { write("vorn", p, faint, 11) }
+    for m in moment.field?.marks ?? [] {
+        line((0..<32).map { i in
+            let a = Double(i) / 32 * 2 * .pi
+            return view.toImage(m.at.x + settings.markRadius * cos(a), m.at.y + settings.markRadius * sin(a))
+        }, paint(m.color), 1.5, closed: true)
+    }
 
     for p in moment.pattern ?? [] {
         let ring = (0..<48).map { i -> Vec2? in

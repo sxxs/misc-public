@@ -2,12 +2,25 @@ import RadarTypes
 import RadarVision
 import SwiftUI
 
-/// Draws on the sheet as if it were lying there: positions in cm, the result in points of the view
+/// Draws on the field as if it were lying there: positions in cm, the result in points of the view
 struct SheetPainter {
     let view: SheetView
     let mapping: PictureMapping
+    let field: Field
+    /// Middle of the field, and the way from there to its farthest corner
+    let middle: Vec2, reach: Double
 
-    var size: SheetSize { view.sheet.size }
+    init(field: Field, camera: CameraPose, mapping: PictureMapping) {
+        view = SheetView(sheet: field.sheet, camera: camera)
+        self.mapping = mapping
+        self.field = field
+        let m = Vec2(field.outline.reduce(0) { $0 + $1.x } / 4, field.outline.reduce(0) { $0 + $1.y } / 4)
+        middle = m
+        reach = field.outline.map { hypot($0.x - m.x, $0.y - m.y) }.max() ?? 1
+    }
+
+    /// On wood the sea of the paper would be lost
+    var tint: Color { field.kind == .paper ? Theme.sea : Theme.glow }
 
     func at(_ x: Double, _ y: Double, _ z: Double = 0) -> CGPoint? {
         guard let p = view.toImage(x, y, z) else { return nil }
@@ -25,9 +38,31 @@ struct SheetPainter {
         return path
     }
 
-    /// The sheet, larger by `grow` cm on every side
+    /// The field, larger by `grow` cm on every side
     func outline(grow: Double = 0) -> Path {
-        polygon([(-grow, -grow, 0), (size.width + grow, -grow, 0), (size.width + grow, size.depth + grow, 0), (-grow, size.depth + grow, 0)])
+        let p = field.outline
+        // Outward normals of the sides; the corners run from front left to the right
+        let out = (0..<4).map { i -> Vec2 in
+            let a = p[i], b = p[(i + 1) % 4], l = max(1e-6, hypot(b.x - a.x, b.y - a.y))
+            return Vec2((b.y - a.y) / l, (a.x - b.x) / l)
+        }
+        return polygon((0..<4).map { i in
+            let n = out[(i + 3) % 4], m = out[i], k = grow / max(0.3, 1 + n.x * m.x + n.y * m.y)
+            return (p[i].x + k * (n.x + m.x), p[i].y + k * (n.y + m.y), 0)
+        })
+    }
+
+    /// The part of a line across the frame that lies in the field
+    private func inside(_ a: Vec2, _ b: Vec2) -> (Vec2, Vec2)? {
+        var from = 0.0, to = 1.0
+        for i in 0..<4 {
+            let p = field.outline[i], q = field.outline[(i + 1) % 4], nx = p.y - q.y, ny = q.x - p.x // inward
+            let start = (a.x - p.x) * nx + (a.y - p.y) * ny, end = (b.x - p.x) * nx + (b.y - p.y) * ny
+            if start < 0, end < 0 { return nil }
+            if start < 0 { from = max(from, start / (start - end)) } else if end < 0 { to = min(to, start / (start - end)) }
+        }
+        func at(_ t: Double) -> Vec2 { Vec2(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)) }
+        return from < to ? (at(from), at(to)) : nil
     }
 
     func ring(_ x: Double, _ y: Double, _ r: Double, z: Double = 0) -> Path {
@@ -50,8 +85,9 @@ struct SheetPainter {
     /// Lines every 5 cm
     func grid() -> Path {
         var path = Path()
-        for x in stride(from: 5.0, to: size.width, by: 5) { path.addPath(line((x, 0), (x, size.depth))) }
-        for y in stride(from: 5.0, to: size.depth, by: 5) { path.addPath(line((0, y), (size.width, y))) }
+        let w = view.sheet.size.width, d = view.sheet.size.depth
+        let lines = stride(from: 5.0, to: w, by: 5).map { (Vec2($0, 0), Vec2($0, d)) } + stride(from: 5.0, to: d, by: 5).map { (Vec2(0, $0), Vec2(w, $0)) }
+        for (a, b) in lines { if let (a, b) = inside(a, b) { path.addPath(line((a.x, a.y), (b.x, b.y))) } }
         return path
     }
 
@@ -74,18 +110,23 @@ struct SheetPainter {
     /// Short strokes along the edges at the four corners
     func brackets(length: Double) -> Path {
         var path = Path()
-        for (x, y, dx, dy) in [(0.0, 0.0, 1.0, 1.0), (size.width, 0, -1, 1), (size.width, size.depth, -1, -1), (0, size.depth, 1, -1)] {
-            path.addPath(polygon([(x + dx * length, y, 0), (x, y, 0), (x, y + dy * length, 0)], closed: false))
+        for i in 0..<4 {
+            let p = field.outline[i]
+            func along(_ q: Vec2) -> (Double, Double, Double) {
+                let k = length / max(length, hypot(q.x - p.x, q.y - p.y))
+                return (p.x + k * (q.x - p.x), p.y + k * (q.y - p.y), 0)
+            }
+            path.addPath(polygon([along(field.outline[(i + 1) % 4]), (p.x, p.y, 0), along(field.outline[(i + 3) % 4])], closed: false))
         }
         return path
     }
 
-    /// The dark room: everything except the sheet steps back
+    /// The dark room: everything except the field steps back. The marks stand on its corners and belong to it.
     func shade(_ pen: GraphicsContext, strength: Double) {
-        let layers = 16
+        let layers = 16, rim = field.kind == .paper ? 0.3 : 1.8
         for i in 0..<layers { // thin layers give a soft rim
             var path = Path(mapping.frame)
-            path.addPath(outline(grow: 0.3 + 0.16 * Double(i)))
+            path.addPath(outline(grow: rim + 0.16 * Double(i)))
             pen.fill(path, with: .color(Theme.room.opacity(1 - pow(1 - strength, 1 / Double(layers)))), style: FillStyle(eoFill: true))
         }
     }
@@ -97,10 +138,10 @@ struct SheetPainter {
     /// Direction of the beam, clockwise from the far edge
     static func beam(_ now: Double) -> Double { (now / turn).truncatingRemainder(dividingBy: 1) * 2 * .pi }
 
-    /// Beam with afterglow and the rings of the scale, everything inside the sheet
-    func radar(_ pen: GraphicsContext, now: Double, level: Double, still: Bool, tint: Color = Theme.sea) {
+    /// Beam with afterglow and the rings of the scale, everything inside the field
+    func radar(_ pen: GraphicsContext, now: Double, level: Double, still: Bool) {
         guard level > 0.01 else { return }
-        let cx = size.width / 2, cy = size.depth / 2, reach = hypot(cx, cy)
+        let cx = middle.x, cy = middle.y
         var pen = pen
         pen.clip(to: outline())
         pen.opacity = level * (still ? 0.6 + 0.4 * sin(now * 2.4) : 1)
@@ -122,7 +163,7 @@ struct SheetPainter {
 
     /// How brightly something at (x, y) still glows after the beam has passed, 1 to 0
     func echo(_ x: Double, _ y: Double, _ now: Double) -> Double {
-        let a = atan2(x - size.width / 2, y - size.depth / 2)
+        let a = atan2(x - middle.x, y - middle.y)
         let lag = (Self.beam(now) - a).truncatingRemainder(dividingBy: 2 * .pi)
         return exp(-1.1 * (lag < 0 ? lag + 2 * .pi : lag))
     }

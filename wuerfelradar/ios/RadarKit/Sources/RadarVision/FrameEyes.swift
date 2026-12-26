@@ -6,16 +6,25 @@ public struct FrameEyes: Eyes, Sendable {
     public let image: PixelImage
     public let depth: DepthMap?
     public let view: SheetView
+    /// nil: a sheet of A4 as in version 0.2
+    public let field: Field?
+    public let ground: TableLook?
 
     /// The image must have the size that the camera pose of the view speaks of
-    public init(image: PixelImage, depth: DepthMap?, view: SheetView) {
+    /// `field` and `look` are for the bare table; its frame has to be the sheet of the view. A sheet of paper of another
+    /// size needs only its view.
+    public init(image: PixelImage, depth: DepthMap?, view: SheetView, field: Field? = nil, look: TableLook? = nil) {
         precondition(image.width == view.camera.width && image.height == view.camera.height, "pose and picture differ in size")
-        self.image = image; self.depth = depth; self.view = view
+        self.image = image; self.depth = depth; self.view = view; self.field = field; ground = look
     }
 
+    /// The field if it is the bare table
+    private var table: Field? { field?.kind == .table && field?.marks.count == 4 ? field : nil }
+
     public func look(colors: [LearnedColor]?, settings: Settings) -> Sight {
-        let relief = depth.map { Relief($0, view) }
-        return detect(image, view, relief?.usable == true ? relief : nil, colors, settings)
+        let relief = depth.map { Relief($0, view) }, usable = relief?.usable == true ? relief : nil
+        if let table { return detectOnTable(image, view, table, ground, usable, colors, settings) }
+        return detect(image, view, usable, colors, settings)
     }
 
     /// Fine cells, cm. Every value of the sample is a mean over `window` of them, one value every `every`.
@@ -30,10 +39,13 @@ public struct FrameEyes: Eyes, Sendable {
         let cols = Int((size.width - 2 * Self.rim) / step), rows = Int((size.depth - 2 * Self.rim) / step)
         let W = image.width, H = image.height
         var cells = [Float](repeating: .nan, count: cols * rows)
+        // On the bare table whatever happens outside the outline is none of the game's business
+        let outline = table.map { Outline($0.outline) }, beyond: Float = -1
         image.pixels.withUnsafeBufferPointer { px in
             @inline(__always) func bright(_ i: Int) -> Double { Double(Int(px[i]) + 2 * Int(px[i + 1]) + Int(px[i + 2])) }
             for r in 0..<rows { for c in 0..<cols {
                 let x = Self.rim + Double(c) * step, y = Self.rim + Double(r) * step
+                if let outline, outline.inner(x + step / 2, y + step / 2) < 0 { cells[r * cols + c] = beyond; continue }
                 guard let a = view.toImage(x, y), let b = view.toImage(x + step, y), let d = view.toImage(x, y + step) else { continue }
                 // Within a cell the projection is as good as linear
                 let bx = b.x - a.x, by = b.y - a.y, dx = d.x - a.x, dy = d.y - a.y
@@ -51,9 +63,10 @@ public struct FrameEyes: Eyes, Sendable {
         }
         var out: [Float] = []
         for r in stride(from: 0, through: rows - Self.window, by: Self.every) { for c in stride(from: 0, through: cols - Self.window, by: Self.every) {
-            var sum: Float = 0
-            for i in r..<(r + Self.window) { for j in c..<(c + Self.window) { sum += cells[i * cols + j] } }
-            out.append(sum)
+            var sum: Float = 0, n: Float = 0
+            for i in r..<(r + Self.window) { for j in c..<(c + Self.window) where cells[i * cols + j] != beyond { sum += cells[i * cols + j]; n += 1 } }
+            let whole = Float(Self.window * Self.window)
+            out.append(n == whole ? sum : n >= whole / 2 ? sum * whole / n : .nan)
         } }
         let seen = out.filter { !$0.isNaN }, mean = seen.reduce(0, +) / Float(max(1, seen.count))
         return mean > 0 ? out.map { $0 / mean } : out.map { _ in .nan }
@@ -63,7 +76,10 @@ public struct FrameEyes: Eyes, Sendable {
     /// their own line, so both directions need an answer: `.infinity` where the picture shows the place of an edge but no
     /// edge (the sheet lies farther off than the search reaches, or the table looks like paper), nil if one direction
     /// cannot be seen.
+    ///
+    /// On the bare table: how far the marks lie from their places. Two of them in place are enough for 0.
     public func drift() -> Double? {
+        if let table { return MarkCheck(image, view, table, ground, Settings()).drift(table) }
         let sides = (0..<4).map(off)
         // Opposite edges of a stiff sheet are off by the same amount, so the better one counts
         func either(_ a: Double?, _ b: Double?) -> Double? { a.flatMap { a in b.map { min(a, $0) } ?? a } ?? b }

@@ -24,31 +24,99 @@ final class SoundTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(s.total, s.sounds.last!.at + s.sounds.last!.duration)
     }
 
-    func testCloserMeansMoreBeeps() {
-        func n(_ y: Double) -> Int { sounds([P(.rot, 5, 0)], [P(.rot, 5, y)]).sounds.count }
-        // calculated with the web version
-        let distances = [4.001, 4.5, 5, 6, 7, 8, 9, 10, 11, 12, 30]
-        XCTAssertEqual(distances.map(n), [10, 9, 9, 7, 6, 5, 4, 3, 3, 2, 2])
-        let pauses = [0.070019, 0.08006, 0.091565, 0.119774, 0.156673, 0.204939, 0.268075, 0.350661, 0.45869, 0.6, 0.6]
-        for (d, p) in zip(distances, pauses) { XCTAssertEqual(pause(d, settings), p, accuracy: 1e-6) }
+    private func beeps(_ cm: Double) -> [Sound] { sounds([P(.rot, 5, 0)], [P(.rot, 5, cm)]).sounds }
+
+    /// Every centimetre is one beep, and a quarter in speed. Both have to be clearly more than the ear needs.
+    func testNeighbouringCentimetresDiffer() {
+        XCTAssertEqual((5...12).map { beeps(Double($0)).count }, [9, 8, 7, 6, 5, 4, 3, 2])
+        for cm in 5..<12 {
+            let a = beeps(Double(cm)), b = beeps(Double(cm + 1))
+            XCTAssertEqual((b[1].at - b[0].at) / (a[1].at - a[0].at), 1.26, accuracy: 1e-9)
+        }
+        XCTAssertEqual(beeps(30).count, 2)
     }
 
-    func testTimesOfTheWebVersion() {
+    func testBeepsStayApart() {
+        for i in 0...120 {
+            var s = settings
+            s.tolerance = 0
+            let one = score(judge(pattern: [P(.rot, 5, 0)], found: [P(.rot, 5, 0.01 + Double(i) / 10)], tolerance: 0), s).sounds
+            for (a, b) in zip(one, one.dropFirst()) { XCTAssertGreaterThan(b.at - a.at - a.duration, 0.015) }
+        }
+    }
+
+    /// In 0.2.0 one moved piece took as long as all of them, up to 6.4 s
+    func testOnePieceIsShort() {
+        for i in 0...300 {
+            let item = Verdict.Item(color: .rot, x: 0, y: 0, extra: false, hit: false, distance: 4 + Double(i) * 0.1, trend: .colder)
+            XCTAssertLessThan(score(Verdict(items: [item], missing: [], won: false), settings).total, 1.5)
+        }
+    }
+
+    func testTimes() {
         let s = sounds(pattern, [P(.rot, 5, 10), P(.gelb, 12, 3), P(.blau, 25, 14)])
-        let at = [0, 0.141565, 0.28313, 0.424695, 0.56626, 0.707825, 0.84939, 0.990955, 1.13252, 1.6, 2.8, 3.118075, 3.43615, 3.754225]
-        XCTAssertEqual(s.sounds.count, at.count)
-        for (a, b) in zip(s.sounds, at) { XCTAssertEqual(a.at, b, accuracy: 1e-5) }
-        XCTAssertEqual(s.total, 4.4, accuracy: 1e-9)
+        XCTAssertEqual(s.sounds.map(\.piece), Array(repeating: 0, count: 9) + [1] + Array(repeating: 2, count: 5))
+        XCTAssertEqual(s.sounds[9].at, 8 * 0.48 * pow(1.26, -7) + 0.05 + 0.4, accuracy: 1e-9)
+        XCTAssertEqual(s.sounds[10].at, s.sounds[9].at + 1.2, accuracy: 1e-9)
+        XCTAssertEqual(s.total, s.sounds.last!.at + 0.05 + 0.08, accuracy: 1e-9)
+        // as in the web version
         let won = sounds(pattern, pattern)
         for (a, b) in zip(won.sounds, [0, 1.2, 2.4, 3.6, 3.75, 3.9, 4.05]) { XCTAssertEqual(a.at, b, accuracy: 1e-9) }
         XCTAssertEqual(won.total, 4.4, accuracy: 1e-9)
+    }
+
+    // MARK: News only, and the trend
+
+    private func item(_ color: PieceColor, _ cm: Double, moved: Bool = true, _ trend: Trend? = nil) -> Verdict.Item {
+        Verdict.Item(color: color, x: 0, y: 0, extra: false, hit: cm <= 4, distance: cm, moved: moved, trend: trend)
+    }
+
+    func testOnlyNewsSounds() {
+        let v = Verdict(items: [item(.rot, 1, moved: false), item(.gelb, 9), item(.blau, 7, moved: false)], missing: [], won: false)
+        let s = score(v, settings)
+        XCTAssertEqual(Set(s.sounds.map(\.piece)), [1])
+        XCTAssertEqual(s.sounds[0].at, 0, "no silence for the others")
+        XCTAssertEqual(Set(score(v, settings, all: true).sounds.map(\.piece)), [0, 1, 2])
+        let won = Verdict(items: [item(.rot, 1, moved: false), item(.gelb, 2)], missing: [], won: true)
+        XCTAssertEqual(score(won, settings).sounds.compactMap(\.piece), [0, 1])
+        XCTAssertEqual(score(won, settings).sounds.count, 2 + 3)
+    }
+
+    func testTrendNotes() {
+        for (trend, rises) in [(Trend.warmer, true), (.colder, false)] {
+            let s = score(Verdict(items: [item(.gelb, 8, trend)], missing: [], won: false), settings).sounds
+            let notes = s.suffix(2)
+            XCTAssertEqual(notes.map(\.kind), [.trend, .trend])
+            XCTAssertEqual(notes.map(\.piece), [0, 0], "the picture can show whose they are")
+            XCTAssertEqual(notes.last!.frequency > notes.first!.frequency, rises)
+            XCTAssertGreaterThan(notes.first!.at, s[s.count - 3].at + s[s.count - 3].duration)
+        }
+        for quiet in [item(.gelb, 8, .same), item(.gelb, 8), item(.gelb, 2, .warmer)] {
+            XCTAssertFalse(score(Verdict(items: [quiet], missing: [], won: false), settings).sounds.contains { $0.kind == .trend })
+        }
+        var beeps = settings
+        beeps.help = .beeps
+        XCTAssertFalse(score(Verdict(items: [item(.gelb, 8, .colder)], missing: [], won: false), beeps).sounds.contains { $0.kind == .trend })
+    }
+
+    /// Neither a colour nor one of its octaves, and not one of the closing notes: at least a semitone from all of them
+    func testTrendIsNoColour() {
+        let notes = score(Verdict(items: [item(.gelb, 8, .colder)], missing: [], won: false), settings).sounds.filter { $0.kind == .trend }.map(\.frequency)
+        for f in notes { for color in PieceColor.allCases { for octave in [1.0, 2, 4] {
+            XCTAssertGreaterThan(abs(12 * log2(f / (ColorInfo.of(color).frequency * octave))), 0.9, "\(f) \(color)")
+        } } }
     }
 
     func testSampleIsFarNearAndHit() {
         for tolerance in [1.0, 1.5, 4, 8] {
             var settings = Settings()
             settings.tolerance = tolerance
-            let sample = sampleScore(settings), beeps = (0..<3).map { i in sample.sounds.filter { $0.piece == i } }
+            let sample = sampleScore(settings), beeps = (0..<3).map { i in sample.sounds.filter { $0.piece == i && $0.kind != .trend } }
+            let notes = (0..<3).map { i in sample.sounds.filter { $0.piece == i && $0.kind == .trend }.map(\.frequency) }
+            XCTAssertEqual(notes.map(\.count), [2, 2, 0])
+            XCTAssertTrue(notes[0][0] > notes[0][1] && notes[1][0] < notes[1][1], "falls when it is farther away, rises when it is closer")
+            settings.help = .beeps
+            XCTAssertFalse(sampleScore(settings).sounds.contains { $0.kind == .trend })
             XCTAssertEqual(beeps[2].map(\.kind), [.hit])
             XCTAssertGreaterThan(beeps[1].count, 2 * beeps[0].count, "\(tolerance) cm")
             XCTAssertTrue((beeps[0] + beeps[1]).allSatisfy { $0.kind == .beep })
@@ -71,6 +139,8 @@ final class SoundTests: XCTestCase {
          ("won with four", sounds(pattern + [P(.gruen, 8, 8)], pattern + [P(.gruen, 8, 8)])),
          ("near", sounds([P(.rot, 5, 5)], [P(.rot, 9.1, 5)])),
          ("far", sounds([P(.blau, 5, 5)], [P(.blau, 25, 5)])),
+         ("warmer", score(Verdict(items: [item(.gelb, 8, .warmer)], missing: [], won: false), settings)),
+         ("colder", score(Verdict(items: [item(.rot, 4.1, .colder)], missing: [], won: false), settings)),
          ("mixed", sounds(pattern, [P(.rot, 5, 5), P(.gelb, 12, 13), P(.gruen, 25, 5)]))]
     }
 

@@ -18,12 +18,15 @@ func hue(_ r: Double, _ g: Double, _ b: Double) -> Double {
 }
 
 /// Part of the picture that can show the sheet
-private struct Window {
+struct Window {
     let x0, y0, width, height: Int
-    init(_ view: SheetView) {
-        let W = view.camera.width, H = view.camera.height, c = view.corners.compactMap { $0 }
+    init(_ view: SheetView) { self.init(view, around: view.corners) }
+
+    /// Around these points; all of the picture if one of them lies behind the camera
+    init(_ view: SheetView, around points: [Vec2?]) {
+        let W = view.camera.width, H = view.camera.height, c = points.compactMap { $0 }
         var (l, t, r, b) = (0.0, 0.0, Double(W - 1), Double(H - 1))
-        if c.count == 4 { // otherwise the sheet reaches behind the camera
+        if c.count == points.count, !c.isEmpty {
             l = max(l, c.map(\.x).min()!.rounded(.down)); r = min(r, c.map(\.x).max()!.rounded(.up))
             t = max(t, c.map(\.y).min()!.rounded(.down)); b = min(b, c.map(\.y).max()!.rounded(.up))
         }
@@ -90,7 +93,7 @@ private struct Paper {
 }
 
 /// Connected areas of the same label as lists of pixels; a gap of one pixel does not split a piece
-private func components(_ mask: [UInt8], _ w: Int, _ h: Int) -> [[Int]] {
+func components(_ mask: [UInt8], _ w: Int, _ h: Int) -> [[Int]] {
     var seen = [Bool](repeating: false, count: mask.count), stack: [Int] = [], list: [[Int]] = []
     for start in 0..<mask.count where mask[start] != 0 && !seen[start] {
         var px: [Int] = []
@@ -118,49 +121,43 @@ private let strip = 0.7
 /// A strip of table is long or thinner than this, cm. Compact colour there is a small die at the edge.
 private let thin = 0.45
 
-func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors: [LearnedColor]?, _ settings: Settings) -> Sight {
-    let box = Window(view), bw = box.width, bh = box.height, N = bw * bh, stride = image.width
-    let size = view.sheet.size, cam = view.cameraOnSheet, m = settings.margin
-    var inside = [Bool](repeating: false, count: N), gu = [Float](repeating: 0, count: N), gv = gu, any = false
-    let t = view.toPlane
-    for y in 0..<bh { for x in 0..<bw {
-        let h = t.apply(Double(x + box.x0), Double(y + box.y0))
-        if h.z <= 1e-9 { continue }
-        let u = h.x / h.z, v = h.y / h.z, k = y * bw + x
-        gu[k] = Float(u); gv[k] = Float(v)
-        if u >= m && u <= size.width - m && v >= m && v <= size.depth - m { inside[k] = true; any = true }
-    } }
-    // A sheet out of the picture must not look like an empty one
-    guard any else { return Sight(raised: true) }
+/// The part of the picture that is looked at, with what is known of every pixel, and the measuring of things in it
+struct Canvas {
+    let view: SheetView
+    let box: Window
+    let relief: Relief?
+    /// Is looked at
+    private(set) var inside: [Bool]
+    /// Place on the sheet, cm
+    private(set) var gu, gv: [Float]
+    private(set) var any = false
+    /// Which kind of thing a pixel belongs to, 0 for none
+    var label: [UInt8]
+    var hues, sats: [Float]
+    /// Which thing a pixel belongs to, for the depth points
+    private var ids: [Int32]
+    private var lastId: Int32 = 0
 
-    var label = [UInt8](repeating: 0, count: N), hues = [Float](repeating: 0, count: N), sats = hues
-    let need = (colors ?? []).map { min(settings.satMin, 0.6 * $0.saturation) }
-    let lowest = min(settings.satMin, settings.skinSat, need.min() ?? 1)
-    image.pixels.withUnsafeBufferPointer { buffer in
-        let px = buffer.baseAddress!
-        let paper = Paper(size: size, box: box, stride: stride, px: px, inside: inside, u: gu, v: gv)
+    init(_ view: SheetView, _ box: Window, _ relief: Relief?, inside test: (_ u: Double, _ v: Double) -> Bool) {
+        let bw = box.width, bh = box.height, N = bw * bh, t = view.toPlane
+        self.view = view; self.box = box; self.relief = relief
+        var inside = [Bool](repeating: false, count: N), gu = [Float](repeating: 0, count: N), gv = gu, any = false
         for y in 0..<bh { for x in 0..<bw {
-            let k = y * bw + x
-            if !inside[k] { continue }
-            let i = ((y + box.y0) * stride + x + box.x0) * 4, white = paper.at(Double(gu[k]), Double(gv[k]))
-            let r = Double(px[i]) / white.x, g = Double(px[i + 1]) / white.y, b = Double(px[i + 2]) / white.z
-            let top = max(r, g, b), d = top - min(r, g, b)
-            if d < 0.08 || top < 0.1 || d < lowest * top { continue }
-            let s = d / top, h = hue(r, g, b)
-            hues[k] = Float(h); sats[k] = Float(s)
-            guard let colors else { if s >= settings.satMin { label[k] = other }; continue }
-            var best = -1, near = settings.hueTolerance
-            for (p, c) in colors.enumerated() { let dh = hueDifference(h, c.hue); if dh <= near { near = dh; best = p } }
-            if best >= 0 && s >= need[best] { label[k] = UInt8(best + 1) } else if s >= settings.satMin { label[k] = other }
+            let h = t.apply(Double(x + box.x0), Double(y + box.y0))
+            if h.z <= 1e-9 { continue }
+            let u = h.x / h.z, v = h.y / h.z, k = y * bw + x
+            gu[k] = Float(u); gv[k] = Float(v)
+            if test(u, v) { inside[k] = true; any = true }
         } }
+        self.inside = inside; self.gu = gu; self.gv = gv; self.any = any
+        label = [UInt8](repeating: 0, count: N); hues = [Float](repeating: 0, count: N); sats = hues
+        ids = [Int32](repeating: 0, count: relief == nil ? 0 : N)
     }
 
-    let focal = (view.camera.fx + view.camera.fy) / 2
-    var ids = [Int32](repeating: 0, count: relief == nil ? 0 : N) // which thing a pixel belongs to, for the depth points
-    var lastId: Int32 = 0
-
-    func height(_ part: Double, _ px: [Int]) -> Double? {
+    /// Height in cm that the share `part` of the depth points on these pixels stays below
+    mutating func height(_ part: Double, _ px: [Int]) -> Double? {
         guard let relief else { return nil }
+        let bw = box.width, bh = box.height
         lastId += 1
         for k in px { ids[k] = lastId }
         return relief.height(part) { c, r in
@@ -169,7 +166,9 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
         }
     }
 
+    /// Place, size and colour of the thing on these pixels, and its area in cm² as seen by the camera
     func measure(_ px: [Int]) -> (piece: Piece, area: Double) {
+        let bw = box.width, cam = view.cameraOnSheet, focal = (view.camera.fx + view.camera.fy) / 2
         var mu = 0.0, mv = 0.0, hx = 0.0, hy = 0.0, x0 = Int.max, x1 = -1, y0 = Int.max, y1 = -1
         var u0 = Float.infinity, u1 = -Float.infinity, v0 = u0, v1 = u1
         for k in px {
@@ -217,6 +216,7 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
     /// Is the foot hidden by something coloured in front of it, or cut off by the rim of the picture?
     /// "In front" is the way to the point below the camera, in whatever direction that lies in the picture.
     func covered(_ px: [Int], _ mu: Double, _ mv: Double, _ out: Double) -> Bool {
+        let bw = box.width, bh = box.height, cam = view.cameraOnSheet
         guard out > 0.5, let a = view.toImage(mu, mv),
               let b = view.toImage(mu + (cam.x - mu) / out * 0.1, mv + (cam.y - mv) / out * 0.1) else { return false }
         let long = ((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)).squareRoot()
@@ -232,7 +232,7 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
         for (_, k) in foot.values {
             for d in 1...4 {
                 let x = Int((Double(k % bw) + Double(d) * dx).rounded()), y = Int((Double(k / bw) + Double(d) * dy).rounded())
-                if x + box.x0 < 0 || y + box.y0 < 0 || x + box.x0 >= image.width || y + box.y0 >= image.height { blocked += 1; break }
+                if x + box.x0 < 0 || y + box.y0 < 0 || x + box.x0 >= view.camera.width || y + box.y0 >= view.camera.height { blocked += 1; break }
                 if x < 0 || y < 0 || x >= bw || y >= bh { break }
                 let o = label[y * bw + x]
                 if o != 0 && o != label[px[0]] { blocked += 1; break }
@@ -240,6 +240,39 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
         }
         return Double(blocked) > 0.3 * Double(foot.count)
     }
+}
+
+func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors: [LearnedColor]?, _ settings: Settings) -> Sight {
+    let box = Window(view), bw = box.width, bh = box.height, N = bw * bh, stride = image.width
+    let size = view.sheet.size, m = settings.margin
+    var canvas = Canvas(view, box, relief) { u, v in u >= m && u <= size.width - m && v >= m && v <= size.depth - m }
+    // A sheet out of the picture must not look like an empty one
+    guard canvas.any else { return Sight(raised: true) }
+
+    let inside = canvas.inside, gu = canvas.gu, gv = canvas.gv
+    var label = canvas.label, hues = canvas.hues, sats = canvas.sats
+    let need = (colors ?? []).map { min(settings.satMin, 0.6 * $0.saturation) }
+    let lowest = min(settings.satMin, settings.skinSat, need.min() ?? 1)
+    image.pixels.withUnsafeBufferPointer { buffer in
+        let px = buffer.baseAddress!
+        let paper = Paper(size: size, box: box, stride: stride, px: px, inside: inside, u: gu, v: gv)
+        for y in 0..<bh { for x in 0..<bw {
+            let k = y * bw + x
+            if !inside[k] { continue }
+            let i = ((y + box.y0) * stride + x + box.x0) * 4, white = paper.at(Double(gu[k]), Double(gv[k]))
+            let r = Double(px[i]) / white.x, g = Double(px[i + 1]) / white.y, b = Double(px[i + 2]) / white.z
+            let top = max(r, g, b), d = top - min(r, g, b)
+            if d < 0.08 || top < 0.1 || d < lowest * top { continue }
+            let s = d / top, h = hue(r, g, b)
+            hues[k] = Float(h); sats[k] = Float(s)
+            guard let colors else { if s >= settings.satMin { label[k] = other }; continue }
+            var best = -1, near = settings.hueTolerance
+            for (p, c) in colors.enumerated() { let dh = hueDifference(h, c.hue); if dh <= near { near = dh; best = p } }
+            if best >= 0 && s >= need[best] { label[k] = UInt8(best + 1) } else if s >= settings.satMin { label[k] = other }
+        } }
+    }
+
+    canvas.label = label; canvas.hues = hues; canvas.sats = sats
 
     func onlyRim(_ px: [Int]) -> Bool {
         var u0 = Double.infinity, u1 = -u0, v0 = u0, v1 = u1
@@ -253,7 +286,7 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
 
     var pieces: [Piece] = [], odd: [Piece] = []
     for px in components(label, bw, bh) where !onlyRim(px) {
-        var (piece, area) = measure(px)
+        var (piece, area) = canvas.measure(px)
         let mark = label[px[0]]
         if area < settings.minArea { continue }
         if piece.width > settings.maxWidth || piece.height > settings.maxHeight { odd.append(piece); continue }
@@ -261,7 +294,7 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
             if mark == other { if area > 4 * settings.minArea { odd.append(piece) }; continue }
             piece.color = colors[Int(mark) - 1].color
         }
-        piece.measuredHeight = height(0.9, px)
+        piece.measuredHeight = canvas.height(0.9, px)
         pieces.append(piece)
     }
     // A hand is pale, its patches may look like any warm colour: one mask for all of it. Only its size tells it from
@@ -270,9 +303,9 @@ func detect(_ image: PixelImage, _ view: SheetView, _ relief: Relief?, _ colors:
         var skin = [UInt8](repeating: 0, count: N)
         for k in 0..<N where Double(sats[k]) >= settings.skinSat && hueDifference(Double(hues[k]), 18) < 32 { skin[k] = 1 }
         for px in components(skin, bw, bh) where !onlyRim(px) {
-            let (blob, area) = measure(px)
+            let (blob, area) = canvas.measure(px)
             guard area > 4, blob.width > settings.maxWidth || blob.height > settings.maxHeight else { continue }
-            if relief != nil, height(0.5, px) ?? 0 < skinHeight { continue }
+            if relief != nil, canvas.height(0.5, px) ?? 0 < skinHeight { continue }
             odd.append(blob)
         }
     }

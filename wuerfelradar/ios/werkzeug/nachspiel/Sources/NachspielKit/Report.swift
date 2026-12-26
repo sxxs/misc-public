@@ -138,7 +138,7 @@ public struct Report {
         case .measure:
             var lines = Self.pieces(data["pieces"])
             lines += Self.pieces(data["odd"]).map { "kein Teil: \($0)" }
-            lines.append("Blattkante \(data["drift"] ?? "?")\(data["drift"].map { if case .number = $0 { " cm" } else { "" } } ?? "") neben dem Soll, Bewegung \(data["motion"] ?? "?") %, \(data["frames"] ?? "?") Bilder, davon \(data["raisedFrames"] ?? "?") mit Hand laut LiDAR und \(data["oddFrames"] ?? "?") mit Fremdem")
+            lines.append("Blattkante oder Hütchen \(data["drift"] ?? "?")\(data["drift"].map { if case .number = $0 { " cm" } else { "" } } ?? "") neben dem Soll, Bewegung \(data["motion"] ?? "?") %, \(data["frames"] ?? "?") Bilder, davon \(data["raisedFrames"] ?? "?") mit Hand laut LiDAR und \(data["oddFrames"] ?? "?") mit Fremdem")
             return lines
         case .performance where e.text == FrameHistory.text:
             let rows = FrameHistory.rows(e)
@@ -189,8 +189,12 @@ public struct Report {
         if !changed.isEmpty { out("  Vom Standard abweichend: \(changed.map { "\($0.name)=\($0.new)" }.joined(separator: ", "))") }
         if let sheet = m.sheet {
             let view = SheetView(sheet: sheet, camera: m.camera)
-            out("  Blatt \(number(sheet.size.width)) × \(number(sheet.size.depth)) cm, Kamera \(number(view.cameraOnSheet.z)) cm hoch, Blick \(number(view.angle, 0))° steil\(view.wholeSheetVisible ? "" : ", ragt aus dem Bild")")
-        } else { out("  Kein Blatt gesetzt") }
+            out("  \(m.field?.kind == .table ? "Feld" : "Blatt") \(number(sheet.size.width)) × \(number(sheet.size.depth)) cm, Kamera \(number(view.cameraOnSheet.z)) cm hoch, Blick \(number(view.angle, 0))° steil\(m.field.map { view.sees($0, rim: 0) } ?? view.wholeSheetVisible ? "" : ", ragt aus dem Bild")")
+        } else { out("  Kein Feld gesetzt") }
+        if let field = m.field, field.kind == .table {
+            out("  Hütchen als Ecken: \(field.outline.enumerated().map { i, p in "\(word(field.marks.indices.contains(i) ? field.marks[i].color : nil)) \(number(p.x))|\(number(p.y))" }.joined(separator: ", ")). Leerer Tisch: \(m.ground.map { "aus \($0.pictures) Bildern gelernt" } ?? "nicht gelernt")")
+        }
+        if m.format >= 2 { out("  Tischfläche: \(m.plane == nil ? "unbekannt" : "bekannt")\(m.plane.flatMap { p in m.sheet.map { s in Self.gap(p, s) } } ?? "")") }
 
         guard let url = folder.picture(of: m) else { return out("  Ohne Bild, nichts nachzurechnen. Aufgezeichnet: \(m.sight.map(Self.words) ?? "nichts")") }
         guard let image = PictureReader.read(url) else { return out("  Bild nicht lesbar: \(url.lastPathComponent)") }
@@ -212,8 +216,8 @@ public struct Report {
                     for line in list { out("  ≠ \(line)") }
                 }
             }
-            let drift = FrameEyes(image: image, depth: depth, view: SheetView(sheet: m.sheet!, camera: m.camera)).drift()
-            out("  Blattkante neben dem Soll: \(drift.map { $0.isFinite ? "\(number($0, 2)) cm" : "nicht gefunden" } ?? "nicht prüfbar")")
+            let drift = eyes(m, image: image, depth: depth)?.drift()
+            out("  \(m.field?.kind == .table ? "Hütchen" : "Blattkante") neben dem Soll: \(drift.map { $0.isFinite ? "\(number($0, 2)) cm" : "nicht gefunden" } ?? "nicht prüfbar")")
             if let pattern = m.pattern, m.reason == "Urteil" {
                 out("  Urteil aus diesem einen Bild (die App nimmt den Median aus \(settings.frames)): \(judge(pattern: pattern, found: new.pieces, tolerance: settings.tolerance).text)")
             }
@@ -223,6 +227,12 @@ public struct Report {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let done = annotate(image, m, seen: new, settings: settings).map { PictureReader.write($0, to: file) } ?? false
         out(done ? "  Bild: \(file.path)" : "  Bild nicht geschrieben: \(file.path)")
+    }
+
+    /// How far the table as measured in this picture lies above or below the field
+    private static func gap(_ plane: TablePlane, _ sheet: Sheet) -> String {
+        let n = plane.normal, m = Vec3(sheet.origin.x + (sheet.right.x * sheet.size.width + sheet.back.x * sheet.size.depth) / 200, sheet.origin.y + (sheet.right.y * sheet.size.width + sheet.back.y * sheet.size.depth) / 200, sheet.origin.z + (sheet.right.z * sheet.size.width + sheet.back.z * sheet.size.depth) / 200), d = (m.x - plane.point.x) * n.x + (m.y - plane.point.y) * n.y + (m.z - plane.point.z) * n.z
+        return ", Feld \(number(abs(d) * 100, 2)) cm \(d < 0 ? "darunter" : "darüber")"
     }
 
     private static func words(_ s: Sight) -> String {

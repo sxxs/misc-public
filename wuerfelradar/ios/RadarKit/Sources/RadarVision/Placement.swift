@@ -30,8 +30,10 @@ enum Limits {
     /// Smallest angle above the table towards the middle of the sheet, degrees
     static let angle = 8.0
     static let tilt = 25.0
-    /// Greatest error: px of a picture 960 px wide, and share of the root of the area of the sheet in the picture
-    static let error = 14.0, relativeError = 0.05
+    /// Greatest error: px of a picture 960 px wide, and share of the root of the area of the sheet in the picture. Refined
+    /// corners of A4 fit within 1 px, tapped ones within 4. More means that the sheet is not A4, and then its pose is wrong:
+    /// kitchen paper with an error of 14 px came out tilted by 6 degrees.
+    static let error = 6.0, relativeError = 0.025
 }
 
 /// Indices of the corners, counterclockwise as seen in the picture (y down). That is the order front left, front right,

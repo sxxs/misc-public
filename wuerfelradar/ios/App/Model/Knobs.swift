@@ -21,8 +21,10 @@ struct Knob: Identifiable {
         Knob(id: "handHeight", name: "LiDAR: Hand ab Höhe (cm)", path: \.handHeight, range: 2...8, step: 0.1),
         Knob(id: "handArea", name: "LiDAR: Hand ab Fläche (cm²)", path: \.handArea, range: 1...30, step: 0.5),
         Knob(id: "skinSat", name: "Ohne LiDAR: Hand ab Sättigung", path: \.skinSat, range: 0.08...0.6, step: 0.01),
-        Knob(id: "motionShare", name: "Bewegung ab (% des Blatts)", path: \.motionShare, range: 0.02...2, step: 0.01),
-        Knob(id: "margin", name: "Blattrand ignorieren (cm)", path: \.margin, range: 0...2, step: 0.1),
+        Knob(id: "motionShare", name: "Bewegung ab (% des Felds)", path: \.motionShare, range: 0.02...2, step: 0.01),
+        Knob(id: "margin", name: "Rand ignorieren (cm)", path: \.margin, range: 0...2, step: 0.1),
+        Knob(id: "groundDistance", name: "Tisch: Abstand von seiner Farbe", path: \.groundDistance, range: 2...15, step: 0.5),
+        Knob(id: "markRadius", name: "Tisch: frei um jede Ecke (cm)", path: \.markRadius, range: 0.5...5, step: 0.1),
     ]
 
     /// The values with a slider as after the installation; everything else stays as it was chosen
@@ -31,12 +33,14 @@ struct Knob: Identifiable {
         return all.reduce(into: settings) { $0[keyPath: $1.path] = standard[keyPath: $1.path] }
     }
 
-    /// Has no slider, only a choice in the settings
+    /// Have no slider, only a choice in the settings
     static let patience = Knob(id: "checkTime", name: "Wartezeit vor der Prüfung (s)", path: \.checkTime, range: 0.7...4, step: 0.1)
+    static let help = Knob(id: "helpLevel", name: "Hilfe", path: \.helpLevel, range: 0...2, step: 1)
+    static let chosen = [patience, help]
 
     @MainActor static func load(_ store: UserDefaults) -> Settings {
         var settings = Settings()
-        for knob in all + [patience] {
+        for knob in all + chosen {
             guard let value = store.object(forKey: Preferences.key(knob.id)) as? Double else { continue }
             settings[keyPath: knob.path] = min(knob.range.upperBound, max(knob.range.lowerBound, value))
         }
@@ -46,7 +50,7 @@ struct Knob: Identifiable {
     /// Only values that differ are kept, so that better defaults of a later version reach everybody
     @MainActor static func save(_ settings: Settings, _ store: UserDefaults) {
         let standard = Settings()
-        for knob in all + [patience] {
+        for knob in all + chosen {
             let value = settings[keyPath: knob.path], key = Preferences.key(knob.id)
             if value == standard[keyPath: knob.path] { store.removeObject(forKey: key) } else { store.set(value, forKey: key) }
         }

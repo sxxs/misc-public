@@ -18,6 +18,8 @@ struct CameraFrame: Sendable {
     var depth: DepthMap?
     /// Already scaled to the working image
     var camera: CameraPose
+    /// The top of the table as measured so far; nil while it is not known
+    var plane: TablePlane?
     var tracking: Tracking
     /// The same in the words of ARKit, for the log
     var trackingReason = "normal"
@@ -46,7 +48,8 @@ protocol FrameSource: AnyObject {
     /// Nobody looks at the pictures for a while. The camera goes on, because the place in the room must not get lost, but
     /// nothing is copied or drawn.
     func idle(_ on: Bool)
-    /// Four corners of an empty sheet in working image px, any order; nil if none was found
+    /// Four corners of an empty sheet of paper in working image px, any order; nil if none was found.
+    /// Marks on the bare table are looked for in the pictures of `onFrame`.
     func suggestCorners() async -> [Vec2]?
     /// Holds exposure and white balance, or gives them back to the camera
     func holdLook(_ hold: Bool)

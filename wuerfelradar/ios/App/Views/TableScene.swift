@@ -3,7 +3,7 @@ import RadarTypes
 import RadarVision
 import SwiftUI
 
-/// The table as the phone sees it: the sheet and dice. Drawn with the same projection as in the game.
+/// The table as the phone sees it: dice in the field between four pawns. Drawn with the same projection as in the game.
 struct TableScene: View {
     struct Die { var color: PieceColor; var x, y, turn: Double }
     struct Place { var color: PieceColor; var x, y: Double }
@@ -17,16 +17,24 @@ struct TableScene: View {
     var beam = true
     @Environment(\.calm) private var still
 
+    private static let corners = [Die(color: .rot, x: 0, y: 0, turn: 0), Die(color: .gruen, x: 29.7, y: 0, turn: 0),
+                                  Die(color: .blau, x: 29.7, y: 21, turn: 0), Die(color: .gelb, x: 0, y: 21, turn: 0)]
+
     var body: some View {
         TimelineView(.animation(paused: still || !beam)) { _ in
             Canvas { pen, size in
                 let now = still ? 0.55 : CACurrentMediaTime(), painter = Self.painter(size)
-                let glow = Gradient(colors: [Theme.sea.opacity(0.5), Theme.sea.opacity(0)])
-                let middle = painter.at(14.85, 10.5) ?? .zero
-                pen.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(glow, center: middle, startRadius: 0, endRadius: min(size.width * 0.75, size.height * 0.47)))
-                var shadow = pen
-                shadow.addFilter(.shadow(color: .black.opacity(0.6), radius: 18, y: 10))
-                shadow.fill(painter.outline(), with: .color(Theme.paper))
+                // A lamp over the table. Its light ends before the picture does.
+                if let middle = painter.at(14.85, 9.5) {
+                    let wide = size.width / 2, flat = min(0.62, 0.98 * min(middle.y, size.height - middle.y) / wide)
+                    let light = Gradient(stops: [.init(color: Theme.wood, location: 0), .init(color: Theme.wood.opacity(0.92), location: 0.6),
+                                                 .init(color: Theme.wood.opacity(0.45), location: 0.84), .init(color: Theme.wood.opacity(0), location: 1)])
+                    var table = pen
+                    table.translateBy(x: middle.x, y: middle.y)
+                    table.scaleBy(x: 1, y: flat)
+                    table.fill(Path(ellipseIn: CGRect(x: -wide, y: -wide, width: 2 * wide, height: 2 * wide)), with: .radialGradient(light, center: .zero, startRadius: 0, endRadius: wide))
+                }
+                pen.stroke(painter.outline(), with: .color(Theme.paper.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
                 if beam {
                     painter.radar(pen, now: now, level: 1, still: false)
                     for d in dice {
@@ -39,9 +47,11 @@ struct TableScene: View {
                     painter.mark(pen, p.x, p.y, radius: 2.7, color: p.color.paint, width: 0.34, opacity: 1)
                 }
                 for p in wanted {
-                    pen.stroke(painter.ring(p.x, p.y, 3), with: .color(Theme.ink.opacity(0.75)), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                    pen.stroke(painter.ring(p.x, p.y, 3), with: .color(Theme.paper), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
                 }
+                for d in Self.corners where d.y > 10 { pawn(pen, painter, d.color.paint, d.x, d.y) }
                 for d in dice.sorted(by: { $0.y > $1.y }) { die(pen, painter, d.color.paint, d.x, d.y, d.turn) }
+                for d in Self.corners where d.y < 10 { pawn(pen, painter, d.color.paint, d.x, d.y) }
             }
         }
         .accessibilityHidden(true)
@@ -50,7 +60,7 @@ struct TableScene: View {
     private static func painter(_ size: CGSize) -> SheetPainter {
         let w = max(1, size.width), h = max(1, size.height)
         // 26 cm in front of the sheet, 22 cm above it, looking down; world: x right, y up, -z away from the player
-        let down = atan2(22.0, 26 + 9.5), focal = min(w * 1.02, h * 1.75)
+        let down = atan2(22.0, 26 + 9.5), focal = min(w * 0.92, h * 1.6)
         let camera = CameraPose(width: Int(w), height: Int(h), fx: focal, fy: focal, cx: w / 2, cy: h / 2, transform: [
             1, 0, 0, 0,
             0, cos(down), -sin(down), 0,
@@ -58,8 +68,28 @@ struct TableScene: View {
             0.1485, 0.22, 0.26, 1,
         ])
         let sheet = Sheet(size: .landscape, origin: Vec3(0, 0, 0), right: Vec3(1, 0, 0), back: Vec3(0, 0, -1), up: Vec3(0, 1, 0))
-        return SheetPainter(view: SheetView(sheet: sheet, camera: camera),
+        let field = Field(kind: .table, sheet: sheet, outline: corners.map { Vec2($0.x, $0.y) })
+        return SheetPainter(field: field, camera: camera,
                             mapping: PictureMapping(imageWidth: w, imageHeight: h, viewWidth: w, viewHeight: h, quarterTurns: 0))
+    }
+
+    private func pawn(_ pen: GraphicsContext, _ painter: SheetPainter, _ paint: Color, _ x: Double, _ y: Double) {
+        guard let foot = painter.at(x, y), let neck = painter.at(x, y, 3.1), let head = painter.at(x, y, 3.8) else { return }
+        let k = painter.scale(x, y), base = painter.ring(x, y, 1.35)
+        var shadow = pen
+        shadow.addFilter(.blur(radius: 4))
+        shadow.fill(base.offsetBy(dx: 4, dy: 3), with: .color(Theme.ink.opacity(0.45)))
+        // The same light as on the dice: the right side lies in the shade
+        let light = GraphicsContext.Shading.linearGradient(Gradient(colors: [paint, paint, Theme.ink]), startPoint: CGPoint(x: foot.x - 1.35 * k, y: 0), endPoint: CGPoint(x: foot.x + 4.2 * k, y: 0))
+        pen.fill(base, with: light)
+        pen.fill(Path { p in
+            p.move(to: CGPoint(x: foot.x - 1.35 * k, y: foot.y))
+            p.addQuadCurve(to: CGPoint(x: neck.x - 0.42 * k, y: neck.y), control: CGPoint(x: foot.x - 0.55 * k, y: (foot.y + neck.y) / 2))
+            p.addLine(to: CGPoint(x: neck.x + 0.42 * k, y: neck.y))
+            p.addQuadCurve(to: CGPoint(x: foot.x + 1.35 * k, y: foot.y), control: CGPoint(x: foot.x + 0.55 * k, y: (foot.y + neck.y) / 2))
+            p.closeSubpath()
+        }, with: light)
+        pen.fill(Path(ellipseIn: CGRect(x: head.x - 0.95 * k, y: head.y - 0.95 * k, width: 1.9 * k, height: 1.9 * k)), with: light)
     }
 
     private func die(_ pen: GraphicsContext, _ painter: SheetPainter, _ paint: Color, _ x: Double, _ y: Double, _ turn: Double) {

@@ -2,9 +2,11 @@ import Accelerate
 import QuartzCore
 import RadarScene
 import RadarTypes
+import RadarVision
 import UIKit
 
-/// A camera that does not exist: a ray traced table, seen by a phone that leans on something
+/// A camera that does not exist: a ray traced table, seen by a phone that leans on something. The field lies between four
+/// pawns on the bare wood, or it is a sheet of kitchen paper.
 @MainActor
 final class DemoFrameSource: FrameSource {
     var onFrame: (@Sendable (CameraFrame) -> Void)? { didSet { pump.receiver = onFrame } }
@@ -15,22 +17,51 @@ final class DemoFrameSource: FrameSource {
     private lazy var preview = DemoPreview { [weak self] in self?.turned() }
     private(set) var things: [Thing] = []
 
-    private var camera: SceneCamera { Self.camera(upright: preview.turns == 1) }
+    var kind: FieldKind { didSet { if kind != oldValue { turned() } } }
+    init(kind: FieldKind) { self.kind = kind }
 
-    private nonisolated static func camera(upright: Bool) -> SceneCamera {
-        // Upright only the short side of the picture spans the sheet, so the phone has to stand farther away
-        upright ? SceneCamera(height: 27, dist: 21.5, roll: 90, f: 0.74, width: 960, tall: 720, aim: 0.42)
-            : SceneCamera(height: 19, dist: 20, roll: 0, f: 0.74, width: 960, tall: 720, aim: 0.42)
+    private var camera: SceneCamera { Self.camera(upright: preview.turns == 1, kind) }
+
+    private nonisolated static func camera(upright: Bool, _ kind: FieldKind) -> SceneCamera {
+        let size = kind == .paper ? SheetSize(width: 27.5, depth: 22) : SheetSize(width: 28.5, depth: 21)
+        // Upright only the short side of the picture spans the field, so the phone has to stand farther away
+        return upright ? SceneCamera(height: 28, dist: 22.5, size: size, roll: 90, f: 0.74, width: 960, tall: 720, aim: 0.42)
+            : SceneCamera(height: 19, dist: 20, size: size, roll: 0, f: 0.74, width: 960, tall: 720, aim: 0.42)
     }
 
     /// Where the corners really are, for the director
-    var corners: [Vec2] { camera.corners }
+    var corners: [Vec2] { kind == .paper ? camera.corners : Self.marks.map { camera.see(Vec3($0.1.x, $0.1.y, 0)) } }
+
+    /// By hand nobody sets them in a perfect rectangle
+    private static let marks: [(PieceColor, Vec2)] = [(.gelb, Vec2(0.4, 0.7)), (.gruen, Vec2(28.5, 0)), (.blau, Vec2(28, 21)), (.rot, Vec2(0, 20.2))]
+    /// A mark that somebody has knocked over
+    var fallen: Int?
+    /// The marks stand 7 cm apart, too near for a field
+    var tight = false
+    /// How much too high the table is measured at first, cm: the lid of a box beside the field
+    var lift: Double { get { pump.lift } set { pump.lift = newValue } }
+    /// How far the reflection of the window has wandered, cm
+    private var glide = 0.0
+
+    /// Everything a picture is drawn from, for one moment
+    private struct Setup: Sendable { var camera: SceneCamera, marks: [Thing], board: Board? }
+    private func setup() -> Setup {
+        guard kind == .table else { return Setup(camera: camera, marks: [], board: nil) }
+        var board = Board()
+        board.window!.x0 = -70 + glide; board.window!.x1 = 20 + glide
+        return Setup(camera: camera, marks: Self.marks.enumerated().map { i, m in
+            if tight { return .pawn(m.0, 11 + m.1.x / 4, 7 + m.1.y / 3, height: 2.5) }
+            return i == fallen ? .fallen(m.0, m.1.x, m.1.y, turn: 0.9) : .pawn(m.0, m.1.x, m.1.y, height: 2.5)
+        }, board: board)
+    }
 
     // MARK: Scenes
 
-    private nonisolated static func shoot(_ things: [Thing], _ camera: SceneCamera) async -> DemoPump.Scene {
+    private nonisolated static func shoot(_ things: [Thing], _ setup: Setup) async -> DemoPump.Scene {
         await Task.detached(priority: .userInitiated) {
-            DemoPump.Scene(image: render(camera, things, light: .day, noise: 0), depth: renderDepth(camera, things), camera: camera.pose)
+            let all = setup.marks + things
+            return DemoPump.Scene(image: render(setup.camera, all, light: .day, noise: 0, board: setup.board),
+                                  depth: roughDepth(renderDepth(setup.camera, all), setup.camera), camera: setup.camera.pose)
         }.value
     }
 
@@ -44,6 +75,7 @@ final class DemoFrameSource: FrameSource {
     /// As when ARKit does not find the place again: the picture stays, the coordinates begin anew with another heading
     func loseWorld() async {
         heading += 2.1
+        pump.forgetPlane()
         await show(things)
         onWorldLost?()
     }
@@ -68,22 +100,32 @@ final class DemoFrameSource: FrameSource {
     func show(_ new: [Thing]) async {
         things = new
         order += 1
-        let mine = order, scene = await Self.shoot(new, camera)
+        let mine = order, scene = await Self.shoot(new, setup())
         if mine == order { present(scene) }
+    }
+
+    /// The sun goes on: the reflection wanders over the table while nobody touches anything
+    func moveLight() async {
+        for _ in 0..<8 {
+            glide += 5
+            await show(things)
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     /// A hand comes in, and when it leaves other things lie there
     func pass(_ new: [Thing]) async {
-        let old = things, camera = camera, steps = 9
+        let old = things, before = setup(), steps = 9
         things = new
         order += 1
-        let mine = order
+        glide += 6
+        let mine = order, after = setup()
         let scenes = await withTaskGroup(of: (Int, DemoPump.Scene).self) { group in
             for i in 0...(2 * steps) {
                 let k = Double(i) / Double(steps), way = k < 1 ? k : 2 - k // 0 outside, 1 over the sheet
                 let hand = Thing.hand(15.5 + 3 * sin(k * 3), -13 + 21 * way * (2 - way), lift: 3.5 - 1.5 * way)
                 let scene = i == 2 * steps ? new : (k < 1 ? old : new) + [hand]
-                group.addTask { (i, await Self.shoot(scene, camera)) }
+                group.addTask { (i, await Self.shoot(scene, k < 1 ? before : after)) }
             }
             return await group.reduce(into: [Int: DemoPump.Scene]()) { $0[$1.0] = $1.1 }
         }
@@ -111,10 +153,10 @@ final class DemoFrameSource: FrameSource {
     func pause() { pump.stop() }
     func idle(_ on: Bool) { pump.idle = on }
 
-    /// As good as Vision is on real pictures: a few px off
+    /// Paper only. As good as Vision is on real pictures: a few px off
     func suggestCorners() async -> [Vec2]? {
         try? await Task.sleep(for: .milliseconds(900))
-        guard things.isEmpty else { return nil }
+        guard kind == .paper, things.isEmpty else { return nil }
         return zip(camera.corners, [Vec2(3, -2), Vec2(-4, 1), Vec2(2, 3), Vec2(-1, -3)]).map { Vec2($0.x + $1.x, $0.y + $1.y) }
     }
 
@@ -125,7 +167,7 @@ final class DemoFrameSource: FrameSource {
         return await Task.detached { PictureFile.jpeg(image) }.value
     }
 
-    var facts: [String] { ["Demo: berechnete Bilder, 960 × 720, mit Tiefe wie von LiDAR"] }
+    var facts: [String] { ["Demo: berechnete Bilder, 960 × 720, \(kind == .paper ? "Küchenpapier" : "Hütchen auf Holz"), mit Tiefe wie von LiDAR"] }
 }
 
 /// Sends the present scene again and again, each time with fresh noise
@@ -141,8 +183,12 @@ private final class DemoPump: @unchecked Sendable {
     private var _receiver: (@Sendable (CameraFrame) -> Void)?
     private var _scene: Scene?
     private var _idle = false
+    private var _lift = 0.0
     private var timer: DispatchSourceTimer?
     private var noise: [Float] = []
+    private var _keeper = PlaneKeeper()
+
+    func forgetPlane() { lock.withLock { _keeper = PlaneKeeper() } }
 
     var receiver: (@Sendable (CameraFrame) -> Void)? {
         get { lock.withLock { _receiver } }
@@ -151,6 +197,10 @@ private final class DemoPump: @unchecked Sendable {
     var idle: Bool {
         get { lock.withLock { _idle } }
         set { lock.withLock { _idle = newValue } }
+    }
+    var lift: Double {
+        get { lock.withLock { _lift } }
+        set { lock.withLock { _lift = newValue } }
     }
     var scene: Scene? {
         get { lock.withLock { _scene } }
@@ -173,7 +223,9 @@ private final class DemoPump: @unchecked Sendable {
 
     private func tick() {
         guard !idle, let receiver, let scene else { return }
-        receiver(CameraFrame(time: CACurrentMediaTime(), image: noisy(scene.image), depth: scene.depth, camera: scene.camera, tracking: .normal))
+        var plane = lock.withLock { _keeper.see(scene.depth, camera: scene.camera) }
+        plane?.point.y += lift / 100
+        receiver(CameraFrame(time: CACurrentMediaTime(), image: noisy(scene.image), depth: scene.depth, camera: scene.camera, plane: plane, tracking: .normal))
     }
 
     /// With vector functions, because a loop over three million numbers would take too long in a debug build

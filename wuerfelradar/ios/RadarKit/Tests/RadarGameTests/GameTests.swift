@@ -194,6 +194,17 @@ final class GameTests: XCTestCase {
         }
     }
 
+    /// Marks pushed into the field look like pieces. Then the number is not what is wrong.
+    func testWrongNumberBecauseTheMarksWerePushed() {
+        _ = placeTable()
+        run(1.5)
+        reachRebuild(pattern)
+        eyes.edge = 5
+        change(pattern + [P(.gelb, 28, 2)])
+        XCTAssertEqual(scores(run(8)), [.unclear])
+        XCTAssertTrue(game.asksForSheet && game.hint.contains("Hütchen"), game.hint)
+    }
+
     func testEmptySheetWaitsInSilence() {
         reachRebuild(pattern)
         XCTAssertEqual(run(20), [])
@@ -436,7 +447,7 @@ final class GameTests: XCTestCase {
         eyes.hand = Vec2(26, 2)
         XCTAssertEqual(scores(run(12)), [.unclear])
         XCTAssertEqual(game.phase, .clearing)
-        XCTAssertTrue(game.asksForSheet, game.hint)
+        XCTAssertTrue(game.hint.contains("Hand") && !game.asksForSheet, game.hint)
         eyes.hand = nil
         run(1.5)
         XCTAssertEqual(game.phase, .rebuild)
@@ -567,7 +578,8 @@ final class GameTests: XCTestCase {
             eyes.strange = true
             eyes.edge = edge
             XCTAssertEqual(scores(run(8)), [.unclear])
-            XCTAssertTrue(game.asksForSheet && game.keepsPattern, game.hint)
+            XCTAssertTrue(game.keepsPattern && game.hint.contains("neu aus"), game.hint)
+            XCTAssertEqual(game.asksForSheet, slipped, game.hint)
             XCTAssertEqual(game.hint.contains("ist verrutscht. Richte"), slipped, game.hint)
             XCTAssertNil(game.verdict)
         }
@@ -783,5 +795,287 @@ final class GameTests: XCTestCase {
         XCTAssertGreaterThan(eyes.looks, looks + 30)
         XCTAssertEqual(game.live?.pieces.count, 3)
         XCTAssertNil(game.pattern)
+    }
+
+    // MARK: Only news sounds
+
+    let wrong = [P(.rot, 6, 15), P(.rot, 21, 13), P(.gelb, 13, 18)]
+
+    func testOnlyTheMovedPieceSoundsAgain() {
+        reachRebuild(pattern)
+        change(wrong)
+        var s = scores(run(2))
+        XCTAssertEqual(Set(s[0].sounds.compactMap(\.piece)), [0, 1, 2], "everything is new at first")
+        XCTAssertFalse(s[0].sounds.contains { $0.kind == .trend })
+        run(6)
+        change([wrong[0], wrong[1], P(.gelb, 13, 14.5)])
+        let e = run(2)
+        s = scores(e)
+        XCTAssertEqual(Set(s[0].sounds.compactMap(\.piece)), [1], "from left to right: red, yellow, red")
+        XCTAssertEqual(s[0].sounds.suffix(2).map(\.kind), [.trend, .trend])
+        XCTAssertLessThan(s[0].total, 1.5)
+        XCTAssertTrue(logs(e).last!.contains("Bewegt: gelb wärmer. Gesehen:"), logs(e).last!)
+        XCTAssertEqual(game.verdict?.items.map(\.moved), [false, true, false])
+        XCTAssertEqual(game.checks, 2)
+        // A hit that is pulled away beeps
+        run(3)
+        change([wrong[0], P(.rot, 27, 13), P(.gelb, 13, 14.5)])
+        s = scores(run(2))
+        XCTAssertEqual(Set(s[0].sounds.map(\.kind)), [.beep, .trend])
+        XCTAssertEqual(game.verdict?.items.map(\.trend), [.same, .same, .colder])
+    }
+
+    func testAWonRoundSoundsCompletely() {
+        reachRebuild(pattern)
+        change([pattern[0], pattern[1], P(.gelb, 13, 18)])
+        run(6)
+        change(pattern)
+        let s = scores(run(2))
+        XCTAssertEqual(s[0].sounds.compactMap(\.piece), [0, 1, 2])
+        XCTAssertEqual(s[0].sounds.filter { $0.piece == nil }.count, 3)
+    }
+
+    /// An arm reaches over the field, nothing else happens: no second judgement of six seconds, but a sign
+    func testNothingMovedIsOnlyATick() {
+        reachRebuild(pattern)
+        change(wrong)
+        run(8)
+        change(wrong.map { P($0.color!, $0.x + 0.4, $0.y) })
+        let e = run(8)
+        XCTAssertEqual(scores(e), [.tick])
+        XCTAssertEqual(game.checks, 1)
+        XCTAssertTrue(game.note.hasSuffix("Nichts hat sich bewegt."), game.note)
+        XCTAssertTrue(logs(e).last!.hasPrefix("Nichts bewegt: Rot"), logs(e).last!)
+    }
+
+    func testTapWhileBuildingRepeatsEverything() {
+        reachRebuild(pattern)
+        XCTAssertFalse(game.canRepeat)
+        XCTAssertEqual(game.tap(now: now), [], "nothing has been judged yet")
+        change(wrong)
+        run(2)
+        XCTAssertEqual(game.repeatVerdict(now: now), [], "it still sounds")
+        run(6)
+        change([wrong[0], wrong[1], P(.gelb, 13, 14.5)])
+        run(4)
+        XCTAssertTrue(game.canRepeat && !game.canTap)
+        let e = game.tap(now: now)
+        XCTAssertEqual(scores(e), [score(game.verdict!, game.settings, all: true)])
+        XCTAssertEqual(Set(scores(e)[0].sounds.compactMap(\.piece)), [0, 1, 2])
+        XCTAssertFalse(game.wantsStore)
+        XCTAssertEqual(game.phase, .rebuild)
+        XCTAssertEqual(run(8), [], "hearing it again is no new check")
+        XCTAssertEqual(game.checks, 2)
+        change(pattern)
+        run(2)
+        XCTAssertEqual(game.verdict?.won, true)
+        XCTAssertEqual(game.repeatVerdict(now: now + 20), [], "the round is over")
+    }
+
+    /// Two pieces that touch are as large as a hand. The player moves them apart and taps again; the corners are right.
+    func testTouchingPiecesAreNoReasonToAlign() {
+        for kind in [FieldKind.paper, .table] {
+            setUp()
+            game.kind = kind
+            reachPattern()
+            change(pattern)
+            eyes.strange = true
+            run(0.5)
+            _ = game.tap(now: now)
+            XCTAssertEqual(scores(run(3)), [.unclear])
+            XCTAssertEqual(game.phase, .pattern)
+            XCTAssertTrue(game.hint.hasPrefix("Berühren sich zwei Teile?"), game.hint)
+            XCTAssertTrue(game.canTap && !game.asksForSheet, game.hint)
+            eyes.strange = false
+            change(pattern.map { P($0.color!, $0.x + 2, $0.y) })
+            XCTAssertEqual(game.note, "", "it was about what lay there before")
+            run(0.5)
+            _ = game.tap(now: now)
+            run(2)
+            XCTAssertEqual(game.phase, .clearing)
+        }
+    }
+
+    /// An arm passes and nothing has moved: a tick. A repetition afterwards says the same as before.
+    func testRepeatAfterASilentCheck() {
+        game.settings.help = .direction
+        reachRebuild([P(.blau, 8, 8), P(.gruen, 20, 8)])
+        change([P(.blau, 8, 18), P(.gruen, 20, 8)])
+        let said = ["Blau: näher zur vorderen Kante."]
+        XCTAssertEqual(spoken(run(6)), said)
+        let heard = game.verdict
+        change([P(.blau, 8.2, 18), P(.gruen, 20, 8)])
+        XCTAssertEqual(scores(run(6)), [.tick])
+        XCTAssertTrue(game.note.contains("Nichts hat sich bewegt."), game.note)
+        XCTAssertEqual(game.verdict, heard)
+        XCTAssertEqual(spoken(game.repeatVerdict(now: now)), said)
+        run(8)
+        // The moved one is right now: the hint is for one that rests
+        change([P(.blau, 8, 18), P(.gruen, 27, 8)])
+        run(8)
+        change([P(.blau, 8, 18), P(.gruen, 20, 8)])
+        XCTAssertEqual(spoken(run(6)), [])
+        XCTAssertEqual(spoken(game.repeatVerdict(now: now)), said)
+    }
+
+    func testRepeatSaysWhatIsMissing() {
+        game.settings.help = .direction
+        reachRebuild([P(.blau, 8, 8), P(.gruen, 20, 8)])
+        change([P(.blau, 8, 18), P(.rot, 20, 8)])
+        let said = ["Grün fehlt. Blau: näher zur vorderen Kante."]
+        XCTAssertEqual(spoken(run(4)), said, "one text, a second one would cut it off")
+        XCTAssertEqual(spoken(game.repeatVerdict(now: now)), said)
+    }
+
+    func testHelp() {
+        for help in Help.allCases {
+            setUp()
+            game.settings.help = help
+            reachRebuild([P(.blau, 8, 8), P(.gelb, 20, 8)])
+            change([P(.blau, 8, 18), P(.gelb, 8, 4)])
+            run(6)
+            change([P(.blau, 8, 18), P(.gelb, 11, 4)])
+            let e = run(4)
+            XCTAssertEqual(scores(e)[0].sounds.contains { $0.kind == .trend }, help != .beeps)
+            XCTAssertEqual(spoken(e), help == .direction ? ["Gelb: weiter nach rechts."] : [])
+        }
+    }
+
+    // MARK: Number of pieces
+
+    func testNumberOfPiecesGrowsAndShrinks() {
+        func play(_ n: Int, win: Bool) {
+            let pieces = Array((pattern + [P(.blau, 3, 17), P(.gruen, 27, 3)]).prefix(n))
+            reachRebuild(pieces)
+            if win { change(pieces); run(9); XCTAssertEqual(game.verdict?.won, true) } else { _ = game.newPattern(now: now) }
+            XCTAssertEqual(game.phase, .pattern)
+        }
+        XCTAssertEqual(game.suggested, 2)
+        play(2, win: true)
+        XCTAssertEqual(game.suggested, 3)
+        XCTAssertTrue(game.hint.hasPrefix("Alles richtig! Vorschlag: 3 Teile."), game.hint)
+        play(3, win: false)
+        XCTAssertEqual(game.suggested, 2)
+        play(2, win: false)
+        XCTAssertEqual(game.suggested, 2, "never fewer than two")
+        // What lies there counts, not what was suggested
+        play(3, win: true)
+        XCTAssertEqual(game.suggested, 4)
+        play(5, win: true)
+        XCTAssertEqual(game.suggested, 4)
+        play(2, win: true)
+        XCTAssertEqual(game.suggested, 4)
+        game.fixedCount = 3
+        XCTAssertEqual(game.suggested, 3)
+        XCTAssertTrue(game.task.hasPrefix("Vorschlag: 3 Teile."))
+        game.fixedCount = nil
+        XCTAssertEqual(game.suggested, 4)
+    }
+
+    func testANewPatternBeforeBuildingIsNoDefeat() {
+        reachRebuild(Array(pattern.prefix(2)))
+        change(Array(pattern.prefix(2)))
+        run(6)
+        change(pattern)
+        run(0.5)
+        _ = game.tap(now: now)
+        run(1.5)
+        XCTAssertEqual(game.phase, .clearing)
+        _ = game.newPattern(now: now)
+        XCTAssertEqual(game.suggested, 3)
+    }
+
+    // MARK: The bare table between four marks
+
+    let marks = PieceColor.allCases.map { LearnedColor(color: $0, hue: ColorInfo.of($0).hue + 3, saturation: 0.6) }
+
+    func placeTable(_ width: Double = 34, _ depth: Double = 27) -> [Effect] {
+        game.kind = .table
+        return game.sheetPlaced(now: now, size: SheetSize(width: width, depth: depth), learned: marks)
+    }
+
+    func testColoursOfTheMarksSkipLearning() {
+        XCTAssertEqual(holds(placeTable()), [false])
+        XCTAssertEqual(game.learned, marks)
+        XCTAssertEqual(game.title, "Feld leer?")
+        XCTAssertEqual(holds(run(1.5)), [true])
+        XCTAssertEqual(game.phase, .pattern)
+        // Three colours are not enough
+        setUp()
+        _ = game.sheetPlaced(now: now, size: .landscape, learned: Array(marks.prefix(3)))
+        XCTAssertNil(game.learned)
+        run(1.5)
+        XCTAssertEqual(game.phase, .colors)
+    }
+
+    /// A field that is measured is never the same to the millimetre
+    func testMeasuredFieldKeepsThePattern() {
+        for (width, keeps) in [(34.6, true), (36.5, false)] {
+            setUp()
+            _ = placeTable()
+            run(1.5)
+            reachRebuild(pattern)
+            game.forgetSheet(now: now)
+            let e = placeTable(width, 27.3)
+            XCTAssertEqual(game.pattern != nil, keeps)
+            XCTAssertEqual(spoken(e), keeps ? [] : ["Das Feld ist anders als vorher. Das alte Muster gilt nicht mehr."])
+        }
+        // The app has compared the corners, which says more than the size
+        for fits in [true, false] {
+            setUp()
+            _ = placeTable()
+            run(1.5)
+            reachRebuild(pattern)
+            game.forgetSheet(now: now)
+            _ = game.sheetPlaced(now: now, size: SheetSize(width: fits ? 36.5 : 34, depth: 27), fits: fits)
+            XCTAssertEqual(game.pattern != nil, fits)
+        }
+    }
+
+    func testWordsForPaperAndTable() {
+        func all() -> String {
+            var out: [String] = []
+            func note() { out += [game.title, game.task, game.hint] }
+            note()
+            _ = game.kind == .table ? placeTable() : game.sheetPlaced(now: now, size: .landscape)
+            eyes.pieces = [four[0]]
+            run(1.5)
+            note()
+            eyes.pieces = []
+            run(1.5)
+            note()
+            if game.phase == .colors { change(four); eyes.hand = Vec2(2, 18); run(1.5); note(); eyes.hand = nil; run(1.5) }
+            reachRebuild(pattern)
+            change(pattern)
+            eyes.strange = true
+            out += logs(run(8))
+            note()
+            eyes.edge = 3
+            change(pattern)
+            out += logs(run(8))
+            note()
+            XCTAssertTrue(game.asksForSheet)
+            return out.joined(separator: " ")
+        }
+        let paper = all()
+        XCTAssertTrue(paper.contains("Blatt") && !paper.contains("Feld") && !paper.contains("Hütchen"), paper)
+        setUp()
+        game.kind = .table
+        let table = all()
+        XCTAssertTrue(table.contains("Feld") && table.contains("Hütchen") && !table.lowercased().contains("blatt"), table)
+    }
+
+    /// The eyes say so when one mark was pushed or cannot be seen: nil or a small number. The round goes on.
+    func testOneMarkDoesNotStopTheGame() {
+        for edge in [nil, 0.6] as [Double?] {
+            setUp()
+            _ = placeTable()
+            run(1.5)
+            reachRebuild(pattern)
+            eyes.edge = edge
+            change(pattern)
+            run(2)
+            XCTAssertEqual(game.verdict?.won, true)
+        }
     }
 }
