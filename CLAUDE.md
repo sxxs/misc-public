@@ -9,6 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.19.0)
+├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -29,6 +30,7 @@ misc-public/
 All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ (landing page)
 - https://sxxs.github.io/misc-public/ausreden/ only forwards to https://tippdichraus.de/ (own server, see below)
+- https://sxxs.github.io/misc-public/langfinger/
 - https://sxxs.github.io/misc-public/pocket-heist/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://dielaufkatze.de/ (https://sxxs.github.io/misc-public/jumpcat/ only forwards to it)
@@ -113,6 +115,34 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 
 **Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (scripts, menus, versions, pictures, the fixed lists of `eigentest.mjs`, about a minute) and `node ausreden/werkzeug/spieltest.mjs` (plays thirty-one routes in a browser, about fifteen minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4, 5 and 6 leave behind on the figures, `"Folge 8: Ente"` the duck while everybody looks down through the hole of episode 8, `"Eigener Text"` every group of reactions at the gaps of episode 6, `Hülle` home, names, bookmarks, failures, sharing, phone poster and the jammed cloth, about a minute, `Verhör` the interrogation with right answers, with wrong ones and back to the choice; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+
+### Graf Langfinger (folder `langfinger`)
+
+Stealth game for one finger, a prototype (v0.7.0). Vanilla ES modules, no build step, no library, no request to another host. Up to 0.6 the bat switched lamps on and the count reached through whole rooms; players found the ceiling too safe, the edges of the light sticky and the clothes unclear. Since 0.7 all nights follow the rule of the trial night "Ochs am Berg" (red light, green light).
+
+**Principle:** a small bat comes back to its castle after a hundred years; the caretaker's ghost has everything she owned. Bats have no hands, her shadow has: the Count. The only light is the ghost's lantern, it floats behind his back. In its circle the Count exists and steals. While the ghost whistles he looks ahead; when the whistle stops he may turn round, and then the Count has to be gone. Caught three times: the night starts again.
+
+**Rules to keep:**
+- A ghost can only take hold of shadows, never of the bat. Caught: he takes back the last thing, never an opened lock
+- Being safe costs: in the dark nothing can be stolen and the light walks on. While there is nothing to steal in his light he hurries (`hurry`), nobody should wait
+- The finger is measured from the middle of the light, a finger at rest keeps pace. Every edge of the light lets go after the same short pull, down too
+- The warning is told by the whistle, the notes, the "?" and the golden rim that runs out; the whistle stops at once and comes back at once. When he only sneezes it is to be seen and heard from `TELL` on ("Ha…"): who reads it may stay
+- After every theft he turns round
+- Every night brings one new thing, said on the card before it: whistle (hat), low things and sneezing (bow tie), looking twice (monocle), a thing of the house that only his light reaches (watch), key and lock (moon), the key on his belt and the lid (star). `once` in `nights.js` makes sure everybody meets it. Then the whole castle, endless, each round with less warning
+- What she wins back is worn by the Count and does nothing else. The bat wears nothing (she is small and looked overloaded), nothing has to be chosen
+- A night that was lost gets a little easier each time (`mercy`), the castle does not. A star on the hanger for a night without being caught
+- What waits outside the picture is announced at its edge
+- The lamps of the house never burn and have no switch: a red knob made players tap it
+- No text during play except "Ha…"; the hand (`strokes` in `view.js`) shows into the light, to the thing, and out when he falls silent
+- `sim.js` is deterministic (60 Hz, seeded) and knows nothing of drawing or sound
+- Look: flat inks, the circle of light is the brightest shape, the Count the only large black one
+- Sound: 132 BPM, the Count is the bass. Calm he whistles to finger snaps, brushes and a clean guitar; startled the distorted guitar takes over. The metal guitar never plays while he is calm (asked for by the user)
+
+**Files:** `nights.js` the nights as data (way, back, house, warning; format at the top) and the things as paths, `house.js` rooms and furniture, `sim.js` rules (`RULE`), `view.js` picture, finger, hint, picture on the cards, `figures.js`, `geist.js` ghost, lantern, clothes of the shadow, portrait, `icons.js` small SVG drawings, `audio.js`, `main.js` cards, saving (`localStorage` key `langfinger:v3`), sharing (`#n=rounds`). `?nacht=1` to `6`, `?schloss=3` start there, `?low` cheap rendering, `audiotest.html` all sounds
+
+**Testing:** `node langfinger/test/sim.mjs` (quick, ordinary and slow scripted players in every night and round, nobody wins by hiding or by staying, every edge lets go, everything in reach; a few seconds) and `node langfinger/test/play.mjs [folder for pictures]` (browser with real touch events; about ten minutes, `ONLY=name` runs a part, several parts can run side by side). The difficulty is tuned on scripted players, not on children
+
+**Versioning:** `VERSION` in `main.js`, every `?v=` in `index.html` (also in the import map, which lists all modules), the landing page, `README.md` and here; `test/sim.mjs` checks the first two
 
 ### Pocket Heist
 

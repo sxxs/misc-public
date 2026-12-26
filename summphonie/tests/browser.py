@@ -1,7 +1,8 @@
 """Run from the workspace with the static server on port 3000 and Playwright installed."""
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
-import math, struct, wave, array
+import math, struct, wave, array, os
+CHROME=os.environ.get('CHROME','/usr/bin/chromium')
 scratch=Path('scratch').absolute()
 scratch.mkdir(exist_ok=True)
 sr=48000
@@ -14,7 +15,7 @@ with wave.open(str(scratch/'tones.wav'),'wb') as f:
     f.writeframes(array.array('h',(tone(i/sr) for i in range(7*sr))).tobytes())
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=[
+    browser=pw.chromium.launch(executable_path=CHROME, args=[
         '--no-sandbox','--use-fake-device-for-media-stream',
         '--use-file-for-fake-audio-capture='+str(scratch/'tones.wav')])
     url='http://127.0.0.1:3000/'
@@ -31,7 +32,7 @@ with sync_playwright() as pw:
         expect(page.locator('h1')).to_have_text(text,timeout=timeout)
     def click(selector):
         page.locator(selector).click(timeout=4000)
-    expect(page.locator('.switch button').nth(1)).to_have_attribute('aria-pressed','true')
+    expect(page.locator('.switch button').nth(0)).to_have_attribute('aria-pressed','true')
     click('#how')
     expect(page.locator('#help-dialog')).to_be_visible()
     click('#gotit')
@@ -41,7 +42,9 @@ with sync_playwright() as pw:
     expect(page.locator('#volume')).to_have_attribute('aria-label','Ton einschalten')
     click('#volume')
     heading('Die Antwort')
-    heading('Jetzt bist du dran!',8500)
+    heading('Das zweite Thema',15000)
+    heading('Alle zusammen',15000)
+    heading('Jetzt bist du dran!',20000)
     shot('done')
     expect(page.locator('#method')).to_contain_text('3 Töne')
     def set_range(name,value):
@@ -50,6 +53,7 @@ with sync_playwright() as pw:
           for(const event of ['input','change'])slider.dispatchEvent(new Event(event,{bubbles:true}))
         }''',value)
         heading('Das Beispiel')
+    page.click('#fine summary')
     set_range('pitch',4)
     expect(page.locator('#method')).to_contain_text('8 Töne')
     set_range('pitch',0)
@@ -63,7 +67,7 @@ with sync_playwright() as pw:
     heading('Das Beispiel')
     page.wait_for_timeout(150)
     shot('pop')
-    for style in ['funk','classical','rock','groove','free','pop']:
+    for style in ['funk','classical','rock','groove','free','orchestra','swing','children','christmas','pop']:
         click(f'[data-style={style}]')
         heading('Das Beispiel')
         expect(page.locator(f'[data-style={style}]')).to_have_attribute('aria-pressed','true')
@@ -82,14 +86,11 @@ with sync_playwright() as pw:
     heading('Das Original')
     click('#original')
     heading('Dein Motiv')
-    for num in [1,3,2]:
+    for num in [3,2,1]:
         click(f'.switch button:nth-child({num})')
         expect(page.locator(f'.switch button:nth-child({num})')).to_have_attribute('aria-pressed','true')
-        heading('Dein Motiv')
-        if num==1:
-            expect(page.locator('#pitch')).to_be_disabled()
-        else:
-            expect(page.locator('#pitch')).to_be_enabled()
+        heading('Nur du' if num==3 else 'Dein Motiv')
+        expect(page.locator('#pitch')).to_be_enabled()
     click('#primary')
     heading('Deine Summphonie')
     for index in range(2,5):
@@ -103,16 +104,22 @@ with sync_playwright() as pw:
     downloaded.value.save_as(file)
     with wave.open(str(file),'rb') as f:
         assert f.getnchannels()==2 and f.getframerate()==32000
-        assert f.getnframes()>4*32000
+        assert f.getnframes()>20*32000
         data=array.array('h',f.readframes(f.getnframes()))
         print('WAV',len(data)//2/32000,'seconds, peak',max(data))
         assert 8000<max(data)<32767
+    # The next part makes it a song, and the other variants keep both parts.
     click('#secondary')
-    heading('Ich höre zu!')
+    heading('Hör zu …')
+    heading('Ich höre zu!',12000)
+    page.wait_for_timeout(2500)
+    click('#primary')
+    heading('Intro',20000)
+    click('.switch button:nth-child(1)')
     heading('Dein Motiv',10000)
     expect(page.locator('.intro p')).to_contain_text('Teil 1 von 2')
     click('#primary')
-    click('.switch button:nth-child(3)')
+    click('.switch button:nth-child(2)')
     heading('Dein Motiv')
     expect(page.locator('.intro p')).to_contain_text('Teil 1 von 2')
     click('#primary')

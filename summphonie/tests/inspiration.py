@@ -1,7 +1,8 @@
 """Browser integration for the count-in, guided capture and playback."""
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
-import math,wave,array
+import math,wave,array,os
+CHROME=os.environ.get('CHROME','/usr/bin/chromium')
 scratch=Path('scratch').absolute()
 scratch.mkdir(exist_ok=True)
 sr=48000
@@ -13,7 +14,7 @@ with wave.open(str(scratch/'hum.wav'),'wb') as f:
         return int(9000*(math.sin(phase)+.35*math.sin(phase*2))) if .04<t%.5<.46 else 0
     f.writeframes(array.array('h',(tone(i/sr) for i in range(8*sr))).tobytes())
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=[
+    browser=pw.chromium.launch(executable_path=CHROME, args=[
         '--no-sandbox','--use-fake-device-for-media-stream',
         '--use-file-for-fake-audio-capture='+str(scratch/'hum.wav')])
     page=browser.new_page(viewport=dict(width=390,height=844),permissions=['microphone'])
@@ -68,7 +69,8 @@ with sync_playwright() as pw:
     file=scratch/'guided.wav'
     downloaded.value.save_as(file)
     with wave.open(str(file),'rb') as f:
-        assert abs(f.getnframes()/f.getframerate()-(16*.6+1.05))<.001
+        assert abs(f.getnframes()/f.getframerate()-(52*.6+1.45))<.01
+    page.click('#fine summary')
     click('#autoTune')
     expect(page.locator('h1')).to_have_text('Dein Motiv')
     click('#sync')

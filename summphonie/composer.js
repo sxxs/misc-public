@@ -1,41 +1,36 @@
-import { makeMotif, transcribe } from './melody.js'
-import { arrange } from './orchestra.js'
-import { analyse } from './contour.js'
-import { interpret } from './interpret.js'
-import { render } from './variations.js'
+import { analyse } from './contour.js?v=14'
+import { interpret } from './interpret.js?v=14'
+import { render } from './variations.js?v=14'
+import { reroll, advice } from './ideas.js?v=14'
+import { commonKey, transposition } from './theme.js?v=14'
 
-self.onmessage = ({ data: { parts, world, variant, pcm, rate, options, guide } }) => {
+self.onmessage = ({ data: { parts, world, variant, pcm, rate, options, guide, bank, role = 0, led } }) => {
   if (pcm) {
-    // Analyse only once. Keep the two interpretations independently so the
-    // comparison never transcribes an already corrected or generated melody.
-    const classic = makeMotif(transcribe(pcm, rate), parts[0]?.classic?.key)
+    // Analyse only once, all variants work on the same result.
     const analysis = analyse(pcm, rate)
-    if (analysis && guide) analysis.guide = guide
-    if ((!classic || guide) && !analysis) return self.postMessage({ empty: true })
-    parts.push({ classic, analysis })
+    if (!analysis) return self.postMessage({ empty: true })
+    if (guide) analysis.guide = guide
+    if (led) analysis.led = led
+    // The remix needs the voice itself.
+    const from = Math.max(0, Math.floor((analysis.origin - 0.08) * rate))
+    const to = Math.ceil((analysis.origin + analysis.duration + 0.1) * rate)
+    analysis.take = { pcm: pcm.slice(from, to), rate, lead: analysis.origin - from / rate }
+    // A new take of a part replaces the old one.
+    parts = [...parts.filter((p) => p.role !== role), { analysis, role }].sort((a, b) => a.role - b.role)
   }
-  const available = [
-    false,
-    parts.every((p) => p.classic),
-    parts.every((p) => p.analysis),
-    parts.every((p) => p.analysis),
-  ]
-  if (!available[variant]) {
-    if (!pcm || !available.some(Boolean)) return self.postMessage({ unavailable: true })
-    variant = available[2] ? 2 : 1
-  }
-  const cleaned = variant === 1 ? [] : parts.map((p) => interpret(p.analysis, options))
-  const counts =
-    variant === 1 ? parts.map((p) => p.classic.motif.length) : cleaned.map((a) => a.notes.length)
-  const score =
-    variant === 1
-      ? arrange(
-          parts.map((p) => p.classic),
-          world,
-        )
-      : render(cleaned, world, variant, options)
-  self.postMessage({ ...score, parts, variant, available, counts }, [
-    score.left.buffer,
-    score.right.buffer,
-  ])
+  const takes = parts.map((p) => p.analysis)
+  // The first part says in which key the piece is, the others follow.
+  const key = commonKey(takes.slice(0, 1), options)
+  const moves = takes.map((t, i) => (i ? transposition(t, key, options) : 0))
+  const heard = takes.map((t, i) => interpret(t, { ...options, sync: options.sync || variant >= 4, key, by: moves[i] }))
+  // The middle of the verse, a thrown chorus goes above it.
+  const middle = (a) => a.notes.reduce((s, n) => s + n.pitch, 0) / a.notes.length
+  const rolls = options.rolls ?? []
+  const cleaned = heard
+    .map((a, i) => ({ ...a, role: parts[i].role ?? 0 }))
+    .map((a, i) => reroll(a, rolls[a.role], a.role, i ? middle(heard[0]) : null))
+  const tips = [0, 1, 2].map((role) => (rolls[role]?.some(Boolean) ? null : advice(cleaned, role)))
+  const counts = heard.map((a) => a.notes.length)
+  const score = render(cleaned, world, variant, options, bank)
+  self.postMessage({ ...score, parts, variant, counts, moves, tips }, [score.left.buffer, score.right.buffer])
 }

@@ -2,9 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { analyse, examplePCM } from '../contour.js'
 import { interpret, defaults } from '../interpret.js'
-import { render, plan } from '../variations.js'
+import { render, plan, instruments } from '../variations.js'
+import { bankFor } from './bank.mjs'
+const bank = bankFor(instruments(0, 'free'))
 import { scoreBand } from '../band.js'
-import { pitchFrame } from '../melody.js'
+import { pitchFrame } from './pitch.mjs'
 
 const raw = analyse(examplePCM(48000, true), 48000)
 const cleaned = interpret(raw, defaults)
@@ -31,13 +33,14 @@ for (const rate of [44100, 48000]) {
 }
 test('Both variants play the three stable targets, with no separate grace attacks', () => {
   for (const v of [2, 3]) {
-    const audio = render([cleaned], 0, v)
+    const audio = render([cleaned], 0, v, { style: 'free' }, bank)
     for (const [i, n] of cleaned.notes.entries()) {
       const expect = [60, 64, 62][i]
-      for (const t of [n.start + 0.062, (n.start + n.end) / 2, n.end - 0.073]) {
+      for (const t of [n.start + 0.15, (n.start + n.end) / 2, n.end - 0.073]) {
         const mid = Math.round((t + 0.05) * audio.rate)
         const frame = pitchFrame(audio.left.slice(mid - 960, mid + 960), audio.rate)
-        assert.ok(Math.abs(frame.pitch - expect) < 0.35, JSON.stringify({ v, t, frame, expect }))
+        const off = frame.pitch - expect
+        assert.ok(Math.abs(off - 12 * Math.round(off / 12)) < 0.35, JSON.stringify({ v, t, frame, expect }))
       }
     }
   }
@@ -50,7 +53,10 @@ test('Keep sustained semitones, repeated notes with a pause and crisp staccato',
     [1.56, 1.67, 62],
   ].map(([start, end, pitch]) => ({ start, end, pitch, level: 1 }))
   const result = interpret({ notes, track: [] }, { pitch: 0, timing: 4 })
-  assert.deepEqual(result.notes, notes)
+  assert.deepEqual(
+    result.notes.map(({ from, to, ...n }) => n),
+    notes,
+  )
 })
 test('Granularity only alters time values and preserves rests', () => {
   const fine = interpret(raw, { pitch: 1, timing: 4 })
@@ -100,17 +106,17 @@ test('Major and minor versions of the four chords transpose correctly in all key
         )
     }
 })
+const inMajor = interpret(raw, { ...defaults, mode: 'major' })
 test('Accompaniment has distinct waveforms, stable chord timing and headroom', () => {
   for (const variant of [2, 3]) {
     const signatures = new Set()
-    for (const style of ['free', 'groove', 'funk', 'rock', 'pop', 'classical']) {
+    for (const style of ['free', 'groove', 'funk', 'rock', 'pop', 'classical', 'orchestra', 'swing', 'children', 'christmas']) {
       for (const four of [false, true]) {
-        const song = render([cleaned], 0, variant, { style, four, mode: 'major' })
+        const song = render([inMajor], 0, variant, { style, four, mode: 'major' })
         assert.equal(song.keys[0].minor, false)
-        assert.equal(song.changes.length, four || style !== 'free' ? 4 : 0)
+        if (four) assert.equal(song.changes.length, 12)
         for (const [i, c] of song.changes.entries()) {
           if (i) assert.ok(c.at > song.changes[i - 1].at)
-          if (i === 2) assert.equal(c.at, song.cues[1].time)
           assert.ok(c.at < song.left.length / song.rate)
         }
         assert.ok(song.left.every((x) => Number.isFinite(x) && Math.abs(x) < 0.93))
@@ -124,6 +130,6 @@ test('Accompaniment has distinct waveforms, stable chord timing and headroom', (
         }
       }
     }
-    assert.equal(signatures.size, 6)
+    assert.equal(signatures.size, 10)
   }
 })

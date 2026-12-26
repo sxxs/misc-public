@@ -1,10 +1,15 @@
-import { hop } from './contour.js'
-import { scoreBand, playBand, guideBand } from './band.js'
-import { rate } from './orchestra.js'
+import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=14'
+import { rate } from './sounds.js?v=14'
+import { Mixer, follow } from './sampler.js?v=14'
+import { compose, remix } from './theme.js?v=14'
+import { song as songOf, split } from './song.js?v=14'
+import { Voice } from './voice.js?v=14'
+import { strike } from './beat.js?v=14'
+import { kits } from './synth.js?v=14'
+import { casts, joins, below, phrase } from './genres.js?v=14'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
-import { pick, around, seconds, chord, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js'
-const midiFrequency = (p) => 440 * 2 ** ((p - 69) / 12)
+import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=14'
 function rhythm(notes) {
   const spans = notes
     .slice(1)
@@ -144,231 +149,308 @@ export function plan(analysis, variant, mode) {
   return { ...result, clock: { ...clock, replyBeats }, turn: span, length: span + replyBeats * beat }
 }
 
-// Match bass and chord changes to the accents and rests in this phrase.
-// No backing pattern runs on an independent clock.
-function harmonize(notes, part) {
-  const slices = []
-  let group = []
-  for (const [i, n] of notes.entries()) {
-    if (
-      group.length &&
-      (n.start - group[0].start > part.pulse * 1.85 ||
-        n.start - group.at(-1).end > 0.28 ||
-        i === notes.length - 1)
-    ) {
-      slices.push(group)
-      group = []
-    }
-    group.push(n)
-  }
-  slices.push(group)
-  return slices.map((chunk, i) => {
-    const last = i === slices.length - 1
-    const degree = pick([0, 5, 3, 4, 1, 2], (d) => {
-      const tones = chord(part.key, d)
-      return (
-        chunk.reduce((s, n) => {
-          const error = mismatch(n.pitch - part.offset, tones)
-          return s + (0.22 + seconds(n)) * error ** 2
-        }, 0) +
-        (last && d !== 0 ? 0.55 : 0) +
-        0.03 * d
-      )
-    })
-    const start = chunk[0].start,
-      end = chunk.at(-1).end
-    const tones = chord(part.key, degree).map((n) => n + part.offset)
-    return { start, end, tones, chunk }
-  })
-}
+export const worlds = ['Zauberwald', 'Sonnenstrand', 'Sternennacht', 'Wolkenschloss'].map((name) => ({ name }))
 
-const colours = [
-  // Sustained voice, keyboard overtones, attack, decay and room level.
-  [[1, 0.28, 0.11, 0.025], [1, 0.43, 0.13, 0.08, 0.04], 0.009, 1.8, 0.18],
-  [[1, 0.56, 0.12, 0.08], [1, 0.55, 0.3, 0.14, 0.08], 0.005, 2.9, 0.11],
-  [[1, 0.1, 0.036, 0.08], [1, 0.23, 0.06, 0.19, 0.04], 0.016, 1.55, 0.28],
-  [[1, 0.43, 0.23, 0.12], [1, 0.41, 0.26, 0.12, 0.05], 0.012, 1.28, 0.21],
+// Lead and second instrument of the four worlds: middle of the range, level.
+export const ensembles = [
+  { lead: ['clarinet', 69, 0.6], second: ['harp', 62, 0.95], room: 1.05 },
+  { lead: ['nylon', 66, 1.1], second: ['steeldrum', 65, 0.7], room: 0.8 },
+  { lead: ['vibes', 71, 1.15], second: ['cello', 55, 0.46], room: 1.3 },
+  { lead: ['violin', 72, 0.6], second: ['horn', 57, 0.62], room: 1.2 },
 ]
+export const cast = (world, style) => casts[style]?.[world] ?? ensembles[world]
+export function instruments(world, style, beat) {
+  const { lead, second } = cast(world, style)
+  return [...new Set([lead[0], second[0], ...players[style], ...(beat ? ['drums'] : [])])]
+}
 
-// Phase-continuous resynthesis reads pitch AND dynamics every 10 ms. No mic
-// samples are mixed into either the instrument track or the exported audio.
-function sing(buffer, run, start, shift, colour, volume) {
-  const base = Math.round((start + run[0].time) * rate)
-  const stride = hop * rate,
-    total = run.length * stride
-  let phase = 0
-  for (let i = 0; i < run.length; i++) {
-    const a = run[i],
-      b = run[i + 1] ?? a
-    const f = midiFrequency(a.pitch + shift),
-      delta = midiFrequency(b.pitch + shift) - f
-    for (let k = 0; k < stride; k++) {
-      const j = i * stride + k,
-        ratio = k / stride
-      const attack = Math.min(1, j / (rate * 0.018), (total - j) / (rate * 0.032))
-      phase += ((f + ratio * delta) * 2 * Math.PI) / rate
-      const x = Math.sin(phase),
-        c = Math.cos(phase)
-      const sample =
-        x +
-        colour[1] * 2 * x * c +
-        colour[2] * x * (3 - 4 * x * x) +
-        colour[3] * 4 * x * c * (1 - 2 * x * x)
-      buffer[base + j] += sample * volume * attack * (a.level + (b.level - a.level) * ratio)
-    }
+const held = new Set(
+  'pulse square saw hollow clarinet violin cello horn strings trumpet muted trombone sax flute recorder oboe accordion choir brass'.split(' '),
+)
+// A phrase breathes: weight on the bar, less on the small notes between.
+const accent = (at) => (at % 4 === 0 ? 1.06 : at % 2 === 0 ? 1 : at % 1 === 0 ? 0.93 : 0.86)
+
+// Without any correction the pitch track is still cut at rests, not at notes.
+function perNote(analysis) {
+  if (analysis.track.length === analysis.notes.length) return analysis
+  const frames = analysis.track.flat()
+  return {
+    ...analysis,
+    track: analysis.notes.map((n) => frames.filter((f) => f.time >= n.start - 1e-4 && f.time < n.end - 1e-4)),
   }
 }
 
-function tone(
-  buffer,
-  when,
-  duration,
-  pitch,
-  gain,
-  partials,
-  attack,
-  decay,
-  sustain = 0,
-  maxRelease = 0.48,
-) {
-  const start = Math.round(when * rate),
-    release = Math.min(maxRelease, duration * 0.54 + 0.06)
-  const size = Math.min(buffer.length - start, Math.ceil((duration + release) * rate))
-  const base = (2 * Math.PI * midiFrequency(pitch)) / rate
-  for (let p = 0; p < partials.length; p++) {
-    // Slight inharmonicity keeps the bell and string attacks distinct.
-    const delta = base * (p + 1) * (1 + 0.00014 * p * p)
-    if (delta >= Math.PI) break
-    const damp = Math.exp((-decay * (1 + p * 0.81)) / rate)
-    let amp = gain * partials[p]
-    for (let j = 0; j < size; j++) {
-      const envelope =
-        Math.min(1, j / (rate * attack)) * Math.min(1, (1 - (j / rate - duration) / release) ** 2)
-      buffer[start + j] += Math.sin(delta * j) * envelope * (amp + (p === 0 ? sustain * gain : 0))
-      amp *= damp
-    }
+export function render(takes, world, variant, options = { style: 'free' }, bank = {}) {
+  const analyses = takes.map(perNote)
+  const style = options.style ?? 'free'
+  const { room, ...chosen } = cast(world, style)
+  const [loud, loud2] = options.voices ?? [1, 1]
+  const lead = chosen.lead.with(2, chosen.lead[2] * loud),
+    second = chosen.second.with(2, chosen.second[2] * loud2)
+  const own = options.beat
+  // What the picture shows: one page of notes per section, times in seconds.
+  const pages = []
+  const cues = [],
+    changes = []
+  const events = []
+  let keys
+  // Everything goes through one list, so that band and melody share the clock.
+  const melody = ([inst, , gain], n, start, { beat = 1, run, vel = 1, at = n.at, pan = 0 } = {}) => {
+    const from = start + lilt(style, at) * beat,
+      to = start + lilt(style, n.end) * beat
+    const dur = Math.max(0.06, to - from)
+    const sung = run?.length > 2 ? follow(run) : null
+    const jazz = style === 'swing' && !sung && held.has(inst) ? phrase(n, dur) : null
+    events.push({
+      inst,
+      at: from,
+      dur: jazz ? jazz.dur : held.has(inst) ? dur * 0.985 : dur + 0.08,
+      pitch: n.pitch,
+      vel: gain * vel * (sung ? 1 : 0.55 + 0.45 * (n.level ?? 0.9)),
+      pan,
+      wet: 0.28,
+      ...(jazz && { bend: jazz.bend }),
+      ...(sung && { bend: sung.bend, level: sung.level }),
+    })
   }
-}
-
-function room(signal, amount) {
-  // Diffuse early reflections, deliberately short so rests remain audible.
-  const stereo = [new Float32Array(signal), new Float32Array(signal)]
-  let peak = 0.42
-  for (const [index, channel] of stereo.entries()) {
-    for (const delay of index ? [953, 1367, 2141, 3023] : [1117, 1559, 1823, 2729]) {
-      const line = new Float32Array(delay)
-      let low = 0
-      for (let j = 0; j < channel.length; j++) {
-        const at = j % delay
-        low = 0.48 * low + 0.52 * line[at]
-        line[at] = signal[j] + low * 0.54
-        channel[j] += low * amount * 0.38
+  let length, pulse
+  let begin = 0.05
+  if (analyses.every((a) => a.clock)) {
+    const parts = analyses.flatMap(split).map((a) => ({
+      ...a,
+      tuning: a.corrected || a.guide ? 0 : tune(a.notes),
+      key: a.key ?? plan(a, variant, options.mode).key,
+    }))
+    const song = (variant === 5 ? songOf : variant === 4 ? remix : (p, o, r) => compose(p, variant, o, r))(parts, options, {
+      lead: lead[1],
+      second: second[1],
+    })
+    const { beat } = song
+    const singers = variant >= 4 ? analyses.map((a) => new Voice(a.take, a.sung)) : []
+    const voices = parts.map((p) => singers[p.source])
+    if (variant === 4) {
+      // First the recording as it is, then everything else.
+      const { pcm, lead: early, seconds: time } = voices[0]
+      events.push({ clip: pcm, at: begin, vel: 1.25, wet: 0.12 })
+      const notes = (analyses[0].sungNotes ?? analyses[0].notes).map((n) => ({
+        at: begin + early + n.from,
+        end: begin + early + n.to,
+        pitch: n.pitch,
+        own: true,
+      }))
+      cues.push({ index: 0, time: begin, responding: false, kind: 'solo' })
+      pages.push({ kind: 'solo', from: begin, to: begin + time + 0.25, lead: notes, second: [] })
+      begin += time + 0.25
+    }
+    pulse = { from: begin, beat }
+    song.sections.forEach((s, number) => {
+      const { theme, kind } = s
+      const at = begin + s.start * beat
+      const solo = kind === 'second'
+      const back = s.chords.map((c) => ({ ...c, at: c.at - s.start }))
+      if (kind !== 'end') {
+        const index = parts[theme.index].source
+        cues.push({ index, time: at, responding: kind !== 'theme', kind, step: s.step, ...(s.name && { name: s.name, hint: s.hint, power: s.power, head: s.head }) })
+        if (kind === 'theme' && theme.answer)
+          cues.push({ index, time: at + theme.answer * beat, responding: true, kind: 'answer' })
       }
-    }
-    for (let j = 0; j < channel.length; j++) {
-      channel[j] *= Math.min(1, (channel.length - j - 1) / (0.22 * rate))
-      peak = Math.max(peak, Math.abs(channel[j]))
-    }
-  }
-  for (const channel of stereo) for (let i = 0; i < channel.length; i++) channel[i] *= 0.9 / peak
-  return stereo
-}
-
-export function render(analyses, world, variant, options = { style: 'free' }) {
-  const parts = analyses.map((a) => {
-    const part = plan(a, variant, options.mode)
-    if (part.clock?.guide || options.four || options.style !== 'free') {
-      const band = scoreBand(part, options)
-      return { ...part, band, turn: band.turn, length: band.length }
-    }
-    return part
-  })
-  const changes = []
-  const length = parts.reduce((s, p) => s + p.length, 1.05)
-  const buffer = new Float32Array(Math.ceil(length * rate)),
-    cues = []
-  const [wind, keys, attack, decay, wet] = colours[world]
-  let start = 0.05
-  for (const [index, part] of parts.entries()) {
-    const { opening, reply, track, shift, turn } = part
-    const response = start + turn
-    cues.push({ index, time: start, responding: false }, { index, time: response, responding: true })
-    const keysAt = (notes, time, volume) => {
-      for (const [i, n] of notes.entries()) {
-        const next = notes[i + 1]
-        // Damp the lead before the next attack to preserve close intervals.
-        const release = next ? Math.min(0.095, Math.max(0.038, (next.start - n.end) * 0.43)) : 0.29
-        const damp = next ? Math.min(0.036, seconds(n) * 0.14) : 0
-        tone(
-          buffer,
-          time + n.start,
-          seconds(n) - damp,
-          n.pitch,
-          volume * (0.5 + 0.5 * n.level),
-          keys,
-          attack,
-          decay,
-          0.13,
-          release,
-        )
-      }
-    }
-    if (variant === 2) {
-      for (const [runIndex, run] of track.entries()) {
-        sing(buffer, run, start, 0, wind, 0.31)
-        sing(buffer, run, response, part.shifts?.[runIndex] ?? shift, wind, 0.245)
-      }
-      keysAt(part.close, response, 0.31)
-    } else {
-      keysAt(opening, start, 0.32)
-      keysAt(reply, response, 0.34)
-    }
-    if (part.band) {
-      playBand(buffer, start, part.band, tone)
-      changes.push(...part.band.changes.map((c) => ({ index, at: start + c.at, label: c.label })))
-    } else
-      for (const { start: at, end, tones, chunk } of harmonize(reply, part)) {
-        const bass = around(tones[0], 43)
-        const span = end - at
-        tone(buffer, response + at, span, bass, 0.102, [1, 0.44, 0.17], 0.038, 1, 0.17)
-        tones.forEach((p, i) => {
-          const note = around(p, 54)
-          tone(buffer, response + at + 0.022 * i, span, note, 0.036, [1, 0.3, 0.07], 0.11, 0.65, 0.25)
-        })
-        if (variant === 3) {
-          // A second instrument picks out the spaces between sung attacks.
-          for (const [i, n] of chunk.entries()) {
-            const gap = (chunk[i + 1]?.start ?? end) - n.start
-            if (gap < 0.24) continue
-            const pitch = around(tones[(i + 1) % 3], n.pitch - 9)
-            tone(buffer, response + n.start + gap * 0.51, gap * 0.39, pitch, 0.087, wind, 0.028, 2.5)
-          }
+      for (const n of s.sing ?? []) {
+        const voice = voices[theme.index],
+          { from, to } = theme.part.notes[n.run]
+        const start = at + lilt(style, n.at) * beat
+        const add = (pitch, vel, pan) => {
+          const { data, before } = voice.sing({ from, to, length: at + lilt(style, n.end) * beat - start, pitch })
+          events.push({ clip: data, at: Math.max(0, start - before), vel: vel * loud, pan, wet: 0.24 })
+        }
+        // A song is long, there the voice sits deeper in the band.
+        add(n.sung, variant === 5 ? 0.9 : 1.35)
+        // In the last round the voice sings along with itself.
+        if (s.choir ?? s.level === 2) {
+          const chord = back.findLast((c) => c.at <= n.at + 1e-6)
+          below(n.pitch, chord.tones.map((t) => t - theme.tuning)).forEach((p, i) =>
+            add(n.sung + p - n.pitch, variant === 5 ? 0.36 : 0.5, i ? 0.55 : -0.55),
+          )
         }
       }
-    start += part.length
+      for (const n of s.lead) {
+        const own = n.run === undefined ? undefined : theme.part.track[n.run]
+        // Echo keeps the bends of the voice, dialogue plays plain notes.
+        const pitch = kind === 'end' ? n.pitch : n.pitch + theme.tuning
+        melody(lead, { ...n, pitch }, at, {
+          beat,
+          run: variant === 2 ? own : undefined,
+          // Next to the real voice the instrument only colours.
+          vel: accent(n.at) * (solo ? 0.7 : s.sing ? 0.55 : 1),
+          pan: s.voice ? -0.16 : 0,
+        })
+      }
+      for (const n of s.voice ?? [])
+        melody(second, { ...n, pitch: n.pitch + theme.tuning }, at, { beat, vel: accent(n.at) * (solo ? 1.25 : 0.8), pan: solo ? 0 : 0.22 })
+      const join = kind === 'finale' && joins[style]
+      for (const n of join ? s.lead : []) {
+        const extra = (inst, pitch, vel, pan) =>
+          melody([inst, 0, vel], { ...n, pitch: pitch + theme.tuning }, at, { beat, vel: accent(n.at), pan })
+        for (const [inst, by, vel] of join.unison ?? []) extra(inst, n.pitch + by, vel, 0.3)
+        if (join.block) {
+          const chord = back.findLast((c) => c.at <= n.at + (n.push ? 0.5 : 0) + 1e-6)
+          const tones = style === 'swing' ? [...chord.tones, chord.color] : chord.tones
+          for (const p of below(n.pitch, tones.map((t) => t - theme.tuning))) extra(join.block[0], p, join.block[1], -0.3)
+        }
+      }
+      const alone = style === 'free' && kind === 'theme' && theme.answer ? theme.answer : 0
+      for (const n of s.fill ?? [])
+        if (n.at >= alone) melody(second, { ...n, pitch: n.pitch + theme.tuning }, at, { beat, vel: accent(n.at) * 0.62, pan: 0.22 })
+      const shape = (notes, own) =>
+        (notes ?? []).map((n) => ({
+          at: at + lilt(style, n.at) * beat,
+          end: at + lilt(style, n.end) * beat,
+          pitch: n.pitch,
+          own: own && n.run !== undefined && !n.made && !(n.at >= (theme.answer ?? 16)),
+        }))
+      const first = shape(s.sing ?? s.lead, true),
+        other = shape(s.voice ?? s.fill?.filter((n) => n.at >= alone))
+      if (kind === 'end') {
+        // The closing chord belongs to the page of the finale.
+        const page = pages.at(-1)
+        page.lead.push(...first)
+        page.second.push(...other)
+        page.to = at + s.length * beat
+      } else pages.push({ kind, from: at, to: at + s.length * beat, lead: first, second: other })
+      const band = (from, to, level, extra) => {
+        const some = back.filter((c) => c.at >= from && c.at < to)
+        if (!some.length) return
+        for (const e of accompany(style, some, level, { ...extra, tune: solo ? s.voice : (s.sing ?? s.lead) })) {
+          // The rhythm waits for the second round.
+          if (e.drum && (s.step === 1 || s.quiet || (own && kind !== 'end'))) continue
+          events.push({ ...e, at: at + lilt(style, e.at) * beat, dur: e.dur * beat })
+        }
+      }
+      // The own beat takes the place of the drums of the style.
+      if (own && kind !== 'end' && s.step !== 1 && !s.quiet)
+        for (const e of strike(own, alone, s.length, s.level === 2)) {
+          const when = at + lilt(style, e.at) * beat,
+            noise = own.sounds?.[e.drum]
+          if (noise) events.push({ clip: noise, at: when, vel: e.vel * 1.25, wet: 0.06 })
+          // A little of the real drum gives the mouth some weight.
+          events.push({ ...e, drum: kits[style]?.[e.drum] ?? e.drum, at: when, vel: noise ? (e.drum === 'kick' ? e.vel * 0.4 : 0) : e.vel })
+        }
+      if (kind === 'end') band(0, 4, 2, { end: true })
+      else if (solo) {
+        band(0, 8, 0)
+        band(8, 16, 0.5, { fill: true, solo: true })
+      } else {
+        // "Frei" leaves the motif alone.
+        band(alone, 8, s.level)
+        band(Math.max(8, alone), 16, s.level, { fill: s.level > 0.5 && number < song.sections.length - 2 })
+      }
+      if (kind !== 'end')
+        changes.push(...s.chords.map((c) => ({ index: parts[theme.index].source, section: number, at: begin + c.at * beat, label: c.label })))
+    })
+    keys = analyses.map((_, i) => parts.find((p) => p.source === i).key)
+    length = begin + song.beats * beat + 1.4
+  } else {
+    // Free timing: motif and answer as they were sung, without a bar grid.
+    let start = begin
+    const parts = analyses.map((a) => plan(a, variant, options.mode))
+    parts.forEach((part, index) => {
+      const band = scoreBand(part, { ...options, style })
+      const { opening, reply, track, shift } = part
+      const response = start + band.turn
+      cues.push(
+        { index, time: start, responding: false, kind: 'theme' },
+        { index, time: response, responding: true, kind: 'answer' },
+      )
+      const mean = opening.reduce((s, n) => s + n.pitch, 0) / opening.length
+      const octave = 12 * Math.round((lead[1] - mean) / 12)
+      const sing = (n, at, run, by = 0) => {
+        const from = run ? follow(run).pitch : n.pitch
+        melody(lead, { ...n, at: n.start, pitch: from + by + octave }, at, { run, at: n.start })
+        pages.at(-1).lead.push({ at: at + n.start, end: at + n.end, pitch: n.pitch + by, own: at === start })
+      }
+      pages.push({ kind: 'theme', from: start, to: start + band.length, lead: [], second: [] })
+      opening.forEach((n, i) => sing(n, start, variant === 2 ? track[i] : null))
+      if (variant === 2) {
+        // Runs can contain several notes, so follow them one by one.
+        opening.forEach((n, i) => sing(n, response, track[i], part.shifts?.[i] ?? shift))
+        part.close.forEach((n) => sing(n, response))
+      } else reply.forEach((n) => sing(n, response))
+      const chords = band.changes.map((c) => ({ ...c, at: c.at / band.beat }))
+      for (const half of [0, 1]) {
+        const some = chords.slice(half * 2, half * 2 + 2)
+        if (!half && style === 'free') continue
+        for (const e of accompany(style, some, half ? 1 : 0.5)) {
+          events.push({ ...e, at: start + e.at * band.beat, dur: e.dur * band.beat })
+        }
+      }
+      if (style !== 'free' || options.four)
+        changes.push(...band.changes.map((c) => ({ index, section: index, at: start + c.at, label: c.label })))
+      start += band.length
+    })
+    keys = parts.map((p) => p.key)
+    length = start + 1
   }
-  const [left, right] = room(buffer, wet)
+  const [left, right] = mix(events, length, bank, room)
   return {
     left,
     right,
     rate,
     cues,
+    pages,
+    pulse,
     changes,
-    keys: parts.map((p) => ({ root: p.key.root, minor: p.key.scale === minor })),
+    keys: keys.map((k) => ({ root: k.root, minor: k.scale === minor })),
   }
 }
 
-// Wrap release tails into the start of the loop to avoid a click at the seam.
-export function guideAudio(guide, style) {
+function mix(events, length, bank, room) {
+  const mixer = new Mixer(length, bank)
+  for (const e of events) {
+    if (e.at >= length) continue
+    if (e.clip) {
+      mixer.clip({ ...e, data: e.clip })
+      continue
+    }
+    if (e.drum) mixer.drum({ name: e.drum, at: e.at, vel: e.vel, pan: { hat: 0.3, ride: 0.35, open: 0.3, crash: -0.3 }[e.drum] ?? 0 })
+    else mixer.note(e)
+  }
+  return mixer.finish(room)
+}
+
+// Two bars of accompaniment as a seamless loop: the tails at the end sound
+// into the beginning.
+export function guideAudio(guide, style, bank = {}, tune = [], lead) {
   const band = guideBand(guide, style)
   const frames = Math.round(band.length * rate)
-  const scratch = new Float32Array(frames + rate)
-  playBand(scratch, 0, band, tone)
-  const samples = scratch.slice(0, frames)
+  const mixer = new Mixer(band.length * 2 + 0.2, bank)
+  const changes = band.changes.map((c, i) => ({ ...c, at: i * 2 }))
+  for (const round of [0, 1])
+    for (const e of accompany(style, changes, 1)) {
+      const at = (round * 8 + lilt(style, e.at)) * band.beat
+      if (e.drum) mixer.drum({ name: e.drum, at, vel: e.vel })
+      else mixer.note({ ...e, at, dur: e.dur * band.beat })
+    }
+  // A melody over it, for somebody to sing after.
+  for (const round of tune.length ? [0, 1] : [])
+    for (const n of tune) {
+      const [inst, middle, gain] = lead
+      const mean = tune.reduce((s, x) => s + x.pitch, 0) / tune.length
+      const pitch = n.pitch + 12 * Math.round((middle - mean) / 12)
+      const from = lilt(style, n.at)
+      mixer.note({ inst, at: (round * 8 + from) * band.beat, dur: Math.max(0.1, (lilt(style, n.end) - from) * band.beat * 0.95), pitch, vel: gain * 1.5 })
+    }
+  const [left, right] = mixer.finish()
+  const samples = new Float32Array(frames)
   let peak = 0.2
   for (let i = 0; i < frames; i++) {
-    samples[i] += scratch[i + frames] ?? 0
+    samples[i] = (left[i + frames] + right[i + frames]) / 2
     peak = Math.max(peak, Math.abs(samples[i]))
+  }
+  // The second round already contains the tails of the first. Fade the seam.
+  const seam = Math.round(0.006 * rate)
+  for (let i = 0; i < seam; i++) {
+    const mix = i / seam,
+      j = frames - seam + i
+    samples[j] = samples[j] * (1 - mix) + ((left[j] + right[j]) / 2) * mix
   }
   for (let i = 0; i < samples.length; i++) samples[i] *= 0.49 / peak
   return { samples, rate, band }

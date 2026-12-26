@@ -1,0 +1,54 @@
+:root{--ink:#090818;--cream:#fff1cf;--gold:#ffcd28;--line:#6d67b4;--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left);--r:env(safe-area-inset-right)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:20px/1.25 Lang,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ink{cursor:crosshair}
+button{font:inherit;color:var(--cream);background:#1b1840;border:3px solid var(--line);border-radius:12px;min-height:50px;padding:6px 16px;cursor:pointer}
+button:active{translate:0 2px}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gold{background:var(--gold);border-color:var(--ink);box-shadow:0 0 0 3px var(--cream);color:var(--ink);font-size:25px;min-height:56px}
+.row{display:flex;gap:12px}.row button{flex:1}
+
+#menu{position:fixed;right:calc(var(--r) + 6px);top:calc(var(--t) + 4px);width:48px;height:48px;min-height:0;padding:10px;border:0;background:none}#menu svg{width:100%;display:block;fill:none;stroke:var(--cream);stroke-width:4;stroke-linecap:round}
+
+#hint{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .25s}#hint.on{opacity:1}
+#hint .hand path{fill:var(--cream);stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke}
+#hint .trail{fill:none;stroke:var(--cream);stroke-width:9;stroke-linecap:round;stroke-dasharray:1 17;opacity:.9}#hint .ring{fill:none;stroke:var(--cream);stroke-width:5}
+#hint .mouse,.pointer #hint .touch{display:none}.pointer #hint .mouse{display:inline}
+
+.over{position:fixed;inset:0;display:grid;justify-items:center;padding:calc(var(--t) + 14px) calc(var(--r) + 16px) calc(var(--b) + 16px) calc(var(--l) + 16px);background:var(--ink);overflow:auto;touch-action:pan-y;scrollbar-width:none}.over.gone{pointer-events:none;overflow:visible}
+/* title: the letters are as long as his fingers */
+#title{grid-template-rows:auto 1fr auto auto;gap:min(2.4vh,20px)}
+#title header{text-align:center}
+#title h1{font-weight:400;font-size:min(19.5vw,12vh,120px);line-height:1;color:var(--cream);text-transform:uppercase;letter-spacing:-.005em;transform:scaleY(1.55);margin:.34em 0 .3em}
+#title h1 small{display:block;font-size:.34em;letter-spacing:.42em;margin:0 0 -.12em .42em;color:var(--gold);transform:scaleY(.65)}
+#title .pic{align-self:center;height:100%;min-height:0;max-height:min(40vh,380px)}
+.words{display:grid;gap:.4em;text-align:center;max-width:23em}.words p{text-wrap:balance;font-size:clamp(17px,2.7vh,25px)}.tip,.kept{color:var(--gold)}
+#title .gold{width:min(300px,100%);font-size:28px;min-height:60px;margin-bottom:min(2vh,20px)}
+.over.gone{opacity:0;transition:opacity .25s}
+/* the picture on a card */
+.pic{position:static;inset:auto;display:block;aspect-ratio:300/168;width:auto;max-width:100%;height:auto}canvas.pic{object-fit:contain}
+.scene{width:min(100%,calc(34vh * 1.6));aspect-ratio:300/190}.scene svg{display:block;width:100%;height:100%}
+.card{align-content:center;gap:min(2.4vh,18px)}.card .pic{width:min(100%,calc(32vh * 1.786),460px)}.card .pic.portrait{aspect-ratio:300/210;width:min(100%,calc(34vh * 1.4286),420px)}
+.col{display:grid;gap:min(1.8vh,14px);width:min(100%,430px);justify-items:center}.col .row,.col>button{width:100%}
+.card h2{font-weight:400;font-size:clamp(28px,8vw,42px);line-height:1.05;text-align:center;text-wrap:balance;color:var(--gold)}
+.card p{text-align:center;text-wrap:balance;font-size:clamp(17px,2.6vh,23px)}.card p:empty{display:none}
+#end .then{border-top:3px solid var(--line);padding-top:min(1.8vh,14px);display:grid;gap:.35em;width:100%}
+.card .row .gold{flex:1.25;padding:6px 8px}
+.card .quiet{width:auto;min-height:44px;padding:4px 14px;font-size:17px;border-color:transparent;background:none;color:#b9b4e6}.card .quiet.sure{border-color:#d63c30;color:var(--cream)}
+/* the nights as a row of hangers; a star for a night without being caught */
+.hangers{display:flex;justify-content:space-between;gap:4px;width:100%}.hangers button{position:relative;flex:1;max-width:62px;min-width:44px;height:56px;min-height:0;padding:5px 3px;border:3px solid transparent;border-radius:10px;background:none}.hangers button.on{border-color:var(--gold)}.hangers svg{display:block;width:100%;height:100%}@media (hover:hover){.hangers button:hover{background:#1b1840}}
+.hangers .star::after{content:"★";position:absolute;right:3px;top:-3px;font:17px/1 system-ui;color:var(--gold);text-shadow:0 0 3px var(--ink),0 0 3px var(--ink)}
+.castle{min-height:46px;font-size:19px}.castle.on{border-color:var(--gold)}
+/* a very long hand hangs out the sign */
+.arm{transform-origin:150px 122px;animation:arm 2.6s both}@keyframes arm{0%{transform:scaleY(.2)}28%,62%{transform:none}88%,100%{transform:scaleY(.2)}}
+.sign{transform-origin:186px 108px;animation:sign 2.6s both}@keyframes sign{0%{transform:translate(4px,60px) rotate(8deg);opacity:0}12%{opacity:1}28%{transform:translate(2px,-20px) rotate(6deg)}50%{transform:rotate(-9deg)}62%{transform:rotate(6deg)}74%{transform:rotate(-3deg)}85%,100%{transform:none}}
+.zz text{animation:zz 2.8s infinite both}.zz text:nth-child(2){animation-delay:.35s}.zz text:nth-child(3){animation-delay:.7s}@keyframes zz{0%{opacity:0;translate:0 10px}25%,60%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--b) + 90px);translate:-50% 0;background:var(--cream);color:var(--ink);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1}
+#ver{position:fixed;right:8px;bottom:calc(var(--b) + 3px);font:10px system-ui;opacity:.45;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.over *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}}
+/* a small phone held upright */
+@media (max-height:700px) and (max-aspect-ratio:1){.card .pic{width:min(100%,calc(24vh * 1.786))}.card .pic.portrait{width:min(100%,calc(25vh * 1.4286))}.scene{width:min(100%,calc(24vh * 1.6))}.words p{font-size:17px}.card .row button,.col>button{min-height:48px}#title .gold{min-height:54px;font-size:25px}}
+/* low and wide: side by side */
+@media (max-height:560px) and (min-aspect-ratio:1){#title{grid-template:auto auto auto/1fr 1fr;align-content:center;column-gap:22px;gap:2vh 22px}#title h1{font-size:min(10vw,17vh);margin:.24em 0 .26em}#title .pic{grid-area:1/2/4/3;height:auto;width:100%;max-height:86vh}#title .words p{font-size:clamp(14px,4.8vh,20px);line-height:1.15}#title .gold{margin:8px 0 0;min-height:48px;font-size:22px}
+.card{grid-template-columns:1fr 1fr;align-items:center;column-gap:22px}.card .pic,.card .pic.portrait,.scene{width:min(100%,calc(74vh * 1.5))}.card h2{font-size:min(6vw,10vh)}.card p{font-size:clamp(14px,4.6vh,20px);line-height:1.15}.card .row button,.col>button{min-height:44px}.card .quiet{padding-block:0}.hangers button{height:46px}.col{gap:min(8px,2vh)}}

@@ -1,6 +1,6 @@
-import { align } from './clock.js'
-import { inferKey, tune, snapPitch, guideKey } from './harmony.js'
-import { hop } from './contour.js'
+import { align } from './clock.js?v=14'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=14'
+import { hop } from './contour.js?v=14'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.
@@ -13,6 +13,10 @@ export const defaults = {
   sync: true,
   autoTune: true,
   bpm: 100,
+  beat: null,
+  voices: [1, 1],
+  // Thrown melodies: numbers for tones and rhythm of verse, chorus, bridge.
+  rolls: [[0, 0], [0, 0], [0, 0]],
 }
 const clamp = (x, low, high) => Math.max(low, Math.min(x, high))
 const length = (n) => n.end - n.start
@@ -55,16 +59,19 @@ function reduceNotes(input, detail) {
 
 export function interpret(analysis, options = {}) {
   const { pitch = 4, timing = 4, autoTune, sync, mode } = options
+  const heard = analysis.track.flat()
+  if (options.by) {
+    const move = (n) => ({ ...n, pitch: n.pitch + options.by })
+    analysis = { ...analysis, notes: analysis.notes.map(move), track: analysis.track.map((run) => run.map(move)) }
+  }
   if (pitch === 4 && timing === 4 && !autoTune && !sync && !analysis.guide) return analysis
   const reduced = reduceNotes(analysis.notes, pitch)
   const clock = align(reduced, analysis, options)
-  const offset = autoTune && !analysis.guide ? tune(reduced) : 0
   const key = analysis.guide
     ? guideKey(analysis.guide)
-    : inferKey(
-        reduced.map((n) => ({ ...n, pitch: Math.round(n.pitch - offset) })),
-        mode,
-      )
+    : (options.key ?? pick(keyOptions(mode), (k) => fitKey(reduced, k).cost))
+  const offset = autoTune && !analysis.guide ? fitKey(reduced, key).offset : 0
+  const tuned = autoTune ? snapAll(reduced, key, offset) : null
   const typical = clamp(median(reduced.map(length)), 0.13, 0.85)
   // Set the short/long boundary from both sides of the distribution.
   // This also handles two notes where the longer one is the upper median.
@@ -93,8 +100,9 @@ export function interpret(analysis, options = {}) {
       end = Math.min(clock.times[i + 1]?.start ?? clock.span, start + quantize(end - start))
     }
     const duration = end - start
-    const target = autoTune ? snapPitch(n.pitch - offset, key) : n.pitch
-    notes.push({ start, end, pitch: target, level: n.level })
+    const target = tuned ? tuned[i] : n.pitch
+    // `from` and `to` are the place in the recording.
+    notes.push({ start, end, pitch: target, level: n.level, from: n.start, to: n.end })
     // Rebuild the continuous Echo track too. Merely cleaning up the MIDI
     // notes would leave all the audible scoops in the resynthesized voice.
     const raw = frames.filter((f) => f.time >= n.start - 0.0001 && f.time < n.end - 0.0001)
@@ -123,9 +131,11 @@ export function interpret(analysis, options = {}) {
     ...analysis,
     notes,
     track,
+    // As it was recorded, whatever happens to the notes.
+    sung: heard,
     clock,
     corrected: !!autoTune,
-    key: autoTune || analysis.guide ? key : null,
+    key: autoTune || analysis.guide || options.key ? key : null,
     duration: clock?.span ?? cursor,
   }
 }
