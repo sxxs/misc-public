@@ -287,6 +287,7 @@ const LEVELS = [
   bodies: [{ id: 'angel', k: 'fake', at: [16, 16], hide: 1, skin: 'lure' }],
   signs: [{ at: [12, 14.3], t: 'FOLGE DEM LICHT →', alt: 'LICHT IST AUCH NUR LICHT', post: 1 }],
   rules: [
+    { on: ['zone', 0, 0, 7.9, 17], do: [[0, 'dark', 1]] },
     { on: ['time', 1.6], do: [[0, 'dark', 1], [0.6, 'go', 'angel', [16, 16], 1], [0.8, 'say', 'Oh. Da leuchtet ja eine Tür.']] },
     { on: ['idle', 3.5], do: [[0, 'say', 'Warten hilft hier nicht. Das war gestern.'], [2, 'set', [7, 16, 3, 1], '^']] },
     { on: ['near', 'angel', 2.2], do: [[0, 'set', [13, 17, 5, 7], '.'], [0, 'shake', 6]] },
