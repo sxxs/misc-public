@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#090818">
 <meta name="description" content="Eine Fledermaus, eine Lampe, ein Schatten mit langen Fingern. Ein Schleichspiel für einen Finger.">
 <title>Graf Langfinger</title>
-<link rel="stylesheet" href="font.css?v=0.3.0">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="font.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 </head>
 <body>
 <canvas id="wall" aria-hidden="true"></canvas>
@@ -18,13 +18,15 @@
 
 <section id="title" class="over"><header><h1><small>Graf</small>Langfinger</h1><p id="hello"></p></header><div class="plan"></div><button class="gold" data-do="go">Los</button></section>
 
-<section id="pause" class="over card" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="plan"></div><div class="col"><button class="gold" data-do="resume">Weiter</button><div class="row"><button data-do="music"></button><button data-do="mute"></button></div><button class="quiet" data-do="reset"></button></div></section>
+<section id="pause" class="over card" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="plan"></div><div class="col"><div class="hangers" role="group" aria-label="Nächte"></div><button class="gold" data-do="resume">Weiter</button><div class="row"><button data-do="music"></button><button data-do="mute"></button></div><button class="quiet" data-do="reset"></button></div></section>
 
 <section id="caught" class="over card" role="dialog" aria-modal="true" aria-label="Erwischt" hidden><div class="col"><div class="scene"></div><h2></h2></div><div class="col"><div class="plan"></div><div class="row"><button data-do="fresh">Haus von vorn</button><button class="gold" data-do="again">Wieder rein</button></div></div></section>
+
+<section id="worn" class="over card" role="dialog" aria-modal="true" aria-label="Angezogen" hidden><canvas class="portrait" aria-hidden="true"></canvas><div class="col"><h2></h2><p></p><button class="gold" data-do="next">Weiter</button></div></section>
 
 <section id="won" class="over card" role="dialog" aria-modal="true" aria-label="Geschafft" hidden><div class="col"><div class="scene"></div></div><div class="col"><h2></h2><p></p><div class="row"><button data-do="send">Verschicken</button><button class="gold" data-do="fresh">Noch eine Nacht</button></div></div></section>
 
 <div id="toast" role="status"></div><small id="ver"></small>
-<script type="module" src="js/main.js?v=0.3.0"></script>
+<script type="module" src="js/main.js?v=0.4.0"></script>
 </body>
 </html>

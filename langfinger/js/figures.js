@@ -1,4 +1,5 @@
 // Everything drawn by hand: count, bat, caretaker, lamps, things, furniture. Pure 2D canvas code, units are metres, y runs down (canvas), so a point of the house is (x, -y).
+import { CLOTHES } from './nights.js';
 export const INK = '#090818', CREAM = '#fff1cf', LILAC = '#8d88c9', GOLD = '#ffcd28', RED = '#d63c30', GREEN = '#1e826e', BLUE = '#3a4eaa', VIOLET = '#7854be', EYE = '#ffde3c', PAPER = '#fdf4d6', LAMP = '#eca034', OBJ = '#2c2860', OBJ2 = '#423c88';
 const TAU = 6.2832, { sin, cos, abs, max, min, hypot, atan2, floor, PI } = Math;
 const rnd = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); };
@@ -152,7 +153,25 @@ export const SHAPE = {
   stern: g => { star(g, .125, .062, 0, -.1); g.moveTo(-.022, 0); g.lineTo(.022, 0); g.lineTo(.022, .1); g.lineTo(.1, .1); g.lineTo(.1, .145); g.lineTo(.022, .145); g.lineTo(.022, .17); g.lineTo(.078, .17); g.lineTo(.078, .215); g.lineTo(-.022, .215); g.closePath(); },
   mond: g => { crescent(g, .108, -.005, -.1); g.moveTo(-.022, -.012); g.lineTo(.022, -.012); g.lineTo(.022, .1); g.lineTo(.1, .1); g.lineTo(.1, .145); g.lineTo(.022, .145); g.lineTo(.022, .17); g.lineTo(.078, .17); g.lineTo(.078, .215); g.lineTo(-.022, .215); g.closePath(); },
 };
+const P2 = new Map(), path = d => { let p = P2.get(d); if (!p) P2.set(d, p = new Path2D(d)); return p; };
+/** A piece of his clothes, in the house or on him. */
+export function clothes(g, id, x, y, { rot = 0, s = 1, worn = false } = {}) {
+  const c = CLOTHES[id]; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s / 100, s / 100); g.lineJoin = g.lineCap = 'round';
+  if (worn && c.chain) for (const [q, l] of [[INK, 6], [GOLD, 2.6]]) { g.strokeStyle = q; g.lineWidth = l; g.stroke(path(c.chain)); }
+  if (id !== 'monokel') { g.strokeStyle = CREAM; g.lineWidth = 8; g.stroke(path(c.rim)); } g.strokeStyle = INK; g.lineWidth = id === 'monokel' ? 8 : 3.6; g.stroke(path(c.rim));
+  for (const [d, col, w] of c.parts) if (w) { g.strokeStyle = col; g.lineWidth = w; g.stroke(path(d)); } else { g.fillStyle = col; g.fill(path(d)); } g.restore();
+}
+/** Everything he wears, in his own units: origin head, 1 = head to floor / .92. */
+export const wearing = (g, ids, lean = 0) => { g.save(); g.transform(1, 0, -lean, 1, 0, 0); for (const id of ids) { const c = CLOTHES[id]; clothes(g, id, c.at[0], c.at[1], { rot: c.rot, s: c.s, worn: true }); } g.restore(); };
+/** His portrait on a card: the count in the light of a lamp, as far as he is dressed. */
+export function portrait(canvas, ids, k = 2) {
+  const W = 300, Hh = 210; canvas.width = W * k; canvas.height = Hh * k; const g = canvas.getContext('2d'), m = document.createElement('canvas'); m.width = W * k; m.height = Hh * k; const q = m.getContext('2d');
+  g.scale(k, k); g.fillStyle = INK; g.fillRect(0, 0, W, Hh); g.save(); g.beginPath(); g.moveTo(-6, Hh); g.quadraticCurveTo(18, 30, W / 2, 6); g.quadraticCurveTo(W - 18, 30, W + 6, Hh); g.closePath(); g.clip(); g.fillStyle = '#eca034'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#c9622c'; for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) disc(g, 14 + i * 27 + (j % 2) * 13, 12 + j * 27, 3.4), g.fill();
+  q.fillStyle = '#fff'; q.fillRect(0, 0, m.width, m.height); const u = 236, X = W / 2, Y = 92, body = document.createElement('canvas'); body.width = m.width; body.height = m.height; const b = body.getContext('2d'); b.fillStyle = '#000'; b.fillRect(0, 0, m.width, m.height); b.setTransform(u * k, 0, 0, u * k, X * k, Y * k); count(b, '#fff', '#000', { sway: 1, open: 1, mood: 'grin', look: [.4, .2] });
+  q.globalCompositeOperation = 'difference'; q.drawImage(body, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(m, 0, 0, W, Hh); g.globalCompositeOperation = 'source-over'; g.restore(); g.save(); g.translate(X, Y); g.scale(u, u); wearing(g, ids); g.restore();
+}
 export function thing(g, id, x, y, { rot = 0, s = 1, glow = 0 } = {}) {
+  if (CLOTHES[id]) { if (glow) { g.strokeStyle = `rgba(255,222,60,${(.85 * (1 - glow)).toFixed(3)})`; g.lineWidth = .03; disc(g, x, y, .24 + glow * .26); g.stroke(); } return clothes(g, id, x, y, { rot, s }); }
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
   if (glow) { g.strokeStyle = `rgba(255,222,60,${(.8 * (1 - glow)).toFixed(3)})`; g.lineWidth = .02; disc(g, 0, 0, .16 + glow * .16); g.stroke(); }
   outlined(g, () => SHAPE[id](g), id === 'hebel' ? RED : GOLD, .018, .022);

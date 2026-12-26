@@ -1,6 +1,7 @@
 // The rules of the house: deterministic, 60 Hz, only + - * / and sqrt. Knows nothing of drawing or sound; everything else listens to w.events.
 import { HOUSE as H } from './house.js';
 import { strength, lux, HOLD } from './light.js';
+import { NIGHTS, CLOTHES } from './nights.js';
 export const DT = 1 / 60;
 export const TUNE = {
   head: 3, ease: 12, bat: 5, air: .8,          // m/s of the count's head and of the bat; distance of the bat from the wall without light
@@ -18,6 +19,7 @@ export const TUNE = {
   see: 5, seeBat: .7, seeFar: .5, seeWide: .6, seeBeam: .65, abroad: 1.3, half: .4, // s from the "?" to the net: near, more at full distance, wide awake, in the torch; abroad: that many times longer outside his kitchen; what is left of it after a chase
   seeCount: 4, noteCount: .4, nose: 2.2, awake: 5, stare: 1.5, calm: 5,
   off: .8, wonder: 2.5, notice: { kammer: 12, kueche: 1, leuchter: 16, biblio: 18 }, inSight: 1.2, flicker: 6, alert: 3, tea: 8, search: 3, look: 1.6, puzzled: 5.5, tidy: .8,
+  dress: 1.1,                        // s until a piece of clothing sits
   stays: false,                      // solver only: the caretaker never leaves his chair
 };
 export const quant = v => Math.round(v * 32) / 32;
@@ -39,14 +41,15 @@ export const anchor = w => w.lead >= 0 ? { x: w.head.x, y: w.head.y } : { x: w.b
 /** Hand strength at any point for the leading lamp. */
 export const handAt = (w, x, y, torch = w.man.torch) => w.lead < 0 ? 0 : strength(H, w.lamps, w.lead, x, y, w.cart.x, w.moon, torch);
 
-export function createWorld({ from = null, room = null } = {}) {
+export function createWorld({ from = null, room = null, night = null } = {}) {
+  const les = NIGHTS[night] || null; if (les) { from = null; room = les.room; } // one of the short nights before the castle
   const w = {
     t: 0, clock: 0, lamps: H.lamps.map(l => ({ id: l.id, x: l.x, y: l.y, z: l.z, cd: l.cd, on: false, since: 0, last: -99 })),
     lead: -1, want: { x: 0, y: 0 }, head: { x: 0, y: 0 }, h: 0, s: 1, floor: 0, ready: false,
     bat: { x: 0, y: 0, z: TUNE.air, vx: 0, vy: 0, mode: 'hang' }, arm: { out: 0, side: 1, x: 0, y: 0, k: 0, reach: null },
     held: null, things: {}, cart: { x: H.cart.x }, moon: 1, locks: { kasten: false, schlossStern: false, schlossMond: false }, turning: null,
     man: { x: H.chair.x, y: 0, dir: 1, mode: 'sit', goal: null, alarm: 0, torch: { on: false, x: H.chair.x + 1.6, y: TUNE.beamY, r: TUNE.beam }, carries: [], sees: null, tm: 0, seen: 0, beam: 0, eye: 0, calm: 0, wide: 0, walked: 0, foot: 0, quiet: false, noises: [], dir0: 1, round: null, hmd: false },
-    visited: {}, over: null, events: [], first: false,
+    visited: {}, over: null, events: [], first: false, les, dress: null,
     auto: null, inp: null, above: 0, up: 0, calm: 0, tug: -99, last: { x: 0, y: 0 }, free: null, push: 0, pushed: 0, bumped: -99, pale: 0, place: null, grip: 0, tm: 0, was: { torch: false, cart: false },
   };
   for (const o of H.things) w.things[o.id] = { x: o.x, y: o.y, at: 'place', vy: 0 };
@@ -55,12 +58,25 @@ export function createWorld({ from = null, room = null } = {}) {
   if (from) {
     w.clock = from.clock > 0 ? +from.clock : 0; w.cart.x = clamp(+from.cart || H.cart.x, H.cart.x, H.cart.max); Object.assign(w.locks, from.locks); Object.assign(w.visited, from.visited);
     for (const id in from.things || {}) { const o = from.things[id]; if (w.things[id] && o && KNOWN.includes(o.at) && Number.isFinite(o.x) && Number.isFinite(o.y)) put(id, o.at, o.x, o.y); }
-  } else if (room && room !== 'kammer' && room !== 'treppe') { lock('kasten'); if (room === 'sarg') { hook('stern', 'H1'); hook('mond', 'H2'); } }
+  } else if (!les && room && room !== 'kammer' && room !== 'treppe') { lock('kasten'); if (room === 'sarg') { hook('stern', 'H1'); hook('mond', 'H2'); } }
   const r = ROOM[start || 'kammer'], b = w.bat;
   b.x = r.id === 'treppe' ? 5.2 : r.id === 'kueche' ? 8.6 : r.id === 'sarg' ? 10 : r.x0 + 1.3; b.y = r.y1 - .15;
-  w.lamps[1].on = true; if (!from && (!room || room === 'kammer')) { w.first = true; w.man.round = 'due'; } // first night: his first round is a harmless one
-  w.want.x = b.x; w.want.y = b.y; w.head.x = b.x; w.head.y = b.y; w.inp = { x: b.x, y: b.y }; w.visited[r.id] = true; w.arm.x = b.x; w.arm.y = b.y;
+  w.lamps[1].on = true; if (!from && !les && (!room || room === 'kammer')) { w.first = true; w.man.round = 'due'; } // first night: his first round is a harmless one
+  w.want.x = b.x; w.want.y = b.y; w.head.x = b.x; w.head.y = b.y; w.inp = { x: b.x, y: b.y }; w.visited[r.id] = true; w.arm.x = b.x; w.arm.y = b.y; if (les) school(w, les);
   return w;
+}
+/** One of the short nights: a single thing to fetch, everything else is not there. */
+function school(w, les) {
+  const m = w.man; for (const id in w.things) if (id !== 'hebel' || !les.lever) w.things[id] = { x: -99, y: 0, at: 'lock', vy: 0 }; w.things[les.id] = { x: les.x, y: les.y, at: 'place', vy: 0 };
+  if (les.man === 'away') { m.away = true; m.x = 99; w.lamps[1].on = false; }
+  if (les.man === 'tea') w.things[les.id].at = 'table';
+  if (les.man === 'comes') { const l = w.lamps[0]; l.on = true; l.since = 99; m.x = 7.75; m.dir = -1; m.mode = 'walk'; m.torch.on = true; m.torch.x = 6.4; m.carries = [les.id]; w.things[les.id].at = 'caretaker'; w.bat.x = 2; w.bat.y = 2; w.bat.mode = 'fly'; self(w, 0); w.auto.x = w.inp.x = w.want.x; w.auto.y = w.inp.y = w.want.y; }
+}
+/** He puts it on. The house holds its breath until it sits. */
+function dress(w, say) {
+  const d = w.dress, a = w.arm, u = w.h / .92, [x, y] = CLOTHES[w.les.id].at, k = Math.min(1, (d.p += DT / TUNE.dress) / .7), e = k * k * (3 - 2 * k), o = w.things[w.les.id];
+  o.x = a.x = d.x + (w.head.x + x * u - d.x) * e; o.y = a.y = d.y + (w.head.y - y * u - d.y) * e; w.bat.vx = w.bat.vy = 0;
+  if (d.p >= 1) { o.at = 'worn'; w.held = null; a.out = 0; w.over = 'worn'; say('worn', { id: w.les.id, x: o.x, y: o.y }); }
 }
 export function snapshot(w) {
   const things = {}, taken = [];
@@ -74,6 +90,7 @@ const slot = (w, things = w.things) => H.board.find(s => !Object.values(things).
 export function step(w, input) {
   w.events = []; const b = w.bat; if (w.over) return w;
   w.t++; w.clock += DT; const say = (e, o = {}) => w.events.push({ e, x: b.x, y: b.y, ...o });
+  if (w.dress) { dress(w, say); return w; }
   moonAndLamps(w, say); wish(w, input || {}, say); fly(w, say); hand(w, say); falling(w, say); caretaker(w, say);
   if (b.mode !== 'caught') { w.visited[roomAt(b.x, b.y)] = true; if (w.lead >= 0) w.visited[roomAt(w.head.x, w.head.y)] = true; if (w.arm.out > .5) w.visited[roomAt(w.arm.x, w.arm.y)] = true; }
   return w;
@@ -85,7 +102,7 @@ function moonAndLamps(w, say) {
   for (const l of w.lamps) l.since = l.on ? l.since + DT : 0;
 }
 function light(w, i, on, by, say) { // a lamp that flickers calls him almost at once
-  const l = w.lamps[i]; if (l.on === on) return; l.on = on; l.since = on && by === 'bat' && w.clock - l.last < TUNE.flicker ? Math.max(0, TUNE.notice[l.id] - TUNE.alert) : 0; l.last = w.clock; say('light', { lamp: l.id, on, by, x: l.x, y: l.y });
+  const l = w.lamps[i]; if (l.on === on) return; l.on = on; l.since = on && by === 'bat' && w.clock - l.last < TUNE.flicker ? Math.max(0, TUNE.notice[l.id] - TUNE.alert) : on && w.les?.quick ? Math.max(0, TUNE.notice[l.id] - w.les.quick) : 0; l.last = w.clock; say('light', { lamp: l.id, on, by, x: l.x, y: l.y });
   if (by === 'lever') self(w, i, true); else if (by === 'bat' && on) self(w, i);                 // a small count appears by himself, until the wish moves
   else if (!on && (w.lead === i || by === 'bat')) self(w, -1); // the bat flutters up to the ceiling by itself
 }
@@ -182,7 +199,7 @@ function tap(w, x, y, say) {
 /** Something the bat has no hands for: keys and lever, the box, the dark chandelier. */
 function thingAt(w, x, y) {
   let best = null, d = .45; const look = (id, a, b) => { const e = dist(x, y, a, b); if (e < d) { d = e; best = { id, x: a, y: b }; } };
-  for (const id in w.things) { const o = w.things[id]; if (o.at !== 'lock' && o.at !== 'caretaker' && o.at !== 'fall') look(id, o.x, o.y); } if (!w.lamps[2].on) { look('kasten', LOCK.kasten.x, LOCK.kasten.y); look('leuchter', H.lamps[2].x, H.lamps[2].y - .3); } return best;
+  for (const id in w.things) { const o = w.things[id]; if (!['lock', 'caretaker', 'fall', 'table'].includes(o.at)) look(id, o.x, o.y); } if (!w.lamps[2].on) { look('kasten', LOCK.kasten.x, LOCK.kasten.y); look('leuchter', H.lamps[2].x, H.lamps[2].y - .3); } return best;
 }
 function hookNear(w) { if (w.held === 'hebel') return null; /* hooks are for keys: the lever would hang where the chamber lamp never gets */ let best = null, d = 99; for (const k of H.hooks) { if (busy(w, k.id) || !inReach(w, k.x, k.y)) continue; const e = dist(w.arm.x, w.arm.y, k.x, k.y); if (e < d) { d = e; best = k; } } return best; }
 function letGo(w, say) {
@@ -210,7 +227,7 @@ function hand(w, say) {
       const l = LOCK[THING[w.held].fits]; if (!w.locks[l.id] && inReach(w, l.x, l.y) && w.free !== w.held) { goal = l.id; tx = l.x; ty = l.y; } else { const p = carry(w); tx = p.x; ty = p.y; goal = w.held; } out = true;
     } else {
       let best = -1; const look = (id, x, y, near) => { if (id === w.free || !inReach(w, x, y) || (near && dist(s.x, s.y, x, y) > near)) return; const v = (handAt(w, x, y) >= HOLD ? 10 : 1) + (id === a.reach ? .3 : 0) - (near ? 5 : 0) + 1 / (1 + dist(s.x, s.y, x, y)); if (v > best) { best = v; goal = id; tx = x; ty = y; } };
-      for (const id in w.things) { const o = w.things[id]; if (['hand', 'fall', 'lock', 'caretaker'].includes(o.at)) continue; if (w.free === 'hooks' && o.at[0] === 'H') continue; look(id, o.x, o.y); }
+      for (const id in w.things) { const o = w.things[id]; if (['hand', 'fall', 'lock', 'caretaker', 'table'].includes(o.at)) continue; if (w.free === 'hooks' && o.at[0] === 'H') continue; look(id, o.x, o.y); }
       const c = LOCK.kasten; if (w.locks.kasten && !w.lamps[2].on) look('kasten', c.x, c.y);
       const g = grip(w); look('cart', g.x, g.y, R * .95); out = !!goal;
     }
@@ -224,7 +241,7 @@ function hand(w, say) {
     w.pale = firm ? 0 : w.pale + DT; if (cut || w.pale > TUNE.fade) { say('fade', { id: w.held, x: a.x, y: a.y }); if (w.held === 'cart') w.held = null; else if (!cut && hookNear(w)) letGo(w, say); else drop(w, say); w.pale = 0; }
   } else if (goal && there && firm && out && !(w.things[goal]?.at[0] === 'H' && w.t - w.tug > 30 && w.calm < TUNE.dwell)) { // from a hook: tap, or wait; whoever only passes takes nothing with him
     if (goal === 'cart') { w.held = 'cart'; w.grip = grip(w).x - w.head.x; say('grab', { id: 'cart', x: a.x, y: a.y }); }
-    else if (w.things[goal]) { w.held = goal; w.things[goal].at = 'hand'; w.things[goal].heard = false; w.free = null; w.pale = 0; say('grab', { id: goal, x: a.x, y: a.y }); goal = null; }
+    else if (w.things[goal]) { w.held = goal; w.things[goal].at = 'hand'; w.things[goal].heard = false; w.free = null; w.pale = 0; say('grab', { id: goal, x: a.x, y: a.y }); if (goal === w.les?.id) w.dress = { p: 0, x: a.x, y: a.y }; goal = null; }
   }
   // locks and the lever
   if (goal && LOCK[goal] && there && firm && (w.held || goal === 'kasten')) {
@@ -288,7 +305,7 @@ const soon = w => { let a = 0; w.lamps.forEach((l, i) => { if (!l.on || i === 1)
 /** The first night: when the lever is taken (or the lamp has burnt for a while) he comes once, shines through the door of the chamber and goes back to his tea. He sees nothing on the way there and hears nothing until he sits. */
 const strayed = w => w.lamps[3].on || KEYS.some(id => w.things[id].at !== 'place');
 function caretaker(w, say) {
-  const m = w.man, t = m.torch; if (w.over) return;
+  const m = w.man, t = m.torch; if (w.over || m.away) return;
   if (w.bat.mode !== 'coffin' && w.bat.mode !== 'toCoffin' && m.mode !== 'catch') look(w, say); else m.alarm = 0;
   if (m.mode === 'catch') { m.tm += DT; const d = w.bat.x - m.x, v = 6 * DT; if (abs(d) > .5) { m.x += clamp(d, -v, v); m.dir = d > 0 ? 1 : -1; } if (abs(w.bat.x - 6) < 2 && w.bat.y < 3.1 && m.y > 0 && m.y < UP) m.y = Math.max(0, m.y - v); if (m.tm >= T.net) w.over = 'caught'; return aim(w, w.bat.x, w.bat.y); }
   if (m.round === 'due' && m.mode !== 'sit') m.round = null; if (m.round) { if (strayed(w)) { m.round = null; if (m.quiet) { m.quiet = false; m.goal = null; m.mode = 'walk'; } } else if (m.round === 'due' && m.mode === 'sit' && (w.held === 'hebel' || w.locks.kasten || due(w, 0))) { m.round = 'go'; m.quiet = true; m.tm = 0; say('note', { why: 'light', x: m.x, y: m.y + 1.9 }); } }
@@ -306,8 +323,8 @@ function caretaker(w, say) {
   else if (g.kind === 'bat') { if (m.mode !== 'search') { m.mode = 'walk'; if (walkTo(w, g.x, g.y, say)) { m.mode = 'search'; m.tm = 0; m.span = T.search; } } }
   else if (g.kind === 'light') { if (m.mode !== 'switch' && m.mode !== 'search') { m.mode = 'walk'; if (walkTo(w, g.x, g.y, say)) { m.tm = 0; m.mode = w.lamps[g.lamp].on === (g.lamp !== 1) ? 'switch' : 'search'; m.span = T.look; } } }
   else if (g.kind === 'noise') { const o = w.things[g.id]; if (o.at === 'floor') { g.x = clamp(o.x - .3 * (o.x > m.x ? 1 : -1), .4, 11.6); g.y = o.y > 3 ? UP : 0; } if (m.mode !== 'search') { m.mode = 'walk'; if (walkTo(w, g.x, g.y, say)) { m.mode = 'search'; m.tm = 0; m.span = T.search; } } }
-  else if (g.kind === 'bring') { m.mode = 'walk'; if (walkTo(w, g.x, g.y, say)) { if ((m.tm += DT) > T.tidy) { for (const id of g.ids) { const o = w.things[id]; if (id === 'hebel') { o.at = 'place'; o.x = THING.hebel.x; o.y = THING.hebel.y; } else { const s = slot(w); o.at = 'board'; o.x = s.x; o.y = s.y; } say('board', { id, x: o.x, y: o.y }); m.carries = m.carries.filter(c => c !== id); } m.goal = null; m.tm = 0; } } else m.tm = 0; }
-  else if (g.kind === 'home') { m.mode = 'home'; if (walkTo(w, H.chair.x, 0, say)) { m.goal = null; m.mode = 'sit'; m.dir = 1; m.hmd = false; if (m.deaf) { m.deaf = false; const o = w.things.hebel; if (o.at === 'floor' && o.x > 5.4) o.heard = true; for (const l of w.lamps) if (l.on) l.since = Math.max(0, (T.notice[l.id] || 0) - T.tea); } if (!m.missed && !['place', 'board'].includes(w.things.stern.at)) { m.missed = true; say('hm', { why: 'board', x: m.x, y: m.y + 1.9 }); } } }
+  else if (g.kind === 'bring') { m.mode = 'walk'; if (walkTo(w, g.x, g.y, say)) { if ((m.tm += DT) > T.tidy) { for (const id of g.ids) { const o = w.things[id]; if (id === w.les?.id) { o.at = 'place'; o.x = w.les.x; o.y = w.les.y; } else if (id === 'hebel') { o.at = 'place'; o.x = THING.hebel.x; o.y = THING.hebel.y; } else { const s = slot(w); o.at = 'board'; o.x = s.x; o.y = s.y; } say('board', { id, x: o.x, y: o.y }); m.carries = m.carries.filter(c => c !== id); } m.goal = null; m.tm = 0; } } else m.tm = 0; }
+  else if (g.kind === 'home') { m.mode = 'home'; if (walkTo(w, H.chair.x, 0, say)) { m.goal = null; m.mode = 'sit'; m.dir = 1; m.hmd = false; if (m.deaf) { m.deaf = false; const o = w.things.hebel; if (o.at === 'floor' && o.x > 5.4) o.heard = true; for (const l of w.lamps) if (l.on) l.since = Math.max(0, (T.notice[l.id] || 0) - T.tea); } if (!w.les && !m.missed && !['place', 'board'].includes(w.things.stern.at)) { m.missed = true; say('hm', { why: 'board', x: m.x, y: m.y + 1.9 }); } } }
   if (m.mode === 'switch') { m.tm += DT; if (m.tm >= T.off) { const l = w.lamps[g.lamp]; if (g.lamp === 1 ? !l.on : l.on) light(w, g.lamp, g.lamp === 1, 'man', say); m.tm = 0; if (g.lamp === 1) { m.goal = null; m.mode = 'walk'; } else { m.mode = 'search'; m.span = T.puzzled; } } }
   if (m.mode === 'search') {
     m.tm += DT; const f = m.tm / m.span; m.dir = f < .35 || f > .8 ? m.dir0 : -m.dir0; ax = m.x + m.dir * T.ahead * (f < .5 ? .7 : 1);
@@ -315,6 +332,7 @@ function caretaker(w, say) {
     if (m.tm >= m.span) { if (g?.id && w.things[g.id].heard) w.things[g.id].heard = false; /* never twice for the same noise */ m.goal = null; m.tm = 0; m.mode = 'walk'; }
   } else m.dir0 = m.dir;
   for (const id of m.carries) { const o = w.things[id]; o.x = m.x - .2 * m.dir; o.y = m.y + .8; }
+  if (w.les?.man === 'tea') { const o = w.things[w.les.id]; if (o.at === 'table' || o.at === 'place') o.at = m.mode === 'sit' || m.x > 9.2 && m.mode !== 'home' ? 'table' : 'place'; } // what lies before him on the table is his as long as he is there
   t.on = m.mode !== 'sit'; aim(w, ax, ay);
 }
 function aim(w, x, y) { // the circle glides, it never jumps
@@ -331,6 +349,7 @@ function plan(w, say) {
   if (!w.lamps[1].on && w.lamps[1].since === 0 && m.y === 0 && m.x > 8) { if ((m.dark = (m.dark || 0) + DT) > T.notice.kueche || had !== 'sit') { m.dark = 0; m.goal = { kind: 'light', lamp: 1, x: 10.25, y: 0 }; go('light'); } return; }
   let best = -1, d = 1e9; w.lamps.forEach((l, i) => { if (T.stays || !due(w, i)) return; const up = i === 3, c = abs(m.x - l.x) + (up !== m.y > 1 ? 9 : 0); if (c < d) { d = c; best = i; } });
   if (best >= 0) { const l = H.lamps[best]; m.goal = { kind: 'light', lamp: best, x: l.knob ? l.knob.x : LOCK.kasten.x + .3, y: best === 3 ? UP : 0 }; return go('light'); }
+  if (m.carries.includes(w.les?.id)) { m.goal = { kind: 'bring', ids: [w.les.id], x: w.les.x + .4, y: 0 }; return; } // the clothes go back to where he keeps them
   const lever = m.carries.filter(id => id === 'hebel'), keys = m.carries.filter(id => id !== 'hebel');
   if (lever.length) { m.goal = { kind: 'bring', ids: lever, x: THING.hebel.x + .4, y: 0 }; return; } if (keys.length) { m.goal = { kind: 'bring', ids: keys, x: H.board[0].x, y: 0 }; return; }
   for (const id of fallen) if (w.things[id].at === 'floor') { const o = w.things[id]; if (had !== 'sit' && roomAt(o.x, o.y) === roomAt(m.x, m.y + 1)) { m.goal = { kind: 'noise', id, x: o.x, y: o.y > 3 ? UP : 0 }; return; } }

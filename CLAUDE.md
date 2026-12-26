@@ -9,7 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.16.0)
-├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.3.0)
+├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.4.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -114,7 +114,7 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 
 ### Graf Langfinger (folder `langfinger`)
 
-Stealth game for one finger, a prototype (v0.3.0). Rewritten from scratch in 0.3.0; the thief between lamp and wall and the "size law" of 0.2 are gone. Vanilla ES modules, no build step, no library, no request to another host.
+Stealth game for one finger, a prototype (v0.4.0). Rewritten from scratch in 0.3.0; the thief between lamp and wall and the "size law" of 0.2 are gone. Vanilla ES modules, no build step, no library, no request to another host.
 
 **Principle:** a small bat flies through its old castle, now a museum. Where a lamp burns, its shadow stands on the wall as a Count, and only this shadow has hands: when he became a bat, arms and strength stayed in the shadow. Goal: open the coffin (two locks) and lie down in it before six.
 
@@ -126,14 +126,16 @@ Stealth game for one finger, a prototype (v0.3.0). Rewritten from scratch in 0.3
 - The caretaker switches off every light that burns and tidies up what falls. Keys on hooks and in locks stay, also after being caught
 - One view: the house in section, like a doll's house. Switching to a bird's-eye view was examined and rejected (the figure jumps, the same finger movement means something else); if ever, a game of its own
 - The finger moves the Count's head, relative to where it went down; the bat goes the same way. A drag never changes the lamp by accident (1.2 m of pushing beyond the edge, never into the caretaker's room). A tap on a knob, the coffin or a thing sends the bat there, a tap elsewhere opens the hand
+- Five short nights come before the castle (`nights.js`): same house, same rules, one new thing each (hand, size, hiding, luring him away, pale in the moonlight), and each gives the Count a piece of his clothes back. What is not needed is not there (`school` in `sim.js`: things `at: 'lock'`, the caretaker `away`). One sentence on the card before, none during play. All of them can be chosen in the pause menu (row of hangers, the coffin is the castle); whoever has won before starts in the castle. `?nacht=1` to `5`
+- In each night a player who does nothing but what the hand shows must get dressed (`play.mjs`, `obey`); hints come from `teach` in `main.js`
 - No text during play: hints are a hand that shows the gesture (`learn` in `main.js`). Why the shadow can grab is said on the title
 - `sim.js` is deterministic (60 Hz, no random numbers) and knows nothing of drawing or sound; the light formula exists once, in `light.js`, and is written into the shader from there (`glsl`)
 - Look: flat inks, light cut as lines, the leading Count is the only large black shape. The figures have white outlines, the house has not
-- Sound: 132 BPM, the Count is the bass, the torch cuts him out, a distorted guitar comes with the caretaker. Second piece `ruhig`
+- Sound: 132 BPM, the Count is the bass, the torch cuts him out. The caretaker has two styles on the same clock and harmony: calm he whistles his own tune (it answers the riff, in the last eight bars both play together) to finger snaps, brushes and a clean guitar, in swing; startled the whistle breaks off, the beat becomes straight and the distorted guitar takes over. `p.heat` in `audio.js` is the way between them: up in a quarter of a second, down in about four. The metal guitar never plays while he is calm (asked for by the user), so whistling means safe. Second piece `ruhig` with the same rule
 
-**Files:** `house.js` the house as data (the format a level editor would write), `light.js`, `sim.js` rules and caretaker (`TUNE`), `view.js` one WebGL pass for the wall and a 2D canvas above, `figures.js`, `plan.js` the small plan on the cards, `audio.js`, `input.js`, `main.js` cards, hints, saving (`localStorage` key `langfinger:v2`), `proof.js` a winning run written by the solver, `probe.html` still pictures, `audiotest.html` sounds
+**Files:** `nights.js` the short nights and the clothes as paths (used by picture and plan), `house.js` the house as data (the format a level editor would write), `light.js`, `sim.js` rules and caretaker (`TUNE`), `view.js` one WebGL pass for the wall and a 2D canvas above, `figures.js`, `plan.js` the small plan on the cards, `audio.js`, `input.js`, `main.js` cards, hints, saving (`localStorage` key `langfinger:v2`), `proof.js` a winning run written by the solver, `probe.html` still pictures, `audiotest.html` sounds
 
-**Testing**, all of them after a change of rules or rooms: `node langfinger/test/solve.mjs --write` (every task is found, none without its trick, whole nights by test players, about a minute), `blind.mjs` (who ignores the caretaker does not get through), `look.mjs` (measures the picture), `play.mjs <folder>` (browser, about two minutes). The kitchen is balanced narrowly: 0.1 s more until the net and its key can be taken beside him. Known weakness: library and finale alone can be done without minding the caretaker. `?room=biblio`, `?watch` plays the proof, `?low` cheap rendering. Tested only with scripted players, not with children
+**Testing**, all of them after a change of rules or rooms: `node langfinger/test/solve.mjs --write` (the short nights with and without their trick and after wild play: `naechte`; every task is found, none without its trick, whole nights by test players, about a minute), `blind.mjs` (who ignores the caretaker does not get through), `look.mjs` (measures the picture), `play.mjs <folder>` (browser, about two minutes). The kitchen is balanced narrowly: 0.1 s more until the net and its key can be taken beside him. Known weakness: library and finale alone can be done without minding the caretaker. `?room=biblio`, `?watch` plays the proof, `?low` cheap rendering. Tested only with scripted players, not with children
 
 ### Pocket Heist
 

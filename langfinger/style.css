@@ -48,9 +48,13 @@ button:active{translate:0 2px}button:focus-visible{outline:3px solid #fff;outlin
 #won h2{font-size:clamp(38px,11vw,58px);color:var(--gold)}#won p{font-size:23px;text-align:center;text-wrap:balance}#won .scene{width:min(100%,calc(38vh * 1.786))}
 #won .row{margin-top:10px}.card .row .gold{flex:1.25;padding:6px 8px}
 @media (max-width:360px){.card .row button{padding:6px 6px;font-size:19px}.card .row .gold{font-size:21px}}
+/* dressed: his portrait. The nights as a row of hangers */
+.portrait{position:static;inset:auto;height:auto;display:block;width:min(100%,calc(40vh * 1.4286),460px);aspect-ratio:300/210;animation:proud .7s cubic-bezier(.2,1.4,.4,1) both}@keyframes proud{from{transform:translateY(24px) scale(.9);opacity:0}}
+#worn h2{color:var(--gold);font-size:clamp(30px,9vw,44px)}#worn p{font-size:clamp(20px,5.6vw,24px);text-align:center;text-wrap:balance}#worn .gold{margin-top:6px}#worn.gone{transition:opacity .3s}
+.hangers{display:flex;justify-content:space-between;gap:4px;width:100%}.hangers button{flex:1;max-width:60px;min-width:44px;height:52px;min-height:0;padding:5px 3px;border:3px solid transparent;border-radius:10px;background:none}.hangers button.on{border-color:var(--gold)}.hangers svg{display:block;width:100%;height:100%}@media (hover:hover){.hangers button:hover{background:#1b1840}}
 /* low and wide: side by side */
 @media (max-height:560px) and (min-aspect-ratio:1){#title{grid-template:1fr auto/1fr 1.1fr;column-gap:22px;align-items:center}#title header{align-self:end}#title h1{font-size:min(10.5vw,19vh);margin-top:.2em}#title p{font-size:clamp(16px,6vh,20px)}#title .plan{grid-area:1/2/3/3;--ph:86vh}
-.card{grid-template-columns:1fr 1fr;align-items:center;column-gap:22px;--ph:64vh}#pause{--ph:88vh}#won h2{font-size:min(8vw,15vh);white-space:nowrap}#won p{font-size:min(23px,6vh)}#won .row,.card .col{gap:min(14px,3vh)}#won .row{margin-top:0}.scene,#won .scene{width:min(100%,calc(52vh * 1.786))}}
+.card{grid-template-columns:1fr 1fr;align-items:center;column-gap:22px;--ph:64vh}#pause{--ph:88vh}#won h2{font-size:min(8vw,15vh);white-space:nowrap}#won p{font-size:min(23px,6vh)}#won .row,.card .col{gap:min(14px,3vh)}#won .row{margin-top:0}.scene,#won .scene{width:min(100%,calc(52vh * 1.786))}.portrait{width:min(100%,calc(74vh * 1.4286))}}
 
 /* thrown out */
 .keeper{animation:keeper 1.5s both}@keyframes keeper{0%,72%{opacity:1}73%,100%{opacity:0}}
