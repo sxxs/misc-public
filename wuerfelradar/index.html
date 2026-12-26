@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="robots" content="noindex">
+<title>Würfelradar (Durchstich)</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #111; color: #fff; font: 16px/1.35 system-ui, sans-serif; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#status { padding: 10px 14px; background: #1d2530; min-height: 76px; }
+#status b { display: block; font-size: 20px; }
+#status span { color: #c3cedb; font-size: 14px; }
+#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+#stage video, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#stage video { object-fit: contain; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: #1d2530; }
+button, select { min-height: 44px; padding: 0 14px; font: inherit; font-size: 16px; color: #fff; background: #37475a; border: 0; border-radius: 8px; }
+button.main { background: #1f7a4d; font-weight: 600; }
+button:disabled { opacity: .4; }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #111; }
+#start button { font-size: 24px; min-height: 72px; padding: 0 48px; }
+#start p { max-width: 34em; margin: 0; }
+#diag { max-height: 46dvh; overflow: auto; padding: 10px 14px; background: #161c24; font-size: 14px; touch-action: pan-y; }
+#diag label { display: grid; grid-template-columns: 1fr 4.5em; margin: 8px 0; }
+#diag input { grid-column: 1 / 3; width: 100%; height: 32px; margin: 0; }
+#diag output { text-align: right; }
+#diag select { width: 100%; }
+#diag pre { white-space: pre-wrap; margin: 6px 0; font: 12px/1.4 ui-monospace, monospace; }
+/* phone on its side: controls beside the picture, otherwise the picture gets too low */
+@media (orientation: landscape) and (max-height: 600px) {
+  body { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 250px; }
+  #stage { grid-area: 1 / 1 / 4 / 2; }
+  #status { grid-area: 1 / 2; padding: 6px 10px; }
+  #status b { font-size: 17px; }
+  #status span { font-size: 12px; display: block; }
+  #diag { grid-area: 2 / 2; max-height: none; }
+  body > .bar { grid-area: 3 / 2; }
+  #diag:not([hidden]) + .bar button:is(#corners, #learn, #turn) { display: none; }
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="status"><b id="title"></b><span id="hint"></span></div>
+<div id="stage"><video id="video" playsinline muted autoplay></video><canvas id="overlay"></canvas></div>
+<div id="diag" hidden>
+  <pre id="info"></pre>
+  <label id="cameraRow">Kamera<output></output><select id="camera"></select></label>
+  <label id="zoomRow" hidden>Zoom<output id="zoomOut"></output><input id="zoom" type="range"></label>
+  <div id="sliders"></div>
+  <div class="bar">
+    <button id="save">Bild speichern</button>
+    <button id="copy">Protokoll kopieren</button>
+    <button id="reset">Werte zurücksetzen</button>
+  </div>
+  <pre id="log"></pre>
+</div>
+<div class="bar">
+  <button id="cornersOk" class="main" hidden>Ecken passen</button>
+  <button id="turn" hidden></button>
+  <button id="again" class="main" hidden>Neues Muster</button>
+  <button id="corners" hidden>Ecken neu</button>
+  <button id="learn" hidden>Farben neu</button>
+  <button id="diagBtn">Diagnose</button>
+</div>
+<div id="start">
+  <h1>Würfelradar</h1>
+  <p>Leeres weißes A4-Blatt hinlegen, iPhone fest anlehnen, die Rückkamera schaut auf das ganze Blatt. Bilder bleiben auf dem Gerät.</p>
+  <button id="go" class="main">Start</button>
+  <p id="startError" role="alert"></p>
+  <small id="version"></small>
+</div>
+
+<script id="core">
+// Pure logic: no DOM, no clock, no randomness. The tests load exactly this block.
+// Sheet coordinates in cm: x to the right, y away from the camera, origin front left.
+// Image coordinates in pixels of the working image, unless "centred" is said.
+const Core = (() => {
+  'use strict';
+
+  const DEFAULTS = {
+    workLong: 960,      // long side of the working image, px
+    margin: 0.5,        // ignored rim of the sheet, cm
+    satMin: 0.35,       // saturation a pixel needs, relative to the paper
+    hueTol: 22,         // greatest hue difference to a learned colour, degrees
+    skinSat: 0.15,      // warm tint above this counts as skin when the area is large
+    minArea: 0.35,      // smaller blobs are noise, cm² as seen by the camera
+    maxWidth: 4,        // larger blobs are no pieces (hand, table edge), cm
+    maxHeight: 5.5,     // cm
+    motionDiff: 0.07,   // brightness change that counts as motion, share of the mean
+    motionShare: 0.15,  // this much of the sheet has to change, percent
+    stillMs: 700,       // rest before measuring
+    checkMs: 1500,      // rest before the copy is checked
+    unclearMs: 4000,    // rest before the app says that the number is wrong
+    frames: 5,          // frames per measurement
+    tolerance: 4,       // hit, cm
+    far: 12,            // slowest beeping from here on, cm
+    pauseFar: 600, pauseNear: 70, beepMs: 50, pieceMs: 1200, hitMs: 800, buzzMs: 350, gapMs: 400,
+  };
+
+  const COLORS = [
+    { id: 'rot', name: 'rot', hue: 0, freq: 523.25, one: 'ein rotes', many: 'rote', css: '#ff4040' },
+    { id: 'gelb', name: 'gelb', hue: 50, freq: 392.0, one: 'ein gelbes', many: 'gelbe', css: '#ffd900' },
+    { id: 'gruen', name: 'grün', hue: 135, freq: 329.63, one: 'ein grünes', many: 'grüne', css: '#27c25a' },
+    { id: 'blau', name: 'blau', hue: 218, freq: 261.63, one: 'ein blaues', many: 'blaue', css: '#4a90ff' },
+  ];
+  const colorOf = (id) => COLORS.find((c) => c.id === id);
+  const WORDS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+
+  // ---------- geometry ----------
+
+  // 3x3 matrix that maps four points to four points, h33 = 1
+  function homography(from, to) {
+    const A = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = from[i], [u, v] = to[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+    }
+    for (let c = 0; c < 8; c++) {
+      let p = c;
+      for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      if (Math.abs(A[p][c]) < 1e-9) return null;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = 0; r < 8; r++) {
+        if (r === c) continue;
+        const k = A[r][c] / A[c][c];
+        if (k) for (let j = c; j < 9; j++) A[r][j] -= k * A[c][j];
+      }
+    }
+    return [...A.map((row, i) => row[8] / row[i]), 1];
+  }
+
+  function invert(m) {
+    const [a, b, c, d, e, f, g, h, i] = m;
+    const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g;
+    const det = a * A + b * B + c * C;
+    return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map((x) => x / det);
+  }
+
+  function project(m, x, y) {
+    const w = m[6] * x + m[7] * y + m[8];
+    return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w];
+  }
+
+  // Four taps in any order -> front left, front right, back right, back left.
+  // Front is the edge that lies lowest in the image. null if they form no proper sheet.
+  function sortCorners(points) {
+    if (points.length !== 4) return null;
+    const cx = points.reduce((s, p) => s + p[0], 0) / 4, cy = points.reduce((s, p) => s + p[1], 0) / 4;
+    // descending angle runs from left to right along the lower edge
+    const q = [...points].sort((a, b) => Math.atan2(b[1] - cy, b[0] - cx) - Math.atan2(a[1] - cy, a[0] - cx));
+    let front = 0;
+    for (let i = 1; i < 4; i++) if (q[i][1] + q[(i + 1) % 4][1] > q[front][1] + q[(front + 1) % 4][1]) front = i;
+    const s = [0, 1, 2, 3].map((i) => q[(front + i) % 4]);
+    let area = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = s[i], b = s[(i + 1) % 4], c = s[(i + 2) % 4];
+      if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= 0) return null; // not convex
+      area += (a[0] * b[1] - b[0] * a[1]) / 2;
+    }
+    return Math.abs(area) < 400 ? null : s;
+  }
+
+  const LANDSCAPE = [29.7, 21], PORTRAIT = [21, 29.7];
+
+  // Camera pose from the sheet. The focal length is unknown; the known shape of A4 gives it,
+  // helped by the usual values of the normal and the ultra-wide lens of an iPhone.
+  function pose(corners, size, width, height) {
+    const [sw, sh] = size, long = Math.max(width, height);
+    const H = homography([[0, 0], [sw, 0], [sw, sh], [0, sh]], corners.map(([x, y]) => [x - width / 2, y - height / 2]));
+    if (!H) return null;
+    let best = null;
+    for (let f = 0.32 * long; f < 1.7 * long; f *= 1.015) {
+      const a = [H[0] / f, H[3] / f, H[6]], b = [H[1] / f, H[4] / f, H[7]];
+      const na = Math.hypot(...a), nb = Math.hypot(...b);
+      const cos = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (na * nb);
+      const prior = Math.min(Math.log(f / long / 0.78) ** 2, Math.log(f / long / 0.42) ** 2);
+      const cost = Math.log(na / nb) ** 2 + cos * cos + 0.02 * prior;
+      if (!best || cost < best.cost) best = { cost, f, a, b, scale: 1 / Math.sqrt(na * nb) };
+    }
+    let { f, a, b, scale } = best;
+    if (H[8] * scale < 0) scale = -scale;
+    a = a.map((x) => x * scale); b = b.map((x) => x * scale);
+    const t = [H[2] / f * scale, H[5] / f * scale, H[8] * scale];
+    const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const cam = [-dot(a, t), -dot(b, t), Math.abs(dot(n, t))];
+    const d = Math.hypot(cam[0] - sw / 2, cam[1] - sh / 2);
+    return { size, corners, width, height, H, G: invert(H), f, cost: best.cost, cam, angle: Math.atan2(cam[2], d) * 180 / Math.PI };
+  }
+
+  // Lies the sheet with its long or its short side towards the camera?
+  function geometry(corners, width, height, size) {
+    if (size) return pose(corners, size, width, height);
+    const l = pose(corners, LANDSCAPE, width, height), p = pose(corners, PORTRAIT, width, height);
+    if (!l || !p) return l || p;
+    return p.cost < l.cost ? p : l;
+  }
+
+  const toSheet = (geo, x, y) => project(geo.G, x - geo.width / 2, y - geo.height / 2);
+  const toImage = (geo, x, y) => { const p = project(geo.H, x, y); return [p[0] + geo.width / 2, p[1] + geo.height / 2]; };
+
+  function bounds(geo) {
+    const xs = geo.corners.map((c) => c[0]), ys = geo.corners.map((c) => c[1]);
+    return {
+      x0: Math.max(0, Math.floor(Math.min(...xs))), x1: Math.min(geo.width - 1, Math.ceil(Math.max(...xs))),
+      y0: Math.max(0, Math.floor(Math.min(...ys))), y1: Math.min(geo.height - 1, Math.ceil(Math.max(...ys))),
+    };
+  }
+
+  // ---------- colours ----------
+
+  const hueDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+  function hueOf(r, g, b) {
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (d <= 0) return 0;
+    const h = max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+    return (h * 60 + 360) % 360;
+  }
+
+  const COLS = 8, ROWS = 6;
+
+  // Brightness and tint of the bare paper on a coarse grid, per channel
+  function paperMap(data, inside, box, width) {
+    const bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1;
+    const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    let n = 0;
+    for (let y = 0; y < bh; y += 2) for (let x = 0; x < bw; x += 2) {
+      if (!inside[y * bw + x]) continue;
+      const i = ((y + box.y0) * width + x + box.x0) * 4;
+      hist[0][data[i]]++; hist[1][data[i + 1]]++; hist[2][data[i + 2]]++; n++;
+    }
+    const base = hist.map((h) => { let s = 0, v = 255; while (v > 1 && (s += h[v]) < n * 0.3) v--; return Math.max(v, 1); });
+    const cells = Array.from({ length: COLS * ROWS }, () => [0, 0, 0, 0, 0]);
+    for (let y = 0; y < bh; y += 2) for (let x = 0; x < bw; x += 2) {
+      if (!inside[y * bw + x]) continue;
+      const c = cells[Math.min(ROWS - 1, (y * ROWS / bh) | 0) * COLS + Math.min(COLS - 1, (x * COLS / bw) | 0)];
+      c[4]++;
+      const i = ((y + box.y0) * width + x + box.x0) * 4;
+      const r = data[i] / base[0], g = data[i + 1] / base[1], b = data[i + 2] / base[2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      if (max < 0.4 || (max - min) / max > 0.22) continue;
+      c[0] += data[i]; c[1] += data[i + 1]; c[2] += data[i + 2]; c[3]++;
+    }
+    let grid = cells.map((c) => (c[3] > 12 && c[3] > c[4] * 0.15 ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : null));
+    if (!grid.some(Boolean)) grid = grid.map(() => base);
+    while (grid.some((c) => !c)) { // covered cells take the mean of their neighbours
+      grid = grid.map((c, k) => {
+        if (c) return c;
+        const x = k % COLS, y = (k / COLS) | 0, near = [];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (x + dx < 0 || x + dx >= COLS || y + dy < 0 || y + dy >= ROWS) continue;
+          const o = grid[(y + dy) * COLS + x + dx];
+          if (o) near.push(o);
+        }
+        return near.length ? [0, 1, 2].map((j) => near.reduce((s, o) => s + o[j], 0) / near.length) : null;
+      });
+    }
+    return (x, y, out) => {
+      const gx = Math.min(COLS - 1, Math.max(0, x * COLS / bw - 0.5)), gy = Math.min(ROWS - 1, Math.max(0, y * ROWS / bh - 0.5));
+      const ix = Math.min(COLS - 2, gx | 0), iy = Math.min(ROWS - 2, gy | 0), fx = gx - ix, fy = gy - iy;
+      const a = grid[iy * COLS + ix], b = grid[iy * COLS + ix + 1], c = grid[(iy + 1) * COLS + ix], d = grid[(iy + 1) * COLS + ix + 1];
+      for (let j = 0; j < 3; j++) out[j] = Math.max(1, (a[j] * (1 - fx) + b[j] * fx) * (1 - fy) + (c[j] * (1 - fx) + d[j] * fx) * fy);
+    };
+  }
+
+  // Finds the coloured pieces. protos: learned colours [{ id, hue, sat }], or null before learning.
+  // Returns pieces { color, x, y, width, height, hue, sat, covered, box } and odd things (hand, table edge).
+  function detect(img, geo, protos, cfg) {
+    const { data, width } = img, { G, cam, f } = geo, [sw, sh] = geo.size;
+    const box = bounds(geo), bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1, N = Math.max(0, bw * bh);
+    const inside = new Uint8Array(N), gu = new Float32Array(N), gv = new Float32Array(N);
+    const m = cfg.margin;
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const [u, v] = project(G, x + box.x0 - geo.width / 2, y + box.y0 - geo.height / 2);
+      const k = y * bw + x;
+      gu[k] = u; gv[k] = v;
+      inside[k] = u >= m && u <= sw - m && v >= m && v <= sh - m ? 1 : 0;
+    }
+    const paper = paperMap(data, inside, box, width), white = [1, 1, 1];
+    const label = new Uint8Array(N), hue = new Float32Array(N), sat = new Float32Array(N);
+    const OTHER = 9, SKIN = 8;
+    const need = protos ? protos.map((p) => Math.min(cfg.satMin, 0.6 * p.sat)) : [];
+    const lowest = Math.min(cfg.satMin, cfg.skinSat, ...need);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const k = y * bw + x;
+      if (!inside[k]) continue;
+      const i = ((y + box.y0) * width + x + box.x0) * 4;
+      paper(x, y, white);
+      const r = data[i] / white[0], g = data[i + 1] / white[1], b = data[i + 2] / white[2];
+      const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      if (d < 0.08 || max < 0.1 || d < lowest * max) continue;
+      const s = d / max, h = hueOf(r, g, b);
+      hue[k] = h; sat[k] = s;
+      if (!protos) { if (s >= cfg.satMin) label[k] = OTHER; continue; }
+      let best = -1, bd = cfg.hueTol;
+      for (let p = 0; p < protos.length; p++) { const dh = hueDiff(h, protos[p].hue); if (dh <= bd) { bd = dh; best = p; } }
+      if (best >= 0 && s >= need[best]) label[k] = best + 1; else if (s >= cfg.satMin) label[k] = OTHER;
+    }
+    // A hand is pale, its patches may look like any warm colour: one mask for all of it.
+    // Only its size tells it from the glow around a red piece.
+    const skin = new Uint8Array(N);
+    for (let k = 0; k < N; k++) if (sat[k] >= cfg.skinSat && hueDiff(hue[k], 18) < 32) skin[k] = SKIN;
+
+    const parts = [], odd = [];
+    for (const px of components(label)) {
+      const blob = measure(px), lab = label[px[0]];
+      if (blob.area < cfg.minArea) continue;
+      if (blob.width > cfg.maxWidth || blob.height > cfg.maxHeight) { odd.push(blob); continue; }
+      if (lab === OTHER && protos) { if (blob.area > 4 * cfg.minArea) odd.push(blob); continue; }
+      blob.color = protos ? protos[lab - 1].id : null;
+      parts.push(blob);
+    }
+    if (!odd.length) for (const px of components(skin)) {
+      const blob = measure(px);
+      if (blob.area > 4 && (blob.width > cfg.maxWidth || blob.height > cfg.maxHeight)) odd.push(blob);
+    }
+    return { parts, odd };
+
+    // Connected areas of the same label as lists of pixels; a gap of one pixel does not split a piece
+    function components(mask) {
+      const seen = new Uint8Array(N), stack = [], list = [];
+      for (let start = 0; start < N; start++) {
+        if (!mask[start] || seen[start]) continue;
+        const px = [];
+        seen[start] = 1; stack.push(start);
+        while (stack.length) {
+          const k = stack.pop(), x = k % bw, y = (k / bw) | 0;
+          px.push(k);
+          for (let yy = Math.max(0, y - 2); yy <= Math.min(bh - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(bw - 1, x + 2); xx++) {
+            const o = yy * bw + xx;
+            if (mask[o] === mask[start] && !seen[o]) { seen[o] = 1; stack.push(o); }
+          }
+        }
+        if (px.length >= 12) list.push(px);
+      }
+      return list;
+    }
+
+    // Everything above the table is seen on the same ray from the point below the camera, only farther out.
+    // So in polar coordinates around that point the direction is right, and the near rim is the foot.
+    function measure(px) {
+      let mu = 0, mv = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, hx = 0, hy = 0;
+      const sats = [];
+      for (const k of px) {
+        const x = k % bw, y = (k / bw) | 0;
+        mu += gu[k]; mv += gv[k];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const h = hue[k] * Math.PI / 180; hx += Math.cos(h) * sat[k]; hy += Math.sin(h) * sat[k];
+        sats.push(sat[k]);
+      }
+      mu /= px.length; mv /= px.length;
+      const mid = Math.atan2(mu - cam[0], mv - cam[1]);
+      const rs = [], as = [];
+      for (const k of px) {
+        const du = gu[k] - cam[0], dv = gv[k] - cam[1];
+        rs.push(Math.hypot(du, dv));
+        let a = Math.atan2(du, dv) - mid;
+        if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI;
+        as.push(a);
+      }
+      const at = (list, q) => list[Math.min(list.length - 1, Math.max(0, Math.round(q * (list.length - 1))))];
+      rs.sort((a, b) => a - b); as.sort((a, b) => a - b); sats.sort((a, b) => a - b);
+      const near = at(rs, 0.01), farR = at(rs, 0.99), left = at(as, 0.01), right = at(as, 0.99);
+      const steep = Math.atan2(cam[2], Math.hypot(mu - cam[0], mv - cam[1])) > 1.22; // more than 70°
+      let x, y, w, h;
+      if (steep) { // seen from above there is no foot: centre of the area, lowered from half a die
+        const k = 1 - 0.75 / cam[2];
+        x = cam[0] + (mu - cam[0]) * k; y = cam[1] + (mv - cam[1]) * k;
+        w = Math.max(...spread(px)); h = 0;
+      } else {
+        w = 2 * near * Math.tan(Math.min(1.4, (right - left) / 2));
+        const r = near + w / 2, a = mid + (left + right) / 2;
+        x = cam[0] + Math.sin(a) * r; y = cam[1] + Math.cos(a) * r;
+        h = Math.max(0, cam[2] * (1 - (near + w) / farR));
+      }
+      const scale = f / Math.hypot(cam[0] - x, cam[1] - y, cam[2]); // px per cm there
+      // foot hidden by something coloured in front of it?
+      let foot = 0, blocked = 0;
+      const low = new Map();
+      for (const k of px) { const c = k % bw, y = (k / bw) | 0; if (!(low.get(c) >= y)) low.set(c, y); }
+      for (const [c, y] of low) { foot++; for (let d = 1; d <= 4; d++) { const o = (y + d) * bw + c; if (y + d < bh && label[o] && label[o] !== label[px[0]]) { blocked++; break; } } }
+      return {
+        color: null, x, y, width: w, height: h, area: px.length / (scale * scale),
+        hue: (Math.atan2(hy, hx) * 180 / Math.PI + 360) % 360, sat: at(sats, 0.5),
+        covered: blocked / foot > 0.3, box: [x0 + box.x0, y0 + box.y0, x1 + box.x0, y1 + box.y0],
+      };
+    }
+
+    function spread(px) {
+      let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+      for (const k of px) { u0 = Math.min(u0, gu[k]); u1 = Math.max(u1, gu[k]); v0 = Math.min(v0, gv[k]); v1 = Math.max(v1, gv[k]); }
+      return [u1 - u0, v1 - v0];
+    }
+  }
+
+  // Four pieces of unknown colour -> learned colours. Returns { protos } or { error }.
+  function learn(parts) {
+    if (parts.length !== 4) return { error: `Ich sehe ${WORDS[parts.length] || parts.length} von vier Teilen.` };
+    let best = null;
+    const walk = (i, used, sum, pick) => {
+      if (i === 4) { if (!best || sum < best.sum) best = { sum, pick }; return; }
+      for (let c = 0; c < 4; c++) if (!used.includes(c)) walk(i + 1, [...used, c], sum + hueDiff(parts[i].hue, COLORS[c].hue), [...pick, c]);
+    };
+    walk(0, [], 0, []);
+    const protos = parts.map((p, i) => ({ id: COLORS[best.pick[i]].id, hue: p.hue, sat: p.sat }));
+    for (const p of protos) if (hueDiff(p.hue, colorOf(p.id).hue) > 50) return { error: 'Ich brauche je ein rotes, gelbes, grünes und blaues Teil.' };
+    for (const a of protos) for (const b of protos) if (a !== b && hueDiff(a.hue, b.hue) < 20) return { error: 'Zwei Farben sind sich zu ähnlich.' };
+    return { protos };
+  }
+
+  // ---------- rest and position of the phone ----------
+
+  // Mean brightness of 4x4 blocks inside the sheet; NaN outside
+  function blocks(img, geo) {
+    const { data, width } = img, box = bounds(geo), S = 4;
+    const cols = Math.floor((box.x1 - box.x0 + 1) / S), rows = Math.floor((box.y1 - box.y0 + 1) / S);
+    const out = new Float32Array(cols * rows).fill(NaN);
+    let sum = 0, n = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const X = box.x0 + c * S, Y = box.y0 + r * S;
+      const [u, v] = toSheet(geo, X + S / 2, Y + S / 2);
+      if (u < 0 || v < 0 || u > geo.size[0] || v > geo.size[1]) continue;
+      let t = 0;
+      for (let y = Y; y < Y + S; y++) for (let x = X; x < X + S; x++) { const i = (y * width + x) * 4; t += data[i] + 2 * data[i + 1] + data[i + 2]; }
+      out[r * cols + c] = t; sum += t; n++;
+    }
+    const mean = sum / Math.max(1, n) || 1;
+    for (let i = 0; i < out.length; i++) out[i] /= mean;
+    return out;
+  }
+
+  // Share of the sheet that differs between two block images, in percent
+  function motion(a, b, cfg) {
+    if (!a || !b || a.length !== b.length) return 100;
+    let n = 0, moved = 0;
+    for (let i = 0; i < a.length; i++) { if (a[i] !== a[i] || b[i] !== b[i]) continue; n++; if (Math.abs(a[i] - b[i]) > cfg.motionDiff) moved++; }
+    return n ? 100 * moved / n : 100;
+  }
+
+  const PATCH = 14, REACH = 12;
+
+  function patch(img, x, y, r) {
+    x = Math.round(x); y = Math.round(y);
+    if (x - r < 0 || y - r < 0 || x + r >= img.width || y + r >= img.height) return null;
+    const out = new Float32Array((2 * r + 1) ** 2);
+    let k = 0;
+    for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) { const i = (yy * img.width + xx) * 4; out[k++] = (img.data[i] + 2 * img.data[i + 1] + img.data[i + 2]) / 4; }
+    return out;
+  }
+
+  const cornerPatches = (img, geo) => geo.corners.map(([x, y]) => patch(img, x, y, PATCH));
+
+  // How far has the picture of the sheet corners moved since they were set? { px, corners } or null
+  function drift(img, geo, refs) {
+    const found = [];
+    geo.corners.forEach(([x, y], c) => {
+      const ref = refs[c], big = ref && patch(img, x, y, PATCH + REACH);
+      if (!big) return;
+      const mean = ref.reduce((s, v) => s + v, 0) / ref.length;
+      const contrast = ref.reduce((s, v) => s + Math.abs(v - mean), 0) / ref.length;
+      if (contrast < 6) return; // white table: nothing to hold on to
+      const n = 2 * PATCH + 1, bn = 2 * (PATCH + REACH) + 1;
+      let best = null;
+      for (let dy = -REACH; dy <= REACH; dy++) for (let dx = -REACH; dx <= REACH; dx++) {
+        let diff = 0;
+        for (let yy = 0; yy < n; yy += 2) for (let xx = 0; xx < n; xx += 2) diff += Math.abs(big[(yy + dy + REACH) * bn + xx + dx + REACH] - ref[yy * n + xx]);
+        diff += 1e-3 * Math.hypot(dx, dy);
+        if (!best || diff < best.diff) best = { diff, dx, dy };
+      }
+      if (best.diff / (Math.ceil(n / 2) ** 2) < contrast * 0.5) found.push(Math.hypot(best.dx, best.dy));
+    });
+    if (found.length < 2) return null;
+    found.sort((a, b) => a - b);
+    return { px: found[found.length >> 1], corners: found.length };
+  }
+
+  // ---------- judging ----------
+
+  // Cheapest assignment of n wanted and m found places by trying all of them.
+  // Returns pairs [wanted index, found index], as many as the smaller list has.
+  function assign(want, have) {
+    if (want.length > have.length) return assign(have, want).map(([a, b]) => [b, a]);
+    let best = { sum: Infinity, pairs: [] };
+    const walk = (i, used, sum, pairs) => {
+      if (sum >= best.sum) return;
+      if (i === want.length) { best = { sum, pairs }; return; }
+      for (let j = 0; j < have.length; j++) {
+        if (used & (1 << j)) continue;
+        walk(i + 1, used | (1 << j), sum + Math.hypot(want[i].x - have[j].x, want[i].y - have[j].y), [...pairs, [i, j]]);
+      }
+    };
+    walk(0, 0, 0, []);
+    return best.pairs;
+  }
+
+  // Several frames of the same scene -> one result. Never guesses:
+  // { ok: true, parts } or { ok: false, reason: 'odd' | 'unsteady' }
+  function combine(frames) {
+    const n = frames.length, most = Math.floor(n / 2) + 1;
+    if (!n) return { ok: false, reason: 'unsteady', parts: [] };
+    if (frames.filter((f) => f.odd.length).length >= most) return { ok: false, reason: 'odd', parts: [] };
+    const groups = new Map();
+    for (const f of frames) {
+      const key = f.parts.map((p) => p.color).sort().join();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(f);
+    }
+    const same = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+    if (same.length < most) return { ok: false, reason: 'unsteady', parts: [] };
+    const median = (list) => { list.sort((a, b) => a - b); const h = list.length >> 1; return list.length % 2 ? list[h] : (list[h - 1] + list[h]) / 2; };
+    const parts = same[0].parts.map((p) => ({ ...p, all: [p] }));
+    for (const f of same.slice(1)) for (const id of new Set(parts.map((p) => p.color))) {
+      const a = parts.filter((p) => p.color === id), b = f.parts.filter((p) => p.color === id);
+      for (const [i, j] of assign(a, b)) a[i].all.push(b[j]);
+    }
+    return {
+      ok: true,
+      parts: parts.map(({ all, ...p }) => ({ ...p, x: median(all.map((q) => q.x)), y: median(all.map((q) => q.y)), covered: all.filter((q) => q.covered).length * 2 > all.length })),
+    };
+  }
+
+  // Compares the copy with the pattern. items run from left to right as they lie on the sheet.
+  function judge(pattern, found, tolerance) {
+    const items = [], missing = [];
+    for (const { id } of COLORS) {
+      const want = pattern.filter((p) => p.color === id), have = found.filter((p) => p.color === id);
+      const pairs = assign(want, have);
+      have.forEach((p, j) => {
+        const pair = pairs.find((q) => q[1] === j);
+        if (!pair) { items.push({ color: id, x: p.x, y: p.y, extra: true, hit: false, dist: null }); return; }
+        const w = want[pair[0]], dist = Math.hypot(w.x - p.x, w.y - p.y);
+        items.push({ color: id, x: p.x, y: p.y, extra: false, hit: dist <= tolerance, dist });
+      });
+      want.forEach((w, i) => { if (!pairs.some((q) => q[0] === i)) missing.push(id); });
+    }
+    items.sort((a, b) => a.x - b.x);
+    return { items, missing, won: pattern.length > 0 && !missing.length && items.every((i) => i.hit) };
+  }
+
+  // "Gemerkt: zwei rote, ein gelbes."
+  function rememberText(parts) {
+    const list = [];
+    for (const c of COLORS) {
+      const n = parts.filter((p) => p.color === c.id).length;
+      if (n) list.push(n === 1 ? c.one : `${WORDS[n] || n} ${c.many}`);
+    }
+    return `Gemerkt: ${list.join(', ')}.`;
+  }
+
+  // ---------- sounds ----------
+
+  // Silence between two beeps in ms: long when far away, short just outside the tolerance
+  function pause(dist, cfg) {
+    const span = Math.max(0.1, cfg.far - cfg.tolerance);
+    const t = Math.min(1, Math.max(0, (dist - cfg.tolerance) / span));
+    return cfg.pauseNear * (cfg.pauseFar / cfg.pauseNear) ** t;
+  }
+
+  // Judgement -> list of sounds { at, ms, kind, freq } and total length, all in ms
+  function score(result, cfg) {
+    const out = [];
+    let at = 0;
+    for (const item of result.items) {
+      const freq = colorOf(item.color).freq;
+      let end = at;
+      if (item.extra) { out.push({ at, ms: cfg.buzzMs, kind: 'buzz', freq: 110 }); end = at + cfg.buzzMs; }
+      else if (item.hit) { out.push({ at, ms: cfg.hitMs, kind: 'hit', freq }); end = at + cfg.hitMs; }
+      else {
+        const step = cfg.beepMs + pause(item.dist, cfg);
+        for (let t = 0; t + cfg.beepMs <= cfg.pieceMs + 1e-6; t += step) out.push({ at: at + t, ms: cfg.beepMs, kind: 'beep', freq });
+        end = at + cfg.pieceMs;
+      }
+      at = end + cfg.gapMs;
+    }
+    if (result.won) {
+      const notes = [...new Set(result.items.map((i) => colorOf(i.color).freq))].sort((a, b) => a - b);
+      for (const freq of [...notes, notes[0] * 2]) { out.push({ at, ms: 170, kind: 'hit', freq }); at += 150; }
+      at += 200;
+    }
+    return { sounds: out, total: at };
+  }
+
+  return { DEFAULTS, COLORS, colorOf, homography, invert, project, sortCorners, LANDSCAPE, PORTRAIT, geometry, toSheet, toImage, hueDiff, hueOf, detect, learn, blocks, motion, cornerPatches, drift, assign, combine, judge, rememberText, pause, score };
+})();
+</script>
+
+<script id="app">
+(() => {
+  'use strict';
+  const VERSION = '0.1.0';
+  const $ = (id) => document.getElementById(id);
+  const video = $('video'), overlay = $('overlay'), pen = overlay.getContext('2d');
+  const work = document.createElement('canvas'), workPen = work.getContext('2d', { willReadFrequently: true });
+  const cfg = { ...Core.DEFAULTS };
+
+  // states: ecken -> leer -> farben -> muster -> abraeumen -> nachbauen -> muster ...
+  let state = 'start', note = '';
+  let stream = null, img = null, imgTime = -1;
+  let taps = [], drag = null, size = null, geo = null, refs = null;
+  let protos = null, pattern = null, result = null, live = null;
+  let wantStore = false, changed = false, told = false, busyUntil = 0, shift = null, round = 0, checks = 0;
+  let rest = { ref: null, since: 0 }, frames = [], share = 0, cost = 0;
+  const log = [];
+
+  // ---------- sound ----------
+
+  let audio = null, master = null;
+
+  function unlockSound() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iOS: the mute switch wins */ }
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      master = audio.createGain();
+      master.gain.value = 0.5;
+      master.connect(audio.destination);
+    }
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  }
+
+  // Plays a list of sounds from Core.score and returns when they end (performance.now)
+  function play({ sounds, total }) {
+    window.radar.played.push(...sounds);
+    if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+    if (audio) {
+      const t0 = audio.currentTime + 0.05;
+      for (const s of sounds) {
+        const osc = audio.createOscillator(), gain = audio.createGain(), at = t0 + s.at / 1000, end = at + s.ms / 1000;
+        osc.type = s.kind === 'buzz' ? 'sawtooth' : 'triangle';
+        osc.frequency.value = s.freq;
+        const loud = s.kind === 'buzz' ? 0.35 : 0.9, edge = Math.min(0.012, s.ms / 5000);
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(loud, at + edge);
+        gain.gain.setValueAtTime(loud, end - edge);
+        gain.gain.linearRampToValueAtTime(0, end);
+        osc.connect(gain).connect(master);
+        osc.start(at); osc.stop(end + 0.02);
+      }
+    }
+    return performance.now() + total + 50;
+  }
+
+  const TICK = { sounds: [{ at: 0, ms: 90, kind: 'hit', freq: 784 }], total: 90 };
+  const UNCLEAR = { sounds: [{ at: 0, ms: 140, kind: 'hit', freq: 220 }, { at: 200, ms: 140, kind: 'hit', freq: 220 }], total: 340 };
+
+  // May fail or come late; nothing waits for it
+  function speak(text, volume = 1) {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'de-DE'; u.volume = volume;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch { /* no speech */ }
+  }
+
+  // ---------- camera ----------
+
+  let opening = 0;
+  async function openCamera(deviceId) {
+    const mine = ++opening;
+    stream?.getTracks().forEach((t) => t.stop());
+    const want = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+    const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...want, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    if (mine !== opening) { got.getTracks().forEach((t) => t.stop()); return; }
+    stream = got;
+    track().addEventListener('ended', () => { if (stream === got) hint('Das Kamerabild ist weg. Bitte die Seite neu laden.'); });
+    video.srcObject = got;
+    await video.play().catch(() => {});
+    await listCameras();
+    zoomControl();
+  }
+
+  const track = () => stream?.getVideoTracks()[0];
+  const ability = () => { try { return track()?.getCapabilities?.() ?? {}; } catch { return {}; } };
+  const setting = () => track()?.getSettings?.() ?? {};
+
+  async function listCameras() {
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+    $('camera').replaceChildren(...list.map((d, i) => new Option(d.label || `Kamera ${i + 1}`, d.deviceId)));
+    $('camera').value = setting().deviceId ?? '';
+    $('cameraRow').hidden = list.length < 2;
+  }
+
+  function zoomControl() {
+    const z = ability().zoom;
+    $('zoomRow').hidden = !z;
+    if (!z) return;
+    const el = $('zoom');
+    el.min = z.min; el.max = Math.min(z.max, 3); el.step = z.step || 0.1; el.value = setting().zoom ?? 1;
+    $('zoomOut').value = el.value;
+  }
+
+  let lock = null;
+  async function stayAwake() {
+    try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch { /* the screen may go dark */ }
+  }
+
+  function grab() {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || video.readyState < 2 || video.currentTime === imgTime) return false;
+    imgTime = video.currentTime;
+    const k = cfg.workLong / Math.max(vw, vh), w = Math.round(vw * k), h = Math.round(vh * k);
+    if (work.width !== w || work.height !== h) {
+      work.width = w; work.height = h;
+      if (img && state !== 'start') toCorners('Das Bildformat hat sich geändert.');
+    }
+    workPen.drawImage(video, 0, 0, w, h);
+    img = workPen.getImageData(0, 0, w, h);
+    return true;
+  }
+
+  // ---------- flow ----------
+
+  function restart() { rest = { ref: null, since: performance.now() }; frames = []; }
+
+  function go(next, text = '') {
+    state = next; note = text;
+    told = false; changed = false;
+    restart(); show();
+  }
+
+  function hint(text) { if (note !== text) { note = text; show(); } }
+
+  function toCorners(text = '') {
+    taps = []; drag = null; size = null; geo = null; refs = null; pattern = null; result = null; live = null; wantStore = false; shift = null;
+    go('ecken', text);
+  }
+
+  const cm = (d) => `${d.toFixed(1).replace('.', ',')} cm`, named = (id) => (id ? Core.colorOf(id).name : '?');
+  const parts = (n) => (n === 1 ? '1 Teil' : `${n} Teile`);
+
+  function texts() {
+    switch (state) {
+      case 'ecken': return taps.length < 4
+        ? [`Ecke ${taps.length + 1} von 4 antippen`, 'Alle vier Ecken des leeren Blatts, Reihenfolge egal. Finger liegen lassen und schieben: die Lupe hilft. Blatt nicht ganz im Bild? iPhone quer stellen oder unter Diagnose Kamera und Zoom ändern.']
+        : geo ? ['Sitzen die Ecken?', 'Punkte lassen sich verschieben. Prüfe, ob das Blatt quer oder hoch liegt.'] : ['Das ist kein Viereck', 'Punkte verschieben.'];
+      case 'leer': return ['Blatt leer?', 'Es darf nichts auf dem Blatt liegen.'];
+      case 'farben': return ['Farben lernen', 'Je ein rotes, gelbes, grünes und blaues Teil mit Abstand auflegen, Hand weg.'];
+      case 'muster': return wantStore ? ['Moment …', 'Hände weg, ich schaue.'] : ['Muster legen, dann tippen', '2 bis 3 Teile. Tippe leicht auf das Kamerabild, damit das iPhone nicht verrutscht.'];
+      case 'abraeumen': return ['Abräumen', 'Falsch gemerkt? Nochmal tippen.'];
+      case 'nachbauen': return ['Nachbauen', `${parts(pattern.length)}, dann Hand weg.`];
+      default: return ['', ''];
+    }
+  }
+
+  function show() {
+    const [title, sub] = texts();
+    $('title').textContent = title;
+    $('hint').textContent = note ? `${note} ${state === 'nachbauen' ? '' : sub}` : sub;
+    $('cornersOk').hidden = $('turn').hidden = !(state === 'ecken' && taps.length === 4);
+    $('cornersOk').disabled = !geo;
+    if (geo) $('turn').textContent = geo.size[0] > geo.size[1] ? 'Blatt liegt quer' : 'Blatt liegt hoch';
+    $('again').hidden = state !== 'nachbauen';
+    $('corners').hidden = state === 'start' || (state === 'ecken' && !taps.length);
+    $('learn').hidden = !protos || state === 'ecken';
+  }
+
+  function updateGeo() {
+    const c = taps.length === 4 ? Core.sortCorners(taps) : null;
+    geo = c ? Core.geometry(c, img.width, img.height, size) : null;
+  }
+
+  const where = () => (geo ? `Kamera ${geo.cam[2].toFixed(0)} cm hoch, Blick ${geo.angle.toFixed(0)}° steil` : '');
+  const list = (ps) => ps.map((p) => `${named(p.color)} (${p.x.toFixed(1)}|${p.y.toFixed(1)})${p.covered ? ' verdeckt' : ''}`).join(', ') || 'nichts';
+
+  function write(text) {
+    log.push(`${new Date().toLocaleTimeString('de-DE')} ${text}`);
+    if (log.length > 400) log.shift();
+    $('log').textContent = log.slice(-30).reverse().join('\n');
+  }
+
+  const TROUBLE = { odd: 'Hand oder Blattkante im Bild.', unsteady: 'Die Erkennung schwankt.' };
+
+  function unclear(text) { busyUntil = play(UNCLEAR); hint(text); write(`unklar: ${text}`); }
+
+  function checkShift() {
+    const now = Core.drift(img, geo, refs);
+    const text = now ? `Ecken um ${now.px.toFixed(0)} px verrutscht (${now.corners} geprüft)` : 'Ecken nicht prüfbar';
+    return { now, text };
+  }
+
+  function step(now) {
+    if (!grab() || !geo || state === 'ecken' || state === 'start') return;
+
+    // Rest: nothing on the sheet differs from the picture since the last motion
+    const t0 = performance.now(), seen = Core.blocks(img, geo);
+    share = Core.motion(rest.ref, seen, cfg);
+    if (share > cfg.motionShare) {
+      rest = { ref: seen, since: now };
+      frames = []; changed = true;
+      if (told) { told = false; note = ''; show(); }
+      if (now < busyUntil) return;
+    }
+    const still = now - rest.since;
+    const looking = still > 250 && now >= busyUntil && (state !== 'muster' || wantStore) && !(state === 'nachbauen' && !changed);
+    if (looking || !$('diag').hidden) {
+      live = Core.detect(img, geo, protos, cfg);
+      if (still > 250) { frames.push(live); if (frames.length > cfg.frames) frames.shift(); }
+    }
+    cost = performance.now() - t0;
+    if (!looking || still < cfg.stillMs || frames.length < cfg.frames) return;
+    const sight = Core.combine(frames);
+
+    if (state === 'leer') {
+      if (sight.ok && !sight.parts.length) { refs = Core.cornerPatches(img, geo); write(`Blatt leer, ${where()}`); go(protos ? 'muster' : 'farben'); }
+      else hint('Ich sehe noch etwas Farbiges. Wenn es der Tisch ist: „Ecken neu“ und die Punkte etwas nach innen setzen.');
+    } else if (state === 'farben') {
+      const got = sight.ok ? Core.learn(sight.parts) : { error: TROUBLE[sight.reason] };
+      if (got.error) { hint(got.error); return; }
+      protos = got.protos;
+      write(`Farben: ${protos.map((p) => `${named(p.id)} ${p.hue.toFixed(0)}°/${p.sat.toFixed(2)}`).join(', ')}`);
+      busyUntil = play(TICK);
+      go('muster', 'Farben gelernt.');
+    } else if (state === 'muster') {
+      wantStore = false;
+      if (!sight.ok) { unclear(TROUBLE[sight.reason]); return; }
+      if (!sight.parts.length) { unclear('Ich sehe kein Teil.'); return; }
+      pattern = sight.parts; result = null; checks = 0; round++;
+      shift = checkShift();
+      const text = Core.rememberText(pattern);
+      write(`Runde ${round}: ${text} ${list(pattern)}. ${shift.text}`);
+      speak(text);
+      go('abraeumen', shift.now?.px > 6 ? `${text} Achtung: Das iPhone ist verrutscht, setz die Ecken bald neu.` : text);
+    } else if (state === 'abraeumen') {
+      if (sight.ok && !sight.parts.length) { busyUntil = play(TICK); go('nachbauen'); }
+    } else if (state === 'nachbauen') {
+      // The same number of pieces starts the check; anything else is no answer yet
+      if (sight.ok && sight.parts.length === pattern.length) { if (still >= cfg.checkMs) check(sight.parts); }
+      else if (still >= cfg.unclearMs && !told && (!sight.ok || sight.parts.length)) {
+        unclear(sight.ok ? `Ich sehe ${parts(sight.parts.length)} statt ${pattern.length}. Berühren oder verdecken sich zwei?` : TROUBLE[sight.reason]);
+        told = true;
+      }
+    }
+  }
+
+  function check(found) {
+    result = Core.judge(pattern, found, cfg.tolerance);
+    checks++; changed = false; told = false;
+    const after = checkShift(), moved = after.now && shift?.now ? Math.abs(after.now.px - shift.now.px) : 0;
+    const text = result.items.map((i) => `${named(i.color)} ${i.extra ? 'zu viel' : `${cm(i.dist)}${i.hit ? ' Treffer' : ''}`}`).concat(result.missing.map((m) => `${named(m)} fehlt`)).join(', ');
+    write(`Runde ${round}, Prüfung ${checks}: ${text}. Gesehen: ${list(found)}. ${after.text}`);
+    busyUntil = play(Core.score(result, cfg));
+    if (result.won) go('muster', `Alles richtig! ${text}.`);
+    else { note = `${text}.${moved > 4 ? ' Achtung: Das iPhone ist verrutscht.' : ''}`; show(); }
+  }
+
+  // ---------- picture ----------
+
+  // Where the video lies on the overlay (object-fit: contain), in CSS px
+  function frame() {
+    const w = overlay.clientWidth, h = overlay.clientHeight;
+    if (!img) return { k: 1, x: 0, y: 0, w, h };
+    const k = Math.min(w / img.width, h / img.height);
+    return { k, x: (w - img.width * k) / 2, y: (h - img.height * k) / 2, w, h };
+  }
+
+  function draw() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), v = frame();
+    if (overlay.width !== Math.round(v.w * dpr) || overlay.height !== Math.round(v.h * dpr)) { overlay.width = Math.round(v.w * dpr); overlay.height = Math.round(v.h * dpr); }
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pen.clearRect(0, 0, v.w, v.h);
+    if (!img) return;
+    const at = ([x, y]) => [v.x + x * v.k, v.y + y * v.k];
+    const line = (pts, color, width) => { pen.strokeStyle = color; pen.lineWidth = width; pen.beginPath(); pts.map(at).forEach((p, i) => (i ? pen.lineTo(...p) : pen.moveTo(...p))); pen.stroke(); };
+    const text = (s, x, y) => { pen.font = '600 13px system-ui'; pen.lineWidth = 4; pen.strokeStyle = '#000'; pen.strokeText(s, x, y); pen.fillStyle = '#fff'; pen.fillText(s, x, y); };
+    const diag = !$('diag').hidden;
+    if (geo) {
+      const [w, h] = geo.size, p = (x, y) => Core.toImage(geo, x, y);
+      if (state === 'ecken' || diag) for (let x = 5; x < w; x += 5) line([p(x, 0), p(x, h)], '#0af8', 1);
+      if (state === 'ecken' || diag) for (let y = 5; y < h; y += 5) line([p(0, y), p(w, y)], '#0af8', 1);
+      line([p(0, 0), p(w, 0), p(w, h), p(0, h), p(0, 0)], '#0af', 2);
+    }
+    if (state === 'ecken') for (const t of taps) { const [x, y] = at(t); pen.strokeStyle = '#ff0'; pen.lineWidth = 2; pen.beginPath(); pen.arc(x, y, 14, 0, 7); pen.moveTo(x - 5, y); pen.lineTo(x + 5, y); pen.moveTo(x, y - 5); pen.lineTo(x, y + 5); pen.stroke(); }
+    if (diag && geo && state !== 'ecken') {
+      if (pattern) for (const q of pattern) {
+        const ring = Array.from({ length: 33 }, (_, i) => Core.toImage(geo, q.x + cfg.tolerance * Math.cos(i * Math.PI / 16), q.y + cfg.tolerance * Math.sin(i * Math.PI / 16)));
+        line(ring, Core.colorOf(q.color).css, 1.5);
+      }
+      for (const q of [...(live?.parts ?? []), ...(live?.odd ?? [])]) {
+        const css = q.color ? Core.colorOf(q.color).css : '#fff', [x0, y0, x1, y1] = q.box;
+        line([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], css, 1);
+        const [x, y] = at(Core.toImage(geo, q.x, q.y));
+        pen.fillStyle = css; pen.strokeStyle = '#000'; pen.lineWidth = 2; pen.beginPath(); pen.arc(x, y, 6, 0, 7); pen.fill(); pen.stroke();
+        const near = result?.items.filter((i) => i.color === q.color && Math.hypot(i.x - q.x, i.y - q.y) < 1)[0];
+        const dist = near ? (near.extra ? 'zu viel' : `${cm(near.dist)}${near.hit ? ' ✓' : ''}`) : '';
+        text(live.odd.includes(q) ? 'kein Teil' : `${named(q.color)} ${dist}${q.covered ? ' verdeckt' : ''}`, Math.min(x + 10, v.w - 110), y + 16);
+      }
+    }
+    if (drag) { // magnifier in the corner away from the finger
+      const R = 64, [fx, fy] = at(taps[drag.i]), cx = fx < v.w / 2 ? v.w - R - 8 : R + 8, cy = fy < v.h / 2 && fy < 2 * R + 60 ? v.h - R - 8 : R + 8;
+      const [tx, ty] = taps[drag.i], s = video.videoWidth / img.width, half = 26;
+      pen.save(); pen.beginPath(); pen.arc(cx, cy, R, 0, 7); pen.clip();
+      pen.fillStyle = '#000'; pen.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      pen.drawImage(video, (tx - half) * s, (ty - half) * s, 2 * half * s, 2 * half * s, cx - R, cy - R, 2 * R, 2 * R);
+      pen.restore();
+      pen.strokeStyle = '#ff0'; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(cx - R, cy); pen.lineTo(cx + R, cy); pen.moveTo(cx, cy - R); pen.lineTo(cx, cy + R); pen.stroke();
+      pen.lineWidth = 3; pen.beginPath(); pen.arc(cx, cy, R, 0, 7); pen.stroke();
+    }
+  }
+
+  function info() {
+    if ($('diag').hidden) return;
+    const s = setting();
+    $('info').textContent = [
+      `Version ${VERSION}, Kamera ${video.videoWidth} × ${video.videoHeight}, ${s.frameRate ? `${Math.round(s.frameRate)} Bilder/s` : 'Bildrate unbekannt'}${s.zoom ? `, Zoom ${s.zoom}` : ''}`,
+      `Ton ${audio?.state ?? 'aus'}, Rechenzeit ${cost.toFixed(0)} ms, Bewegung ${share.toFixed(2)} %`,
+      geo ? `${where()}, Brennweite ${(geo.f / cfg.workLong).toFixed(2)}, Blatt ${geo.size[0] > geo.size[1] ? 'quer' : 'hoch'}` : 'Ecken fehlen',
+      live && geo ? `Sehe: ${list(live.parts)}${live.odd.length ? `, dazu ${live.odd.length}× kein Teil` : ''}` : '',
+    ].join('\n');
+  }
+
+  // ---------- controls ----------
+
+  const SLIDERS = [
+    ['tolerance', 'Toleranz (cm)', 1, 8, 0.5], ['satMin', 'Farbsättigung mindestens', 0.1, 0.8, 0.01], ['hueTol', 'Farbton-Abweichung (°)', 8, 45, 1],
+    ['minArea', 'Kleinstes Teil (cm²)', 0.1, 2, 0.05], ['maxWidth', 'Breitestes Teil (cm)', 2, 8, 0.25], ['maxHeight', 'Höchstes Teil (cm)', 2, 12, 0.5],
+    ['skinSat', 'Hand ab Sättigung', 0.08, 0.6, 0.01], ['motionShare', 'Bewegung ab (% des Blatts)', 0.02, 2, 0.01], ['margin', 'Blattrand ignorieren (cm)', 0, 2, 0.1],
+  ];
+  function sliders() {
+    $('sliders').replaceChildren(...SLIDERS.map(([key, name, min, max, stepSize]) => {
+      const label = document.createElement('label'), out = document.createElement('output'), input = document.createElement('input');
+      Object.assign(input, { type: 'range', min, max, step: stepSize, value: cfg[key] });
+      input.id = `s-${key}`; out.value = cfg[key];
+      input.addEventListener('input', () => { cfg[key] = Number(input.value); out.value = input.value; frames = []; });
+      label.append(name, out, input);
+      return label;
+    }));
+  }
+
+  const point = (e) => { const r = overlay.getBoundingClientRect(), v = frame(); return [(e.clientX - r.left - v.x) / v.k, (e.clientY - r.top - v.y) / v.k]; };
+  const clamp = (p) => [Math.min(img.width - 1, Math.max(0, p[0])), Math.min(img.height - 1, Math.max(0, p[1]))];
+
+  overlay.addEventListener('pointerdown', (e) => {
+    if (state !== 'ecken' || !img || drag) return;
+    const p = point(e), reach = 34 / frame().k;
+    let i = -1, bd = reach;
+    taps.forEach((t, k) => { const d = Math.hypot(t[0] - p[0], t[1] - p[1]); if (d < bd) { bd = d; i = k; } });
+    if (i < 0) {
+      if (taps.length === 4 || p[0] < 0 || p[1] < 0 || p[0] > img.width || p[1] > img.height) return;
+      taps.push(p); i = taps.length - 1;
+    }
+    // the finger keeps its offset, so that a point does not jump when it is touched again
+    drag = { i, id: e.pointerId, dx: taps[i][0] - p[0], dy: taps[i][1] - p[1] };
+    try { overlay.setPointerCapture(e.pointerId); } catch { /* gone already */ }
+    updateGeo(); show(); draw();
+  });
+  overlay.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = point(e);
+    taps[drag.i] = clamp([p[0] + drag.dx, p[1] + drag.dy]);
+    updateGeo(); draw();
+  });
+  for (const type of ['pointerup', 'pointercancel']) overlay.addEventListener(type, (e) => { if (drag?.id === e.pointerId) { drag = null; show(); draw(); } });
+
+  $('stage').addEventListener('click', () => {
+    unlockSound();
+    if (state !== 'muster' && state !== 'abraeumen') return;
+    if (performance.now() < busyUntil || wantStore) return;
+    go('muster');
+    wantStore = true; show();
+  });
+
+  $('cornersOk').addEventListener('click', () => {
+    if (!geo) return;
+    write(`Ecken ${geo.corners.map((c) => c.map(Math.round).join('/')).join(' ')}, Blatt ${geo.size.join(' × ')}, ${where()}`);
+    go('leer');
+  });
+  $('turn').addEventListener('click', () => {
+    if (!geo) return;
+    size = geo.size[0] > geo.size[1] ? Core.PORTRAIT : Core.LANDSCAPE;
+    updateGeo(); show();
+  });
+  $('again').addEventListener('click', () => { pattern = null; result = null; go('muster'); });
+  $('corners').addEventListener('click', () => toCorners());
+  $('learn').addEventListener('click', () => { protos = null; pattern = null; result = null; wantStore = false; go('leer'); });
+  $('diagBtn').addEventListener('click', () => { $('diag').hidden = !$('diag').hidden; info(); });
+  $('reset').addEventListener('click', () => { Object.assign(cfg, Core.DEFAULTS); sliders(); });
+  $('camera').addEventListener('change', async (e) => {
+    toCorners('Kamera gewechselt.');
+    try { await openCamera(e.target.value); write(`Kamera: ${track()?.label}`); } catch (err) { hint(`Diese Kamera geht nicht (${err.name}).`); }
+  });
+  $('zoom').addEventListener('change', async (e) => {
+    try { await track().applyConstraints({ advanced: [{ zoom: Number(e.target.value) }] }); } catch (err) { write(`Zoom geht nicht: ${err.name}`); }
+    $('zoomOut').value = setting().zoom ?? e.target.value;
+    toCorners('Zoom geändert.');
+  });
+
+  $('save').addEventListener('click', () => {
+    if (!video.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0);
+    c.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = `wuerfelradar-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      write(`Bild gespeichert: ${a.download}. Sehe: ${live ? list(live.parts) : 'nichts'}`);
+    }, 'image/jpeg', 0.95);
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const a = ability();
+    const text = [$('info').textContent, `Objektiv: ${track()?.label ?? '?'}, Zoombereich ${a.zoom ? `${a.zoom.min} bis ${a.zoom.max}` : 'nicht angeboten'}, Weißabgleich ${a.whiteBalanceMode?.join('/') ?? 'nicht angeboten'}`,
+      SLIDERS.map(([k]) => `${k} ${cfg[k]}`).join(', '), ...log].join('\n');
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Kopiert'; } catch { $('copy').textContent = 'Kopieren geht nicht'; }
+    setTimeout(() => { $('copy').textContent = 'Protokoll kopieren'; }, 2000);
+  });
+
+  $('go').addEventListener('click', async () => {
+    unlockSound(); speak(' ', 0); // both need this tap
+    $('go').disabled = true; $('startError').textContent = '';
+    if (!navigator.mediaDevices?.getUserMedia) { $('startError').textContent = 'Dieser Browser gibt die Kamera nicht frei. Die Seite braucht HTTPS.'; $('go').disabled = false; return; }
+    try {
+      await openCamera();
+      $('start').hidden = true;
+      stayAwake();
+      write(`Start ${VERSION}, Kamera ${track()?.label ?? '?'}`);
+      toCorners();
+      loop();
+    } catch (err) {
+      $('startError').textContent = err.name === 'NotAllowedError' ? 'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen von Safari für diese Seite.' : `Die Kamera startet nicht (${err.name}).`;
+      $('go').disabled = false;
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || state === 'start') return;
+    stayAwake(); video.play().catch(() => {}); restart();
+  });
+
+  let count = 0;
+  function loop() {
+    try { step(performance.now()); draw(); if (count++ % 5 === 0) info(); } catch (err) { write(`Fehler: ${err.message}`); console.error(err); }
+    setTimeout(loop, 80);
+  }
+
+  // for the test with a simulated camera
+  window.radar = { played: [], log, get state() { return state; }, get geo() { return geo; }, get pattern() { return pattern; }, get result() { return result; }, get busy() { return performance.now() < busyUntil; } };
+  $('version').textContent = `Durchstich, Version ${VERSION}`;
+  sliders(); show();
+})();
+</script>
+</body>
+</html>
