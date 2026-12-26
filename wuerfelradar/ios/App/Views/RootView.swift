@@ -5,15 +5,25 @@ import SwiftUI
 struct RootView: View {
     let model: AppModel
     @Environment(\.scenePhase) private var scene
+    @Environment(\.calm) private var still
 
     var body: some View {
         ZStack {
             Theme.room.ignoresSafeArea()
-            switch model.screen {
-            case .start: StartView(model: model)
-            case .play: PlayView(model: model)
+            Group {
+                switch model.screen {
+                case .start: StartView(model: model)
+                case .play: PlayView(model: model)
+                }
             }
+            .accessibilityHidden(model.menuOpen || !model.pages.isEmpty)
+            if model.menuOpen { layer { PauseView(model: model) }.accessibilityHidden(!model.pages.isEmpty) }
+            if let page = model.pages.last { layer { view(page) }.id(page) }
         }
+        .animation(.easeOut(duration: 0.2), value: model.pages)
+        .animation(.easeOut(duration: 0.2), value: model.menuOpen)
+        .onChange(of: model.pages) { AccessibilityNotification.ScreenChanged().post() }
+        .onChange(of: model.menuOpen) { AccessibilityNotification.ScreenChanged().post() }
         .foregroundStyle(Theme.paper)
         .tint(Theme.glow)
         .preferredColorScheme(.dark)
@@ -24,23 +34,45 @@ struct RootView: View {
             keepAwake()
         }
         .onChange(of: model.screen) { keepAwake() }
+        .onChange(of: model.paused) { keepAwake() }
         .task {
             #if targetEnvironment(macCatalyst)
             await MacWindow.prepare()
             #endif
             #if DEBUG
             if let folder = Launch.snapshots {
-                Snapshots.watch(model, seconds: 60 + 45 * Double(Launch.rounds))
+                Snapshots.watch(model, seconds: 120 + 90 * Double(Launch.rounds))
                 await Snapshots.take("00-start", folder)
+                await Director.tour(model)
             }
             #endif
             if Launch.demo { model.start(demo: true) }
         }
     }
 
-    /// Nobody touches the phone while playing, it must not go to sleep
+    /// Covers everything below it, for the eye and for the finger
+    private func layer(@ViewBuilder _ content: () -> some View) -> some View {
+        ZStack {
+            Theme.room.ignoresSafeArea().contentShape(Rectangle())
+            content()
+        }
+        .transition(still ? .opacity : .opacity.combined(with: .offset(y: 14)))
+    }
+
+    @ViewBuilder private func view(_ page: AppModel.Page) -> some View {
+        switch page {
+        case .howTo(let first): HowToView(model: model, first: first)
+        case .settings: SettingsView(model: model)
+        case .tuning: TuningView(model: model)
+        case .sessions: SessionsView(model: model)
+        case .course(let session): CourseView(model: model, session: session)
+        case .report: ReportView(model: model)
+        }
+    }
+
+    /// Nobody touches the phone while playing, it must not go to sleep. A forgotten menu may.
     private func keepAwake() {
-        UIApplication.shared.isIdleTimerDisabled = model.screen == .play && scene != .background
+        UIApplication.shared.isIdleTimerDisabled = model.screen == .play && !model.paused && scene != .background
     }
 }
 
@@ -93,17 +125,19 @@ struct RoomLayout: Layout {
             let side = min(box.width * 0.46, max(diagnosis ? 300 : 236, box.width - box.height * aspect - pad))
             let width = box.width - side - pad, tall = min(box.height, width / aspect)
             put(0, CGRect(x: box.minX + (width - tall * aspect) / 2, y: box.midY - tall / 2, width: tall * aspect, height: tall))
-            let x = box.minX + width + pad, head = min(height(1, side), box.height * (diagnosis ? 0.3 : 0.75))
-            put(1, CGRect(x: x, y: box.minY + (diagnosis ? 4 : pad), width: side, height: head))
+            let x = box.minX + width + pad, edge: CGFloat = 8
+            let foot = diagnosis ? 0 : height(2, side - edge)
+            // The buttons go first, the words get smaller when there is not enough room above them
+            let head = min(height(1, side - edge).rounded(.up), diagnosis ? box.height * 0.3 : box.height - pad - foot - 8 - 10)
+            put(1, CGRect(x: x, y: box.minY + (diagnosis ? 4 : pad), width: side - edge, height: head))
             if diagnosis {
                 put(2, CGRect(x: x, y: box.maxY + 4000, width: side, height: 0))
-                put(3, CGRect(x: x, y: box.minY + head + 12, width: side, height: box.height - head - 12))
+                put(3, CGRect(x: x, y: box.minY + head + 12, width: side - edge, height: box.height - head - 12))
             } else {
-                let foot = height(2, side)
-                put(2, CGRect(x: x, y: box.maxY - foot - 8, width: side, height: foot))
+                put(2, CGRect(x: x, y: box.maxY - foot - 8, width: side - edge, height: foot))
             }
         } else {
-            let inner = box.width - 2 * pad, head = min(height(1, inner), box.height * 0.5)
+            let inner = box.width - 2 * pad, head = min(height(1, inner).rounded(.up), box.height * 0.5)
             let foot = diagnosis ? 0 : height(2, inner)
             let room = box.height - head - foot - 4 - 12 - 8 - 8 // gaps: above, below the words, below the picture, below the buttons
             let picture = min(diagnosis ? box.height * 0.46 : room, box.width / aspect)
@@ -151,36 +185,58 @@ struct HeaderView: View {
     }
 
     var body: some View {
-        let words = Self.words(model), compact = model.showsDiagnosis
+        let compact = model.showsDiagnosis
         VStack(alignment: .leading, spacing: 6) {
             if !compact {
                 HStack(spacing: 8) {
-                    Steps(current: step)
+                    Dots(count: 4, current: step).accessibilityLabel("Schritt \(step + 1) von 4: \(["Blatt", "Farben", "Muster", "Nachbauen"][step])")
                     Spacer(minLength: 0)
-                    if model.isDemo { Button("Demo beenden") { model.leave() } }
-                    Button { model.showsDiagnosis = true } label: { Image(systemName: "gauge.with.dots.needle.33percent") }
-                        .accessibilityLabel("Diagnose")
+                    if model.isDemo {
+                        // Not worth squeezing the button
+                        ViewThatFits(in: .horizontal) {
+                            Text("Demo").font(.subheadline).foregroundStyle(Theme.paper.opacity(0.65)).fixedSize()
+                            Color.clear.frame(width: 0, height: 0)
+                        }
+                    }
+                    MenuButton(model: model).layoutPriority(1)
                 }
-                .buttonStyle(RoomButton(quiet: true))
             }
-            Text(words.title)
-                .font(Theme.title(compact ? small : large))
-                .lineLimit(upright || compact ? 1 : 3)
-                .minimumScaleFactor(0.5)
-                .accessibilityAddTraits(.isHeader)
-                .frame(minHeight: (compact ? small : large) * 1.19, alignment: .leading)
-            if !compact {
-                // At least as high as three lines, so that the picture stays where it is when the words change
-                ZStack(alignment: .topLeading) {
-                    Text("\n\n").hidden().accessibilityHidden(true)
-                    Text(words.hint)
-                        .foregroundStyle(words.alarm ? Theme.amber : Theme.paper.opacity(0.78))
-                        .minimumScaleFactor(0.75)
+            if compact { title(1) } else {
+                // An iPhone on its side has little height
+                ViewThatFits(in: .vertical) {
+                    text(1, .body)
+                    text(0.8, .callout)
+                    text(0.62, .subheadline)
+                    text(0.5, .footnote)
                 }
-                .font(.body)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func title(_ scale: Double) -> some View {
+        let compact = model.showsDiagnosis, size = (compact ? small : large) * scale
+        return Text(Self.words(model).title)
+            .font(Theme.title(size))
+            .lineLimit(upright || compact ? 1 : 3)
+            .minimumScaleFactor(0.5)
+            .accessibilityAddTraits(.isHeader)
+            .frame(minHeight: size * 1.19, alignment: .leading)
+    }
+
+    private func text(_ scale: Double, _ font: Font) -> some View {
+        let words = Self.words(model)
+        return VStack(alignment: .leading, spacing: 6) {
+            title(scale)
+            // At least as high as three lines, so that the picture stays where it is when the words change
+            ZStack(alignment: .topLeading) {
+                Text("\n\n").hidden().accessibilityHidden(true)
+                Text(words.hint)
+                    .foregroundStyle(words.alarm ? Theme.amber : Theme.paper.opacity(0.78))
+                    .minimumScaleFactor(0.75)
+            }
+            .font(font)
+        }
     }
 
     private var step: Int {
@@ -193,23 +249,30 @@ struct HeaderView: View {
     }
 }
 
-private struct Steps: View {
-    let current: Int
-    private static let names = ["Blatt", "Farben", "Muster", "Nachbauen"]
+/// Opens at a clean tap only: a sleeve that wipes over it or an elbow that rests on it does nothing
+private struct MenuButton: View {
+    let model: AppModel
+    @GestureState private var touched = false
+    @State private var since = Date.distantPast
 
     var body: some View {
-        HStack(spacing: 9) {
-            ForEach(0..<4, id: \.self) { i in
-                Circle()
-                    .fill(i <= current ? Theme.paper.opacity(i == current ? 1 : 0.45) : .clear)
-                    .strokeBorder(Theme.paper.opacity(i > current ? 0.45 : 0), lineWidth: 1.5)
-                    .frame(width: i == current ? 13 : 9, height: i == current ? 13 : 9)
-            }
-        }
-        .frame(height: 13)
-        .animation(.easeOut(duration: 0.25), value: current)
-        .accessibilityElement()
-        .accessibilityLabel("Schritt \(current + 1) von 4: \(Self.names[current])")
+        Label("Menü", systemImage: "line.3.horizontal")
+            .font(.subheadline.weight(.medium))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 13)
+            .frame(minHeight: 44)
+            .background { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.paper.opacity(0.28)) }
+            .opacity(touched ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .onChange(of: touched) { if touched { since = Date() } }
+            .gesture(DragGesture(minimumDistance: 0).updating($touched) { _, touched, _ in touched = true }.onEnded { drag in
+                if Date().timeIntervalSince(since) < 0.8, hypot(drag.translation.width, drag.translation.height) < 16 { model.openMenu() }
+            })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Menü")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.openMenu() }
     }
 }
 
@@ -224,14 +287,19 @@ struct ControlsView: View {
             } else if model.phase == .corners {
                 if model.corners.fit != nil {
                     Button("Passt") { model.placeSheet() }.buttonStyle(RoomButton(main: true)).disabled(!model.canPlace)
-                    Button(model.corners.isLandscape ? "Doch hochkant" : "Doch quer") { model.corners.turnSheet() }
-                        .accessibilityHint("Das Blatt liegt anders herum, als das Gitter zeigt")
+                    if model.corners.asksForFront {
+                        Button("Andere Kante") { model.corners.turnFront() }.accessibilityHint("Vorn ist die Kante gegenüber")
+                    } else {
+                        Button(model.corners.isLandscape ? "Hochkant" : "Quer") { model.corners.turnSheet() }
+                            .accessibilityHint("Das Blatt liegt anders herum, als das Gitter zeigt")
+                    }
                 }
                 if model.corners.still != nil { Button("Neu suchen") { model.searchSheet() } }
             } else {
-                if model.phase == .rebuild { Button("Neues Muster") { model.newPattern() }.buttonStyle(RoomButton(main: true)) }
-                Button("Ecken neu") { model.searchSheet() }
-                if model.learnedColors, model.phase != .rebuild { Button("Farben neu") { model.learnAgain() } }
+                if model.asksForSheet {
+                    Button("Blatt neu ausrichten") { model.searchSheet() }.buttonStyle(RoomButton(main: true))
+                }
+                if model.canStartPattern { Button("Neues Muster") { model.newPattern() } }
             }
         }
         .buttonStyle(RoomButton())

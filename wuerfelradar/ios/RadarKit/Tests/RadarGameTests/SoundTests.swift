@@ -44,6 +44,17 @@ final class SoundTests: XCTestCase {
         XCTAssertEqual(won.total, 4.4, accuracy: 1e-9)
     }
 
+    func testSampleIsFarNearAndHit() {
+        for tolerance in [1.0, 1.5, 4, 8] {
+            var settings = Settings()
+            settings.tolerance = tolerance
+            let sample = sampleScore(settings), beeps = (0..<3).map { i in sample.sounds.filter { $0.piece == i } }
+            XCTAssertEqual(beeps[2].map(\.kind), [.hit])
+            XCTAssertGreaterThan(beeps[1].count, 2 * beeps[0].count, "\(tolerance) cm")
+            XCTAssertTrue((beeps[0] + beeps[1]).allSatisfy { $0.kind == .beep })
+        }
+    }
+
     func testClosingNotes() {
         let s = sounds(pattern, pattern).sounds
         XCTAssertEqual(s.count, 3 + 4, "three hits and the closing notes")

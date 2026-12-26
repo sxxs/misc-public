@@ -5,3 +5,12 @@ xcuserdata/
 *.xcuserstate
 .DS_Store
 Local.xcconfig
+
+# Recordings show somebody's table and the repository is public
+Protokolle/
+momente/
+verlauf.jsonl
+sitzung.json
+wuerfelradar-*.zip
+wuerfelradar-*.jpg
+[0-9][0-9][0-9][0-9]-????-[0-9][0-9][0-9].png

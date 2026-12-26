@@ -146,6 +146,14 @@ final class FlowTests: XCTestCase {
             XCTAssertNil(table.game.verdict)
             XCTAssertTrue(table.game.hint.contains("verrutscht"), table.game.hint)
         }
+        // A wooden table shows its colour beside the sheet
+        let table = Table { _ in Self.leaning }
+        table.reachRebuild(pattern)
+        table.push(2.5, -2)
+        table.change(good)
+        XCTAssertEqual(scores(table.run(6)), [.unclear])
+        XCTAssertTrue(table.game.asksForSheet && table.game.keepsPattern, table.game.hint)
+        XCTAssertNil(table.game.verdict)
     }
 
     /// The hand that clears the sheet pushes it. Empty or not, the app says why it does not go on.
@@ -162,8 +170,97 @@ final class FlowTests: XCTestCase {
             table.change([])
             XCTAssertEqual(scores(table.run(7)), [.unclear], "\(x)")
             XCTAssertEqual(table.game.phase, .clearing)
-            XCTAssertTrue(table.game.hint.contains("verrutscht") && table.game.hint.contains("Ecken neu"), table.game.hint)
+            XCTAssertTrue(table.game.hint.contains("verrutscht") && table.game.asksForSheet, table.game.hint)
         }
+    }
+
+    /// The sheet slips while the copy is built, is set anew, and the same round goes on: the finished copy is judged
+    /// without another movement, and so is the next one
+    func testSlippedSheetSetAnewKeepsTheRound() {
+        let table = Table { _ in Self.leaning }
+        table.table = Vec3(0.3, 0.3, 0.3)
+        table.reachRebuild(pattern)
+        table.push(3, -2)
+        table.change(good)
+        XCTAssertEqual(scores(table.run(6)), [.unclear])
+        XCTAssertTrue(table.game.asksForSheet && table.game.keepsPattern, table.game.hint)
+        _ = table.game.forgetSheet(now: table.now)
+        table.placeSheet(like: table.sheet)
+        XCTAssertEqual(table.game.phase, .rebuild)
+        XCTAssertEqual(table.check()?.sounds.filter { $0.piece != nil }.map(\.kind), [.hit, .hit, .hit])
+        XCTAssertEqual(table.game.verdict?.won, true, table.game.hint)
+        XCTAssertEqual(table.game.round, 1)
+        assertPlaces(table.game.verdict?.items.map { ($0.color, Vec2($0.x, $0.y)) } ?? [], good, within: 0.5)
+    }
+
+    /// The sheet is set anew in the middle of a round and pushed again before the copy lies there: places on it mean nothing
+    func testSlipRightAfterSettingAnewIsNotJudged() {
+        for (x, y) in [(3.2, 3.2), (2.8, 0), (1.8, 0), (0, -3)] {
+            let table = Table { _ in Self.leaning }
+            table.table = Vec3(0.3, 0.3, 0.3)
+            table.reachRebuild(pattern)
+            _ = table.game.forgetSheet(now: table.now)
+            table.placeSheet(like: table.sheet)
+            table.run(0.7)
+            table.push(x, y)
+            table.change(pattern)
+            XCTAssertEqual(scores(table.run(6)), [.unclear], "\(x)|\(y)")
+            XCTAssertNil(table.game.verdict)
+            XCTAssertTrue(table.game.asksForSheet && table.game.keepsPattern, table.game.hint)
+            // Set once more, the round can still be won
+            _ = table.game.forgetSheet(now: table.now)
+            table.placeSheet(like: table.sheet)
+            _ = table.check()
+            XCTAssertEqual(table.game.verdict?.won, true, table.game.hint)
+        }
+    }
+
+    /// The corners were set in a frozen picture, and the sheet was pushed before they were confirmed
+    func testSheetPushedBeforeTheCornersAreConfirmed() {
+        for x in [1.8, 4] {
+            let table = Table { _ in Self.leaning }
+            table.table = Vec3(0.3, 0.3, 0.3)
+            table.reachRebuild(pattern)
+            _ = table.game.forgetSheet(now: table.now)
+            table.placeSheet(like: table.sheet)
+            table.push(x, 0)
+            table.change(pattern)
+            XCTAssertEqual(scores(table.run(6)), [.unclear], "\(x)")
+            XCTAssertNil(table.game.verdict)
+        }
+    }
+
+    /// Seen from the far side the other long edge is the nearest one. The pattern must not turn round with it.
+    func testFrontEdgeStaysWhereItWas() {
+        for camera in [SceneCamera(height: 25, dist: 20, f: 0.74, width: 960, tall: 720, aim: 0.42), Self.leaning] {
+            let near = Table.pose(camera), corners = camera.corners
+            guard case .success(let first) = placeSheet(corners: corners, camera: near, size: nil) else { return XCTFail("no sheet") }
+            // The same picture taken by somebody who has walked round the table, or a quarter of the way round it
+            for quarter in 1...3 {
+                var old = first.sheet
+                for _ in 0..<quarter { old = quarterTurned(old) }
+                let kept = first.sheet.facing(like: old)
+                XCTAssertEqual(kept.size, old.size, "\(quarter)")
+                for (x, y) in [(0.0, 0.0), (5, 3), (17, 14)] {
+                    let p = SheetView(sheet: old, camera: near).toImage(x, y)!, q = SheetView(sheet: kept, camera: near).toImage(x, y)!
+                    XCTAssertEqual(hypot(p.x - q.x, p.y - q.y), 0, accuracy: 1e-6, "\(quarter): \(x)|\(y)")
+                }
+            }
+            XCTAssertEqual(first.sheet.facing(like: first.sheet), first.sheet)
+            // Somebody says that the front edge is the one opposite: every place is mirrored through the middle
+            let round = first.sheet.turned(2), s = first.sheet.size
+            XCTAssertEqual(round.size, s)
+            let p = SheetView(sheet: first.sheet, camera: near).toImage(5, 3)!, q = SheetView(sheet: round, camera: near).toImage(s.width - 5, s.depth - 3)!
+            XCTAssertEqual(hypot(p.x - q.x, p.y - q.y), 0, accuracy: 1e-6)
+        }
+    }
+
+    /// The front edge becomes the one that was on the right, the sheet stays where it lies
+    private func quarterTurned(_ s: Sheet) -> Sheet {
+        let w = s.size.width / 100
+        return Sheet(size: SheetSize(width: s.size.depth, depth: s.size.width),
+                     origin: Vec3(s.origin.x + w * s.right.x, s.origin.y + w * s.right.y, s.origin.z + w * s.right.z),
+                     right: s.back, back: Vec3(-s.right.x, -s.right.y, -s.right.z), up: s.up)
     }
 
     /// The sheet slips out of the picture: no judgement about what cannot be seen

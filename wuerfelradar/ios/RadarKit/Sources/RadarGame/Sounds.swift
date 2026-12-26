@@ -68,3 +68,12 @@ public func score(_ verdict: Verdict, _ settings: Settings) -> Score {
     }
     return Score(sounds: sounds, total: at)
 }
+
+/// Far, near and hit in one colour, for trying the volume. The sounds carry 0, 1 and 2 as their piece.
+public func sampleScore(_ settings: Settings) -> Score {
+    let places = [settings.far, settings.tolerance + 0.12 * max(0.1, settings.far - settings.tolerance), 0]
+    let items = places.enumerated().map { i, d in
+        Verdict.Item(color: .gelb, x: Double(i), y: 0, extra: false, hit: i == 2, distance: d)
+    }
+    return score(Verdict(items: items, missing: [], won: false), settings)
+}

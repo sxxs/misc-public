@@ -1,13 +1,35 @@
 #if DEBUG
 import RadarGame
+import RadarLog
 import UIKit
 
 /// -snapshots <folder>: a picture of the window at every step of the demo, then the app quits.
 /// Exit code 0 only if the round was won.
 @MainActor
 enum Snapshots {
-    @Observable final class Round { var count = 0 }
+    @Observable final class Round {
+        var count = 0
+        /// Which picture of the story is to be seen
+        var story = 0
+        /// Presses the last button of the report
+        var reported = false
+    }
     static let round = Round()
+
+    /// Settings as after the installation, and none of the tour gets into the real ones
+    static func store() -> UserDefaults {
+        let name = "wuerfelradar.snapshots", store = UserDefaults(suiteName: name) ?? .standard
+        store.removePersistentDomain(forName: name)
+        return store
+    }
+
+    /// The longest scrolling text of the present page to its end
+    static func scrollDown() {
+        func all(_ view: UIView) -> [UIScrollView] { ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(all) }
+        guard let window, let view = all(window).filter({ !$0.isHidden }).max(by: { rest($0) < rest($1) }), rest(view) > 0 else { return }
+        view.setContentOffset(CGPoint(x: 0, y: rest(view)), animated: false)
+        func rest(_ v: UIScrollView) -> CGFloat { v.contentSize.height + v.adjustedContentInset.bottom - v.bounds.height }
+    }
 
     private static var window: UIWindow? {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first { !$0.isHidden }
@@ -35,13 +57,17 @@ enum Snapshots {
     static func watch(_ model: AppModel, seconds: Double = 90) {
         Task {
             try? await Task.sleep(for: .seconds(seconds))
-            finish(won: false, model)
+            await finish(won: false, model)
         }
     }
 
-    static func finish(won: Bool, _ model: AppModel) {
-        print(model.report)
-        print(won ? "won" : "NOT won in time, phase \(model.phase), \(model.hint)")
+    static func finish(won: Bool, _ model: AppModel) async {
+        if let session = await Recorder.shared.sessions().first(where: \.running) {
+            for e in await Recorder.shared.entries(of: session) where e.kind != .performance { print(String(format: "%7.2f", e.t), e.kind.rawValue, e.text) }
+        }
+        Recorder.shared.end()
+        _ = await Recorder.shared.sessions() // answers when the end has been written
+        print(won ? "won" : "NOT won in time, phase \(model.phase), \(model.phase == .corners ? model.corners.title + " " + model.corners.hint : model.hint)")
         fflush(stdout)
         exit(won ? 0 : 1)
     }

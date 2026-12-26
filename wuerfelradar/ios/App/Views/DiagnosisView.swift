@@ -1,20 +1,19 @@
 import RadarGame
+import RadarLog
 import RadarTypes
 import RadarVision
 import SwiftUI
 
-/// Numbers, sliders and the log, beside the picture
+/// Numbers, sliders and what is being written down, beside the picture
 struct DiagnosisView: View {
-    @Bindable var model: AppModel
+    let model: AppModel
     /// Space at the sides, points
     var inset: CGFloat = 16
     @State private var shared: Shared?
-    @State private var copied = false
+    @State private var part = Part.readings
+    @State private var entries: [Entry] = []
 
-    private struct Shared: Identifiable {
-        let id = UUID()
-        let items: [Any]
-    }
+    private enum Part: String, CaseIterable { case readings = "Werte", sliders = "Regler", course = "Verlauf" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,13 +23,22 @@ struct DiagnosisView: View {
                 Button("Fertig") { model.showsDiagnosis = false }.buttonStyle(RoomButton())
             }
             .padding(.leading, inset)
-            .padding(.trailing, max(8, inset))
+            .padding(.trailing, inset)
             .padding(.vertical, 6)
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    readings
-                    sliders
-                    record
+                    Choice(label: "Was gezeigt wird", options: Part.allCases.map { .init(value: $0, name: $0.rawValue) }, selection: part) { part = $0 }
+                    switch part {
+                    case .readings:
+                        readings
+                        Rows {
+                            Button("Problem melden") { model.open(.report) }
+                            Button("Bild teilen") { Task { if let url = await model.photo() { shared = Shared(items: [url]) } } }
+                        }
+                        .buttonStyle(RoomButton())
+                    case .sliders: TuningSliders(preferences: model.preferences)
+                    case .course: CourseList(entries: entries, filter: .course, newestFirst: true).task { await follow() }
+                    }
                 }
                 .padding(.vertical, 16)
                 .padding(.horizontal, inset)
@@ -38,7 +46,7 @@ struct DiagnosisView: View {
             }
             .plainEdges()
         }
-        .sheet(item: $shared) { ShareSheet(items: $0.items).presentationDetents([.medium, .large]) }
+        .sharing($shared)
     }
 
     private var readings: some View {
@@ -52,7 +60,7 @@ struct DiagnosisView: View {
                 row("Blatt", "noch nicht gesetzt")
             }
             row("Bewegung", "\(german(t.motion, 2)) % des Blatts\(t.measuring ? ", messe" : "")")
-            row("LiDAR", t.hasDepth ? (t.live?.raised == true ? "Hand über dem Blatt" : "keine Hand") : "nicht vorhanden")
+            row("LiDAR", t.hasDepth ? (t.live?.raised == true ? "Hand über dem Blatt" : "keine Hand") : model.preferences.usesLidar ? "keine Tiefe in diesem Bild" : "in den Einstellungen aus")
             row("Rechenzeit", "\(Int((t.cost * 1000).rounded())) ms je Bild")
             row("Runde", "\(t.round), Prüfung \(t.checks)")
             row("Ton", model.sound.state)
@@ -88,59 +96,12 @@ struct DiagnosisView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var sliders: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(Knob.all) { knob in
-                let value = model.settings[keyPath: knob.path]
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(knob.name)
-                        Spacer()
-                        Text(german(value, knob.digits)).monospacedDigit()
-                    }
-                    .font(.subheadline)
-                    .accessibilityHidden(true)
-                    Slider(value: Binding(get: { value }, set: { model.settings[keyPath: knob.path] = ($0 / knob.step).rounded() * knob.step }), in: knob.range)
-                        .frame(minHeight: 44)
-                        .accessibilityLabel(knob.name)
-                        .accessibilityValue(german(value, knob.digits))
-                }
-            }
-            Button("Werte zurücksetzen") { model.settings = Settings() }.buttonStyle(RoomButton()).disabled(model.settings == Settings())
+    /// The running session, as long as somebody looks at it
+    private func follow() async {
+        guard let running = await Recorder.shared.sessions().first(where: \.running) else { return }
+        while !Task.isCancelled {
+            entries = await Recorder.shared.entries(of: running).suffix(300)
+            try? await Task.sleep(for: .seconds(1))
         }
     }
-
-    private var record: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Rows {
-                Button("Bild speichern") {
-                    Task { if let url = await model.photo() { shared = Shared(items: [url]) } }
-                }
-                Button(copied ? "Kopiert" : "Protokoll kopieren") {
-                    UIPasteboard.general.string = model.report
-                    copied = true
-                    Task { try? await Task.sleep(for: .seconds(2)); copied = false }
-                }
-                Button("Protokoll teilen") { shared = Shared(items: [model.report]) }
-            }
-            .buttonStyle(RoomButton())
-            Text(model.log.suffix(60).reversed().joined(separator: "\n"))
-                .font(.caption.monospaced())
-                .foregroundStyle(Theme.paper.opacity(0.8))
-                .textSelection(.enabled)
-        }
-    }
-}
-
-private struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        // Saving to the photo library would need a permission, and iOS ends an app that has not asked for it
-        sheet.excludedActivityTypes = [.saveToCameraRoll, .assignToContact]
-        return sheet
-    }
-
-    func updateUIViewController(_ sheet: UIActivityViewController, context: Context) {}
 }

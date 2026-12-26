@@ -1,5 +1,6 @@
 import QuartzCore
 import RadarGame
+import RadarLog
 import RadarScene
 import RadarTypes
 import RadarVision
@@ -46,6 +47,7 @@ struct Director {
             case .colors:
                 await rest(0.8)
                 await picture("04-farben")
+                await getStuck()
                 await stage.pass(Self.colors)
                 await leave(.colors, 8)
                 await rest(0.55)
@@ -69,6 +71,7 @@ struct Director {
             case .rebuild:
                 await rest(0.8)
                 await picture("09-nachbauen")
+                await openMenu()
                 await stage.pass(round.wrong)
                 _ = await until(3) { model.sweep.on }
                 await rest(0.7)
@@ -76,15 +79,18 @@ struct Director {
                 guard await until(8, { model.playing != nil }) else { continue }
                 await heard(0.35)
                 await picture("11-treffer")
+                await cutOff()
                 await heard(1.62)
                 await picture("12-daneben")
                 _ = await until(8) { model.playing == nil }
+                await changeAccuracy()
                 if Launch.snapshots != nil {
                     model.showsDiagnosis = true
                     await rest(2.5)
                     await picture("13-diagnose")
                     model.showsDiagnosis = false
                     await rest(0.4)
+                    await setSheetAnew(round.right)
                 }
                 await stage.pass(round.right)
                 guard await until(8, { model.playing?.finale != nil }), let finale = model.playing?.finale else { continue }
@@ -93,20 +99,25 @@ struct Director {
                 _ = await until(8) { model.playing == nil && !model.celebrating }
                 await picture("15-naechste-runde")
                 played += 1
-                if played >= Launch.rounds { finish() }
+                if played >= Launch.rounds { await finish() }
             }
         }
     }
 
     // MARK: Waiting
 
-    private func rest(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+    private func rest(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
+        while !Task.isCancelled, model.paused { try? await Task.sleep(for: .seconds(0.1)) } // somebody has opened the menu
+    }
 
     private func until(_ seconds: Double, _ done: () -> Bool) async -> Bool {
-        let end = CACurrentMediaTime() + seconds
-        while !Task.isCancelled, CACurrentMediaTime() < end {
+        var left = seconds
+        while !Task.isCancelled, left > 0 {
             if done() { return true }
-            await rest(0.03)
+            let before = CACurrentMediaTime()
+            try? await Task.sleep(for: .seconds(0.03))
+            if model.paused { await rest(0) } else { left -= CACurrentMediaTime() - before }
         }
         return false
     }
@@ -122,9 +133,190 @@ struct Director {
         #endif
     }
 
-    private func finish() {
+    private func finish() async {
         #if DEBUG
-        if Launch.snapshots != nil { Snapshots.finish(won: true, model) }
+        guard Launch.snapshots != nil else { return }
+        let sessions = await Recorder.shared.sessions()
+        await page("40-protokolle", .sessions)
+        if let session = sessions.first(where: \.running) { await page("41-verlauf", .course(session)) }
+        guard problems.isEmpty else {
+            print("PROBLEM: \(problems.joined(separator: ", "))")
+            return await Snapshots.finish(won: false, model)
+        }
+        await Snapshots.finish(won: true, model)
+        #endif
+    }
+
+    // MARK: Menus, only for the pictures
+
+    #if DEBUG
+    private var problems: [String] { Self.failed }
+    private static var failed: [String] = []
+    private func expect(_ what: String, _ good: Bool) { if !good { Self.failed.append(what) } }
+
+    /// Not `rest`: that would wait for the end of the pause
+    private static func moment(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    private func page(_ name: String, _ page: AppModel.Page, longer: Bool = false) async { await Self.page(model, name, page, longer: longer) }
+
+    private static func page(_ model: AppModel, _ name: String, _ page: AppModel.Page, longer: Bool = false) async {
+        guard let folder = Launch.snapshots else { return }
+        model.open(page)
+        await moment(0.7)
+        await Snapshots.take(name, folder)
+        if longer {
+            Snapshots.scrollDown()
+            await moment(0.2)
+            await Snapshots.take(name + "-unten", folder)
+        }
+        model.back()
+        await moment(0.3)
+    }
+
+    /// Everything that can be reached from the start
+    static func tour(_ model: AppModel) async {
+        guard let folder = Launch.snapshots else { return }
+        model.open(.howTo(first: false))
+        for i in 0..<5 {
+            Snapshots.round.story = i
+            await moment(0.5)
+            await Snapshots.take("20-so-gehts-\(i + 1)", folder)
+        }
+        Snapshots.round.story = 0
+        model.back()
+        await moment(0.3)
+        model.open(.howTo(first: true))
+        await moment(0.6)
+        await Snapshots.take("20-vor-dem-ersten-spiel", folder)
+        model.close() // back() would start a real game
+        await moment(0.3)
+        await page(model, "24-protokolle-vom-start", .sessions)
+        await page(model, "21-einstellungen", .settings, longer: true)
+        model.preferences.settings.tolerance = 3.5
+        await page(model, "22-feineinstellung", .tuning)
+        await page(model, "23-eigener-wert", .settings)
+        model.preferences.reset()
+    }
+    #endif
+
+    private func openMenu() async {
+        #if DEBUG
+        guard let folder = Launch.snapshots else { return }
+        model.openMenu()
+        await Self.moment(0.6)
+        await Snapshots.take("30-pause", folder)
+        expect("Pause hält das Spiel an", model.paused)
+        model.open(.report)
+        await Self.moment(0.7)
+        await Snapshots.take("31-problem-melden", folder)
+        model.back()
+        await Self.moment(0.3)
+        // Pictures are switched off, but the one of a report is asked for
+        model.preferences.keepsPictures = false
+        model.open(.report)
+        await Self.moment(0.7)
+        await Snapshots.take("31a-bild-mitgeben", folder)
+        Snapshots.round.reported = true
+        await Self.moment(0.6)
+        await Snapshots.take("31b-gemerkt", folder)
+        expect("das Bild zur Meldung ist da", model.reported == .all)
+        for _ in 0..<30 where model.paused { await Self.moment(0.1) }
+        Snapshots.round.reported = false
+        model.preferences.keepsPictures = true
+        expect("nach dem Melden geht es weiter", !model.paused)
+        model.closeMenu()
+        await Self.moment(0.3)
+        #endif
+    }
+
+    /// One piece is missing. Nothing but the sentence on the screen says so, and the log has to hold a picture of it.
+    private func getStuck() async {
+        #if DEBUG
+        guard Launch.snapshots != nil else { return }
+        await stage.pass(Array(Self.colors.dropLast()))
+        await rest(1.6)
+        await picture("04b-teil-fehlt")
+        await rest(9)
+        let texts = await course().map(\.text)
+        expect("der Grund steht im Protokoll", texts.contains("Ich sehe drei von vier Teilen."))
+        expect("ein Bild vom Festhängen", texts.contains { $0.hasPrefix("Moment") && $0.hasSuffix("Farben nicht gelernt") })
+        #endif
+    }
+
+    #if DEBUG
+    private func course() async -> [Entry] {
+        guard let session = await Recorder.shared.sessions().first(where: \.running) else { return [] }
+        return await Recorder.shared.entries(of: session)
+    }
+    #endif
+
+    /// The copy lies there and has been judged. With another accuracy it has to be judged again, without the old verdict.
+    private func changeAccuracy() async {
+        #if DEBUG
+        guard Launch.snapshots != nil, model.phase == .rebuild else { return }
+        let checks = model.now.checks
+        model.openMenu()
+        await Self.moment(0.4)
+        model.preferences.accuracy = model.preferences.accuracy == .mittel ? .leicht : .mittel
+        model.closeMenu()
+        await Self.moment(0.3)
+        expect("das alte Urteil bleibt still", model.playing == nil)
+        expect("eine andere Genauigkeit wird geprüft", await until(5) { model.now.checks == checks + 1 })
+        _ = await until(8) { model.playing == nil }
+        #endif
+    }
+
+    /// The menu cuts a judgement off. It has to start anew afterwards.
+    private func cutOff() async {
+        #if DEBUG
+        guard Launch.snapshots != nil else { return }
+        model.openMenu()
+        await Self.moment(0.4)
+        expect("im Menü ist es still", model.sound.elapsed == nil && model.playing == nil)
+        model.report("Ort falsch", "Probe aus der Demo")
+        model.closeMenu()
+        await Self.moment(0.1)
+        expect("das Urteil kommt noch einmal", model.playing != nil && (model.sound.elapsed ?? 9) < 0.5)
+        await heard(0.6)
+        model.openMenu()
+        await Self.moment(0.4)
+        model.closeMenu(goesOn: true) { model.showsDiagnosis = true }
+        await Self.moment(0.1)
+        expect("auch vor der Diagnose", model.playing != nil && (model.sound.elapsed ?? 9) < 0.5)
+        model.showsDiagnosis = false
+        #endif
+    }
+
+    /// The hand that corrects the copy pushes the sheet. The app has to notice it, and the round has to survive.
+    private func setSheetAnew(_ copy: [Thing]) async {
+        #if DEBUG
+        let round = model.now.round
+        stage.push = Vec2(stage.push.x + 0.6, stage.push.y + 2.4) // farther to the side it would leave the narrow picture
+        await stage.pass(copy)
+        expect("das verrutschte Blatt fällt auf", await until(9) { model.asksForSheet })
+        await picture("32-verrutscht")
+        model.searchSheet()
+        await rest(0.5)
+        await picture("33-neu-ausrichten")
+        await stage.pass([]) // the demo finds only empty sheets
+        _ = await until(8) { model.corners.fit != nil }
+        await rest(0.3)
+        await picture("33b-ausgerichtet")
+        expect("das Muster wartet", model.keepsPattern && model.corners.kept?.sheet != nil && !model.corners.asksForFront)
+        // ARKit begins anew before the corners are confirmed: nothing tells any more where the front edge was
+        await stage.loseWorld()
+        _ = await until(8) { model.corners.fit != nil }
+        await rest(0.3)
+        expect("nach der Kante vorn wird gefragt", model.corners.asksForFront && model.corners.kept?.sheet == nil)
+        let before = model.corners.sheet
+        model.corners.turnFront()
+        await picture("33c-andere-kante")
+        expect("die Kante gegenüber ist vorn", model.corners.sheet == before?.turned(2))
+        model.corners.turnFront() // it was right
+        model.placeSheet()
+        await rest(0.5)
+        await picture("34-runde-geht-weiter")
+        expect("die Runde geht weiter", model.phase == .rebuild && model.now.round == round && model.now.pattern != nil)
         #endif
     }
 

@@ -1,6 +1,7 @@
 import Foundation
 import QuartzCore
 import RadarGame
+import RadarLog
 import RadarTypes
 import RadarVision
 
@@ -16,6 +17,8 @@ struct RadarSnapshot: Sendable {
     var verdict: Verdict?
     var live: Sight?
     var round = 0, checks = 0
+    /// Setting the sheet anew would not end the round; the player has been told to do it
+    var keepsPattern = false, asksForSheet = false
     var motion = 0.0
     /// nil until the sheet is set
     var view: SheetView?
@@ -39,6 +42,7 @@ final class RadarWorker: @unchecked Sendable {
     private var generation = 0
     private var last = RadarSnapshot()
     private var clock = 0.0
+    private let witness: Witness
 
     private let lock = NSLock()
     private var newest: CameraFrame?
@@ -52,6 +56,7 @@ final class RadarWorker: @unchecked Sendable {
     /// `deliver` is called on the queue of the worker, in order
     init(settings: Settings, deliver: @escaping @Sendable (RadarSnapshot, [Effect]) -> Void) {
         game = Game(settings: settings)
+        witness = Witness(settings: settings)
         self.deliver = deliver
     }
 
@@ -71,6 +76,8 @@ final class RadarWorker: @unchecked Sendable {
         last.hasDepth = frame.depth != nil
         last.view = nil
         var effects: [Effect] = []
+        let before = game
+        var eyes: WatchedEyes?
         if let sheet {
             let view = SheetView(sheet: sheet, camera: frame.camera)
             last.view = view
@@ -78,14 +85,16 @@ final class RadarWorker: @unchecked Sendable {
             switch frame.tracking {
             // What lies outside the picture cannot be judged. The rim that is ignored anyway may be cut off:
             // corners set by hand at the edge of the picture would otherwise stop the game for good.
-            case .normal: trouble = view.sees(rim: game.settings.margin) ? nil : "Das Blatt ist nicht ganz im Bild. Stell das iPhone zurecht oder setz die Ecken neu."
+            case .normal: trouble = view.sees(rim: game.settings.margin) ? nil : "Das Blatt ist nicht ganz im Bild. Stell das iPhone zurecht oder richte das Blatt neu aus."
             case .limited(let text), .unavailable(let text): trouble = text
             }
-            effects = game.step(now: clock, eyes: FrameEyes(image: frame.image, depth: frame.depth, view: view),
-                                trackingTrouble: trouble, always: always)
+            let watched = WatchedEyes(FrameEyes(image: frame.image, depth: frame.depth, view: view))
+            eyes = watched
+            effects = game.step(now: clock, eyes: watched, trackingTrouble: trouble, always: always)
         }
         last.cost = CACurrentMediaTime() - begun
         publish(effects)
+        witness.saw(frame, sheet: sheet, eyes: eyes, before: before, after: game, effects: effects, cost: last.cost)
     }
 
     private func publish(_ effects: [Effect]) {
@@ -102,17 +111,22 @@ final class RadarWorker: @unchecked Sendable {
         last.live = game.live
         last.round = game.round
         last.checks = game.checks
+        last.keepsPattern = game.keepsPattern
+        last.asksForSheet = game.asksForSheet
         last.motion = game.motion
         deliver(last, effects)
     }
 
     // MARK: Commands. The time is that of the last picture, because the game compares it with the pictures.
 
-    func place(_ sheet: Sheet, generation: Int) {
+    /// `fit` and `still`, the frozen picture if the corners were set by hand, are for the log only
+    func place(_ sheet: Sheet, generation: Int, fit: SheetFit? = nil, still: CameraFrame? = nil) {
         queue.async { [self] in
             self.sheet = sheet
             self.generation = generation
-            publish(game.sheetPlaced(now: clock))
+            let before = game, effects = game.sheetPlaced(now: clock, size: sheet.size)
+            publish(effects)
+            witness.placed(sheet, fit: fit, still: still, before: before, after: game, effects: effects)
         }
     }
 
@@ -121,14 +135,37 @@ final class RadarWorker: @unchecked Sendable {
             sheet = nil
             self.generation = generation
             last.view = nil
-            publish(game.forgetSheet(now: clock))
+            command(.app, "Blatt wird gesucht") { $0.forgetSheet(now: clock) }
         }
     }
 
-    func learnAgain() { queue.async { [self] in publish(game.learnAgain(now: clock)) } }
-    func newPattern() { queue.async { [self] in publish(game.newPattern(now: clock)) } }
-    func tap() { queue.async { [self] in publish(game.tap(now: clock)) } }
-    func use(_ settings: Settings) { queue.async { [self] in game.settings = settings } }
+    private func command(_ kind: Entry.Kind, _ text: String, _ run: (inout Game) -> [Effect]) {
+        let before = game, effects = run(&game)
+        publish(effects)
+        witness.did(kind, text, before: before, after: game, effects: effects)
+    }
+
+    func learnAgain() { queue.async { [self] in command(.tap, "Knopf: Farben neu lernen") { $0.learnAgain(now: clock) } } }
+    func newPattern() { queue.async { [self] in command(.tap, "Knopf: neues Muster") { $0.newPattern(now: clock) } } }
+    func tap() {
+        queue.async { [self] in
+            let before = game
+            publish(game.tap(now: clock))
+            witness.tapped(before: before, after: game)
+        }
+    }
+    func use(_ settings: Settings) {
+        queue.async { [self] in
+            game.settings = settings
+            queue.asyncAfter(deadline: .now() + 1, execute: witness.changed(to: settings))
+        }
+    }
+    /// Somebody says that something is wrong: keeps the picture the game saw last and the seconds before it
+    func problem(_ choice: String, words: String, picture: Bool, then: @escaping @Sendable (Recorder.Kept) -> Void) {
+        queue.async { [self] in witness.reported(choice, words: words, picture: picture, sheet: sheet, game: game, then: then) }
+    }
+    /// Before pictures come again after the menu
+    func goOn() { queue.async { [self] in witness.paused = true } }
     /// Look at every picture, for the diagnosis
     func look(always: Bool) { queue.async { [self] in self.always = always } }
 }

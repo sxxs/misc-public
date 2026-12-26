@@ -9,6 +9,7 @@ import UIKit
 final class DemoFrameSource: FrameSource {
     var onFrame: (@Sendable (CameraFrame) -> Void)? { didSet { pump.receiver = onFrame } }
     var onTrouble: ((String?) -> Void)?
+    var onWorldLost: (() -> Void)?
 
     private let pump = DemoPump()
     private lazy var preview = DemoPreview { [weak self] in self?.turned() }
@@ -33,20 +34,50 @@ final class DemoFrameSource: FrameSource {
         }.value
     }
 
+    /// How far somebody has pushed the sheet with everything on it, cm. The picture stays the same, the place in the room
+    /// does not: for the app this is a camera that has moved along.
+    var push = Vec2(0, 0)
+
+    /// Radians by which the world has been turned since the start
+    private var heading = 0.0
+
+    /// As when ARKit does not find the place again: the picture stays, the coordinates begin anew with another heading
+    func loseWorld() async {
+        heading += 2.1
+        await show(things)
+        onWorldLost?()
+    }
+
     private func present(_ scene: DemoPump.Scene) {
+        var scene = scene
+        scene.camera.transform[12] -= push.x / 100
+        scene.camera.transform[14] += push.y / 100
+        let t = scene.camera.transform, c = cos(heading), s = sin(heading)
+        for i in 0..<4 {
+            scene.camera.transform[4 * i] = c * t[4 * i] + s * t[4 * i + 2]
+            scene.camera.transform[4 * i + 2] = c * t[4 * i + 2] - s * t[4 * i]
+        }
         pump.scene = scene
         preview.show(PictureFile.cgImage(scene.image))
     }
 
+    /// Only the newest order gets into the picture. A slower one, taken before the window turned, would show the sheet
+    /// from a place where the camera no longer is.
+    private var order = 0
+
     func show(_ new: [Thing]) async {
         things = new
-        present(await Self.shoot(new, camera))
+        order += 1
+        let mine = order, scene = await Self.shoot(new, camera)
+        if mine == order { present(scene) }
     }
 
     /// A hand comes in, and when it leaves other things lie there
     func pass(_ new: [Thing]) async {
         let old = things, camera = camera, steps = 9
         things = new
+        order += 1
+        let mine = order
         let scenes = await withTaskGroup(of: (Int, DemoPump.Scene).self) { group in
             for i in 0...(2 * steps) {
                 let k = Double(i) / Double(steps), way = k < 1 ? k : 2 - k // 0 outside, 1 over the sheet
@@ -57,14 +88,14 @@ final class DemoFrameSource: FrameSource {
             return await group.reduce(into: [Int: DemoPump.Scene]()) { $0[$1.0] = $1.1 }
         }
         for i in 0...(2 * steps) {
-            guard !Task.isCancelled, let scene = scenes[i] else { return }
+            guard !Task.isCancelled, mine == order, let scene = scenes[i] else { return }
             present(scene)
             try? await Task.sleep(for: .milliseconds(55))
         }
     }
 
     private func turned() {
-        Task { present(await Self.shoot(things, camera)) }
+        Task { await show(things) }
     }
 
     // MARK: FrameSource
@@ -78,6 +109,7 @@ final class DemoFrameSource: FrameSource {
     }
 
     func pause() { pump.stop() }
+    func idle(_ on: Bool) { pump.idle = on }
 
     /// As good as Vision is on real pictures: a few px off
     func suggestCorners() async -> [Vec2]? {
@@ -108,12 +140,17 @@ private final class DemoPump: @unchecked Sendable {
     private let lock = NSLock()
     private var _receiver: (@Sendable (CameraFrame) -> Void)?
     private var _scene: Scene?
+    private var _idle = false
     private var timer: DispatchSourceTimer?
     private var noise: [Float] = []
 
     var receiver: (@Sendable (CameraFrame) -> Void)? {
         get { lock.withLock { _receiver } }
         set { lock.withLock { _receiver = newValue } }
+    }
+    var idle: Bool {
+        get { lock.withLock { _idle } }
+        set { lock.withLock { _idle = newValue } }
     }
     var scene: Scene? {
         get { lock.withLock { _scene } }
@@ -135,7 +172,7 @@ private final class DemoPump: @unchecked Sendable {
     }
 
     private func tick() {
-        guard let receiver, let scene else { return }
+        guard !idle, let receiver, let scene else { return }
         receiver(CameraFrame(time: CACurrentMediaTime(), image: noisy(scene.image), depth: scene.depth, camera: scene.camera, tracking: .normal))
     }
 

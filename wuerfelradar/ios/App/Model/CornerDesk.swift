@@ -1,5 +1,6 @@
 import Observation
 import QuartzCore
+import RadarLog
 import RadarTypes
 import RadarVision
 import UIKit
@@ -23,6 +24,33 @@ final class CornerDesk {
     /// The search has run for a while without result
     private(set) var stuck = false
 
+    /// A round is waiting for this sheet. Its pattern only fits a sheet of the same size with the same front edge.
+    struct Kept {
+        var size: SheetSize
+        /// Where the sheet lay before, nil if the world has started anew since
+        var sheet: Sheet?
+    }
+    private(set) var kept: Kept?
+
+    /// The front edge as the player has shown it, when nothing else tells
+    private var front: Sheet?
+
+    /// The sheet that was found, in the way the running round needs it
+    var sheet: Sheet? {
+        guard let found = fit?.sheet else { return nil }
+        guard let kept else { return found }
+        if let known = kept.sheet ?? front { return found.facing(like: known) }
+        // The world has started anew. Rather the phone stands elsewhere now than that somebody has turned the paper.
+        return found.size == kept.size ? found : found.turned(1)
+    }
+    /// A round waits, and nothing tells which of the two long edges was the front one
+    var asksForFront: Bool { fit != nil && kept != nil && kept?.sheet == nil }
+    /// The round cannot go on with what was found
+    var losesPattern: Bool { sheet.map { sheet in kept.map { $0.size != sheet.size } ?? false } ?? false }
+
+    /// The menu is open: no new pictures, so nothing to search in
+    @ObservationIgnored var waits = false
+
     /// Said before the hint until the sheet is found
     var notice = ""
     /// The sheet cannot lie the other way round
@@ -32,13 +60,16 @@ final class CornerDesk {
     @ObservationIgnored private var size: SheetSize?
     @ObservationIgnored private var grip = Vec2(0, 0)
     @ObservationIgnored private var search: Task<Void, Never>?
+    /// Why the last look found nothing, for the log
+    @ObservationIgnored private(set) var why = "noch nicht gesucht"
 
     var isLandscape: Bool { fit.map { $0.sheet.size.width > $0.sheet.size.depth } ?? true }
 
     // MARK: Searching
 
-    func begin(worker: RadarWorker, source: FrameSource) {
+    func begin(worker: RadarWorker, source: FrameSource, kept: Kept? = nil) {
         clear()
+        self.kept = kept
         search = Task { [weak self] in
             // Only time in which there was something to search counts, not the question for the camera or the start of ARKit
             var begun: Double?
@@ -49,10 +80,13 @@ final class CornerDesk {
                     begun = nil
                     if self?.stuck == true { self?.stuck = false }
                 }
-                await self?.lookOnce(worker: worker, source: source)
+                if self?.waits == false { await self?.lookOnce(worker: worker, source: source) }
                 try? await Task.sleep(for: .milliseconds(self?.fit == nil ? 200 : 600))
                 guard let self, !Task.isCancelled else { return }
-                if fit == nil, !stuck, let begun, CACurrentMediaTime() - begun > 6 { stuck = true }
+                if fit == nil, !stuck, let begun, CACurrentMediaTime() - begun > 6 {
+                    stuck = true
+                    Recorder.shared.note(.problem, "Blatt nicht gefunden: \(why)", ["corners": .text(why), "waits": .flag(waits)])
+                }
             }
         }
     }
@@ -71,23 +105,30 @@ final class CornerDesk {
         problem = nil
         dragging = nil
         size = nil
+        kept = nil
+        front = nil
+        why = "noch nicht gesucht"
         stuck = false
         notice = ""
         refusal = ""
     }
 
     private func lookOnce(worker: RadarWorker, source: FrameSource) async {
-        guard let before = worker.latest, before.tracking == .normal, let found = await source.suggestCorners(),
-              !Task.isCancelled, still == nil, let frame = worker.latest, frame.tracking == .normal,
+        guard let before = worker.latest, before.tracking == .normal else { return why = "Lage unsicher" }
+        why = "Suche antwortet nicht"
+        guard let found = await source.suggestCorners() else { return why = "kein Blatt im Bild" }
+        guard !Task.isCancelled, !waits, still == nil, let frame = worker.latest, frame.tracking == .normal,
               // the proposal does not say to which picture it belongs, so it only counts while the phone rests
-              Self.steady(before.camera, frame.camera) else { return }
+              Self.steady(before.camera, frame.camera) else { return why = "iPhone bewegt" }
         let chosen = size, turns = quarterTurns
         let result = await Task.detached(priority: .userInitiated) { () -> Result<SheetFit, SheetProblem> in
             let fine = placeSheet(corners: refineCorners(found, image: frame.image, reach: 10), camera: frame.camera, size: chosen, quarterTurns: turns)
             if case .success = fine { return fine }
             return placeSheet(corners: found, camera: frame.camera, size: chosen, quarterTurns: turns)
         }.value
-        guard !Task.isCancelled, still == nil, size == chosen, case .success(let new) = result else { return }
+        guard !Task.isCancelled, still == nil, size == chosen else { return }
+        if case .failure(let problem) = result { return why = "passt nicht: \(problem)" }
+        guard case .success(let new) = result else { return }
         if let old = fit {
             // Keep a good proposal, otherwise the grid trembles
             let view = SheetView(sheet: old.sheet, camera: frame.camera)
@@ -160,9 +201,17 @@ final class CornerDesk {
             size = wanted
             fit = new
             refusal = ""
+            Recorder.shared.note(.tap, "Knopf: Blatt \(wanted == .landscape ? "quer" : "hochkant")")
         } else {
             refusal = "Anders herum passt A4 nicht auf diese Ecken."
+            Recorder.shared.note(.tap, "Knopf: Blatt \(wanted == .landscape ? "quer" : "hochkant"), passt aber nicht")
         }
+    }
+
+    /// The front edge is the one opposite
+    func turnFront() {
+        front = sheet?.turned(2)
+        Recorder.shared.note(.tap, "Knopf: andere Kante vorn")
     }
 
     /// Camera of the live picture, set by the model
@@ -193,12 +242,20 @@ final class CornerDesk {
         return fit == nil ? "Das passt noch nicht" : "Passt das Gitter?"
     }
 
-    var hint: String { !refusal.isEmpty ? refusal : notice.isEmpty ? advice : "\(notice) \(advice)" }
+    var hint: String {
+        if !refusal.isEmpty { return refusal }
+        if losesPattern { return "Das Blatt liegt anders herum als vorher. Mit „Passt“ verfällt das Muster." }
+        return notice.isEmpty || asksForFront ? advice : "\(notice) \(advice)"
+    }
 
     private var advice: String {
+        if asksForFront { return "Ist „vorn“ dieselbe Kante wie vorher? Sonst tippe auf „Andere Kante“. Dann geht die Runde weiter." }
         if still == nil {
+            if fit != nil, kept != nil { return "Sitzen die vier Ecken auf dem Blatt, geht die Runde weiter." }
             if fit != nil { return "Die vier Ecken sollen genau auf dem Blatt sitzen. Sonst zieh sie zurecht." }
-            return stuck ? "Ich finde es nicht. Tippe selbst auf die vier Ecken. Passt das Blatt nicht ins Bild, dreh das iPhone quer."
+            if stuck { return "Ich finde es nicht. Tippe selbst auf die vier Ecken. Passt das Blatt nicht ins Bild, dreh das iPhone quer." }
+            // Pieces in the corners lead the search astray, elsewhere they do no harm
+            return kept != nil ? "Alle vier Ecken ins Bild. Die Teile dürfen liegen bleiben, nur nicht in den Ecken."
                 : "Ein leeres weißes A4-Blatt, alle vier Ecken im Bild."
         }
         if points.count < 4 { return "Die Reihenfolge ist egal. Lass den Finger liegen und schieb ihn, die Lupe hilft." }

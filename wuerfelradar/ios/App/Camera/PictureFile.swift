@@ -15,12 +15,18 @@ enum PictureFile {
                        provider: data, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
-    /// Written from bare pixels, so there is nothing about place, time or device that could slip in
-    static func jpeg(_ image: PixelImage) -> Data? {
+    // Written from bare pixels, so there is nothing about place, time or device that could slip in
+
+    static func jpeg(_ image: PixelImage) -> Data? { encode(image, .jpeg, [kCGImageDestinationLossyCompressionQuality: 0.95]) }
+
+    /// Without loss: the recognition finds exactly the same in it
+    static func png(_ image: PixelImage) -> Data? { encode(image, .png, [:]) }
+
+    private static func encode(_ image: PixelImage, _ type: UTType, _ options: [CFString: Any]) -> Data? {
         let data = NSMutableData()
         guard let picture = cgImage(image),
-              let target = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(target, picture, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+              let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(target, picture, options as CFDictionary)
         return CGImageDestinationFinalize(target) ? data as Data : nil
     }
 }

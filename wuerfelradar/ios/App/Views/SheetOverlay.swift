@@ -40,7 +40,7 @@ struct SheetOverlay: View {
 
     private func radar(_ pen: GraphicsContext, rings: GraphicsContext, _ painter: SheetPainter, _ clock: Double) {
         let level = model.sweep.level(clock)
-        guard level > 0.01 else { return }
+        guard level > 0.01, model.preferences.showsSweep else { return }
         painter.radar(pen, now: clock, level: level, still: still)
         // What the app sees right now answers the beam. These are the pieces lying there, never the places wanted.
         for p in model.now.live?.pieces ?? [] {

@@ -13,6 +13,9 @@ enum Theme {
     static let glow = Color(red: 0.561, green: 0.890, blue: 0.816)
     static let amber = Color(red: 1.0, green: 0.71, blue: 0.33)
 
+    /// Widest column of text and controls, points
+    static let column: CGFloat = 560
+
     static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy).width(.condensed) }
 }
 
@@ -50,6 +53,7 @@ struct RoomButton: ButtonStyle {
         configuration.label
             .font(main ? .headline : .subheadline.weight(.medium))
             .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, main ? 20 : quiet ? 8 : 13)
             .frame(minWidth: 44, minHeight: main ? 52 : 44)
             .foregroundStyle(main ? Theme.ink : Theme.paper.opacity(quiet ? 0.8 : 1))

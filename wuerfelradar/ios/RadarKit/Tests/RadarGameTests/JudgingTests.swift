@@ -139,6 +139,15 @@ final class JudgingTests: XCTestCase {
         XCTAssertEqual(rememberText([P(.gruen, 1, 1), P(.blau, 1, 1), P(.blau, 2, 2)]), "Gemerkt: ein grünes, zwei blaue.")
     }
 
+    func testMissingColours() {
+        XCTAssertEqual(missingText([.gruen]), "Grün fehlt.")
+        XCTAssertEqual(missingText([.rot, .blau]), "Rot und blau fehlen.")
+        XCTAssertEqual(missingText([.rot, .gelb, .blau]), "Rot, gelb und blau fehlen.")
+        XCTAssertEqual(missingText([.rot, .rot]), "Zwei rote fehlen.")
+        XCTAssertEqual(missingText([.gruen, .rot, .rot]), "Zwei rote und ein grünes fehlen.")
+        XCTAssertEqual(missingText([]), "")
+    }
+
     func testPauseNeverGrowsWhenAPieceComesCloser() {
         var last = Double.infinity
         for i in 0...800 {

@@ -1,4 +1,6 @@
 import AVFoundation
+import QuartzCore
+import RadarLog
 
 /// Holds exposure and white balance of the camera ARKit uses.
 /// Focus stays free on purpose: the intrinsics of every picture already contain it, so it does not harm the
@@ -9,6 +11,7 @@ final class LookHold: @unchecked Sendable {
     private let queue = DispatchQueue(label: "wuerfelradar.look", qos: .userInitiated)
     private let lock = NSLock()
     private var trouble: String?
+    private var seen: CameraLook?, seenAt = -Double.infinity
 
     init(device: AVCaptureDevice?) { self.device = device }
 
@@ -24,10 +27,38 @@ final class LookHold: @unchecked Sendable {
                 let balance: AVCaptureDevice.WhiteBalanceMode = hold ? .locked : .continuousAutoWhiteBalance
                 if device.isWhiteBalanceModeSupported(balance) { device.whiteBalanceMode = balance }
                 lock.withLock { trouble = nil }
+                let look = read(device)
+                Recorder.shared.note(.camera, hold ? "Belichtung und Weißabgleich festhalten" : "Belichtung und Weißabgleich freigeben", ["look": .look(look)])
             } catch {
-                lock.withLock { trouble = "\(hold ? "Festhalten" : "Freigeben") ging nicht (\((error as NSError).code))" }
+                let text = "\(hold ? "Festhalten" : "Freigeben") ging nicht (\((error as NSError).code))"
+                lock.withLock { trouble = text }
+                Recorder.shared.note(.error, "Belichtung: \(text)")
             }
         }
+    }
+
+    /// Exposure, ISO and white balance, at most half a second old: the camera thread must not wait for the device.
+    /// `exposure` is that of the picture itself.
+    func look(exposure: Double) -> CameraLook? {
+        let now = CACurrentMediaTime()
+        let (known, old) = lock.withLock { () -> (CameraLook?, Bool) in
+            let old = now - seenAt > 0.5
+            if old { seenAt = now }
+            return (seen, old)
+        }
+        if old, let device { queue.async { [self] in _ = read(device) } }
+        guard var look = known else { return nil }
+        look.exposure = exposure
+        return look
+    }
+
+    private func read(_ device: AVCaptureDevice) -> CameraLook {
+        let gains = device.deviceWhiteBalanceGains
+        let look = CameraLook(exposure: device.exposureDuration.seconds, iso: Double(device.iso),
+                              balance: [gains.redGain, gains.greenGain, gains.blueGain].map(Double.init),
+                              exposureHeld: device.exposureMode == .locked, balanceHeld: device.whiteBalanceMode == .locked)
+        lock.withLock { seen = look }
+        return look
     }
 
     var facts: [String] {

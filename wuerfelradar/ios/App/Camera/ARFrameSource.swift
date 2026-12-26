@@ -1,4 +1,6 @@
 import ARKit
+import QuartzCore
+import RadarLog
 import RadarTypes
 import UIKit
 
@@ -30,6 +32,8 @@ final class ARFrameSource: NSObject, FrameSource {
     private var wanted = false, running = false, holding = false
     private var failures = 0, plan = Plan.best
     private var trouble: String?
+    /// Search for the sheet, for the log
+    private var hunt: (since: Double, last: Double, found: Bool, kept: Bool)?
 
     /// What to give up when ARKit refuses a configuration
     private enum Plan: Int { case best, defaultFormat, noDepth }
@@ -42,10 +46,13 @@ final class ARFrameSource: NSObject, FrameSource {
         }
         wanted = true
         failures = 0
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        let permission = AVCaptureDevice.authorizationStatus(for: .video)
+        Recorder.shared.note(.camera, "Kamera starten", ["permission": .text(Self.name(permission))])
+        switch permission {
         case .authorized: run()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                Recorder.shared.note(.camera, granted ? "Kamera erlaubt" : "Kamera abgelehnt")
                 Task { @MainActor [weak self] in
                     guard let self, self.wanted else { return }
                     if granted { self.run() } else { self.report(Self.denied) }
@@ -62,6 +69,19 @@ final class ARFrameSource: NSObject, FrameSource {
         running = false
         look.apply(false)
         session.pause()
+        Recorder.shared.note(.camera, "Kamera angehalten")
+    }
+
+    func idle(_ on: Bool) { pump.setIdle(on) }
+
+    private static func name(_ s: AVAuthorizationStatus) -> String {
+        switch s {
+        case .authorized: "authorized"
+        case .denied: "denied"
+        case .notDetermined: "notDetermined"
+        case .restricted: "restricted"
+        @unknown default: "unknown"
+        }
     }
 
     private static let denied = "Die Kamera ist nicht erlaubt. Such in den Einstellungen den Eintrag Würfelradar und schalte dort die Kamera ein."
@@ -70,8 +90,12 @@ final class ARFrameSource: NSObject, FrameSource {
         guard wanted else { return }
         running = true
         pump.reset()
+        pump.setLook(look)
         report(nil)
-        session.run(configuration(), options: newWorld ? [.resetTracking, .removeExistingAnchors] : [])
+        let configuration = configuration()
+        session.run(configuration, options: newWorld ? [.resetTracking, .removeExistingAnchors] : [])
+        Recorder.shared.note(.camera, "ARKit läuft: \(Self.describe(configuration.videoFormat))", [
+            "plan": .text("\(plan)"), "newWorld": .flag(newWorld), "depth": .flag(configuration.frameSemantics.contains(.sceneDepth))])
         if newWorld { onWorldLost?() }
     }
 
@@ -107,6 +131,7 @@ final class ARFrameSource: NSObject, FrameSource {
     private func report(_ text: String?) {
         guard text != trouble else { return }
         trouble = text
+        Recorder.shared.note(.camera, text.map { "Hinweis: \($0)" } ?? "Hinweis erledigt")
         onTrouble?(text)
     }
 
@@ -123,11 +148,18 @@ final class ARFrameSource: NSObject, FrameSource {
                 self.look.apply(true)
             } }
         case .interrupted:
+            Recorder.shared.note(.camera, "ARKit unterbrochen")
             look.apply(false)
             report("Die Kamera ist unterbrochen. Kehr zu Würfelradar zurück und schließe andere Apps mit Kamera.")
-        case .resumed: report(nil)
-        case .placeLost: run(newWorld: true)
-        case .failed(let code, let domain): failed(domain == ARErrorDomain ? ARError.Code(rawValue: code) : nil, code)
+        case .resumed:
+            Recorder.shared.note(.camera, "Unterbrechung vorbei")
+            report(nil)
+        case .placeLost:
+            Recorder.shared.note(.problem, "Stelle nicht wiedergefunden, ARKit beginnt neu")
+            run(newWorld: true)
+        case .failed(let code, let domain):
+            Recorder.shared.note(.error, "ARKit ist ausgefallen (\(code))", ["code": .number(Double(code)), "domain": .text(domain), "failures": .number(Double(failures)), "plan": .text("\(plan)")])
+            failed(domain == ARErrorDomain ? ARError.Code(rawValue: code) : nil, code)
         }
     }
 
@@ -166,7 +198,28 @@ final class ARFrameSource: NSObject, FrameSource {
     func suggestCorners() async -> [Vec2]? {
         guard running else { return nil }
         guard let (image, camera) = await pump.picture(longSide: 960, within: 2) else { return nil }
-        return await Task.detached(priority: .userInitiated) { CornerFinder.find(in: image, camera: camera) }.value
+        let corners = await Task.detached(priority: .userInitiated) { CornerFinder.find(in: image, camera: camera) }.value
+        searched(corners, image, camera)
+        return corners
+    }
+
+    /// A search that leads nowhere is the first thing that can go wrong on a real table, so its picture is kept, once per search
+    private func searched(_ corners: [Vec2]?, _ image: PixelImage, _ camera: CameraPose) {
+        let now = CACurrentMediaTime(), found = corners != nil
+        var hunt = self.hunt.flatMap { now - $0.last < 5 ? $0 : nil } ?? (since: now, last: now, found: !found, kept: false)
+        if hunt.found != found {
+            Recorder.shared.note(.sheet, found ? "Vier Ecken gefunden" : "Kein leeres Blatt gefunden",
+                                 corners.map { ["corners": .list($0.map { [.number($0.x, digits: 1), .number($0.y, digits: 1)] })] } ?? [:])
+            hunt.since = now
+        }
+        hunt.found = found
+        hunt.last = now
+        if !found, !hunt.kept, now - hunt.since > 6 {
+            hunt.kept = true
+            Recorder.shared.moment("Blatt nicht gefunden", frame: CameraFrame(time: now, image: image, depth: nil, camera: camera, tracking: .normal, trackingReason: "nicht vermerkt"),
+                                   sheet: nil, settings: Settings(), learned: nil, pattern: nil, sight: nil)
+        }
+        self.hunt = hunt
     }
 
     func holdLook(_ hold: Bool) {

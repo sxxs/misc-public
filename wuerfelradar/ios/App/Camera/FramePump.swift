@@ -1,4 +1,5 @@
 import ARKit
+import RadarLog
 import RadarTypes
 
 /// Receives the pictures of ARKit on a queue of its own, copies what is needed and lets go of them at once
@@ -22,21 +23,27 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
     // guarded by the lock
     private var receiver: (@Sendable (CameraFrame) -> Void)?
     private var preview: CameraPreview?
-    private var working = false
+    private var working = false, idle = false
     private var waiting: [Int: (longSide: Int, answer: @Sendable ((PixelImage, CameraPose)?) -> Void)] = [:]
     private var tickets = 0
     private var notes: [String] = []
     private var copyTime = 0.0
+    private var look: LookHold?
 
     // used on the queue only
     private let copy = PixelCopy()
     private var last = 0.0, searchingSince: Double?, reported = false, steady = false, described = false
+    /// Tracking in the words of ARKit, and the pictures left out since the last one that was sent
+    private var reason = "", dropped = 0
 
     private let onEvent: @Sendable (Event) -> Void
     init(onEvent: @escaping @Sendable (Event) -> Void) { self.onEvent = onEvent }
 
     func setReceiver(_ r: (@Sendable (CameraFrame) -> Void)?) { lock.withLock { receiver = r } }
     func setPreview(_ p: CameraPreview) { lock.withLock { preview = p } }
+    func setLook(_ l: LookHold) { lock.withLock { look = l } }
+    /// Only the tracking is watched then, and single pictures are still answered
+    func setIdle(_ on: Bool) { lock.withLock { idle = on } }
 
     /// Lines about the pictures as they really arrive
     var facts: [String] {
@@ -90,9 +97,9 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
     private func take(_ frame: ARFrame) {
         let picture = frame.capturedImage
         let tracking = judge(frame.camera.trackingState, frame.timestamp)
-        let (show, wanted, free) = lock.withLock { () -> (CameraPreview?, [(longSide: Int, answer: @Sendable ((PixelImage, CameraPose)?) -> Void)], Bool) in
+        let (show, wanted, free, busy, look) = lock.withLock { () -> (CameraPreview?, [(longSide: Int, answer: @Sendable ((PixelImage, CameraPose)?) -> Void)], Bool, Bool, LookHold?) in
             defer { waiting = [:] }
-            return (preview, Array(waiting.values), !working && receiver != nil)
+            return (idle ? nil : preview, Array(waiting.values), !working && !idle && receiver != nil, working && !idle, look)
         }
         show?.show(picture)
         if !described { describe(frame) }
@@ -100,13 +107,17 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
         // Rare and much larger: its buffers are not worth keeping
         for w in wanted { w.answer((try? PixelCopy().image(from: picture, longSide: w.longSide)).map { ($0, pose(frame.camera, $0)) }) }
 
-        guard free, frame.timestamp - last >= Self.pace - 0.005 else { return }
+        guard frame.timestamp - last >= Self.pace - 0.005 else { return }
+        if busy { dropped += 1 }
+        guard free else { return }
         last = frame.timestamp
         let start = ProcessInfo.processInfo.systemUptime
         let image: PixelImage
         do { image = try copy.image(from: picture, longSide: 960) } catch { return note("Bild nicht lesbar: \(error)") }
         let depth = frame.sceneDepth.flatMap { DepthCopy.map(depth: $0.depthMap, confidence: $0.confidenceMap) }
-        let copied = CameraFrame(time: frame.timestamp, image: image, depth: depth, camera: pose(frame.camera, image), tracking: tracking)
+        let copied = CameraFrame(time: frame.timestamp, image: image, depth: depth, camera: pose(frame.camera, image), tracking: tracking,
+                                 trackingReason: reason, look: look?.look(exposure: frame.camera.exposureDuration), dropped: dropped)
+        dropped = 0
         let took = ProcessInfo.processInfo.systemUptime - start
         let receive = lock.withLock { () -> (@Sendable (CameraFrame) -> Void)? in
             copyTime = copyTime == 0 ? took : copyTime * 0.95 + took * 0.05
@@ -126,20 +137,35 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
     }
 
     private func judge(_ state: ARCamera.TrackingState, _ now: Double) -> Tracking {
-        var searching = false, result = Tracking.normal
+        var searching = false, result = Tracking.normal, raw = "normal"
         switch state {
         case .normal: break
-        case .notAvailable: result = .unavailable("Die Kamera sucht noch ihre Lage. Einen Moment.")
-        case .limited(let reason):
-            switch reason {
-            case .initializing: result = .limited("Beweg das iPhone langsam ein Stück zur Seite und zurück.")
-            case .excessiveMotion: result = .limited("Zu schnell. Halt das iPhone ruhiger.")
-            case .insufficientFeatures: result = .limited("Ich erkenne zu wenig. Mach mehr Licht oder leg etwas Gemustertes neben das Blatt.")
+        case .notAvailable:
+            raw = "notAvailable"
+            result = .unavailable("Die Kamera sucht noch ihre Lage. Einen Moment.")
+        case .limited(let why):
+            switch why {
+            case .initializing:
+                raw = "limited.initializing"
+                result = .limited("Beweg das iPhone langsam ein Stück zur Seite und zurück.")
+            case .excessiveMotion:
+                raw = "limited.excessiveMotion"
+                result = .limited("Zu schnell. Halt das iPhone ruhiger.")
+            case .insufficientFeatures:
+                raw = "limited.insufficientFeatures"
+                result = .limited("Ich erkenne zu wenig. Mach mehr Licht oder leg etwas Gemustertes neben das Blatt.")
             case .relocalizing:
                 searching = true
+                raw = "limited.relocalizing"
                 result = .limited("Halt das iPhone wieder so wie vorher. Ich suche die Stelle.")
-            @unknown default: result = .limited("Die Lage der Kamera ist unsicher. Einen Moment.")
+            @unknown default:
+                raw = "limited.unknown"
+                result = .limited("Die Lage der Kamera ist unsicher. Einen Moment.")
             }
+        }
+        if raw != reason {
+            Recorder.shared.note(.tracking, "Lage: \(raw)", ["reason": .text(raw), "before": .text(reason), "lost": .flag(reason == "normal")])
+            reason = raw
         }
         if !searching { searchingSince = nil; reported = false }
         else if let since = searchingSince {
@@ -152,6 +178,7 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
 
     private func note(_ text: String) {
         lock.withLock { if !notes.contains(text) { notes.append(text) } }
+        Recorder.shared.note(.error, text)
     }
 
     private func describe(_ frame: ARFrame) {
@@ -162,6 +189,9 @@ final class FramePump: NSObject, ARSessionDelegate, @unchecked Sendable {
         let lines = ["Bild: \(CVPixelBufferGetWidth(picture)) × \(CVPixelBufferGetHeight(picture)), \(fourLetters(CVPixelBufferGetPixelFormatType(picture))), Matrix \(matrix), Farbraum \(primaries)",
                      String(format: "Brennweite: %.0f px", frame.camera.intrinsics.columns.0.x)]
         lock.withLock { notes = lines }
+        Recorder.shared.note(.camera, "Erstes Bild. \(lines.joined(separator: ". "))", [
+            "width": .number(Double(CVPixelBufferGetWidth(picture))), "height": .number(Double(CVPixelBufferGetHeight(picture))),
+            "depth": .flag(frame.sceneDepth != nil)])
     }
 
     private func fourLetters(_ code: OSType) -> String {

@@ -1,3 +1,4 @@
+import RadarLog
 import RadarTypes
 import UIKit
 
@@ -18,6 +19,12 @@ struct CameraFrame: Sendable {
     /// Already scaled to the working image
     var camera: CameraPose
     var tracking: Tracking
+    /// The same in the words of ARKit, for the log
+    var trackingReason = "normal"
+    /// nil if the camera does not say
+    var look: CameraLook?
+    /// Pictures left out since the last one because the receiver was still busy
+    var dropped = 0
 }
 
 /// The camera as the rest of the app sees it: ARKit on the phone, a ray tracer in the demo
@@ -36,6 +43,9 @@ protocol FrameSource: AnyObject {
     var quarterTurns: Int { get }
     func start()
     func pause()
+    /// Nobody looks at the pictures for a while. The camera goes on, because the place in the room must not get lost, but
+    /// nothing is copied or drawn.
+    func idle(_ on: Bool)
     /// Four corners of an empty sheet in working image px, any order; nil if none was found
     func suggestCorners() async -> [Vec2]?
     /// Holds exposure and white balance, or gives them back to the camera
@@ -44,9 +54,4 @@ protocol FrameSource: AnyObject {
     func photo() async -> Data?
     /// Lines for the diagnosis: lens, format, LiDAR, what can be held
     var facts: [String] { get }
-}
-
-/// For sources whose world never gets lost
-extension FrameSource {
-    var onWorldLost: (() -> Void)? { get { nil } set {} }
 }

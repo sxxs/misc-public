@@ -7,6 +7,8 @@ final class FakeEyes: Eyes {
     var pieces: [Piece] = []
     /// Place of a hand, nil if there is none
     var hand: Vec2?
+    /// Something large and coloured, as the table beside the sheet
+    var strange = false
     var edge: Double? = 0.1
     /// Pieces that only every second look finds
     var flicker = false
@@ -29,7 +31,7 @@ final class FakeEyes: Eyes {
             if colors == nil { q.color = nil }
             return q
         }
-        return Sight(pieces: flicker && looks % 2 == 0 ? Array(seen.dropLast()) : seen, raised: hand != nil)
+        return Sight(pieces: flicker && looks % 2 == 0 ? Array(seen.dropLast()) : seen, odd: strange ? [P(.gelb, 28, 1)] : [], raised: hand != nil)
     }
 
     func drift() -> Double? { edge }
@@ -78,7 +80,7 @@ final class GameTests: XCTestCase {
     func holds(_ e: [Effect]) -> [Bool] { e.compactMap { if case .holdLook(let h) = $0 { h } else { nil } } }
 
     func reachPattern() {
-        _ = game.sheetPlaced(now: now)
+        _ = game.sheetPlaced(now: now, size: .landscape)
         run(1.5)
         change(four)
         run(1.5)
@@ -102,7 +104,7 @@ final class GameTests: XCTestCase {
     func testWholeFlow() {
         XCTAssertEqual(game.phase, .corners)
         XCTAssertEqual(run(1), [])
-        XCTAssertEqual(game.sheetPlaced(now: now), [.holdLook(false)])
+        XCTAssertEqual(game.sheetPlaced(now: now, size: .landscape), [.holdLook(false)])
         XCTAssertEqual(game.phase, .empty)
         XCTAssertTrue(logs(run(1.5)).contains { $0.hasPrefix("Blatt leer. Blattkante 0,1 cm") })
         XCTAssertEqual(game.phase, .colors)
@@ -387,7 +389,8 @@ final class GameTests: XCTestCase {
             XCTAssertEqual(scores(e), [.unclear])
             XCTAssertNil(game.verdict)
             XCTAssertEqual(game.checks, 0)
-            XCTAssertEqual(game.hint, "Das Blatt oder das iPhone ist verrutscht. Setz die Ecken neu.")
+            XCTAssertEqual(game.hint, "Das Blatt oder das iPhone ist verrutscht. Richte das Blatt neu aus.")
+            XCTAssertTrue(game.asksForSheet && game.keepsPattern)
             XCTAssertTrue(logs(e).joined().contains("beim Merken 0,1 cm"), logs(e).joined())
             // The edge is back in its place: the copy is judged without another movement
             eyes.edge = 0.2
@@ -433,7 +436,7 @@ final class GameTests: XCTestCase {
         eyes.hand = Vec2(26, 2)
         XCTAssertEqual(scores(run(12)), [.unclear])
         XCTAssertEqual(game.phase, .clearing)
-        XCTAssertTrue(game.hint.contains("Ecken neu"), game.hint)
+        XCTAssertTrue(game.asksForSheet, game.hint)
         eyes.hand = nil
         run(1.5)
         XCTAssertEqual(game.phase, .rebuild)
@@ -476,11 +479,17 @@ final class GameTests: XCTestCase {
         run(0.5)
         _ = game.tap(now: now)
         run(1.5)
-        XCTAssertTrue(game.note.contains("Setz die Ecken bald neu."))
+        XCTAssertTrue(game.asksForSheet, game.note)
+        // The places belong to a sheet that lay elsewhere, so setting it anew starts with a new pattern
+        XCTAssertFalse(game.keepsPattern)
+        game.forgetSheet(now: now)
+        XCTAssertNil(game.pattern)
+        _ = game.sheetPlaced(now: now, size: .landscape)
+        XCTAssertEqual(game.phase, .empty)
     }
 
     func testLearningProblemsAreShown() {
-        _ = game.sheetPlaced(now: now)
+        _ = game.sheetPlaced(now: now, size: .landscape)
         eyes.pieces = [four[0]]
         run(1.5)
         XCTAssertEqual(game.phase, .empty)
@@ -502,13 +511,14 @@ final class GameTests: XCTestCase {
     }
 
     func testNewSheetKeepsColoursAndHoldsTheLookAgain() {
-        reachRebuild(pattern)
+        reachPattern()
+        change([])
         XCTAssertEqual(holds(game.forgetSheet(now: now)), [false])
         XCTAssertEqual(game.phase, .corners)
         XCTAssertNil(game.pattern)
         XCTAssertNotNil(game.learned)
         XCTAssertEqual(run(3), [])
-        XCTAssertEqual(holds(game.sheetPlaced(now: now)), [false])
+        XCTAssertEqual(holds(game.sheetPlaced(now: now, size: .landscape)), [false])
         XCTAssertEqual(holds(run(1.5)), [true])
         XCTAssertEqual(game.phase, .pattern)
 
@@ -517,6 +527,218 @@ final class GameTests: XCTestCase {
         XCTAssertNil(game.learned)
         XCTAssertEqual(holds(run(1.5)), [])
         XCTAssertEqual(game.phase, .colors)
+    }
+
+    /// The sheet has slipped while the copy was built. The pattern is stored in sheet coordinates and stays valid.
+    func testNewSheetInTheMiddleOfARoundKeepsThePattern() {
+        reachRebuild(pattern)
+        eyes.edge = .infinity
+        change(pattern)
+        XCTAssertEqual(scores(run(8)), [.unclear])
+        XCTAssertEqual(holds(game.forgetSheet(now: now)), [false])
+        XCTAssertEqual(game.phase, .corners)
+        XCTAssertFalse(game.asksForSheet, "it is being done")
+        game.forgetSheet(now: now) // searched again
+        XCTAssertTrue(game.keepsPattern)
+        XCTAssertEqual(run(3), [])
+
+        // The corners sit a little differently now, that is no slip
+        eyes.edge = 0.8
+        let placed = game.sheetPlaced(now: now, size: .landscape)
+        XCTAssertEqual(holds(placed), [true])
+        XCTAssertEqual(spoken(placed), [])
+        XCTAssertEqual(game.phase, .rebuild)
+        XCTAssertEqual(game.hint, "Das Muster gilt noch: 3 Teile, dann Hand weg.")
+        XCTAssertEqual(scores(run(2)).count, 1, "the finished copy is judged at once")
+        XCTAssertEqual(game.verdict?.won, true)
+        XCTAssertEqual(game.round, 1)
+        // After the round there is nothing to keep
+        XCTAssertFalse(game.keepsPattern)
+        game.forgetSheet(now: now)
+        XCTAssertNil(game.pattern)
+    }
+
+    /// Pushed aside, the sheet uncovers a coloured table: that is no hand, and the way out has to be said
+    func testTableBesideTheSheetIsASlip() {
+        for (edge, slipped) in [(2.5, true), (0.1, false)] {
+            setUp()
+            reachRebuild(pattern)
+            change(pattern)
+            eyes.strange = true
+            eyes.edge = edge
+            XCTAssertEqual(scores(run(8)), [.unclear])
+            XCTAssertTrue(game.asksForSheet && game.keepsPattern, game.hint)
+            XCTAssertEqual(game.hint.contains("ist verrutscht. Richte"), slipped, game.hint)
+            XCTAssertNil(game.verdict)
+        }
+    }
+
+    func testNewSheetSlippingAgainIsNoticed() {
+        reachRebuild(pattern)
+        game.forgetSheet(now: now)
+        _ = game.sheetPlaced(now: now, size: .landscape)
+        change([pattern[0], P(.rot, 21, 4), pattern[2]])
+        XCTAssertEqual(scores(run(2)).count, 1)
+        run(4)
+        eyes.edge = 1.5
+        change(pattern)
+        XCTAssertEqual(scores(run(8)), [.unclear])
+        XCTAssertTrue(game.asksForSheet)
+    }
+
+    /// The very first pictures after setting the sheet anew say where its edge belongs, not the finished copy
+    func testNewSheetSlippingBeforeTheCopyIsNoticed() {
+        for edge in [1.6, .infinity] {
+            setUp()
+            reachRebuild(pattern)
+            game.forgetSheet(now: now)
+            _ = game.sheetPlaced(now: now, size: .landscape)
+            run(0.6)
+            eyes.edge = edge
+            change(pattern)
+            XCTAssertEqual(scores(run(8)), [.unclear], "\(edge)")
+            XCTAssertNil(game.verdict)
+            XCTAssertTrue(game.asksForSheet && game.keepsPattern)
+        }
+    }
+
+    /// Far from the corners that were just set, or out of sight although this table showed it before: pushed meanwhile
+    func testNewSheetThatLiesElsewhereAtOnceIsNoticed() {
+        for edge in [1.6, .infinity] {
+            setUp()
+            reachRebuild(pattern)
+            game.forgetSheet(now: now)
+            eyes.edge = edge
+            _ = game.sheetPlaced(now: now, size: .landscape)
+            change(pattern)
+            XCTAssertEqual(scores(run(8)), [.unclear], "\(edge)")
+            XCTAssertNil(game.verdict)
+            // The hand was only in front of the edge
+            eyes.edge = 0.2
+            run(1)
+            XCTAssertEqual(game.verdict?.won, true)
+        }
+        // A table on which the edge was never seen says nothing
+        setUp()
+        eyes.edge = .infinity
+        reachRebuild(pattern)
+        game.forgetSheet(now: now)
+        _ = game.sheetPlaced(now: now, size: .landscape)
+        change(pattern)
+        run(3)
+        XCTAssertEqual(game.verdict?.won, true)
+    }
+
+    func testAnotherToleranceJudgesTheCopyAgain() {
+        game.settings.tolerance = 2.5
+        reachRebuild(pattern)
+        change([P(.rot, 9, 6), pattern[1], pattern[2]])
+        run(8)
+        XCTAssertEqual([game.checks, game.verdict?.won == false ? 1 : 0], [1, 1])
+        // How long to wait and how it sounds changes nothing about what was judged
+        game.settings.checkTime = 1
+        game.settings.beep = 0.06
+        XCTAssertEqual(run(8), [])
+        // As with a slider: nothing is judged before the value rests
+        for step in 1...20 { game.settings.tolerance = 2.5 + Double(step) * 0.075; XCTAssertEqual(scores(run(0.3)), []) }
+        XCTAssertEqual(scores(run(2)).count, 1)
+        XCTAssertEqual(game.verdict?.won, true)
+        XCTAssertEqual(game.checks, 2)
+        XCTAssertEqual(game.phase, .pattern)
+        game.settings.tolerance = 1
+        XCTAssertEqual(run(5), [], "a round that is over stays over")
+    }
+
+    /// Told that a piece is missing, somebody changes a threshold: the message goes, and what is seen now counts
+    func testAnotherThresholdLooksAgain() {
+        reachRebuild(pattern)
+        change(Array(pattern.prefix(2)))
+        XCTAssertEqual(scores(run(8)), [.unclear])
+        game.settings.minArea = 0.2
+        XCTAssertEqual(game.note, "")
+        XCTAssertEqual(scores(run(8)), [.unclear])
+        // An empty sheet has nothing to judge
+        change([])
+        run(3)
+        game.settings.minArea = 0.3
+        XCTAssertEqual(run(8), [])
+    }
+
+    func testNewSheetWhileClearing() {
+        reachPattern()
+        change(pattern)
+        run(0.5)
+        _ = game.tap(now: now)
+        run(1.5)
+        game.forgetSheet(now: now)
+        _ = game.sheetPlaced(now: now, size: .landscape)
+        XCTAssertEqual(game.phase, .clearing)
+        XCTAssertEqual(scores(run(10)), [], "the pattern may still lie there")
+        change([])
+        XCTAssertEqual(scores(run(1.5)), [.tick])
+        XCTAssertEqual(game.phase, .rebuild)
+    }
+
+    func testSheetTurnedByAQuarterGivesThePatternUp() {
+        reachRebuild(pattern)
+        change([])
+        game.forgetSheet(now: now)
+        let placed = game.sheetPlaced(now: now, size: .portrait)
+        XCTAssertEqual(spoken(placed), ["Das Blatt liegt anders herum als vorher. Das alte Muster gilt nicht mehr."])
+        XCTAssertEqual(game.phase, .empty)
+        XCTAssertNil(game.pattern)
+        run(1.5)
+        XCTAssertEqual(game.phase, .pattern, "the colours are still known")
+        XCTAssertTrue(game.hint.contains("gilt nicht mehr"), "it can still be read: \(game.hint)")
+        // and the next change of size has nothing to say
+        game.forgetSheet(now: now)
+        XCTAssertEqual(spoken(game.sheetPlaced(now: now, size: .landscape)), [])
+        XCTAssertEqual(game.note, "")
+    }
+
+    func testNewPatternWhileTheSheetIsBeingSet() {
+        reachRebuild(pattern)
+        game.forgetSheet(now: now)
+        XCTAssertEqual(game.newPattern(now: now), [])
+        XCTAssertEqual(game.phase, .corners)
+        XCTAssertNil(game.pattern)
+        _ = game.sheetPlaced(now: now, size: .landscape)
+        XCTAssertEqual(game.phase, .empty)
+    }
+
+    /// While the menu is open the game gets no pictures. That must not count as rest, nor against somebody who waits.
+    func testPauseInTheMiddleOfEverything() {
+        reachPattern()
+        change(pattern)
+        run(0.5)
+        _ = game.tap(now: now)
+        run(0.3)
+        now += 60
+        XCTAssertEqual(scores(run(0.5)), [])
+        XCTAssertTrue(game.wantsStore)
+        run(1)
+        XCTAssertEqual(game.phase, .clearing)
+        change([])
+        run(1.5)
+        change(pattern)
+        run(1.3)
+        now += 60
+        XCTAssertEqual(run(1.2), [])
+        run(0.6)
+        XCTAssertEqual(game.verdict?.won, true)
+    }
+
+    func testMissingColoursAreSaidAfterTheTones() {
+        reachRebuild([P(.blau, 8, 8), P(.gruen, 20, 8)])
+        change([P(.blau, 8, 8), P(.rot, 20, 8)])
+        let e = run(2)
+        XCTAssertEqual(spoken(e), ["Grün fehlt."])
+        XCTAssertEqual(e.prefix(2), [.play(score(game.verdict!, game.settings)), .speak("Grün fehlt.")])
+        // Speech does not count as sound: the corrected copy is judged as soon as the tones are over
+        change([P(.blau, 8, 8), P(.gruen, 20, 8)])
+        let after = run(3)
+        XCTAssertEqual(game.verdict?.won, true)
+        XCTAssertEqual(spoken(after), [])
     }
 
     func testNewPatternOnlyAfterLearning() {

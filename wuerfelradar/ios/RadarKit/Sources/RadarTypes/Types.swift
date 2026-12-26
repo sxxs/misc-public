@@ -5,12 +5,12 @@
 // Image coordinates: px of the working image, x right, y down, as the sensor delivers it. The phone may be
 // held in any orientation, so nothing may assume that "down in the image" is "towards the player".
 
-public struct Vec2: Equatable, Sendable {
+public struct Vec2: Equatable, Codable, Sendable {
     public var x, y: Double
     public init(_ x: Double, _ y: Double) { self.x = x; self.y = y }
 }
 
-public struct Vec3: Equatable, Sendable {
+public struct Vec3: Equatable, Codable, Sendable {
     public var x, y, z: Double
     public init(_ x: Double, _ y: Double, _ z: Double) { self.x = x; self.y = y; self.z = z }
 }
@@ -38,7 +38,7 @@ public struct DepthMap: Sendable {
     }
 }
 
-public struct SheetSize: Equatable, Sendable {
+public struct SheetSize: Equatable, Codable, Sendable {
     public var width, depth: Double
     public init(width: Double, depth: Double) { self.width = width; self.depth = depth }
     public static let landscape = SheetSize(width: 29.7, depth: 21)
@@ -46,7 +46,7 @@ public struct SheetSize: Equatable, Sendable {
 }
 
 /// One coloured thing on the sheet
-public struct Piece: Equatable, Sendable {
+public struct Piece: Equatable, Codable, Sendable {
     /// nil before the colours are learned
     public var color: PieceColor?
     /// foot point on the sheet, cm
@@ -73,7 +73,7 @@ public struct LearnedColor: Equatable, Codable, Sendable {
 }
 
 /// What one frame shows
-public struct Sight: Equatable, Sendable {
+public struct Sight: Equatable, Codable, Sendable {
     public var pieces: [Piece]
     /// things that are no pieces: hand, table edge
     public var odd: [Piece]
@@ -110,7 +110,7 @@ public struct Settings: Equatable, Codable, Sendable {
 }
 
 /// Where the camera is and how it projects. Pinhole camera without distortion.
-public struct CameraPose: Equatable, Sendable {
+public struct CameraPose: Equatable, Codable, Sendable {
     /// Size of the working image and focal length and principal point in its pixels.
     /// Pixel (0, 0) is the CENTRE of the upper left pixel, as in ARCamera.intrinsics.
     public var width, height: Int

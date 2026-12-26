@@ -1,6 +1,7 @@
 import AVFoundation
 import QuartzCore
 import RadarGame
+import RadarLog
 
 /// Plays the scores of the game. Sound carries the game, so this survives calls, new headphones and a reset of the
 /// media services, and it says how far the listener has heard: the rings in the picture follow that clock.
@@ -28,7 +29,9 @@ final class SoundPlayer {
     private static let stale = 30.0
 
     /// For taking pictures on a computer where somebody else is working
-    var silent = false { didSet { engine.mainMixerNode.outputVolume = silent ? 0 : 1 } }
+    var silent = false { didSet { setVolume() } }
+    /// 0 to 1, as the ear counts
+    var volume = 1.0 { didSet { setVolume() } }
     /// The last problem, for the diagnosis
     private(set) var problem: String?
 
@@ -49,18 +52,24 @@ final class SoundPlayer {
         watch(AVAudioSession.interruptionNotification) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             switch raw.flatMap(AVAudioSession.InterruptionType.init) {
-            case .began: self?.rest(.interrupted)
-            case .ended: self?.goOn(after: .interrupted)
+            case .began:
+                Recorder.shared.note(.sound, "Ton unterbrochen")
+                self?.rest(.interrupted)
+            case .ended:
+                Recorder.shared.note(.sound, "Unterbrechung des Tons vorbei")
+                self?.goOn(after: .interrupted)
             default: break
             }
         }
         // Headphones in or out: the engine has stopped by itself, the rest of the score goes to the new output
         watch(.AVAudioEngineConfigurationChange) { [weak self] note in
             guard let self, (note.object as? AVAudioEngine) === engine else { return }
+            Recorder.shared.note(.sound, "Ausgabe des Tons hat sich geändert", Self.output)
             moveOn()
         }
         watch(AVAudioSession.mediaServicesWereResetNotification) { [weak self] _ in
             guard let self else { return }
+            Recorder.shared.note(.problem, "iOS hat den Ton neu gestartet")
             engine = AVAudioEngine()
             node = AVAudioPlayerNode()
             wire()
@@ -68,11 +77,25 @@ final class SoundPlayer {
         }
     }
 
+    /// Kind of the output and volume. The name of headphones often is that of a person and stays out.
+    private static var output: [String: Value] {
+        let session = AVAudioSession.sharedInstance()
+        return ["output": .list(session.currentRoute.outputs.map { .text($0.portType.rawValue) }), "volume": .number(Double(session.outputVolume), digits: 2)]
+    }
+
+    private func failed(_ error: Error) {
+        let code = (error as NSError).code, text = "Ton geht nicht (\(code))"
+        problem = text
+        Recorder.shared.note(.error, text, Self.output.merging(["domain": .text((error as NSError).domain)]) { $1 })
+    }
+
     private func wire() {
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
-        engine.mainMixerNode.outputVolume = silent ? 0 : 1
+        setVolume()
     }
+
+    private func setVolume() { engine.mainMixerNode.outputVolume = silent ? 0 : Float(volume * volume) }
 
     /// Makes the sound ready, so that the first beep does not come late
     @discardableResult
@@ -86,9 +109,10 @@ final class SoundPlayer {
             try engine.start()
             latency = session.outputLatency
             problem = nil
+            Recorder.shared.note(.sound, "Ton bereit", Self.output.merging(["latencyMs": .number(latency * 1000, digits: 0)]) { $1 })
             return true
         } catch {
-            problem = "Ton geht nicht (\((error as NSError).code))"
+            failed(error)
             return false
         }
     }
@@ -97,6 +121,14 @@ final class SoundPlayer {
         samples = synthesize(score, sampleRate: Self.rate)
         skipped = 0
         start()
+        tell("Klang: \(score == .tick ? "weiter" : score == .unclear ? "unklar" : "\(score.sounds.count) Töne")", score.total)
+    }
+
+    /// `volume` is that of the phone, `appVolume` the slider in the settings: either can be the reason why nothing was heard
+    private func tell(_ text: String, _ seconds: Double) {
+        Recorder.shared.note(.sound, text, Self.output.merging([
+            "seconds": .number(seconds, digits: 2), "plays": .flag(engine.isRunning && node.isPlaying), "silent": .flag(silent),
+            "appVolume": .number(volume, digits: 2)]) { $1 })
     }
 
     func stop() {
@@ -120,8 +152,10 @@ final class SoundPlayer {
     private var length: Double { Double(samples.count) / Self.rate }
 
     private func rest(_ why: Rest) {
-        if rests.isEmpty, let began, let heard = elapsed, heard < length - 0.3 { unheard = began }
+        let first = rests.isEmpty
+        if first, let began, let heard = elapsed, heard < length - 0.3 { unheard = began }
         rests.insert(why)
+        if first, unheard != nil { Recorder.shared.note(.sound, "Klang abgebrochen") }
         node.stop()
         engine.pause()
     }
@@ -131,12 +165,14 @@ final class SoundPlayer {
         rests.remove(why)
         guard rests.isEmpty else { return }
         guard let since = unheard, CACurrentMediaTime() - since < Self.stale else {
+            if unheard != nil { Recorder.shared.note(.sound, "Klang verfallen, älter als \(Int(Self.stale)) s") }
             unheard = nil
             prepare()
             return
         }
         skipped = 0
         start()
+        tell("Klang noch einmal von vorn", length)
     }
 
     /// The output has changed: plays what is left of the score, if anything
@@ -146,6 +182,7 @@ final class SoundPlayer {
         guard prepare(), heard < length else { return }
         skipped = max(0, heard)
         start()
+        tell("Klang geht auf der neuen Ausgabe weiter", length - skipped)
     }
 
     private func start() {
@@ -162,10 +199,7 @@ final class SoundPlayer {
         guard engine.isRunning else { return } // playing on a stopped engine is an exception
         if #available(iOS 27, *) {
             // The engine can stop at any moment, for example when headphones come
-            do { try node.playAudio() } catch {
-                problem = "Ton geht nicht (\((error as NSError).code))"
-                return
-            }
+            do { try node.playAudio() } catch { return failed(error) }
         } else { node.play() }
         unheard = nil
         rests = [] // it sounds, whatever has been reported

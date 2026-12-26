@@ -154,3 +154,13 @@ public func rememberText(_ pieces: [Piece]) -> String {
     }
     return "Gemerkt: \(list.joined(separator: ", "))."
 }
+
+/// "Grün fehlt.", "Rot und blau fehlen.", "Zwei rote und ein grünes fehlen."
+public func missingText(_ colors: [PieceColor]) -> String {
+    let groups = PieceColor.allCases.map { color in (color, colors.filter { $0 == color }.count) }.filter { $0.1 > 0 }
+    let single = groups.allSatisfy { $0.1 == 1 }
+    let names = groups.map { single ? ColorInfo.of($0.0).name : ColorInfo.of($0.0).wording($0.1) }
+    guard let last = names.last else { return "" }
+    let list = names.count == 1 ? last : "\(names.dropLast().joined(separator: ", ")) und \(last)"
+    return "\(list.prefix(1).uppercased())\(list.dropFirst()) \(colors.count == 1 ? "fehlt" : "fehlen")."
+}

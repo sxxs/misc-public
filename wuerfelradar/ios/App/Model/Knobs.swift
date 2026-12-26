@@ -1,7 +1,7 @@
 import Foundation
 import RadarTypes
 
-/// A setting with a slider in the diagnosis. The values are kept in UserDefaults.
+/// A setting with a slider in the fine tuning. The values are kept in UserDefaults.
 struct Knob: Identifiable {
     let id: String
     let name: String
@@ -25,24 +25,30 @@ struct Knob: Identifiable {
         Knob(id: "margin", name: "Blattrand ignorieren (cm)", path: \.margin, range: 0...2, step: 0.1),
     ]
 
-    private static func key(_ id: String) -> String { "wuerfelradar.\(id)" }
+    /// The values with a slider as after the installation; everything else stays as it was chosen
+    static func usual(_ settings: Settings) -> Settings {
+        let standard = Settings()
+        return all.reduce(into: settings) { $0[keyPath: $1.path] = standard[keyPath: $1.path] }
+    }
 
-    static func load() -> Settings {
+    /// Has no slider, only a choice in the settings
+    static let patience = Knob(id: "checkTime", name: "Wartezeit vor der Prüfung (s)", path: \.checkTime, range: 0.7...4, step: 0.1)
+
+    @MainActor static func load(_ store: UserDefaults) -> Settings {
         var settings = Settings()
-        for knob in all {
-            guard let value = UserDefaults.standard.object(forKey: key(knob.id)) as? Double else { continue }
+        for knob in all + [patience] {
+            guard let value = store.object(forKey: Preferences.key(knob.id)) as? Double else { continue }
             settings[keyPath: knob.path] = min(knob.range.upperBound, max(knob.range.lowerBound, value))
         }
         return settings
     }
 
     /// Only values that differ are kept, so that better defaults of a later version reach everybody
-    static func save(_ settings: Settings) {
+    @MainActor static func save(_ settings: Settings, _ store: UserDefaults) {
         let standard = Settings()
-        for knob in all {
-            let value = settings[keyPath: knob.path]
-            if value == standard[keyPath: knob.path] { UserDefaults.standard.removeObject(forKey: key(knob.id)) }
-            else { UserDefaults.standard.set(value, forKey: key(knob.id)) }
+        for knob in all + [patience] {
+            let value = settings[keyPath: knob.path], key = Preferences.key(knob.id)
+            if value == standard[keyPath: knob.path] { store.removeObject(forKey: key) } else { store.set(value, forKey: key) }
         }
     }
 }

@@ -17,6 +17,8 @@ final class Table {
     var camera: (Double) -> SceneCamera
     private(set) var now = 50.0
     private(set) var fit: SheetFit?
+    /// Where the app believes the sheet
+    private(set) var sheet: Sheet?
     /// Everything the game has asked for so far
     private(set) var effects: [Effect] = []
     private var seed = 0
@@ -37,33 +39,33 @@ final class Table {
     }
 
     /// Corners as Vision finds them, a few px off, then like the app: refine, place, tell the game
-    func placeSheet(off: Double = 4, file: StaticString = #filePath, line: UInt = #line) {
+    /// `like`: the sheet set before, whose front edge has to stay the front edge.
+    func placeSheet(off: Double = 4, like old: Sheet? = nil, file: StaticString = #filePath, line: UInt = #line) {
         let c = camera(now), image = render(c, [], light: light, seed: 991, table: table)
         var random = SceneRandom(17)
         let found = [2, 0, 3, 1].map { i in Vec2(c.corners[i].x + random.next(-off, off), c.corners[i].y + random.next(-off, off)) }
         switch RadarVision.placeSheet(corners: refineCorners(found, image: image, reach: 10), camera: Self.pose(c), size: nil) {
         case .success(let fit):
             self.fit = fit
-            XCTAssertEqual(fit.sheet.size, c.size, file: file, line: line)
-            effects += game.sheetPlaced(now: now)
+            sheet = old.map { fit.sheet.facing(like: $0) } ?? fit.sheet
+            XCTAssertEqual(sheet?.size, c.size, file: file, line: line)
+            effects += game.sheetPlaced(now: now, size: sheet!.size)
         case .failure(let why): XCTFail("no sheet: \(why)", file: file, line: line)
         }
     }
 
     /// Somebody pushes the sheet by so many cm. The scene is drawn from the sheet, so the place where the app believes it moves.
     func push(_ x: Double, _ y: Double) {
-        guard let fit else { return }
-        var sheet = fit.sheet
+        guard var sheet else { return }
         func moved(_ o: Double, _ r: Double, _ b: Double) -> Double { o - (x * r + y * b) / 100 }
         sheet.origin = Vec3(moved(sheet.origin.x, sheet.right.x, sheet.back.x), moved(sheet.origin.y, sheet.right.y, sheet.back.y), moved(sheet.origin.z, sheet.right.z, sheet.back.z))
-        slipped = sheet
+        self.sheet = sheet
     }
-    private var slipped: Sheet?
 
     /// Looks for so many seconds. Returns what the game wants done meanwhile.
     @discardableResult
     func run(_ seconds: Double) -> [Effect] {
-        guard let sheet = slipped ?? fit?.sheet else { return [] }
+        guard let sheet else { return [] }
         let times = Array(stride(from: now + step, through: now + seconds + 1e-9, by: step))
         let cameras = times.map(camera), first = seed, things = things, light = light, lidar = lidar, table = table
         seed += times.count

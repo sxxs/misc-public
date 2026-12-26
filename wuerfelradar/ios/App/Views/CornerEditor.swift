@@ -15,7 +15,7 @@ struct CornerEditor: View {
 
     var body: some View {
         let camera = desk.still?.frame.camera ?? model.now.camera
-        let painter = desk.fit.flatMap { fit in camera.map { SheetPainter(view: SheetView(sheet: fit.sheet, camera: $0), mapping: mapping) } }
+        let painter = desk.sheet.flatMap { sheet in camera.map { SheetPainter(view: SheetView(sheet: sheet, camera: $0), mapping: mapping) } }
         let handles = desk.still != nil ? desk.points.map { Optional($0) } : painter.map { CornerDesk.corners($0.view) } ?? []
         let places = handles.compactMap { $0.map { p in let q = mapping.toView(p); return CGPoint(x: q.x, y: q.y) } }
         ZStack {
@@ -71,11 +71,12 @@ struct CornerEditor: View {
     private func label(_ text: String, _ pen: GraphicsContext, _ painter: SheetPainter) {
         guard let p = painter.at(12.5, 1.6), let edge = painter.at(12.5, 0), let line = painter.at(12.5, 5) else { return }
         let words = Text(text).font(.footnote.weight(.semibold))
-        // On a small screen the first row of the grid is too flat for a word, then it stands below the sheet
-        if edge.y - line.y > 26 {
+        // Where the first row of the grid is too flat for a word, it stands outside the sheet. The front edge may be the far one.
+        let out = CGPoint(x: edge.x - line.x, y: edge.y - line.y), length = max(1, hypot(out.x, out.y))
+        if abs(out.y) > 26 || abs(out.x) > 44 {
             pen.draw(words.foregroundStyle(Theme.sea), at: p)
         } else {
-            pen.draw(words.foregroundStyle(Theme.paper), at: CGPoint(x: edge.x, y: edge.y + 14))
+            pen.draw(words.foregroundStyle(Theme.paper), at: CGPoint(x: edge.x + out.x / length * 24, y: edge.y + out.y / length * 14))
         }
     }
 }
