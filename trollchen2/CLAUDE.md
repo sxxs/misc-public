@@ -23,6 +23,7 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 
 ## Adresse
 
+- Entwickelt wird dieser Ordner in einem eigenen Repository. Im öffentlichen liegt eine Kopie, die ein Skript dorthin bringt: Änderungen nur an der Quelle, sonst verweigert es die nächste Veröffentlichung
 - Das Spiel liegt auf dem eigenen Server unter `hierkeinpony.de` (`hier-kein-pony.de` leitet dorthin). Einrichten und Prüfen: `tools/server/ANLEITUNG.md`
 - Der Server holt nur diesen Ordner von `main`, ohne `tools/`. Nichts darf mit `../` hinausgreifen (`pruefen.js` achtet darauf), keine Inline-Skripte (`Content-Security-Policy` in `tools/server/htaccess`)
 - `umzug.js` leitet die alte Adresse weiter (`LIVE = true`) und übergibt alle Spieler hinter dem `#`. `umzug()` in `main.js` prüft sie mit `gelesen`, fragt nach, wenn hier schon jemand spielt, und übernimmt jedes Paket nur einmal (`trollchen2_umzug`)
@@ -191,7 +192,7 @@ Stimmt das Nachspielen, der Spieler hat aber etwas anderes gesehen, liegt der Fe
 
 - `?debug=1` schaltet alle Level frei, `?debug=1&l=26` springt zu einem Level
 - Fortschritt: `localStorage['trollchen2_v1']`. Level werden über ihre Position gespeichert: neue Level hinten anhängen
-- Version erhöhen in `index.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und in `main.js` (`VERSION`, Worker-Aufruf)
+- Version erhöhen in `index.html`, `impressum.html`, `datenschutz.html` (`?v=`), `sw.js`, `solver.js` (`importScripts`) und in `main.js` (`VERSION`, Worker-Aufruf)
 - Eingabe wird bei jedem Ereignis neu aus den gedrückten Tasten und Fingern berechnet. Keine Zustände daneben merken, sonst klemmen Knöpfe
 
 ## Aussehen

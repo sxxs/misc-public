@@ -13,7 +13,7 @@ for (const l of LEVELS.concat(Object.values(UNTEN))) for (const b of (l.bodies |
   ok(da > 20 && !miss, l.name + ': falsche Tür ' + b.id + ' bleibt ' + miss + ' von ' + da + ' Mal ohne Wirkung');
 }
 const V = /const VERSION = '([\d.]+)'/.exec(lies('main.js'))[1]; for (const f of ['index.html', 'sw.js', 'solver.js', 'main.js']) for (const m of lies(f).matchAll(/\?v=([\d.]+\d)|trollchen2-(\d+\.\d+\.\d+)/g)) ok((m[1] || m[2]) === V, f + ': Version ' + (m[1] || m[2]) + ' statt ' + V);
-for (const f of ['../index.html', '../README.md', '../CLAUDE.md']) ok(lies(f).includes(V), f + ': Version ' + V + ' fehlt');
+if (fs.existsSync(path.join(D, '../index.html'))) for (const f of ['../index.html', '../README.md', '../CLAUDE.md']) ok(lies(f).includes(V), f + ': Version ' + V + ' fehlt');
 const core = new Function('self', 'caches', 'location', lies('sw.js') + ';return CORE')({ addEventListener() {} }, {}, {}); for (const m of lies('index.html').matchAll(/(?:src|href)="([\w-]+\.(?:js|css)\?v=[\d.]+)"/g)) ok(core.includes(m[1]), 'sw.js: ' + m[1] + ' fehlt in CORE'); for (const f of core) ok(f === './' || fs.existsSync(path.join(D, f.split('?')[0])), 'CORE: ' + f + ' gibt es nicht');
 ok(fs.readdirSync(path.join(D, 'speech')).filter(f => f.endsWith('.mp3')).length === 77, 'speech/: nicht 77 Clips'); for (const f of ['impressum.html', 'datenschutz.html']) for (const m of lies(f).matchAll(/\?v=([\d.]+\d)/g)) ok(m[1] === V, f + ': Version ' + m[1] + ' statt ' + V);
 for (const f of fs.readdirSync(D).filter(f => /\.(js|css|html)$/.test(f))) ok(!/['"(]\.\.\//.test(lies(f)), f + ': greift aus dem Ordner hinaus, der Server hat nur ihn');
