@@ -1,4 +1,4 @@
-import { table } from './sounds/table.js?v=12'
+import { table } from './sounds/table.js?v=13'
 
 export const rate = 32000
 const clickAt = 0.1

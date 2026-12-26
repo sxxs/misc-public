@@ -1,9 +1,9 @@
 // "Die Platte": the world is one black record. Its groove carries a staff, the light is the needle: it leaps
 // from note to note and cuts the melody into the groove. The record turns, the room and its lamps stand still.
-// Notes are rough pits in the track, nothing else is written. A second voice has a track of its own while it sings. d is the place across the staff, s along the groove.
+// Notes are small dull dots on the track, nothing else is written. A second voice has a track of its own while it sings. d is the place across the staff, s along the groove.
 import {WebGLRenderer,Scene,PerspectiveCamera,Mesh,InstancedMesh,BufferGeometry,Float32BufferAttribute,InstancedBufferAttribute,
   PlaneGeometry,CircleGeometry,ShaderMaterial,CanvasTexture,Vector2,Vector3,Vector4,Matrix4,Color,
-  CustomBlending,OneFactor,MaxEquation,DoubleSide,DataTexture,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three'
+  CustomBlending,OneFactor,OneMinusSrcAlphaFactor,MaxEquation,DoubleSide,DataTexture,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three'
 
 const TAU=Math.PI*2, RIM=5, BAND=8   // one staff space = 1; BAND: how far in the staff of the second voice lies
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,k)=>a+(b-a)*k
@@ -25,31 +25,23 @@ function readVoice(pages,name){const all=[];for(const p of pages)for(const n of 
 
 // ---------- shaders ----------
 const HEAD='precision highp float;\n'
-const PIT_V=HEAD+`attribute vec4 aNote;uniform float uT;varying vec2 vQ;varying vec3 vP,vA,vB;varying float vAge,vVoice,vEnd,vSeed;
-void main(){vAge=uT-aNote.x;vEnd=uT-aNote.y;vVoice=aNote.z;vSeed=fract(aNote.x*7.13)*50.+aNote.z*9.;vQ=position.xy;vA=instanceMatrix[0].xyz;vB=instanceMatrix[1].xyz;
-vec4 w=instanceMatrix*vec4(position.xy*SIZE,0.,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
-// a hole struck into the lacquer: broken edge, rough ground. It is a relief in the shader only. When the light
-// jumps in, the ground melts, then it cools from the edge inwards and keeps a few glowing veins.
-const PIT_F=HEAD+`uniform vec3 uLight,uSecond,uLamp,uC0,uC1;uniform float uAll,uGlow2;varying vec2 vQ;varying vec3 vP,vA,vB;varying float vAge,vVoice,vEnd,vSeed;
+const DOT_V=HEAD+`attribute vec4 aNote;uniform float uT;varying vec2 vQ;varying vec3 vP;varying float vAge,vVoice,vEnd,vSeed;
+void main(){vAge=uT-aNote.x;vEnd=uT-aNote.y;vVoice=aNote.z;vSeed=fract(aNote.x*7.13)*50.+aNote.z*9.;vQ=position.xy*1.5;
+vec4 w=instanceMatrix*vec4(vQ,0.,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
+// a flat spot where the lacquer is roughened: dull, with a faint glow of its own that grows shortly before its turn.
+// The light strikes it: it flares, a thin ring runs out over the record, and it cools to a dim ember.
+const DOT_F=HEAD+`uniform vec3 uLight,uSecond,uC0,uC1;uniform float uAll,uGlow2;varying vec2 vQ;varying vec3 vP;varying float vAge,vVoice,vEnd,vSeed;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
-float edge(vec2 p){return length(p*vec2(.80,1.22))+(noise(p*2.2+vSeed)-.5)*.26+(noise(p*9.+vSeed)-.5)*.07;}
-float height(vec2 p){float r=edge(p);return exp(-(r-.67)*(r-.67)*260.)*.05-smoothstep(.66,.40,r)*(.62+.16*noise(p*5.+vSeed)+.05*noise(p*15.));}
-void main(){vec3 V=normalize(cameraPosition-vP),v=vec3(dot(V,vA),dot(V,vB),V.y);vec2 lean=v.xy/max(v.z,.35)*.42,p=vQ;
-p=vQ+lean*height(p);p=vQ+lean*height(p);float r=edge(p),h=height(p),deep=smoothstep(.66,.42,r);
-vec3 n=normalize(vec3(h-height(p+vec2(.03,0.)),h-height(p+vec2(0.,.03)),.03/.55));
-vec3 tone=mix(uC0,uC1,vVoice),q=mix(uLight,uSecond,vVoice)-vP;float qq=dot(q,q);vec3 l=normalize(q),L=normalize(uLamp-vP);
-l=vec3(dot(l,vA),dot(l,vB),l.y);L=vec3(dot(L,vA),dot(L,vB),L.y);
-float lit=max(dot(n,L),0.),gloss=pow(max(dot(n,normalize(L+v)),0.),14.),near=(max(dot(n,l),0.)*.55+pow(max(dot(n,normalize(l+v)),0.),10.)*.8)/(1.+qq*.045);
-vec3 stone=mix(vec3(.50,.47,.44),vec3(.40,.50,.55),vVoice)*(.012+.10*lit+.5*gloss)*(1.-.8*deep)+tone*near*mix(1.,uGlow2,vVoice)*(1.-.55*deep)*.9;
-float on=smoothstep(-.03,.02,vAge),age=max(vAge,0.),sing=1.-smoothstep(-.15,.8,vEnd),heat=max(sing*.72,exp(-age*1.1));
-float lip=exp(-(r-.67)*(r-.67)*900.)*(1.-.85*on);stone+=mix(vec3(.50,.47,.44),vec3(.40,.50,.55),vVoice)*lip*(.10+.35*smoothstep(-.5,.6,p.y))+tone*lip*.5/(1.+qq*.06)*mix(1.,uGlow2,vVoice);
-float grain=.6*noise(p*4.+vSeed+7.)+.4*noise(p*13.+vSeed),vein=smoothstep(.16,.0,abs(noise(p*3.4+vSeed+20.)-.5)),melt=smoothstep(.0,.35,deep-(1.-heat)*(.25+.6*grain));
-vec3 fire=tone*tone*(.35+.5*grain)*deep*(.35+.65*heat)+tone*melt*heat*(.30+.95*grain)*(.45+.55*smoothstep(.62,.2,r))+tone*vein*deep*(.30+.5*heat)+vec3(1.,.86,.62)*melt*exp(-age*3.2)*(.25+.5*grain);
-fire+=tone*exp(-(r-.66)*(r-.66)*60.)*heat*.22;
-fire*=1.15;fire/=1.+.16*max(fire.r,fire.b);
-vec3 c=stone+on*(fire+tone*uAll*.6*deep);float dist=length(cameraPosition-vP),far=mix(1.-smoothstep(34.,76.,dist),1.,uAll),a=smoothstep(.74,.69,r)*smoothstep(1.,.9,max(abs(vQ.x),abs(vQ.y)));
-gl_FragColor=vec4(min(c,1.)*far,a);}`
+void main(){float r=length(vQ),w=fwidth(r)+1e-4,on=smoothstep(-.02,.02,vAge),age=max(vAge,0.),hit=on*exp(-age*3.),sing=on*(1.-smoothstep(-.1,.7,vEnd));
+float grain=mix(noise(vQ*30.+vSeed),.5,smoothstep(.012,.05,w)),size=.27+.05*hit+.2*uAll,k=max(w,.03),dot_=smoothstep(size+k,size-k,r);
+vec3 tone=mix(uC0,uC1,vVoice),q=mix(uLight,uSecond,vVoice)-vP;float near=mix(1.,uGlow2,vVoice)/(1.+dot(q,q)*.10),soon=smoothstep(-1.6,-.05,vAge);
+vec3 wait=tone*(.23+.15*soon+.30*near)*(.8+.4*grain);
+vec3 done=tone*(.30+.55*max(sing,exp(-age*1.4)))*(.9+.2*grain)+vec3(1.,.90,.72)*hit*.75*smoothstep(size,0.,r);
+float x=(r-.3-1.15*(1.-exp(-age*5.)))/(.035+w),ring=on*exp(-x*x)*exp(-age*6.)*.55;
+float dist=length(cameraPosition-vP),far=mix(1.-smoothstep(38.,84.,dist),1.,uAll);
+vec3 c=(mix(wait,done,on)+tone*uAll*.45*on)*dot_+tone*ring*(1.-dot_);
+gl_FragColor=vec4(min(c,1.)*far,dot_);}`
 const DISC_V=HEAD+`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
 const LINE=`float line(float x,float hw,float w){float k=max(hw,w*.5);return clamp((k-abs(x))/w+.5,0.,1.)*hw/k;}\n`
 const DISC_F=HEAD+LINE+`varying vec3 vP;uniform sampler2D uCut;uniform vec3 uLight,uSecond,uLamp,uLamp2,uC0,uC1;uniform vec4 uHit[3];uniform float uR0,uEnd,uEdge,uGlow,uGlow2,uAll,uPower,uNow,uPitch;
@@ -160,7 +152,7 @@ export async function painter(canvas,data){
   const m4=new Matrix4()
   const instanced=(geo,mat,items,order)=>{keep(geo);const m=new InstancedMesh(geo,mat,items.length),a=new Float32Array(items.length*4)
     items.forEach((o,i)=>{m.setMatrixAt(i,frame(o.s,o.d,.02,m4));a.set([o.n.at,o.n.end,o.n.voice,o.head],i*4)});geo.setAttribute('aNote',new InstancedBufferAttribute(a,4));m.frustumCulled=false;m.renderOrder=order;scene.add(m);made.push(m)}
-  if(both.length)instanced(new PlaneGeometry(2,2),material(PIT_V,PIT_F,{},{transparent:true,depthWrite:false,defines:{SIZE:'.92'}}),both.map(n=>({n,s:n.s,d:n.d,head:1})),3)
+  if(both.length)instanced(new PlaneGeometry(2,2),material(DOT_V,DOT_F,{},{...ADD,blendDst:OneMinusSrcAlphaFactor}),both.map(n=>({n,s:n.s,d:n.d,head:1})),3)
   if(both.length)instanced(new PlaneGeometry(2,2),material(GLOW_V,GLOW_F,{},{...ADD,depthTest:false}),both.map(n=>({n,s:n.s,d:n.d,head:1})),5)
 
   if(second.length){const pos=[],band=[],v=new Vector3()
@@ -175,7 +167,7 @@ export async function painter(canvas,data){
   // ---- flight of a light: on the note exactly at its start, a leap in between, in long rests it rides in the groove ----
   const flight=(list,tall,base)=>(t,out)=>{
     let lo=0,hi=list.length;while(lo<hi){const m=lo+hi>>1;list[m].at<=t?lo=m+1:hi=m}
-    const a=list[lo-1],b=list[lo],y0=.16;let d=base,y=y0
+    const a=list[lo-1],b=list[lo],y0=.1;let d=base,y=y0
     if(a&&!b){const u=t-a.at;d=mix(a.d,base,smooth(.4,2.4,u));y+=Math.max(0,Math.sin(clamp(u/.7)*Math.PI))*1.2*tall}
     else if(b){const stop=a?a.at:Math.min(0,b.at-2),span=b.at-stop,jump=Math.min(span,1.25),u=(t-(b.at-jump))/jump,from=a?a.d:base
       if(u<0){const k=t-stop;d=mix(from,base,smooth(.4,2.2,Math.min(k,2.2))*smooth(0,1.5,b.at-jump-t+(span>4?1.5:0))*(span>4?1:0));y+=a?Math.sin(clamp(k/.55)*Math.PI)*1.1*tall*Math.min(1,(span-jump)/.55):0}
