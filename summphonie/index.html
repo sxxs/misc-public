@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ece8ff" />
+    <title>Summphonie – Deine Stimme wird Musik</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg
+      style="position: absolute; width: 0; height: 0"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M9.3 9a2.8 2.8 0 1 1 4.5 2.2Q12 12 12 13.6M12 17v.1" />
+      </symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5" /></symbol>
+      <symbol id="mic" viewBox="0 0 24 24">
+        <rect x="8" y="2" width="8" height="13" rx="4" />
+        <path d="M4.6 11a7.4 7.4 0 0 0 14.8 0M12 19v3m-3 0h6" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 4Q6 1.8 8 3l13 8q1.5 1 0 2L8 21Q6 22 6 20z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="stop" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" stroke-width="3.4" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol id="again" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6" /></symbol>
+    </svg>
+    <div id="landscape" aria-hidden="true"></div>
+    <header>
+      <div class="brand"><img src="icon.svg" width="39" height="39" alt="" />Summphonie</div>
+      <nav>
+        <button id="how" aria-label="So geht’s">
+          <svg><use href="#help" /></svg><span>So geht’s</span>
+        </button>
+        <button id="volume" class="circle" aria-label="Ton ausschalten">
+          <svg><use href="#sound" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="studio">
+        <div class="performer">
+          <section class="intro" aria-live="polite" aria-atomic="true">
+            <h1>Summ einfach los!</h1>
+            <p>Summ ein paar Töne und hör, wie daraus Musik wird.</p>
+          </section>
+          <div class="stage" aria-hidden="true">
+            <div class="bars left"></div>
+            <div class="singer">
+              <img src="bird.svg" alt="" />
+              <div class="notes"></div>
+            </div>
+            <div class="bars right"></div>
+          </div>
+          <section class="controls" aria-label="Aufnahme und Wiedergabe">
+            <div class="row">
+              <button id="primary" class="primary">
+                <svg><use href="#mic" /></svg><span>Aufnahme starten</span>
+              </button>
+              <button
+                id="save"
+                class="circle"
+                hidden
+                aria-label="Als WAV speichern"
+                title="Als WAV speichern"
+              >
+                <svg><use href="#download" /></svg>
+              </button>
+            </div>
+            <div class="row">
+              <button id="original" class="text-btn" hidden>
+                <svg><use href="#play" /></svg><span>Original</span>
+              </button>
+              <button id="secondary" class="text-btn">
+                <svg><use href="#play" /></svg><span>Beispiel anhören</span>
+              </button>
+              <button id="inspire" class="text-btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM19 2v6m-3-3h6" /></svg
+                >Inspiration
+              </button>
+              <button id="reset" title="Neu anfangen" aria-label="Neu anfangen" class="text-btn" hidden>
+                <svg><use href="#again" /></svg>Neu anfangen
+              </button>
+            </div>
+          </section>
+          <section class="variants" aria-label="Varianten vergleichen">
+            <div class="switch" role="group" aria-label="Variante wählen">
+              <button aria-pressed="false" aria-label="Variante 1 – Klassik">
+                <span>1</span>Klassik
+              </button>
+              <button aria-pressed="true" aria-label="Variante 2 – Echo"><span>2</span>Echo</button>
+              <button aria-pressed="false" aria-label="Variante 3 – Dialog"><span>3</span>Dialog</button>
+            </div>
+            <p id="method" aria-live="polite">Folgt deinem Summen mit einem Echo.</p>
+          </section>
+        </div>
+        <section id="mixer" aria-label="Musikstudio">
+          <div class="setting-head">
+            <h2>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9" />
+                <circle cx="9" cy="6" r="2" />
+                <circle cx="15" cy="12" r="2" />
+                <circle cx="10" cy="18" r="2" /></svg
+              >Feinabstimmung
+            </h2>
+            <button
+              id="restore"
+              title="Einstellungen zurücksetzen"
+              aria-label="Einstellungen zurücksetzen"
+            >
+              <svg><use href="#again" /></svg>
+            </button>
+          </div>
+          <p id="locked" hidden>Variante 1 bleibt unverändert. Wähle Echo oder Dialog zum Anpassen.</p>
+          <fieldset id="settings">
+            <div class="correction">
+              <label><input type="checkbox" id="autoTune" checked />Auto-Tune</label>
+              <label><input type="checkbox" id="sync" checked />Im Takt</label>
+              <select id="bpm" aria-label="Tempo">
+                <option value="75">75 BPM</option>
+                <option value="80">80 BPM</option>
+                <option value="85">85 BPM</option>
+                <option value="90">90 BPM</option>
+                <option value="95">95 BPM</option>
+                <option value="100">100 BPM</option>
+                <option value="105">105 BPM</option>
+                <option value="110">110 BPM</option>
+                <option value="115">115 BPM</option>
+                <option value="120">120 BPM</option>
+                <option value="125">125 BPM</option>
+                <option value="130">130 BPM</option>
+                <option value="135">135 BPM</option>
+              </select>
+            </div>
+            <div class="sliders">
+              <label for="pitch">Tonwechsel <output id="pitchText"></output></label>
+              <input
+                id="pitch"
+                type="range"
+                min="0"
+                max="4"
+                step="1"
+                value="1"
+                aria-describedby="pitchHint"
+              />
+              <span class="ends" id="pitchHint"
+                ><span>Nur Haupttöne</span><span>Alle Details</span></span
+              >
+              <label for="timing"
+                ><span id="timing-label">Notenlängen</span> <output id="timingText"></output
+              ></label>
+              <input
+                id="timing"
+                type="range"
+                min="0"
+                max="4"
+                step="1"
+                value="2"
+                aria-describedby="timingHint"
+              />
+              <span class="ends" id="timingHint"
+                ><span>Kurz oder lang</span><span>Wie gesummt</span></span
+              >
+            </div>
+            <div class="style-header">
+              <h3 id="genre-label">Musikstil</h3>
+              <select id="mode" aria-label="Tongeschlecht">
+                <option value="auto">Dur / Moll automatisch</option>
+                <option value="major">Dur</option>
+                <option value="minor">Moll</option>
+              </select>
+            </div>
+            <div class="genres" role="group" aria-labelledby="genre-label">
+              <button data-style="free">
+                <svg viewBox="0 0 24 24">
+                  <path d="M9 17V5l11-2v12M9 9l11-2" />
+                  <ellipse cx="6" cy="17" rx="3" ry="2.5" />
+                  <ellipse cx="17" cy="15" rx="3" ry="2.5" /></svg
+                >Frei
+              </button>
+              <button data-style="groove">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M6 12a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6" /></svg
+                >Groovy
+              </button>
+              <button data-style="funk">
+                <svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-10 2 2h3" /></svg>Funky
+              </button>
+              <button data-style="rock">
+                <svg viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z" /></svg>Rockig
+              </button>
+              <button data-style="pop">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="m12 2.8 2.8 6 6.7.7-5 4.7 1.4 6.6-5.9-3.3-5.9 3.3 1.4-6.6-5-4.7 6.7-.7Z"
+                  /></svg
+                >Poppig
+              </button>
+              <button data-style="classical">
+                <svg viewBox="0 0 24 24">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <path d="M9 13v6m6-6v6M8 5v8h2V5m4 0v8h2V5" /></svg
+                >Klassisch
+              </button>
+            </div>
+            <label class="pop-toggle" for="four"
+              ><span id="four-label">Vier Pop-Akkorde</span
+              ><input id="four" type="checkbox" role="switch" /><span class="lever"></span
+            ></label>
+            <div id="changes" aria-live="off"></div>
+          </fieldset>
+        </section>
+      </div>
+      <section class="worlds" aria-labelledby="world-title">
+        <h2 id="world-title">Klangwelt wählen</h2>
+        <div id="choices"></div>
+      </section>
+    </main>
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <button class="circle" id="dismiss" aria-label="Schließen">
+        <svg><use href="#close" /></svg>
+      </button>
+      <h2 id="help-title">So geht’s</h2>
+      <ol>
+        <li>
+          <b>Summ bis zu fünf Sekunden.</b> Drei bis sechs Töne reichen. Oder starte mit „Beispiel
+          anhören“.
+        </li>
+        <li>
+          <b>Vergleiche dieselbe Aufnahme.</b> Tippe beim Hören auf eine Variante. „Original“ spielt dein
+          Summen zum Vergleich ab.
+        </li>
+      </ol>
+      <ul>
+        <li><b>1 · Klassik</b> passt die Töne an eine Fünftonskala und einen festen Takt an.</li>
+        <li>
+          <b>2 · Echo</b> folgt den Tonbögen deiner Stimme. Die Antwort versetzt deine Melodie und spielt
+          die ersten Töne rückwärts.
+        </li>
+        <li>
+          <b>3 · Dialog</b> spielt einzelne Instrumentaltöne in deinem Rhythmus. Die Antwort greift
+          deinen Anfang auf und erfindet einen Schluss.
+        </li>
+      </ul>
+      <p><b>Feinabstimmung</b></p>
+      <ul>
+        <li>
+          „Auto-Tune“ rückt die Instrumentaltöne in die Tonart. „Im Takt“ richtet Einsätze und Begleitung
+          am selben Tempo aus. Wähle ein feineres Raster für schnelle Töne. Ohne Taktkorrektur stellst du
+          die Notenlängen ein. „Original“ bleibt unverändert.
+        </li>
+        <li>
+          „Inspiration“ spielt eine Akkordschleife. Wähle Stil, Tonart und Tempo. Tippe auf „Dazu
+          summen“, warte vier Klicks ab und summ zwei Takte lang. Kopfhörer helfen, damit nur deine
+          Stimme im Mikrofon landet. Die Akkorde bleiben für diesen Teil festgelegt.
+        </li>
+        <li>Zieh „Tonwechsel“ nach links, wenn kurze Tonrutscher als eigene Noten erklingen.</li>
+        <li>
+          „Frei“ spielt dein Motiv solo und begleitet die Antwort. Die anderen Stile bringen schon beim
+          ersten Ton eine Band oder ein Ensemble dazu. Die Klangwelt bestimmt das Soloinstrument.
+        </li>
+        <li>
+          Ohne Auto-Tune kann das Motiv alle zwölf Halbtöne verwenden. Dur oder Moll bestimmt dann die
+          Fortsetzung und Begleitung.
+        </li>
+        <li>
+          „Vier Pop-Akkorde“ spielt in Dur I–V–vi–IV, etwa C–G–Am–F. In Moll beginnt der Kreis beim
+          Mollakkord, etwa Am–F–C–G. Sonst wählt Summphonie passende Akkorde zum Motiv. Die Anzeige nutzt
+          internationale Namen (B = deutsches H).
+        </li>
+      </ul>
+      <p>
+        Du kannst bis zu vier Teile verbinden. Deine Aufnahme bleibt zum Vergleichen im Browser, bis du
+        neu anfängst oder die Seite neu lädst. Die WAV-Datei enthält nur die Instrumentalmusik.
+      </p>
+      <button class="primary" id="gotit">Alles klar</button>
+    </dialog>
+    <dialog id="jam" aria-labelledby="jam-title">
+      <button id="exit" class="circle" aria-label="Inspiration beenden">
+        <svg><use href="#close" /></svg>
+      </button>
+      <h2 id="jam-title">Inspiration</h2>
+      <p id="jam-info" aria-live="polite">Deine Begleitung wird vorbereitet.</p>
+      <div class="loop"><b>C</b><b>G</b><b>Am</b><b>F</b></div>
+      <div class="pulses" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <fieldset>
+        <label
+          >Tonart<select id="progression">
+            <option>C-Dur</option>
+            <option>a-Moll</option>
+            <option>G-Dur</option>
+            <option>d-Moll</option>
+          </select></label
+        >
+        <label
+          >Musikstil<select id="jam-style">
+            <option value="free">Frei</option>
+            <option value="groove">Groovy</option>
+            <option value="funk">Funky</option>
+            <option value="rock">Rockig</option>
+            <option value="pop">Poppig</option>
+            <option value="classical">Klassisch</option>
+          </select></label
+        >
+        <div class="speed">
+          <button id="slower" aria-label="Langsamer">−</button><output id="jam-bpm">100 BPM</output
+          ><button id="faster" aria-label="Schneller">+</button>
+        </div>
+      </fieldset>
+      <button class="primary" id="join">Dazu summen</button>
+      <p class="tip">Mit Kopfhörern erkennt das Mikrofon deine Stimme besser.</p>
+    </dialog>
+  </body>
+</html>
