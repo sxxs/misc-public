@@ -23,7 +23,7 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 
 Schleichspiel für einen Finger (Prototyp). Ein kleiner Dieb steht zwischen Lampe und Wand und stiehlt mit dem Schatten seiner Hand. Ein kleiner Schatten trägt große Beute, ein großer kommt höher und fällt eher auf.
 
-**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.1.0
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.2.0
 
 - Fünf Räume, jeder vom Löser mit denselben Regeln durchgespielt
 - Holzschnitt aus wenigen Farben, das Licht besteht aus Linien

@@ -111,6 +111,8 @@ export function createView(canvas, { low = false } = {}) {
     // a slow phone gets a coarser picture, never a slower game
     coarser() { if (low || q < .5) return false; q *= .82; size(); return true; },
     flash(v) { end.uniforms.uFlash.value = v; }, dim(v) { end.uniforms.uDim.value = v; }, size,
+    // the point of the floor under a point of the screen
+    floor(a, b) { const o = C.position, v = new T.Vector3(a / vw * 2 - 1, 1 - b / vh * 2, .5).unproject(C).sub(o), k = v.y < -1e-4 ? -o.y / v.y : 0; return [o.x + v.x * k, o.z + v.z * k]; },
     project(x, y, z = 0) { const v = new T.Vector3(x, y, z).project(C); return [(v.x * .5 + .5) * vw, (.5 - v.y * .5) * vh]; }
   };
   size(); return api;

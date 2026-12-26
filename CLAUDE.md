@@ -9,7 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.16.0)
-├── langfinger/                # Shadow theft stealth game, prototype (v0.1.0)
+├── langfinger/                # Shadow theft stealth game, prototype (v0.2.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -114,17 +114,17 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 
 ### Langfinger
 
-Stealth game for one finger, a prototype (v0.1.0) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
+Stealth game for one finger, a prototype (v0.2.0) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
 
 **Principle:** a small thief stands between a lamp and a wall. What the shadow of the hand touches on the wall, the thief holds. The shadow is a body that acts in real time, not a shape to be fitted into an outline; the room with the key and the lock comes closest to that and stays an exception.
 
 **Rules to keep:**
 - Size law: loot in the hand = size on the wall / scale of the shadow. A small shadow brings much, a large one reaches higher and is seen sooner. Every room needs this conflict
-- The finger moves the shadow, relative to where it went down: left and right, larger and smaller. No grid, no turns, no node graph (that is Hitman GO), no diorama seen from above
+- The finger moves the shadow, relative to where it went down: left and right, larger and smaller. Whoever takes hold of the thief himself moves him directly (`onThief` in `main.js`), because he walks against the finger otherwise. No grid, no turns, no node graph (that is Hitman GO), no diorama seen from above
 - Leaving through the door is possible at any time with one piece; more is a risk the player chooses
 - `js/sim.js` is deterministic (60 Hz, no trigonometry, no random numbers) and knows nothing of drawing or sound. Runs are lists of quantised wishes (10 per second) and travel in links `#r=<room>.<code>`: a change of the rules or of a room makes old links wrong
 - Look: woodcut. Few flat inks per room (`PAPER` in `view.js`: paper, print, ink), light is cut as lines from the lamp (`cut` in `figures.js`), never mixed; no gradients, no bloom, no gloss maps. The shadow is the only large black shape. Outlines come from a number per thing in the alpha channel (`uId`)
-- Sound: the shadow is the synthesizer (table at the top of `audio.js`)
+- Sound: the shadow is the synthesizer (table at the top of `audio.js`). Two pieces to switch between, `bass` (driving, turns into metal when the torch comes) and `ruhig`. Small speakers play nothing below about 150 Hz: a bass needs overtones (`N.bite`)
 
 **Files:** `sim.js` rules, `levels.js` rooms, `figures.js` characters and loot, `view.js` room, shaders, last pass, `audio.js`, `main.js` input, ghost, cards, `proof.js` written by the solver, `probe.html` still pictures of any situation. `lib/three.min.js` is built from `tools/three-entry.js`
 
