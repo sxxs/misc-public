@@ -1,7 +1,7 @@
 // The shell: title, pause, caught, won, the clock, hints without words, saving. Rules live in sim.js, the picture in view.js.
 import { HOUSE } from './house.js'; import { createWorld, step, quant, snapshot, find, DT } from './sim.js'; import { createView } from './view.js'; import { createAudio } from './audio.js';
-import { createInput } from './input.js'; import { BOX, showPlan, outSVG, bedSVG, gemSVG } from './plan.js'; import { NIGHTS, CASTLE, CLOTHES } from './nights.js'; import { portrait } from './geist.js'; import { rail } from './garderobe.js';
-export const VERSION = '0.5.0';
+import { createInput } from './input.js'; import { BOX, showPlan, outSVG, bedSVG, gemSVG } from './plan.js'; import { NIGHTS, CASTLE, CLOTHES } from './nights.js'; import { portrait } from './geist.js'; import { rail } from './garderobe.js'; import { createProbe } from './ochsbild.js';
+export const VERSION = '0.6.0';
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), KEY = 'langfinger:v2', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- saved: settings, the fastest night, what the player has learned, the night that was left -----------
@@ -37,7 +37,7 @@ function wake(nt) { // a damaged save must not lock anybody out
 }
 
 // ---- the cards ---------------------------------------------------------------------------------------------------
-const cards = ['title', 'pause', 'caught', 'worn', 'won'];
+const cards = ['title', 'pause', 'caught', 'worn', 'won', 'ochs'];
 function show(name) { phase = name; for (const c of cards) $('#' + c).hidden = c !== name; $('#hud').hidden = !!name && name !== 'play'; input.drop(name === 'play' && !!w && !w.over); acc = 0; hint(null); const b = $('#' + name + ' .gold'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 0); else document.activeElement?.blur?.(); }
 /** The wardrobe on a card: whatever she is not wearing hangs on a rail. It changes what she wears in the world that waits behind the card. */
 function wardrobe(card) {
@@ -68,7 +68,7 @@ function title() {
   const again = wake(save.night); if (again) room = save.night.room; const t = $('#title'); showPlan(t.querySelector('.plan'), HOUSE, { ...planState(), last: again ? room : null, eyes: !again });
   $('#hello').textContent = friend ? `Jemand war um ${said(friend)} im Sarg. Schneller?` : again ? `Es ist ${said(minutes(w.clock))}.` : 'Da oben steht dein Sarg. Abgeschlossen.'; if (!again && !save.can.gross) $('#hello').innerHTML += '<span>Fledermäuse haben keine Hände. <b>Dein Schatten schon.</b></span>'; /* why the shadow can hold things */ t.querySelector('.gold').textContent = again ? 'Weiter' : 'Los'; wardrobe(t); show('title');
 }
-function pause() { if (phase !== 'play' || w.over) return; keep(); snd.pause(true); const p = $('#pause'); label(); hangers(p); showPlan(p.querySelector('.plan'), HOUSE, w.les ? planState() : { ...planState(), visited: { kammer: true, ...w.visited } }, w.les ? null : id => { const s = night().snap; if (w.man.mode !== 'sit') s.clock += 10; begin(s, id); enter(p); }); show('pause'); }
+function pause() { if (phase === 'ochs') return probe.toggle(); if (phase !== 'play' || w.over) return; keep(); snd.pause(true); const p = $('#pause'); label(); hangers(p); showPlan(p.querySelector('.plan'), HOUSE, w.les ? planState() : { ...planState(), visited: { kammer: true, ...w.visited } }, w.les ? null : id => { const s = night().snap; if (w.man.mode !== 'sit') s.clock += 10; begin(s, id); enter(p); }); show('pause'); }
 /** The nights as a row of hangers: what was done is there, the rest is an outline. Below, once it is open: the whole castle. */
 function hangers(p) {
   p.querySelector('.hangers').replaceChildren(...NIGHTS.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = gemSVG(n.id, !save.got[n.id]); b.title = n.name; b.setAttribute('aria-label', n.name); if (les === i) { b.className = 'on'; b.setAttribute('aria-current', 'true'); } b.onclick = () => { goNight(i); enter(p); }; return b; }));
@@ -105,13 +105,16 @@ async function send() {
 }
 let toasted; const toast = t => { $('#toast').textContent = t; $('#toast').className = 'on'; clearTimeout(toasted); toasted = setTimeout(() => $('#toast').className = '', 1800); };
 const fresh = () => { if (demo) { demo = false; fair = true; } save.night = null; store(); begin(null, null); };
+const probe = createProbe({ ink: $('#ink'), snd, leave: () => title() }); // the trial night: a game of its own beside the others
+function trial() { keep(); show('ochs'); snd.start(); view.resize(); probe.open(); }
 const DO = {
+  ochs: trial, ochsgo: () => probe.go(), ochsend: () => probe.close(),
   go: () => { if (phase === 'title') enter($('#title')); }, resume, send, again: () => { if (phase === 'caught') enter($('#caught')); }, next: () => { const c = $('#worn'); goNight(+c.dataset.next); enter(c); },
   fresh: () => { const c = $('#' + phase); fresh(); if (c.id === 'won') { title(); enter($('#title')); } else enter(c); },
   music: () => { save.music = save.music === 'bass' ? 'ruhig' : 'bass'; store(); label(); snd.music(save.music); }, mute: () => { save.mute = !save.mute; store(); label(); snd.mute(save.mute); if (phase !== 'pause') toast(save.mute ? 'Ton: aus' : 'Ton: an'); },
   reset: b => { const now = performance.now(); if (!sure) { sure = now; b.classList.add('sure'); b.textContent = 'Wirklich alles?'; return; } if (now - sure < 900) return; /* a child's double tap deletes nothing */ save = NEW(); store(); snd.music(save.music); snd.mute(false); friend = null; title(); },
 };
-let menuAt = [-999, 0, 0]; $('#menu').addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || phase !== 'play') return; menuAt = [performance.now(), e.clientX, e.clientY]; snd.tick?.(); pause(); }); // while another finger steers, the browser sends no click
+let menuAt = [-999, 0, 0]; $('#menu').addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || phase !== 'play' && phase !== 'ochs') return; menuAt = [performance.now(), e.clientX, e.clientY]; snd.tick?.(); pause(); }); // while another finger steers, the browser sends no click
 addEventListener('click', e => { if (performance.now() - menuAt[0] < 400 && Math.hypot(e.clientX - menuAt[1], e.clientY - menuAt[2]) < 20) { e.stopPropagation(); e.preventDefault(); } }, true); // and that click must not land on what has just come up under the finger
 addEventListener('click', e => { const b = e.target.closest('button'); if (!b || phase === 'zoom' || performance.now() - menuAt[0] < 400 && Math.hypot(e.clientX - menuAt[1], e.clientY - menuAt[2]) < 20) return; /* that click belongs to the same tap */ snd.tick?.(); if (b.id === 'menu') return pause(); if (b.dataset.do !== 'reset') label(); DO[b.dataset.do]?.(b); });
 addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') phase === 'pause' ? resume() : pause(); if (e.key === 'm' || e.key === 'M') DO.mute(); });
@@ -209,6 +212,7 @@ let count = 0, sum = 0;
 function frame(now) {
   requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.max(0, Math.min(.1, real)); last = now; if (document.hidden) return;
   if (phase === 'play' && real < .25) { sum += real; if (++count === 50) { if (sum / count > .023) view.coarser?.(); count = sum = 0; } }
+  if (phase === 'ochs') return probe.frame(dt);
   if (phase === 'zoom') zooming(dt);
   if (phase === 'play') {
     if (!w.over && !game.hold) { input.frame(dt); const late = slow > 0 && lesson.on && lesson.key === 'versteck' && w.man.sees; if (late) slow -= dt; acc += late ? dt * .35 : dt; /* time to learn it: the house holds its breath */ let n = 0; while (acc >= DT && n++ < 5 && !w.over) { acc -= DT; tick(); } if (n >= 5) acc = Math.min(acc, DT); }
@@ -217,17 +221,17 @@ function frame(now) {
   }
   if (phase === 'play' || phase === 'zoom') { view.draw(w, dt, { finger: input.busy, ...(first ? { intro: phase === 'zoom' ? 0 : Math.min(1, first += dt / 1.6) } : {}) }); hints(dt); snd.frame(w, dt); } // behind a card the next night already waits, silent
 }
-const hidden = () => { if (document.hidden) { if (phase === 'play' && !w.over) pause(); else snd.pause(true); store(); } else { last = performance.now(); if (phase === 'play' || phase === 'zoom') snd.pause(false); } };
+const hidden = () => { if (document.hidden) { if (phase === 'ochs') probe.halt(); if (phase === 'play' && !w.over) pause(); else snd.pause(true); store(); } else { last = performance.now(); if (phase === 'play' || phase === 'zoom') snd.pause(false); } };
 document.addEventListener('visibilitychange', hidden); addEventListener('pagehide', () => { keep(); });
-let sized; const size = () => { view.resize(); clearTimeout(sized); sized = setTimeout(() => view.resize(), 250); }; addEventListener('resize', size); addEventListener('orientationchange', size);
+let sized; const size = () => { view.resize(); probe.resize(); clearTimeout(sized); sized = setTimeout(() => { view.resize(); probe.resize(); }, 250); }; addEventListener('resize', size); addEventListener('orientationchange', size);
 function link() { const m = /^#t=(\d{1,3})(?!\d)/.exec(location.hash); friend = m && +m[1] > 0 ? Math.min(360, +m[1]) : null; } addEventListener('hashchange', () => { link(); if (phase === 'title') title(); });
 
 const game = window.game = {
-  get w() { return w; }, view, snd, VERSION, input, hold: false, get phase() { return phase; }, get rec() { return rec; }, get hint() { return lesson.on ? lesson.key : null; }, get show() { return lesson.on ? lesson.now : null; }, strokeOf, // what the hand shows, in metres; how long its stroke is drawn, in px
+  get w() { return w; }, probe, view, snd, VERSION, input, hold: false, get phase() { return phase; }, get rec() { return rec; }, get hint() { return lesson.on ? lesson.key : null; }, get show() { return lesson.on ? lesson.now : null; }, strokeOf, // what the hand shows, in metres; how long its stroke is drawn, in px
   step(n = 1) { while (n-- > 0 && !w.over) tick(); }, act(i) { forced = i ? { ...i } : null; }, begin(from = null, at = null, nt = null) { begin(from, at, nt); view.resize(); show('play'); input.reset(w); },
   replay(r) { const keepWear = save.wear; save.wear = r.wears || null; begin(r.from, r.room); save.wear = keepWear; play = { ...r, t: 0, i: 0, at: r.in[0] || [0, w.want.x, w.want.y] }; show('play'); },
 };
 link(); $('#ver').textContent = VERSION; if (window.self !== window.top) $('[data-do=send]').hidden = true; // no sharing out of a frame
-label(); if (q.has('room') && HOUSE.rooms.some(r => r.id === q.get('room'))) { fair = false; game.begin(null, q.get('room')); } else if (q.get('nacht') >= 1 && q.get('nacht') <= NIGHTS.length) game.begin(null, null, q.get('nacht') - 1); else if (q.has('still')) game.begin(); else title();
+label(); if (q.has('room') && HOUSE.rooms.some(r => r.id === q.get('room'))) { fair = false; game.begin(null, q.get('room')); } else if (q.get('nacht') >= 1 && q.get('nacht') <= NIGHTS.length) game.begin(null, null, q.get('nacht') - 1); else if (q.has('still')) game.begin(); else { title(); if (q.has('ochs')) trial(); }
 if (q.has('watch')) import('./proof.js').then(m => { demo = true; fair = false; game.replay(m.PROOF); }); // only a show: nothing of it is saved
 requestAnimationFrame(t => { last = t; frame(t); window.ready = true; });

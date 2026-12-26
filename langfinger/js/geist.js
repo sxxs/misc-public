@@ -59,7 +59,7 @@ export function ghost(g, o = {}) {
   if (wideEyed || breath > .1 || puff > 0) { g.fillStyle = INK; disc(g, .1, .15, .04 + .02 * max(breath, puff), .045 + .035 * max(shock, breath, puff)); g.fill(); }
   const fl = puff * .05 + (mood === 'calm' ? sin(t * 9) * .004 : 0); outlined(g, () => { g.beginPath(); g.moveTo(.085, .035); g.quadraticCurveTo(-.03, .0 - fl, -.09, .1 - fl * 2); g.quadraticCurveTo(-.01, .085, .03, .115); g.quadraticCurveTo(.08, .12, .1, .085); g.quadraticCurveTo(.13, .125, .18, .11); g.quadraticCurveTo(.22, .08, .29, .085 - fl * 2); g.quadraticCurveTo(.23, -.0 - fl, .085, .035); g.closePath(); }, '#ffffff', .013, 0); // moustache
   outlined(g, () => disc(g, .115 + .02 * puff, .02, .052, .046), '#f0805a', .013, 0); // the nose keeps its colour
-  if (net > .02) { g.strokeStyle = rim; g.lineWidth = .02; g.beginPath(); g.moveTo(-.02, -.27); g.quadraticCurveTo(-.06, -.39, .05, -.37); g.moveTo(.02, -.27); g.quadraticCurveTo(.05, -.35, .13, -.32); g.stroke(); } // without the cap: two hairs
+  if (net > .02 || o.bald) { g.strokeStyle = rim; g.lineWidth = .02; g.beginPath(); g.moveTo(-.02, -.27); g.quadraticCurveTo(-.06, -.39, .05, -.37); g.moveTo(.02, -.27); g.quadraticCurveTo(.05, -.35, .13, -.32); g.stroke(); } // without the cap: two hairs
   else { g.save(); g.translate(0, -shock * .2 - puff * .03); g.rotate(-shock * .25); g.translate(0, -.035); cap(g, rim); if (hat) at(g, .0, -.37, 1, () => clothes(g, 'hut', 0, 0, { s: .82, rot: -.08 })); g.restore(); }
   g.restore();
   // ---- the front arm
@@ -83,6 +83,8 @@ function cap(g, rim, bell = false) {
   if (bell) { outlined(g, () => { g.beginPath(); g.moveTo(-.21, .1); g.quadraticCurveTo(-.22, -.16, 0, -.17); g.quadraticCurveTo(.22, -.16, .21, .1); g.closePath(); }, BLUE, T * .8, R * .8, rim); outlined(g, () => { g.beginPath(); g.moveTo(-.24, .08); g.lineTo(.33, .08); g.lineTo(.3, .125); g.lineTo(-.24, .125); g.closePath(); }, '#2b3a86', .016, 0); g.fillStyle = GOLD; disc(g, .05, -.04, .032); g.fill(); return; }
   outlined(g, () => { g.beginPath(); g.moveTo(-.215, -.1); g.quadraticCurveTo(-.25, -.33, .0, -.34); g.quadraticCurveTo(.22, -.33, .2, -.15); g.lineTo(.32, -.12); g.quadraticCurveTo(.33, -.085, .25, -.09); g.quadraticCurveTo(0, -.15, -.215, -.1); g.closePath(); }, BLUE, T, R, rim);
   g.strokeStyle = '#2b3a86'; g.lineWidth = .03; g.beginPath(); g.moveTo(-.2, -.14); g.quadraticCurveTo(0, -.19, .2, -.155); g.stroke(); g.fillStyle = GOLD; disc(g, .09, -.235, .032); g.fill(); }
+/** The cap by itself, origin in its middle. */
+export const muetze = (g, s = 1) => { g.save(); g.scale(s, s); g.translate(-.03, .21); cap(g, CREAM); g.restore(); };
 /** Where the cap is during the catch, [x, y, turn]: from the head in a bow down in front of him. The view puts the bat there from net > .6 on (bell opens downwards). */
 export const capAt = net => { const k = min(1, net), a = -1.9 + 1.95 * k * k * (3 - 2 * k), lift = net > 1 ? min(1, net - 1) * .3 : 0; return [.05 + cos(a) * .74, -1.02 + sin(a) * .8 - lift + .1, (1 - k) * .9]; };
 

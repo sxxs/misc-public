@@ -10,7 +10,7 @@ const rnd = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; r
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = h => `vec3(${rgb(h).map(c => c.toFixed(4)).join(',')})`;
 const WALL = { x: -.3, y: -.3, w: 12.6, h: 6.8 }, SPAN = .46; // metres of the wall texture; drawn wing span of the bat
 // wall, pattern, furniture, highlight: by night, in lamp light, in moonlight, in the torch
-const TONES = { night: ['#161437', '#201d4c', '#272356', '#38337a'], lamp: ['#eca034', '#c9622c', '#8f4526', '#d9772e'], moon: ['#96bee1', '#6c94c8', '#4a68a4', '#7ea6d6'], torch: ['#fdf4d6', '#f0d99a', '#d3a868', '#f3dfa6'] };
+export const TONES = { night: ['#161437', '#201d4c', '#272356', '#38337a'], lamp: ['#eca034', '#c9622c', '#8f4526', '#d9772e'], moon: ['#96bee1', '#6c94c8', '#4a68a4', '#7ea6d6'], torch: ['#fdf4d6', '#f0d99a', '#d3a868', '#f3dfa6'] };
 
 const FRAG = `precision highp float;
 uniform sampler2D uWall,uMask; uniform vec4 uCam,uMR,uL[4],uT,uB; uniform vec3 uCh[4],uM; uniform vec4 uPow,uDens; uniform vec4 uLead;

@@ -23,7 +23,7 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 
 Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hundert Jahren in ihr altes Schloss zurück, in dem jetzt der Geist des Hausmeisters spukt. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand: er greift, sie trägt. Sie soll den verschlossenen Sarg öffnen, ohne sich im Licht erwischen zu lassen.
 
-**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.5.0
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.6.0
 
 - Ein ganzes Haus im Schnitt: fünf Räume, Licht fällt durch die Türen von einem in den anderen
 - Je näher an der Lampe, desto größer der Graf, unter dem Leuchter bis zu fünf Meter

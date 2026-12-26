@@ -92,3 +92,10 @@ button:active{translate:0 2px}button:focus-visible{outline:3px solid #fff;outlin
 @media (max-height:380px) and (min-aspect-ratio:1){.card{padding-top:calc(var(--t) + 6px);padding-bottom:calc(var(--b) + 8px);row-gap:6px}.card:not(#pause){--ph:38vh}.card:not(#pause) .room{font-size:10px}.card .wardrobe p{display:none}.card .rail button,.card .rail i{height:48px}.card .rail canvas{height:48px;width:33px}
 .card:not(#pause) .col{gap:6px}#caught .scene{width:min(100%,calc(34vh * 1.786))}#caught h2{font-size:19px}.kept{font-size:14px}#caught .row button{min-height:44px}#won .scene{width:min(100%,calc(58vh * 1.786))}#worn .portrait{width:min(100%,calc(62vh * 1.4286))}#worn h2{font-size:24px}#worn p{font-size:16px}#worn .gold{min-height:44px;margin-top:2px}
 #title{padding-top:calc(var(--t) + 6px);padding-bottom:calc(var(--b) + 8px)}}
+/* the trial night */
+.trial{width:100%;min-height:44px;font-size:18px;padding:4px 14px;border-color:var(--gold)}#title .trial{width:min(280px,100%);justify-self:center;margin-bottom:min(1.5vh,14px)}#title .gold{margin-bottom:0!important}#title.gone .trial{opacity:0}
+.portrait.wide{aspect-ratio:300/168;width:min(100%,calc(30vh * 1.786))}#ochs h2{color:var(--gold)}#ochs .say{font-size:clamp(18px,5.2vw,22px);text-align:center;text-wrap:balance}#ochs .quiet{margin-top:0}
+.extra button{font-size:17px;line-height:1.1;padding:2px 6px}
+@media (min-height:561px) and (min-aspect-ratio:1){#title .plan{--ph:33vh}#title:has(.wardrobe:not([hidden])) .plan{--ph:24vh}}
+@media (max-height:700px) and (max-aspect-ratio:1){#title:has(.wardrobe:not([hidden])) .plan{--ph:19vh}#title .trial{min-height:44px;margin-bottom:0}}
+@media (max-height:700px) and (max-aspect-ratio:1){#title:not(:has(.wardrobe:not([hidden]))){gap:12px}#title:not(:has(.wardrobe:not([hidden]))) .plan{--ph:26vh}}

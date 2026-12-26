@@ -142,7 +142,7 @@ export function createAudio(opt = {}) {
     if (q % 4 === 0 || q === 6 || q === 14) hiss(t + dt, { type: 'highpass', f: 5600, a: .012, d: q % 8 === 4 ? .13 : .06, v: (q % 4 ? .16 : .24) * s, out: N.drums }); // brushes
     const T = TRIAD[root]; if (q === 4 || q === 12) T.forEach((m, i) => pluck(t + i * .007, 52 + m, .5, .055)); if (!lead && (q === 0 || q === 8)) pluck(t, E2 + root + (q ? 7 : 0) + (root < 0 ? 12 : 0), .85, SIX * 3); if (q === 14 && bar % 2) pluck(t + dt, E2 + 12 + root - 1, .6, SIX);
     if (lead && bar % 4 === 1) { const i = [6, 8, 10].indexOf(q); if (i >= 0) pluck(t + dt, 52 + T[2 - i], .7, SIX * 3); }
-    if (p.tune && (!lead || bar % 4 > 1 || bar > 7)) for (const [at, m, l] of tune) if (at === q) whistle(t + dt, m, l * SIX - dt);
+    if (p.tune && (!lead || p.ochs || bar % 4 > 1 || bar > 7)) for (const [at, m, l] of tune) if (at === q) whistle(t + dt, m, l * SIX - dt);
   }
 
   // --- One sixteenth ---
@@ -210,7 +210,7 @@ export function createAudio(opt = {}) {
   const off = (a, b) => ((a - b) % 4 + 6) % 4 - 2; // distance from the beat, -2..2 sixteenths
   function look(w, dt) {
     const m = w.man, tc = m && m.torch, on = w.lead >= 0 && !w.over, me = on ? w.head : w.bat;
-    p.live = !w.over; p.on = on; p.held = w.held || find(w); p.prog = w.locks ? Object.values(w.locks).filter(Boolean).length : 0;
+    p.live = !w.over; p.ochs = !!w.ochs; p.on = on; p.held = w.held || find(w); p.prog = w.locks ? Object.values(w.locks).filter(Boolean).length : 0;
     if (on) {
       p.size = lim(Math.log2(Math.max(1, w.h)) / Math.log2(5.4));
       const armOut = w.arm && w.arm.out > .25, at = armOut ? w.arm : { x: w.head.x, y: w.head.y - w.h * .2 }, dark = tc && { ...tc, on: false }; // what makes him pale besides the torch
@@ -226,7 +226,7 @@ export function createAudio(opt = {}) {
     if (m) { const dx = m.x - me.x, dy = (m.y + 1 - me.y) * .8; p.near = p.sees ? 1 : lim(1.12 - Math.sqrt(dx * dx + dy * dy) / 7); p.pan = lim(dx / 6, -.8, .8); }
     // his mood. Startled: he sees something or comes after it. The way back is slow
     const g = m && m.goal, hot = p.about && (p.sees || m.mode === 'stare' || g?.kind === 'bat'), al = m && !w.over ? m.alarm : 0, want = hot ? 1 : al > .1 && p.about ? .35 : 0, was = p.heat;
-    if (want > p.heat) p.heat = Math.min(want, p.heat + dt * 4.5); else { cool = hot ? 1.5 : Math.max(0, cool - dt); if (!cool) p.heat = Math.max(want, p.heat - dt * .24); } if (hot && !p.hot && was < .5) { p.hit = true; if (C && !muted) { hiss(C.currentTime + .004, { f: 700, to: 5200, q: 2.5, a: .16, d: .07, v: 1.3, out: N.music }); } } p.hot = hot; // a slide down the strings, then the stroke on the next beat
+    if (want > p.heat) p.heat = Math.min(want, p.heat + dt * 4.5); else { cool = hot && !w.ochs ? 1.5 : Math.max(0, cool - dt); if (!cool) p.heat = Math.max(want, p.heat - dt * (w.ochs ? 4 : .24)); /* in the trial night the whistle is the signal: it comes back at once */ } if (hot && !p.hot && was < .5) { p.hit = true; if (C && !muted) { hiss(C.currentTime + .004, { f: 700, to: 5200, q: 2.5, a: .16, d: .07, v: 1.3, out: N.music }); } } p.hot = hot; // a slide down the strings, then the stroke on the next beat
     const calm = !hot && al < .12 && p.heat < .3, st = p.live && p.about ? 1 - p.heat : 0; p.stroll += (st * (calm ? 1 : .4) - p.stroll) * Math.min(1, dt * (hot ? 14 : 1.6));
     const tune = p.live && calm && (p.about || !!m && !m.away && !p.on && p.near > .3); if (p.tune && !tune) hush(!w.over && (hot || al >= .12)); p.tune = tune; // at his table he whistles only for those who sit in the dark near him
   }
@@ -281,6 +281,7 @@ export function createAudio(opt = {}) {
       }
       if (e === 'grab') { hiss(t, { f: 1100, to: 500, q: 1.2, d: .08, v: .8 }); tone(t, 210, { type: 'triangle', to: 120, d: .1, v: .4 }); const g = grid(t + .02); if (ev.id === 'cart') { tone(g, 190, { type: 'sawtooth', to: 260, d: .22, v: .2 }); } else { metal(g, own, .35, .13); tone(g + SIX, own * 1.5, { d: .3, v: .12 }); tone(t + .05, 520, { type: 'triangle', a: .02, to: 1560, d: .32, v: .16 }); } }
       if (e === 'hat') { mumble(t, 150, 190, .3, .9, .25); mumble(t + .36, 190, 130, .34, .9, .2); tone(grid(t + .5), hz(E5 + 7), { type: 'triangle', d: .3, v: .14 }); }
+      if (e === 'sneeze') { hiss(t, { f: 700, to: 2600, q: 1.5, a: .16, d: .06, v: .7 }); hiss(t + .2, { f: 2400, to: 600, q: .8, d: .16, v: 1.8 }); mumble(t + .2, 260, 150, .16, 1.3, 1.2); }
       if (e === 'back') metal(t, own, .3, .1);
       if (e === 'turn') { hiss(t, { f: 2600, to: 3800, q: 4, d: .07, v: .7 }); }
       if (e === 'lock') { duck(t, .6, .5); hiss(t, { f: 1200, q: 1.5, d: .04, v: 1.4 }); tone(t, 170, { type: 'triangle', to: 80, d: .14, v: .6 }); hiss(t + .09, { f: 2400, q: 2, d: .03, v: 1.1 }); metal(t, 240, .4, .2); const g = grid(t + .05); [0, 3, 2, 7, 12].forEach((k, i) => tone(g + i * SIX, hz(E5 + k), { type: 'triangle', d: i === 4 ? .6 : .13, v: .22 })); } // the head of the theme, quick
