@@ -76,8 +76,10 @@ test('Parts, answer and beat remain phase-locked without the old 430 ms gap', ()
   for (const v of [2, 3]) {
     const a = interpret(motif, defaults)
     const result = render([a, a], 0, v, defaults)
-    const step = plan(a, v).length
-    close(result.cues[2].time - result.cues[0].time, step)
+    // Theme, theme, both together: sixteen beats each.
+    const themes = result.cues.filter((c) => c.kind === 'theme')
+    close(themes[1].time - themes[0].time, 16 * 0.6)
+    assert.deepEqual([...new Set(result.cues.map((c) => c.kind))], ['theme', 'answer', 'finale'])
     result.cues.forEach((c) => close((c.time - 0.05) / 0.6, Math.round((c.time - 0.05) / 0.6)))
   }
 })
@@ -110,11 +112,34 @@ test('Inspiration keeps a late entrance, its key, tempo and chord changes throug
     for (const variant of [2, 3]) {
       const song = render([a], 1, variant, { ...defaults, bpm })
       close(song.cues[1].time - song.cues[0].time, 8 * beat)
-      assert.equal(song.changes.length, 8)
+      // Three rounds of sixteen beats, all over the same four chords.
+      assert.equal(song.changes.length, 24)
       song.changes.forEach((c, i) => {
         close(c.at - 0.05, 2 * i * beat)
         assert.equal(c.label, loop.band.changes[i % 4].label)
       })
     }
   }
+})
+
+import { pulse, place } from '../clock.js'
+test('The pulse comes from the onsets, not from the length of the take', () => {
+  // Quarter, two eighths, dotted quarter, eighth, half: sung a bit unevenly
+  // at several speeds. The last note is held for different times.
+  const rhythm = [0, 1, 1.5, 2, 3.5, 4]
+  const uneven = [0, 0.02, -0.015, 0.01, -0.02, 0.015]
+  for (const beat of [0.45, 0.52, 0.6, 0.7])
+    for (const hold of [0.6, 1.4, 2.2]) {
+      const onsets = rhythm.map((r, i) => r * beat + uneven[i])
+      const take = raw(onsets.map((t, i) => [t, (onsets[i + 1] ?? t + hold * beat) - 0.03, 60 + [0, 4, 7, 12, 5, 9][i]]))
+      const found = pulse(take.notes)
+      assert.ok(Math.abs(found / beat - 1) < 0.04, `${beat} ${hold} ${found}`)
+      const { notes, clock } = interpret(take, defaults)
+      notes.forEach((n, i) => close(n.start / clock.beat, rhythm[i]))
+      assert.equal(clock.beats, 8)
+    }
+})
+test('Onsets keep their order on the grid, however dense', () => {
+  const { all } = place([0, 0.02, 0.05, 0.3, 0.31], 0.6, [0, 0.1, 1, 3])
+  all.forEach((at, i) => i && assert.ok(at > all[i - 1]))
 })

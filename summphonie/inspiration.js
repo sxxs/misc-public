@@ -1,5 +1,7 @@
 import { guideAudio } from './variations.js'
-import { connectMic, captureWindow } from './input.js'
+import { players } from './band.js'
+import { load } from './sounds.js'
+import { openMic, explain, captureWindow } from './input.js'
 
 const progressions = [
   { root: 0, minor: false },
@@ -18,8 +20,8 @@ export function inspiration({ audio, complete, closed }) {
   const chordNodes = [...dialog.querySelectorAll('.loop b')]
   let ctx,
     bus,
-    stream,
-    connection,
+    mic,
+    asking = false,
     source,
     raf,
     timeout,
@@ -37,11 +39,9 @@ export function inspiration({ audio, complete, closed }) {
       source.disconnect()
       source = null
     }
-    stream?.getTracks().forEach((t) => t.stop())
-    stream = null
-    connection?.input.disconnect()
-    connection?.node.disconnect()
-    connection = null
+    mic?.stop()
+    mic = null
+    asking = false
   }
   function exit() {
     stop()
@@ -53,11 +53,13 @@ export function inspiration({ audio, complete, closed }) {
     e.preventDefault()
     exit()
   }
-  const visible = () => {
-    if (document.hidden && dialog.open) exit()
-  }
-  document.addEventListener('visibilitychange', visible)
-  window.addEventListener('pagehide', visible)
+  document.addEventListener('visibilitychange', () => {
+    // The question for the microphone may itself cover the page.
+    if (document.hidden && dialog.open && !asking) exit()
+  })
+  window.addEventListener('pagehide', () => {
+    if (dialog.open) exit()
+  })
 
   function setBeat(index) {
     dots.forEach((dot, i) => dot.classList.toggle('on', i === ((index % 4) + 4) % 4))
@@ -70,8 +72,13 @@ export function inspiration({ audio, complete, closed }) {
     source.connect(bus)
     source.start(start)
   }
-  function preview(message) {
+  async function preview(message) {
     stop()
+    const id = version
+    const style = $('#jam-style').value
+    record.disabled = true
+    const bank = await load(players[style])
+    if (id !== version) return
     controls.disabled = false
     record.disabled = false
     record.textContent = 'Dazu summen'
@@ -81,7 +88,7 @@ export function inspiration({ audio, complete, closed }) {
     $('#slower').disabled = bpm <= 75
     $('#faster').disabled = bpm >= 135
     guide = { ...progressions[$('#progression').selectedIndex], beat: 60 / bpm }
-    sound = guideAudio(guide, $('#jam-style').value)
+    sound = guideAudio(guide, style, bank)
     sound.band.changes.forEach((c, i) => (chordNodes[i].textContent = c.label))
     const buffer = ctx.createBuffer(1, sound.samples.length, sound.rate)
     buffer.copyToChannel(sound.samples, 0)
@@ -116,43 +123,34 @@ export function inspiration({ audio, complete, closed }) {
     record.disabled = true
     record.textContent = 'Mikrofon wird aktiviert …'
     info.textContent = 'Erlaube den Mikrofonzugriff.'
+    asking = true
+    const alive = () => id === version
+    let pcm, captureAt
+    function finish() {
+      if (!alive()) return
+      const options = { bpm, style: $('#jam-style').value }
+      const take = { pcm, rate: ctx.sampleRate }
+      stop()
+      dialog.close()
+      complete(take, guide, options)
+    }
     try {
-      const mic = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: false,
-          autoGainControl: true,
+      const opened = await openMic({
+        audio,
+        echo: true,
+        alive,
+        receive: (samples, time) => {
+          if (!alive() || captureAt === undefined) return
+          if (captureWindow(pcm, samples, Math.round((time - captureAt) * ctx.sampleRate))) finish()
         },
       })
-      if (id !== version) {
-        mic.getTracks().forEach((t) => t.stop())
-        return
-      }
-      stream = mic
-      await ctx.resume()
-      if (id !== version) return
+      if (!alive()) return opened.stop()
+      asking = false
+      mic = opened
+      ctx = mic.ctx
+      bus = mic.bus
       const { beat } = guide
-      const pcm = new Float32Array(Math.round(8 * beat * ctx.sampleRate))
-      let captureAt
-      function finish() {
-        if (id !== version) return
-        const options = { bpm, style: $('#jam-style').value }
-        stop()
-        dialog.close()
-        complete(pcm, guide, options)
-      }
-      const nodes = await connectMic(ctx, mic, (samples, time) => {
-        if (id !== version || captureAt === undefined) return
-        const offset = Math.round((time - captureAt) * ctx.sampleRate)
-        if (captureWindow(pcm, samples, offset)) finish()
-      })
-      if (id !== version) {
-        nodes.input.disconnect()
-        nodes.node.disconnect()
-        return
-      }
-      connection = nodes
+      pcm = new Float32Array(Math.round(8 * beat * ctx.sampleRate))
       // Render all four clicks and the backing together. UI timers are used
       // only for the lights and a watchdog if the audio input stops.
       const countFrames = Math.round(4 * beat * sound.rate)
@@ -190,12 +188,9 @@ export function inspiration({ audio, complete, closed }) {
       tick()
       timeout = setTimeout(finish, (captureAt + beat * 8 - ctx.currentTime + 1) * 1000)
     } catch (error) {
-      if (id === version)
-        preview(
-          error.name === 'NotAllowedError'
-            ? 'Mikrofon gesperrt. Erlaube den Zugriff im Browser.'
-            : 'Mikrofon nicht verfügbar. Du kannst weiter zuhören.',
-        )
+      if (!alive()) return
+      const [heading, text] = await explain(error)
+      if (alive()) preview(heading + '. ' + text)
     }
   }
   return async (options) => {

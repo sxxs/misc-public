@@ -1,0 +1,21 @@
+// Written by tools/sounds.py
+export const table = {
+  "piano": {"notes": [36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88], "slot": 3.0, "held": 2.6, "sustained": false},
+  "epiano": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84], "slot": 2.8, "held": 2.4, "sustained": false},
+  "vibes": {"notes": [53, 57, 61, 65, 69, 73, 77, 81, 85, 89], "slot": 2.8, "held": 2.4, "sustained": false},
+  "marimba": {"notes": [45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89], "slot": 1.4, "held": 1.2, "sustained": false},
+  "nylon": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84], "slot": 2.5, "held": 2.2, "sustained": false},
+  "steel": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80], "slot": 2.3, "held": 2.0, "sustained": false},
+  "clean": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80], "slot": 1.6, "held": 1.4, "sustained": false},
+  "drive": {"notes": [36, 40, 44, 48, 52, 56, 60, 64, 68, 72], "slot": 2.1, "held": 1.8, "sustained": true},
+  "bass": {"notes": [28, 31, 34, 37, 40, 43, 46, 49, 52, 55], "slot": 2.1, "held": 1.8, "sustained": false},
+  "contrabass": {"notes": [28, 31, 34, 37, 40, 43, 46, 49, 52, 55], "slot": 2.1, "held": 1.8, "sustained": false},
+  "violin": {"notes": [55, 59, 63, 67, 71, 75, 79, 83, 87, 91], "slot": 2.5, "held": 2.2, "sustained": true},
+  "cello": {"notes": [36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76], "slot": 2.5, "held": 2.2, "sustained": true},
+  "strings": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84], "slot": 3.0, "held": 2.6, "sustained": true},
+  "harp": {"notes": [40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88], "slot": 2.3, "held": 2.0, "sustained": false},
+  "horn": {"notes": [41, 45, 49, 53, 57, 61, 65, 69, 73, 77], "slot": 2.3, "held": 2.0, "sustained": true},
+  "clarinet": {"notes": [50, 54, 58, 62, 66, 70, 74, 78, 82, 86, 90], "slot": 2.3, "held": 2.0, "sustained": true},
+  "steeldrum": {"notes": [48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88], "slot": 1.8, "held": 1.5, "sustained": false},
+  "drums": {"names": ["kick", "stick", "snare", "hat", "open", "crash", "ride", "shaker"], "slot": 1.5, "held": 1.4, "sustained": false},
+}

@@ -1,9 +1,12 @@
-import { connectMic } from './input.js'
+import { openMic, explain, wake } from './input.js'
 import { inspiration } from './inspiration.js'
 import { defaults, interpret } from './interpret.js'
 import { paint } from './artwork.js'
 import { worlds, asWave } from './orchestra.js'
 import { examplePCM } from './contour.js'
+import { guideKey } from './harmony.js'
+import { instruments } from './variations.js'
+import { load } from './sounds.js'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -18,7 +21,7 @@ const variants = [...document.querySelectorAll('.switch button')]
 const descriptions = [
   'Fünftonskala mit festem Takt.',
   $('#method').textContent,
-  'Dein Anfang mit neuem Schluss.',
+  'Zwei Themen antworten sich.',
 ]
 let variant = 2
 let recordings = []
@@ -58,7 +61,9 @@ function method(choice = options) {
       (count ? count + (count === 1 ? ' Ton · ' : ' Töne · ') : '') + descriptions[variant - 1]
     return
   }
-  const phrases = parts.map((p) => interpret(p.analysis, choice))
+  const phrases = parts.map((p, i) =>
+    interpret(p.analysis, { ...choice, key: details.keys[i] && guideKey(details.keys[i]) }),
+  )
   const notes = phrases.flatMap((p) => p.notes)
   const low = Math.min(...notes.map((n) => n.pitch)),
     high = Math.max(...notes.map((n) => n.pitch))
@@ -95,16 +100,21 @@ function lightNote(cue, time) {
   next?.classList.add('on')
   currentBar = next
 }
-let shownPart = -1
-function chords(part = 0, now = -1) {
+let shown = null
+function chords(section = 0, now = -1) {
   const target = $('#changes')
-  const steps = details.changes.filter((c) => c.index === part)
-  if (shownPart !== part) {
-    shownPart = part
+  const steps = details.changes.filter((c) => c.section === section)
+  if (shown !== section) {
+    shown = section
     target.replaceChildren()
+    const part = steps[0]?.index ?? 0
     const minor = details.keys[part]?.minor ?? options.mode === 'minor'
+    const names = steps.map((c) => c.label)
+    // A loop that comes twice is shown once.
+    const half = names.length / 2
+    if (names.length > 4 && names.slice(0, half).join() === names.slice(half).join()) names.length = half
     const labels = steps.length
-      ? steps.slice(0, 4).map((c) => c.label)
+      ? names
       : options.four
         ? minor
           ? ['i', 'VI', 'III', 'VII']
@@ -126,8 +136,9 @@ function chords(part = 0, now = -1) {
     }
     if (!labels.length) target.textContent = 'Akkorde passend zur Melodie'
   }
+  const chips = target.querySelectorAll('span')
   const active = steps.findLastIndex((c) => c.at <= now)
-  Array.from(target.children).forEach((el, i) => el.classList.toggle('on', i === active % 4))
+  chips.forEach((el, i) => el.classList.toggle('on', active >= 0 && i === active % chips.length))
 }
 function showSettings() {
   $('#pitch').value = options.pitch
@@ -149,7 +160,7 @@ function showSettings() {
     : '<span>Kurz oder lang</span><span>Wie gesummt</span>'
   genres.forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.style === options.style)))
   updateSliders()
-  shownPart = -1
+  shown = null
   chords()
   method()
 }
@@ -311,15 +322,9 @@ function silence() {
     source.disconnect()
     source = null
   }
-  if (microphone) {
-    microphone.getTracks().forEach((t) => t.stop())
-    microphone = null
-  }
-  if (recording) {
-    recording.node.disconnect()
-    recording.input.disconnect()
-    recording = null
-  }
+  microphone?.stop()
+  microphone = null
+  recording = null
   for (const bar of [...bars, ...mirror]) bar.style.removeProperty('transform')
 }
 function reset() {
@@ -338,16 +343,28 @@ function soundError() {
   silence()
   idle(['Ton nicht verfügbar', 'Öffne die Seite in einem aktuellen Browser und versuch es erneut.'])
 }
-async function audio() {
-  if (!ctx) {
+function buildAudio(rate) {
+  ctx?.close().catch(() => {})
+  try {
+    ctx = new AudioContext(rate ? { sampleRate: rate } : {})
+  } catch {
     ctx = new AudioContext()
-    master = ctx.createGain()
-    master.gain.value = muted ? 0 : 1
-    meter = ctx.createAnalyser()
-    meter.fftSize = 1024
-    meter.connect(master).connect(ctx.destination)
   }
-  if (ctx.state !== 'running') await ctx.resume()
+  master = ctx.createGain()
+  master.gain.value = muted ? 0 : 1
+  meter = ctx.createAnalyser()
+  meter.fftSize = 1024
+  meter.connect(master).connect(ctx.destination)
+}
+// A context that does not start again is replaced instead of waited for.
+async function audio(fresh) {
+  if (!ctx || ctx.state === 'closed' || fresh) buildAudio(fresh?.rate)
+  if (!(await wake(ctx)) && !fresh) {
+    buildAudio()
+    await wake(ctx)
+  }
+  if (ctx.state !== 'running') throw new Error('Audio output is not available')
+  return { ctx, bus: master }
 }
 const levels = new Float32Array(1024)
 function animate(level, time, progress) {
@@ -387,20 +404,23 @@ function play(reference = false) {
     const index = timeline.findLastIndex((c) => c.time <= t)
     if (index >= 0 && index !== current) {
       current = index
-      const { responding, index: part } = timeline[index]
+      const { kind, responding, index: part } = timeline[index]
       const prefix = parts.length > 1 ? `Teil ${part + 1} von ${parts.length} · ` : ''
-      title(
-        responding ? 'Die Antwort' : example ? 'Das Beispiel' : 'Dein Motiv',
+      const name = worlds[world].name
+      const [heading, text] = {
+        answer: ['Die Antwort', prefix + name + ' setzt die Melodie fort.'],
+        second: ['Das zweite Thema', 'Ein anderes Instrument antwortet über denselben Akkorden.'],
+        finale: ['Alle zusammen', 'Beide Themen spielen gleichzeitig.'],
+      }[kind ?? (responding && 'answer')] ?? [
+        example ? 'Das Beispiel' : 'Dein Motiv',
         prefix +
-          (responding
-            ? worlds[world].name + ' setzt die Melodie fort.'
-            : example
-              ? 'Hör dir das kurze Motiv an.'
-              : 'So klingen deine Töne ' + locations[world] + '.'),
-      )
+          (example ? 'Hör dir das kurze Motiv an.' : 'So klingen deine Töne ' + locations[world] + '.'),
+      ]
+      title(heading, text)
     }
     if (index >= 0) lightNote(timeline[index], t - timeline[index].time)
-    if (index >= 0 && details.changes.length) chords(timeline[index].index, t)
+    if (index >= 0 && details.changes.length)
+      chords(details.changes.findLast((c) => c.at <= t + 0.01)?.section ?? 0, t + 0.01)
     meter.getFloatTimeDomainData(levels)
     animate(rms(levels), t, t / playingBuffer.duration)
     frame = requestAnimationFrame(tick)
@@ -409,26 +429,36 @@ function play(reference = false) {
 }
 function originalAudio() {
   const gap = Math.floor(ctx.sampleRate * 0.32)
-  const length = recordings.reduce((n, r) => n + gap + r.length, -gap)
+  // Takes can differ in sample rate, for example with and without a headset.
+  const takes = recordings.map(({ pcm, rate }) => {
+    if (rate === ctx.sampleRate) return pcm
+    const step = rate / ctx.sampleRate
+    return Float32Array.from({ length: Math.floor((pcm.length - 1) / step) }, (_, i) => {
+      const at = Math.floor(i * step)
+      return pcm[at] + (pcm[at + 1] - pcm[at]) * (i * step - at)
+    })
+  })
+  const length = takes.reduce((n, r) => n + gap + r.length, -gap)
   const raw = ctx.createBuffer(1, length, ctx.sampleRate)
   let at = 0
-  for (const pcm of recordings) {
+  for (const pcm of takes) {
     raw.copyToChannel(pcm, 0, at)
     at += pcm.length + gap
   }
   return raw
 }
 
-function keepRecording(pcm, analysis) {
-  if (!analysis) return pcm
-  const from = Math.max(0, Math.floor((analysis.origin - 0.08) * ctx.sampleRate))
-  const to = Math.ceil((analysis.origin + analysis.duration + 0.1) * ctx.sampleRate)
-  return pcm.slice(from, to)
+function keepRecording({ pcm, rate }, analysis) {
+  if (!analysis) return { pcm, rate }
+  const from = Math.max(0, Math.floor((analysis.origin - 0.08) * rate))
+  const to = Math.ceil((analysis.origin + analysis.duration + 0.1) * rate)
+  return { pcm: pcm.slice(from, to), rate }
 }
 
-async function compose(nextParts, isDemo, pcm, number = variant, scene = world, guide = null) {
+async function compose(nextParts, isDemo, take, number = variant, scene = world, guide = null) {
   silence()
-  capturing = !!pcm
+  const pcm = take?.pcm
+  capturing = !!take
   update('working')
   const id = session
   try {
@@ -444,6 +474,8 @@ async function compose(nextParts, isDemo, pcm, number = variant, scene = world, 
       play()
       return
     }
+    const bank = number === 1 ? {} : await load(instruments(scene, options.style))
+    if (id !== session) return
     worker = new Worker('./composer.js', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
@@ -467,7 +499,7 @@ async function compose(nextParts, isDemo, pcm, number = variant, scene = world, 
         cache.clear()
         recordings = [
           ...(nextParts.length ? recordings : []),
-          keepRecording(pcm, data.parts.at(-1).analysis),
+          keepRecording(take, data.parts.at(-1).analysis),
         ]
       }
       capturing = false
@@ -490,9 +522,10 @@ async function compose(nextParts, isDemo, pcm, number = variant, scene = world, 
       world: scene,
       variant: number,
       pcm,
-      rate: ctx.sampleRate,
+      rate: take?.rate,
       guide,
       options,
+      bank,
     })
   } catch {
     if (id === session) soundError()
@@ -512,7 +545,7 @@ async function replay(reference = false) {
 async function demo() {
   try {
     await audio()
-    if (!parts.length && state === 'home') compose([], true, examplePCM(ctx.sampleRate, true))
+    if (!parts.length && state === 'home') compose([], true, { pcm: examplePCM(48000, true), rate: 48000 })
   } catch {
     soundError()
   }
@@ -520,72 +553,61 @@ async function demo() {
 async function listen() {
   silence()
   update('permission')
-  if (!navigator.mediaDevices?.getUserMedia) {
-    idle(['Mikrofon fehlt', 'Öffne die Seite über HTTPS in Safari oder Chrome.'])
-    return
-  }
   const id = session
+  const alive = () => id === session
+  let take
+  function collect(samples) {
+    if (!take || recording !== take) return
+    const n = Math.min(take.pcm.length - take.size, samples.length)
+    take.pcm.set(samples.subarray(0, n), take.size)
+    take.size += n
+    take.last = performance.now()
+    take.volume = Math.max(rms(samples), take.volume * 0.92)
+    if (take.size === take.pcm.length) finish()
+  }
+  // Browsers sometimes shrink the question to a small sign.
+  timeout = setTimeout(() => {
+    if (alive() && state === 'permission')
+      title('Mikrofon erlauben', 'Siehst du keine Frage? Tippe auf das Mikrofon in der Adresszeile.')
+  }, 5000)
   try {
-    await audio()
-    if (id !== session) return
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        autoGainControl: true,
-        noiseSuppression: false,
-        echoCancellation: false,
-      },
-    })
-    if (id !== session) {
-      stream.getTracks().forEach((t) => t.stop())
-      return
-    }
-    microphone = stream
-    if (ctx.state !== 'running') await ctx.resume()
-    if (id !== session) return
-    const pcm = new Float32Array(ctx.sampleRate * limit)
-    const take = { pcm, size: 0, volume: 0 }
-    function collect(samples) {
-      if (recording !== take) return
-      const n = Math.min(pcm.length - take.size, samples.length)
-      pcm.set(samples.subarray(0, n), take.size)
-      take.size += n
-      take.volume = Math.max(rms(samples), take.volume * 0.92)
-      if (take.size === pcm.length) finish()
-    }
-    const nodes = await connectMic(ctx, stream, collect)
-    if (id !== session) {
-      nodes.input.disconnect()
-      nodes.node.disconnect()
-      return
-    }
-    recording = Object.assign(take, nodes)
+    const mic = await openMic({ audio, receive: collect, alive })
+    if (!alive()) return mic.stop()
+    clearTimeout(timeout)
+    microphone = mic
+    const rate = ctx.sampleRate
+    take = { pcm: new Float32Array(rate * limit), rate, size: 0, volume: 0, last: performance.now() }
+    recording = take
     update('recording')
-    const start = performance.now()
+    // The clock on the button counts samples that arrived, not wall time.
     function tick() {
-      const elapsed = (performance.now() - start) / 1000
+      const elapsed = take.size / rate
       animate(take.volume * 2, elapsed, elapsed / limit)
       primary.querySelector('span').textContent =
         'Fertig · ' + Math.max(1, Math.ceil(limit - elapsed)) + ' s'
+      if (performance.now() - take.last > 1500) {
+        // The device went away in the middle. Use what is there.
+        if (elapsed > 0.8) finish()
+        else fail(Object.assign(new Error(), { name: 'Silent' }))
+        return
+      }
       frame = requestAnimationFrame(tick)
     }
     tick()
-    timeout = setTimeout(finish, limit * 1000 + 120)
   } catch (error) {
-    if (id !== session) return
-    silence()
-    const denied = error.name === 'NotAllowedError'
-    idle(
-      denied
-        ? ['Mikrofon gesperrt', 'Erlaube den Mikrofonzugriff in den Website-Einstellungen.']
-        : ['Kein Mikrofon', 'Prüfe, ob dein Mikrofon verbunden und frei ist.'],
-    )
+    if (alive()) fail(error)
   }
+}
+async function fail(error) {
+  silence()
+  const id = session
+  const message = await explain(error)
+  if (id === session) idle(message)
 }
 function finish() {
   if (!recording) return
-  const { pcm, size } = recording
-  compose(example ? [] : parts, false, pcm.slice(0, size))
+  const { pcm, size, rate } = recording
+  compose(example ? [] : parts, false, { pcm: pcm.slice(0, size), rate })
 }
 function newTake() {
   if (parts.length >= 4) reset()
@@ -610,15 +632,15 @@ secondary.onclick = () => {
 }
 $('#original').onclick = () => replay(state !== 'reference')
 const openInspiration = inspiration({
-  audio: async () => {
-    await audio()
+  audio: async (fresh) => {
+    await audio(fresh)
     if (muted) $('#volume').click()
     return { ctx, bus: master }
   },
   closed: () => idle(),
-  complete: (pcm, guide, settings) => {
+  complete: (take, guide, settings) => {
     options = { ...options, ...settings, sync: true }
-    compose(example ? [] : parts, false, pcm, variant, world, guide)
+    compose(example ? [] : parts, false, take, variant, world, guide)
   },
 })
 $('#inspire').onclick = () => {
@@ -668,5 +690,6 @@ function leave() {
 }
 window.addEventListener('pagehide', leave)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) leave()
+  // The question for the microphone may itself cover the page.
+  if (document.hidden && state !== 'permission') leave()
 })
