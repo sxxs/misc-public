@@ -9,6 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.18.0)
+├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.6.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -29,6 +30,7 @@ misc-public/
 All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ (landing page)
 - https://sxxs.github.io/misc-public/ausreden/ only forwards to https://tippdichraus.de/ (own server, see below)
+- https://sxxs.github.io/misc-public/langfinger/
 - https://sxxs.github.io/misc-public/pocket-heist/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://dielaufkatze.de/ (https://sxxs.github.io/misc-public/jumpcat/ only forwards to it)
@@ -111,6 +113,39 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 
 **Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (scripts, menus, versions, pictures, the fixed lists of `eigentest.mjs`, about a minute) and `node ausreden/werkzeug/spieltest.mjs` (plays thirty-one routes in a browser, about fifteen minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4, 5 and 6 leave behind on the figures, `"Folge 8: Ente"` the duck while everybody looks down through the hole of episode 8, `"Eigener Text"` every group of reactions at the gaps of episode 6, `Hülle` home, names, bookmarks, failures, sharing, phone poster and the jammed cloth, about a minute, `Verhör` the interrogation with right answers, with wrong ones and back to the choice; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+
+### Graf Langfinger (folder `langfinger`)
+
+Stealth game for one finger, a prototype (v0.6.0). Rewritten from scratch in 0.3.0. Vanilla ES modules, no build step, no library, no request to another host.
+
+**Principle:** "Er greift, sie trägt." A small bat comes back to its old castle after a hundred years. Where a lamp burns, its shadow stands on the wall as a Count, and only this shadow has hands. What he takes runs up the ray to the bat; nothing that was taken can be lost. The castle is haunted by the caretaker's ghost (cap, tail, a lantern floating ahead of him). Goal: open the coffin (two locks) and lie down in it before six.
+
+**Rules to keep:**
+- No light, no Count. The nearer to the lamp, the larger he is
+- He holds only where he is black: his own lamp has to give at least half of all light at the hand (`HOLD` in `light.js`). Moon or a second lamp make him pale, the lantern wipes him out. The picture must agree with the rule: ink exactly where he holds (`test/look.mjs`)
+- The lantern is the brightest light in the house, lamps have to be recognised as lamps, rooms are dark (55 to 70 % dark pixels with a lamp on, 90 % without)
+- Who is in the light is seen. Pulling up out of the light hides her: the most important trick, shown by a hand the first time the ghost comes
+- One thing to wear, one find in her feet, never more (asked for by the player: she is small and looked overloaded). The find is the lever or one key and leaves her when it is used (the lever stays in its box, a key in its lock); while she carries one the hand reaches for no other, and the lever comes first. The other things hang on a rail at the top of the cards (`garderobe.js`), a tap swaps them, the newest is preselected and never blocks the start button. No swapping during play
+- What the things do: hat (the first catch only takes the hat), bow tie (bat faster), monocle (shows where the ghost goes), watch (a ring at the lamp shows when he notices it). Every night and the castle must be solvable with nothing and with each single one
+- The ghost switches off every light that burns. A key that leaves its place brings him to the bat (`alarm` in `sim.js`; not the lever and not a lock: with those the player spent three quarters of the castle waiting in the dark); the star key beside his tea cannot be taken while he sits there. The cards say both. He hurries back from upstairs (`hurry`), because waiting for him is boring
+- One view: the house in section, like a doll's house. A bird's-eye view was examined and rejected
+- The finger moves the Count's head, relative to where it went down; the bat goes the same way. A drag never changes the lamp by accident (2 m of pushing beyond the edge); from one light to another he glides, never jumps (`test/daumen.mjs`). A tap on a knob, the coffin or a thing sends the bat there, a second finger counts only on such a target, and a second tap on a lamp just lit does nothing (`twice`)
+- Six short nights come before the castle (`nights.js`): hat, bow tie, monocle, watch, moon key, star key. In the last two, what was taken and opened stays when she is caught. In the castle every catch costs 20 minutes on the clock (`LATE` in `main.js`), otherwise ignoring the ghost would be fastest. All can be chosen in the pause menu (six hangers, below them "Das ganze Schloss" once it is open); whoever has won before starts in the castle. `?nacht=1` to `6`
+- A player who does nothing but what the hand shows must get through every night and the castle, with exactly the stroke that is drawn (`strokeOf`; `play.mjs`, `obey`). No hint may lead towards the ghost, and none asks for a new light while he is about (`near`); hints come from `teach` and `quest` in `main.js`
+- No text during play: hints are a hand that shows the gesture. Why the shadow can grab is said on the title
+- `sim.js` is deterministic (60 Hz, no random numbers) and knows nothing of drawing or sound; the light formula exists once, in `light.js`, and is written into the shader from there (`glsl`)
+- Look: flat inks, light cut as lines, the leading Count is the only large black shape. The figures have white outlines, the house has not
+- Sound: 132 BPM, the Count is the bass, the lantern cuts him out. The ghost has two styles on the same clock and harmony: calm he whistles his own tune to finger snaps, brushes and a clean guitar, in swing, and the squeak of his lantern handle keeps the beat; startled the whistle breaks off and the distorted guitar takes over (`p.heat` in `audio.js`). The metal guitar never plays while he is calm (asked for by the user), so whistling means safe. Second piece `ruhig` with the same rule
+
+**Files:** `nights.js` the short nights and the clothes as paths, `house.js` the house as data, `light.js`, `sim.js` rules and ghost (`TUNE`), `camera.js` (also used by the test), `view.js` one WebGL pass for the wall and a 2D canvas above, `figures.js`, `geist.js` ghost, lantern, clothes on bat and shadow, portrait, `garderobe.js` the rail, `plan.js` the small plan on the cards, `audio.js`, `input.js`, `main.js` cards, hints, saving (`localStorage` key `langfinger:v2`), `proof.js` a winning run written by the solver, `probe.html` still pictures, `audiotest.html` sounds
+
+**Trial night "Ochs am Berg"** (0.6.0, button on the title "Test: Ochs am Berg" and in the pause menu, `?ochs`): asked for because players found the ceiling too safe, the edges of the light sticky and the clothes unclear. It decides how the game goes on: if it is liked, the other nights are rebuilt on it, otherwise it is removed (`ochs.js`, `ochsbild.js`, `test/ochs.mjs`, the part `ochs` in `play.mjs`, and what `main.js`, `index.html`, `style.css` and `w.ochs` in `audio.js` say about it).
+- The ghost carries the light behind his back, the count exists only in this circle and steals from him: star key, moon key, cap. He whistles while he looks ahead; when the whistle stops he may turn round (or only sneezes), and then the count has to be gone. A ghost can only take hold of shadows, never of the bat. Caught: the last thing goes back; three times: over
+- The dark is safe but the light walks on. The finger is measured from the middle of the light, so a finger at rest keeps pace. Every edge of the light lets go after the same short pull, down too
+- The warning is told by the whistle, the notes, the "?" and the rim of the light that runs out; the whistle has to stop at once and to come back at once
+- Endless rounds, each with less warning (`RULE` in `ochs.js`); its own save `langfinger:ochs`. `node langfinger/test/ochs.mjs` plays every round with quick, ordinary and slow players
+
+**Testing**, all of them after a change of rules or rooms: `node langfinger/test/daumen.mjs` (how it feels under a thumb: jumps, lost things, slips, whole nights by players with human reaction, about 15 s), `solve.mjs --write` (every task is found, none without its trick, `beweis --write` rewrites `proof.js`; run it in parts, about two minutes each), `blind.mjs` (who ignores the ghost does not get through), `look.mjs` (measures the picture), `play.mjs <folder>` (browser, about ten minutes; `ONLY=name`, `CASTLE_S=480` for the castle by the hand). Known weaknesses: the kitchen, library and finale alone can be done without minding the ghost, so can the moon night. The hints for the two key nights and the castle are tuned on one scripted obeyer. `?room=biblio`, `?watch` plays the proof, `?low` cheap rendering. Tested only with scripted players, not with children
 
 ### Pocket Heist
 

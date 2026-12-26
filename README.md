@@ -19,6 +19,19 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 - Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
 - [Seite für Erwachsene](https://tippdichraus.de/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
 
+### [Graf Langfinger](langfinger/)
+
+Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hundert Jahren in ihr altes Schloss zurück, in dem jetzt der Geist des Hausmeisters spukt. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand: er greift, sie trägt. Sie soll den verschlossenen Sarg öffnen, ohne sich im Licht erwischen zu lassen.
+
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.6.0
+
+- Ein ganzes Haus im Schnitt: fünf Räume, Licht fällt durch die Türen von einem in den anderen
+- Je näher an der Lampe, desto größer der Graf, unter dem Leuchter bis zu fünf Meter
+- Der Geist des Hausmeisters geht zu jedem Licht, das brennt, und zu jedem, der etwas mitgehen lässt
+- Sechs kurze Nächte vor dem ganzen Schloss: Hut, Fliege, Monokel und Uhr (immer nur eines wird getragen, jedes kann etwas), dann die zwei Schlüssel
+- Der Graf ist der Bass der Musik, die Laterne schneidet ihn heraus
+- Die schnellste Nacht lässt sich als Link verschicken
+
 ### [Pocket Heist](pocket-heist/)
 
 Ein asymmetrisches 2-Spieler Stealth-Strategiespiel. Spieler 1 baut als Architekt ein Level mit Wachen, Kameras und Fallen. Spieler 2 versucht als Infiltrator, den Tresor zu erreichen.
