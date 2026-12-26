@@ -106,6 +106,18 @@ export const fx = {
   batsch(x = .3) { const t = ac.currentTime; rausch(t, { f: 1500, q: .5, a: .001, d: .09, v: 1.1, x }); rausch(t, { typ: 'highpass', f: 3200, a: .001, d: .035, v: .5, x }); klang(t, { f: 260, f2: 90, d: .11, v: .7, x }); },
   kritzel() { const t = ac.currentTime; rausch(t, { f: 3000, f2: 4200, q: 2.2, a: .02, d: .09, v: .3, x: .3 }); rausch(t + .15, { f: 3600, f2: 5600, q: 2.2, a: .03, d: .2, v: .34, x: .3 }); }, // a tick with a pencil
   grille(n = 3) { const t = ac.currentTime; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) klang(t + i * .72 + k * .05, { f: 4300 + (k % 2) * 60, a: .008, d: .03, v: .055, x: -.55 }); },
+  // episode 9
+  /* one twelfth of a second of the alarm clock: called with every step as long as it rings. v .06: under its glass cover */
+  rassel(v = .4, x = .3) { const t = ac.currentTime; for (const z of [0, .042]) { klang(t + z, { f: 2090, a: .001, d: .1, v: .17 * v, x }); klang(t + z, { f: 3140, a: .001, d: .07, v: .1 * v, x }); klang(t + z, { f: 4730, a: .001, d: .035, v: .06 * v, x }); rausch(t + z, { f: 2600, q: 3, d: .012, v: .16 * v, x }); } },
+  aufziehen(x = .3) { const t = ac.currentTime; for (let i = 0; i < 9; i++) { const z = t + i * .052 + (i > 4 ? .16 : 0); rausch(z, { f: 2900 + i * 70, q: 5, d: .014, v: .42, x }); klang(z, { typ: 'triangle', f: 480 + i * 22, d: .018, v: .14, x }); } },
+  glas(x = .3) { const t = ac.currentTime; klang(t, { f: 1960, a: .002, d: .7, v: .16, x }); klang(t, { f: 4110, a: .002, d: .3, v: .06, x }); klang(t, { f: 260, f2: 150, d: .06, v: .3, x }); }, // the cover is put down
+  hm(x = -.4) { const t = ac.currentTime; klang(t, { typ: 'triangle', f: 118, f2: 176, a: .05, d: .34, v: .5, cut: 420, x }); klang(t + .02, { f: 236, f2: 350, a: .05, d: .26, v: .1, cut: 500, x }); rausch(t, { typ: 'lowpass', f: 320, a: .05, d: .3, v: .12, x }); }, // somebody under thirteen jumpers, no word
+  schnupper(x = 0) { const t = ac.currentTime; for (const z of [0, .3]) rausch(t + z, { f: 1500, f2: 3300, q: 1.1, a: .09, d: .07, v: .34, x }); },
+  fliege(x = 0) { const t = ac.currentTime; for (let i = 0; i < 3; i++) klang(t + i * .19, { typ: 'sawtooth', f: 205 + i * 14, f2: 185 + i * 22, a: .05, d: .16, v: .045, cut: 1500, x: x + i * .1 }); },
+  tuete(x = 0) { const t = ac.currentTime; for (let i = 0; i < 13; i++) rausch(t + i * .032 + Math.random() * .02, { f: 3400 + Math.random() * 3200, q: 1.6, d: .022, v: .1 + Math.random() * .16, x }); }, // a bin bag
+  wolle(v = 1, x = -.4) { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 700, f2: 240, a: .05, d: .26, v: .5 * v, x }); rausch(t + .06, { f: 1500, f2: 800, q: .6, a: .06, d: .2, v: .1 * v, x }); }, // jumpers slide
+  flupp(x = -.4) { const t = ac.currentTime; fx.wolle(1.3, x); klang(t + .16, { f: 210, f2: 560, a: .004, d: .08, v: .5, x }); rausch(t + .24, { typ: 'lowpass', f: 520, a: .01, d: .22, v: .5, x }); },
+  stiefelab(x = 0) { const t = ac.currentTime; for (const z of [0, .34]) { klang(t + z, { f: 190, f2: 430, a: .01, d: .07, v: .3, x }); klang(t + z + .15, { f: 130, f2: 60, d: .1, v: .5, x }); rausch(t + z + .15, { typ: 'lowpass', f: 600, d: .06, v: .3, x }); } },
   // "Griffe": one paper or wood sound per family, unpitched so that it fits any music; k = chain length
   griff(art, k) {
     const t = ac.currentTime, v = Math.min(1, .55 + k * .07), h = 1 + Math.min(k, 8) * .045;
@@ -122,6 +134,13 @@ export function regen(an) {
   regnet = an; if (!ac) return; if (!an) { if (schauer) { const { g, q, uhr } = schauer; schauer = null; clearInterval(uhr); g.gain.setTargetAtTime(0, ac.currentTime, .12); q.stop(ac.currentTime + .8); } return; } if (schauer) return;
   const q = ac.createBufferSource(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), g = ac.createGain(); q.buffer = weiss; q.loop = true; a.type = 'highpass'; a.frequency.value = 900; b.type = 'lowpass'; b.frequency.value = 5200; g.gain.value = 0; g.gain.setTargetAtTime(.05, ac.currentTime, .4); q.connect(a).connect(b).connect(g).connect(pan(-.45, bus.fx)); q.start();
   schauer = { g, q, uhr: setInterval(() => { if (ac.state !== 'running') return; /* in the pause the clock stands still and they would pile up */ const t = ac.currentTime; for (let i = 0; i < 3; i++) rausch(t + Math.random() * .3, { f: 900 + Math.random() * 1700, q: 5, d: .025, v: .035 + Math.random() * .05, x: -.3 - Math.random() * .6 }); }, 300) };
+}
+
+/* The vacuum cleaner in the hall: a hum with air in it, far enough away to talk over. Off with every change of place, see zimmer.js */
+let sauger = null; export function saugen(an) {
+  if (!ac || !an && !sauger) return; const t = ac.currentTime; if (!an) { const { g, L, o } = sauger; sauger = null; g.gain.setTargetAtTime(0, t, .14); for (const q of o) q.frequency.setTargetAtTime(40, t, .25); for (const q of L) q.stop(t + 1.2); return; } if (sauger) return;
+  const g = ac.createGain(), lp = ac.createBiquadFilter(), n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = .7; ng.gain.value = .55; n.buffer = weiss; n.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(.085, t, .18);
+  const o = [98, 196.7, 295].map((f, i) => { const q = ac.createOscillator(), k = ac.createGain(); q.type = 'sawtooth'; q.frequency.setValueAtTime(f * .4, t); q.frequency.setTargetAtTime(f, t, .16); k.gain.value = [.5, .28, .14][i]; q.connect(k).connect(lp); q.start(); return q; }); lp.connect(g); n.connect(bp).connect(ng).connect(g); n.start(); g.connect(pan(-.65, bus.fx)); sauger = { g, L: [...o, n], o };
 }
 
 // before the first key press there is no audio context: effects stay silent instead of failing
