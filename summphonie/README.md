@@ -27,10 +27,11 @@ Die App nutzt die vom Browser gemeldete Ausgabelatenz. Gerade bei Bluetooth-Kopf
 
 ## Ein Motiv vergleichen
 
-Einmal aufnehmen und dann „Echo“ und „Dialog“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. Die Schaltfläche mit dem Pfeil nach unten speichert die aktive Variante als Stereo-WAV.
+Einmal aufnehmen und dann „Echo“, „Dialog“ und „Remix“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. Die Schaltfläche mit dem Pfeil nach unten speichert die aktive Variante als Stereo-WAV.
 
 - **Echo** ist voreingestellt. Das Soloinstrument folgt der geschätzten Tonhöhe und Lautstärke alle 10 Millisekunden. Die Antwort setzt dein Motiv auf einer anderen Tonstufe an. Ein zweites Instrument spielt das Thema zwei Schläge später nach und passt es an die Akkorde an.
 - **Dialog** spielt einzelne Töne. Die Antwort beginnt wie dein Motiv und endet mit einer Kadenz. Dazu erfindet das Programm ein zweites Thema, das sich dort bewegt, wo deine Melodie hält.
+- **Remix** spielt zuerst die Aufnahme, wie sie ist. Danach läuft die Phrase dreimal vier Takte lang, und die Band wächst: erst Akkorde, dann Rhythmus und Gegenstimme, dann alle mit einem Chor aus deiner eigenen Stimme. `voice.js` schneidet die Aufnahme in einzelne Schwingungen und setzt sie enger oder weiter wieder zusammen (PSOLA). So sitzt die Stimme auf Ton und Takt und klingt weiter nach dir. „Im Takt“ gilt hier immer, bei mehreren Teilen bekommt jeder Teil eine Runde.
 
 Mit „Im Takt“ entsteht aus einer Aufnahme ein Stück von 13 Takten:
 
@@ -55,7 +56,7 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 ## Signalweg
 
 - `app.js`, `input.js` und `capture.js` erfassen bei freier Aufnahme bis zu fünf Sekunden einkanaliges Audio, im Inspirationsmodus zwei Takte. Bei Aufnahmeende wird der Mikrofonzugriff beendet. Die Aufnahme bleibt zum Vergleich im Arbeitsspeicher der Seite. Das Programm lädt sie weder hoch noch schreibt es sie in den Browserspeicher. Ein Neuladen verwirft den Stand. Die WAV-Datei enthält nur die Instrumentalmusik.
-- `composer.js` verarbeitet die Aufnahme in einem Web Worker. Die Analyse läuft einmal pro Teil und gilt für beide Varianten und alle Klangwelten.
+- `composer.js` verarbeitet die Aufnahme in einem Web Worker. Die Analyse läuft einmal pro Teil und gilt für alle Varianten und alle Klangwelten.
 - `input.js` öffnet das Mikrofon. Die Freigabe wird direkt beim Tippen erfragt. Die Aufnahme beginnt erst, wenn Ton ankommt. Hängt die Audioausgabe, ist das Gerät belegt oder passt die Abtastrate nicht, folgt ein zweiter Versuch.
 - `contour.js` schätzt die Tonhöhe mit einer YIN-Differenzfunktion. Mehrere Periodenkandidaten werden über aufeinanderfolgende Fenster und mit der Stimmlage verglichen. Eine zweite dynamische Optimierung bestimmt die Notengrenzen aus Tonhöhe und Lautstärke, damit auch „da da da“ auf einem Ton drei Noten ergibt. Das Beispiel erzeugt ein ungleichmäßig gesungenes synthetisches Motiv und durchläuft dieselben Analysen.
 - `clock.js` schätzt den Puls und ordnet die Einsätze Notenwerten zu. `harmony.js` bestimmt Stimmung und Tonart gemeinsam und rückt die Töne in die Tonleiter. `interpret.js` fasst Nebentöne zusammen.
@@ -74,3 +75,5 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 ## Beim Ausprobieren
 
 Summ drei bis fünf Töne mit kurzen Pausen. Hör zu, ob du das Motiv schon vor der Antwort erkennst. Wechsel dann die Klangwelt. Zum Vergleich sing dieselben Töne auf „da“. Stark gleitende Übergänge, sehr kurze Töne oder laute Hintergrundmusik können die Erkennung verfälschen. Die Tonerkennung ist für eine einzelne Stimme ausgelegt.
+
+Vor jedem Veröffentlichen `node tools/stamp.mjs <Version>` mit der nächsten Zahl aufrufen. Das schreibt dieselbe Version in alle Verweise zwischen den Dateien. Sonst mischt der Browser bis zu zehn Minuten lang alte und neue Module, und die Seite bleibt stumm.

@@ -53,7 +53,10 @@ test('Keep sustained semitones, repeated notes with a pause and crisp staccato',
     [1.56, 1.67, 62],
   ].map(([start, end, pitch]) => ({ start, end, pitch, level: 1 }))
   const result = interpret({ notes, track: [] }, { pitch: 0, timing: 4 })
-  assert.deepEqual(result.notes, notes)
+  assert.deepEqual(
+    result.notes.map(({ from, to, ...n }) => n),
+    notes,
+  )
 })
 test('Granularity only alters time values and preserves rests', () => {
   const fine = interpret(raw, { pitch: 1, timing: 4 })

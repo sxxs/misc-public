@@ -85,10 +85,10 @@ with sync_playwright() as pw:
     heading('Das Original')
     click('#original')
     heading('Dein Motiv')
-    for num in [2,1]:
+    for num in [3,2,1]:
         click(f'.switch button:nth-child({num})')
         expect(page.locator(f'.switch button:nth-child({num})')).to_have_attribute('aria-pressed','true')
-        heading('Dein Motiv')
+        heading('Nur du' if num==3 else 'Dein Motiv')
         expect(page.locator('#pitch')).to_be_enabled()
     click('#primary')
     heading('Deine Summphonie')

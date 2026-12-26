@@ -1,5 +1,5 @@
-import { rate } from './sounds.js'
-import { hop } from './contour.js'
+import { rate } from './sounds.js?v=5'
+import { hop } from './contour.js?v=5'
 
 const hertz = (p) => 440 * 2 ** ((p - 69) / 12)
 const extended = new WeakMap()
@@ -53,6 +53,12 @@ export class Mixer {
       place += bend ? speed * 2 ** (bend(t) / 12) : speed
       return x
     })
+  }
+
+  // A piece of the recording.
+  clip({ data, at, vel, pan = 0, wet = 0.2 }) {
+    let k = 0
+    this.write({ at, dur: data.length / rate, release: 0.01, vel, pan, wet }, () => data[k++] ?? null)
   }
 
   drum({ name, at, vel, pan = 0, wet = 0.08 }) {
