@@ -19,16 +19,17 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 - Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
 - [Seite für Erwachsene](https://tippdichraus.de/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
 
-### [Langfinger](langfinger/)
+### [Graf Langfinger](langfinger/)
 
-Schleichspiel für einen Finger (Prototyp). Ein kleiner Dieb steht zwischen Lampe und Wand und stiehlt mit dem Schatten seiner Hand. Ein kleiner Schatten trägt große Beute, ein großer kommt höher und fällt eher auf.
+Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus fliegt nachts durch ihr altes Schloss, das jetzt ein Museum ist. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand, und nur dieser Schatten hat Hände. Er soll den verschlossenen Sarg öffnen, bevor der Hausmeister das Licht ausmacht.
 
-**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.2.1
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.3.0
 
-- Fünf Räume, jeder vom Löser mit denselben Regeln durchgespielt
-- Holzschnitt aus wenigen Farben, das Licht besteht aus Linien
-- Der Schatten spielt die Musik: Größe, Ort und Tempo steuern einen Synthesizer
-- Herausforderung per Link: der andere sieht deinen Lauf als Schatten
+- Ein ganzes Haus im Schnitt: fünf Räume, Licht fällt durch die Türen von einem in den anderen
+- Je näher an der Lampe, desto größer der Graf, unter dem Leuchter bis zu fünf Meter
+- Der Hausmeister geht zu jedem Licht, das brennt, und räumt auf, was herunterfällt
+- Der Graf ist der Bass der Musik, die Taschenlampe schneidet ihn heraus
+- Die schnellste Nacht lässt sich als Link verschicken
 
 ### [Pocket Heist](pocket-heist/)
 

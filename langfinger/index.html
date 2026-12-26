@@ -4,25 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="theme-color" content="#160a08">
-<meta name="description" content="Du stiehlst mit deinem Schatten. Ein Schleichspiel für einen Finger.">
-<title>Langfinger</title>
-<link rel="stylesheet" href="font.css?v=0.2.1">
-<link rel="stylesheet" href="style.css?v=0.2.1">
+<meta name="theme-color" content="#090818">
+<meta name="description" content="Eine Fledermaus, eine Lampe, ein Schatten mit langen Fingern. Ein Schleichspiel für einen Finger.">
+<title>Graf Langfinger</title>
+<link rel="stylesheet" href="font.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.3.0">
 </head>
 <body>
-<canvas aria-label="Ein Zimmer bei Nacht. Der Schatten eines Diebs an der Wand."></canvas>
-<header id="top"><small id="nr"></small><h1 id="name">Langfinger</h1><p id="says"></p></header>
-<output id="sum"></output>
-<button id="retry" class="ic" aria-label="Raum neu beginnen"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
-<button id="mute" class="ic" aria-label="Ton aus"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg></button>
-<button id="menu" class="ic" aria-expanded="false">Menü</button>
-<section id="sheet" hidden><h2>Pause</h2><nav class="rooms" aria-label="Räume"></nav><button id="music"></button><button id="reset">Alles zurücksetzen</button><button id="close" class="gold">Weiter</button></section>
-<div id="says2" aria-live="polite"></div>
-<div id="finger"><i></i></div>
-<section id="photo" hidden><figure><img id="shot" alt="Fahndungsfoto"><figcaption id="cap"></figcaption></figure><div class="row"><button id="redo" class="gold">Nochmal</button><button id="sendphoto">Verschicken</button></div><nav class="rooms" aria-label="Räume"></nav></section>
-<section id="card" hidden><div id="stars"></div><h2></h2><p id="note"></p><button id="next" class="gold">Nächster Raum</button><div class="row"><button id="again">Nochmal</button><button id="send">Herausfordern</button></div><nav class="rooms" aria-label="Räume"></nav></section>
+<canvas id="wall" aria-hidden="true"></canvas>
+<canvas id="ink" role="img" aria-label="Ein altes Schloss bei Nacht, im Schnitt. Eine Fledermaus fliegt darin herum."></canvas>
+<svg id="hint" aria-hidden="true"><path class="trail"/><circle class="ring" r="22"/><g class="hand"><path class="touch" transform="rotate(-18)" d="M-8 8a8 8 0 0 1 16 0V32q3 -4 8 -3t6 6q5 -3 9 0t3 6q5 -1 7 4V60q0 24 -24 24H8q-11 0 -17 -9L-25 53q-4 -7 1 -10t11 3l5 6Z"/><path class="mouse" d="M0 0V34L8 27L14 40L20 37L14 25H25Z"/></g></svg>
+<div id="hud" hidden><time id="clock"></time><button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+
+<section id="title" class="over"><header><h1><small>Graf</small>Langfinger</h1><p id="hello"></p></header><div class="plan"></div><button class="gold" data-do="go">Los</button></section>
+
+<section id="pause" class="over card" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="plan"></div><div class="col"><button class="gold" data-do="resume">Weiter</button><div class="row"><button data-do="music"></button><button data-do="mute"></button></div><button class="quiet" data-do="reset"></button></div></section>
+
+<section id="caught" class="over card" role="dialog" aria-modal="true" aria-label="Erwischt" hidden><div class="col"><div class="scene"></div><h2></h2></div><div class="col"><div class="plan"></div><div class="row"><button data-do="fresh">Haus von vorn</button><button class="gold" data-do="again">Wieder rein</button></div></div></section>
+
+<section id="won" class="over card" role="dialog" aria-modal="true" aria-label="Geschafft" hidden><div class="col"><div class="scene"></div></div><div class="col"><h2></h2><p></p><div class="row"><button data-do="send">Verschicken</button><button class="gold" data-do="fresh">Noch eine Nacht</button></div></div></section>
+
 <div id="toast" role="status"></div><small id="ver"></small>
-<script type="module" src="js/main.js?v=0.2.1"></script>
+<script type="module" src="js/main.js?v=0.3.0"></script>
 </body>
 </html>

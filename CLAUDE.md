@@ -9,7 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.16.0)
-├── langfinger/                # Shadow theft stealth game, prototype (v0.2.1)
+├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.3.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -112,23 +112,28 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 
 **Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (scripts, menus, versions, pictures, the fixed lists of `eigentest.mjs`, about a minute) and `node ausreden/werkzeug/spieltest.mjs` (plays twenty-five routes in a browser, about fifteen minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4, 5 and 6 leave behind on the figures, `"Folge 8: Ente"` the duck while everybody looks down through the hole of episode 8, `"Eigener Text"` every group of reactions at the gaps of episode 6, `Hülle` home, names, bookmarks, failures, sharing, phone poster and the jammed cloth, about a minute, `Verhör` the interrogation with right answers, with wrong ones and back to the choice; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
 
-### Langfinger
+### Graf Langfinger (folder `langfinger`)
 
-Stealth game for one finger, a prototype (v0.2.1) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
+Stealth game for one finger, a prototype (v0.3.0). Rewritten from scratch in 0.3.0; the thief between lamp and wall and the "size law" of 0.2 are gone. Vanilla ES modules, no build step, no library, no request to another host.
 
-**Principle:** a small thief stands between a lamp and a wall. What the shadow of the hand touches on the wall, the thief holds. The shadow is a body that acts in real time, not a shape to be fitted into an outline; the room with the key and the lock comes closest to that and stays an exception.
+**Principle:** a small bat flies through its old castle, now a museum. Where a lamp burns, its shadow stands on the wall as a Count, and only this shadow has hands: when he became a bat, arms and strength stayed in the shadow. Goal: open the coffin (two locks) and lie down in it before six.
 
 **Rules to keep:**
-- Size law: loot in the hand = size on the wall / scale of the shadow. A small shadow brings much, a large one reaches higher and is seen sooner. Every room needs this conflict
-- The finger moves the shadow, relative to where it went down: left and right, larger and smaller. Whoever takes hold of the thief himself moves him directly (`onThief` in `main.js`), because he walks against the finger otherwise. No grid, no turns, no node graph (that is Hitman GO), no diorama seen from above
-- Leaving through the door is possible at any time with one piece; more is a risk the player chooses
-- `js/sim.js` is deterministic (60 Hz, no trigonometry, no random numbers) and knows nothing of drawing or sound. Runs are lists of quantised wishes (10 per second) and travel in links `#r=<room>.<code>`: a change of the rules or of a room makes old links wrong
-- Look: woodcut. Few flat inks per room (`PAPER` in `view.js`: paper, print, ink), light is cut as lines from the lamp (`cut` in `figures.js`), never mixed; no gradients, no bloom, no gloss maps. The shadow is the only large black shape. Outlines come from a number per thing in the alpha channel (`uId`)
-- Sound: the shadow is the synthesizer (table at the top of `audio.js`). Two pieces to switch between, `bass` (driving, turns into metal when the torch comes) and `ruhig`. Small speakers play nothing below about 150 Hz: a bass needs overtones (`N.bite`)
+- No light, no Count: what he holds falls. The nearer to the lamp, the larger he is
+- He holds only where he is black: his own lamp has to give at least half of all light at the hand (`HOLD` in `light.js`). Moon or a second lamp make him pale, the torch wipes him out. The picture must agree with the rule: ink exactly where he holds (`test/look.mjs`)
+- The torch is the brightest light in the house, lamps have to be recognised as lamps, rooms are dark (55 to 70 % dark pixels with a lamp on, 90 % without)
+- Who is in the light is seen. Pulling up out of the light hides him: the most important trick, shown by a hand the first time the caretaker comes
+- The caretaker switches off every light that burns and tidies up what falls. Keys on hooks and in locks stay, also after being caught
+- One view: the house in section, like a doll's house. Switching to a bird's-eye view was examined and rejected (the figure jumps, the same finger movement means something else); if ever, a game of its own
+- The finger moves the Count's head, relative to where it went down; the bat goes the same way. A drag never changes the lamp by accident (1.2 m of pushing beyond the edge, never into the caretaker's room). A tap on a knob, the coffin or a thing sends the bat there, a tap elsewhere opens the hand
+- No text during play: hints are a hand that shows the gesture (`learn` in `main.js`). Why the shadow can grab is said on the title
+- `sim.js` is deterministic (60 Hz, no random numbers) and knows nothing of drawing or sound; the light formula exists once, in `light.js`, and is written into the shader from there (`glsl`)
+- Look: flat inks, light cut as lines, the leading Count is the only large black shape. The figures have white outlines, the house has not
+- Sound: 132 BPM, the Count is the bass, the torch cuts him out, a distorted guitar comes with the caretaker. Second piece `ruhig`
 
-**Files:** `sim.js` rules, `levels.js` rooms, `figures.js` characters and loot, `view.js` room, shaders, last pass, `audio.js`, `main.js` input, ghost, cards, `proof.js` written by the solver, `probe.html` still pictures of any situation. `lib/three.min.js` is built from `tools/three-entry.js`
+**Files:** `house.js` the house as data (the format a level editor would write), `light.js`, `sim.js` rules and caretaker (`TUNE`), `view.js` one WebGL pass for the wall and a 2D canvas above, `figures.js`, `plan.js` the small plan on the cards, `audio.js`, `input.js`, `main.js` cards, hints, saving (`localStorage` key `langfinger:v2`), `proof.js` a winning run written by the solver, `probe.html` still pictures, `audiotest.html` sounds
 
-**Testing:** `node langfinger/test/solve.mjs --write` after every change of rules or rooms (plays each room with the real simulation; "found" is a proof, "not found" is none), `node langfinger/test/blind.mjs` (how often a thief gets through who ignores the torch: should be rare), `node langfinger/test/play.mjs <folder>` (browser, about a minute and a half). `?room=n`, `?watch` plays the proof, `?low` cheap rendering
+**Testing**, all of them after a change of rules or rooms: `node langfinger/test/solve.mjs --write` (every task is found, none without its trick, whole nights by test players, about a minute), `blind.mjs` (who ignores the caretaker does not get through), `look.mjs` (measures the picture), `play.mjs <folder>` (browser, about two minutes). The kitchen is balanced narrowly: 0.1 s more until the net and its key can be taken beside him. Known weakness: library and finale alone can be done without minding the caretaker. `?room=biblio`, `?watch` plays the proof, `?low` cheap rendering. Tested only with scripted players, not with children
 
 ### Pocket Heist
 

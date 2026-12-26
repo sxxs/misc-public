@@ -1,124 +1,312 @@
-// The picture: a real room in front of a real wall. The shadow is the projection of the figures from the lamp onto the wall,
-// the same formula the rules use, so what the wall shows is what counts.
-import * as T from '../lib/three.min.js';
-import { W, D, LAMP_Y, HAT, DOOR, SHOULDER, lampX, scaleAt, handTo, shadowX, carriedKey } from './sim.js';
-import { makeThief, makeGuard, makeCat, makeThing, makeLoot, setLayer, shared as F, CUT, mesh, mat, lathe } from './figures.js';
-const RECT = [-3, -3.2, 14.4, 17.6]; // part of the wall plane the shadow picture covers: x, y, width, height
-// The look is a woodcut: few flat inks, light as lines cut outwards from the lamp, the shadow the one full black.
-// Alpha carries a number per thing; the last pass draws the outlines from it.
-const WALL = /* glsl */`uniform sampler2D uMask; uniform vec4 uRect,uTorch; uniform vec3 uL,uC0,uC1,uInk,uPaper; uniform float uFlick,uTime,uWarn,uGhost,uBoil,uBand[8]; ${CUT}
-vec3 mk(vec2 p){ return texture2D(uMask,(p-uRect.xy)/uRect.zw).rgb; }
-vec2 rough(vec2 p){ return p+(vec2(noise(p*7.+uBoil),noise(p*7.+9.+uBoil))-.5)*.05+(vec2(noise(p*21.+uBoil),noise(p*21.+5.))-.5)*.016; }
-// rays from the lamp; they split as they spread, so the lines stay equally fine everywhere
-float rays(vec2 q,float l,float dens){ float r=length(q), a=atan(q.x,q.y); float o=log2(max(r,.6)), f=floor(o), n=dens*exp2(f); float wob=(noise(vec2(a*9.,r*.9)+uBoil)-.5)*.5; float k=a*n+wob; float w=n/r*length(fwidth(q))+.01; return cut(k,l+.10*(noise(q*2.+uBoil*.3)-.5),w); }`;
-const WVS = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const WFS = /* glsl */`precision highp float; varying vec3 vW; uniform float uPat; ${WALL}
-void main(){ vec2 p=vW.xy, q; float a=0., e=fwidth(p.x)*1.2; vec2 pp=p+(vec2(noise(p*5.),noise(p*5.+7.))-.5)*.045; float bd=0.; for(int i=0;i<8;i++) bd+=uBand[i]*max(0.,1.-abs(p.x/8.4*8.-.5-float(i))); float g=.82+bd*.55; // the wallpaper plays along
-  #define S(d) smoothstep(e,-e,d)
-  if(uPat<.5){ q=vec2(mod(pp.x,1.4)-.7,mod(pp.y+1.05*step(1.4,mod(pp.x,2.8)),2.1)-1.05); float r=length(q*vec2(1.,.62)); a=max(S(abs(r-.45*g)-.045),S(r-.20*g)); a=max(a,S(abs(q.x)+abs(abs(q.y)-1.05)*.6-.12)); }
-  else if(uPat<1.5){ float c=fract(pp.x/1.2)-.5; a=S(abs(c)*1.2-.27*g); q=vec2(c*1.2,mod(pp.y,1.5)-.75); a=mix(a,0.,S(abs(q.x)+abs(q.y)*.5-.17)); }
-  else if(uPat<2.5){ q=pp/1.2; float sx=mod(floor(q.y*2.),2.)*.5; q=vec2(fract(q.x+sx)-.5,fract(q.y*2.)*.5); float r=length(q); a=max(S(abs(r-.45)-.035),max(S(abs(r-.28)-.045*g),S(r-.12*g))); }
-  else if(uPat<3.5){ q=vec2(fract(pp.x/1.4)-.5,fract(pp.y/2.+.5*mod(floor(pp.x/1.4),2.))-.5)*vec2(1.4,2.); float t=atan(q.y,q.x), l=length(q); a=S(l-(.34+.16*cos(t*6.))*g); a=mix(a,0.,S(l-.10)); a=max(a,S(max(abs(q.x+.05*sin(q.y*9.))-.03,-q.y-.99))*step(q.y,-.3)); }
-  else { q=abs(fract(pp/1.4)-.5)*1.4; a=max(S(abs(q.x+q.y-.7)-.05),S(q.x+q.y-.22*g)); }
-  vec3 al=mix(uC0,uC1,a); float edge=min(p.x,8.4-p.x); vec2 lp=p-vec2(uL.x,-1.2); float l=1.16-dot((p-vec2(uL.x,3.2))*vec2(.95,.72),(p-vec2(uL.x,3.2))*vec2(.95,.72))/64.; l*=uFlick*.93; float pool=length((p-vec2(uL.x,3.6))*vec2(.92,.80)); l-=smoothstep(3.7,5.3,pool)*.62; vec3 wood=mix(uC0*vec3(.55,.42,.42),uInk,.25);
-  if(p.y<1.5){ float pn=(fract(p.x/1.4+.5)-.5)*1.4; float box=max(abs(pn)-.5,abs(p.y-.80)-.40); al=wood; l-=.12; float gr=cut(p.y*9.+noise(vec2(p.x*1.5,p.y*5.)+floor(p.x/1.4+.5)*7.)*2.2,.62,fwidth(p.y)*9.); al=mix(uInk,al,mix(1.,gr,step(box,0.))); al=mix(al,uC1,S(abs(p.y-1.44)-.035)); al=mix(al,uInk,S(abs(box)-.028)); if(p.y<.16) al=uInk; }
-  if(p.x<0.||p.x>8.4) { gl_FragColor=vec4(uInk,0.); return; }
-  if(p.y>12.4){ float y=p.y-12.4; al=mix(wood,uC1,S(abs(y-.12)-.07)); al=mix(al,uInk,S(abs(y-.30)-.05)); l=.22-.05*y; if(y>.35) al=wood; }
-  float lit=rays(lp,l,26.); vec3 o=mix(uInk,al,lit); float hot=1.-rays(lp+vec2(.03,0.),clamp(1.-(l-.86)*1.25,0.,1.),26.); if(p.y>1.5&&p.y<12.4) o=mix(o,mix(al,uPaper,.42),hot*smoothstep(.86,1.,l)*lit);
-  vec2 rp=rough(p); vec3 m=mk(rp); float s=max(smoothstep(.44,.56,m.r),smoothstep(.44,.56,m.g)), own=smoothstep(.44,.56,m.r);
-  float tin=0.; if(uTorch.w>.5){ float d=length(rough(p)-uTorch.xy); tin=S(d-uTorch.z); vec3 tc=mix(uPaper,vec3(1.,.36,.20),uWarn); float fine=rays(p-uTorch.xy,.93-.25*smoothstep(uTorch.z*.6,uTorch.z,d),18.); vec3 torch=mix(tc,mix(tc,al,.55),a*step(1.5,p.y)*.55+step(p.y,1.5)*.5); o=mix(o,mix(mix(tc,uInk,.35),torch,fine),tin); o=mix(o,uInk,S(abs(d-uTorch.z)-.045)); }
-  if(uGhost>.01){ float g0=mk(rp).b, g1=smoothstep(.44,.56,g0); float hl=cut((p.x+p.y)*5.,.45,fwidth(p.x+p.y)*5.); o=mix(o,mix(o,uInk,1.-hl),g1*.9); }
-  // inside the black: nicks of the knife along the edge, furniture stays a grain lighter than the thief
-  vec2 kk=vec2(.13,.03); vec3 in0=mk(p+kk), in1=mk(p-kk), in2=mk(p+3.2*kk), in3=mk(p-3.2*kk); float deep=min(max(in0.r,in0.g),max(in1.r,in1.g)), wide=max(max(in2.r,in2.g),max(in3.r,in3.g)); vec3 blk=uInk; float nick=1.-cut(p.y*8.+p.x*2.+noise(p*4.)*1.2,.70+.3*smoothstep(.0,.9,deep),fwidth(p.y)*8.); blk=mix(blk,al*.42,nick*(1.-smoothstep(.2,.9,deep))*smoothstep(.5,1.,wide)*.8); if(own<.5) { float f=1.-cut(p.y*5.5-p.x*5.5,.80,fwidth(p.x+p.y)*5.5); blk=mix(uInk,al*.5,f*.75); } blk=mix(blk,vec3(.36,.02,.03),tin*uWarn*.8);
-  vec3 tl=mix(uInk,mix(al,vec3(.86,.13,.08),uWarn*.55),rays(p-uTorch.xy,.50,18.)); blk=mix(blk,tl,tin); // physics the children asked for
-  o=mix(o,blk,s); gl_FragColor=vec4(o,0.); }`;
-const FFS = /* glsl */`precision highp float; varying vec3 vW; ${WALL}
-void main(){ vec2 p=vW.xz; vec2 lp=p-vec2(uL.x,uL.z); float d=length(lp); // boards fan out from the lamp: everything in this room points at it
-  float an=atan(lp.x,-lp.y+3.2); float b=floor(an*11.), fr=fract(an*11.); vec3 wood=mix(uC0*vec3(.72,.55,.50),uInk,.12+.16*hash(vec2(b,2.))); float gr=cut(fr*4.+noise(vec2(an*60.,d*1.3))*1.1,.70,fwidth(an)*44.); vec3 al=mix(mix(wood,uInk,.55),wood,gr); float jn=min(fr,1.-fr)/11.*(d+2.); al=mix(uInk,al,smoothstep(.012,.035,jn));
-  vec2 rq=(p-vec2(uL.x,4.3))/vec2(3.05,2.0); rq+=(vec2(noise(p*5.),noise(p*5.+3.))-.5)*.03; float rr=length(rq), e=fwidth(rr); if(rr<1.){ float t=atan(rq.y,rq.x); al=uC1; al=mix(al,uC0,smoothstep(e,-e,rr-.90)); float z=.70+.055*(abs(fract(t*18./6.2832)-.5)*4.-1.); al=mix(al,uInk,smoothstep(e,-e,rr-z)); al=mix(al,uC1,smoothstep(e,-e,rr-.52)); al=mix(al,uC0,smoothstep(e,-e,rr-.44-.05*cos(t*8.))); if(rr>.97) al=uInk; }
-  float l=(1.18-d*.085)*uFlick; l-=smoothstep(.8,-.2,min(p.x,8.4-p.x))*.6; vec3 o=mix(uInk,al,rays(lp*vec2(1.,1.4),l,22.)); float away=uL.z-p.y, side=abs(lp.x)+(noise(p*4.+uBoil)-.5)*.10-(.42+.56*away); float out1=smoothstep(-.03,.03,side); o=mix(o,mix(uInk,al,.10+.10*rays(lp,.35,9.)),out1); float hot=1.-rays(lp*vec2(1.,1.4),clamp(1.-(3.6-d)*.30,0.,1.),22.); o=mix(o,mix(al,uPaper,.7),hot*step(d,3.6)*(1.-out1)); o=mix(o,uPaper,smoothstep(.035,.0,abs(side))*step(-.4,away)*.55);
-  float s=0.; if(vW.z<uL.z-.93){ float t=uL.z/(uL.z-vW.z); vec2 w=uL.xy+(vec2(vW.x,0.)-uL.xy)*t; vec3 m=mk(w+(vec2(noise(p*9.+uBoil),0.)-.5)*.05*t); s=smoothstep(.42,.58,max(m.r,m.g)); } o=mix(o,uInk,s); if(p.x<0.||p.x>8.4) o=uInk;
-  gl_FragColor=vec4(o,.03); }`;
-const MVS = `uniform vec3 uL; uniform vec4 uRect; void main(){ vec3 w=(modelMatrix*vec4(position,1.)).xyz; float t=uL.z-w.z; vec2 p=uL.xy*t+(w.xy-uL.xy)*uL.z; vec2 c=((p-uRect.xy*t)/uRect.zw*2.-t); gl_Position=vec4(c,0.,max(t,.001)); }`;
-const PAPER = [['#d9481c', '#f6b63c', '#170a12'], ['#157a72', '#f2cf86', '#0b1220'], ['#dd9a1c', '#c23a2a', '#1c0c10'], ['#4f7f35', '#f4d35e', '#0c1712'], ['#2f55b5', '#f2906a', '#0d0c22']]; // paper, print, ink
+// The picture. Below: one WebGL pass that lights the back walls with the formula of light.js and cuts the shadows out of it.
+// Above: a 2D canvas with everything that stands in front of the wall. Nothing here changes the world.
+import { HOUSE as H } from './house.js';
+import { glsl, lux, moonLux, strength, HOLD, TAN } from './light.js';
+import * as F from './figures.js';
+const { INK, CREAM, LILAC, at } = F, { sin, cos, abs, max, min, floor, ceil, round, hypot, atan2, PI } = Math;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = (a, b, k, dt) => dt === Infinity ? b : b + (a - b) * Math.exp(-k * dt);
+const rnd = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), v3 = h => `vec3(${rgb(h).map(c => c.toFixed(4)).join(',')})`;
+const WALL = { x: -.3, y: -.3, w: 12.6, h: 6.8 }, SPAN = .46; // metres of the wall texture; drawn wing span of the bat
+// wall, pattern, furniture, highlight: by night, in lamp light, in moonlight, in the torch
+const TONES = { night: ['#161437', '#201d4c', '#272356', '#38337a'], lamp: ['#eca034', '#c9622c', '#8f4526', '#d9772e'], moon: ['#96bee1', '#6c94c8', '#4a68a4', '#7ea6d6'], torch: ['#fdf4d6', '#f0d99a', '#d3a868', '#f3dfa6'] };
 
-export function createView(canvas, { low = false } = {}) {
-  const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping; R.autoClear = false;
-  const S = new T.Scene(), C = new T.PerspectiveCamera(15, 1, 1, 200), U = { uL: F.uL, uMask: F.uMask, uRect: F.uRect, uTorch: F.uTorch, uFlick: F.uFlick, uSus: F.uSus, uC0: { value: new T.Color() }, uC1: { value: new T.Color() }, uInk: F.uInk, uPaper: F.uPaper, uBoil: F.uBoil, uTime: { value: 0 }, uWarn: { value: 0 }, uPat: { value: 0 }, uGhost: { value: 0 }, uBand: { value: new Float32Array(8).fill(.3) } };
-  F.uRect.value.set(...RECT); const mw = low ? 512 : 1024, maskRT = new T.WebGLRenderTarget(mw, Math.round(mw * RECT[3] / RECT[2]), { samples: low ? 0 : 4, depthBuffer: false }); F.uMask.value = maskRT.texture;
-  const mm = c => new T.ShaderMaterial({ vertexShader: MVS, fragmentShader: `void main(){ gl_FragColor=vec4(${c},1.); }`, uniforms: { uL: F.uL, uRect: F.uRect }, side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation }), mA = mm('1.,0.,0.'), mB = mm('0.,1.,0.'), mG = mm('0.,0.,1.'), mCam = new T.PerspectiveCamera(); mCam.matrixAutoUpdate = false;
-  S.add(mesh(new T.PlaneGeometry(60, 60), new T.ShaderMaterial({ vertexShader: WVS, fragmentShader: WFS, uniforms: U }), W / 2, 20, 0)); // reaches below the floor, which hides it
-  S.add(mesh(new T.PlaneGeometry(60, 24).rotateX(-Math.PI / 2), new T.ShaderMaterial({ vertexShader: WVS, fragmentShader: FFS, uniforms: U }), W / 2, 0, 12));
-  // door: a hole into the night
-  const door = new T.Group(), wood = mat('#6d2f17'); door.position.set((DOOR.x0 + DOOR.x1) / 2, 0, 0); S.add(door); const dw = DOOR.x1 - DOOR.x0; door.add(mesh(new T.RoundedBoxGeometry(.16, DOOR.h + .1, .16, 2, .03), wood, -dw / 2, DOOR.h / 2, .04), mesh(new T.RoundedBoxGeometry(.16, DOOR.h + .1, .16, 2, .03), wood, dw / 2, DOOR.h / 2, .04), mesh(new T.RoundedBoxGeometry(dw + .36, .2, .22, 2, .03), wood, 0, DOOR.h + .06, .05));
-  const night = new T.ShaderMaterial({ vertexShader: `varying vec2 u; varying vec3 vW; void main(){ u=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, fragmentShader: /* glsl */`precision highp float; varying vec2 u; varying vec3 vW; uniform float uGo; ${WALL} void main(){ vec2 z=u*vec2(1.5,4.3), mo=vec2(.95,3.35); vec3 sky=vec3(.10,.20,.47); float d=length(z-mo); vec3 c=mix(uInk,sky,cut(d*4.6-uTime*.12*uGo,.66-.05*d,fwidth(d)*4.6)); float e=fwidth(d); c=mix(c,uPaper,smoothstep(e,-e,d-.36)*smoothstep(-e,e,length(z-mo-vec2(.17,.08))-.31)); vec2 st=u*vec2(5.,14.), i=floor(st), f=fract(st)-.5; float tw=.16+.07*sin(uTime*2.+hash(i)*20.); c=mix(c,uPaper,step(.80,hash(i+2.))*smoothstep(.02,.0,abs(f.x)+abs(f.y)*.8-tw)*step(.32,u.y)); float roof=.86+.55*abs(fract(z.x*.9+.2)-.5)*(.6+hash(vec2(floor(z.x*.9+.2),1.))); c=mix(c,uInk,step(z.y,roof)); vec2 w=fract(z*vec2(3.2,3.)); c=mix(c,vec3(.98,.72,.24),step(z.y,roof-.2)*step(.3,w.x)*step(w.x,.75)*step(.25,w.y)*step(w.y,.8)*step(.55,hash(floor(z*vec2(3.2,3.))))); vec3 m=mk(rough(vW.xy)); c=mix(c,uInk,smoothstep(.44,.56,max(m.r,m.g))); c+=uGo*.10*(.5+.5*sin(uTime*5.)); gl_FragColor=vec4(c,.06); }`, uniforms: { ...U, uGo: { value: 0 } } }); door.add(mesh(new T.PlaneGeometry(dw, DOOR.h), night, 0, DOOR.h / 2, .02));
-  // lamp
-  const lampG = new T.Group();
-  // a desk lamp seen from behind: round foot, short neck, a shade that opens towards the wall, a cord
-  const brass = mat('#c98a2c', { gloss: 1 }), tin = mat('#e2432f', { glow: .55 }), black = mat('#8a6a4a', { glow: .55 }), hood = new T.Group(), rod = (x0, y0, z0, x1, y1, z1) => { const p = new T.Vector3(x0, y0, z0), q = new T.Vector3(x1, y1, z1), m = mesh(new T.CylinderGeometry(.055, .055, p.distanceTo(q), 8), black, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), q.sub(p).normalize()); return m; };
-  lampG.add(mesh(lathe([[0, 0], [.50, 0], [.50, .08], [.38, .15], [0, .17]]), black, .75, 0, 1.0), rod(.75, .1, 1.0, 1.05, 1.0, .9), rod(1.05, 1.0, .9, .05, .55, .95), mesh(new T.SphereGeometry(.11, 12, 10), brass, 1.05, 1.0, .9), hood);
-  hood.position.set(0, .62, .75); hood.rotation.x = -Math.PI / 2 + .62; hood.add(mesh(lathe([[0, -.52], [.13, -.52], [.17, -.36], [.24, -.26], [.62, .42], [.66, .42], [.66, .50], [.60, .50]]), tin), mesh(new T.CylinderGeometry(.56, .56, .05, 24), mat('#fff6d8', { glow: 1 }), 0, .47, 0));
-  const cord = []; for (let i = 0; i <= 14; i++) cord.push(new T.Vector3(1.2 + i * .24, .04, 1.05 + Math.sin(i * .9) * .16)); for (let i = 0; i < 14; i++) { const l = cord[i].distanceTo(cord[i + 1]), m = mesh(new T.CylinderGeometry(.035, .035, l * 1.1, 6), black); m.position.copy(cord[i]).add(cord[i + 1]).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cord[i + 1].clone().sub(cord[i]).normalize()); lampG.add(m); }
-  S.add(lampG);
-  // torch beam: a soft cone from the guard's hand to the circle
-  const beamG = new T.BufferGeometry(), N = 40, bp = new Float32Array((N + 1) * 2 * 3), bu = new Float32Array((N + 1) * 2 * 2), bi = []; for (let i = 0; i <= N; i++) { bu.set([i / N, 0, i / N, 1], i * 4); if (i < N) bi.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } beamG.setAttribute('position', new T.BufferAttribute(bp, 3)); beamG.setAttribute('uv', new T.BufferAttribute(bu, 2)); beamG.setIndex(bi);
-  const beam = new T.Mesh(beamG, new T.ShaderMaterial({ vertexShader: `varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: `precision highp float; varying vec2 u; uniform float uWarn; void main(){ float a=step(abs(fract(u.x*26.)-.5),.24*(1.-u.y)+.02); gl_FragColor=vec4(mix(vec3(.97,.90,.75),vec3(1.,.36,.20),uWarn)*a*.62*(1.-u.y*.7),0.); }`, uniforms: { uWarn: U.uWarn }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor })); beam.frustumCulled = false; S.add(beam);
-  // dust in the lamp light and sparks
-  const DN = 90, dp = new Float32Array(DN * 3), ds = new Float32Array(DN); for (let i = 0; i < DN; i++) { dp.set([Math.random() * W, Math.random() * 9, .5 + Math.random() * 6.5], i * 3); ds[i] = Math.random(); } const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3)); dg.setAttribute('s', new T.BufferAttribute(ds, 1));
-  const dust = new T.Points(dg, new T.ShaderMaterial({ vertexShader: `attribute float s; uniform float uTime; uniform vec3 uL; uniform float px; varying float a; void main(){ vec3 p=position; p.x+=sin(uTime*.23+s*40.)*.5; p.y+=sin(uTime*.17+s*70.)*.6; float d=distance(p,uL); a=(.35+.65*sin(uTime*(.4+s)+s*50.))*1.6/(1.+d*.5); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=px*(.02+.035*s); }`, fragmentShader: `precision highp float; varying float a; void main(){ float r=length(gl_PointCoord-.5); gl_FragColor=vec4(vec3(1.,.72,.4)*step(r,.5)*step(.55,a)*.85,0.); }`, uniforms: { uTime: U.uTime, uL: F.uL, px: { value: 100 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor })); dust.frustumCulled = false; S.add(dust);
-  const SN = 60, sp = new Float32Array(SN * 3), sl = new Float32Array(SN), sv = [], sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('l', new T.BufferAttribute(sl, 1)); for (let i = 0; i < SN; i++) sv.push([0, 0, 0]); let si = 0;
-  const sparks = new T.Points(sg, new T.ShaderMaterial({ vertexShader: `attribute float l; uniform float px; varying float a; void main(){ a=l; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=px*.14*l; }`, fragmentShader: `precision highp float; varying float a; void main(){ vec2 q=abs(gl_PointCoord-.5); float r=smoothstep(.5,.0,(q.x+q.y)+q.x*q.y*18.); gl_FragColor=vec4(vec3(2.2,1.5,.5)*r*a,0.); }`, uniforms: { px: { value: 100 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor })); sparks.frustumCulled = false; S.add(sparks);
-  const burst = (x, y, z, n = 16, v = 2.4) => { for (let k = 0; k < n; k++) { const i = si++ % SN, a = Math.random() * 6.283, q = v * (.4 + Math.random()); sp.set([x, y, z], i * 3); sl[i] = 1; sv[i] = [Math.cos(a) * q, Math.sin(a) * q + 1, Math.random() * 1.5]; } };
+const FRAG = `precision highp float;
+uniform sampler2D uWall,uMask; uniform vec4 uCam,uMR,uL[4],uT,uB; uniform vec3 uCh[4],uM; uniform vec4 uPow,uDens; uniform vec4 uLead;
+${glsl(H)}
+const vec3 INK=${v3(INK)}, SKY=${v3(F.SKY)}, EARTH=${v3(F.EARTH)}, PALE=vec3(.29,.2,.33), WARM=vec3(1.,.86,.52);
+float hash(float n){ return fract(sin(n*12.9898)*43758.547); }
+float cut(float v, float l, float w){ return mix(smoothstep(-w,w,l-abs(fract(v)-.5)*2.),clamp(l,0.,1.),smoothstep(.3,.7,w)); } // too fine for the screen: a flat tone instead of flicker
+vec3 ton(vec3 a, vec3 b, vec3 c, vec3 d, vec3 t){ return mix(mix(mix(a,b,t.r),mix(c,d,t.r),t.b),INK,t.g); }
+void main(){
+  float px=uCam.z; vec2 p=vec2(uCam.x+gl_FragCoord.x*px, uCam.y+gl_FragCoord.y*px);
+  if(p.x<-.3||p.x>12.3||p.y<-.3||p.y>6.5){ gl_FragColor=vec4(p.y<0.?EARTH:SKY,1.); return; }
+  vec3 t=texture2D(uWall,(p-vec2(${WALL.x},${WALL.y}))/vec2(${WALL.w},${WALL.h})).rgb;
+  vec3 night=ton(${TONES.night.map(v3).join(',')},t);
+  float bd=length(p-uB.xy); night=mix(night,night*1.45+vec3(.015,.012,.04),uB.z*(1.-smoothstep(.2,.62,bd))); // a breath of light around the bat, so that one never loses it
+  night=mix(mix(INK,${v3('#312c70')},t.b*(1.-t.g)*.45+t.r*.12),night,uM.z);
+  vec2 mv=(p-uMR.xy)*uMR.z; vec3 mk=vec3(0.), hl=vec3(0.); if(mv.x>0.&&mv.y>0.&&mv.x<1.&&mv.y<1.){ mk=texture2D(uMask,mv).rgb; float o=uB.w*uMR.z; hl=max(max(texture2D(uMask,mv+vec2(o,0.)).rgb,texture2D(uMask,mv-vec2(o,0.)).rgb),max(texture2D(uMask,mv+vec2(0.,o)).rgb,texture2D(uMask,mv-vec2(0.,o)).rgb)); }
+  vec4 e,m,h; float all=AMB, mo=moonLux(p,uM.y,uM.x), td=length(p-uT.xy), to=uT.w>.5&&td*td<=uT.z*uT.z?TORCH:0.; vec3 q=vec3(p,0.);
+  ${[0, 1, 2, 3].map(i => `e[${i}]=lampLux(uL[${i}],q,uM.y); m[${i}]=e[${i}]>0.?smoothstep(.5-uMR.w,.5+uMR.w,dot(mk,uCh[${i}])):0.; h[${i}]=dot(hl,uCh[${i}]);`).join('\n  ')}
+  all+=mo+to+e.x+e.y+e.z+e.w; vec4 share=e/all, holds=step(HOLD,share), rest=e*(1.-m);
+  vec4 own=m*uLead, il=own*holds, pl=own*(1.-holds)*step(.045,share), ot=(m-own)*step(.045,share); // only the count who has hands is black; the other lamps throw a faint silhouette
+  float ink=max(max(il.x,il.y),max(il.z,il.w)), pale=max(max(pl.x,pl.y),max(pl.z,pl.w)), faint=max(max(ot.x,ot.y),max(ot.z,ot.w));
+  vec3 c=night; float best=max(max(rest.x,rest.y),max(rest.z,rest.w)), full=max(max(e.x,e.y),max(e.z,e.w));
+  if(full>0.){ vec4 L=uL[0]; float pw=uPow.x, dn=uDens.x, hh=h.x; if(e.y>=full){ L=uL[1]; pw=uPow.y; dn=uDens.y; hh=h.y; } if(e.z>=full){ L=uL[2]; pw=uPow.z; dn=uDens.z; hh=h.z; } if(e.w>=full){ L=uL[3]; pw=uPow.w; dn=uDens.w; hh=h.w; }
+    vec2 d=p-L.xy; float r=length(d), a=atan(d.x,-d.y), in0=-d.y-sqrt(d.x*d.x+L.z*L.z)/${TAN.toFixed(1)}; // how far inside the rim of the light
+    float E=full, tone=min(.98,1.7*E/(E+1.7))*(L.z>0.&&L.y==uL[2].y&&L.x==uL[2].x?1.-.42*smoothstep(2.2,5.6,r):1.); tone*=smoothstep(-.05,.11,in0); tone=max(tone,hh*.93*step(.0,in0)*min(1.,E))*pw; // light is cut as rays; around the count the knife leaves the wall bright
+    float wob=(sin(r*13.+a*31.)+sin(r*7.3-a*17.))*.035, v=a*dn+wob, w=max(.05,dn*px/max(r,.1));
+    t*=1.-.8*hh; vec3 lit=ton(${TONES.lamp.map(v3).join(',')},t); lit=mix(lit,mix(lit,WARM,.42),cut(v*.5+.25,(E-6.)*.09,w)*(1.-t.g)); c=mix(night,lit,cut(v,tone,w)); }
+  if(mo>max(best,.2)){ float yy=p.y+${H.moon.slope}*p.x; c=mix(night,ton(${TONES.moon.map(v3).join(',')},t),cut(yy*13.,1.12*mo/(mo+1.2),max(.05,13.*px))*(.35+.65*uM.z)); }
+  c=mix(c,PALE,faint*(1.-max(ink,pale))*.42);
+  if(pale>0.){ float o=uCam.w*uMR.z, d=o*.71; vec4 a=vec4(texture2D(uMask,mv+vec2(o,0.)).r,texture2D(uMask,mv-vec2(o,0.)).r,texture2D(uMask,mv+vec2(0.,o)).r,texture2D(uMask,mv-vec2(0.,o)).r), b=vec4(texture2D(uMask,mv+vec2(d,d)).r,texture2D(uMask,mv-vec2(d,d)).r,texture2D(uMask,mv+vec2(d,-d)).r,texture2D(uMask,mv-vec2(d,-d)).r); a=min(a,b);
+    c=mix(mix(c,PALE,pale*.66),vec3(.085,.06,.16),pale*(1.-smoothstep(.3,.62,min(min(a.x,a.y),min(a.z,a.w))))); } // pale: a flat veil, but his outline stays whole
+  c=mix(c,INK,ink);
+  // light in the air: rays under each shade, a glow around the bulb
+  ${[0, 1, 2, 3].map(i => `if(uL[${i}].w>0.){ vec2 d=p-uL[${i}].xy; float r=length(d); if(r<1.9){ float a=atan(d.x,-d.y), k=a*uDens[${i}]*.33, len=(.8+1.25*hash(floor(k)+${i}.))*mix(1.,.55,smoothstep(.5,1.35,abs(a))); if(passes(uL[${i}].xyz,vec3(p,uL[${i}].z))){ c=mix(c,WARM,(1.-ink)*uPow[${i}]*.62*step(abs(a),1.38)*cut(k,.5,max(.08,uDens[${i}]*.33*px/max(r,.05)))*max(0.,1.-r/len)); d.y+=.02; c+=WARM*uPow[${i}]*(1.-ink)*.7*exp(-dot(d,d)*6.5); } } }`).join('\n  ')}
+  { float yy=p.y+${H.moon.slope}*p.x; if(p.x>0.&&p.x<${H.moon.z0}&&p.y>3.2&&yy>${H.moon.y0}&&yy<${H.moon.y1}) c=mix(c,${v3('#96bee1')},uM.x*(1.-ink)*.42*cut(yy*13.,.24,max(.05,13.*px))); }
+  if(to>0.){ vec3 tc=ton(${TONES.torch.map(v3).join(',')},t*vec3(1.,.55,1.)); c=tc; } if(uT.w>.5) c=mix(c,vec3(.06,.055,.15),smoothstep(2.2*px,.6*px,abs(td-uT.z+1.7*px)));
+  gl_FragColor=vec4(c,1.);
+}`;
 
-  const thief = makeThief(), ghost = makeThief(); S.add(thief.g, ghost.g); ghost.g.visible = false; ghost.g.traverse(c => c.isMesh && c.layers.set(3)); // only its shadow is ever seen
-  let room = new T.Group(), world, guard, cat, loot = [], lock, L = 0; S.add(room);
-  // post
-  const quad = mesh(new T.PlaneGeometry(2, 2)), Q = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); Q.add(quad); quad.frustumCulled = false; const pass = (f, u) => new T.ShaderMaterial({ vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; varying vec2 u; ' + f, uniforms: u, depthTest: false, depthWrite: false }), run = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(Q, oc); };
-  const end = pass(/* glsl */`uniform sampler2D t; uniform float uTime,uFlash,uSus,uDim,uBoil,uPx; uniform vec2 uRes; uniform vec3 uInk,uPaper; ${CUT}
-    float id(vec2 o){ return texture2D(t,u+o/uRes).a; }
-    void main(){ vec2 c=u-.5; vec4 m=texture2D(t,u); float w=uPx*(.8+.7*noise(gl_FragCoord.xy/uPx*.09+uBoil)); float a=id(vec2(w,0.)),b=id(vec2(-w,0.)),d=id(vec2(0.,w)),e=id(vec2(0.,-w)),f=id(vec2(w,w)*.7),g=id(vec2(-w,-w)*.7); float hi=max(max(max(a,b),max(d,e)),max(f,g)), lo=min(min(min(a,b),min(d,e)),min(f,g)); float ed=smoothstep(.018,.05,hi-lo)*step(.1,hi)*.92;
-      vec3 o=m.rgb; float dark=1.-smoothstep(.03,.16,dot(o,vec3(.3,.59,.11))); o=mix(o,mix(uInk,uPaper*.86,dark*.0),ed); 
-      float o2=max(max(id(vec2(w*2.6,0.)),id(vec2(-w*2.6,0.))),max(id(vec2(0.,w*2.6)),id(vec2(0.,-w*2.6)))); float out1=smoothstep(.05,.1,o2-m.a)*step(m.a,.1)*(1.-ed); o=mix(o,uPaper*.9,out1*dark); // a thing in the dark gets the white line of the woodcut
-      vec2 px=gl_FragCoord.xy/uPx; float ink=1.-smoothstep(.02,.12,dot(o,vec3(.3,.59,.11))); float sp=noise(px*.55)*.6+noise(px*.16+4.)*.4; o+=ink*smoothstep(.74,.88,sp)*.04*uPaper; o*=1.-(1.-ink)*smoothstep(.62,.9,noise(px*vec2(.35,.5)+20.))*.16; o*=.95+.08*noise(px*vec2(.03,.9)); // ink that did not take, fibres of the paper
-      o=mix(o,vec3(.9,.10,.06)*dot(o,vec3(.45,.75,.2))*1.5,uSus*uSus*smoothstep(.22,.72,length(c))); o*=uDim; o=pow(max(o,0.),vec3(1./2.2)); o=mix(o,vec3(1.,.97,.9),uFlash); gl_FragColor=vec4(o,1.); }`, { t: { value: null }, uTime: U.uTime, uFlash: { value: 0 }, uSus: { value: 0 }, uDim: { value: 1 }, uBoil: F.uBoil, uPx: { value: 2 }, uRes: { value: new T.Vector2() }, uInk: F.uInk, uPaper: F.uPaper });
-  let main, q = 1, zoom = 0, fx = W / 2, fy = 6, shake = 0, vw = 1, vh = 1, open = 0;
-  function size() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, r = low ? .6 : Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.2e6 / (w * h))) * q; vw = w; vh = h; R.setPixelRatio(r); R.setSize(w, h, false); const a = Math.round(w * r), b = Math.round(h * r); main?.dispose(); main = new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, samples: low ? 0 : 4 }); end.uniforms.uRes.value.set(a, b); end.uniforms.uPx.value = Math.max(1, b / 844);
-    dust.material.uniforms.px.value = sparks.material.uniforms.px.value = b / 14; }
-  const EL = 27 * Math.PI / 180, DIST = 60, FLOOR = 11.2; let view = { h: 18 };
-  function camera(dt) { // the lower edge of the picture stays at the front of the floor, the width fits the room; in wide windows the height decides
-    const asp = vw / vh, half = Math.max((W + .1) / asp, 15.2) / 2, low0 = -FLOOR * Math.sin(EL); view.h = half * 2; const mid = low0 + half; // along the screen's upright axis, measured from the foot of the wall
-    const z = 1 - zoom * .16, tx = W / 2 + (fx - W / 2) * zoom * .5, my = mid + (fy * Math.cos(EL) - mid) * zoom * .5; C.fov = 2 * Math.atan(half * z / DIST) * 180 / Math.PI; C.aspect = asp; const sh = shake * .1; C.position.set(tx + (Math.random() - .5) * sh, my * Math.cos(EL) + DIST * Math.sin(EL) + (Math.random() - .5) * sh, my * -Math.sin(EL) + DIST * Math.cos(EL)); C.rotation.set(-EL, 0, 0); C.updateProjectionMatrix(); C.updateMatrixWorld(); shake = Math.max(0, shake - dt * 2.4); }
-  const api = {
-    R, S, C, view, burst, get bounds() { return { w: vw, h: vh }; },
-    setLevel(w) { world = w; S.remove(room); room = new T.Group(); S.add(room); const l = w.level, P = PAPER[l.paper % PAPER.length]; L = lampX(w); U.uC0.value.set(P[0]); U.uC1.value.set(P[1]); F.uInk.value.set(P[2]); U.uPat.value = l.paper; lampG.position.set(L, 0, D);
-      for (const o of loot) for (const x of [o.g, o.shelf]) if (x) S.remove(x); loot = w.items.map(o => { const g = makeLoot(o.kind), h = o.w * (o.tall ?? .8), it = { g, h, pos: new T.Vector3(o.x, o.y - h / 2, .32), fly: 0, from: new T.Vector3() }; S.add(g); if (o.kind !== 'schluessel') { it.shelf = new T.Group(); it.shelf.add(mesh(new T.RoundedBoxGeometry(o.w * 1.15, .09, .5, 2, .03), wood, 0, -.05, .25), mesh(new T.RoundedBoxGeometry(.08, .3, .3, 2, .02), wood, 0, -.2, .12)); it.shelf.position.set(o.x, o.y - h / 2, 0); } else { it.shelf = new T.Group(); it.shelf.add(mesh(new T.CylinderGeometry(.035, .035, .4, 10), brass, 0, 0, .2, Math.PI / 2), mesh(new T.SphereGeometry(.06, 10, 8), brass, 0, 0, .4)); it.shelf.position.set(o.x, o.y + h * .30, 0); } S.add(it.shelf); return it; });
-      guard = makeGuard(l.guard.sleeps); guard.g.position.set(l.guard.x, 0, 1.15); room.add(guard.g); for (const t of l.things || []) { const g = makeThing(t.kind); g.position.set(t.x, 0, t.z); room.add(g); } cat = l.cat ? makeCat() : null; if (cat) { cat.g.position.z = l.cat.z; room.add(cat.g); }
-      lock = null; open = 0; if (l.lock) { const g = new T.Group(), steel = mat('#5d6a78', { gloss: 1 }), s = 1.15; g.position.set(l.lock.x, l.lock.y, 0); const dr = new T.Group(); dr.position.set(-s, 0, .3); dr.add(mesh(new T.RoundedBoxGeometry(s * 2, s * 2 + .5, .16, 3, .05), steel, s, 0, 0)); const k = makeLoot('schluessel'); k.traverse(c => { if (c.isMesh) c.material = mat('#120c14'); }); k.scale.set(l.lock.size, l.lock.size, .12); k.position.set(s, -l.lock.size * 1.0, .09); dr.add(k); g.add(mesh(new T.RoundedBoxGeometry(s * 2 + .3, s * 2 + .8, .3, 3, .06), mat('#39424d', { gloss: 1 }), 0, 0, .1), dr); room.add(g); lock = { dr, k }; } night.uniforms.uGo.value = 0; zoom = 0; shake = 0; this.update(w, 0); },
-    ghost(w, dt) { ghost.g.visible = !!w; U.uGhost.value = w ? 1 : 0; if (!w) return; const o = w.touch >= 0 && w.items[w.touch]; ghost.update(dt, { x: w.x, z: w.z, vx: w.vx, vz: w.vz, face: w.face, reach: o ? handTo(w, o.x, o.y) : null, load: w.stack.length > 0, t: w.t }); },
-    bands(a) { U.uBand.value.set(a); },
-    event(e, w) { if (e.e === 'grab') { const o = w.items[e.id], it = loot[e.id]; it.fly = 1; burst(o.x, o.y, .7); shake = .5; zoom = Math.max(zoom, .25); fx = o.x; fy = o.y; } if (e.e === 'open') { burst(w.lock.x, w.lock.y, .6, 40, 3.4); shake = 1; } if (e.e === 'caught') { shake = 1.4; } if (e.e === 'out') burst((DOOR.x0 + DOOR.x1) / 2, 2.2, .5, 40, 3); },
-    update(w, dt) { const t = w.t + (w.over ? performance.now() / 1000 % 1000 : 0); const s = scaleAt(w.z); let reach = null, target = w.touch >= 0 ? w.items[w.touch] : null; const key = carriedKey(w);
-      if (target) reach = handTo(w, target.x, target.y); else if (key && w.lock && !w.lock.open) { const h = handTo(w, w.lock.x, w.lock.y); if (h.d < 1.35) reach = h; }
-      const load = w.stack.length > 0, info = thief.update(dt, { x: w.x, z: w.z, vx: w.over ? 0 : w.vx, vz: w.over ? 0 : w.vz, face: reach && Math.abs(reach.dx) > .15 ? Math.sign(reach.dx) : w.face, reach, scared: w.sus > .3, load, t }); thief.g.visible = w.over !== 'out' || api.keep;
-      let y = HAT + .0; loot.forEach((it, i) => { const o = w.items[i], g = it.g; g.visible = o.at !== 'hidden' && o.at !== 'gone' && !(w.over === 'out' && !api.keep); if (it.shelf) it.shelf.visible = o.at !== 'hidden' && (!w.lock || w.lock.open || o.kind === 'schluessel');
-        if (o.at === 'wall') { g.position.set(o.x, o.y - it.h / 2, .32); g.scale.set(o.w, o.w, o.w * .55); g.rotation.set(0, o.kind === 'diamant' ? t * .5 : 0, 0); setLayer(g, 1, false); it.fly = 0; }
-        if (o.at === 'hand') { setLayer(g, 1, true); it.fly = Math.max(0, it.fly - dt * 2.6); const k = it.fly * it.fly * (3 - 2 * it.fly), hold = key === o && reach; const top = hold ? reach.dy + SHOULDER - o.size * 1.0 : y, X = w.x + (hold ? reach.dx : Math.sin(t * 2.2 + i) * .012 * (y - HAT + .4) - w.vx * .02 * (y - HAT + .3)); it.at ??= new T.Vector3(); it.at.x += (X - it.at.x) * Math.min(1, dt * 30); if (it.fly === 1 || k > .98) it.at.set(X, top, w.z);
-          const hx = w.x + info.hx, hy = info.hy - it.h / s / 2; g.position.set(X + (hx - X) * k, top + (hy - top) * k + Math.sin(k * 3.14) * .3 + info.bob * (1 - k), w.z); g.scale.setScalar(o.size); g.rotation.z = -info.lean * 0 - w.vx * .02; if (!hold) y += o.size * (o.tall ?? .8); }
-        if (o.at === 'dropped') { it.v = (it.v ?? 2) - dt * 16; g.position.y = Math.max(0, g.position.y + it.v * dt); g.position.x += dt * .8 * (g.position.y > 0 ? 1 : 0); g.rotation.z += dt * 3 * (g.position.y > 0 ? 1 : 0); g.visible = true; } });
-      if (cat) { cat.g.position.x = w.cat.x; cat.update(dt, t, w.cat.rest > 0 ? 0 : 1, w.cat.dir); } if (lock) { open += ((w.lock.open ? 1 : 0) - open) * Math.min(1, dt * 5); lock.dr.rotation.y = -open * 2.1; }
-      const T0 = w.torch || { x: W / 2, y: 4, r: 0 }; guard.update(dt, t, T0, w.sus, w.over === 'caught'); F.uTorch.value.set(T0.x, T0.y, T0.r * 1.02, w.torch ? 1 : 0); beam.visible = !!w.torch; if (w.torch) { const a = guard.tip; for (let i = 0; i <= N; i++) { const q = i / N * 6.2832; bp.set([a.x + Math.cos(q) * .09, a.y + Math.sin(q) * .09, a.z, T0.x + Math.cos(q) * T0.r, T0.y + Math.sin(q) * T0.r, .03], i * 6); } beamG.attributes.position.needsUpdate = true; }
-      const warn = w.over === 'caught' ? 1 : w.sus; U.uWarn.value += (warn - U.uWarn.value) * Math.min(1, dt * 14); end.uniforms.uSus.value += (warn - end.uniforms.uSus.value) * Math.min(1, dt * 7); night.uniforms.uGo.value += ((w.items.some(o => o.at === 'hand' && o.worth) && !w.over ? 1 : 0) - night.uniforms.uGo.value) * Math.min(1, dt * 3);
-      if (w.over === 'caught') { zoom += (1 - zoom) * Math.min(1, dt * 5); fx = shadowX(w); fy = 1.1 * s; } else zoom = Math.max(0, zoom - dt * .8);
-      for (let i = 0; i < SN; i++) if (sl[i] > 0) { sl[i] = Math.max(0, sl[i] - dt * 1.5); sv[i][1] -= dt * 7; for (let k = 0; k < 3; k++) sp[i * 3 + k] += sv[i][k] * dt; } sg.attributes.position.needsUpdate = sg.attributes.l.needsUpdate = true;
-      const f = performance.now() / 1000, fl = Math.sin(f * 11) * .5 + Math.sin(f * 17.3) * .3 + Math.sin(f * 5.1) * .4; F.uFlick.value = 1 + fl * .022; F.uL.value.set(L + Math.sin(f * 7.7) * .006, LAMP_Y + fl * .004, D); F.uBoil.value = Math.floor(f * 7) % 5 * 3.7; U.uTime.value = f; camera(dt); },
-    draw() { R.setClearColor(0, 0); R.setRenderTarget(maskRT); R.clear(); mCam.layers.set(1); S.overrideMaterial = mA; R.render(S, mCam); mCam.layers.set(2); S.overrideMaterial = mB; R.render(S, mCam); if (ghost.g.visible) { mCam.layers.set(3); S.overrideMaterial = mG; R.render(S, mCam); } S.overrideMaterial = null;
-      R.setRenderTarget(main); R.setClearColor(F.uInk.value, 0); R.clear(); R.render(S, C); end.uniforms.t.value = main.texture; run(end, null); },
-    // a slow phone gets a coarser picture, never a slower game
-    coarser() { if (low || q < .5) return false; q *= .82; size(); return true; },
-    flash(v) { end.uniforms.uFlash.value = v; }, dim(v) { end.uniforms.uDim.value = v; }, size,
-    // the point of the floor under a point of the screen
-    floor(a, b) { const o = C.position, v = new T.Vector3(a / vw * 2 - 1, 1 - b / vh * 2, .5).unproject(C).sub(o), k = v.y < -1e-4 ? -o.y / v.y : 0; return [o.x + v.x * k, o.z + v.z * k]; },
-    project(x, y, z = 0) { const v = new T.Vector3(x, y, z).project(C); return [(v.x * .5 + .5) * vw, (.5 - v.y * .5) * vh]; }
+/** view.whole: the whole house is visible. view.still(w, { tour: true }): on a phone the next pictures travel once from the coffin to the bat (view.touring). */
+export function createView(glCanvas, inkCanvas, { low = false } = {}) {
+  const g = inkCanvas.getContext('2d'), new2d = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
+  let N = low ? 256 : 512; let [maskC, mg] = new2d(N, N, { alpha: false }), chans = [['#f00', '#0ff'], ['#0f0', '#f0f'], ['#00f', '#ff0']];
+  let gl = null, prog, U, texWall, texMask, wallC, frontC, frontK = 1, flat = null, W = 390, Hh = 844, dpr = 1, glK = 1, base = 97, tall = true;
+  const cam = { x: 2, k: 97, sky: 100 }, V = { scale: 97 };
+  // own animation state
+  const A = { t: 0, pose: 0, pt: 0, lean: 0, hx: null, vx: 0, open: 1, shock: 0, pops: H.lamps.map(() => 0), swing: H.lamps.map(() => 0), was: H.lamps.map(() => false), last: null, parts: [], shake: 0, caseOpen: 0, lid: 1, lever: 1, roll: 0, cartX: null, swingT: {}, net: 0, wipe: 0, flick: 1, show: 0, grip: 0, bump: 0, side: 1, push: 0, tour: null, tw: null, badge: 0, nope: 0, wob: 0, fist: 0, hm: { why: '', t: 0 }, hit: {}, need: 0, peek: null };
+  const calm = !!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches; // then nothing shakes
+
+  // ---------- WebGL
+  function initGL() {
+    const opt = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }; try { gl = glCanvas.getContext('webgl', opt) || glCanvas.getContext('experimental-webgl', opt); } catch { gl = null; } if (!gl) return;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); return s; };
+    try {
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(prog));
+    } catch (err) { console.warn('wall shader', err); V.error = String(err); gl = null; return; }
+    gl.useProgram(prog); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    U = Object.fromEntries(['uWall', 'uMask', 'uCam', 'uMR', 'uL', 'uCh', 'uPow', 'uDens', 'uT', 'uB', 'uM', 'uLead'].map(n => [n, gl.getUniformLocation(prog, n)])); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+    texWall = tex(0); texMask = tex(1); gl.uniform1i(U.uWall, 0); gl.uniform1i(U.uMask, 1);
+  }
+  glCanvas.addEventListener?.('webglcontextlost', e => { e.preventDefault(); V.lost = true; const k = 60, [c, x] = new2d(WALL.w * k, WALL.h * k, { alpha: false }); x.setTransform(k, 0, 0, k, -WALL.x * k, (WALL.y + WALL.h) * k); F.paintWalls(x, H); flat = plainWalls(c, 1); }); // the 2D picture steps in
+  glCanvas.addEventListener?.('webglcontextrestored', () => { V.lost = false; flat = null; initGL(); painted = 0; paint(); });
+  function upload() { if (!gl || !wallC) return; gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, wallC); }
+  /** Pictures that never change: the walls as tones, and the things in front of them. Painted once per screen size. */
+  let painted = 0;
+  function paint() {
+    const maxT = gl ? min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)) : 2048, k = min(maxT / WALL.w, base * dpr), kk = min(210, base * dpr); if (abs(k / painted - 1) < .04) return; painted = k;
+    let c; [wallC, c] = new2d(round(WALL.w * k), round(WALL.h * k), { alpha: false }); c.setTransform(k, 0, 0, k, -WALL.x * k, (WALL.y + WALL.h) * k); F.paintWalls(c, H);
+    const f = F.FRONT; frontK = kk; [frontC, c] = new2d(ceil((f.x1 - f.x0) * kk), ceil((f.y1 - f.y0) * kk)); c.setTransform(kk, 0, 0, kk, -f.x0 * kk, f.y1 * kk); F.paintFront(c, H);
+    if (gl) { upload(); wallC = null; } else flat = plainWalls(wallC);
+  }
+  V.resize = () => {
+    const r = inkCanvas.getBoundingClientRect?.() || {}; W = r.width || innerWidth || 390; Hh = r.height || innerHeight || 844; dpr = low ? 1 : clamp(window.devicePixelRatio || 1, 1, 2);
+    base = min(W / 4, Hh / 7.2); if (base * 12.6 > W && base * 12.6 < W * 1.3) base = W / 12.6; tall = base * 12.6 > W + 1; V.whole = !tall;
+    for (const [c, k] of [[inkCanvas, dpr], [glCanvas, dpr * glK]]) { const w = round(W * k), h = round(Hh * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+    paint(); cam.k = base; frame();
   };
-  size(); return api;
+  /** Called when 50 pictures took long. Halves the wall once and looks whether that helped; a phone that saves power simply shows 30 pictures a second and gets its fine picture back. */
+  const pace = { last: 0, avg: 0, before: 0, state: 0 };
+  V.coarser = () => { if (pace.state === 0) { pace.before = pace.avg; pace.state = 1; glK = dpr > 1 ? .5 : .7; V.resize(); } else if (pace.state === 1) { pace.state = 2; if (pace.avg > pace.before * .8) { glK = 1; V.resize(); } } };
+  function frame() { V.scale = cam.k; const free = Hh - 6.2 * cam.k; cam.sky = free * (free > 200 ? .55 : .62); const half = W / 2 / cam.k; cam.x = 12.6 * cam.k <= W + 1 ? 6 : clamp(cam.x, half - .3, 12.3 - half); }
+  V.toHouse = (px, py) => ({ x: cam.x + (px - W / 2) / cam.k, y: 6.2 - (py - cam.sky) / cam.k });
+  V.toScreen = (x, y) => [W / 2 + (x - cam.x) * cam.k, cam.sky + (6.2 - y) * cam.k];
+  const toS = V.toScreen;
+
+  // ---------- fallback without WebGL: the same tones as two finished pictures and a coarse map of the light
+  function plainWalls(src, s = .5) {
+    const w = round(src.width * s), h = round(src.height * s), out = {}; const [c, x] = new2d(w, h); x.drawImage(src, 0, 0, w, h); const d = x.getImageData(0, 0, w, h);
+    for (const n of ['night', 'lamp', 'moon']) { const T = TONES[n].map(q => rgb(q).map(v => v * 255)), I = rgb(INK).map(v => v * 255), [cc, y] = new2d(w, h), o = y.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const r = d.data[i] / 255, gr = d.data[i + 1] / 255, b = d.data[i + 2] / 255; for (let k = 0; k < 3; k++) { const v = mix(mix(T[0][k], T[1][k], r), mix(T[2][k], T[3][k], r), b); o.data[i + k] = mix(v, I[k], gr); } o.data[i + 3] = 255; } y.putImageData(o, 0, 0); out[n] = cc; }
+    out.key = ''; const G = 20; out.maps = ['lamp', 'moon'].map(() => new2d(ceil(WALL.w * G), ceil(WALL.h * G))); out.lit = ['lamp', 'moon'].map(() => new2d(w, h)); out.G = G; return out;
+  }
+  function drawPlain(w, shadows) {
+    const x = V.lost ? g : glCanvas.getContext('2d'); if (!x || !flat) return; const cv = x.canvas, S = cv.width / W, k = cam.k * S, [ox, oy] = toS(WALL.x, WALL.y + WALL.h); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = F.SKY; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = F.EARTH; x.fillRect(0, toS(0, 0)[1] * S, cv.width, cv.height);
+    const key = w.lamps.map(l => +l.on).join('') + round(w.moon * 4) + round(w.cart.x * 20); if (key !== flat.key) { flat.key = key;
+      flat.maps.forEach(([c, m], n) => { const im = m.createImageData(c.width, c.height); for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const X = WALL.x + (i + .5) / flat.G, Y = WALL.y + WALL.h - (j + .5) / flat.G; if (X < 0 || X > 12 || Y < 0 || Y > 6.2) continue; const E = n ? moonLux(H, X, Y, w.cart.x, w.moon) : w.lamps.reduce((a, l) => a + (l.on ? lux(H, l, X, Y, 0, w.cart.x) : 0), 0); im.data[(j * c.width + i) * 4 + 3] = 255 * min(1, 1.3 * E / (E + 1.4)); } m.putImageData(im, 0, 0); const [d, y] = flat.lit[n]; y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, d.width, d.height); y.drawImage(c, 0, 0, d.width, d.height); y.globalCompositeOperation = 'source-in'; y.drawImage(n ? flat.moon : flat.lamp, 0, 0); }); }
+    for (const c of [flat.night, flat.lit[0][0], flat.lit[1][0]]) x.drawImage(c, ox * S, oy * S, WALL.w * k, WALL.h * k);
+    if (shadows.length) { const im = mg.getImageData(0, 0, N, N), d = im.data, B = 4, K = mr.s / N, [mx, my] = toS(mr.x, mr.y + mr.s); // the mask becomes ink where the lamp holds, a veil where it is pale
+      for (let j = 0; j < N; j += B) for (let i = 0; i < N; i += B) { const X = mr.x + (i + B / 2) * K, Y = mr.y + mr.s - (j + B / 2) * K; let a = [0, 0, 0]; if (d[(j * N + i) * 4] | d[(j * N + i) * 4 + 1] | d[(j * N + i) * 4 + 2] | d[((j + 3) * N + i + 3) * 4] | d[((j + 3) * N + i + 3) * 4 + 1] | d[((j + 3) * N + i + 3) * 4 + 2]) a = shadows.map(s => { const k = strength(H, w.lamps, s.i, X, Y, w.cart.x, w.moon, w.man.torch); return k <= .045 ? 0 : !s.lead ? .3 : k >= HOLD ? 1 : .6; });
+        for (let y = j; y < j + B; y++) for (let x = i; x < i + B; x++) { const o = (y * N + x) * 4; d[o + 3] = max(d[o] * a[0], d[o + 1] * (a[1] || 0), d[o + 2] * (a[2] || 0)); d[o] = 9; d[o + 1] = 8; d[o + 2] = 24; } }
+      ink ||= new2d(N, N); ink[1].putImageData(im, 0, 0); x.drawImage(ink[0], mx * S, my * S, mr.s * k, mr.s * k); }
+    const T = w.man.torch; if (T.on && A.net < .9) { const [tx, ty] = toS(T.x, T.y); x.fillStyle = TONES.torch[0]; x.beginPath(); x.arc(tx * S, ty * S, T.r * k, 0, 7); x.fill(); }
+  }
+  let ink;
+
+  // ---------- shadows of the bat, one per burning lamp; the leading one is the count with arms
+  const mr = { x: 0, y: 0, s: 4 };
+  function headroom(w, l, x, y, h) { let r = 0; while (r < .3 * h && lux(H, l, x, y + r + .04, 0) > 0) r += .04; return r; }
+  function shadowList(w) {
+    const b = w.bat, out = []; if (b.mode === 'coffin' || b.mode === 'caught') return out;
+    w.lamps.forEach((l, i) => {
+      if (!l.on) return; const lead = i === w.lead, fl = l.y < 3.1 || l.id === 'leuchter' ? 0 : H.slab.y1;
+      if (lead) { const h0 = max(.5, w.head.y - fl), room = headroom(w, l, w.head.x, w.head.y, h0), cutTop = max(0, .2 * h0 - room), h = h0 - cutTop; out.unshift({ i, l, lead, x: w.head.x, y: fl + h, fl, h, u: h / F.FLOOR, ear: clamp((room + cutTop - .13 * h0) / (.13 * h0), 0, 1) }); return; }
+      if (b.z >= l.z - .15 || !lux(H, l, b.x, b.y, b.z)) return; const s = l.z / (l.z - b.z), x = l.x + (b.x - l.x) * s, y = l.y + (b.y - l.y) * s, h = y - fl; if (h < .5 || s > 12) return; out.push({ i, l, x, y, fl, h, u: h / F.FLOOR, ear: 1 });
+    }); return out.slice(0, 3);
+  }
+  const fistSize = s => clamp(s.u * .8, 1, 2.6); let armNow = null;
+  function drawMask(w, list) {
+    let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const s of list) { x0 = min(x0, s.x - .62 * s.h); x1 = max(x1, s.x + .62 * s.h); y0 = min(y0, s.fl - .02); y1 = max(y1, s.y + .32 * s.h); if (s.lead && w.arm.out > 0) { x0 = min(x0, w.arm.x - .3 * s.h); x1 = max(x1, w.arm.x + .3 * s.h); y1 = max(y1, w.arm.y + .3 * s.h); } }
+    const half = W / 2 / cam.k + .1; x0 = max(x0, cam.x - half); x1 = min(x1, cam.x + half); y1 = min(y1, 6.3); mr.s = max(1, ceil(max(x1 - x0, y1 - y0) * 4) / 4) + .02; const tx = mr.s / N; mr.x = floor(x0 / tx) * tx; mr.y = floor(y0 / tx) * tx;
+    mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#000'; mg.fillRect(0, 0, N, N); const K = N / mr.s;
+    list.forEach((s, n) => {
+      const u = s.u * K, [col, cut] = chans[n]; mg.setTransform(u, 0, 0, u, (s.x - mr.x) * K, N - (s.y - mr.y) * K); let arm = null; const a = w.arm;
+      if (s.lead && a.out > .02) arm = { out: a.out, side: a.side, x: (a.x - s.x) / s.u, y: (s.y - a.y + (A.grip >= 1 ? .055 * fistSize(s) : 0)) / s.u, grip: A.grip };
+      if (s.lead) armNow = arm; const shock = A.shock > 0, look = lookAt(w, s); F.count(mg, col, cut, { lean: s.lead ? A.lean : 0, sway: A.pt * 2.2, flap: sin(A.pt * 13) * .8, ear: s.ear * (shock ? .75 : 1) * (s.lead && A.bump > .12 ? .1 : 1), open: s.lead ? eyesOpen() : .9, plain: !s.lead, look, mood: shock ? 'oh' : w.held && w.held !== 'cart' ? 'grin' : 'smirk', arm });
+    });
+  }
+  const eyesOpen = () => A.open * (blink(A.pt, 1) ? .08 : 1) * (A.shock > 0 ? 1.35 : 1) * (A.bump > .2 ? .12 : 1);
+  const blink = (t, seed) => { const k = floor(t / 2.7), p = t / 2.7 - k; return p > .3 + rnd(k, seed) * .6 && p < .345 + rnd(k, seed) * .6; };
+  function lookAt(w, s) { let tx = null, ty = 0, d = 3.2; if (w.arm.reach && w.arm.out > .1) { tx = w.arm.x; ty = w.arm.y; } else if (w.man.torch.on && hypot(w.man.x - s.x, w.man.y + 1 - s.y) < 4) { tx = w.man.x; ty = w.man.y + 1.2; } else for (const id in w.things) { const o = w.things[id], q = hypot(o.x - s.x, o.y - s.y); if (q < d && !['lock', 'hand', 'caretaker'].includes(o.at)) { d = q; tx = o.x; ty = o.y; } } if (tx === null) return [clamp(A.lean * 3, -1, 1), 0]; const l = hypot(tx - s.x, ty - s.y) || 1; return [(tx - s.x) / l, -(ty - s.y) / l]; }
+
+  // ---------- one picture
+  V.draw = (w, dt = 0, { ghost = null, intro = null } = {}) => { if (!w) return; { const n = performance.now(), d = n - pace.last; pace.last = n; if (d < 250) pace.avg += (d - pace.avg) * .06; } if (A.tour !== null && !(intro === 0)) A.tour += dt; V.lastWorld = w; animate(w, dt); camera(w, dt); picture(w, ghost, intro); };
+  V.still = (w, { tour = false } = {}) => { A.parts.length = 0; A.bump = 0; A.badge = -1; A.nope = A.wob = A.fist = A.hm.t = A.need = 0; A.hit = {}; A.peek = null; A.tour = tour && tall ? 0 : null; A.tw = { x: w.want.x, y: w.want.y }; A.shake = A.shock = A.lean = A.vx = A.show = 0; A.open = 1; A.hx = null; A.pops.fill(0); A.swing.fill(0); w.lamps.forEach((l, i) => A.was[i] = l.on); A.t = A.pt = 2; animate(w, Infinity); camera(w, Infinity); picture(w); };
+  function animate(w, dt) {
+    const real = dt === Infinity ? 0 : dt; A.t += real; if (A.t - A.pt >= 1 / 12) A.pt = floor(A.t * 12) / 12;
+    const hx = w.lead >= 0 ? w.head.x : w.bat.x; if (A.hx !== null && real > 0 && abs(hx - A.hx) < 1) A.vx = ease(A.vx, clamp((hx - A.hx) / real, -3, 3), 9, real); A.hx = hx; if (real && A.pt !== A.pose) { A.pose = A.pt; A.lean = clamp(A.vx * .11, -.3, .3) - (A.bump > .1 ? A.side * .16 * sin(A.bump * 22) : 0); }
+    w.lamps.forEach((l, i) => { if (l.on !== A.was[i]) { A.was[i] = l.on; if (l.on) { A.pops[i] = 1; A.open = 0; } A.swing[i] = 1; } A.pops[i] = max(0, A.pops[i] - real * 3); A.swing[i] = max(0, A.swing[i] - real * .9); });
+    if (w.lead >= 0) A.open = min(1, A.open + real * 2.6 * (A.pops.some(p => p > .3) ? .2 : 1)); A.shock = max(0, A.shock - real); A.bump = max(0, A.bump - real); for (const k of ['nope', 'wob', 'fist', 'need']) A[k] = max(0, A[k] - real); A.hm.t = max(0, A.hm.t - real); for (const k in A.hit) A.hit[k] = max(0, A.hit[k] - real); if (A.peek && (A.peek.t -= real) <= 0) A.peek = null;
+    { const h = w.held && w.lead >= 0 ? 1 : 0; if (dt === Infinity) A.grip = h; else if (!h) A.grip = 0; else if (A.pt === A.pose && A.gp !== A.pt) { A.gp = A.pt; A.grip = min(1, A.grip + .5); } } // open, closing, closed
+    const done = w.locks.schlossStern && w.locks.schlossMond, lid = w.bat.mode === 'coffin' ? clamp(((w.tm || 0) - .4) / .7, 0, 1) : w.over === 'won' ? 1 : done ? 0 : 1; A.caseOpen = ease(A.caseOpen, done && w.bat.mode !== 'coffin' ? 1 : 0, 5, dt); A.lid = w.bat.mode === 'coffin' ? lid : ease(A.lid, lid, 4, dt);
+    if (A.cartX !== null) A.roll += (w.cart.x - A.cartX) / .07; A.cartX = w.cart.x; A.net = w.man.mode === 'catch' ? (dt === Infinity ? 2 : min(2, A.net + real * 3)) : 0; A.shake = calm ? 0 : max(0, A.shake - real * 3);
+    for (const p of A.parts) { p.age += real; p.x += (p.vx || 0) * real; p.y += (p.vy || 0) * real; if (p.g) p.vy -= p.g * real; } A.parts = A.parts.filter(p => p.age < p.life);
+    if (w.lead >= 0) A.last = { x: w.head.x, y: w.head.y, h: w.h || 1, floor: w.floor };
+  }
+  function camera(w, dt) {
+    const lead = w.lead >= 0, b = w.bat, giant = lead && w.lamps[w.lead].id === 'leuchter', h = giant ? w.h : 0, x = lead ? w.head.x : b.x;
+    // what has to be seen: head and bat with room around them; with a key in the giant's hand also both locks and the coffin
+    const pad = lead ? min(.5, .3 * w.h) : .5; let lo = min(x - pad, b.x - .5), hi = max(x + pad, b.x + .5), far = max(base * mix(1, .6, clamp((h - 2.3) / 2.5, 0, 1)), min(base, W / 6.7));
+    if (giant && w.h > 1.8 && w.head.x > 6.3 && (w.held === 'stern' || w.held === 'mond' || (w.turning?.id || w.arm.reach || '').startsWith('schloss'))) { hi = max(hi, H.coffin.x1 + .45); far = min(far, W / (hi - lo)); }
+    far = max(base * .56, min(far, max(base * .56, W / (hi - lo)))); cam.k = ease(cam.k, far, 2.6, dt);
+    const half = W / 2 / cam.k, dead = half / 3; let to = cam.x; if (dt !== Infinity) A.show = max(0, A.show - dt);
+    if (dt === Infinity) to = x; else if (A.show && w.lamps[2].on) to = 6; /* the chandelier has its moment */ else if (x > cam.x + dead) to = x - dead; else if (x < cam.x - dead) to = x + dead;
+    to = hi - lo > 2 * half ? clamp(x, hi - half, lo + half) : clamp(to, hi - half, lo + half); to = clamp(to, half - .3, max(half - .3, 12.3 - half));
+    if (A.tour !== null && dt !== Infinity && (lead || (b.mode !== 'fly' && b.mode !== 'hang') || hypot(w.want.x - A.tw.x, w.want.y - A.tw.y) > .2 || A.tour > TOUR)) A.tour = null; // whoever acts has seen enough
+    if (A.tour !== null) { const p = clamp((A.tour - .4) / (TOUR - .4), 0, 1), e = p * p * (3 - 2 * p); cam.x = mix(clamp(9.7, half - .3, 12.3 - half), to, calm ? +(p > .5) : e); } else cam.x = ease(cam.x, to, 5, dt); V.touring = A.tour !== null; frame();
+  }
+  const TOUR = 2.6;
+  function picture(w, ghost, intro) {
+    if (intro === true) intro = w.lamps.some(l => l.on) ? 1 : clamp(w.clock / 4 - .2, 0, .55); const dark = intro === null || intro === false || intro === undefined ? 1 : intro, list = shadowList(w), b = w.bat; armNow = null; if (list.length) drawMask(w, list);
+    if (gl && !V.lost) {
+      const K = glCanvas.width / W; gl.viewport(0, 0, glCanvas.width, glCanvas.height); if (list.length) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, maskC); }
+      const o = V.toHouse(0, Hh), px = 1 / (cam.k * K); gl.uniform4f(U.uCam, o.x, o.y, px, 1.7 / cam.k); gl.uniform4f(U.uMR, list.length ? mr.x : -99, mr.y, 1 / mr.s, clamp(.5 * N / mr.s * px, .06, .34));
+      const L = [], C = [], P = []; w.lamps.forEach((l, i) => { L.push(l.x, l.y, l.z, l.on ? l.cd : 0); const n = list.findIndex(s => s.i === i); C.push(+(n === 0), +(n === 1), +(n === 2)); const p = A.pops[i]; P.push(p > .75 ? 1.15 : p > .55 ? .35 : p > .4 ? .95 : p > .3 ? .6 : 1); });
+      gl.uniform4fv(U.uL, L); gl.uniform3fv(U.uCh, C); gl.uniform4fv(U.uPow, P); { const q = glK < 1 ? .62 : 1; gl.uniform4f(U.uDens, 42 * q, 42 * q, 60 * q, 42 * q); } const T = w.man.torch; gl.uniform4f(U.uT, T.x, T.y, T.r, T.on && A.net < .9 ? 1 : 0); gl.uniform3f(U.uM, w.moon, w.cart.x, dark); gl.uniform4f(U.uB, b.x, b.y, b.mode === 'coffin' ? 0 : 1, list.length ? .02 * list[0].u : .02); gl.uniform4fv(U.uLead, w.lamps.map((l, i) => +(!!list[0]?.lead && list[0].i === i))); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else if (!V.lost) drawPlain(w, list);
+    front(w, list, ghost, dark);
+  }
+
+  // ---------- everything in front of the wall
+  function front(w, list, ghost, dark) {
+    const k = cam.k * dpr, t = A.pt, b = w.bat, sx = A.shake ? sin(A.t * 70) * A.shake * 3 : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, inkCanvas.width, inkCanvas.height); if (V.lost) drawPlain(w, list); g.setTransform(1, 0, 0, 1, 0, 0); sky(w); g.setTransform(1, 0, 0, 1, 0, 0);
+    { const f = F.FRONT, x0 = max(f.x0, cam.x - W / 2 / cam.k), x1 = min(f.x1, cam.x + W / 2 / cam.k), top = min(f.y1, V.toHouse(0, 0).y), bot = max(f.y0, V.toHouse(0, Hh).y), [X, Y] = toS(x0, top), all = () => g.drawImage(frontC, (x0 - f.x0) * frontK, (f.y1 - top) * frontK, (x1 - x0) * frontK, (top - bot) * frontK, X * dpr, Y * dpr, (x1 - x0) * k, (top - bot) * k), s = list[0]?.lead && list[0];
+      if (s && s.x > 4 && s.x < 8) { const [fx, fy] = toS(s.x, s.y - .02 * s.h), face = r => { g.save(); g.beginPath(); if (r) g.rect(0, 0, inkCanvas.width, inkCanvas.height); g.ellipse(fx * dpr, fy * dpr, .12 * s.h * k, .15 * s.h * k, 0, 0, 7); g.clip('evenodd'); all(); g.restore(); }; face(true); g.globalAlpha = .12; face(false); g.globalAlpha = 1; } else all(); } // the stairs never cross out his face
+    const [ox, oy] = toS(0, 0); g.setTransform(k, 0, 0, k, (ox + sx) * dpr, oy * dpr); // from here on metres, y down
+    const on = id => w.lamps.find(l => l.id === id).on, lead = w.lead >= 0 ? w.lamps[w.lead] : null, call = (A.t * .8) % 1, held = w.held, open = w.locks.schlossStern && w.locks.schlossMond, H0 = lead ? w.head : null;
+    clocks(w); const seen = x => abs(x - cam.x) < W / 2 / cam.k + 1.2;
+    // coffin, locks, hooks, box
+    if (seen(9.7)) { const c = H.coffin, lit = on('leuchter'); at(g, c.x0, -c.y0, 1, () => { F.coffin(g, c.x1 - c.x0, c.y1 - c.y0, { open: A.caseOpen, lid: A.lid, inside: b.mode === 'coffin', lit, glow: open }); if (open && b.mode !== 'coffin' && b.mode !== 'toCoffin') ring(1.12, -.72, .55 + call * .35, 1 - call); });
+      for (const l of H.locks) if (l.id !== 'kasten' && A.caseOpen < .3 && A.lid > .7) F.lock(g, l.id, l.x, -l.y, w.locks[l.id], w.turning?.id === l.id ? w.turning.p : 0, held === l.thing && !w.turning ? call || .01 : dark < 1 ? call : 0); }
+    for (const h of H.hooks) if (seen(h.x)) { const s = w.lead === 2 && list[0], over = s && abs(h.x - s.x) < .2 * s.h && h.y < s.y + .1 * s.h; if (over && hypot(h.x - s.x, h.y - s.y) < .17 * s.h) continue; g.globalAlpha = over ? .28 : 1; F.hook(g, h.x, -h.y, !over && held && held !== 'cart' && held !== 'hebel' && w.free !== held && !Object.values(w.things).some(o => o.at === h.id) ? call || .01 : 0); g.globalAlpha = 1; } // the giant's shadow lies on the hooks too
+    { const l = H.locks[0], full = w.locks.kasten; F.leverBox(g, l.x, -l.y, full, { down: full && !on('leuchter'), call: held === 'hebel' || (full && !on('leuchter') && on('kammer')) ? call || .01 : 0 }); }
+    if (seen(w.cart.x)) at(g, w.cart.x, -H.cart.floor, 1, () => F.cart(g, H.cart, on('biblio'), A.roll, w.lead === 3 && held !== 'cart' && w.moon > 0 ? call || .01 : 0));
+    if (seen(2.3)) F.outlined(g, () => { const c = H.cart, X = c.max + c.w; g.beginPath(); g.moveTo(X + .015, -c.floor); g.lineTo(X + .015, -c.floor - .1); g.lineTo(X + .22, -c.floor); g.closePath(); }, '#4a4590', .012, .01, F.LILAC); // stop for the cart
+    if (armNow && lead && w.arm.k >= HOLD && min(w.arm.x, list[0].x) < w.cart.x + H.cart.w + .15 && w.arm.y > H.cart.floor && w.arm.y < H.cart.floor + H.cart.h + .3) { const c = H.cart; g.save(); g.beginPath(); g.rect(w.cart.x - .03, -c.floor - c.h - .03, c.w + .2, c.h + .1); g.clip(); at(g, list[0].x, -list[0].y, list[0].u, () => { for (const [q, e] of [[LILAC, .014 / list[0].u], [INK, 0]]) { g.fillStyle = g.strokeStyle = q; g.lineWidth = e * 2; g.lineJoin = 'round'; F.reachOut(e ? edged(g) : g, armNow, A.lean, A.pt * 2.2); } }); g.restore(); } // his arm falls on the trolley too
+    // rays that tie the shadow to the bat
+    if (lead && list[0]?.lead && w.ready !== false) { const s = list[0]; g.lineCap = 'round'; for (const q of [-1, 1]) { const gr = g.createLinearGradient(lead.x, -lead.y, s.x + q * .262 * s.u, -(s.y + .085 * s.u)); gr.addColorStop(0, 'rgba(255,241,207,.95)'); gr.addColorStop(1, 'rgba(255,241,207,.25)'); g.strokeStyle = gr; g.lineWidth = 1.7 / cam.k; g.beginPath(); g.moveTo(lead.x, -lead.y + .05); g.lineTo(s.x + q * .262 * s.u, -(s.y + .085 * s.u)); g.stroke(); } }
+    { const T = w.man.torch; if (T.on && A.net < .9 && b.mode !== 'coffin' && hypot(b.x - T.x, b.y - T.y) < T.r) { g.save(); g.beginPath(); g.arc(T.x, -T.y, T.r, 0, 7); g.clip(); g.fillStyle = INK; at(g, b.x, -b.y, 1.25, () => F.batShape(g, sin(A.pt * 20))); g.restore(); } } // the torch throws the shadow of the bat herself: seen
+    if (w.moon < 1) { const q = H.moon; g.fillStyle = `rgba(15,14,42,${((1 - w.moon) * .8).toFixed(2)})`; g.fillRect(-.2, -q.y1, .12, q.y1 - q.y0); }
+    // things
+    for (const id in w.things) { const o = w.things[id]; if (o.at === 'lock' || !seen(o.x)) continue; const hand = o.at === 'hand', tw = A.swingT[id] ||= { a: 0, v: 0, x: o.x }, near = lead && !held && hypot(o.x - w.head.x, o.y - w.head.y) < 2.6; let rot = 0, s = 1;
+      if (w.turning && w.turning.id !== 'kasten' && hand) continue; if (hand) rot = clamp(-A.vx * .16, -.5, .5) + sin(t * 3) * .06; else if (o.at === 'fall') rot = A.t * 9; else if (o.at === 'floor') rot = 1.35; else if (o.at[0] === 'H') rot = sin(t * 1.3 + o.x) * .05; else if (o.at === 'caretaker') { s = .62; rot = .5; }
+      if (A.hit[id] > 0) rot += sin(A.t * 22) * A.hit[id] * .5; const hangs = o.at[0] === 'H' || o.at === 'board' || (o.at === 'place' && id !== 'hebel'); F.thing(g, id, o.x, -o.y - (o.at === 'floor' ? -.17 : 0), { rot, s, glow: near && !hangs * 0 && o.at !== 'fall' && o.at !== 'caretaker' ? call || .01 : 0 }); }
+    if (held && list[0]?.lead && A.grip >= 1 && w.arm.k >= HOLD && !w.turning) F.fist(g, w.arm.x, -w.arm.y, fistSize(list[0]), w.arm.side);
+    if (w.turning) { const l = H.locks.find(q => q.id === w.turning.id), box = l.id === 'kasten', p = w.turning.p, r = box ? .42 : .31; // the key comes from below, so that star or moon stay visible above it
+      if (!box && held) { F.thing(g, held, l.x, -l.y + .24, { s: .62, rot: PI + sin(p * PI) * .5 }); if (list[0]?.lead) F.fist(g, l.x, -l.y + .27, 1.05, w.arm.side); }
+      g.lineCap = 'round'; for (const [c, e] of [[INK, .1], [CREAM, .055]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.arc(l.x, -l.y, r, -PI / 2, -PI / 2 + max(.05, p) * 6.283); g.stroke(); } }
+    // eyes of a pale count
+    if (list[0]?.lead) { const s = list[0], k = strength(H, w.lamps, w.lead, s.x, s.y, w.cart.x, w.moon, w.man.torch); if (k < HOLD && k > .045) at(g, s.x, -s.y, s.u, () => F.eyes(g, { open: eyesOpen(), look: lookAt(w, s), lean: A.lean })); }
+    for (const id in A.hit) if (A.hit[id] > 0 && id === 'kasten') ring(H.locks[0].x, -H.locks[0].y, .3 + (.9 - A.hit[id]) * .3, A.hit[id]); if (A.need > 0) { F.wantedHand(g, H.locks[0].x - .46 + .06 * sin(A.pt * 6), -H.locks[0].y, 1.7 * min(1, A.need * 4)); }
+    if (A.peek) { const q = A.peek, l = sin(q.t * 5); at(g, q.x, -q.y + q.h * .02, q.h * .92, () => { for (const e of [-1, 1]) { g.fillStyle = F.CREAM; g.beginPath(); g.ellipse(e * .05, -.07, .04, .032, 0, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(e * .05 + l * .018, -.07, .016, 0, 7); g.fill(); } }); }
+    // lamps
+    const dir = w.man.dir, m = w.man; w.lamps.forEach((l, i) => { if (!seen(l.x)) return; const h = H.lamps[i], sw = sin(A.t * 7) * A.swing[i] * .16, pull = m.mode === 'switch' && m.goal && m.goal.lamp === i, hang = (b.mode === 'knob') && w.goalTap?.lamp === i;
+      if (h.knob) { let kx = h.knob.x - l.x, ky = l.y - h.knob.y; if (pull) { kx = m.x + dir * .3 - l.x; ky = l.y - m.y - 1.62; } else if (hang) ky += .05 + sin(min(1, (w.tm || 0) / .35) * PI) * .1; else kx += sin(A.t * 5) * A.swing[i] * .1; const nearest = !w.lamps.some(q => q.on) && abs(l.x - b.x) < 2.2 && abs(l.y - b.y) < 2.2 && b.mode !== 'toKnob'; g.save(); g.translate(l.x, -l.y); F.cord(g, kx, ky, nearest || (dark < 1 && i === 0 && !l.on) ? call || .01 : 0, l.on); g.restore(); }
+      at(g, l.x, -l.y, 1, () => (h.box ? F.chandelier : F.lamp)(g, { on: l.on, pop: A.pops[i], swing: sw, hot: !l.on && i === 0 && dark < 1 })); });
+    caretaker(w, on);
+    // bat
+    if (ghost?.bat) { g.globalAlpha = .4; F.bat(g, ghost.bat.x, -ghost.bat.y, SPAN, { flap: sin(A.t * 20), dim: true }); g.globalAlpha = 1; }
+    if (b.mode === 'caught' ) { const [nx, ny] = F.netAt(A.net), inNet = A.net > .9, q = inNet ? 1 : clamp((A.net - .6) / .3, 0, 1) ** 2; F.bat(g, mix(b.x, m.x + dir * nx, q), mix(-b.y, -m.y + ny, q), SPAN, { flap: sin(A.t * 30), mood: 'oh', tilt: sin(A.t * 17) * .3 }); if (inNet) at(g, m.x + dir * nx, -m.y + ny, 1, () => F.netFront(g)); }
+    else if (b.mode !== 'coffin') batNow(w);
+    effects(w); if (tall) badge(w);
+  }
+  /** The same context, but every filled shape also gets a rim. */
+  const edged = c => new Proxy(c, { get: (t, k) => k === 'fill' ? () => { t.fill(); t.stroke(); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k], set: (t, k, v) => { t[k] = v; return true; } });
+  const ring = (x, y, r, a) => { g.strokeStyle = `rgba(255,205,40,${(.85 * a).toFixed(3)})`; g.lineWidth = .03; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
+  function batNow(w) {
+    const b = w.bat, t = A.pt, size = max(SPAN, 24 / cam.k), up = clamp(b.vy || 0, -2, 2), sp = hypot(b.vx || 0, b.vy || 0), scared = w.man.sees === 'bat' || w.man.alarm > .5 || A.nope > 0, bl = blink(t, 5), wob = A.nope > 0 ? sin(A.t * 26) * .45 * min(1, A.nope * 2) : A.wob > 0 ? sin(A.t * 20) * A.wob : 0; let lx = 0, ly = 0; if (w.lead >= 0) ly = .6; else { let d = 9; for (const id in w.things) { const o = w.things[id], q = hypot(o.x - b.x, o.y - b.y); if (q < d) { d = q; lx = (o.x - b.x) / q; ly = (b.y - o.y) / q; } } } if (scared) { const q = hypot(w.man.x - b.x, w.man.y + 1.4 - b.y) || 1; lx = (w.man.x - b.x) / q; ly = (b.y - w.man.y - 1.4) / q; }
+    if (b.mode === 'hang') return F.bat(g, b.x, -b.y - .15 + .01, size * 1.25, { hang: 1, blink: bl, look: [lx, ly], tilt: sin(t * 1.6) * .07 + wob, mood: scared ? 'oh' : 'smirk' });
+    if (b.mode === 'knob') return F.bat(g, b.x, -b.y - .1 + .06, size * 1.1, { hang: 1, tilt: sin(A.t * 14) * .3, look: [0, 1], mood: 'happy' });
+    const f = floor((A.t * (9 + min(5, sp * 2) + up)) * 1) , flap = [-.75, .1, .95, .3][((f % 4) + 4) % 4]; F.bat(g, b.x, -b.y + flap * .02, size, { flap, tilt: clamp((b.vx || 0) * .09, -.35, .35) + wob, look: [lx, ly], blink: bl, mood: scared ? 'oh' : 'smirk' });
+  }
+  function clocks(w) { // clock in the stairwell and on the kitchen wall show the time of the night
+    const m = w.clock, hm = m / 60 * PI / 6, mm = m / 60 * PI * 2; for (const [x, y, r] of [[6.42, 1.33, .15]]) { g.lineCap = 'round'; for (const [c, e] of [[INK, .022]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.moveTo(x, -y); g.lineTo(x + sin(mm) * r * .82, -y - cos(mm) * r * .82); g.moveTo(x, -y); g.lineTo(x + sin(hm) * r * .52, -y - cos(hm) * r * .52); g.stroke(); } }
+  }
+  function sky(w) {
+    const hy = cam.sky - .3 * cam.k; const K = dpr; g.setTransform(K, 0, 0, K, 0, 0); g.fillStyle = '#b9b4e6'; for (let i = 0; i < 46; i++) { const x = ((rnd(i, 1) * 1.3 * max(W, 500) - cam.x * 7) % (W + 20) + W + 20) % (W + 20) - 10, y = rnd(i, 2) * (cam.sky - 4), s = (rnd(i, 3) > .8 ? 2.2 : 1.2) * (sin(A.pt * (1 + rnd(i, 4) * 2) + i) > .92 ? .4 : 1); g.globalAlpha = .35 + rnd(i, 5) * .55; g.fillRect(x, y, s, s); } g.globalAlpha = 1;
+    const strip = (W - 12.6 * cam.k) / 2, side = strip > 50 && hy < 60, top = cam.sky - .44 * cam.k; if (!side && top < 26) return; // a low sky: the moon hangs beside the house, or nowhere
+    const r = side ? clamp(strip * .26, 14, 24) : clamp(min(hy * .24, top * .38), 9, 30), x = side ? strip * .5 : W * .3 - (cam.x - 2) * 4, y = side ? max(92, Hh * .3) : clamp(hy * .42, r + 4, 120); g.save(); g.translate(x, y); g.scale(r, r); if (side) { g.beginPath(); g.rect(-x / r, -9, (strip - .35 * cam.k) / r, 18); g.clip(); } g.fillStyle = '#c9dcf2'; g.strokeStyle = INK; g.lineWidth = .1; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.fillStyle = '#96bee1'; g.beginPath(); g.arc(0, 0, 1, -1.2, 1.9); g.quadraticCurveTo(.55, .3, .36, -.93); g.fill(); for (const [a, c, d] of [[-.35, -.3, .2], [.1, .35, .14], [-.45, .4, .11], [.25, -.45, .1]]) { g.beginPath(); g.arc(a, c, d, 0, 7); g.fill(); }
+    const cl = (dx, a, s) => { g.save(); g.translate(dx, .15); g.scale(s, s); g.globalAlpha = a; g.fillStyle = '#2b2760'; g.beginPath(); g.moveTo(-1.9, .55); g.quadraticCurveTo(-2.1, .05, -1.35, .02); g.quadraticCurveTo(-1.1, -.75, -.3, -.5); g.quadraticCurveTo(.2, -1.1, .85, -.45); g.quadraticCurveTo(1.6, -.5, 1.6, .05); g.quadraticCurveTo(2.2, .2, 1.95, .55); g.closePath(); g.fill(); g.strokeStyle = '#4a4590'; g.lineWidth = .07; g.stroke(); g.restore(); }; cl((w.moon) * 4.2 + .1, 1, 1); cl(w.moon * -5 - 3.4, .7, .8); g.restore();
+  }
+  function caretaker(w, on) {
+    const m = w.man, t = m.torch, x = m.x, y = m.y, lit = w.lamps.some(l => l.on && lux(H, l, x, y + 1.1, .9) > 0), sit = m.mode === 'sit', ch = H.chair; if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.2) { at(g, ch.x - .02, 0, 1, () => F.chair(g, on('kueche'))); }
+    if (abs(x - cam.x) < W / 2 / cam.k + 2) {
+      const dx = (t.x - x) * m.dir, dy = t.y - (y + .95), aim = dx > .05 ? clamp(atan2(-dy, dx), -1.35, 1.1) : dy > 1 ? -1.35 : dy < -.5 ? 1.1 : -.2, // while he turns round the light comes after him
+         sg = m.goal, switching = m.mode === 'switch', lamp = switching && sg ? H.lamps[sg.lamp] : null; let reach = null;
+      if (lamp) reach = lamp.knob ? [.3, -1.62] : [(H.locks[0].x - x) * m.dir, -1.2];
+      if (t.on && m.mode !== 'catch') { const [hx, hy] = F.torchHand(aim), X = x + m.dir * hx, Y = y + hy, L = hypot(t.x - X, t.y - Y) || 1, nx = -(t.y - Y) / L, ny = (t.x - X) / L; const gr = g.createLinearGradient(X, -Y, t.x, -t.y); gr.addColorStop(0, 'rgba(255,251,233,.9)'); gr.addColorStop(1, 'rgba(255,251,233,.18)'); g.fillStyle = gr; for (let i = -6; i <= 6; i++) { const q = i / 6 * .97 * t.r, e = .017; g.beginPath(); g.moveTo(X, -Y); g.lineTo(t.x + nx * (q - e), -(t.y + ny * (q - e))); g.lineTo(t.x + nx * (q + e), -(t.y + ny * (q + e))); g.fill(); } }
+      const T = A.pt, yw = sit ? max(0, sin(T * .37 + 1) - .82) * 5.5 : 0, gone = !m.quiet && sit && m.alarm < .1 && !['place', 'board', 'caretaker'].includes(w.things.stern.at) && 'stern', puzzle = gone && (T % 15 > 12 || (A.hm.t > 0 && A.hm.why === 'board')), hookOk = t.on && (passed(w) || (A.hm.t > 0 && A.hm.why === 'hook' && ['stern', 'mond'].find(id => w.things[id].at[0] === 'H'))), lampGoal = m.mode === 'walk' && sg?.kind === 'light' && w.lamps[sg.lamp]?.on && abs(H.lamps[sg.lamp].x - x) < 3.4;
+      g.save(); g.translate(x, -y); g.scale(m.dir, 1); F.man(g, { mode: m.mode, walk: (m.walked || 0) / .545 + (m.foot || 0), t: T, aim, torch: t.on, blink: blink(T, 9), yawn: min(1, yw), reach, fist: lampGoal || A.fist > 0, scratch: (m.mode === 'search' && sin(T * 1.7) > .1) || puzzle, net: A.net, lit, sees: !!m.sees || m.alarm > .45 }); g.restore();
+      const by = -(y + (sit ? 1.95 : 2.05)); if (m.alarm > .03) { const a = m.alarm, hot = m.sees || m.mode === 'stare' || m.mode === 'catch' || sg?.kind === 'bat', s = .55 + .45 * a; at(g, x, by, s, () => sign(hot && (a > .55 || sg?.kind === 'bat') ? '!' : '?', a, hot)); } // question mark that fills up
+      else if (m.mode === 'walk' && lampGoal && sin(T * 2) > -.2) at(g, x - m.dir * .1, by, 1, () => mutter(T)); else if (puzzle) thought(x + .02, by - .1, gone, false); else if (hookOk) thought(x - m.dir * .1, by - .1, hookOk, true); else if (A.hm.t > 0 && A.hm.why === 'light') at(g, x + .05, by, 1, () => mutter(T)); else if (sit && yw < .1 && !w.lamps.some((l, i) => l.on && i !== 1) && sin(T * .9) > .6) note(x, by, T);
+    }
+    if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.6) at(g, ch.x + .78, 0, 1, () => F.table(g, on('kueche')));
+  }
+  /** A key on a hook that lies in his light: in order for him, that is what hooks are for. */
+  const passed = w => { const t = w.man.torch; for (const id of ['stern', 'mond']) { const o = w.things[id]; if (o.at[0] === 'H' && hypot(o.x - t.x, o.y - t.y) < t.r + .1) return id; } return null; };
+  /** What he thinks: a key on its hook with a tick (fine), or an empty hook with a question mark (where is it?). */
+  function thought(x, y, id, fine) { at(g, x, y, 1, () => { for (const [a, b, r] of [[-.02, .27, .035], [.03, .19, .055]]) F.outlined(g, () => { g.beginPath(); g.arc(a, b, r, 0, 7); }, CREAM, .014, 0); F.outlined(g, () => { g.beginPath(); g.ellipse(.06, -.08, .36, .24, 0, 0, 7); }, CREAM, .018, .01);
+    if (fine) { F.hook(g, -.08, -.1); F.thing(g, id, -.08, -.08, { s: .62 }); g.strokeStyle = F.GREEN; g.lineWidth = .05; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(.12, -.08); g.lineTo(.19, 0); g.lineTo(.3, -.18); g.stroke(); } else { F.hook(g, -.06, -.02); at(g, .2, -.08, .8, () => sign('?', 0, false)); } }); }
+  function sign(c, a, hot) { g.save(); g.lineJoin = 'round'; F.outlined(g, () => { g.beginPath(); g.moveTo(-.04, .2); g.lineTo(.03, .32); g.lineTo(.08, .19); g.arc(0, 0, .21, 1.2, 1.2 + 6); g.closePath(); }, hot ? '#d63c30' : CREAM, .02, .016, CREAM); if (!hot) { g.save(); g.beginPath(); g.arc(0, 0, .19, 0, 7); g.clip(); g.fillStyle = '#ffcd28'; g.fillRect(-.3, .2 - .4 * a, .6, .5); g.restore(); } g.strokeStyle = hot ? CREAM : INK; g.fillStyle = g.strokeStyle; g.lineWidth = .055; g.lineCap = 'round'; g.beginPath(); if (c === '!') { g.moveTo(0, -.11); g.lineTo(0, .015); } else { g.arc(0, -.055, .058, -2.9, .9); g.quadraticCurveTo(.0, .02, 0, .035); } g.stroke(); g.beginPath(); g.arc(0, .115, .03, 0, 7); g.fill(); g.restore(); }
+  function mutter(T) { F.outlined(g, () => { g.beginPath(); g.moveTo(-.05, .14); g.lineTo(.02, .27); g.lineTo(.09, .13); g.ellipse(0, 0, .3, .15, 0, 1.2, 1.2 + 6); g.closePath(); }, CREAM, .016, .01); g.strokeStyle = INK; g.lineWidth = .026; g.beginPath(); for (let i = 0; i <= 16; i++) { const x = -.2 + i * .025, y = sin(i * 1.9 + floor(T * 5)) * .05 * (i % 5 ? 1 : .2); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  /** On a phone he is often outside the picture: a badge at that edge, at his height, larger as he comes nearer. */
+  function badge(w) {
+    const m = w.man, half = W / 2 / cam.k, off = abs(m.x - cam.x) - half, side = m.x > cam.x ? 1 : -1, up = m.mode !== 'sit', lamp = m.torch.on && abs(m.torch.x - cam.x) < half - .2, want = off > .15 && !lamp && m.x < 13 && w.over === null && V.touring !== true && (up || m.alarm > .05) ? 1 : 0; A.badge = A.badge < 0 ? want : clamp(A.badge + (want ? .12 : -.2), 0, 1); if (A.badge <= 0) return;
+    const near = clamp(1.25 - off / 5, .5, 1), hot = m.sees || m.mode === 'stare' || m.goal?.kind === 'bat', K = dpr, r = (15 + 13 * near) * A.badge, [, y0] = toS(0, m.y + 1.35), x = side > 0 ? W - r - 9 : r + 9, y = clamp(y0, 80, Hh - 50) + (up ? abs(sin(A.pt * 7)) * -3 : 0); g.setTransform(K * r, 0, 0, K * r, x * K, y * K); g.lineJoin = g.lineCap = 'round';
+    F.outlined(g, () => { g.beginPath(); g.arc(0, 0, 1, .42, 5.863); g.lineTo(1.32, 0); g.closePath(); if (side < 0) { g.beginPath(); g.arc(0, 0, 1, 3.5616, 2.7216 + 6.2832); g.lineTo(-1.32, 0); g.closePath(); } }, hot ? F.RED : '#565098', .09, .07);
+    g.save(); g.scale(side, 1); // his cap, nose and moustache
+    F.outlined(g, () => { g.beginPath(); g.arc(-.05, .12, .5, 0, 7); }, '#e9a06f', .05, 0); F.outlined(g, () => { g.beginPath(); g.moveTo(-.62, -.02); g.quadraticCurveTo(-.66, -.68, -.05, -.7); g.quadraticCurveTo(.5, -.68, .48, -.16); g.lineTo(.74, -.08); g.quadraticCurveTo(.74, .02, .5, .0); g.quadraticCurveTo(-.05, -.16, -.62, -.02); g.closePath(); }, F.BLUE, .05, 0); g.fillStyle = F.GOLD; g.beginPath(); g.arc(.2, -.4, .1, 0, 7); g.fill();
+    F.outlined(g, () => { g.beginPath(); g.moveTo(-.12, .42); g.quadraticCurveTo(.12, .2, .5, .36); g.quadraticCurveTo(.3, .56, -.12, .42); g.closePath(); }, '#e9e4f2', .035, 0); F.outlined(g, () => { g.beginPath(); g.arc(.4, .18, .15, 0, 7); }, '#f0805a', .04, 0); g.fillStyle = INK; g.beginPath(); g.arc(.12, .1, .06, 0, 7); g.fill(); g.restore();
+    if (m.alarm > .05 || hot) { g.setTransform(K * r * 2.6, 0, 0, K * r * 2.6, (x - side * r * .55) * K, (y - r * 1.25) * K); sign(hot ? '!' : '?', m.alarm, hot); }
+  }
+  function note(x, y, T) { g.save(); g.translate(x + .22 + sin(T * 2) * .05, y + .1 - ((T * .9) % 1) * .2); g.strokeStyle = g.fillStyle = F.LILAC; g.lineWidth = .022; g.beginPath(); g.moveTo(.035, 0); g.lineTo(.035, -.16); g.quadraticCurveTo(.06, -.1, .1, -.1); g.stroke(); g.beginPath(); g.ellipse(0, 0, .04, .028, -.3, 0, 7); g.fill(); g.restore(); } // he hums
+
+  // ---------- small pictures that answer an event
+  const FACES = [[2.98, 1.62, .58], [6, 4.42, 1.2], [4.86, 2.62, .7], [7.18, 5, .62]]; // ancestors on the wall: poked, they look back
+  const bump = (side, x, y) => { if (A.bump > .15) return; const h = A.last?.h || 1; A.bump = .5; A.side = side; A.shake = max(A.shake, .35); add({ kind: 'burst', x: x + side * .16 * h, y, life: .4, r: .22 * h, n: 7, col: '#fff1cf' }); };
+  const add = p => { if (A.parts.length < 90) A.parts.push({ age: 0, life: .6, ...p }); };
+  const flits = (n, x, y, spread, up = 1) => { for (let i = 0; i < n; i++) add({ kind: 'flit', x: x + (rnd(i, A.t) - .5) * spread, y: y + (rnd(i + 9, A.t) - .5) * spread, vx: (rnd(i, A.t + 3) - .5) * 3.2, vy: up * (.4 + rnd(i, A.t + 5) * 1.8), life: .6 + rnd(i, 7) * .5, s: .1 + rnd(i, 8) * .12 }); };
+  V.effect = e => {
+    const x = e.x, y = e.y; switch (e.e) {
+      case 'light': { const l = H.lamps.find(q => q.id === e.lamp), big = l.id === 'leuchter'; if (e.on) { add({ kind: 'burst', x: l.x, y: l.y, life: big ? .7 : .4, r: big ? 3 : 1.1, n: big ? 30 : 16, col: '#fff1cf' }); if (big) { A.shake = 1; A.show = 1.8; } } else { add({ kind: 'puff', x: l.x, y: l.y - .05, vy: .25, life: .9, s: .12 }); if (A.last) flits(big ? 14 : 8, A.last.x, A.last.floor + A.last.h * .7, A.last.h * .6); } break; }
+      case 'knob': add({ kind: 'burst', x, y, life: .25, r: .3, n: 8, col: '#fff1cf' }); break;
+      case 'grab': add({ kind: 'burst', x, y, life: .35, r: .42, n: 10, col: '#ffcd28' }); break;
+      case 'hook': case 'board': add({ kind: 'burst', x, y, life: .4, r: .38, n: 8, col: '#ffcd28' }); break;
+      case 'lock': add({ kind: 'burst', x, y, life: .6, r: .8, n: 16, col: '#ffcd28' }); A.shake = .5; break;
+      case 'clang': add({ kind: 'burst', x, y: y - .15, life: .4, r: .6, n: 12, col: '#fff1cf' }); add({ kind: 'wave', x, y: y - .2, life: .8, r: 1.7 }); A.shake = .6; break;
+      case 'bump': bump(e.side || e.dir || (e.x > 6 ? 1 : -1), x, y); break;
+      case 'nope': A.nope = .8; A.hit[e.id] = .9; add({ kind: 'burst', x, y, life: .3, r: .3, n: 6, col: '#fff1cf' }); if (e.id === 'kasten') A.need = 2.4; break; // she has no hands
+      case 'poke': if (e.id === 'bat') A.wob = .6; else if (e.id === 'graf') { A.open = 0; A.shock = max(A.shock, .7); } else if (e.id === 'man') A.fist = .9; else if (e.id) A.hit[e.id] = .9; else { const f = FACES.find(q => abs(q[0] - x) < q[2] * .5 && abs(q[1] - y) < q[2] * .6); if (f) A.peek = { x: f[0], y: f[1], h: f[2], t: 1.3 }; else add({ kind: 'puff', x, y, vy: .15, life: .5, s: .08 }); } break;
+      case 'hm': A.hm = { why: e.why, t: e.why === 'light' ? 1.2 : 2.6 }; break;
+      case 'chase': A.fist = 1.4; break;
+      case 'fade': case 'wipe': A.shock = .9; flits(e.e === 'wipe' ? 6 : 3, x, y, .5); break;
+      case 'step': add({ kind: 'puff', x, y: y + .05, vy: .1, life: .35, s: .06 }); break;
+      case 'pick': add({ kind: 'burst', x, y, life: .3, r: .3, n: 6, col: '#fff1cf' }); break;
+      case 'caught': A.shake = 1; add({ kind: 'burst', x, y, life: .5, r: .9, n: 14, col: '#fff1cf' }); break;
+      case 'won': add({ kind: 'wave', x: 9.8, y: 4, life: 1.4, r: 3 }); flits(14, 9.8, 4.2, 1); break;
+    }
+  };
+  function effects(w) {
+    for (const p of A.parts) { const f = p.age / p.life, x = p.x, y = -p.y; g.lineCap = 'round';
+      if (p.kind === 'burst') { g.strokeStyle = p.col; g.lineWidth = .035 * (1 - f) + .008; g.globalAlpha = 1 - f * f; g.beginPath(); for (let i = 0; i < p.n; i++) { const a = i / p.n * 6.283 + p.n, r0 = p.r * (.25 + .7 * f), r1 = p.r * (.25 + .75 * Math.sqrt(f)) + .08 * (i % 2); g.moveTo(x + cos(a) * r0, y + sin(a) * r0); g.lineTo(x + cos(a) * r1, y + sin(a) * r1); } g.stroke(); }
+      else if (p.kind === 'wave') { g.strokeStyle = CREAM; g.lineWidth = .02; for (const q of [0, .22]) { const r = p.r * clamp(f - q, 0, 1); if (r > 0) { g.globalAlpha = (1 - f) * .8; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } } }
+      else if (p.kind === 'puff') { g.globalAlpha = (1 - f) * .7; g.strokeStyle = F.LILAC; g.lineWidth = .018; for (const q of [-1, 0, 1]) { g.beginPath(); g.arc(x + q * p.s * (1 + f), y - abs(q) * .02 - f * p.s, p.s * (.5 + f * .6), 0, 7); g.stroke(); } }
+      else if (p.kind === 'flit') { g.globalAlpha = 1 - f * f; at(g, x, y, p.s * 2, () => { const fl = sin(p.age * 40 + p.x * 9); g.fillStyle = g.strokeStyle = F.LILAC; g.lineWidth = .09; g.lineJoin = 'round'; F.batShape(g, fl); g.fillStyle = INK; at(g, 0, 0, .86, () => F.batShape(g, fl)); }); }
+      g.globalAlpha = 1; }
+  }
+
+  initGL(); if (!gl) { N = 256; [maskC, mg] = new2d(N, N, { alpha: false, willReadFrequently: true }); } V.gl = () => gl; V.cam = cam; V.anim = A; V.strength = (w, x, y) => w.lead < 0 ? 0 : strength(H, w.lamps, w.lead, x, y, w.cart.x, w.moon, w.man.torch); V.resize();
+  Object.defineProperty(V, 'size', { get: () => [W, Hh, dpr] }); return V;
 }

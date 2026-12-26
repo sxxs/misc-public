@@ -1,9 +1,62 @@
-<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width"><style>html,body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas></canvas><script type=module>
-// Still pictures for looking at rooms: ?room=1&x=5&s=3&take=0,1&at=3 (seconds the torch has walked)
-import { createView } from './js/view.js'; import { createWorld, step, SMIN, zAt, scaleAt, lampX } from './js/sim.js'; import { LEVELS } from './js/levels.js';
-const q = new URLSearchParams(location.search), l = LEVELS[(+q.get('room') || 1) - 1], w = createWorld(l), v = createView(document.querySelector('canvas'));
-for (const t of (q.get('take') || '').split(',').filter(Boolean)) { const [i, s = 2.5] = t.split(':').map(Number), o = w.items[i]; if (o.at === 'hidden') w.lock.open = true; o.at = 'hand'; o.scale = s; o.size = o.w / s; o.worth = Math.round((o.value || 0) / s); w.stack.push(i); }
-for (let i = 0; i < (+q.get('at') || 0) * 60; i++) { const k = { ...w }; step(w, null); w.sus = 0; w.over = null; w.x = k.x; w.z = k.z; }
-const s = +q.get('s') || SMIN; w.z = zAt(s); w.x = lampX(w) + ((+q.get('x') || 1.2) - lampX(w)) / s; w.vx = +q.get('vx') || 0; w.sus = +q.get('sus') || 0; if (q.has('touch')) w.touch = +q.get('touch'); if (q.has('over')) w.over = q.get('over'); if (q.has('f')) w.face = +q.get('f');
-v.setLevel(w); for (let i = 0; i < 40; i++) v.update(w, 1 / 30); v.draw(); window.ready = true;
-</script>
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Langfinger: Standbilder</title>
+<style>*{margin:0}body{background:#090818;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%}nav{position:fixed;bottom:0;left:0;font:14px/1.9 system-ui;padding:4px 8px;background:#0008}nav a{color:#fff1cf;margin-right:10px}</style>
+<canvas id="wall"></canvas><canvas id="ink"></canvas><nav></nav>
+<script type="module">
+// Still pictures of chosen situations, made with the real simulation: ?s=name, &live lets it run, without ?s a list. &nogl shows the picture without WebGL.
+import { HOUSE } from './js/house.js'; import { createWorld, step, handAt, inReach } from './js/sim.js'; import { createView } from './js/view.js';
+const q = new URLSearchParams(location.search), $ = s => document.querySelector(s); if (q.has('nogl')) { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : o.call(this, t, ...a); }; }
+let now = { x: 1.3, y: 2.8 };
+const knob = id => { const k = HOUSE.lamps.find(l => l.id === id).knob; return { x: k.x, y: k.y }; };
+const run = (w, x, y, sec, tap) => { now = { x, y }; for (let i = 0; i < sec * 60; i++) step(w, { x, y, tap: i ? null : tap }); return w; };
+const lampOn = (w, id) => { const l = w.lamps.find(q => q.id === id); l.on = true; l.since = 0; }, calm = w => { w.man.quiet = true; w.man.wait = 'lamp'; return w; };
+const man = (w, o) => { const { torch, ...r } = o; Object.assign(w.man, r); if (torch) Object.assign(w.man.torch, { on: true }, torch); return w; }, away = w => { w.man.quiet = true; w.man.wait = null; w.man.x = 20; w.man.torch.on = false; return w; };
+const count = (from, lamp, x, y, sec = 2.5) => { const w = createWorld(from ? { room: from } : {}); w.first = false; for (const l of w.lamps) l.on = false; lampOn(w, lamp); calm(w); run(w, x, y, sec); return away(w); };
+export const S = {
+  start: () => run(createWorld(), 1.3, 2.8, .3),
+  klein: () => count(null, 'kammer', 2.4, 1.05),
+  kammer: () => count(null, 'kammer', 1.75, 1.62),
+  hebel: () => { const w = count(null, 'kammer', 2.1, 1.7, 3); return w; },
+  strahl: () => man(count(null, 'kammer', 2.0, 1.75, 3), { x: 3.55, y: 0, dir: -1, mode: 'stare', sees: 'count', alarm: .6, torch: { x: 2.1, y: 1.3, r: .55 } }),
+  durch: () => { const w = count(null, 'kammer', 4.35, 1.5, 4); return w; },
+  riese: () => { const w = createWorld({ room: 'biblio' }); lampOn(w, 'leuchter'); w.lamps[1].on = false; calm(w); run(w, 5.6, 4.9, 4); return man(away(w), { x: 7.35, y: 0, dir: -1, mode: 'walk', walked: .2, torch: { x: 5.75, y: 1.3, r: .55 } }); },
+  schloss: () => { const w = createWorld({ room: 'sarg' }); w.lamps[1].on = false; lampOn(w, 'leuchter'); calm(w); run(w, 6.9, 2.6, 2); run(w, 7.3, 4.6, 1.6); return away(w); },
+  kueche: () => { const w = createWorld({ room: 'kueche' }); return run(w, 8.5, 2.9, .5); },
+  kueche2: () => count('kueche', 'kueche', 9.9, 1.65),
+  sucht: () => man(createWorld({ room: 'kueche' }), { x: 8.9, y: 0, dir: 1, mode: 'search', alarm: .4, torch: { x: 10.4, y: 1.5, r: .55 } }),
+  biblio: () => count('biblio', 'biblio', 2.75, 5.0),
+  mondhand: () => { const w = count('biblio', 'biblio', 3.1, 4.9, 3); return w; },
+  wagen: () => { const w = count('biblio', 'biblio', 1.6, 4.5, 3); run(w, 3.1, 4.6, 3); return away(w); },
+  mondnacht: () => run(createWorld({ room: 'biblio' }), 3.2, 5.0, 1),
+  wolke: () => { const w = createWorld({ room: 'biblio' }); w.moon = .35; return w; },
+  sarg: () => run(createWorld({ room: 'sarg' }), 9.6, 5.6, 1),
+  offen: () => { const w = createWorld({ room: 'sarg' }); w.locks.schlossStern = w.locks.schlossMond = true; w.things.stern.at = w.things.mond.at = 'lock'; lampOn(w, 'leuchter'); return w; },
+  ende: () => { const w = S.offen(); w.bat.mode = 'coffin'; w.bat.x = 9.8; w.bat.y = 4; w.tm = .45; w.lead = -1; return w; },
+  dunkel: () => { const w = createWorld({ room: 'treppe' }); w.lamps[1].on = false; w.man.x = 20; return w; },
+  treppe: () => man(createWorld({ room: 'treppe' }), { x: 6.2, y: 3.2 * (6.2 - 4.6) / 2.8, dir: 1, mode: 'walk', walked: .3, carries: ['stern'], torch: { x: 7.6, y: 3.1, r: .55 } }),
+  loescht: () => man(count(null, 'kammer', 1.4, 1.5, 2), { x: 2.0, y: 0, dir: 1, mode: 'switch', goal: { kind: 'light', lamp: 0 }, torch: { x: 3.4, y: 1.3, r: .55 } }),
+  hebelaus: () => { const w = createWorld({ room: 'sarg' }); lampOn(w, 'leuchter'); calm(w); run(w, 7, 3, 2); return man(away(w), { x: 5.2, y: 0, dir: -1, mode: 'switch', goal: { kind: 'light', lamp: 2 }, torch: { x: 4.4, y: 1.3, r: .55 } }); },
+  schimpft: () => man(count(null, 'kammer', 1.3, 1.7, 2), { x: 3.5, y: 0, dir: -1, mode: 'walk', walked: .3, goal: { kind: 'light', lamp: 0 }, torch: { x: 2.7, y: 1.3, r: .55 } }),
+  fangen: () => { const w = createWorld({ room: 'kammer' }); w.bat.x = 2.2; w.bat.y = 1.9; w.bat.mode = 'caught'; return man(w, { x: 1.5, y: 0, dir: 1, mode: 'catch', alarm: 1, sees: 'bat', torch: { x: 2.2, y: 1.9, r: .55 } }); },
+  griff: () => { const w = count(null, 'kammer', 2.1, 1.2, 1.5); for (let i = 0; i < 200 && w.held !== 'hebel' && !(w.arm.reach === 'hebel' && w.arm.out > .85); i++) step(w, { x: 1.75, y: 1.75 }); return w; },
+  aufschliessen: () => { const w = createWorld({ room: 'sarg' }); w.lamps[1].on = false; lampOn(w, 'leuchter'); calm(w); run(w, 6.9, 2.6, 2); for (let i = 0; i < 400 && !(w.turning && w.turning.p > .4); i++) step(w, { x: 7.0, y: 4.4 }); return away(w); },
+  kasten: () => { const w = count(null, 'kammer', 1.75, 1.62, 2); for (let i = 0; i < 400 && !(w.turning && w.turning.p > .4); i++) step(w, { x: 3.9, y: 1.6 }); return w; },
+  stern: () => { const w = count('kueche', 'kueche', 9.8, 1.8, 3); return w; },
+  haelt: () => { const w = count(null, 'kammer', 2.1, 1.2, 1.5); for (let i = 0; i < 300 && w.held !== 'hebel'; i++) step(w, { x: 1.75, y: 1.75 }); run(w, 2.5, 1.7, 1); return w; },
+  sternhand: () => { const w = count('kueche', 'kueche', 9.8, 1.5, 2); calm(w); w.man.x = 20; for (let i = 0; i < 300 && w.held !== 'stern'; i++) step(w, { x: 10, y: 1.8 }); run(w, 9.6, 1.7, 1); return away(w); },
+  kommt: () => man(count(null, 'kammer', 1.75, 1.62), { x: 5.2, y: 0, dir: -1, mode: 'walk', walked: .3, torch: { x: 3.6, y: 1.3, r: .55 } }),
+  runzelt: () => { const w = createWorld({ room: 'biblio' }); lampOn(w, 'biblio'); calm(w); run(w, 3, 4.6, 2); return man(w, { quiet: false, wait: null, x: 9.6, y: 0, dir: 1, mode: 'sit', alarm: .6 }); },
+  vermisst: () => { const w = createWorld({ room: 'kueche' }); w.lamps[1].on = true; Object.assign(w.things.stern, { x: 7, y: 1.5, at: 'H1' }); w.man.quiet = false; return w; },
+  haken: () => { const w = createWorld({ room: 'treppe' }); Object.assign(w.things.stern, { x: 7, y: 1.5, at: 'H1' }); return man(w, { x: 5.6, y: 0, dir: 1, mode: 'walk', walked: .3, quiet: false, torch: { x: 7.0, y: 1.3, r: .55 } }); },
+  mondgriff: () => { const w = S.wagen(); w.moon = 1; step(w, { x: 3.1, y: 4.6, tap: { x: 3.1, y: -5 } }); for (let i = 0; i < 400 && w.held !== 'mond'; i++) step(w, { x: 3.1, y: 4.8 }); return w; },
+  doppelt: () => { const w = count('kammer', 'leuchter', 5.2, 4.2, 3); lampOn(w, 'kammer'); return w; },
+  hebelmoment: () => { const w = count(null, 'kammer', 4.4, 1.5, 3); w.locks.kasten = true; Object.assign(w.things.hebel, { x: 4.9, y: 1.2, at: 'lock' }); lampOn(w, 'leuchter'); return w; },
+  zwei: () => { const w = count('biblio', 'biblio', 2.9, 4.9, 2); lampOn(w, 'leuchter'); return w; },
+};
+const view = createView($('#wall'), $('#ink'), { low: q.has('low') }), name = q.get('s'); view.resize();
+$('nav').innerHTML = q.has('bare') || name ? ($('nav').hidden = true, '') : Object.keys(S).map(k => `<a href="?s=${k}">${k}</a>`).join(''); let w = S[name || 'kammer'](); view.still(w);
+/** For test/look.mjs: one lamp, now and then a second one, torch, moon and cart anywhere. */
+const createWorldAt = (id, x, y, rnd) => { const w = createWorld({ room: { leuchter: 'treppe' }[id] || id }); w.lamps[1].on = false; lampOn(w, id); calm(w); w.cart.x = .1 + rnd() * 1.25; if (id === 'biblio') w.head.x = w.bat.x = 2; run(w, x, y, 3); away(w); w.moon = rnd() < .7 ? 1 : rnd(); if (rnd() < .3) lampOn(w, ['kammer', 'kueche', 'leuchter', 'biblio'][Math.floor(rnd() * 4)]); if (rnd() < .4 && w.lead >= 0) man(w, { x: 20, torch: { x: w.head.x + (rnd() - .5) * 1.6, y: w.floor + rnd() * w.h, r: .55 } }); return w; };
+Object.assign(window, { createWorldAt, inReach, S, view, step, handAt, HOUSE, show: k => { w = S[k](); view.still(w); window.w = w; return w; }, w, run }); window.ready = 1;
+if (q.has('live')) { let o = 0; addEventListener('pointermove', e => { now = view.toHouse(e.clientX, e.clientY); }); let tap = null; addEventListener('click', e => tap = view.toHouse(e.clientX, e.clientY)); requestAnimationFrame(function f(t) { const n = Math.min(5, Math.round((t - o) / 16.7)); o = t; for (let i = 0; i < n; i++) { step(w, { ...now, tap }); tap = null; w.events.forEach(view.effect); } view.draw(w, n / 60); requestAnimationFrame(f); }); }
+addEventListener('resize', () => { view.resize(); view.still(w); });
+</script></html>
