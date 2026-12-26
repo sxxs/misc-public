@@ -1,0 +1,156 @@
+import Foundation
+import RadarTypes
+
+/// Pairs wanted and found places so that the sum of the distances is smallest.
+/// Returns [wanted index, found index], as many pairs as the smaller list has, in the order of the smaller list.
+/// Hungarian method instead of trying every order as the web version does: a colourful table may show dozens of blobs.
+public func assign(_ want: [Vec2], _ have: [Vec2]) -> [(want: Int, have: Int)] {
+    if want.count > have.count { return assign(have, want).map { (want: $0.have, have: $0.want) } }
+    let n = want.count, m = have.count
+    guard n > 0 else { return [] }
+    func cost(_ i: Int, _ j: Int) -> Double {
+        let d = hypot(want[i].x - have[j].x, want[i].y - have[j].y)
+        return d.isFinite ? d : 1e9
+    }
+    // row 0 and column 0 are helpers, so everything counts from 1
+    var u = [Double](repeating: 0, count: n + 1), v = [Double](repeating: 0, count: m + 1)
+    var rowOf = [Int](repeating: 0, count: m + 1), way = [Int](repeating: 0, count: m + 1)
+    for i in 1...n {
+        rowOf[0] = i
+        var column = 0
+        var slack = [Double](repeating: .infinity, count: m + 1), used = [Bool](repeating: false, count: m + 1)
+        repeat {
+            used[column] = true
+            let row = rowOf[column]
+            var delta = Double.infinity, next = 0
+            for j in 1...m where !used[j] {
+                let c = cost(row - 1, j - 1) - u[row] - v[j]
+                if c < slack[j] { slack[j] = c; way[j] = column }
+                if slack[j] < delta { delta = slack[j]; next = j }
+            }
+            for j in 0...m {
+                if used[j] { u[rowOf[j]] += delta; v[j] -= delta } else { slack[j] -= delta }
+            }
+            column = next
+        } while rowOf[column] != 0
+        repeat {
+            let before = way[column]
+            rowOf[column] = rowOf[before]
+            column = before
+        } while column != 0
+    }
+    return (1...m).filter { rowOf[$0] != 0 }.map { (want: rowOf[$0] - 1, have: $0 - 1) }.sorted { $0.want < $1.want }
+}
+
+func place(_ p: Piece) -> Vec2 { Vec2(p.x, p.y) }
+
+/// Why several frames give no result
+public enum Trouble: Error, Equatable, Sendable {
+    /// a hand or the table edge in most frames
+    case odd
+    /// the frames contradict each other
+    case unsteady
+
+    public var text: String {
+        switch self {
+        case .odd: "Hand oder Blattkante im Bild."
+        case .unsteady: "Die Erkennung schwankt."
+        }
+    }
+}
+
+/// Several frames of the same scene give one result, or none: this never guesses
+public func combine(_ frames: [Sight]) -> Result<[Piece], Trouble> {
+    let most = frames.count / 2 + 1
+    guard !frames.isEmpty else { return .failure(.unsteady) }
+    if frames.filter(\.blocked).count >= most { return .failure(.odd) }
+    var groups: [(key: [String], frames: [Sight])] = []
+    for f in frames {
+        let key = f.pieces.map { $0.color?.rawValue ?? "" }.sorted()
+        if let i = groups.firstIndex(where: { $0.key == key }) { groups[i].frames.append(f) } else { groups.append((key, [f])) }
+    }
+    var same = groups[0].frames
+    for g in groups where g.frames.count > same.count { same = g.frames }
+    guard same.count >= most else { return .failure(.unsteady) }
+
+    var all = same[0].pieces.map { [$0] }
+    for f in same.dropFirst() {
+        for color in Set(f.pieces.map(\.color)) {
+            let a = all.indices.filter { all[$0][0].color == color }, b = f.pieces.filter { $0.color == color }
+            for pair in assign(a.map { place(all[$0][0]) }, b.map(place)) { all[a[pair.want]].append(b[pair.have]) }
+        }
+    }
+    return .success(all.map { seen in
+        var p = seen[0]
+        p.x = median(seen.map(\.x))
+        p.y = median(seen.map(\.y))
+        p.covered = seen.filter(\.covered).count * 2 > seen.count
+        let heights = seen.compactMap(\.measuredHeight)
+        p.measuredHeight = heights.isEmpty ? nil : median(heights)
+        return p
+    })
+}
+
+private func median(_ values: [Double]) -> Double {
+    let s = values.sorted(), h = s.count / 2
+    return s.count % 2 == 1 ? s[h] : (s[h - 1] + s[h]) / 2
+}
+
+public struct Verdict: Equatable, Sendable {
+    public struct Item: Equatable, Sendable {
+        public var color: PieceColor
+        public var x, y: Double
+        /// a piece too many, or of a colour that is not in the pattern
+        public var extra: Bool
+        public var hit: Bool
+        /// cm to the wanted place, nil if there is none
+        public var distance: Double?
+        public init(color: PieceColor, x: Double, y: Double, extra: Bool, hit: Bool, distance: Double?) {
+            self.color = color; self.x = x; self.y = y; self.extra = extra; self.hit = hit; self.distance = distance
+        }
+    }
+    /// from left to right as they lie on the sheet
+    public var items: [Item]
+    public var missing: [PieceColor]
+    public var won: Bool
+    public init(items: [Item], missing: [PieceColor], won: Bool) { self.items = items; self.missing = missing; self.won = won }
+
+    /// "Rot 0,8 cm Treffer, blau 9,5 cm, gelb zu viel, grün fehlt."
+    public var text: String {
+        let found = items.map { item in
+            let name = ColorInfo.of(item.color).name
+            guard let d = item.distance else { return "\(name) zu viel" }
+            return "\(name) \(decimal(d)) cm\(item.hit ? " Treffer" : "")"
+        }
+        let all = (found + missing.map { "\(ColorInfo.of($0).name) fehlt" }).joined(separator: ", ")
+        return "\(all.prefix(1).uppercased())\(all.dropFirst())."
+    }
+}
+
+public func judge(pattern: [Piece], found: [Piece], tolerance: Double) -> Verdict {
+    var items: [Verdict.Item] = [], missing: [PieceColor] = []
+    for color in PieceColor.allCases {
+        let want = pattern.filter { $0.color == color }, have = found.filter { $0.color == color }
+        let pairs = assign(want.map(place), have.map(place))
+        for (j, p) in have.enumerated() {
+            if let pair = pairs.first(where: { $0.have == j }) {
+                let w = want[pair.want], d = hypot(w.x - p.x, w.y - p.y)
+                items.append(.init(color: color, x: p.x, y: p.y, extra: false, hit: d <= tolerance, distance: d))
+            } else {
+                items.append(.init(color: color, x: p.x, y: p.y, extra: true, hit: false, distance: nil))
+            }
+        }
+        missing += Array(repeating: color, count: want.count - pairs.count)
+    }
+    let ordered = items.enumerated().sorted { ($0.element.x, $0.offset) < ($1.element.x, $1.offset) }.map(\.element)
+    return Verdict(items: ordered, missing: missing, won: !pattern.isEmpty && missing.isEmpty && ordered.allSatisfy(\.hit))
+}
+
+/// "Gemerkt: zwei rote, ein gelbes."
+public func rememberText(_ pieces: [Piece]) -> String {
+    let list = PieceColor.allCases.compactMap { color -> String? in
+        let n = pieces.filter { $0.color == color }.count
+        return n > 0 ? ColorInfo.of(color).wording(n) : nil
+    }
+    return "Gemerkt: \(list.joined(separator: ", "))."
+}

@@ -1,0 +1,202 @@
+import ARKit
+import RadarTypes
+import UIKit
+
+/// World tracking with the main camera. ARKit offers no other one for it: the ultra-wide only helps inside.
+@MainActor
+final class ARFrameSource: NSObject, FrameSource {
+    var onFrame: (@Sendable (CameraFrame) -> Void)? { didSet { pump.setReceiver(onFrame) } }
+    var onTrouble: ((String?) -> Void)?
+    var onWorldLost: (() -> Void)?
+
+    static var isSupported: Bool { ARWorldTrackingConfiguration.isSupported }
+
+    private lazy var pump = FramePump { [weak self] event in
+        Task { @MainActor [weak self] in self?.handle(event) }
+    }
+    private lazy var session: ARSession = {
+        let session = ARSession()
+        session.delegateQueue = pump.queue
+        session.delegate = pump
+        return session
+    }()
+    private lazy var preview: CameraPreview = {
+        let view = CameraPreview(frame: .zero)
+        pump.setPreview(view)
+        return view
+    }()
+    private lazy var look = LookHold(device: Self.isSupported ? ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera : nil)
+
+    private var wanted = false, running = false, holding = false
+    private var failures = 0, plan = Plan.best
+    private var trouble: String?
+
+    /// What to give up when ARKit refuses a configuration
+    private enum Plan: Int { case best, defaultFormat, noDepth }
+
+    // MARK: start and stop
+
+    func start() {
+        guard Self.isSupported else {
+            return report("Dieses Gerät kann seine Lage nicht verfolgen. Du brauchst ein iPhone mit ARKit.")
+        }
+        wanted = true
+        failures = 0
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: run()
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                Task { @MainActor [weak self] in
+                    guard let self, self.wanted else { return }
+                    if granted { self.run() } else { self.report(Self.denied) }
+                }
+            }
+        case .restricted: report("Die Kamera ist auf diesem iPhone gesperrt, zum Beispiel durch die Bildschirmzeit. Gib sie dort frei.")
+        default: report(Self.denied)
+        }
+    }
+
+    func pause() {
+        wanted = false
+        guard running else { return }
+        running = false
+        look.apply(false)
+        session.pause()
+    }
+
+    private static let denied = "Die Kamera ist nicht erlaubt. Such in den Einstellungen den Eintrag Würfelradar und schalte dort die Kamera ein."
+
+    private func run(newWorld: Bool = false) {
+        guard wanted else { return }
+        running = true
+        pump.reset()
+        report(nil)
+        session.run(configuration(), options: newWorld ? [.resetTracking, .removeExistingAnchors] : [])
+        if newWorld { onWorldLost?() }
+    }
+
+    private func configuration() -> ARWorldTrackingConfiguration {
+        let c = ARWorldTrackingConfiguration()
+        c.worldAlignment = .gravity
+        c.isAutoFocusEnabled = true
+        c.planeDetection = []
+        c.environmentTexturing = .none
+        c.isLightEstimationEnabled = false
+        if plan == .best, let format = Self.format { c.videoFormat = format }
+        if plan != .noDepth, Self.hasDepth { c.frameSemantics = .sceneDepth }
+        return c
+    }
+
+    private static var hasDepth: Bool { ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) }
+
+    /// 4:3 shows more of the table than 16:9. 1920 px are plenty for a working image of 960, larger ones only warm the
+    /// phone. With 30 pictures a second the camera may expose longer, which helps in the evening.
+    private static let format: ARConfiguration.VideoFormat? = {
+        let good = ARWorldTrackingConfiguration.supportedVideoFormats.filter {
+            $0.captureDevicePosition == .back && $0.captureDeviceType == .builtInWideAngleCamera
+                && abs($0.imageResolution.width / $0.imageResolution.height - 4 / 3) < 0.01 && $0.imageResolution.width >= 960
+        }
+        return good.min {
+            func rank(_ f: ARConfiguration.VideoFormat) -> (Double, Int) { (abs(f.imageResolution.width - 1920), abs(f.framesPerSecond - 30)) }
+            return rank($0) < rank($1)
+        }
+    }()
+
+    // MARK: what ARKit reports
+
+    private func report(_ text: String?) {
+        guard text != trouble else { return }
+        trouble = text
+        onTrouble?(text)
+    }
+
+    private func handle(_ event: FramePump.Event) {
+        guard running else { return }
+        switch event {
+        case .steady:
+            failures = 0
+            report(nil)
+            // After a break the camera first has to find the right exposure again
+            if holding { Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, self.running, self.holding else { return }
+                self.look.apply(true)
+            } }
+        case .interrupted:
+            look.apply(false)
+            report("Die Kamera ist unterbrochen. Kehr zu Würfelradar zurück und schließe andere Apps mit Kamera.")
+        case .resumed: report(nil)
+        case .placeLost: run(newWorld: true)
+        case .failed(let code, let domain): failed(domain == ARErrorDomain ? ARError.Code(rawValue: code) : nil, code)
+        }
+    }
+
+    /// ARKit has paused the session itself
+    private func failed(_ reason: ARError.Code?, _ code: Int) {
+        running = false
+        look.apply(false)
+        switch reason {
+        case .cameraUnauthorized: report(Self.denied)
+        case .unsupportedConfiguration, .invalidConfiguration:
+            guard let next = Plan(rawValue: plan.rawValue + 1) else {
+                return report("Dieses iPhone kann seine Lage nicht verfolgen (Fehler \(code)).")
+            }
+            plan = next
+            run()
+        default:
+            failures += 1
+            guard failures <= 3 else {
+                return report("Die Kamera startet nicht (Fehler \(code)). Schließe andere Apps mit Kamera, beende Würfelradar und öffne es neu.")
+            }
+            report("Die Kamera startet neu. Einen Moment.")
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !self.running else { return }
+                self.run(newWorld: true)
+            }
+        }
+    }
+
+    // MARK: what the app asks for
+
+    func makePreview() -> UIView { preview }
+
+    var quarterTurns: Int { preview.turns }
+
+    func suggestCorners() async -> [Vec2]? {
+        guard running else { return nil }
+        guard let (image, camera) = await pump.picture(longSide: 960, within: 2) else { return nil }
+        return await Task.detached(priority: .userInitiated) { CornerFinder.find(in: image, camera: camera) }.value
+    }
+
+    func holdLook(_ hold: Bool) {
+        holding = hold
+        if running { look.apply(hold) }
+    }
+
+    /// The picture as the sensor delivers it, not turned: it can be fed to the recognition again
+    func photo() async -> Data? {
+        guard running, let (image, _) = await pump.picture(longSide: .max, within: 2) else { return nil }
+        return await Task.detached(priority: .userInitiated) { PictureFile.jpeg(image) }.value
+    }
+
+    var facts: [String] {
+        guard Self.isSupported else { return ["ARKit: auf diesem Gerät nicht möglich"] }
+        let active = session.configuration?.videoFormat ?? Self.format
+        let formats = ARWorldTrackingConfiguration.supportedVideoFormats.map {
+            "\($0 == active ? "Format, benutzt" : "Format"): \(Self.describe($0))"
+        }
+        let depth = !Self.hasDepth ? "nicht vorhanden" : plan == .noDepth ? "von ARKit abgelehnt" : "an"
+        return pump.facts + ["LiDAR: \(depth)"] + look.facts + formats
+    }
+
+    private static func describe(_ f: ARConfiguration.VideoFormat) -> String {
+        let lens = switch f.captureDeviceType {
+        case .builtInWideAngleCamera: "Hauptkamera"
+        case .builtInUltraWideCamera: "Ultraweitwinkel"
+        case .builtInTelephotoCamera: "Tele"
+        default: f.captureDeviceType.rawValue
+        }
+        return "\(Int(f.imageResolution.width)) × \(Int(f.imageResolution.height)), \(f.framesPerSecond) Bilder/s, \(lens)"
+    }
+}

@@ -1,0 +1,41 @@
+// All build settings of the app. Nothing in here may identify a person or a team: the repository is public.
+// The team for signing lives in Local.xcconfig, which git ignores (see Local.xcconfig.example).
+
+PRODUCT_NAME = Wuerfelradar
+PRODUCT_BUNDLE_IDENTIFIER = io.github.sxxs.wuerfelradar
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+// The Mac shows the demo only, it has no ARKit camera
+SUPPORTS_MACCATALYST = YES
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO
+DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO
+TARGETED_DEVICE_FAMILY = 1
+TARGETED_DEVICE_FAMILY[sdk=macosx*] = 2
+
+SWIFT_VERSION = 5.0
+CLANG_ENABLE_MODULES = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+ALWAYS_SEARCH_USER_PATHS = NO
+
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Würfelradar
+INFOPLIST_KEY_NSCameraUsageDescription = Die Kamera sucht das Blatt und die farbigen Teile darauf. Die Bilder bleiben auf dem iPhone.
+INFOPLIST_KEY_UIUserInterfaceStyle = Dark
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.games
+
+#include? "Local.xcconfig"

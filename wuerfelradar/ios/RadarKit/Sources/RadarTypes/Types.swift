@@ -55,6 +55,8 @@ public struct Piece: Equatable, Sendable {
     public var hue, saturation: Double
     /// foot hidden by something coloured in front of it
     public var covered: Bool
+    /// height above the sheet according to LiDAR, cm; nil if not measured. Only for the log, never for judging.
+    public var measuredHeight: Double?
     /// smallest upright box in the working image: min x, min y, max x, max y
     public var box: [Double]
     public init(color: PieceColor?, x: Double, y: Double, width: Double = 1.5, height: Double = 1.5,
@@ -107,10 +109,30 @@ public struct Settings: Equatable, Codable, Sendable {
     public init() {}
 }
 
+/// Where the camera is and how it projects. Pinhole camera without distortion.
+public struct CameraPose: Equatable, Sendable {
+    /// Size of the working image and focal length and principal point in its pixels.
+    /// Pixel (0, 0) is the CENTRE of the upper left pixel, as in ARCamera.intrinsics.
+    public var width, height: Int
+    public var fx, fy, cx, cy: Double
+    /// Camera to world, 16 values column by column as in ARCamera.transform. World in metres, y up (gravity).
+    /// Camera axes: x right in the sensor image, y up in it, looking along -z.
+    public var transform: [Double]
+    public init(width: Int, height: Int, fx: Double, fy: Double, cx: Double, cy: Double, transform: [Double]) {
+        self.width = width; self.height = height; self.fx = fx; self.fy = fy; self.cx = cx; self.cy = cy; self.transform = transform
+    }
+}
+
 /// What the game needs from the camera. RadarVision implements it for real frames, the tests of the game fake it.
 public protocol Eyes {
     /// Brightness of the sheet on a fixed grid in sheet coordinates, for comparing frames
     func sample() -> [Float]
     /// Finds the pieces. `colors` is nil before learning.
     func look(colors: [LearnedColor]?, settings: Settings) -> Sight
+    /// How far the visible edge of the paper lies from where it should be, cm; nil if that cannot be told
+    func drift() -> Double?
+}
+
+public extension Eyes {
+    func drift() -> Double? { nil }
 }
