@@ -1,6 +1,7 @@
 import subprocess,json,numpy as np,sys
-D=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../musik/'; L={}
-for n in ['gassenhauer','schleicher','bergkoenig','habanera']:
+D=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../musik/'; L=json.load(open(D+'dauer.json')) # keeps the pieces that are not exported this time
+N=sys.argv[1:] or ['gassenhauer','schleicher','bergkoenig','habanera','funk','rotphase','nachtfunk','stillepost']
+for n in N:
     X=[]
     for s in ('ruhig','voll'):
         r=subprocess.run(['ffmpeg','-v','error','-i',f'{n}-{s}.mp3','-f','f32le','-ac','2','-ar','44100','-'],capture_output=True).stdout; X.append(np.frombuffer(r,np.float32).reshape(-1,2))

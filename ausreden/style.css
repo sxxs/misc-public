@@ -23,6 +23,7 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 .blase.dino .p { box-shadow: inset 0 0 0 .17em #f3e6c8; } .blase.dino .wer { background: #f3e6c8; color: var(--tusche); } .blase.dino .zipfel { background: #f3e6c8; }
 .blase.telefon .p { --z: .62em; background-color: #e3d3ee; padding-block: 1em 1.05em; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--z) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--z) 51% repeat-x; } .blase.telefon .zipfel { background: #e3d3ee; bottom: -.6em; } .blase.telefon .wer { background: #7b2a5c; }
 .blase.leise { font-size: clamp(17px, 1.98vw, 30px); }
+.blase.winzig { font-size: clamp(11px, 1.2vw, 18px); }
 .blase.dumpf { font-size: clamp(17px, 1.98vw, 30px); } .blase.dumpf .p, .blase.dumpf .zipfel { background-color: #b9b5b2; color: #45404c; } .blase.dumpf .wer { background: #5d5866; }
 .blase .zu { opacity: 0; }
 .blase.weg { animation: weg .16s ease-in forwards; }
@@ -70,6 +71,9 @@ html, body { height: 100%; overflow: hidden; background: #071317; color: var(--t
 
 #tasten { position: fixed; left: 50%; bottom: 23vh; transform: translate(-50%, 24px) rotate(.4deg); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; background: var(--pappe); padding: 12px 14px 14px; clip-path: polygon(0 3%, 40% 0, 100% 2%, 99% 97%, 55% 100%, 1% 98%); z-index: 4; }
 #tasten.da { opacity: 1; transform: translate(-50%, 0) rotate(.4deg); }
+/* the street: smaller, and on the side where nobody stands */
+#tasten:is([data-seite=links], [data-seite=rechts], [data-seite=mitte]) { font-size: .8em; padding: 9px 11px 11px; } #tasten[data-seite=links] { left: 3.5vw; transform: translate(0, 24px) rotate(-.6deg); } #tasten[data-seite=rechts] { left: auto; right: 3.5vw; transform: translate(0, 24px) rotate(.6deg); } #tasten[data-seite=links].da { transform: rotate(-.6deg); } #tasten[data-seite=rechts].da { transform: rotate(.6deg); }
+#tasten[data-seite]:not([data-seite='']) span { width: clamp(14px, 2vw, 29px); height: clamp(16px, 2.1vw, 30px); font-size: clamp(11px, 1vw, 15px); } #tasten[data-seite]:not([data-seite='']) span.lang { width: clamp(30px, 4.3vw, 64px); } #tasten[data-seite]:not([data-seite='']) span.leer { width: clamp(100px, 15vw, 232px); }
 #tasten div { display: flex; gap: 5px; margin-bottom: 5px; justify-content: flex-start; }
 #tasten span { width: clamp(20px, 2.5vw, 36px); height: clamp(22px, 2.6vw, 37px); display: grid; place-items: center; background: var(--creme); font-size: clamp(12px, 1.25vw, 18px); border-radius: 3px; box-shadow: 0 3px 0 #8f6637; }
 #tasten span.lang { width: clamp(46px, 5.4vw, 80px); } #tasten span.leer { width: clamp(150px, 19vw, 290px); }

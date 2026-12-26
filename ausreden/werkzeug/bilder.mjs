@@ -19,6 +19,7 @@ const BILDER = {
   'folge-9': { folge: 9, szene: 'zimmer', ab: /Halt! Bitte nicht berühren/, sek: 1.2 },
   'folge-10': { folge: 10, szene: 'besetzt', ab: /Seit|Ich liege! Zum ersten/, sek: 1.2, kamera: [3.1, 2.6, 9.4, 3.1, 2.35, -.8] },
   'folge-8': { folge: 8, szene: 'kissen', ab: /Über mir steht niemand/, sek: 3, kamera: [-1.2, 4, 12, -1.2, 4.15, 0] },
+  'folge-11': { folge: 11, szene: 'gerecht', ab: /Hier ist immer noch Rot/, sek: 1.2 },
   verhoer: { sek: 5, kamera: [.15, 2.6, 11.2, .15, 2.4, 0] }
 };
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png' };

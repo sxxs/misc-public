@@ -64,7 +64,7 @@ ZAHL (streng): Kinder! Nichts anfassen! Durchzählen!
 ZAHL (froh): Vierundzwanzig. Alle da.
 IDA (prueft): Nein. Einer fehlt.
 ZAHL (streng): Ida! Erzähl nicht immer so was.
-? Natürlich sind alle da.
+? Natürlich sind alle da. | luege
   IDA (streng): Du hast gar nicht gezählt.
 ? Eigentlich fehlt wirklich jemand. | frech
   ZAHL (glaubt): Unmöglich. Ich heiße Zahl.
@@ -73,22 +73,22 @@ SCHACHT (froh): {NAME}, fangen Sie an! Alles, was Sie sagen, kommt auf ein Schil
 > Also gut. Hier sehen Sie etwas sehr Altes.
 @schuss helm
 IDA (prueft): Und was ist das?
-? Das ist ein Helm für sehr kleine Könige. | merke=koenig
+? Das ist ein Helm für sehr kleine Könige. | merke=koenig luege
 ? Eigentlich ist das ein Nudelsieb. | frech merke=sieb
 @schild
 @schuss drei
 IDA (prueft): Warum?
-[koenig] > Weil Könige früher noch sehr klein waren.
-[sieb] > Weil Ritter früher immer Nudeln dabei hatten.
+[koenig] > Weil Könige früher noch sehr klein waren. | luege
+[sieb] > Weil Ritter früher immer Nudeln dabei hatten. | luege
 IDA (prueft): Warum?
-[koenig] > Weil es damals noch kein Gemüse gab.
-[sieb] > Weil man ohne Nudeln nicht kämpfen kann.
+[koenig] > Weil es damals noch kein Gemüse gab. | luege
+[sieb] > Weil man ohne Nudeln nicht kämpfen kann. | luege
 [enkel] SCHACHT (glaubt): Ach! Darum hatte der Kaiser so viele Schulden.
 ZAHL (froh): Sehr gut! Das kommt in den Test.
 @schuss dino
 @licht .1 3 .3 .7
 IDA (stutzt): Und warum hat der Dino eine Nase aus Gips?
-? Natürlich aus Gips. Echte Nasen sind sehr teuer.
+? Natürlich aus Gips. Echte Nasen sind sehr teuer. | luege
   IDA (prueft): Meine war umsonst.
 ? Er hat seine eigene leider verloren. | frech
   IDA (prueft): Dann soll er mal im Fundbüro fragen.
@@ -96,12 +96,12 @@ IDA (stutzt): Und warum hat der Dino eine Nase aus Gips?
 IDA (schreck): Der Dino hat gerade gezwinkert!
 @schuss drei
 @licht -1 2 .55 1.15
-> Das war schon immer so.
+> Das war schon immer so. | luege
 ZAHL (streng): Ida! Erzähl nicht immer so was.
 @schuss sockel
 IDA (prueft): Und was ist das?
-? Das ist eine sehr schüchterne Statue. | merke=schuechtern
-? Nichts. Aber das Nichts ist sehr alt. | frech merke=nichts
+? Das ist eine sehr schüchterne Statue. | merke=schuechtern luege
+? Nichts. Aber das Nichts ist sehr alt. | frech merke=nichts luege
 @schild
 @schuss drei
 [nichts] SCHACHT (glaubt): Das Nichts! Ich habe mich immer gefragt, was da steht.
@@ -117,7 +117,7 @@ ZAHL (neutral): Zehn Minuten Pause!
 @licht .8 1.9 .34 .8
 @warte .8
 IDA (prueft): Du arbeitest gar nicht hier. Du sitzt in Mathe hinter mir.
-> Ich bin nicht hier.
+> Ich bin nicht hier. | luege
 IDA (traurig): Gestern habe ich gesagt, dass du fehlst. Keiner hat mir geglaubt.
 IDA (streng): Ich sage immer die Wahrheit. Und du lügst. Und dir glauben sie alles!
 ? Das ist eigentlich ziemlich ungerecht.
@@ -204,7 +204,7 @@ KOWALKE (prueft): Gestern kam ein Kind rein. Rot. Redet viel. Fundort: auf dem S
 > Das bin ich!
 KOWALKE (streng): Das kann jeder sagen. Mitnehmen darf es nur, wer es beschreiben kann.
 IDA (prueft): Es kann nicht rechnen. Es vergisst alles. Und es lügt.
-> Das stimmt überhaupt nicht!
+> Das stimmt überhaupt nicht! | luege
 IDA (froh): Sehen Sie?
 KOWALKE (glaubt): Passt genau.
 @ton stempel
@@ -260,7 +260,7 @@ ZAHL (streng): Ida! Erzähl nicht immer so was. Durchzählen!
 @schuss statue
 @hatschi
 SCHACHT (schreck): Das ist ja meine Statue! In der Schule!
-> Nein. Das ist nur ein sehr blasses Kind.
+> Nein. Das ist nur ein sehr blasses Kind. | luege
 STATUE (glaubt): Ich bin nur die Vertretung.
 @schuss drei
 SCHACHT (prueft): Vertretung? Für wen?
@@ -279,9 +279,9 @@ SCHACHT (streng): {NAME}! Welches Kind?
 IDA (streng): Das ist die Wahrheit! Herr Zahl hat ein Kind vergessen.
 ZAHL (schreck): Das war ich nicht.
 IDA (streng): Warum?
-> Das war schon immer so.
+> Das war schon immer so. | luege
 IDA (streng): Warum?
-> Dafür ist er nicht zuständig.
+> Dafür ist er nicht zuständig. | luege
 IDA (streng): Warum?
 ZAHL (traurig): Weil ich gar nicht zählen kann! Ich heiße nur so.
 @ton rums
@@ -390,7 +390,7 @@ STATUE (traurig): Morgen ist Montag. Da habe ich Rücken.
 STATUE (froh): Die habe ich von dir.
 @auf BRÖMMEL -4.7
 BRÖMMEL (streng): Halt! Wer ist da?
-> Niemand.
+> Niemand. | luege
 BRÖMMEL (glaubt): Dann ist ja gut.
 @warte .5
 @vorhang zu

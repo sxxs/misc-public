@@ -3,7 +3,7 @@
 # So wird eine Folge geschrieben:
 #   == name Titel      neue Szene. Gespeichert wird bei jedem gesprochenen Satz
 #   FIGUR (laune): …   jemand spricht. Launen: neutral glaubt stutzt prueft streng schreck froh traurig muede
-#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | merke=wort. Jeder Satz wird immer ganz getippt
+#   > Text             Zeile zum Tippen.  | luecken=1..3  | verkleidung  | milde  | ohne (kein Vortrag)  | merke=wort  | luege (nur dann darf „Eiskalt gelogen“ dastehen). Jeder Satz wird immer ganz getippt
 #   ? Text | frech     Antwort zur Wahl, auch mit gross und merke=wort. Eingerückte Zeilen darunter sind die Reaktion. Anfangsbuchstaben müssen verschieden sein.
 #   @befehl …          Regie, siehe js/folge.js
 #   @geh name          weiter in einer anderen Szene. Ohne @geh folgt die nächste im Skript
@@ -27,18 +27,18 @@
 @vorhang auf
 @suchlicht
 BRÖMMEL (streng): Halt! Wer ist da?
-> Niemand. | milde ohne
+> Niemand. | milde ohne luege
 BRÖMMEL (stutzt): Niemand? Und wer hat das gesagt?
 @musik schleich
 @schuss held
-> Ich bin nur eine Statue. | verkleidung milde
+> Ich bin nur eine Statue. | verkleidung milde luege
 @schuss zwei
 BRÖMMEL (prueft): Statuen reden nicht.
-> Ich schon. Aber nur nachts. | milde
+> Ich schon. Aber nur nachts. | milde luege
 BRÖMMEL (stutzt): Diese Statue kenne ich nicht.
-> Ich bin nur die Vertretung. | milde
+> Ich bin nur die Vertretung. | milde luege
 BRÖMMEL (prueft): Vertretung? Für wen?
-> Die echte Statue ist krank. | milde
+> Die echte Statue ist krank. | milde luege
 BRÖMMEL (glaubt): Ach so. Das hätte man mir auch mal sagen können.
 BRÖMMEL (neutral): Und wie heißt die Vertretung?
 @name
@@ -59,9 +59,9 @@ BRÖMMEL (glaubt): Ich schreibe das auf: „{NAME}. Statue. Auf Vertretung.“
 @warte .5
 BRÖMMEL (prueft): Und was haben Sie da in der Hand?
 @schuss zwei
-? Das ist meine Nase. Ich habe immer eine zweite dabei.
+? Das ist meine Nase. Ich habe immer eine zweite dabei. | luege
   BRÖMMEL (glaubt): Sehr vernünftig. Ich habe immer eine zweite Hose dabei.
-? Eine Nase. Sie ist mir nur zugelaufen. | frech merke=zugelaufen
+? Eine Nase. Sie ist mir nur zugelaufen. | frech merke=zugelaufen luege
   BRÖMMEL (froh): Süß. Aber nicht füttern, sonst bleibt sie.
 @stille
 @ton rums
@@ -71,27 +71,27 @@ BRÖMMEL (prueft): Und was haben Sie da in der Hand?
 BRÖMMEL (schreck): Moment! Dem Kaiser fehlt die Nase!
 @schuss zwei
 @licht .9 2 .4 .9
-? Das war ich nicht. Das war schon so.
+? Das war ich nicht. Das war schon so. | luege
   BRÖMMEL (prueft): Das sagen hier alle. Sogar der Kaiser.
-? Er hat sie nur kurz abgenommen. | frech
+? Er hat sie nur kurz abgenommen. | frech luege
   BRÖMMEL (streng): Im Dienst? Das gibt Ärger, Majestät!
 BRÖMMEL (prueft): Und warum passt Ihre Nase genau in sein Gesicht?
-? Nasen sehen doch immer gleich aus.
+? Nasen sehen doch immer gleich aus. | luege
   BRÖMMEL (traurig): Meine nicht. Meine ist von meiner Mutter.
-? Weil ich sein Enkel bin. | frech merke=enkel
+? Weil ich sein Enkel bin. | frech merke=enkel luege
   BRÖMMEL (glaubt): Ach! Das erklärt auch die Frisur.
 @auf AUDIOGUIDE -.1
 @ton klingel
 @warte .9
 AUDIOGUIDE: Hier sehen Sie einen Menschen, der gerade lügt.
-? Das Ding ist doch kaputt.
+? Das Ding ist doch kaputt. | luege
   AUDIOGUIDE: Das Ding ist nicht kaputt. Das Ding ist enttäuscht.
-? Ich bin kein Mensch. Ich bin aus Stein. | frech
+? Ich bin kein Mensch. Ich bin aus Stein. | frech luege
   AUDIOGUIDE: Hier sehen Sie einen Stein, der gerade lügt.
 BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
 ? Gut. Ich komme mit.
   BRÖMMEL (glaubt): Eine Statue, die mitkommt. Sehr praktisch.
-? Moment, ich muss kurz weg. | frech merke=mantel
+? Moment, ich muss kurz weg. | frech merke=mantel luege
   BRÖMMEL (glaubt): Natürlich. Die Garderobe ist gleich links.
 @ton rums
 @vorhang zu
@@ -113,19 +113,19 @@ BRÖMMEL (streng): Das muss ich der Direktorin melden. Die schläft nie.
 @auf BRÖMMEL -2.7
 @licht 0 2.1 .42 1
 BRÖMMEL (prueft): Hallo? Ist hier jemand?
-> Nein. Hier hängen nur Mäntel.
+> Nein. Hier hängen nur Mäntel. | luege
 BRÖMMEL (glaubt): Dann ist ja gut.
 @warte .5
 BRÖMMEL (stutzt): Moment. Mäntel reden nicht.
-> Ich schon. Aber nur bei Regen.
+> Ich schon. Aber nur bei Regen. | luege
 BRÖMMEL (prueft): Und wem gehören Sie?
-? Dem Kaiser. Er friert so leicht.
+? Dem Kaiser. Er friert so leicht. | luege
   BRÖMMEL (glaubt): Kein Wunder. Von dem gibt es ja nur den Kopf.
-? Niemandem. Ich bin ein freier Mantel. | frech
+? Niemandem. Ich bin ein freier Mantel. | frech luege
   BRÖMMEL (traurig): Beneidenswert. Ich bin fest angestellt.
 BRÖMMEL (neutral): Jeder Mantel braucht eine Nummer. Sie sind die Dreizehn.
 @nummer
-> Ich bin nicht die Dreizehn. Ich bin nur die Vertretung.
+> Ich bin nicht die Dreizehn. Ich bin nur die Vertretung. | luege
 BRÖMMEL (glaubt): Von der Zwölf? Das erklärt einiges.
 @auf SCHACHT -.2 z=-.9
 SCHACHT (streng): Brömmel! Warum reden Sie mit der Garderobe?
@@ -133,7 +133,7 @@ BRÖMMEL (traurig): Der Mantel hat angefangen.
 SCHACHT (prueft): Ein Mantel, der nachts arbeitet? Was kann er denn?
 ? Ich kann sehr gut nur so rumhängen.
   SCHACHT (froh): Genau wie das übrige Personal. Aber freiwillig!
-? Mich kann man sogar wenden. | frech
+? Mich kann man sogar wenden. | frech luege
   SCHACHT (froh): Zwei Mitarbeiter zum Preis von einem!
 SCHACHT (froh): Sie sind eingestellt. Ab heute sind Sie die Nachtwache.
 @schuss held
@@ -167,13 +167,13 @@ SCHACHT (froh): Tschüss, Mama.
 @telefon aus
 @schuss zwei
 SCHACHT (streng): Sie haben zehn Sekunden. Wer sind Sie?
-> Ich bin nur die Vertretung. | luecken=1
+> Ich bin nur die Vertretung. | luecken=1 luege
 SCHACHT (prueft): Vertretung? Für wen?
-> Die echte Statue ist krank. | luecken=1
+> Die echte Statue ist krank. | luecken=1 luege
 SCHACHT (stutzt): Krank? Was hat sie denn?
-? Sie hat Rücken. Das kommt vom Stehen.
+? Sie hat Rücken. Das kommt vom Stehen. | luege
   SCHACHT (traurig): Zweitausend Jahre. Und nicht ein einziger Stuhl.
-? Ihr ist nur ein Arm abgefallen. | frech
+? Ihr ist nur ein Arm abgefallen. | frech luege
   SCHACHT (glaubt): Schon wieder? Das war dieses Jahr der dritte.
 SCHACHT (prueft): Und was können Sie so?
 > Ich kann sehr gut nichts tun.
@@ -213,18 +213,18 @@ KOWALKE (muede): Na. Neu hier?
 KOWALKE (neutral): Ich bin seit dreißig Jahren hier. Weißt du, wie oft ich schuld war?
 > Immer? | ohne
 KOWALKE (froh): Nie! Weil ich die drei Sätze kann. Satz eins.
-> Das war ich nicht.
+> Das war ich nicht. | luege
 KOWALKE (glaubt): Schön. Satz zwei.
-> Das war schon immer so.
+> Das war schon immer so. | luege
 KOWALKE (prueft): Und Satz drei. Der ist nur für Profis.
-> Dafür bin ich nicht zuständig.
+> Dafür bin ich nicht zuständig. | luege
 KOWALKE (froh): Merkst du was? Das Wort „nicht“ kann deine Hand schon fast allein.
 KOWALKE (streng): Jetzt mal zack, zack! Wer hat das Licht angelassen?
-> Das war ich nicht. | luecken=1 ohne
+> Das war ich nicht. | luecken=1 ohne luege
 KOWALKE (streng): Warum tropft das Rohr?
-> Das war schon immer so. | luecken=1 ohne
+> Das war schon immer so. | luecken=1 ohne luege
 KOWALKE (streng): Und wer macht das weg?
-> Dafür bin ich nicht zuständig. | luecken=1
+> Dafür bin ich nicht zuständig. | luecken=1 luege
 @konfetti
 @ton tusch
 KOWALKE (traurig): Mir kommen die Tränen. Du bist ein Naturtalent.
@@ -257,7 +257,7 @@ KOWALKE (schreck): Alarm! Oben im Saal! Lauf!
 @vorhang auf
 @warte .5
 AUDIOGUIDE: Sie haben den Aufzug gewählt. Das war ein Fehler.
-> Das war schon immer so.
+> Das war schon immer so. | luege
 @ton rums
 @beben
 @licht 0 2.2 .36 .45
@@ -265,7 +265,7 @@ AUDIOGUIDE: Sie haben den Aufzug gewählt. Das war ein Fehler.
 AUDIOGUIDE: Wir stecken fest. Bitte genießen Sie die Aussicht.
 ? Hier gibt es doch gar kein Fenster.
   AUDIOGUIDE: Das steht auch in allen Bewertungen.
-? Dafür bin ich nicht zuständig. | frech
+? Dafür bin ich nicht zuständig. | frech luege
   AUDIOGUIDE: Das hat der letzte Fahrgast auch gesagt. Er war sehr nett.
 AUDIOGUIDE: Der Aufzug fährt weiter, wenn jemand etwas Nettes zu ihm sagt.
 ? Du bist der schönste Aufzug im ganzen Haus.
@@ -302,12 +302,12 @@ BRÖMMEL (streng): Da! Die Nase! In der Hand!
 [enkel] BRÖMMEL (glaubt): Das ist aber der Enkel vom Kaiser. Man sieht es an der Frisur.
 [enkel] SCHACHT (streng): Der Kaiser hatte keine Kinder. Nur Schulden.
 [mantel] SCHACHT (prueft): Waren Sie vorhin nicht noch ein Mantel?
-[mantel] > Nur bei Regen. | ohne
+[mantel] > Nur bei Regen. | ohne luege
 SCHACHT (streng): {NAME}! Erklären Sie das. Und zwar in einem Satz.
 @musik aus
 @warte .7
 @schuss held
-? Das war ich nicht, das war schon immer so, dafür bin ich nicht zuständig, und außerdem bin ich nur die Vertretung. | gross
+? Das war ich nicht, das war schon immer so, dafür bin ich nicht zuständig, und außerdem bin ich nur die Vertretung. | gross luege
 ? Ich war es. Ich habe die Nase abgebrochen. | frech merke=ehrlich
 @schuss drei
 @stille

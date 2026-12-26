@@ -141,7 +141,7 @@ MUTTER (streng): Und du ziehst endlich dieses Ding aus! Du hast darin geschlafen
 # Ein Berg aus Pullovern, ein Turm aus Büchern, eine Höhle aus Decken. Vom Boden sieht man nichts. Die Mutter hat einen großen blauen Müllsack.
 @warte .8
 MUTTER (streng): Wie sieht es denn hier aus?
-> Das war schon immer so.
+> Das war schon immer so. | luege
 MUTTER (streng): Heute Abend liegt hier nichts mehr auf dem Boden!
 # Sie greift nach einem alten Käsebrot. Ihre Hand bleibt in der Luft.
 @sack brot
@@ -156,7 +156,7 @@ MUTTER (streng): Dann stell wenigstens den Wecker aus!
 KOWALKE (froh): Ist ausgestellt.
 @warte .5
 MUTTER (streng): Und heb endlich die Bücher auf!
-> Das macht das Museum.
+> Das macht das Museum. | luege
 KOWALKE (froh): Wir heben hier alles auf.
 MUTTER (froh): Na endlich!
 KOWALKE (neutral): Für immer.
@@ -175,7 +175,7 @@ KOWALKE (schreck): Schreib!
 @etikett keks
 @schuss zimmer
 MUTTER (streng): Kannst du nicht ein einziges Mal mit anfassen?
-> Ich würde ja gern, aber ich darf nicht.
+> Ich würde ja gern, aber ich darf nicht. | luege
 @sack stuhl
 MUTTER (prueft): Und der Stuhl hier? Da hängt ja schon wieder ein Pullover!
 @schuss etikett
@@ -223,7 +223,7 @@ SCHACHT (froh): Hereinspaziert! Kinder zahlen die Hälfte!
 @musik tango
 @vorhang auf
 SCHACHT (froh): Ein echtes Kinderzimmer! Und so viele Sachen!
-> Das hat sich einfach so angesammelt.
+> Das hat sich einfach so angesammelt. | luege
 SCHACHT (froh): Eine Sammlung!
 # Sie beugt sich über das Käsebrot und riecht daran.
 @schuss brot9
@@ -321,7 +321,7 @@ ZAHL (froh): Kinder, wir gehen!
 # Ida und die Klasse gehen. Kowalke steht an der Tür und schaut ihnen nach, mit dem Rücken zum Zimmer.
 @rueck KOWALKE -5.6 z=-.3
 ZAHL (streng): Moment. Und wo sind deine Hausaufgaben?
-> Im Berg. Da darf ich leider nicht ran.
+> Im Berg. Da darf ich leider nicht ran. | luege
 ZAHL (streng): Aber ich.
 # Der Held steht am Fenster und winkt der Klasse nach, auch mit dem Rücken zum Zimmer.
 @rueck HELD 4.8
@@ -561,11 +561,11 @@ MUTTER (froh): Eben.
 @wache wach
 @musik aus
 BRÖMMEL (streng): Moment! Räumen Sie da etwa auf?
-? Nein, ich suche nur die andere Socke.
+? Nein, ich suche nur die andere Socke. | luege
 # Er leuchtet auf das Schildchen und liest.
   @wache liest
   BRÖMMEL (glaubt): Stimmt. Die wird noch gesucht.
-? Ich würde niemals aufräumen, fragen Sie meine Mutter! | frech
+? Ich würde niemals aufräumen, fragen Sie meine Mutter! | frech luege
   MUTTER (neutral): Das kann ich bestätigen.
   BRÖMMEL (glaubt): Dann suchen Sie sicher nur die andere Socke.
 # Er schläft wieder ein. Der Schrank wird dick, der Berg wird kleiner. Dann zuckt er.
@@ -631,7 +631,7 @@ MUTTER (froh): Mein Kind! Und zwar freiwillig!
 @musik verhoer
 @vorhang auf
 KOWALKE (traurig): Aufgeräumt. Jetzt ist es nichts mehr wert.
-> Schade. Auf Wiedersehen!
+> Schade. Auf Wiedersehen! | luege
 SCHACHT (prueft): Moment. Ein aufgeräumtes Kinderzimmer. Hat das schon mal jemand gesehen?
 MUTTER (neutral): Ich nicht.
 SCHACHT (froh): Na also! Doppelter Eintritt! Und das bleibt jetzt so! Für immer!

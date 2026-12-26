@@ -52,7 +52,7 @@ const einmal = (was, text, sonst = '') => { const G = profil().gelernt; if (G.in
 
 /* ab: the case to begin with (rehearsal stage) */
 export async function spieleVerhoer({ ab = 1 } = {}) {
-  const stand = document.querySelector('#stand'), H = B.fig.HELD, p = profil(); let zeuge = TAETER.find(t => t.id === p.verhoer), wer = zeuge ? danach(zeuge.wer) : 'BRÖMMEL', punkte = 0, bisher = p.best, halbe = 6, runde = 0, nr = ab, erste = true, taeter = null, hilfe = false, bestaetigt = false;
+  B.heldIst(); const stand = document.querySelector('#stand'), H = B.fig.HELD, p = profil(); let zeuge = TAETER.find(t => t.id === p.verhoer), wer = zeuge ? danach(zeuge.wer) : 'BRÖMMEL', punkte = 0, bisher = p.best, halbe = 6, runde = 0, nr = ab, erste = true, taeter = null, hilfe = false, bestaetigt = false;
   const stell = () => { if (wer === 'BRÖMMEL') B.fig[wer].setz({ armR: .25, foreR: .3 }); }; B.fig['BRÖMMEL'].lampe.visible = false;
   B.setzOrt('verhoer'); regieKostuem('wache'); H.nase.visible = false; H.haelt = false; H.setz({ armR: .12, foreR: -.12 }); B.auf(wer, -2.75, { sofort: 1, z: .7 }); B.auf('HELD', 2.15, { sofort: 1 }); B.schuss('zwei', true); B.licht(.2, 2.1, .42, 1); spiele('verhoer', true); stell();
   const zahl = R.el('div', 'zahl', '0'), nb = [0, 1, 2].map(nasenBild), A = akte(); stand.replaceChildren(...nb, zahl, A.k); ladeSaetze(saetzeVon(wer)); await R.vorhang(true);

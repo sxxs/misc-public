@@ -2,14 +2,15 @@
 import { ac, bus, MEDIEN } from './ton.js';
 import { lesen, schreiben } from './speicher.js';
 const RAND = .1; // seconds of the loop repeated before and after it in the file, so that mp3 padding is never heard
-export const STUECKE = { gassenhauer: { name: 'Ich war’s nicht!' }, schleicher: { name: 'Der Schleicher' }, bergkoenig: { name: 'Bergkönig auf Socken' }, habanera: { name: 'Habanera' } };
-const SZENE = { titel: 'gassenhauer', traum: 'schleicher', schleich: 'schleicher', tango: 'habanera', polka: 'gassenhauer', verhoer: 'bergkoenig' }; // mood in the script -> piece
+export const STUECKE = { gassenhauer: { name: 'Ich war’s nicht!' }, schleicher: { name: 'Der Schleicher' }, bergkoenig: { name: 'Bergkönig auf Socken' }, habanera: { name: 'Habanera' },
+  funk: { name: 'Bitte kommen' }, rotphase: { name: 'Rotphase' }, nachtfunk: { name: 'Nachtfunk' }, stillepost: { name: 'Stille Post' } }; // second line: act 2
+const SZENE = { titel: 'gassenhauer', traum: 'schleicher', schleich: 'schleicher', tango: 'habanera', polka: 'gassenhauer', verhoer: 'bergkoenig', funk: 'funk', rotphase: 'rotphase', nachtfunk: 'nachtfunk', stillepost: 'stillepost' }; // mood in the script -> piece
 export const fluss = { v: 0, ziel: 0, min: .25 };
 const gueltig = n => n in STUECKE || n === 'aus' ? n : 'wechsel';
 let wahl = gueltig(lesen('ausreden:musik')), stimmung = 'titel', spielt = null, soll = false, uhr = 0, nr = 0; const puffer = {};
 export const welche = () => wahl;
 const stueck = () => wahl === 'wechsel' ? SZENE[stimmung] ?? 'schleicher' : wahl;
-const lade = n => puffer[n] ??= Promise.all([fetch('musik/dauer.json?v=' + MEDIEN).then(r => r.json()), ...['ruhig', 'voll'].map(s => fetch(`musik/${n}-${s}.mp3?v=${MEDIEN}`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)))]).catch(() => { delete puffer[n]; return null; });
+const lade = n => puffer[n] ??= Promise.all([fetch(`musik/dauer.json?v=${MEDIEN}-${Object.keys(STUECKE).length}`).then(r => r.json()), ...['ruhig', 'voll'].map(s => fetch(`musik/${n}-${s}.mp3?v=${MEDIEN}`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)))]).catch(() => { delete puffer[n]; return null; });
 function weg(zeit) { if (!spielt) return; const s = spielt; spielt = null; s.aus.gain.setTargetAtTime(0, ac.currentTime, zeit / 3); s.q.forEach(q => q.stop(ac.currentTime + zeit * 1.5)); }
 async function an() {
   const n = stueck(); if (!ac || !soll || !(n in STUECKE)) return; if (spielt?.n === n) { nr++; return; } const ich = ++nr, p = await lade(n); if (!p || ich !== nr || !soll || stueck() !== n) return; weg(.8);

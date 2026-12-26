@@ -25,7 +25,7 @@ const an = (p, m, x, y, z) => { put(p, m, x, y, z); koerper.push(m); return m; }
 export function raeume10() {
   wandert.clear(); for (const m of koerper) { m.removeFromParent(); dispose(m); } koerper = []; for (const [a, s] of alt) a.g.scale.copy(s); alt.clear();
   for (const k in B.fig) { const a = B.fig[k]; if (a.liegt || a.gekippt) { a.g.rotation.set(0, 0, 0); a.g.position.y = 0; } a.liegt = a.gekippt = a.steif = null; if (a.fest) { a.fest = null; a.sofort({ y: 0, lean: 0, sq: 0, nod: 0, tilt: 0 }); } a.body.visible = true; a.starr = a.schlaeft = false; a.armL?.position.setZ(a.armZ ?? a.armL.position.z); delete a.armZ; }
-  if (Q.genutzt) { f('BRÖMMEL').hut.rotation.z = 0; f('DINO').eyes[0].g.scale.setScalar(1); f('BRÖMMEL').hut.visible = f('BRÖMMEL').block.visible = true; f('HELD').haare.visible = true; f('HELD').traegt = false; f('HELD').beide = null; f('BRÖMMEL').traegt = false; f('STATUE').scheitel = 4.4; for (const m of f('MUTTER')?.tasche ?? []) m.visible = true; } if (Q.g) { Q.g.removeFromParent(); dispose(Q.g); } Q = {};
+  if (Q.genutzt) { f('BRÖMMEL').hut.rotation.z = 0; f('DINO').eyes[0].g.scale.setScalar(1); f('BRÖMMEL').hut.visible = f('BRÖMMEL').block.visible = true; f('HELD').haare.visible = true; if (f('HELD').traegt === true) f('HELD').traegt = false; f('HELD').beide = null; f('BRÖMMEL').traegt = false; f('STATUE').scheitel = 4.4; for (const m of f('MUTTER')?.tasche ?? []) m.visible = true; } if (Q.g) { Q.g.removeFromParent(); dispose(Q.g); } Q = {};
 }
 B.raeumer.add(raeume10);
 const buehne = () => (Q.g ??= gruppe(B.szene()));

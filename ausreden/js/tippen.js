@@ -68,13 +68,14 @@ const REIHEN = ['1234567890ß´', 'qwertzuiopü+', 'asdfghjklöä#', '<yxcvbnm,.
 const SHIFT = { '!': '1', '?': 'ß', ':': '.', ';': ',', '"': '2', "'": '#', '(': '8', ')': '9', '/': '7', '_': '-', '§': '3', '$': '4', '%': '5', '&': '6', '=': '0' };
 const AFFE = MAC ? ['⌥ Option', 'L'] : ['AltGr', 'Q'], KLAMMERAFFE = `<b>${AFFE[0]}</b>${MAC ? '' : ' (rechts neben der Leertaste)'} gedrückt halten und dazu <b>${AFFE[1]}</b> tippen`,
   RATLOS = `Klappt nicht? Such das <b>@</b> auf deiner Tastatur und halte dazu <b>⇧</b> oder <b>${AFFE[0]}</b> gedrückt`; // on keyboards that are not German it sits somewhere else
-let tastenAn = '';
+let tastenAn = '', seite = () => ''; // where the paper keyboard hangs: links, rechts, mitte or the usual place. An episode may decide it
+export const tastenSeite = f => { seite = f; };
 function tasten(ch, los) { // los: AltGr is still held down and has to be released first
   const t = $('#tasten'); if (!ch) { t.classList.remove('da'); tastenAn = ''; return; } if (tastenAn === ch + (los ? '-' : '')) return; tastenAn = ch + (los ? '-' : '');
   const affe = ch === '@', klein = affe ? AFFE[1].toLowerCase() : SHIFT[ch] ?? ch.toLowerCase(), gross = ch in SHIFT || ch !== ch.toLowerCase(), an = k => (k === klein ? ' class="an"' : '');
   const taste = (n, x) => `<span class="lang${x ? affe ? ' an' : ' los' : ''}">${n}</span>`, unten = rechts => !affe && !los ? '' : MAC ? (rechts ? taste('⌘') + taste('⌥', 1) : taste('⌥', 1) + taste('⌘')) : rechts ? taste('AltGr', 1) : taste('Alt');
   t.innerHTML = REIHEN.map((r, i) => `<div style="padding-left:${[0, .7, 1, 0][i]}em">${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}${[...r].map(k => `<span${an(k)}>${k === '<' ? '&lt;' : k === 'ß' ? 'ß' : k.toUpperCase()}</span>`).join('')}${i === 3 ? `<span class="lang${gross ? ' an' : ''}">⇧</span>` : ''}</div>`).join('') + `<div style="justify-content:center">${unten(0)}<span class="leer${ch === ' ' ? ' an' : ''}"></span>${unten(1)}</div>`;
-  t.classList.add('da');
+  if (!t.classList.contains('da')) { t.dataset.seite = 'mitte'; /* its size there */ t.dataset.seite = seite(t); } t.classList.add('da');
 }
 function stempelBild(text, k, art, wo, streif, unten) { // unten: the hero writes on something above the strip, which must stay legible: beside it then
   const r = wo.getBoundingClientRect(), oben = streif.getBoundingClientRect().top, s = el('div', 'stempel'); s.style.setProperty('--r', (Math.random() * 14 - 7) + 'deg'); s.append(text); if (k > 1) s.append(el('small', '', '×' + k)); const i = el('i'); i.style.background = FARBE[art]; s.append(i);
@@ -84,6 +85,8 @@ export function urteil(text, x = 50, y = 58) { const s = el('div', 'urteil'); s.
 function schnipsel(ch, wo, streif) { // flies off above the strip: it must never cover a letter that is still to be typed
   const r = wo.getBoundingClientRect(), s = el('div', 'schnipsel'); s.textContent = ch; s.style.left = r.left + 'px'; s.style.bottom = innerHeight - streif.getBoundingClientRect().top + 4 + 'px'; s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--r', (Math.random() * 300 - 150) + 'deg'); document.body.append(s); setTimeout(() => s.remove(), 760); }
 
+/* an episode with another hero brings its own remarks */
+let eigene = null; export const schwitztAnders = L => { eigene = L ?? null; };
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
 /* digits and rare letters take longer to find: they weigh more in the time budget */
 const gewicht = c => c === '@' ? 4 : /\d/.test(c) ? 3 : /[xyq!?:()"/\-]/i.test(c) ? 2 : 1;
@@ -128,7 +131,7 @@ export function tippe(text, o = {}) {
           fehler++; falschAn++; sauber[i] = false; if (falschAn < 4) getippt.push([ch, 0]); if (falschAn === 1) o.beiPatzer?.(++patzer); schnipsel(ch === ' ' ? '␣' : ch, s.b[i], s); s.b[i].classList.add('tipp'); fx.falsch(); 
           // only the first miss at a letter counts: fast typists hit two or three more keys before they notice
           if (falschAn === 1 && zaehlt) {
-            buchFalsch(soll, ch, wortUm(text, i)); if (merkTaste(true)) { heiss = true; B.st.sus = o.verdacht === 2 ? B.st.sus + .2 : Math.max(B.st.sus + .15, .62); if (!o.leise) hinweis(SCHWITZ[Math.random() * SCHWITZ.length | 0]); } else B.st.sus += .05;
+            buchFalsch(soll, ch, wortUm(text, i)); if (merkTaste(true)) { heiss = true; B.st.sus = o.verdacht === 2 ? B.st.sus + .2 : Math.max(B.st.sus + .15, .62); if (!o.leise) { const L = eigene ?? SCHWITZ; hinweis(L[Math.random() * L.length | 0]); }; } else B.st.sus += .05;
           } else B.st.sus += .03;
         }
         kette = 0; fluss.ziel *= .6; s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); H.impuls({ tilt: -.05, nod: -.03 }); if (falschAn > 1) hilf(); if (start) letzte = now; return;

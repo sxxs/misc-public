@@ -21,7 +21,11 @@ FIGUREN = {
   'MAMA': ("gender: Female. age: 85 years old, very elderly. pitch: low female pitch. texture: raspy, croaky, hoarse, trembling old woman. Bossy, dry, mischievous grandmother in a German radio play for children.", 'So. Da bin ich wieder. Ich war nur kurz weg. Nummer eins. Haken dran. Und wer bist du?'),
   'MUTTER': ("gender: Female. age: 42 years old, adult mother. pitch: medium-low, warm. speed: calm, a little slow. texture: warm, dry, relaxed. A patient, ironic mother in a German radio play for children who has long seen through everything.", 'Aha. Und wo ist es? Bei uns ist nie alles in Ordnung. Aber der Aufzug ist wirklich lieb.'),
   'DINO': ("gender: Male. age: 80 years old, elderly gentleman. pitch: very low bass. speed: slow, careful. volume: soft, quiet. texture: deep, warm, gentle, slightly breathy. An extremely polite old gentleman who does not want to startle anybody, German children's radio play.", 'Entschuldigen Sie bitte. Ich war nur kurz weg. Das hätte man mir auch mal sagen können. Doch. Gleich.'),
-  'FAHRGAST': ("gender: Male. age: 60 years old. pitch: medium male baritone, light. speed: calm, a little hesitant. volume: soft, quiet. texture: gentle, slightly dry and rusty from not having spoken for years. A shy, extremely polite gentleman in a German children's radio play, friendly, dignified, a bit lost.", 'Guten Abend. Ich wollte vor zwanzig Jahren nur kurz nach oben fahren. Seitdem wohne ich hier. Es ist sehr schön, wenn man einen Schirm hat.')}
+  'FAHRGAST': ("gender: Male. age: 60 years old. pitch: medium male baritone, light. speed: calm, a little hesitant. volume: soft, quiet. texture: gentle, slightly dry and rusty from not having spoken for years. A shy, extremely polite gentleman in a German children's radio play, friendly, dignified, a bit lost.", 'Guten Abend. Ich wollte vor zwanzig Jahren nur kurz nach oben fahren. Seitdem wohne ich hier. Es ist sehr schön, wenn man einen Schirm hat.'),
+  'OPA': ("gender: Male. age: 80 years old. pitch: very low bass. speed: calm. texture: gravelly, crackling, weathered, warm, amused. A very old sea bear of a grandfather who sells ice cream, deep growling voice, kind, German children's radio play.", 'Ich sehe Rot. Schön. Dann warten wir so lange. Nach Ihnen, bitte. Wir haben ja Zeit. Und was darf es für Sie sein?'),
+  'DRÜBEN': ("gender: Female. age: 12 years old girl. pitch: high, bright, clear. speed: measured, very articulate. A girl imitating an important official on the radio, precise, formal, polite, full sentences with small pauses, German children's radio play.", 'Hier ist Drüben. Verstanden. Bei uns ist auch Rot. Haben Sie noch Zeit? Das ist nett. Nach Ihnen. Ende.'),
+  'LEHNE': ("gender: Male. age: 35 years old. pitch: medium male, light. speed: measured. texture: dry, flat, sober, slightly nasal, grumpy, tired. A lanky delivery man, deadpan, unimpressed, German children's radio play.", 'Lehne mein Name. Dreiundfünfzig Stühle. Ich trage nicht. Ich liefere. Und wann geht es hier weiter?'),
+  'KURZ': ("gender: Female. age: 38 years old, adult woman. pitch: medium female pitch. speed: even, steady. texture: matter-of-fact, crisp, calm, like somebody reading out a manual. A technician who repairs traffic lights, dry, correct, German children's radio play.", 'Hier ist Kurz. Nur Kurz. Ich komme, sobald es weitergeht. Ich darf am Steuer nicht. Wo genau stehen Sie denn?')}
 AUSSPRACHE = {'Beneidenswert.': 'Be-neidens-wert.', # otherwise Ben-eidenswert
   'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend', # what the model is told to say; as one word it says Zweit-ausend
   '… ausgestorben': 'Ausgestorben', # she goes on after an interruption; a line must not begin with dots
@@ -38,7 +42,7 @@ roh = lambda i: f'{arbeit}/{i}.wav'; ref = lambda w: f'{arbeit}/vorlage-{w}.wav'
 
 def modell(n):
     from qwen_tts import Qwen3TTSModel
-    return Qwen3TTSModel.from_pretrained(f'{modelle}/{n}', device_map='cpu', dtype=torch.float32)
+    return Qwen3TTSModel.from_pretrained(f'{modelle}/{n}', device_map='cpu', dtype=torch.bfloat16)
 def sprechen(liste, saat):
     m = modell('base')
     for w in FIGUREN:
@@ -69,7 +73,7 @@ def ausgeben():
 if __name__ == '__main__':
     if nur == ['ausgeben']: ausgeben(); sys.exit()
     for w in FIGUREN:
-        v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlagen', w.lower().replace('ö', 'oe') + '.flac')
+        v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlagen', w.lower().replace('ö', 'oe').replace('ü', 'ue') + '.flac')
         if not os.path.exists(ref(w)) and os.path.exists(v): x, sr = sf.read(v); sf.write(ref(w), x, sr)
     fehlt = [w for w in FIGUREN if not os.path.exists(ref(w))]
     if fehlt:
