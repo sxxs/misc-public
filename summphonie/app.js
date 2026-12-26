@@ -1,7 +1,7 @@
 import { openMic, explain, wake } from './input.js'
 import { inspiration } from './inspiration.js'
 import { defaults, interpret } from './interpret.js'
-import { paint } from './artwork.js'
+import { paint } from './artwork.js?v=2'
 import { worlds, asWave } from './orchestra.js'
 import { examplePCM } from './contour.js'
 import { guideKey } from './harmony.js'
@@ -11,8 +11,8 @@ import { load } from './sounds.js'
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
 const cards = [...document.querySelectorAll('.card')]
-const bars = [...document.querySelectorAll('.left i')]
-const mirror = [...document.querySelectorAll('.right i')]
+const bars = [...document.querySelectorAll('.bars i')]
+const singer = $('.singer')
 const primary = $('#primary'),
   secondary = $('#secondary')
 const help = $('#help-dialog')
@@ -55,6 +55,8 @@ function updateSliders() {
 let currentBar = null
 function method(choice = options) {
   const el = $('#method')
+  $('.roll')?.remove()
+  perch(null)
   const count = details.counts.reduce((sum, n) => sum + n, 0)
   if (variant === 1 || !parts.length) {
     el.textContent =
@@ -70,15 +72,13 @@ function method(choice = options) {
   const duration = phrases.reduce((s, p) => s + p.duration + 0.22, -0.22)
   const chart = document.createElement('span')
   chart.className = 'roll'
-  chart.setAttribute('role', 'img')
-  chart.setAttribute('aria-label', 'Tonhöhen und Notenlängen')
   let offset = 0
   for (const [index, phrase] of phrases.entries()) {
     for (const n of phrase.notes) {
       const bar = document.createElement('i')
       bar.style.left = ((offset + n.start) / duration) * 100 + '%'
       bar.style.width = 'max(2px, calc(' + ((n.end - n.start) / duration) * 100 + '% - 2px))'
-      bar.style.top = 12 + (9 * (high + low - 2 * n.pitch)) / Math.max(3, high - low) + 'px'
+      bar.style.top = 50 + (50 * (high + low - 2 * n.pitch)) / Math.max(5, high - low) + '%'
       bar.dataset.part = index
       bar.dataset.start = n.start
       bar.dataset.end = n.end
@@ -86,7 +86,15 @@ function method(choice = options) {
     }
     offset += phrase.duration + 0.22
   }
-  el.replaceChildren(notes.length + (notes.length === 1 ? ' Ton' : ' Töne'), chart)
+  $('.stage').append(chart)
+  perch(chart.firstChild)
+  el.textContent = notes.length + (notes.length === 1 ? ' Ton · ' : ' Töne · ') + descriptions[variant - 1]
+}
+// The bird sits on the note that sounds, or beside the wave.
+function perch(note) {
+  singer.classList.toggle('perched', !!note)
+  singer.style.left = note ? `clamp(22px, calc(${note.style.left} + 14px), calc(100% - 30px))` : ''
+  singer.style.top = note ? `calc(var(--head) + (100% - var(--head)) * ${parseFloat(note.style.top) / 100})` : ''
 }
 function lightNote(cue, time) {
   const next =
@@ -98,6 +106,7 @@ function lightNote(cue, time) {
   if (currentBar === next) return
   currentBar?.classList.remove('on')
   next?.classList.add('on')
+  if (next) perch(next)
   currentBar = next
 }
 let shown = null
@@ -189,6 +198,7 @@ genres.forEach((el) => (el.onclick = () => adjust({ style: el.dataset.style })))
 function select(number, scene) {
   variant = number
   world = scene
+  setting()
   cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i === world)))
   variants.forEach((el, i) => {
     el.setAttribute('aria-pressed', String(i + 1 === variant))
@@ -197,6 +207,13 @@ function select(number, scene) {
   showSettings()
 }
 
+// The bar of the browser takes the colour of the sky.
+function setting() {
+  document.body.dataset.world = world
+  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--sky').trim()
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setting)
+
 let world = 0,
   state = 'home',
   muted = false,
@@ -204,6 +221,7 @@ let world = 0,
   parts = [],
   audioBuffer
 let ctx, master, meter, source, frame, worker, microphone, recording, timeout
+setting()
 showSettings()
 let session = 0
 let capturing = false
@@ -211,7 +229,6 @@ let capturing = false
 const locations = ['im Zauberwald', 'am Sonnenstrand', 'in der Sternennacht', 'im Wolkenschloss']
 const initial = [$('h1').textContent, $('.intro p').textContent]
 const title = (heading, detail) => {
-  $('h1').classList.toggle('long', heading.length > 18 || heading === 'Deine Summphonie')
   $('h1').textContent = heading
   $('.intro p').textContent = detail
 }
@@ -221,6 +238,7 @@ function button(el, label, icon) {
 }
 function update(next, message) {
   state = next
+  document.body.dataset.state = next
   const playing = state === 'playing' || state === 'reference',
     recordingNow = state === 'recording'
   const busy = ['permission', 'working'].includes(next)
@@ -325,7 +343,7 @@ function silence() {
   microphone?.stop()
   microphone = null
   recording = null
-  for (const bar of [...bars, ...mirror]) bar.style.removeProperty('transform')
+  for (const bar of bars) bar.style.removeProperty('transform')
 }
 function reset() {
   silence()
@@ -371,7 +389,7 @@ function animate(level, time, progress) {
   primary.style.setProperty('--progress', Math.min(1, progress))
   for (let i = 0; i < bars.length; i++) {
     const size = 0.16 + Math.min(1.2, level * 10) * (0.72 + 0.5 * Math.sin(i * 0.65 - time * 12) ** 2)
-    bars[i].style.transform = mirror[i].style.transform = 'scaleY(' + size + ')'
+    bars[i].style.transform = 'scaleY(' + size + ')'
   }
 }
 function rms(samples) {
