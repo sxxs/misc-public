@@ -1,7 +1,7 @@
-import { guideAudio } from './variations.js?v=13'
-import { players } from './band.js?v=13'
-import { load } from './sounds.js?v=13'
-import { openMic, explain, captureWindow } from './input.js?v=13'
+import { guideAudio } from './variations.js?v=14'
+import { players } from './band.js?v=14'
+import { load } from './sounds.js?v=14'
+import { openMic, explain, captureWindow } from './input.js?v=14'
 
 const progressions = [
   { root: 0, minor: false },

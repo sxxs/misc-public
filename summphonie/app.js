@@ -1,21 +1,21 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=13'
-import { inspiration } from './inspiration.js?v=13'
-import { defaults, interpret } from './interpret.js?v=13'
-import { paint } from './artwork.js?v=13'
-import { asWave } from './wave.js?v=13'
-import { drummer } from './drummer.js?v=13'
-import { effects } from './effects.js?v=13'
-import { chain, at as effectAt, print } from './fx.js?v=13'
-import { painter, camera, canFilm } from './show.js?v=13'
-import { examplePCM } from './contour.js?v=13'
-import { guideKey } from './harmony.js?v=13'
-import { instruments, worlds } from './variations.js?v=13'
-import { load } from './sounds.js?v=13'
-import { guideAudio } from './variations.js?v=13'
-import { players } from './band.js?v=13'
-import { roles } from './song.js?v=13'
-import { example as idea, recipes } from './ideas.js?v=13'
-import { cast } from './variations.js?v=13'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=14'
+import { inspiration } from './inspiration.js?v=14'
+import { defaults, interpret } from './interpret.js?v=14'
+import { paint } from './artwork.js?v=14'
+import { asWave } from './wave.js?v=14'
+import { drummer } from './drummer.js?v=14'
+import { effects } from './effects.js?v=14'
+import { chain, at as effectAt, print } from './fx.js?v=14'
+import { painter, camera, canFilm } from './show.js?v=14'
+import { examplePCM } from './contour.js?v=14'
+import { guideKey } from './harmony.js?v=14'
+import { instruments, worlds } from './variations.js?v=14'
+import { load } from './sounds.js?v=14'
+import { guideAudio } from './variations.js?v=14'
+import { players } from './band.js?v=14'
+import { roles } from './song.js?v=14'
+import { example as idea, recipes } from './ideas.js?v=14'
+import { cast } from './variations.js?v=14'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -690,7 +690,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=13', { type: 'module' })
+    worker = new Worker('./composer.js?v=14', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -1091,7 +1091,7 @@ function leaveCinema() {
 // The dark film brings a 3D library along, it is loaded only when wanted.
 const painters = {
   birds: async () => painter,
-  notes: async () => (await import('./lib/notefilm.min.js?v=13')).painter,
+  notes: async () => (await import('./lib/notefilm.min.js?v=14')).painter,
 }
 $('#film').onclick = () => {
   silence()
@@ -1142,7 +1142,9 @@ async function shoot(kind) {
     source.connect(filter.input)
     const begin = ctx.currentTime + 0.15
     source.start(begin)
-    let last = -1
+    let last = -1,
+      pictures = 0,
+      gap = 0
     const tick = () => {
       if (!alive()) return
       const t = Math.max(0, ctx.currentTime - begin)
@@ -1150,6 +1152,7 @@ async function shoot(kind) {
       if (t >= duration) return finishFilm()
       // Thirty pictures a second are enough and spare the phone.
       if (t - last > 0.028) {
+        if (pictures++) gap = Math.max(gap, t - last)
         last = t
         meter.getFloatTimeDomainData(levels)
         paintFrame(t, rms(levels))
@@ -1159,6 +1162,7 @@ async function shoot(kind) {
     }
     tick()
     async function finishFilm() {
+      const size = [screen.width, screen.height]
       const blob = await film.stop()
       film = null
       if (!alive()) return
@@ -1169,6 +1173,9 @@ async function shoot(kind) {
       screen.hidden = true
       result.hidden = $('#film-save').hidden = false
       $('#film-info').textContent = 'Fertig! Schau es dir an oder speichere es.'
+      // For trying it on a phone: how smooth was the recording?
+      if (new URLSearchParams(location.search).has('messen'))
+        $('#film-info').textContent = `${Math.round(pictures / duration)} Bilder pro Sekunde, längste Lücke ${Math.round(gap * 1000)} ms, ${size.join(' × ')}${paintFrame.ms ? `, ${Math.round(paintFrame.ms)} ms je Bild` : ''}, ${blob.type}`
       $('#film-save').onclick = () => hand(blob, name)
     }
   } catch {

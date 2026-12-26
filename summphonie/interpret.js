@@ -1,6 +1,6 @@
-import { align } from './clock.js?v=13'
-import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=13'
-import { hop } from './contour.js?v=13'
+import { align } from './clock.js?v=14'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=14'
+import { hop } from './contour.js?v=14'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.

@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-    page.goto('http://127.0.0.1:3000/')
+    page.goto('http://127.0.0.1:3000/?messen')
     state=lambda s: page.wait_for_function('s=>document.body.dataset.state===s',arg=s,timeout=9000)
     on=lambda: page.locator('.beat-row button[aria-pressed=true]').count()
     shot=lambda name: page.screenshot(path=str(scratch/(name+'.png')),animations='disabled')
@@ -84,6 +84,7 @@ with sync_playwright() as pw:
         page.click('#film');shot('film-kinds');page.click(f'[data-film={kind}]')
         page.wait_for_timeout(9000);shot('film-'+kind)
         expect(page.locator('#film-save')).to_be_visible(timeout=45000)
+        expect(page.locator('#film-info')).to_contain_text('Bilder pro Sekunde');print(page.locator('#film-info').text_content())
         with page.expect_download() as d: page.click('#film-save')
         file=scratch/(f'film-{kind}.'+d.value.suggested_filename.split('.')[-1]);d.value.save_as(file)
         print(d.value.suggested_filename,file.stat().st_size)
