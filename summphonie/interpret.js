@@ -1,6 +1,6 @@
-import { align } from './clock.js?v=8'
-import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=8'
-import { hop } from './contour.js?v=8'
+import { align } from './clock.js?v=9'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=9'
+import { hop } from './contour.js?v=9'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.
@@ -57,6 +57,11 @@ function reduceNotes(input, detail) {
 
 export function interpret(analysis, options = {}) {
   const { pitch = 4, timing = 4, autoTune, sync, mode } = options
+  const heard = analysis.track.flat()
+  if (options.by) {
+    const move = (n) => ({ ...n, pitch: n.pitch + options.by })
+    analysis = { ...analysis, notes: analysis.notes.map(move), track: analysis.track.map((run) => run.map(move)) }
+  }
   if (pitch === 4 && timing === 4 && !autoTune && !sync && !analysis.guide) return analysis
   const reduced = reduceNotes(analysis.notes, pitch)
   const clock = align(reduced, analysis, options)
@@ -124,7 +129,8 @@ export function interpret(analysis, options = {}) {
     ...analysis,
     notes,
     track,
-    sung: frames,
+    // As it was recorded, whatever happens to the notes.
+    sung: heard,
     clock,
     corrected: !!autoTune,
     key: autoTune || analysis.guide || options.key ? key : null,

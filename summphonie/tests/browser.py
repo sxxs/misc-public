@@ -108,8 +108,14 @@ with sync_playwright() as pw:
         data=array.array('h',f.readframes(f.getnframes()))
         print('WAV',len(data)//2/32000,'seconds, peak',max(data))
         assert 8000<max(data)<32767
+    # The next part makes it a song, and the other variants keep both parts.
     click('#secondary')
-    heading('Ich höre zu!')
+    heading('Hör zu …')
+    heading('Ich höre zu!',12000)
+    page.wait_for_timeout(2500)
+    click('#primary')
+    heading('Intro',20000)
+    click('.switch button:nth-child(1)')
     heading('Dein Motiv',10000)
     expect(page.locator('.intro p')).to_contain_text('Teil 1 von 2')
     click('#primary')

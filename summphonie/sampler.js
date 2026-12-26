@@ -1,6 +1,6 @@
-import { rate } from './sounds.js?v=8'
-import { hop } from './contour.js?v=8'
-import { synths, voice as synth, beat } from './synth.js?v=8'
+import { rate } from './sounds.js?v=9'
+import { hop } from './contour.js?v=9'
+import { synths, voice as synth, beat } from './synth.js?v=9'
 
 const hertz = (p) => 440 * 2 ** ((p - 69) / 12)
 const extended = new WeakMap()
@@ -33,13 +33,23 @@ export class Mixer {
     this.dry = [new Float32Array(this.length), new Float32Array(this.length)]
     this.send = [new Float32Array(this.length), new Float32Array(this.length)]
     this.bank = bank
+    this.notes = new Map()
   }
 
   // One note, or a sung line: with `bend(t)` in semitones and `level(t)`.
   note({ inst, at, dur, pitch, vel, pan = 0, wet = 0.2, bend, level }) {
     if (synths[inst]) {
       const { release } = synths[inst]
-      return this.write({ at, dur, release, vel, pan, wet, level }, synth(inst, pitch, bend))
+      let next = synth(inst, pitch, bend)
+      if (!bend) {
+        // The same few notes come again and again.
+        const key = inst + ' ' + pitch
+        const known = this.notes.get(key) ?? { next, data: [] }
+        this.notes.set(key, known)
+        let k = 0
+        next = (t) => (k < known.data.length ? known.data[k++] : ((known.data[k++] = known.next(t))))
+      }
+      return this.write({ at, dur, release, vel, pan, wet, level }, next)
     }
     const voice = this.bank[inst]
     if (!voice) return this.synth({ at, dur, pitch, vel, pan, wet, bend, level })

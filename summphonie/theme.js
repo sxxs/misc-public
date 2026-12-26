@@ -1,7 +1,7 @@
-import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js?v=8'
-import { interpret } from './interpret.js?v=8'
-import { triad } from './band.js?v=8'
-import { push, riff } from './genres.js?v=8'
+import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js?v=9'
+import { interpret } from './interpret.js?v=9'
+import { triad } from './band.js?v=9'
+import { push, riff } from './genres.js?v=9'
 
 // Compose a small piece on the beat grid. All times here are beats.
 //
@@ -13,11 +13,11 @@ import { push, riff } from './genres.js?v=8'
 // why they fit together in the end. With several takes, each of them gets its
 // theme, and the first one returns for the finale.
 
-const BLOCK = 16
+export const BLOCK = 16
 const pc = (x) => ((x % 12) + 12) % 12
 const strong = (at) => at % 2 === 0
 
-function chordOf(key, degree, offset) {
+export function chordOf(key, degree, offset) {
   const c = triad(key, degree, offset)
   // In minor the fifth degree gets its leading note, otherwise a cadence has
   // no pull.
@@ -108,6 +108,14 @@ export function commonKey(takes, options) {
   })
 }
 
+// Without a band in the ear people begin somewhere else. How many semitones to
+// move a later take so that it lies in the key of the piece?
+export function transposition(take, key, options) {
+  const { notes } = interpret(take, { ...options, sync: true, autoTune: false, key: null })
+  const cost = (by) => fitKey(notes.map((n) => ({ ...n, pitch: n.pitch + by })), key).cost + 0.09 * Math.abs(by)
+  return pick([0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6], cost)
+}
+
 // Find pitches for a given rhythm. `want` is the interval the line would like
 // to take, `like` a pitch it would like to repeat, `against` other voices.
 export function line(slots, { key, chordAt, low, high, from, against = [], end }) {
@@ -167,11 +175,11 @@ export function line(slots, { key, chordAt, low, high, from, against = [], end }
   return slots.map((s, i) => ({ at: s.at, end: s.at + s.len, pitch: found[i], level: s.level ?? 0.85 }))
 }
 
-const shiftTime = (notes, by) => notes.map((n) => ({ ...n, at: n.at + by, end: n.end + by }))
+export const shiftTime = (notes, by) => notes.map((n) => ({ ...n, at: n.at + by, end: n.end + by }))
 const jumps = (notes) => notes.map((n, i) => (i ? n.pitch - notes[i - 1].pitch : undefined))
 
 // Slots with the rhythm of `notes`. The last one before a gap keeps ringing.
-function rhythm(notes, from, to, by) {
+export function rhythm(notes, from, to, by) {
   const want = jumps(notes)
   return notes
     .map((n, i) => ({ at: n.at, len: Math.min(n.end, to) - n.at, want: want[i], level: n.level }))
@@ -180,7 +188,7 @@ function rhythm(notes, from, to, by) {
 }
 
 // The hummed motif becomes a theme of four bars.
-function makeTheme(motif, length, key, offset, loop, echo, style) {
+export function makeTheme(motif, length, key, offset, loop, echo, style) {
   const plain = style === 'children'
   const mean = motif.reduce((s, n) => s + n.pitch, 0) / motif.length
   const low = Math.min(mean - 7, ...motif.map((n) => n.pitch - 2)),
@@ -272,7 +280,7 @@ function makeTheme(motif, length, key, offset, loop, echo, style) {
 
 // Second theme for the dialogue. It moves where the first one rests and holds
 // where that one is busy, and keeps the pattern of its first two bars.
-function counter(theme, key, low, high, style) {
+export function counter(theme, key, low, high, style) {
   const chordAt = (beat) => theme.chords[Math.min(7, Math.floor(beat / 2))]
   if (style === 'swing') {
     // A riff: one bar that comes three times, bent to the chords, then a close.
@@ -341,7 +349,7 @@ function canon(theme, key, low, high) {
   })
 }
 
-const merge = (chords, start) => {
+export const merge = (chords, start) => {
   const out = []
   chords.forEach((c, i) => {
     const last = out.at(-1)

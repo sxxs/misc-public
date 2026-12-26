@@ -1,16 +1,19 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=8'
-import { inspiration } from './inspiration.js?v=8'
-import { defaults, interpret } from './interpret.js?v=8'
-import { paint } from './artwork.js?v=8'
-import { asWave } from './wave.js?v=8'
-import { drummer } from './drummer.js?v=8'
-import { effects } from './effects.js?v=8'
-import { chain, at as effectAt, print } from './fx.js?v=8'
-import { painter, camera, canFilm } from './show.js?v=8'
-import { examplePCM } from './contour.js?v=8'
-import { guideKey } from './harmony.js?v=8'
-import { instruments, worlds } from './variations.js?v=8'
-import { load } from './sounds.js?v=8'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=9'
+import { inspiration } from './inspiration.js?v=9'
+import { defaults, interpret } from './interpret.js?v=9'
+import { paint } from './artwork.js?v=9'
+import { asWave } from './wave.js?v=9'
+import { drummer } from './drummer.js?v=9'
+import { effects } from './effects.js?v=9'
+import { chain, at as effectAt, print } from './fx.js?v=9'
+import { painter, camera, canFilm } from './show.js?v=9'
+import { examplePCM } from './contour.js?v=9'
+import { guideKey } from './harmony.js?v=9'
+import { instruments, worlds } from './variations.js?v=9'
+import { load } from './sounds.js?v=9'
+import { guideAudio } from './variations.js?v=9'
+import { players } from './band.js?v=9'
+import { roles } from './song.js?v=9'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -21,15 +24,17 @@ const partner = $('.singer.second')
 const primary = $('#primary'),
   secondary = $('#secondary')
 const help = $('#help-dialog')
-const limit = 5
+// Seconds of a take. A part of a song may be a real verse.
+const limits = { short: 5, song: 20 }
 const variants = [...document.querySelectorAll('.switch button')]
 const descriptions = [
   $('#method').textContent,
   'Zwei Themen antworten sich.',
   'Deine Stimme singt, die Band wächst in drei Schritten.',
+  'Ein ganzes Lied mit Strophe, Refrain und Bridge.',
 ]
 // Numbers of the variants in the composer, in the order of the buttons.
-const numbers = [2, 3, 4]
+const numbers = [2, 3, 4, 5]
 const describe = () => descriptions[numbers.indexOf(variant)]
 let variant = 2
 let recordings = []
@@ -94,7 +99,7 @@ function method(choice = options) {
     return
   }
   const phrases = parts.map((p, i) =>
-    interpret(p.analysis, { ...choice, sync: choice.sync || variant === 4, key: details.keys[i] && guideKey(details.keys[i]) }),
+    interpret(p.analysis, { ...choice, sync: choice.sync || variant >= 4, key: details.keys[i] && guideKey(details.keys[i]), by: details.moves?.[i] }),
   )
   let offset = 0
   const notes = phrases.flatMap((phrase) => {
@@ -189,7 +194,7 @@ function showSettings() {
   $('#autoTune').checked = options.autoTune
   $('#sync').checked = options.sync
   $('#bpm').value = options.bpm
-  $('#bpm').disabled = !options.sync && variant !== 4 && !parts.some((p) => p.analysis?.guide)
+  $('#bpm').disabled = !options.sync && variant < 4 && !parts.some((p) => p.analysis?.guide)
   $('#timing-label').textContent = options.sync ? 'Rhythmusraster' : 'Notenlängen'
   $('#timingHint').innerHTML = options.sync
     ? '<span>Einfach</span><span>Feine Schritte</span>'
@@ -197,11 +202,56 @@ function showSettings() {
   genres.forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.style === options.style)))
   updateSliders()
   options.voices.forEach((v, i) => mixVoice(i, v * 100))
-  $('#voice-name').textContent = variant === 4 ? 'Deine Stimme' : 'Erste Stimme'
+  $('#voice-name').textContent = variant >= 4 ? 'Deine Stimme' : 'Erste Stimme'
   $('#beat span').textContent = options.beat ? 'Dein Beat' : 'Beat machen'
   shown = null
   chords()
   method()
+  showSong()
+}
+// The parts of the song and its course. Tapping a part records it.
+const partButtons = [...document.querySelectorAll('.parts button')]
+const own = (role) => !example && parts.some((p) => p.role === role)
+const nextRole = () => (example ? 0 : roles.findIndex((_, role) => !own(role)))
+let before = null
+function lockSong(locked = false) {
+  // The verse comes first, the other parts follow its key.
+  partButtons.forEach((el, role) => (el.disabled = locked || (role > 0 && (!parts.length || example))))
+  for (const el of [$('#undo'), ...$('#flow').children]) el.disabled = locked
+}
+function showSong() {
+  $('#song').hidden = variant !== 5
+  partButtons.forEach((el, role) => {
+    el.classList.toggle('own', own(role))
+    el.querySelector('small').textContent = own(role) ? 'von dir' : parts.length && !example ? 'erfunden' : role ? 'später' : 'summen'
+    el.setAttribute('aria-label', roles[role] + (own(role) ? ' neu summen' : ' summen'))
+  })
+  $('#undo').hidden = !before
+  if (before) $('#undo span').textContent = 'Alte Aufnahme: ' + roles[before.role]
+  const flow = variant === 5 && audioBuffer && cues ? cues.filter((c) => c.head) : []
+  $('#flow').replaceChildren(
+    ...flow.map((c) => {
+      const el = document.createElement('button')
+      el.textContent = c.name
+      el.time = c.time
+      el.onclick = () => {
+        entry = c.time
+        replay()
+      }
+      return el
+    }),
+  )
+  lockSong(['permission', 'working', 'recording'].includes(state))
+}
+partButtons.forEach((el, role) => {
+  el.onclick = () => listen(role)
+})
+$('#undo').onclick = () => {
+  const { parts: old, recordings: raws } = before
+  before = null
+  cache.clear()
+  recordings = raws
+  compose(old, false, null)
 }
 function mixVoice(i, value) {
   const range = $('#voice' + (i + 1))
@@ -288,6 +338,7 @@ function button(el, label, icon) {
   el.querySelector('span').textContent = label
   el.querySelector('use').setAttribute('href', '#' + icon)
 }
+const more = () => (nextRole() < 0 ? 'Neu anfangen' : roles[nextRole()] + ' summen')
 function update(next, message) {
   state = next
   document.body.dataset.state = next
@@ -303,7 +354,9 @@ function update(next, message) {
   $('#sound').disabled = settings.disabled
   if (!playing || state === 'reference') chords()
   primary.disabled = busy
-  $('#inspire').hidden = !ready || parts.length >= 4
+  const locked = busy || recordingNow
+  lockSong(locked)
+  $('#inspire').hidden = !ready || (parts.length > 0 && !example)
   $('#inspire').classList.toggle('extra', !!parts.length)
   $('#original').hidden = !recordings.length || busy || recordingNow
   button(
@@ -315,7 +368,7 @@ function update(next, message) {
   const heard = (ready || state === 'playing') && !!audioBuffer
   $('#save').hidden = !heard
   $('#film').hidden = !heard || !canFilm()
-  $('#reset').hidden = !ready || !parts.length || example || parts.length >= 4
+  $('#reset').hidden = !ready || !parts.length || example || nextRole() < 0
   secondary.disabled = state === 'working'
   secondary.style.visibility = state === 'working' ? 'hidden' : ''
   $('#how').disabled = recordingNow || busy
@@ -333,7 +386,7 @@ function update(next, message) {
       button(secondary, 'Abbrechen', 'close')
       break
     case 'working':
-      title('Einen Moment …', 'Deine Melodie entsteht.')
+      title('Einen Moment …', variant === 5 ? 'Dein Song entsteht.' : 'Deine Melodie entsteht.')
       button(primary, 'Komponiere …', 'mic')
       break
     case 'reference':
@@ -342,8 +395,8 @@ function update(next, message) {
       button(primary, 'Stopp', 'stop')
       button(
         secondary,
-        example ? 'Selbst summen' : parts.length < 4 ? 'Weitersummen' : 'Neu anfangen',
-        parts.length < 4 ? 'mic' : 'again',
+        example ? 'Selbst summen' : more(),
+        nextRole() < 0 ? 'again' : 'mic',
       )
       break
     default:
@@ -358,15 +411,15 @@ function update(next, message) {
       } else {
         title(
           'Deine Summphonie',
-          parts.length < 4
-            ? 'Vergleiche die Varianten oder summ weiter.'
-            : 'Vier Teile sind fertig. Speichere dein Stück oder starte neu.',
+          nextRole() < 0
+            ? 'Alle Teile sind von dir. Speichere dein Stück oder mach ein Video.'
+            : 'Vergleiche die Varianten oder summ den nächsten Teil.',
         )
         button(primary, 'Nochmal anhören', 'play')
         button(
           secondary,
-          parts.length < 4 ? 'Weitersummen' : 'Neu anfangen',
-          parts.length < 4 ? 'mic' : 'again',
+          more(),
+          nextRole() < 0 ? 'again' : 'mic',
         )
       }
       if (message) title(...message)
@@ -399,6 +452,9 @@ function silence() {
     source = null
   }
   begun = null
+  skip = null
+  $('#lead-in').hidden = true
+  for (const el of $('#flow').children) el.classList.remove('on')
   studio.playhead(null)
   microphone?.stop()
   microphone = null
@@ -409,6 +465,7 @@ function reset() {
   silence()
   parts = []
   recordings = []
+  before = null
   cache.clear()
   details = { counts: [], changes: [], keys: [] }
   select(variant, world)
@@ -491,14 +548,16 @@ function play(reference = false) {
     const index = timeline.findLastIndex((c) => c.time <= t)
     if (index >= 0 && index !== current) {
       current = index
-      const { kind, step, responding, index: part } = timeline[index]
+      const { kind, step, responding, index: part, name: heading5, hint } = timeline[index]
       const prefix = parts.length > 1 ? `Teil ${part + 1} von ${parts.length} · ` : ''
+      const place = timeline.slice(0, index + 1).filter((c) => c.head).length - 1
+      ;[...$('#flow').children].forEach((el, i) => el.classList.toggle('on', i === place))
       const name = worlds[world].name
       const steps = {
         1: ['Schritt 1', 'Deine Stimme sitzt jetzt im Takt, dazu kommen Akkorde.'],
         2: ['Schritt 2', 'Rhythmus und eine Gegenstimme steigen ein.'],
       }
-      const [heading, text] = {
+      const [heading, text] = heading5 ? [heading5, hint] : {
         solo: example ? ['Das Beispiel', 'So klingt die Aufnahme allein.'] : ['Nur du', 'So hast du es eingesungen.'],
         step: steps[Math.min(step, 2)],
         answer: ['Die Antwort', prefix + name + ' setzt die Melodie fort.'],
@@ -556,7 +615,7 @@ function keepRecording({ pcm, rate }, analysis) {
   return { pcm: pcm.slice(from, to), rate }
 }
 
-async function compose(nextParts, isDemo, take, number = variant, scene = world, guide = null) {
+async function compose(nextParts, isDemo, take, number = variant, scene = world, guide = null, role = 0) {
   silence()
   const pcm = take?.pcm
   capturing = !!take
@@ -576,9 +635,9 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     if (!pcm && cached) {
       committedOptions = options
       details = cached.details
-      select(number, scene)
       audioBuffer = cached.buffer
       cues = cached.cues
+      select(number, scene)
       pages = cached.pages
       pulse = cached.pulse
       begin()
@@ -586,7 +645,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=8', { type: 'module' })
+    worker = new Worker('./composer.js?v=9', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -603,21 +662,22 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       buf.copyToChannel(data.right, 1)
       if (pcm) {
         cache.clear()
-        recordings = [
-          ...(nextParts.length ? recordings : []),
-          keepRecording(take, data.parts.at(-1).analysis),
-        ]
+        const old = new Map(nextParts.map((p, i) => [p.role, recordings[i]]))
+        before = old.has(role) ? { role, parts: nextParts, recordings } : null
+        const at = data.parts.findIndex((p) => p.role === role)
+        recordings = data.parts.map((p, i) => (i === at ? keepRecording(take, p.analysis) : old.get(p.role)))
       }
       capturing = false
       committedOptions = options
-      details = { counts: data.counts, changes: data.changes ?? [], keys: data.keys ?? [] }
+      details = { counts: data.counts, changes: data.changes ?? [], keys: data.keys ?? [], moves: data.moves }
       parts = data.parts
-      select(data.variant, scene)
       audioBuffer = buf
       example = isDemo
       cues = data.cues
+      select(data.variant, scene)
       pages = data.pages ?? []
       pulse = data.pulse
+      // A song takes thirty megabytes.
       if (cache.size >= 3) cache.delete(cache.keys().next().value)
       cache.set(getKey(world, variant), { buffer: audioBuffer, cues, pages, pulse, details })
       begin()
@@ -628,6 +688,8 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       variant: number,
       pcm,
       rate: take?.rate,
+      led: take?.led,
+      role,
       guide,
       options,
       bank,
@@ -640,7 +702,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
 // starts where the beat comes in.
 function arrive() {
   const length = audioBuffer.duration
-  studio.marks(cues.filter((c) => c.kind !== 'solo').map((c) => c.time / length))
+  studio.marks(cues.filter((c) => c.kind !== 'solo' && c.head !== false && c.power !== 0).map((c) => c.time / length))
   if (entry === 'beat') entry = Math.max(0, (cues.find((c) => c.step === 2)?.time ?? 0) - 1.2)
   play()
 }
@@ -663,14 +725,39 @@ async function demo() {
     soundError()
   }
 }
-async function listen() {
+// Two bars of the band, so that the next part is sung in the same key and at
+// the same pace. Then it is quiet: nothing but the voice reaches the
+// microphone, also without headphones.
+function leadIn(bank, start) {
+  const beat = 60 / options.bpm
+  const { samples, rate } = guideAudio({ ...details.keys[0], beat }, options.style, bank)
+  const buffer = ctx.createBuffer(1, samples.length, rate)
+  const data = buffer.getChannelData(0)
+  data.set(samples)
+  const fade = beat * rate
+  for (let i = 0; i < data.length; i++) data[i] *= Math.min(1, Math.max(0, (data.length - i) / fade - 0.3) * 1.5)
+  for (let k = 4; k < 8; k++)
+    for (let j = 0, at = Math.round(k * beat * rate); j < rate * 0.07; j++)
+      data[at + j] += 0.3 * Math.sin((2 * Math.PI * (k === 4 ? 1215 : 810) * j) / rate) * Math.exp((-60 * j) / rate)
+  source = ctx.createBufferSource()
+  source.buffer = buffer
+  source.connect(master)
+  source.start(start)
+  return start + 8 * beat
+}
+let skip = null
+async function listen(role = 0) {
   silence()
+  // A new first take of a piece that has no other parts stays free.
+  const leading = !example && parts.some((p) => p.role !== role)
+  const limit = variant === 5 || role ? limits.song : limits.short
+  const sounds = leading ? load(players[options.style]) : null
   update('permission')
   const id = session
   const alive = () => id === session
   let take
-  function collect(samples) {
-    if (!take || recording !== take) return
+  function collect(samples, time) {
+    if (!take || recording !== take || time < take.from) return
     const n = Math.min(take.pcm.length - take.size, samples.length)
     take.pcm.set(samples.subarray(0, n), take.size)
     take.size += n
@@ -689,15 +776,54 @@ async function listen() {
     clearTimeout(timeout)
     microphone = mic
     const rate = ctx.sampleRate
-    take = { pcm: new Float32Array(rate * limit), rate, size: 0, volume: 0, last: performance.now() }
+    take = { pcm: new Float32Array(rate * limit), rate, size: 0, volume: 0, last: performance.now(), from: 0, role }
+    if (leading) {
+      const bank = await sounds
+      if (!alive()) return
+      take.led = 60 / options.bpm
+      const latency = Math.min(0.18, (ctx.outputLatency || 0) + (ctx.baseLatency || 0))
+      const end = leadIn(bank, ctx.currentTime + 0.1)
+      take.from = end + latency
+      update('recording')
+      title('Hör zu …', roles[role] + ': Gleich bist du dran, ohne Musik.')
+      button(primary, 'Sofort loslegen', 'mic')
+      $('#lead-in').hidden = false
+      await new Promise((done) => {
+        skip = () => {
+          source?.stop()
+          take.from = ctx.currentTime + latency + 0.12
+          done()
+        }
+        const wait = () => {
+          if (!alive()) return done()
+          const beat = Math.floor((ctx.currentTime - end) / take.led)
+          ;[...$('#lead-in').children].forEach((el, i) => el.classList.toggle('on', beat >= -4 && i <= beat + 4))
+          if (beat >= -4) title(String(Math.max(1, -beat)), roles[role] + ': Gleich bist du dran, ohne Musik.')
+          if (ctx.currentTime >= end - 0.05) done()
+          else frame = requestAnimationFrame(wait)
+        }
+        wait()
+      })
+      if (!alive()) return
+      cancelAnimationFrame(frame)
+      skip = null
+      take.last = performance.now()
+    }
     recording = take
     update('recording')
+    if (leading || limit > 5) title('Ich höre zu!', leading ? 'Summ jetzt: ' + roles[role] + '.' : 'Bis zu 20 Sekunden. Tippe auf „Fertig“, wenn du fertig bist.')
+    const started = ctx.currentTime
     // The clock on the button counts samples that arrived, not wall time.
     function tick() {
       const elapsed = take.size / rate
       animate(take.volume * 2, elapsed, elapsed / limit)
       primary.querySelector('span').textContent =
         'Fertig · ' + Math.max(1, Math.ceil(limit - elapsed)) + ' s'
+      if (leading) {
+        // The light goes on in the pace of the band.
+        const beat = Math.floor((ctx.currentTime - started) / take.led) % 4
+        ;[...$('#lead-in').children].forEach((el, i) => el.classList.toggle('on', i === beat))
+      }
       if (performance.now() - take.last > 1500) {
         // The device went away in the middle. Use what is there.
         if (elapsed > 0.8) finish()
@@ -719,19 +845,21 @@ async function fail(error) {
 }
 function finish() {
   if (!recording) return
-  const { pcm, size, rate } = recording
-  compose(example ? [] : parts, false, { pcm: pcm.slice(0, size), rate })
+  const { pcm, size, rate, led, role } = recording
+  // Whoever adds a part wants a song.
+  compose(example ? [] : parts, false, { pcm: pcm.slice(0, size), rate, led }, role ? 5 : variant, world, null, role)
 }
 function newTake() {
-  if (parts.length >= 4) reset()
-  else listen()
+  const role = nextRole()
+  if (role < 0) reset()
+  else listen(role)
 }
 primary.onclick = () => {
-  if (state === 'recording') finish()
+  if (state === 'recording') skip ? skip() : finish()
   else if (state === 'playing' || state === 'reference') {
     silence()
     idle()
-  } else if (!parts.length || example) listen()
+  } else if (!parts.length || example) listen(0)
   else replay()
 }
 secondary.onclick = () => {
@@ -770,7 +898,7 @@ const openDrummer = drummer({
     const { bpm, ...rest } = beat ?? {}
     const patch = { beat: beat && { ...rest, id: ++beatNumber } }
     if (bpm) patch.bpm = bpm
-    if (beat && variant !== 4) patch.sync = true
+    if (beat && variant < 4) patch.sync = true
     if (!parts.length) entry = 0
     adjust(patch)
     if (!parts.length) idle(beat && ['Dein Beat ist bereit', 'Jetzt summ eine Melodie dazu.'])

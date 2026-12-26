@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=8" />
-    <script type="module" src="app.js?v=8"></script>
+    <link rel="stylesheet" href="style.css?v=9" />
+    <script type="module" src="app.js?v=9"></script>
   </head>
   <body>
     <svg
@@ -65,6 +65,7 @@
           </section>
           <div class="stage" aria-hidden="true">
             <div class="bars"></div>
+            <div class="pulses" id="lead-in" hidden><i></i><i></i><i></i><i></i></div>
             <div class="singer second" hidden></div>
             <div class="singer"></div>
           </div>
@@ -106,8 +107,20 @@
               <button aria-pressed="true">Echo</button>
               <button aria-pressed="false">Dialog</button>
               <button aria-pressed="false">Remix</button>
+              <button aria-pressed="false">Song</button>
             </div>
             <p id="method" aria-live="polite">Folgt deinem Summen, ein Echo spielt mit.</p>
+            <div id="song" hidden>
+              <div class="parts" role="group" aria-label="Teile des Songs">
+                <button><b>Strophe</b><small></small></button>
+                <button><b>Refrain</b><small></small></button>
+                <button><b>Bridge</b><small></small></button>
+              </div>
+              <button id="undo" class="text-btn" hidden>
+                <svg><use href="#again" /></svg><span></span>
+              </button>
+              <div id="flow" class="chips" role="group" aria-label="Zu einer Stelle springen"></div>
+            </div>
             <button id="beat" class="text-btn">
               <svg><use href="#drum" /></svg><span>Beat machen</span>
             </button>
@@ -262,6 +275,12 @@
           <b>Remix</b> spielt zuerst deine Aufnahme. Danach singt deine eigene Stimme im Takt weiter,
           und in drei Schritten kommen Akkorde, Rhythmus und die ganze Band dazu.
         </li>
+        <li>
+          <b>Song</b> macht ein ganzes Lied von etwa zwei Minuten: Strophe, Refrain, Bridge und wieder
+          Refrain. Eine Aufnahme reicht, den Rest erfindet die App. Tippe auf „Refrain“ oder „Bridge“, um
+          den Teil selbst zu summen. Du hörst vorher zwei Takte Musik, dann ist es still und du bist dran.
+          Jeder Teil darf 20 Sekunden lang sein und lässt sich einzeln neu aufnehmen.
+        </li>
       </ul>
       <p><b>Beat und Effekte</b></p>
       <ul>
@@ -309,7 +328,7 @@
         </li>
       </ul>
       <p>
-        Du kannst bis zu vier Teile verbinden. Deine Aufnahme bleibt zum Vergleichen im Browser, bis du
+        Deine Aufnahmen bleiben zum Vergleichen im Browser, bis du
         neu anfängst oder die Seite neu lädst. „Ton speichern“ und „Video machen“
         legen das fertige Stück mit deinen Effekten auf deinem Gerät ab. Nichts davon wird hochgeladen.
       </p>

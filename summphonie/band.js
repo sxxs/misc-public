@@ -1,5 +1,5 @@
-import { guideKey } from './harmony.js?v=8'
-import { genres } from './genres.js?v=8'
+import { guideKey } from './harmony.js?v=9'
+import { genres } from './genres.js?v=9'
 
 // Four harmonic slots per sung part, two under the motif and two under its
 // answer. Fit the band's beat to the voice, leaving the lead's timing intact.

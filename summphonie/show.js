@@ -80,7 +80,9 @@ export async function painter(canvas, { world, festive, pages, cues, pulse, dura
   })
   const scenes = cues.map((c) => ({
     time: c.time,
-    power: { solo: 0, theme: 1, answer: 2, second: 2, step: Math.min(2, c.step ?? 1), finale: 3 }[c.kind] ?? 1,
+    name: c.name,
+    head: c.head,
+    power: c.power ?? { solo: 0, theme: 1, answer: 2, second: 2, step: Math.min(2, c.step ?? 1), finale: 3 }[c.kind] ?? 1,
   }))
   const words = [['Nur ich!'], ['Akkorde!', 'Mit Musik!'], ['Beat!', 'Weiter!'], ['ALLE!']]
   const remix = cues.some((c) => c.kind === 'solo')
@@ -362,8 +364,8 @@ export async function painter(canvas, { world, festive, pages, cues, pulse, dura
     g.globalAlpha = 1
     const rest = duration - t
     if (rest < 3.2) headline('Summphonie', 104 * ease((3.2 - rest) / 0.5) + 1, 330, t * 5)
-    else if (since < 2.6) {
-      const text = words[scene.power][remix ? 0 : words[scene.power].length - 1]
+    else if (since < 2.6 && scene.head !== false) {
+      const text = scene.name ? scene.name + '!' : words[scene.power][remix ? 0 : words[scene.power].length - 1]
       const size = 120 * ease(since / 0.25) * (1 + 0.25 * Math.exp(-since * 7)) * ease((2.6 - since) / 0.3)
       if (size > 2) headline(text, size, 1045, t * 5)
     }

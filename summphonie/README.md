@@ -21,25 +21,36 @@ Wähle „Inspiration“ in Echo oder Dialog. Eine Schleife mit vier Akkorden sp
 1. Setz möglichst Kopfhörer auf. Bei offenen Lautsprechern kann die Begleitung trotz Echounterdrückung in die Aufnahme gelangen.
 2. Tippe auf „Dazu summen“ und erlaube den Mikrofonzugriff. Nach vier Klicks beginnt die Aufnahme automatisch.
 3. Summ zwei Takte lang mit. Jeder Akkord dauert zwei Schläge. Die Aufnahme endet nach dem achten Schlag. Die vier Punkte markieren den Puls, die hervorgehobene Kachel den aktuellen Akkord.
-4. Das ganze Stück läuft über dieselben vier Akkorde und schließt auf dem Grundton. Wenn du bereits eigene Teile hast, wird die neue Aufnahme angehängt. Tonart und Akkorde bleiben für einen begleiteten Teil fest. Bei einem Tempowechsel folgt der Teil dem neuen Tempo.
+4. Das ganze Stück läuft über dieselben vier Akkorde und schließt auf dem Grundton. Die Inspiration steht nur am Anfang eines Stücks zur Wahl, sie wird zur Strophe. Tonart und Akkorde bleiben für einen begleiteten Teil fest. Bei einem Tempowechsel folgt der Teil dem neuen Tempo.
 
 Die App nutzt die vom Browser gemeldete Ausgabelatenz. Gerade bei Bluetooth-Kopfhörern und älteren Browsern kann der tatsächliche Versatz abweichen.
 
 ## Ein Motiv vergleichen
 
-Einmal aufnehmen und dann „Echo“, „Dialog“ und „Remix“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. „Ton speichern“ sichert die aktive Variante als Stereo-WAV.
+Einmal aufnehmen und dann „Echo“, „Dialog“, „Remix“ und „Song“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. „Ton speichern“ sichert die aktive Variante als Stereo-WAV.
 
 - **Echo** ist voreingestellt. Das Soloinstrument folgt der geschätzten Tonhöhe und Lautstärke alle 10 Millisekunden. Die Antwort setzt dein Motiv auf einer anderen Tonstufe an. Ein zweites Instrument spielt das Thema zwei Schläge später nach und passt es an die Akkorde an.
 - **Dialog** spielt einzelne Töne. Die Antwort beginnt wie dein Motiv und endet mit einer Kadenz. Dazu erfindet das Programm ein zweites Thema, das sich dort bewegt, wo deine Melodie hält.
 - **Remix** spielt zuerst die Aufnahme, wie sie ist. Danach läuft die Phrase dreimal vier Takte lang, und die Band wächst: erst Akkorde, dann Rhythmus und Gegenstimme, dann alle mit einem Chor aus deiner eigenen Stimme. `voice.js` schneidet die Aufnahme in einzelne Schwingungen und setzt sie enger oder weiter wieder zusammen (PSOLA). So sitzt die Stimme auf Ton und Takt und klingt weiter nach dir. „Im Takt“ gilt hier immer, bei mehreren Teilen bekommt jeder Teil eine Runde.
 
-Mit „Im Takt“ entsteht aus einer Aufnahme ein Stück von 13 Takten:
+- **Song** macht daraus ein Lied von anderthalb bis zweieinhalb Minuten, siehe unten.
+
+Mit „Im Takt“ entsteht in Echo und Dialog aus einer Aufnahme ein Stück von 13 Takten:
 
 1. **Thema** (4 Takte): dein Motiv und seine Antwort. Ein eintaktiges Motiv wird wiederholt, verkürzt und dann geschlossen. In langen Haltetönen antwortet das zweite Instrument.
 2. **Zweites Thema** (4 Takte): das andere Instrument allein, über denselben Akkorden. Es endet offen.
 3. **Alle zusammen** (4 Takte und Schlussakkord): beide Themen gleichzeitig mit voller Besetzung.
 
 Bei mehreren Aufnahmen bekommt jede ihr eigenes Thema, alle in derselben Tonart. Danach kehrt das erste zurück. Ohne „Im Takt“ gibt es nur Motiv und Antwort im gesungenen Zeitmaß.
+
+## Song
+
+Der Ablauf ist Intro, Strophe, Refrain, Strophe, Refrain, Bridge, Refrain, Schluss. Ein Tipp auf einen Abschnitt springt dorthin. Die eigene Stimme singt wie im Remix, im letzten Refrain im Chor mit sich selbst. Bei langsamem Tempo fällt die halbe zweite Strophe weg.
+
+- **Eine Aufnahme reicht.** Den fehlenden Refrain erfindet `song.js` aus dem Rhythmus der Strophe: höher, mit umgekehrten Tonschritten und über Akkorden, die nicht auf dem Grundton beginnen. Statt der Bridge spielt das zweite Instrument ein Solo.
+- **Weitere Teile** nimmt man mit „Refrain“ und „Bridge“ auf, jeden einzeln und beliebig oft. Nach einer neuen Aufnahme holt „Alte Aufnahme“ die vorige zurück.
+- **Vorspiel:** Vor jedem weiteren Teil spielt die Band zwei Takte in Tonart und Tempo des Stücks (`leadIn` in `app.js`). Danach ist es still, damit auch ohne Kopfhörer nur die Stimme ins Mikrofon kommt. Wer trotzdem in einer anderen Lage singt, wird passend verschoben (`transposition` in `theme.js`). Die Tonart gibt immer die Strophe vor.
+- **Länge:** Im Song dauert eine Aufnahme bis zu 20 Sekunden, sonst fünf. Das Raster folgt dabei dem Tempo der Stimme, auch wenn sie langsamer oder schneller wird (`track` in `clock.js`). Was länger als vier Takte ist, wird auf mehrere Abschnitte verteilt (`split`).
 
 ## Feinabstimmung für Echo und Dialog
 
@@ -57,7 +68,7 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 
 ## Signalweg
 
-- `app.js`, `input.js` und `capture.js` erfassen bei freier Aufnahme bis zu fünf Sekunden einkanaliges Audio, im Inspirationsmodus zwei Takte. Bei Aufnahmeende wird der Mikrofonzugriff beendet. Die Aufnahme bleibt zum Vergleich im Arbeitsspeicher der Seite. Das Programm lädt sie weder hoch noch schreibt es sie in den Browserspeicher. Ein Neuladen verwirft den Stand. Die WAV-Datei enthält nur die Instrumentalmusik.
+- `app.js`, `input.js` und `capture.js` erfassen bei freier Aufnahme bis zu fünf Sekunden einkanaliges Audio, im Song bis zu 20, im Inspirationsmodus zwei Takte. Bei Aufnahmeende wird der Mikrofonzugriff beendet. Die Aufnahme bleibt zum Vergleich im Arbeitsspeicher der Seite. Das Programm lädt sie weder hoch noch schreibt es sie in den Browserspeicher. Ein Neuladen verwirft den Stand. Die WAV-Datei enthält nur die Instrumentalmusik.
 - `composer.js` verarbeitet die Aufnahme in einem Web Worker. Die Analyse läuft einmal pro Teil und gilt für alle Varianten und alle Klangwelten.
 - `input.js` öffnet das Mikrofon. Die Freigabe wird direkt beim Tippen erfragt. Die Aufnahme beginnt erst, wenn Ton ankommt. Hängt die Audioausgabe, ist das Gerät belegt oder passt die Abtastrate nicht, folgt ein zweiter Versuch.
 - `contour.js` schätzt die Tonhöhe mit einer YIN-Differenzfunktion. Mehrere Periodenkandidaten werden über aufeinanderfolgende Fenster und mit der Stimmlage verglichen. Eine zweite dynamische Optimierung bestimmt die Notengrenzen aus Tonhöhe und Lautstärke, damit auch „da da da“ auf einem Ton drei Noten ergibt. Das Beispiel erzeugt ein ungleichmäßig gesungenes synthetisches Motiv und durchläuft dieselben Analysen.
@@ -80,7 +91,7 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 
 `node --test tests/*.test.mjs` prüft mit synthetischen Signalen Tonerkennung, Wiederholungen, Oberton-Fehler, Notenwerte, Tonart, Form und Stereoausgabe. Die Tests brauchen ffmpeg für die Instrumente. Getestet mit Node 24.
 
-`python3 tests/browser.py`, `tests/inspiration.py`, `tests/mic.py`, `tests/leave.py` und `tests/studio.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium` (anderer Pfad: Umgebungsvariable `CHROME`). Sie verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`. `mic.py` stellt Störungen nach: hängende Audioausgabe, belegtes Gerät, stummes Mikrofon, verweigerte Freigabe. `leave.py` verlässt die Seite und kehrt zurück, wie auf dem iPhone. `studio.py` prüft Beat, Effekte, Lautstärken und Video.
+`python3 tests/browser.py`, `tests/inspiration.py`, `tests/mic.py`, `tests/leave.py`, `tests/studio.py` und `tests/song.py` prüfen die Seite bei laufendem Server mit Python Playwright und Chromium unter `/usr/bin/chromium` (anderer Pfad: Umgebungsvariable `CHROME`). Sie verwenden ein simuliertes Mikrofon und schreiben Testdaten nach `scratch/`. `mic.py` stellt Störungen nach: hängende Audioausgabe, belegtes Gerät, stummes Mikrofon, verweigerte Freigabe. `leave.py` verlässt die Seite und kehrt zurück, wie auf dem iPhone. `studio.py` prüft Beat, Effekte, Lautstärken und Video, `song.py` die Aufnahme der einzelnen Teile.
 
 ## Beim Ausprobieren
 

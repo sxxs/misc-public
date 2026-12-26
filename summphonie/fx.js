@@ -9,7 +9,9 @@ const curve = (fn) => Array.from({ length: points }, (_, i) => fn(i / (points - 
 // `marks` are the beginnings of the sections, as parts of the whole piece.
 export const presets = {
   Normal: () => curve(() => 0.5),
-  Auftauchen: (marks) => curve((x) => mix(0.1, 0.5, (x - marks[0]) / (marks.at(-1) - marks[0]))),
+  Auftauchen: (marks) => 
+    // In a long piece the sound is there with the first chorus.
+    curve((x) => mix(0.1, 0.5, (x - marks[0]) / ((marks.length > 3 ? marks[1] : marks.at(-1)) - marks[0]))),
   Radio: (marks) => curve((x) => (x < (marks[1] ?? 0.5) ? 0.86 : 0.5)),
   Drop: (marks) =>
     curve((x) => {

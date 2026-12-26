@@ -35,12 +35,44 @@ export function place(onsets, beat, price, offset = 0) {
   return paths.reduce((a, b) => (b.cost < a.cost ? b : a))
 }
 
+// A long take without a click in the ear gets faster or slower. The grid
+// follows: every onset moves it a little towards the singer and corrects the
+// tempo. Returns the positions, and for each of them the time and the length
+// of a beat of the grid at this place, in seconds.
+export function track(onsets, beat, price) {
+  let paths = [{ at: 0, time: 0, beat, cost: 0, all: [] }]
+  for (const [i, onset] of onsets.entries()) {
+    const next = new Map()
+    for (const p of paths) {
+      const value = p.at + ((onset - p.time) / p.beat) * 8,
+        first = i ? p.at + 1 : 0
+      for (let at = Math.max(first, Math.floor(value) - 5); at <= Math.max(first, Math.ceil(value) + 5); at++) {
+        const level = at % 8 === 0 ? 0 : at % 4 === 0 ? 1 : at % 2 === 0 ? 2 : 3
+        const miss = ((value - at) / 8) * p.beat
+        const cost = p.cost + (miss / spread) ** 2 / 2 + price[level]
+        if (next.has(at) && cost >= next.get(at).cost) continue
+        const pace = p.beat + (0.15 * miss) / Math.max(1, (at - p.at) / 8)
+        next.set(at, { at, cost, time: onset - 0.6 * miss, beat: Math.max(beat * 0.75, Math.min(beat * 1.33, pace)), from: p })
+      }
+    }
+    paths = [...next.values()]
+      .sort((a, b) => a.cost - b.cost)
+      .slice(0, 24)
+      .map(({ from, ...p }) => ({ ...p, all: [...from.all, p] }))
+  }
+  return paths[0].all
+}
+// From here on, in seconds, a take is long.
+const long = 6
+
 // The pulse that makes the onsets fall on simple note values. Without a
-// reference a tempo and its double fit equally well, so prefer walking pace.
-export function pulse(notes) {
+// reference a tempo and its double fit equally well, so prefer walking pace,
+// or the pace that was played before the take (`led`).
+export function pulse(notes, led) {
   const first = notes[0].start
-  const onsets = notes.map((n) => n.start - first)
-  if (onsets.length < 2) return Math.max(0.45, Math.min(0.9, notes[0].end - first))
+  // The beginning of a long take is enough, later the grid follows.
+  const onsets = notes.map((n) => n.start - first).filter((t) => t <= long)
+  if (onsets.length < 2) return led ??  Math.max(0.45, Math.min(0.9, notes[0].end - first))
   let best
   for (let beat = 0.36; beat <= 1.05; beat *= 1.012) {
     const found = place(onsets, beat, prices[2])
@@ -52,7 +84,7 @@ export function pulse(notes) {
       xx += (at / 8) ** 2
     })
     const exact = xx ? Math.max(0.34, Math.min(1.1, xy / xx)) : beat
-    const cost = place(onsets, exact, prices[2]).cost + 2.2 * Math.log2(exact / 0.58) ** 2
+    const cost = place(onsets, exact, prices[2]).cost + (led ? 16 * Math.log2(exact / led) ** 2 : 2.2 * Math.log2(exact / 0.58) ** 2)
     if (!best || cost < best.cost) best = { beat: exact, cost }
   }
   return best.beat
@@ -62,7 +94,7 @@ export function align(notes, analysis, { bpm = 100, timing = 2, sync }) {
   const guide = analysis.guide
   if (!sync && !guide) return null
   const beat = 60 / bpm
-  const source = guide ? guide.beat : pulse(notes)
+  const source = guide ? guide.beat : pulse(notes, analysis.led)
   const stretch = beat / source
   // Guided capture is already aligned to the downbeat. Retain pickups, rests
   // and late entries instead of moving the first sound to time zero.
@@ -78,14 +110,14 @@ export function align(notes, analysis, { bpm = 100, timing = 2, sync }) {
     }
     origin += best.shift
   }
-  const placed = place(
-    notes.map((n) => n.start + origin),
-    source,
-    price,
-  ).all
-  const ideal = (t) => (t + origin) * stretch
+  const moved = notes.map((n) => n.start + origin)
+  const grid = !guide && moved.at(-1) > long ? track(moved, source, price) : null
+  const placed = grid?.map((g) => g.at) ?? place(moved, source, price).all
+  // Where a time near onset `i` belongs in the straight tempo.
+  const ideal = (t, i) =>
+    grid ? (grid[i].at / 8 + (t + origin - grid[i].time) / grid[i].beat) * beat : (t + origin) * stretch
   // Whole bars. A last note that ends a little late does not open a new one.
-  const sung = Math.max(placed.at(-1) / 8 + 0.25, ideal(notes.at(-1).end) / beat - 0.55)
+  const sung = Math.max(placed.at(-1) / 8 + 0.25, ideal(notes.at(-1).end, notes.length - 1) / beat - 0.55)
   const beats = guide ? 8 : 4 * Math.max(1, Math.ceil(sung / 4 - 1e-6))
   const span = beats * beat
   // A guided take may start late in the last bar, but must stay inside.
@@ -98,7 +130,7 @@ export function align(notes, analysis, { bpm = 100, timing = 2, sync }) {
   const times = notes.map((n, i) => {
     const next = notes[i + 1],
       limit = starts[i + 1] ?? span
-    const naturalEnd = ideal(n.end)
+    const naturalEnd = ideal(n.end, i)
     const gap = next ? (next.start - n.end) * stretch : limit - naturalEnd
     const start = starts[i]
     // Short breath noises and detector dropouts shouldn't become rests.
