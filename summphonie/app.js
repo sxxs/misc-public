@@ -1,12 +1,12 @@
-import { openMic, explain, wake } from './input.js'
-import { inspiration } from './inspiration.js'
-import { defaults, interpret } from './interpret.js'
-import { paint } from './artwork.js?v=4'
-import { asWave } from './wave.js'
-import { examplePCM } from './contour.js'
-import { guideKey } from './harmony.js'
-import { instruments, worlds } from './variations.js'
-import { load } from './sounds.js'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=5'
+import { inspiration } from './inspiration.js?v=5'
+import { defaults, interpret } from './interpret.js?v=5'
+import { paint } from './artwork.js?v=5'
+import { asWave } from './wave.js?v=5'
+import { examplePCM } from './contour.js?v=5'
+import { guideKey } from './harmony.js?v=5'
+import { instruments, worlds } from './variations.js?v=5'
+import { load } from './sounds.js?v=5'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -22,9 +22,10 @@ const variants = [...document.querySelectorAll('.switch button')]
 const descriptions = [
   $('#method').textContent,
   'Zwei Themen antworten sich.',
+  'Deine Stimme singt, die Band wächst in drei Schritten.',
 ]
 // Numbers of the variants in the composer, in the order of the buttons.
-const numbers = [2, 3]
+const numbers = [2, 3, 4]
 const describe = () => descriptions[numbers.indexOf(variant)]
 let variant = 2
 let recordings = []
@@ -88,7 +89,7 @@ function method(choice = options) {
     return
   }
   const phrases = parts.map((p, i) =>
-    interpret(p.analysis, { ...choice, key: details.keys[i] && guideKey(details.keys[i]) }),
+    interpret(p.analysis, { ...choice, sync: choice.sync || variant === 4, key: details.keys[i] && guideKey(details.keys[i]) }),
   )
   let offset = 0
   const notes = phrases.flatMap((phrase) => {
@@ -183,7 +184,7 @@ function showSettings() {
   $('#autoTune').checked = options.autoTune
   $('#sync').checked = options.sync
   $('#bpm').value = options.bpm
-  $('#bpm').disabled = !options.sync && !parts.some((p) => p.analysis?.guide)
+  $('#bpm').disabled = !options.sync && variant !== 4 && !parts.some((p) => p.analysis?.guide)
   $('#timing-label').textContent = options.sync ? 'Rhythmusraster' : 'Notenlängen'
   $('#timingHint').innerHTML = options.sync
     ? '<span>Einfach</span><span>Feine Schritte</span>'
@@ -399,8 +400,9 @@ function buildAudio(rate) {
 }
 // A context that does not start again is replaced instead of waited for.
 async function audio(fresh) {
+  audioSession()
   if (!ctx || ctx.state === 'closed' || fresh) buildAudio(fresh?.rate)
-  if (!(await wake(ctx)) && !fresh) {
+  if (!((await wake(ctx)) && (await ticking(ctx))) && !fresh) {
     buildAudio()
     await wake(ctx)
   }
@@ -445,13 +447,21 @@ function play(reference = false) {
     const index = timeline.findLastIndex((c) => c.time <= t)
     if (index >= 0 && index !== current) {
       current = index
-      const { kind, responding, index: part } = timeline[index]
+      const { kind, step, responding, index: part } = timeline[index]
       const prefix = parts.length > 1 ? `Teil ${part + 1} von ${parts.length} · ` : ''
       const name = worlds[world].name
+      const steps = {
+        1: ['Schritt 1', 'Deine Stimme sitzt jetzt im Takt, dazu kommen Akkorde.'],
+        2: ['Schritt 2', 'Rhythmus und eine Gegenstimme steigen ein.'],
+      }
       const [heading, text] = {
+        solo: example ? ['Das Beispiel', 'So klingt die Aufnahme allein.'] : ['Nur du', 'So hast du es eingesungen.'],
+        step: steps[Math.min(step, 2)],
         answer: ['Die Antwort', prefix + name + ' setzt die Melodie fort.'],
         second: ['Das zweite Thema', 'Ein anderes Instrument antwortet über denselben Akkorden.'],
-        finale: ['Alle zusammen', 'Beide Themen spielen gleichzeitig.'],
+        finale: step
+          ? ['Schritt ' + step, 'Die ganze Band spielt, und du singst mit dir selbst im Chor.']
+          : ['Alle zusammen', 'Beide Themen spielen gleichzeitig.'],
       }[kind ?? (responding && 'answer')] ?? [
         example ? 'Das Beispiel' : 'Dein Motiv',
         prefix +
@@ -518,7 +528,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style))
     if (id !== session) return
-    worker = new Worker('./composer.js', { type: 'module' })
+    worker = new Worker('./composer.js?v=5', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }

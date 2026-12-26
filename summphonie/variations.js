@@ -1,11 +1,12 @@
-import { scoreBand, guideBand, accompany, players, lilt } from './band.js'
-import { rate } from './sounds.js'
-import { Mixer, follow } from './sampler.js'
-import { compose } from './theme.js'
-import { casts, joins, below, phrase } from './genres.js'
+import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=5'
+import { rate } from './sounds.js?v=5'
+import { Mixer, follow } from './sampler.js?v=5'
+import { compose, remix } from './theme.js?v=5'
+import { Voice } from './voice.js?v=5'
+import { casts, joins, below, phrase } from './genres.js?v=5'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
-import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js'
+import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=5'
 function rhythm(notes) {
   const spans = notes
     .slice(1)
@@ -206,24 +207,59 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
     })
   }
   let length
-  const begin = 0.05
+  let begin = 0.05
   if (analyses.every((a) => a.clock)) {
     const parts = analyses.map((a) => ({
       ...a,
       tuning: a.corrected || a.guide ? 0 : tune(a.notes),
       key: a.key ?? plan(a, variant, options.mode).key,
     }))
-    const song = compose(parts, variant, options, { lead: lead[1], second: second[1] })
+    const song = (variant === 4 ? remix : (p, o, r) => compose(p, variant, o, r))(parts, options, {
+      lead: lead[1],
+      second: second[1],
+    })
     const { beat } = song
+    const voices = variant === 4 ? parts.map((p) => new Voice(p.take, p.sung)) : []
+    if (variant === 4) {
+      // First the recording as it is, then everything else.
+      const { pcm, lead: early, seconds: time } = voices[0]
+      events.push({ clip: pcm, at: begin, vel: 1.25, wet: 0.12 })
+      const notes = parts[0].notes.map((n) => ({
+        at: begin + early + n.from,
+        end: begin + early + n.to,
+        pitch: n.pitch,
+        own: true,
+      }))
+      cues.push({ index: 0, time: begin, responding: false, kind: 'solo' })
+      pages.push({ kind: 'solo', from: begin, to: begin + time + 0.25, lead: notes, second: [] })
+      begin += time + 0.25
+    }
     song.sections.forEach((s, number) => {
       const { theme, kind } = s
       const at = begin + s.start * beat
       const solo = kind === 'second'
       const back = s.chords.map((c) => ({ ...c, at: c.at - s.start }))
       if (kind !== 'end') {
-        cues.push({ index: theme.index, time: at, responding: kind !== 'theme', kind })
+        cues.push({ index: theme.index, time: at, responding: kind !== 'theme', kind, step: s.step })
         if (kind === 'theme' && theme.answer)
           cues.push({ index: theme.index, time: at + theme.answer * beat, responding: true, kind: 'answer' })
+      }
+      for (const n of s.sing ?? []) {
+        const voice = voices[theme.index],
+          { from, to } = theme.part.notes[n.run]
+        const start = at + lilt(style, n.at) * beat
+        const add = (pitch, vel, pan) => {
+          const { data, before } = voice.sing({ from, to, length: at + lilt(style, n.end) * beat - start, pitch })
+          events.push({ clip: data, at: Math.max(0, start - before), vel, pan, wet: 0.24 })
+        }
+        add(n.sung, 1.35)
+        // In the last round the voice sings along with itself.
+        if (s.level === 2) {
+          const chord = back.findLast((c) => c.at <= n.at + 1e-6)
+          below(n.pitch, chord.tones.map((t) => t - theme.tuning)).forEach((p, i) =>
+            add(n.sung + p - n.pitch, 0.5, i ? 0.55 : -0.55),
+          )
+        }
       }
       for (const n of s.lead) {
         const own = n.run === undefined ? undefined : theme.part.track[n.run]
@@ -232,7 +268,8 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
         melody(lead, { ...n, pitch }, at, {
           beat,
           run: variant === 2 ? own : undefined,
-          vel: accent(n.at) * (solo ? 0.7 : 1),
+          // Next to the real voice the instrument only colours.
+          vel: accent(n.at) * (solo ? 0.7 : s.sing ? 0.55 : 1),
           pan: s.voice ? -0.16 : 0,
         })
       }
@@ -259,7 +296,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
           pitch: n.pitch,
           own: own && n.run !== undefined && !(n.at >= (theme.answer ?? 16)),
         }))
-      const first = shape(s.lead, true),
+      const first = shape(s.sing ?? s.lead, true),
         other = shape(s.voice ?? s.fill?.filter((n) => n.at >= alone))
       if (kind === 'end') {
         // The closing chord belongs to the page of the finale.
@@ -271,8 +308,11 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       const band = (from, to, level, extra) => {
         const some = back.filter((c) => c.at >= from && c.at < to)
         if (!some.length) return
-        for (const e of accompany(style, some, level, { ...extra, tune: solo ? s.voice : s.lead }))
+        for (const e of accompany(style, some, level, { ...extra, tune: solo ? s.voice : (s.sing ?? s.lead) })) {
+          // The rhythm waits for the second round.
+          if (e.drum && s.step === 1) continue
           events.push({ ...e, at: at + lilt(style, e.at) * beat, dur: e.dur * beat })
+        }
       }
       if (kind === 'end') band(0, 4, 2, { end: true })
       else if (solo) {
@@ -345,6 +385,10 @@ function mix(events, length, bank, room) {
   const mixer = new Mixer(length, bank)
   for (const e of events) {
     if (e.at >= length) continue
+    if (e.clip) {
+      mixer.clip({ ...e, data: e.clip })
+      continue
+    }
     if (e.drum) mixer.drum({ name: e.drum, at: e.at, vel: e.vel, pan: { hat: 0.3, ride: 0.35, open: 0.3, crash: -0.3 }[e.drum] ?? 0 })
     else mixer.note(e)
   }

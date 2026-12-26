@@ -1,6 +1,6 @@
-import { align } from './clock.js'
-import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js'
-import { hop } from './contour.js'
+import { align } from './clock.js?v=5'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=5'
+import { hop } from './contour.js?v=5'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.
@@ -92,7 +92,8 @@ export function interpret(analysis, options = {}) {
     }
     const duration = end - start
     const target = tuned ? tuned[i] : n.pitch
-    notes.push({ start, end, pitch: target, level: n.level })
+    // `from` and `to` are the place in the recording.
+    notes.push({ start, end, pitch: target, level: n.level, from: n.start, to: n.end })
     // Rebuild the continuous Echo track too. Merely cleaning up the MIDI
     // notes would leave all the audible scoops in the resynthesized voice.
     const raw = frames.filter((f) => f.time >= n.start - 0.0001 && f.time < n.end - 0.0001)
@@ -121,6 +122,7 @@ export function interpret(analysis, options = {}) {
     ...analysis,
     notes,
     track,
+    sung: frames,
     clock,
     corrected: !!autoTune,
     key: autoTune || analysis.guide || options.key ? key : null,

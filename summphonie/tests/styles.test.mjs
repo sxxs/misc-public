@@ -105,3 +105,8 @@ test('Big band: both themes and both variants work for short and long melodies',
             })
       }
 })
+
+test('All files of the page ask for the same version', async () => {
+  const { execFileSync } = await import('node:child_process')
+  execFileSync(process.execPath, [new URL('../tools/stamp.mjs', import.meta.url).pathname, '--check'])
+})

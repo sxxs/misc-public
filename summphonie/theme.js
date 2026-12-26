@@ -1,7 +1,7 @@
-import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js'
-import { interpret } from './interpret.js'
-import { triad } from './band.js'
-import { push, riff } from './genres.js'
+import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js?v=5'
+import { interpret } from './interpret.js?v=5'
+import { triad } from './band.js?v=5'
+import { push, riff } from './genres.js?v=5'
 
 // Compose a small piece on the beat grid. All times here are beats.
 //
@@ -453,4 +453,77 @@ export function compose(parts, variant, options, { lead = 69, second = 57 } = {}
   })
   for (const s of sections) s.chords = merge(s.theme.chords, s.start)
   return { sections, beat, beats: start }
+}
+
+// Remix: the hummed phrase goes round and round, and every time the band
+// around it grows. One round per take, at least three.
+export function remix(parts, options, { lead = 69, second = 57 } = {}) {
+  const beat = parts[0].clock.beat
+  const themes = parts.map((part, index) => {
+    const { key, clock, notes, tuning = 0 } = part
+    const small = key.scale === minor
+    const length = clock.beats <= 4 ? 4 : clock.beats <= 8 ? 8 : 16
+    const phrase = notes.map((n, i) => ({
+      at: n.start / beat,
+      end: n.end / beat,
+      pitch: Math.round(n.pitch - tuning),
+      sung: n.pitch,
+      level: n.level,
+      run: i,
+    }))
+    const loop = Array.from({ length: BLOCK / length }, (_, k) => shiftTime(phrase, k * length)).flat()
+    const four = small ? [0, 5, 2, 6] : [0, 4, 5, 3]
+    const plain = options.style === 'children'
+    let degrees = clock.guide ? [...four, ...four] : options.four ? four.flatMap((d) => [d, d]) : null
+    if (!degrees) {
+      // The phrase stays the same, so the chords have to move: the second
+      // half starts somewhere else and leads back to the beginning.
+      const first = harmonise(loop, 8, key, tuning, {}, plain)
+      const other = plain ? 3 : pick([5, 3, small ? 2 : 1].filter((d) => d !== first[0]), (d) => rub(loop, 8, 10, chordOf(key, d, tuning)))
+      degrees = harmonise(loop, 8, key, tuning, { 0: first[0], 1: first[1], 4: other === first[0] ? 0 : other }, plain)
+    }
+    const chords = degrees.map((d) => chordOf(key, d, tuning))
+    const mean = loop.reduce((s, n) => s + n.pitch, 0) / loop.length
+    const octave = 12 * Math.round((lead - mean) / 12)
+    const top = loop.map((n) => ({ ...n, pitch: n.pitch + octave }))
+    const register = around(second, lead - 9)
+    const low = Math.max(second - 9, Math.min(second, register) - 7)
+    const theme = { notes: top, chords, answer: null, index, key, tuning, part }
+    return { ...theme, loop, voice: counter(theme, key, low, Math.min(second + 11, low + 16), options.style) }
+  })
+  const rounds = themes.length === 1 ? [0, 0, 0] : [...themes.keys(), 0]
+  const sections = rounds.map((index, i) => {
+    const t = themes[index],
+      last = i === rounds.length - 1
+    return {
+      kind: last ? 'finale' : 'step',
+      step: i + 1,
+      start: i * BLOCK,
+      length: BLOCK,
+      theme: t,
+      sing: t.loop,
+      lead: last ? t.notes : [],
+      voice: last ? t.voice : undefined,
+      // From the second round on another instrument answers in the pauses.
+      fill: i && !last ? t.voice.filter((v) => v.at >= 8 || !t.loop.some((n) => Math.abs(n.at - v.at) < 0.4)) : [],
+      level: last ? 2 : Math.min(1, i),
+    }
+  })
+  const home = themes[0]
+  const tonic = chordOf(home.key, 0, home.tuning)
+  const start = rounds.length * BLOCK
+  const last = home.loop.at(-1)
+  const close = { at: 0, end: 3.4, level: 0.9 }
+  sections.push({
+    kind: 'end',
+    start,
+    length: 4,
+    theme: { ...home, chords: [tonic, tonic] },
+    sing: [{ ...last, ...close, sung: around(home.key.root, last.pitch) + home.tuning, pitch: around(home.key.root, last.pitch) }],
+    lead: [{ ...close, pitch: around(home.key.root, home.notes.at(-1).pitch) }],
+    voice: [{ ...close, pitch: around(home.key.root + tonic.tones[1] - tonic.tones[0], home.voice.at(-1).pitch) }],
+    level: 2,
+  })
+  for (const s of sections) s.chords = merge(s.theme.chords, s.start)
+  return { sections, beat, beats: start + 4 }
 }

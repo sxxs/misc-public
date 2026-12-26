@@ -10,6 +10,30 @@ export async function wake(ctx, patience = 1500) {
   return ctx.state === 'running'
 }
 
+// iPhones play a web page like a ring tone: silent when the switch at the side
+// is off. As "playback" it is heard like music. The microphone needs another
+// category, and a playback session would refuse it.
+let recording = false
+export function session(on = recording) {
+  recording = on
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = on ? 'play-and-record' : 'playback'
+  } catch {
+    // Older browsers decide for themselves.
+  }
+}
+
+// After a call or a recording a context can claim to run while its clock
+// stands still. Then nothing is heard.
+export async function ticking(ctx, patience = 400) {
+  const from = ctx.currentTime
+  for (let waited = 0; waited < patience; waited += 20) {
+    if (ctx.currentTime > from) return true
+    await wait(20)
+  }
+  return ctx.currentTime > from
+}
+
 async function request(echo) {
   if (!navigator.mediaDevices?.getUserMedia) throw failure('Unsupported')
   const wish = {
@@ -29,7 +53,7 @@ async function request(echo) {
 const modules = new WeakMap()
 async function connect(ctx, stream, receive) {
   if (ctx.audioWorklet && !modules.has(ctx)) {
-    const loaded = ctx.audioWorklet.addModule('capture.js').then(
+    const loaded = ctx.audioWorklet.addModule('capture.js?v=5').then(
       () => true,
       () => false,
     )
@@ -55,7 +79,11 @@ async function connect(ctx, stream, receive) {
 // else is awaited. `audio` gives the running audio context, or with a sample
 // rate a fresh one. `alive` tells whether somebody is still waiting.
 export async function openMic({ audio, receive, alive, echo = false, patience = 1600 }) {
-  const asking = request(echo)
+  session(true)
+  const asking = request(echo).catch((error) => {
+    session(false)
+    throw error
+  })
   const warm = audio().catch(() => null)
   const stream = await asking
   const track = stream.getAudioTracks()[0]
@@ -68,6 +96,7 @@ export async function openMic({ audio, receive, alive, echo = false, patience = 
   const stop = () => {
     release()
     stream.getTracks().forEach((t) => t.stop())
+    session(false)
   }
   try {
     // The second round uses a context that is built after the microphone went
