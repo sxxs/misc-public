@@ -79,6 +79,24 @@ const castle = () =>
   cloud('glow', 610, 712, 1.6) +
   path('glow', 'M0 690H1200V700H0Z')
 
+// The tree of the style "Weihnachten", in every world.
+const lights = [
+  [0, 74], [-26, 118], [22, 128], [-44, 176], [0, 170], [42, 184],
+  [-66, 236], [-22, 230], [26, 240], [70, 246], [-84, 300], [-36, 296], [12, 304], [58, 298], [94, 306],
+]
+const tree = `<svg class="tree" viewBox="-130 0 260 380">
+  <path class="trunk" d="M-14 320h28v56h-28z"/>
+  <path class="green" d="M0 30L-52 128H-30L-84 214H-54L-116 324H0Z"/>
+  <path class="greener" d="M0 30L52 128H30L84 214H54L116 324H0Z"/>
+  <path class="garland" d="M-40 140Q0 168 36 136M-66 222Q0 262 70 218M-98 300Q0 344 104 306"/>
+  ${lights.map(([x, y], i) => `<circle class="light l${i % 3}" cx="${x}" cy="${y}" r="${i % 3 ? 7 : 5}"/>`).join('')}
+  <path class="top" d="M0 0L8 19L29 21L13 34L18 54L0 43L-18 54L-13 34L-29 21L-8 19Z"/></svg>`
+// Two copies on top of each other, so that the snow falls without a seam.
+const snow = () => {
+  const flakes = repeat(46, () => `<circle cx="${random() * 1200}" cy="${random() * 700}" r="${2 + random() * 4}"/>`)
+  return `<svg class="snow" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice"><g>${flakes}<g transform="translate(0 -700)">${flakes}</g></g></svg>`
+}
+
 const scenes = [forest, beach, night, castle]
 const bird = `<svg viewBox="0 0 124 112">
   <path class="legs" d="M58 86v22m-7 2 7-4 9 4M72 86v22m-7 2 7-4 9 4"/>
@@ -99,7 +117,8 @@ export function paint(names) {
         ${drawing(i, 'aria-hidden="true"')}<span>${name}</span></button>`,
     )
     .join('')
-  document.querySelector('.singer').innerHTML = bird
+  document.querySelector('#festive').innerHTML = snow() + tree
+  for (const el of document.querySelectorAll('.singer')) el.innerHTML = bird
   const count = 44
   document.querySelector('.bars').innerHTML = repeat(count, (i) => {
     const swell = Math.sin((i / (count - 1)) * Math.PI) ** 0.7

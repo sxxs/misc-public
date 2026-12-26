@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { analyse, examplePCM } from '../contour.js'
+import { interpret, defaults } from '../interpret.js'
+import { commonKey } from '../theme.js'
+import { accompany, players, triad } from '../band.js'
+import { genres, below } from '../genres.js'
+import { major, minor } from '../harmony.js'
+import { render, instruments, cast } from '../variations.js'
+import { table } from '../sounds/table.js'
+
+const pc = (x) => ((Math.round(x) % 12) + 12) % 12
+const lows = ['bass', 'contrabass', 'pizz']
+
+for (const style of Object.keys(genres))
+  test(`${style}: accompaniment stays in its bars, bass on the root`, () => {
+    for (const key of [{ root: 0, scale: major }, { root: 9, scale: minor }])
+      for (const level of [0, 0.5, 1, 2]) {
+        const changes = [0, 3, 4, 0].map((d, i) => ({ ...triad(key, d, 0), at: 8 + i * 2, beats: 2 }))
+        const events = accompany(style, changes, level, { fill: true })
+        assert.ok(events.length > 8)
+        for (const e of events) {
+          assert.ok(e.at >= 8 && e.at < 16.05, `${e.inst ?? e.drum} at ${e.at}`)
+          assert.ok(e.vel > 0 && e.vel < 1)
+          assert.ok(e.drum ? table.drums.names.includes(e.drum) : players[style].includes(e.inst), e.inst ?? e.drum)
+        }
+        for (const c of changes) {
+          const bass = events.filter((e) => lows.includes(e.inst) && Math.abs(e.at - c.at) < 0.01).sort((a, b) => a.pitch - b.pitch)[0]
+          assert.ok(bass, 'no bass at ' + c.at)
+          // A children's bass may take the fifth, but only inside a long chord.
+          assert.equal(pc(bass.pitch), pc(c.root))
+        }
+      }
+  })
+
+test('Every soloist exists and plays inside the recorded range', () => {
+  for (const style of Object.keys(genres))
+    for (let world = 0; world < 4; world++) {
+      for (const name of instruments(world, style)) assert.ok(table[name], name)
+      const { lead, second } = cast(world, style)
+      for (const [name, middle] of [lead, second]) {
+        assert.ok(middle >= table[name].notes[0] - 4 && middle <= table[name].notes.at(-1), name)
+      }
+    }
+})
+
+test('Block harmony lies close below the melody', () => {
+  for (let pitch = 60; pitch < 80; pitch++) {
+    const found = below(pitch, [0, 4, 7])
+    assert.equal(found.length, 2)
+    assert.ok(found.every((p) => p < pitch - 2 && p > pitch - 16 && [0, 4, 7].includes(pc(p))))
+  }
+})
+
+test('The pages of the picture cover the piece without gaps', () => {
+  const raw = analyse(examplePCM(48000), 48000)
+  for (const variant of [2, 3])
+    for (const sync of [true, false]) {
+      const options = { ...defaults, sync, style: 'swing' }
+      const part = interpret(raw, { ...options, key: commonKey([raw], options) })
+      const { pages, left, rate } = render([part], 0, variant, options)
+      assert.equal(pages.length, sync ? 3 : 1)
+      pages.forEach((p, i) => {
+        if (i) assert.ok(Math.abs(p.from - pages[i - 1].to) < 1e-6)
+        assert.ok(p.to <= left.length / rate)
+        for (const n of [...p.lead, ...p.second]) assert.ok(n.at >= p.from - 1e-6 && n.end > n.at && n.end <= p.to + 0.01)
+      })
+      assert.equal(pages[0].lead.filter((n) => n.own).length, part.notes.length)
+      assert.ok(pages[0].lead.some((n) => !n.own))
+      if (sync) assert.ok(pages[2].second.length > 3)
+    }
+})

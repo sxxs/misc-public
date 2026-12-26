@@ -2,6 +2,7 @@ import { scoreBand, guideBand, accompany, players, lilt } from './band.js'
 import { rate } from './sounds.js'
 import { Mixer, follow } from './sampler.js'
 import { compose } from './theme.js'
+import { casts, joins, below } from './genres.js'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js'
@@ -151,12 +152,15 @@ export const ensembles = [
   { lead: ['vibes', 71, 1.15], second: ['cello', 55, 0.46], room: 1.3 },
   { lead: ['violin', 72, 0.6], second: ['horn', 57, 0.62], room: 1.2 },
 ]
+export const cast = (world, style) => casts[style]?.[world] ?? ensembles[world]
 export function instruments(world, style) {
-  const { lead, second } = ensembles[world]
+  const { lead, second } = cast(world, style)
   return [...new Set([lead[0], second[0], ...players[style]])]
 }
 
-const held = new Set(['clarinet', 'violin', 'cello', 'horn', 'strings'])
+const held = new Set(
+  'clarinet violin cello horn strings trumpet muted trombone sax flute recorder oboe accordion choir brass'.split(' '),
+)
 // A phrase breathes: weight on the bar, less on the small notes between.
 const accent = (at) => (at % 4 === 0 ? 1.06 : at % 2 === 0 ? 1 : at % 1 === 0 ? 0.93 : 0.86)
 
@@ -173,7 +177,9 @@ function perNote(analysis) {
 export function render(takes, world, variant, options = { style: 'free' }, bank = {}) {
   const analyses = takes.map(perNote)
   const style = options.style ?? 'free'
-  const { lead, second, room } = ensembles[world]
+  const { lead, second, room } = cast(world, style)
+  // What the picture shows: one page of notes per section, times in seconds.
+  const pages = []
   const cues = [],
     changes = []
   const events = []
@@ -228,9 +234,36 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       }
       for (const n of s.voice ?? [])
         melody(second, { ...n, pitch: n.pitch + theme.tuning }, at, { beat, vel: accent(n.at) * (solo ? 1.25 : 0.8), pan: solo ? 0 : 0.22 })
+      const join = kind === 'finale' && joins[style]
+      for (const n of join ? s.lead : []) {
+        const extra = (inst, pitch, vel, pan) =>
+          melody([inst, 0, vel], { ...n, pitch: pitch + theme.tuning }, at, { beat, vel: accent(n.at), pan })
+        for (const [inst, by, vel] of join.unison ?? []) extra(inst, n.pitch + by, vel, 0.3)
+        if (join.block) {
+          const chord = back.findLast((c) => c.at <= n.at + 1e-6)
+          const tones = style === 'swing' ? [...chord.tones, chord.color] : chord.tones
+          for (const p of below(n.pitch, tones.map((t) => t - theme.tuning))) extra(join.block[0], p, join.block[1], -0.3)
+        }
+      }
       const alone = style === 'free' && kind === 'theme' && theme.answer ? theme.answer : 0
       for (const n of s.fill ?? [])
         if (n.at >= alone) melody(second, { ...n, pitch: n.pitch + theme.tuning }, at, { beat, vel: accent(n.at) * 0.62, pan: 0.22 })
+      const shape = (notes, own) =>
+        (notes ?? []).map((n) => ({
+          at: at + lilt(style, n.at) * beat,
+          end: at + lilt(style, n.end) * beat,
+          pitch: n.pitch,
+          own: own && n.run !== undefined && !(n.at >= (theme.answer ?? 16)),
+        }))
+      const first = shape(s.lead, true),
+        other = shape(s.voice ?? s.fill?.filter((n) => n.at >= alone))
+      if (kind === 'end') {
+        // The closing chord belongs to the page of the finale.
+        const page = pages.at(-1)
+        page.lead.push(...first)
+        page.second.push(...other)
+        page.to = at + s.length * beat
+      } else pages.push({ kind, from: at, to: at + s.length * beat, lead: first, second: other })
       const band = (from, to, level, extra) => {
         const some = back.filter((c) => c.at >= from && c.at < to)
         if (!some.length) return
@@ -268,7 +301,9 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       const sing = (n, at, run, by = 0) => {
         const from = run ? follow(run).pitch : n.pitch
         melody(lead, { ...n, at: n.start, pitch: from + by + octave }, at, { run, at: n.start })
+        pages.at(-1).lead.push({ at: at + n.start, end: at + n.end, pitch: n.pitch + by, own: at === start })
       }
+      pages.push({ kind: 'theme', from: start, to: start + band.length, lead: [], second: [] })
       opening.forEach((n, i) => sing(n, start, variant === 2 ? track[i] : null))
       if (variant === 2) {
         // Runs can contain several notes, so follow them one by one.
@@ -296,6 +331,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
     right,
     rate,
     cues,
+    pages,
     changes,
     keys: keys.map((k) => ({ root: k.root, minor: k.scale === minor })),
   }

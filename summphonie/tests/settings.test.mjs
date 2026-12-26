@@ -107,7 +107,7 @@ const inMajor = interpret(raw, { ...defaults, mode: 'major' })
 test('Accompaniment has distinct waveforms, stable chord timing and headroom', () => {
   for (const variant of [2, 3]) {
     const signatures = new Set()
-    for (const style of ['free', 'groove', 'funk', 'rock', 'pop', 'classical']) {
+    for (const style of ['free', 'groove', 'funk', 'rock', 'pop', 'classical', 'orchestra', 'swing', 'children', 'christmas']) {
       for (const four of [false, true]) {
         const song = render([inMajor], 0, variant, { style, four, mode: 'major' })
         assert.equal(song.keys[0].minor, false)
@@ -127,6 +127,6 @@ test('Accompaniment has distinct waveforms, stable chord timing and headroom', (
         }
       }
     }
-    assert.equal(signatures.size, 6)
+    assert.equal(signatures.size, 10)
   }
 })

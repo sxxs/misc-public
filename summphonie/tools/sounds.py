@@ -29,8 +29,27 @@ INSTRUMENTS = {
     'horn': (60, 41, 77, 4, 2.0, 2.3, True),
     'clarinet': (71, 50, 90, 4, 2.0, 2.3, True),
     'steeldrum': (114, 48, 88, 4, 1.5, 1.8, False),
+    'glocken': (9, 72, 100, 4, 1.8, 2.1, False),
+    'celesta': (8, 60, 96, 4, 1.8, 2.1, False),
+    'musicbox': (10, 60, 92, 4, 1.8, 2.1, False),
+    'bells': (14, 60, 84, 4, 2.6, 3.0, False),
+    'accordion': (21, 48, 84, 4, 2.0, 2.3, True),
+    'recorder': (74, 64, 92, 4, 2.0, 2.3, True),
+    'flute': (73, 60, 92, 4, 2.0, 2.3, True),
+    'oboe': (68, 58, 86, 4, 2.0, 2.3, True),
+    'trumpet': (56, 53, 85, 4, 2.0, 2.3, True),
+    'muted': (59, 53, 85, 4, 2.0, 2.3, True),
+    'trombone': (57, 40, 72, 4, 2.0, 2.3, True),
+    'sax': (66, 44, 76, 4, 2.0, 2.3, True),
+    'brass': (61, 45, 81, 4, 2.0, 2.3, True),
+    'choir': (52, 52, 84, 4, 2.6, 3.0, True),
+    'pizz': (45, 37, 85, 4, 0.9, 1.1, False),
+    'timpani': (47, 36, 57, 3, 1.8, 2.1, False),
 }
-DRUMS = {'kick': 36, 'stick': 37, 'snare': 38, 'hat': 42, 'open': 46, 'crash': 49, 'ride': 51, 'shaker': 82}
+# Recorded a quarter tone sharp in the sound font, the neighbours take over.
+SKIP = {'pizz': [45]}
+DRUMS = {'kick': 36, 'stick': 37, 'snare': 38, 'hat': 42, 'open': 46, 'crash': 49, 'ride': 51, 'shaker': 82,
+         'pedal': 44, 'clap': 39, 'tamb': 54, 'triangle': 81, 'sleigh': 83}
 
 
 def varlen(n):
@@ -70,7 +89,7 @@ def record(name, program, notes, held, slot, channel=0):
 OUT.mkdir(exist_ok=True)
 table = {}
 for name, (program, low, high, step, held, slot, sustained) in INSTRUMENTS.items():
-    notes = list(range(low, high + 1, step))
+    notes = [n for n in range(low, high + 1, step) if n not in SKIP.get(name, [])]
     table[name] = {'notes': notes, 'slot': slot, 'held': held, 'sustained': sustained}
     if not sys.argv[1:] or name in sys.argv[1:]:
         record(name, program, notes, held, slot)
