@@ -63,7 +63,7 @@ Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit ku
 - `sampler.js` spielt die aufgenommenen Instrumente ab und mischt sie mit Raumklang. `sounds.js` lädt nur die Instrumente, die gerade gebraucht werden. Fehlt eines, springt ein einfacher synthetischer Ton ein.
 - `inspiration.js` plant Einzähler und Begleitung auf der Audio-Zeitachse.
 - `sounds/` enthält Aufnahmen aus dem Soundfont FluidR3 (MIT-Lizenz, siehe `sounds/LICENSE.txt`). `tools/sounds.py` erzeugt sie neu und braucht dafür FluidSynth, das Paket `fluid-soundfont-gm` und ffmpeg.
-- `artwork.js`, `bird.svg` und `style.css` zeichnen die Seite. Die Schriftarten Baloo 2 und Nunito liegen mit ihren Lizenzen in `fonts/`.
+- `artwork.js` zeichnet Klangwelten und Vogel, `style.css` enthält alle Farben, hell und dunkel (`prefers-color-scheme`). Der Vogel sitzt immer auf dem Ton, der gerade klingt. Die Schriftart Familjen Grotesk liegt mit ihrer Lizenz in `fonts/`.
 
 ## Tests
 
