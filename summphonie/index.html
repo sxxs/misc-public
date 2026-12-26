@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=10" />
-    <script type="module" src="app.js?v=10"></script>
+    <link rel="stylesheet" href="style.css?v=11" />
+    <script type="module" src="app.js?v=11"></script>
   </head>
   <body>
     <svg
@@ -320,7 +320,10 @@
           Die Kurve bei „Effekte“ läuft von links nach rechts mit dem Stück. In der Mitte klingt alles
           normal.
         </li>
-        <li>„Video machen“ spielt das Stück einmal ab und nimmt dabei den Film mit den Vögeln auf.</li>
+        <li>
+          „Video machen“ spielt das Stück einmal ab und nimmt dabei einen Film auf: die Vögel oder ein
+          Licht, das auf einer schwarzen Schallplatte von Note zu Note springt.
+        </li>
       </ul>
       <p><b>Feinabstimmung</b> (ganz unten, zum Aufklappen)</p>
       <ul>
@@ -426,6 +429,10 @@
         <svg><use href="#close" /></svg>
       </button>
       <p id="film-info" aria-live="polite"></p>
+      <div id="film-kinds">
+        <button data-film="birds"><b>Vögel</b><small>Bunt und verspielt</small></button>
+        <button data-film="notes"><b>Notenlicht</b><small>Licht springt über eine schwarze Schallplatte</small></button>
+      </div>
       <canvas id="screen" aria-hidden="true"></canvas>
       <video id="result" controls playsinline hidden></video>
       <div class="film-track"><i id="film-bar"></i></div>

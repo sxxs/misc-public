@@ -1,8 +1,8 @@
-import { analyse } from './contour.js?v=10'
-import { interpret } from './interpret.js?v=10'
-import { render } from './variations.js?v=10'
-import { reroll, advice } from './ideas.js?v=10'
-import { commonKey, transposition } from './theme.js?v=10'
+import { analyse } from './contour.js?v=11'
+import { interpret } from './interpret.js?v=11'
+import { render } from './variations.js?v=11'
+import { reroll, advice } from './ideas.js?v=11'
+import { commonKey, transposition } from './theme.js?v=11'
 
 self.onmessage = ({ data: { parts, world, variant, pcm, rate, options, guide, bank, role = 0, led } }) => {
   if (pcm) {

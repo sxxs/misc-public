@@ -1,21 +1,21 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=10'
-import { inspiration } from './inspiration.js?v=10'
-import { defaults, interpret } from './interpret.js?v=10'
-import { paint } from './artwork.js?v=10'
-import { asWave } from './wave.js?v=10'
-import { drummer } from './drummer.js?v=10'
-import { effects } from './effects.js?v=10'
-import { chain, at as effectAt, print } from './fx.js?v=10'
-import { painter, camera, canFilm } from './show.js?v=10'
-import { examplePCM } from './contour.js?v=10'
-import { guideKey } from './harmony.js?v=10'
-import { instruments, worlds } from './variations.js?v=10'
-import { load } from './sounds.js?v=10'
-import { guideAudio } from './variations.js?v=10'
-import { players } from './band.js?v=10'
-import { roles } from './song.js?v=10'
-import { example as idea, recipes } from './ideas.js?v=10'
-import { cast } from './variations.js?v=10'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=11'
+import { inspiration } from './inspiration.js?v=11'
+import { defaults, interpret } from './interpret.js?v=11'
+import { paint } from './artwork.js?v=11'
+import { asWave } from './wave.js?v=11'
+import { drummer } from './drummer.js?v=11'
+import { effects } from './effects.js?v=11'
+import { chain, at as effectAt, print } from './fx.js?v=11'
+import { painter, camera, canFilm } from './show.js?v=11'
+import { examplePCM } from './contour.js?v=11'
+import { guideKey } from './harmony.js?v=11'
+import { instruments, worlds } from './variations.js?v=11'
+import { load } from './sounds.js?v=11'
+import { guideAudio } from './variations.js?v=11'
+import { players } from './band.js?v=11'
+import { roles } from './song.js?v=11'
+import { example as idea, recipes } from './ideas.js?v=11'
+import { cast } from './variations.js?v=11'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -690,7 +690,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=10', { type: 'module' })
+    worker = new Worker('./composer.js?v=11', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -1066,10 +1066,12 @@ $('#save').onclick = async () => {
 
 // The film: plays the piece once and records picture and sound meanwhile.
 const cinema = $('#cinema'),
-  screen = $('#screen'),
   result = $('#result')
-let film, awake, shooting
+let screen = $('#screen')
+let film, awake, shooting, dropFilm
 function cut() {
+  dropFilm?.()
+  dropFilm = null
   shooting = null
   cancelAnimationFrame(frame)
   film?.stop().catch(() => {})
@@ -1086,21 +1088,39 @@ function leaveCinema() {
   cinema.close()
   idle()
 }
-$('#film').onclick = async () => {
+// The dark film brings a 3D library along, it is loaded only when wanted.
+const painters = {
+  birds: async () => painter,
+  notes: async () => (await import('./lib/notefilm.min.js?v=11')).painter,
+}
+$('#film').onclick = () => {
   silence()
   idle()
-  screen.hidden = false
-  result.hidden = $('#film-save').hidden = true
-  $('#film-info').textContent = 'Die Vögel machen sich bereit …'
-  $('#film-bar').style.transform = 'scaleX(0)'
+  $('#film-kinds').hidden = false
+  screen.hidden = $('.film-track').hidden = result.hidden = $('#film-save').hidden = true
+  $('#film-info').textContent = 'Welchen Film möchtest du?'
   cinema.showModal()
+}
+for (const el of $('#film-kinds').children) el.onclick = () => shoot(el.dataset.film)
+async function shoot(kind) {
+  $('#film-kinds').hidden = true
+  $('.film-track').hidden = false
+  $('#film-info').textContent = 'Der Film wird vorbereitet …'
+  $('#film-bar').style.transform = 'scaleX(0)'
+  // A canvas keeps its first way of drawing, so every film gets a new one.
+  const fresh = screen.cloneNode()
+  screen.replaceWith(fresh)
+  screen = fresh
+  screen.hidden = false
   const run = (shooting = {})
   const id = session
   const alive = () => shooting === run && id === session
   try {
     await audio()
     const { duration } = audioBuffer
-    const paintFrame = await painter(screen, {
+    const start = await painters[kind]()
+    if (!alive()) return
+    const paintFrame = await start(screen, {
       world,
       festive: options.style === 'christmas',
       pages,
@@ -1108,7 +1128,8 @@ $('#film').onclick = async () => {
       pulse,
       duration,
     })
-    if (!alive()) return
+    if (!alive()) return paintFrame.dispose?.()
+    dropFilm = paintFrame.dispose
     paintFrame(0)
     navigator.wakeLock?.request('screen').then(
       (lock) => (alive() ? (awake = lock) : lock.release()),

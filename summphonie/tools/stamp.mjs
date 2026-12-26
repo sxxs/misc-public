@@ -6,7 +6,7 @@ import fs from 'node:fs'
 
 const dir = new URL('../', import.meta.url)
 const files = fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))
-const link = /((?:from |import |Worker\(|addModule\(|src=|href=)['"](?:\.\/)?[\w/-]+\.(?:js|css))(?:\?v=(\d+))?(?=['"])/g
+const link = /((?:from |import |import\(|Worker\(|addModule\(|src=|href=)['"](?:\.\/)?[\w/.-]+\.(?:js|css))(?:\?v=(\d+))?(?=['"])/g
 const wanted = process.argv[2]
 
 if (wanted === '--check') {

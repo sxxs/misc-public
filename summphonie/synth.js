@@ -1,4 +1,4 @@
-import { rate } from './sounds.js?v=10'
+import { rate } from './sounds.js?v=11'
 
 // Instruments that never were recorded: the sound chip of an old console and
 // the synthesizers of a club. Loudness as the recorded ones, about 0.11.

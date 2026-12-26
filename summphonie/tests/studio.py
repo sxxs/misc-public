@@ -75,21 +75,22 @@ with sync_playwright() as pw:
     d.value.save_as(scratch/'effects.wav')
     with wave.open(str(scratch/'effects.wav'),'rb') as f: assert f.getnframes()>20*32000
     # Leaving in the middle of a film
-    page.click('#film');page.wait_for_timeout(1500);page.click('#film-exit')
+    page.click('#film');page.click('[data-film=birds]');page.wait_for_timeout(1500);page.click('#film-exit')
     expect(page.locator('#cinema')).to_be_hidden()
     # A whole film, in a short piece
     page.click('#fine summary')
     page.select_option('#bpm','135');state('working');state('playing')
-    page.click('#film')
-    page.wait_for_timeout(9000);shot('film')
-    expect(page.locator('#film-save')).to_be_visible(timeout=45000)
-    with page.expect_download() as d: page.click('#film-save')
-    file=scratch/('film.'+d.value.suggested_filename.split('.')[-1]);d.value.save_as(file)
-    print(d.value.suggested_filename,file.stat().st_size)
-    assert file.stat().st_size>300000
-    page.click('#film-exit')
-    expect(page.locator('#cinema')).to_be_hidden()
-    state('ready')
+    for kind in ['birds','notes']:
+        page.click('#film');shot('film-kinds');page.click(f'[data-film={kind}]')
+        page.wait_for_timeout(9000);shot('film-'+kind)
+        expect(page.locator('#film-save')).to_be_visible(timeout=45000)
+        with page.expect_download() as d: page.click('#film-save')
+        file=scratch/(f'film-{kind}.'+d.value.suggested_filename.split('.')[-1]);d.value.save_as(file)
+        print(d.value.suggested_filename,file.stat().st_size)
+        assert file.stat().st_size>300000
+        page.click('#film-exit')
+        expect(page.locator('#cinema')).to_be_hidden()
+        state('ready')
     for style in ['chip','electro']:
         page.click(f'[data-style={style}]');state('working');state('playing')
     assert not errors,errors

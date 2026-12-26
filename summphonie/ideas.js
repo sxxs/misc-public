@@ -1,5 +1,5 @@
-import { minor, tune } from './harmony.js?v=10'
-import { chordOf, line } from './theme.js?v=10'
+import { minor, tune } from './harmony.js?v=11'
+import { chordOf, line } from './theme.js?v=11'
 
 // New melodies by dice. The voice stays, the rest is written again: the
 // pitches, the rhythm or both. The same number always gives the same melody.
