@@ -27,7 +27,8 @@ export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
 const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder };
 const horcher = new Set();
-export const schritte = new Set(), raeumer = new Set(), szene = () => S; // called 12 times a second; called before every change of place
+export const schritte = new Set(), raeumer = new Set(), szene = () => S, kamera = () => C; // called 12 times a second; called before every change of place
+export const beimSchuss = new Set(); // called with the name of every new shot (an array may carry one: s.name)
 export const proBild = f => { horcher.add(f); return () => horcher.delete(f); };
 
 function weich() { // soft radial sprite
@@ -36,7 +37,7 @@ function weich() { // soft radial sprite
 }
 export function init(canvas) {
   R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('test') });
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
+  R.shadowMap.enabled = true; R.localClippingEnabled = true; /* episode 8: heads in a hole */ R.shadowMap.type = T.PCFShadowMap;
   S = new T.Scene(); S.background = new T.Color('#071317'); C = new T.PerspectiveCamera(30, 1, .1, 60);
   himmel = new T.HemisphereLight('#fff', '#000', 1); S.add(himmel);
   warm = new T.PointLight('#fa6', 9, 11, 1.5); kalt = new T.PointLight('#6af', 9, 9, 1.4); S.add(warm, kalt);
@@ -88,7 +89,7 @@ export function setzOrt(name, tag = false) { // tag: the same place by day
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
 export const zielwerte = () => [...ziel].map(x => Math.round(x * 100) / 100);
-export function schuss(name, sofort) { Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort) cam.set(s); }
+export function schuss(name, sofort) { for (const f of beimSchuss) f(name?.name ?? name); Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort || s.name === 'blick') cam.set(s); /* that picture hangs in front of the lens: on a flight it would pass through the lamps */ }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
   const f = fig[name]; f.frisch?.(); const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
   f.g.position.x = f.P.x; // at once: the next step of the figure is up to 1/12 s away, until then it would flash up at its old place

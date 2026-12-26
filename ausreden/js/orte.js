@@ -1,6 +1,7 @@
 // Locations: each returns a group plus its light mood. All props are paper.
 import * as T from 'three';
 import { card, put, gruppe, F, reseed } from './papier.js';
+import { dachOrt } from './dachort.js';
 import { nase, kaiserkopf, salatkopf, nudelsieb, tropfen, anzeige, nachricht } from './figuren.js';
 
 const boden = (g, a, b, z = 5.2) => {
@@ -112,6 +113,7 @@ function strasse6(r, X, art) {
 }
 
 export const ORTE = {
+  dach: dachOrt, // episode 8, in a file of its own
   saal(tag) {
     reseed(77); const g = new T.Group(), r = { g };
     put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, F.petrol); for (let x = -10; x < 10; x += 1.1) { k.flat(x, 0, .55, 9, F.petrol2); for (let y = 2.2; y < 9; y += 1.3) { k.g.save(); k.g.translate(x + .82, y); k.g.rotate(.785); k.flat(-.09, -.09, .18, .18, '#2d7371'); k.g.restore(); } } k.flat(-10, 0, 20, 1.45, F.aubergine); for (let x = -10; x < 10; x += 1.4) { k.g.strokeStyle = '#54303f'; k.g.lineWidth = .05; k.g.strokeRect(x + .14, .3, 1.12, .9); } k.rect(-10, 1.42, 20, .14, F.gold, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);

@@ -20,6 +20,7 @@ Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nöti
 | 5 | `( )` `"` `/`, dazu der Gedankenstrich ` - ` | Der Dino will, dass auf seinem Schild etwas Richtiges steht |
 | 6 | eigener Text ohne Vorlage, dazu Enter und Rücktaste | Auf dem leeren Schild soll stehen, was gleich kommt |
 | 7 | nichts, nur mehr verbundene Sätze | Der Held muss begründen, dass er nicht zur Familie gehört |
+| 8 | nichts, aber über, unter, gegen, durch, ob, obwohl, sich | Der Held redet fast nie über sich. Er meldet und erklärt, was andere tun |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -46,9 +47,9 @@ Gezählt nach Folge 6 (326 getippte Sätze, 1940 Wörter), verglichen mit der H�
 
 - Häufige Wörter sind gut abgedeckt: 88 der häufigsten 100, 175 der häufigsten 300.
 - Verbundene Sätze fehlten fast ganz: 7 von 326 hatten einen Nebensatz. Folge 7 bringt weil, dass, wenn, als, damit und bevor.
-- Noch nie getippt, auch nicht im Drehbuch zu Folge 7: über, zur, unter, gegen, ob, obwohl, diese, werden. Selten: oder, durch, um, von, sich, können, müssen.
+- Bis Folge 7 noch nie getippt: über, zur, unter, gegen, ob, obwohl, diese, werden. Folge 8 bringt davon alle außer „diese“ und „werden“, die meisten aber nur ein- bis dreimal. Selten bleiben: durch, um, von, können.
 - Seltene Buchstabenfolgen: -nder, -nter, -rden, -eren, -isch, dazu die Anfänge unter-, über- und dies-. Reichlich vorhanden sind ich, nicht, das, ist, sie, noch.
-- Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. Das wäre ein Anlass für Folge 8 oder 9.
+- Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. In Folge 8 hat das funktioniert: Er schaut durch ein Loch und meldet, was die Direktorin tut.
 
 ## Gesprochen oder geschrieben?
 
@@ -156,10 +157,9 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Folge 7 „Familie ist umsonst“: Gebaut, aber noch nicht freigegeben (`probt` in `js/folgen.js`). Drehbuch und Regie stehen in `folgen/folge-7.txt`.
-- Folge 8 (entschieden): oben im dritten Stock, den es nicht gibt. Dort wohnt der Fahrgast, der vor zwanzig Jahren in den Aufzug stieg. Am Ende kommen Held und Mutter nach Hause. Damit ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet, und zwar wirklich.
-- Folge 9 (Vorschlag): Nicht der Held hat etwas vergessen, sondern das Museum: ihn. Er steht noch in der Inventarliste, also kommt das Museum zu ihm nach Hause. Kowalke hängt „Bitte nicht berühren“ an die Zimmertür, Schacht verkauft Karten fürs Kinderzimmer im Originalzustand. Erst ist das wunderbar, denn aufräumen ist verboten. Dann darf er selbst nichts mehr anfassen. Braucht einen neuen Ort.
-- Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er sechs Folgen lang hinauswollte, braucht er jetzt umgekehrt.
+- Veröffentlicht sind die Folgen 1 bis 8, zuletzt „Über mir steht niemand“. Drehbuch und Regie stehen in `folgen/folge-8.txt`. Damit ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
+- Folge 9 (Vorschlag): Nicht der Held hat etwas vergessen, sondern das Museum: ihn. Er steht seit Folge 8 als Nr. 15 in der Inventarliste (das Schildchen auf seinem Rücken), also kommt das Museum zu ihm nach Hause. Kowalke hängt „Bitte nicht berühren“ an die Zimmertür, Schacht verkauft Karten fürs Kinderzimmer im Originalzustand. Erst ist das wunderbar, denn aufräumen ist verboten. Dann darf er selbst nichts mehr anfassen. Braucht einen neuen Ort.
+- Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er so lange hinauswollte, braucht er jetzt umgekehrt.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
 - Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.

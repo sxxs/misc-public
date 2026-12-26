@@ -2,6 +2,11 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 8: Drei Befehle', 'Unten ruft sie ins Telefon, oben gehorcht einer: Brot, Mantel, ein Schritt zur Seite', 'regen', /^Hast du heute schon/, /^Seit sie Direktorin/, { merk: ['specht'] }],
+  ['Folge 8: Hinsetzen!', 'Am Loch: Sie schaut hoch, es klopft, zwei sitzen auf einmal', 'lauschen', /^Keiner bewegt sich/, /^Das dauert ja nie/, { merk: ['lauschen'] }],
+  ['Folge 8: Bodenprüfung', 'Schirm mit Füßen, dann gibt der Boden nach', 'boden', /^Das war schon immer so/, /^Durchgefallen/, { merk: ['specht'] }],
+  ['Folge 8: Vier Köpfe', 'Über ihr steht niemand. Und: Setzen. Aufstehen.', 'kissen', /^Ich bin kurz eingeschlafen/, /^Dann kommen Sie doch/, { merk: ['specht'] }],
+  ['Folge 8: Nach Hause', 'Eine ganz normale Haustür, dann klopft es', 'wirklich', /^Schuhe aus/, /^@schwarz/, { merk: ['specht'] }],
   ['Folge 7: Komm, mein Spatz', 'Vierzig landen auf der Mutter, dann rennen alle hinein, und das Kissen treibt davon', 'hinten', /^Komm, mein Spatz/, /^So\. Der Ausgang ist frei/, { merk: ['foto'] }],
   ['Folge 7: Das Familienfoto', 'Es blitzt, und hinten steht einer zu viel', 'foto', /^Die Großen nach hinten/, /^Welches Bild/, { merk: ['foto'] }],
   ['Folge 7: Der Mantel mit den Stiefeln', 'In der Garderobe, dort schlafen auch drei', 'spur', /^Ich suche jemanden/, /^Jetzt hat die Sache/, { merk: ['spur'] }],
