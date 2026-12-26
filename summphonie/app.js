@@ -1,16 +1,16 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=7'
-import { inspiration } from './inspiration.js?v=7'
-import { defaults, interpret } from './interpret.js?v=7'
-import { paint } from './artwork.js?v=7'
-import { asWave } from './wave.js?v=7'
-import { drummer } from './drummer.js?v=7'
-import { effects } from './effects.js?v=7'
-import { chain, at as effectAt, print } from './fx.js?v=7'
-import { painter, camera, canFilm } from './show.js?v=7'
-import { examplePCM } from './contour.js?v=7'
-import { guideKey } from './harmony.js?v=7'
-import { instruments, worlds } from './variations.js?v=7'
-import { load } from './sounds.js?v=7'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=8'
+import { inspiration } from './inspiration.js?v=8'
+import { defaults, interpret } from './interpret.js?v=8'
+import { paint } from './artwork.js?v=8'
+import { asWave } from './wave.js?v=8'
+import { drummer } from './drummer.js?v=8'
+import { effects } from './effects.js?v=8'
+import { chain, at as effectAt, print } from './fx.js?v=8'
+import { painter, camera, canFilm } from './show.js?v=8'
+import { examplePCM } from './contour.js?v=8'
+import { guideKey } from './harmony.js?v=8'
+import { instruments, worlds } from './variations.js?v=8'
+import { load } from './sounds.js?v=8'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -237,7 +237,11 @@ $('#sync').onchange = (e) => adjust({ sync: e.target.checked })
 $('#autoTune').onchange = (e) => adjust({ autoTune: e.target.checked })
 $('#bpm').onchange = (e) => adjust({ bpm: +e.target.value })
 $('#four').onchange = (e) => adjust({ four: e.target.checked })
-$('#restore').onclick = () => adjust(defaults)
+// Style, beat and levels are choices of their own and stay.
+$('#restore').onclick = () => {
+  const { pitch, timing, four, mode, sync, autoTune, bpm } = defaults
+  adjust({ pitch, timing, four, mode, sync, autoTune, bpm })
+}
 genres.forEach((el) => (el.onclick = () => adjust({ style: el.dataset.style })))
 
 function select(number, scene) {
@@ -296,7 +300,7 @@ function update(next, message) {
   // Keep the sliders focused for keyboard users during a re-render.
   const adjusting = state === 'working' && parts.length && options !== committedOptions && !capturing
   settings.disabled = (busy && !adjusting) || recordingNow
-  $('#restore').disabled = settings.disabled
+  $('#sound').disabled = settings.disabled
   if (!playing || state === 'reference') chords()
   primary.disabled = busy
   $('#inspire').hidden = !ready || parts.length >= 4
@@ -582,7 +586,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=7', { type: 'module' })
+    worker = new Worker('./composer.js?v=8', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }

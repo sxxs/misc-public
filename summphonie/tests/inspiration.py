@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     downloaded.value.save_as(file)
     with wave.open(str(file),'rb') as f:
         assert abs(f.getnframes()/f.getframerate()-(52*.6+1.45))<.01
+    page.click('#fine summary')
     click('#autoTune')
     expect(page.locator('h1')).to_have_text('Dein Motiv')
     click('#sync')

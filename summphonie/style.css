@@ -633,9 +633,36 @@ h1 {
   align-items: center;
   justify-content: space-between;
 }
+#fine {
+  border-top: 1px solid var(--line);
+}
+#fine summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  cursor: pointer;
+  list-style: none;
+}
+#fine summary::-webkit-details-marker {
+  display: none;
+}
+#fine summary svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+#fine[open] summary svg {
+  transform: rotate(180deg);
+}
 #restore {
-  width: 44px;
-  margin-right: -11px;
+  width: 100%;
+  margin-top: 12px;
+}
+.genres {
+  margin-top: 10px;
 }
 fieldset {
   min-width: 0;
@@ -958,7 +985,7 @@ dialog ul {
 
 /* Effects */
 #effects {
-  margin-bottom: 28px;
+  margin: 28px 0 24px;
 }
 #fx-idea {
   flex: none;
@@ -1052,7 +1079,7 @@ dialog ul {
     background: var(--press);
   }
   .text-btn:hover,
-  #restore:enabled:hover,
+  #fine summary:hover,
   dialog .icon:hover,
   .speed button:enabled:hover,
   .switch button:enabled:hover:not([aria-pressed='true']),

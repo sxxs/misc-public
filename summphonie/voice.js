@@ -1,4 +1,4 @@
-import { rate } from './sounds.js?v=7'
+import { rate } from './sounds.js?v=8'
 
 // Puts the recorded voice itself on the beat and in tune, instead of
 // replacing it by an instrument. The recording is cut into single periods

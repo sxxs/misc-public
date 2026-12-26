@@ -27,7 +27,7 @@ Die App nutzt die vom Browser gemeldete Ausgabelatenz. Gerade bei Bluetooth-Kopf
 
 ## Ein Motiv vergleichen
 
-Einmal aufnehmen und dann „Echo“, „Dialog“ und „Remix“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. Die Schaltfläche mit dem Pfeil nach unten speichert die aktive Variante als Stereo-WAV.
+Einmal aufnehmen und dann „Echo“, „Dialog“ und „Remix“ antippen. Jede Auswahl startet das Stück mit denselben Eingabedaten. „Original“ spielt die Aufnahme ohne Instrumente ab. „Zur Musik“ führt zurück zur aktiven Variante. Bei mehreren Teilen spielt „Original“ alle Eingaben nacheinander. „Neu anfangen“ verwirft das aktuelle Stück. „Ton speichern“ sichert die aktive Variante als Stereo-WAV.
 
 - **Echo** ist voreingestellt. Das Soloinstrument folgt der geschätzten Tonhöhe und Lautstärke alle 10 Millisekunden. Die Antwort setzt dein Motiv auf einer anderen Tonstufe an. Ein zweites Instrument spielt das Thema zwei Schläge später nach und passt es an die Akkorde an.
 - **Dialog** spielt einzelne Töne. Die Antwort beginnt wie dein Motiv und endet mit einer Kadenz. Dazu erfindet das Programm ein zweites Thema, das sich dort bewegt, wo deine Melodie hält.
@@ -42,6 +42,8 @@ Mit „Im Takt“ entsteht aus einer Aufnahme ein Stück von 13 Takten:
 Bei mehreren Aufnahmen bekommt jede ihr eigenes Thema, alle in derselben Tonart. Danach kehrt das erste zurück. Ohne „Im Takt“ gibt es nur Motiv und Antwort im gesungenen Zeitmaß.
 
 ## Feinabstimmung für Echo und Dialog
+
+Die Feinabstimmung steht ganz unten und ist zugeklappt. Musikstil, Lautstärke und Effekte stehen offen darüber.
 
 Tippe auf „Beispiel anhören“. Die Demo enthält drei gehaltene Töne mit kurzen Halbtönen am Anfang und Ende. Die Einstellung „Grob“ fasst sie zu drei Haupttönen zusammen. Zieh „Tonwechsel“ nach rechts, um die acht Einzelabschnitte zu hören. Die kleinen Balken zeigen Tonhöhe und Länge. Beim Loslassen wird dasselbe Motiv neu gespielt.
 

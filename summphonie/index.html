@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=7" />
-    <script type="module" src="app.js?v=7"></script>
+    <link rel="stylesheet" href="style.css?v=8" />
+    <script type="module" src="app.js?v=8"></script>
   </head>
   <body>
     <svg
@@ -119,6 +119,36 @@
         </div>
       </div>
         <section id="mixer" aria-label="Musikstudio">
+          <fieldset id="sound">
+            <h2 id="genre-label">Musikstil</h2>
+            <div class="genres" role="group" aria-labelledby="genre-label">
+              <button data-style="free">Frei
+              </button>
+              <button data-style="groove">Groovy
+              </button>
+              <button data-style="funk">Funky
+              </button>
+              <button data-style="rock">Rockig
+              </button>
+              <button data-style="pop">Poppig
+              </button>
+              <button data-style="classical">Klassisch
+              </button>
+              <button data-style="orchestra">Orchester</button>
+              <button data-style="swing">Bigband</button>
+              <button data-style="children">Kinderlied</button>
+              <button data-style="christmas">Weihnachten</button>
+              <button data-style="chip">8-Bit</button>
+              <button data-style="electro">Elektro</button>
+            </div>
+            <h3 class="gap">Lautstärke</h3>
+            <div class="sliders">
+              <label for="voice1"><span id="voice-name">Erste Stimme</span> <output id="voice1Text"></output></label>
+              <input id="voice1" type="range" min="0" max="150" step="10" value="100" />
+              <label for="voice2">Zweite Stimme <output id="voice2Text"></output></label>
+              <input id="voice2" type="range" min="0" max="150" step="10" value="100" />
+            </div>
+          </fieldset>
           <div id="effects">
             <div class="setting-head">
               <h2>Effekte</h2>
@@ -132,18 +162,9 @@
             <h3>Im Takt</h3>
             <div class="chips" id="fx-moves" role="group" aria-label="Effekt im Takt"></div>
           </div>
-          <div class="setting-head">
-            <h2>Feinabstimmung
-            </h2>
-            <button
-              id="restore"
-              title="Einstellungen zurücksetzen"
-              aria-label="Einstellungen zurücksetzen"
-            >
-              <svg><use href="#again" /></svg>
-            </button>
-          </div>
-          <fieldset id="settings">
+          <details id="fine">
+            <summary><h2>Feinabstimmung</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
+            <fieldset id="settings">
             <div class="correction">
               <label><input type="checkbox" id="autoTune" checked />Auto-Tune</label>
               <label><input type="checkbox" id="sync" checked />Im Takt</label>
@@ -193,47 +214,24 @@
                 ><span>Kurz oder lang</span><span>Wie gesummt</span></span
               >
             </div>
-            <h3 class="gap">Lautstärke</h3>
-            <div class="sliders">
-              <label for="voice1"><span id="voice-name">Erste Stimme</span> <output id="voice1Text"></output></label>
-              <input id="voice1" type="range" min="0" max="150" step="10" value="100" />
-              <label for="voice2">Zweite Stimme <output id="voice2Text"></output></label>
-              <input id="voice2" type="range" min="0" max="150" step="10" value="100" />
-            </div>
             <div class="style-header">
-              <h3 id="genre-label">Musikstil</h3>
+              <h3>Tonart</h3>
               <select id="mode" aria-label="Tongeschlecht">
                 <option value="auto">Dur / Moll automatisch</option>
                 <option value="major">Dur</option>
                 <option value="minor">Moll</option>
               </select>
             </div>
-            <div class="genres" role="group" aria-labelledby="genre-label">
-              <button data-style="free">Frei
-              </button>
-              <button data-style="groove">Groovy
-              </button>
-              <button data-style="funk">Funky
-              </button>
-              <button data-style="rock">Rockig
-              </button>
-              <button data-style="pop">Poppig
-              </button>
-              <button data-style="classical">Klassisch
-              </button>
-              <button data-style="orchestra">Orchester</button>
-              <button data-style="swing">Bigband</button>
-              <button data-style="children">Kinderlied</button>
-              <button data-style="christmas">Weihnachten</button>
-              <button data-style="chip">8-Bit</button>
-              <button data-style="electro">Elektro</button>
-            </div>
             <label class="pop-toggle" for="four"
               ><span id="four-label">Vier Pop-Akkorde</span
               ><input id="four" type="checkbox" role="switch" /><span class="lever"></span
             ></label>
             <div id="changes" aria-live="off"></div>
-          </fieldset>
+              <button id="restore" class="text-btn">
+                <svg><use href="#again" /></svg>Feinabstimmung zurücksetzen
+              </button>
+            </fieldset>
+          </details>
         </section>
     </main>
     <dialog id="help-dialog" aria-labelledby="help-title">
@@ -278,7 +276,7 @@
         </li>
         <li>„Video machen“ spielt das Stück einmal ab und nimmt dabei den Film mit den Vögeln auf.</li>
       </ul>
-      <p><b>Feinabstimmung</b></p>
+      <p><b>Feinabstimmung</b> (ganz unten, zum Aufklappen)</p>
       <ul>
         <li>
           „Auto-Tune“ rückt die Instrumentaltöne in die Tonart. „Im Takt“ richtet Einsätze und Begleitung

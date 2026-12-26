@@ -78,6 +78,7 @@ with sync_playwright() as pw:
     page.click('#film');page.wait_for_timeout(1500);page.click('#film-exit')
     expect(page.locator('#cinema')).to_be_hidden()
     # A whole film, in a short piece
+    page.click('#fine summary')
     page.select_option('#bpm','135');state('working');state('playing')
     page.click('#film')
     page.wait_for_timeout(9000);shot('film')

@@ -53,6 +53,7 @@ with sync_playwright() as pw:
           for(const event of ['input','change'])slider.dispatchEvent(new Event(event,{bubbles:true}))
         }''',value)
         heading('Das Beispiel')
+    page.click('#fine summary')
     set_range('pitch',4)
     expect(page.locator('#method')).to_contain_text('8 Töne')
     set_range('pitch',0)

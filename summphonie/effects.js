@@ -1,4 +1,4 @@
-import { points, presets, moves, suggest } from './fx.js?v=7'
+import { points, presets, moves, suggest } from './fx.js?v=8'
 
 // The pad on which the sound curve is drawn, with its presets.
 export function effects({ suggestFor, replay }) {
