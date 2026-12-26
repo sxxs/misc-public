@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
 const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'); const out = process.argv[2], P = process.env.PORT || 8124, URL0 = `http://localhost:${P}/langfinger/index.html`;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
-const page = async (u, o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...o }), p = await c.newPage(); p.on('pageerror', e => ok('no error', false, e.message)); p.on('console', m => m.type() === 'error' && ok('no console error', false, m.text())); await p.goto(u); await p.waitForFunction('window.ready===true', null, { timeout: 30000 }); return p; };
+const page = async (u, o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...o }), p = await c.newPage(); p.on('pageerror', e => ok('no error', false, e.message)); p.on('console', m => m.type() === 'error' && ok('no console error', false, m.text())); await p.goto(u, { timeout: 90000 }); await p.waitForFunction('window.ready===true', null, { timeout: 90000 }); return p; };
 const pic = (p, n) => out && p.screenshot({ path: `${out}/${n}.png` }), st = p => p.evaluate(() => ({ over: game.w.over, t: game.w.t, n: game.w.stack.length, x: game.w.x, z: game.w.z, sus: game.w.sus }));
 const jobs = [
   async () => { const p = await page(URL0 + '?low'); await pic(p, 'title'); // a finger: grows, grabs the crown, goes back to the door

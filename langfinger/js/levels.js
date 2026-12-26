@@ -9,6 +9,6 @@ export const LEVELS = [
     items: [{ kind: 'krone', x: 7.0, y: 5.4, w: 1.5, value: 900 }, { kind: 'diamant', x: 4.3, y: 7.7, w: 1.4, value: 1200 }, { kind: 'ente', x: 2.5, y: 5.6, w: 1.2, value: 300 }] },
   { name: 'Der Schlüssel', paper: 3, says: 'Der Schlüssel passt. Wenn er groß genug ist.', guard: { x: 1.9 }, torch: { r: 1.5, speed: 1.6, path: [[2.6, 3.4, .4], [6.6, 3.6, .5], [6.2, 7.4, .3], [2.4, 7.2, .4]] },
     items: [{ kind: 'schluessel', x: 6.9, y: 4.0, w: .62, tall: 2.1 }, { kind: 'diamant', x: 3.9, y: 7.0, w: 1.9, value: 3000, hidden: true }], lock: { x: 3.9, y: 7.0, size: 1.25 } },
-  { name: 'Die Katze', paper: 4, says: 'Wer groß sein will, hält sich eine Katze.', guard: { x: 7.0 }, torch: { r: 1.7, speed: 2.0, path: [[2.2, 3.4, .2], [6.4, 3.2, .3], [6.6, 7.2, .5], [2.6, 7.8, .4]] }, cat: { z: 6.55, from: 3.45, to: 4.9, speed: .27, rest: 1.4 },
+  { name: 'Die Katze', paper: 4, says: 'Wer groß sein will, hält sich eine Katze.', guard: { x: 7.0 }, torch: { r: 1.7, speed: 2.0, path: [[2.2, 3.4, .2], [6.4, 3.2, .3], [6.6, 7.2, .5], [2.6, 7.8, .4]] }, cat: { z: 7.08, from: 3.6, to: 4.75, speed: .2, rest: 1.4 },
     items: [{ kind: 'vase', x: 3.0, y: 4.6, w: 1.0, tall: 1.5, value: 800 }, { kind: 'krone', x: 5.2, y: 5.2, w: 1.4, value: 900 }, { kind: 'diamant', x: 6.5, y: 7.3, w: 1.5, value: 1600 }] },
 ];
