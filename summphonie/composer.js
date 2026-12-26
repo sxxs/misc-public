@@ -1,7 +1,8 @@
-import { analyse } from './contour.js?v=9'
-import { interpret } from './interpret.js?v=9'
-import { render } from './variations.js?v=9'
-import { commonKey, transposition } from './theme.js?v=9'
+import { analyse } from './contour.js?v=10'
+import { interpret } from './interpret.js?v=10'
+import { render } from './variations.js?v=10'
+import { reroll, advice } from './ideas.js?v=10'
+import { commonKey, transposition } from './theme.js?v=10'
 
 self.onmessage = ({ data: { parts, world, variant, pcm, rate, options, guide, bank, role = 0, led } }) => {
   if (pcm) {
@@ -21,8 +22,15 @@ self.onmessage = ({ data: { parts, world, variant, pcm, rate, options, guide, ba
   // The first part says in which key the piece is, the others follow.
   const key = commonKey(takes.slice(0, 1), options)
   const moves = takes.map((t, i) => (i ? transposition(t, key, options) : 0))
-  const cleaned = takes.map((t, i) => interpret(t, { ...options, sync: options.sync || variant >= 4, key, by: moves[i] }))
-  const counts = cleaned.map((a) => a.notes.length)
-  const score = render(cleaned.map((a, i) => ({ ...a, role: parts[i].role })), world, variant, options, bank)
-  self.postMessage({ ...score, parts, variant, counts, moves }, [score.left.buffer, score.right.buffer])
+  const heard = takes.map((t, i) => interpret(t, { ...options, sync: options.sync || variant >= 4, key, by: moves[i] }))
+  // The middle of the verse, a thrown chorus goes above it.
+  const middle = (a) => a.notes.reduce((s, n) => s + n.pitch, 0) / a.notes.length
+  const rolls = options.rolls ?? []
+  const cleaned = heard
+    .map((a, i) => ({ ...a, role: parts[i].role ?? 0 }))
+    .map((a, i) => reroll(a, rolls[a.role], a.role, i ? middle(heard[0]) : null))
+  const tips = [0, 1, 2].map((role) => (rolls[role]?.some(Boolean) ? null : advice(cleaned, role)))
+  const counts = heard.map((a) => a.notes.length)
+  const score = render(cleaned, world, variant, options, bank)
+  self.postMessage({ ...score, parts, variant, counts, moves, tips }, [score.left.buffer, score.right.buffer])
 }

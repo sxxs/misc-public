@@ -1,19 +1,21 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=9'
-import { inspiration } from './inspiration.js?v=9'
-import { defaults, interpret } from './interpret.js?v=9'
-import { paint } from './artwork.js?v=9'
-import { asWave } from './wave.js?v=9'
-import { drummer } from './drummer.js?v=9'
-import { effects } from './effects.js?v=9'
-import { chain, at as effectAt, print } from './fx.js?v=9'
-import { painter, camera, canFilm } from './show.js?v=9'
-import { examplePCM } from './contour.js?v=9'
-import { guideKey } from './harmony.js?v=9'
-import { instruments, worlds } from './variations.js?v=9'
-import { load } from './sounds.js?v=9'
-import { guideAudio } from './variations.js?v=9'
-import { players } from './band.js?v=9'
-import { roles } from './song.js?v=9'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=10'
+import { inspiration } from './inspiration.js?v=10'
+import { defaults, interpret } from './interpret.js?v=10'
+import { paint } from './artwork.js?v=10'
+import { asWave } from './wave.js?v=10'
+import { drummer } from './drummer.js?v=10'
+import { effects } from './effects.js?v=10'
+import { chain, at as effectAt, print } from './fx.js?v=10'
+import { painter, camera, canFilm } from './show.js?v=10'
+import { examplePCM } from './contour.js?v=10'
+import { guideKey } from './harmony.js?v=10'
+import { instruments, worlds } from './variations.js?v=10'
+import { load } from './sounds.js?v=10'
+import { guideAudio } from './variations.js?v=10'
+import { players } from './band.js?v=10'
+import { roles } from './song.js?v=10'
+import { example as idea, recipes } from './ideas.js?v=10'
+import { cast } from './variations.js?v=10'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -214,18 +216,44 @@ const partButtons = [...document.querySelectorAll('.parts button')]
 const own = (role) => !example && parts.some((p) => p.role === role)
 const nextRole = () => (example ? 0 : roles.findIndex((_, role) => !own(role)))
 let before = null
+// The part that the buttons below are about, and what was thrown before.
+let chosen = 0
+let throws = []
+const number = () => 1 + Math.floor(Math.random() * 1e6)
+const thrown = (role) => options.rolls[role].some(Boolean)
+function throwDice(which) {
+  // In the short pieces all takes change, in a song only the chosen part.
+  const targets = variant === 5 ? [chosen] : parts.map((p) => p.role ?? 0)
+  throws.push(options.rolls)
+  const rolls = options.rolls.map((roll, role) => (targets.includes(role) ? roll.with(which, number()) : roll))
+  entry = variant === 5 ? { role: chosen } : 'music'
+  adjust({ rolls })
+}
+$('#tones').onclick = () => throwDice(0)
+$('#rhythm').onclick = () => throwDice(1)
+$('#unroll').onclick = () => {
+  entry = variant === 5 ? { role: chosen } : 'music'
+  adjust({ rolls: throws.pop() })
+}
 function lockSong(locked = false) {
   // The verse comes first, the other parts follow its key.
-  partButtons.forEach((el, role) => (el.disabled = locked || (role > 0 && (!parts.length || example))))
-  for (const el of [$('#undo'), ...$('#flow').children]) el.disabled = locked
+  partButtons.forEach((el) => (el.disabled = locked))
+  $('#sing').disabled = locked || (chosen > 0 && (!parts.length || example))
+  for (const el of [$('#show'), $('#tones'), $('#rhythm'), $('#unroll'), $('#undo'), ...$('#flow').children]) el.disabled = locked
 }
 function showSong() {
-  $('#song').hidden = variant !== 5
+  $('#song').hidden = $('#flow').hidden = variant !== 5
   partButtons.forEach((el, role) => {
     el.classList.toggle('own', own(role))
-    el.querySelector('small').textContent = own(role) ? 'von dir' : parts.length && !example ? 'erfunden' : role ? 'später' : 'summen'
-    el.setAttribute('aria-label', roles[role] + (own(role) ? ' neu summen' : ' summen'))
+    el.setAttribute('aria-pressed', String(role === chosen))
+    el.querySelector('small').textContent =
+      parts.length && thrown(role) ? 'gewürfelt' : own(role) ? 'von dir' : parts.length && !example ? 'erfunden' : role ? 'später' : 'zuerst'
   })
+  const remark = own(chosen) ? details.tips?.[chosen] : null
+  $('#tip').textContent = remark ?? recipes[chosen]
+  $('#sing span').textContent = own(chosen) ? 'Neu summen' : 'Summen'
+  $('#dice').hidden = !parts.length
+  $('#unroll').hidden = !throws.length
   $('#undo').hidden = !before
   if (before) $('#undo span').textContent = 'Alte Aufnahme: ' + roles[before.role]
   const flow = variant === 5 && audioBuffer && cues ? cues.filter((c) => c.head) : []
@@ -244,10 +272,17 @@ function showSong() {
   lockSong(['permission', 'working', 'recording'].includes(state))
 }
 partButtons.forEach((el, role) => {
-  el.onclick = () => listen(role)
+  el.onclick = () => {
+    chosen = role
+    showSong()
+  }
 })
+$('#sing').onclick = () => listen(chosen)
+$('#show').onclick = () => demonstrate(chosen)
 $('#undo').onclick = () => {
-  const { parts: old, recordings: raws } = before
+  const { parts: old, recordings: raws, rolls } = before
+  options = { ...options, rolls }
+  throws = []
   before = null
   cache.clear()
   recordings = raws
@@ -342,7 +377,7 @@ const more = () => (nextRole() < 0 ? 'Neu anfangen' : roles[nextRole()] + ' summ
 function update(next, message) {
   state = next
   document.body.dataset.state = next
-  const playing = state === 'playing' || state === 'reference',
+  const playing = ['playing', 'reference', 'idea'].includes(state),
     recordingNow = state === 'recording'
   const busy = ['permission', 'working'].includes(next)
   const ready = state === 'ready' || state === 'home'
@@ -388,6 +423,11 @@ function update(next, message) {
     case 'working':
       title('Einen Moment …', variant === 5 ? 'Dein Song entsteht.' : 'Deine Melodie entsteht.')
       button(primary, 'Komponiere …', 'mic')
+      break
+    case 'idea':
+      title(roles[chosen] + ' zum Nachsingen', 'Hör zweimal zu und sing es dann nach oder mach es anders.')
+      button(primary, 'Stopp', 'stop')
+      button(secondary, roles[chosen] + ' summen', 'mic')
       break
     case 'reference':
     case 'playing':
@@ -466,6 +506,9 @@ function reset() {
   parts = []
   recordings = []
   before = null
+  chosen = 0
+  throws = []
+  options = committedOptions = { ...options, rolls: defaults.rolls }
   cache.clear()
   details = { counts: [], changes: [], keys: [] }
   select(variant, world)
@@ -619,6 +662,8 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
   silence()
   const pcm = take?.pcm
   capturing = !!take
+  // What was thrown for the old take does not belong to the new one.
+  if (take) options = { ...options, rolls: nextParts.length ? options.rolls.with(role, [0, 0]) : defaults.rolls }
   update('working')
   const id = session
   try {
@@ -645,7 +690,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=9', { type: 'module' })
+    worker = new Worker('./composer.js?v=10', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -663,13 +708,15 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       if (pcm) {
         cache.clear()
         const old = new Map(nextParts.map((p, i) => [p.role, recordings[i]]))
-        before = old.has(role) ? { role, parts: nextParts, recordings } : null
+        before = old.has(role) ? { role, parts: nextParts, recordings, rolls: committedOptions.rolls } : null
+        chosen = role
+        throws = []
         const at = data.parts.findIndex((p) => p.role === role)
         recordings = data.parts.map((p, i) => (i === at ? keepRecording(take, p.analysis) : old.get(p.role)))
       }
       capturing = false
       committedOptions = options
-      details = { counts: data.counts, changes: data.changes ?? [], keys: data.keys ?? [], moves: data.moves }
+      details = { counts: data.counts, changes: data.changes ?? [], keys: data.keys ?? [], moves: data.moves, tips: data.tips }
       parts = data.parts
       audioBuffer = buf
       example = isDemo
@@ -703,6 +750,9 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
 function arrive() {
   const length = audioBuffer.duration
   studio.marks(cues.filter((c) => c.kind !== 'solo' && c.head !== false && c.power !== 0).map((c) => c.time / length))
+  if (entry.role !== undefined) entry = cues.find((c) => c.name === roles[entry.role])?.time ?? 0
+  // The recording at the beginning of a remix is known by now.
+  if (entry === 'music') entry = cues.find((c) => c.kind !== 'solo')?.time ?? 0
   if (entry === 'beat') entry = Math.max(0, (cues.find((c) => c.step === 2)?.time ?? 0) - 1.2)
   play()
 }
@@ -745,6 +795,57 @@ function leadIn(bank, start) {
   source.start(start)
   return start + 8 * beat
 }
+// A short melody for this part, new every time, twice over the band.
+let paced = false
+async function demonstrate(role) {
+  silence()
+  update('working')
+  const id = session
+  const { lead } = cast(world, options.style)
+  try {
+    await audio()
+    const bank = await load([...players[options.style], lead[0]])
+    if (id !== session) return
+    const beat = 60 / options.bpm
+    const key = details.keys[0] ?? { root: 0, minor: options.mode === 'minor' }
+    const tune = idea(role, number(), guideKey(key))
+    const { samples, rate } = guideAudio({ ...key, beat }, options.style, bank, tune, lead)
+    const buffer = ctx.createBuffer(1, samples.length * 2, rate)
+    buffer.copyToChannel(samples, 0)
+    buffer.copyToChannel(samples, 0, samples.length)
+    update('idea')
+    const notes = tune.map((n) => ({ at: n.at * beat, end: n.end * beat, pitch: n.pitch, own: true }))
+    const round = 8 * beat
+    const shownBefore = pages
+    pages = [{ from: 0, to: round, lead: notes, second: [] }]
+    source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(meter)
+    source.onended = () => {
+      silence()
+      paced = true
+      idle(['Jetzt du!', 'Sing es nach oder mach dein eigenes daraus.'])
+    }
+    const begin = ctx.currentTime
+    source.start()
+    follow(0)
+    pages = shownBefore
+    const tick = () => {
+      const t = ctx.currentTime - begin
+      for (const n of sheet) {
+        const on = t % round >= n.at - 0.02 && t % round < n.end
+        if (on && !n.on) perch(singer, n.el)
+        if (on !== !!n.on) n.el.classList.toggle('on', (n.on = on))
+      }
+      meter.getFloatTimeDomainData(levels)
+      animate(rms(levels), t, t / (2 * round))
+      frame = requestAnimationFrame(tick)
+    }
+    tick()
+  } catch {
+    if (id === session) soundError()
+  }
+}
 let skip = null
 async function listen(role = 0) {
   silence()
@@ -777,6 +878,9 @@ async function listen(role = 0) {
     microphone = mic
     const rate = ctx.sampleRate
     take = { pcm: new Float32Array(rate * limit), rate, size: 0, volume: 0, last: performance.now(), from: 0, role }
+    // Whoever has just heard an example sings at its pace.
+    if (paced) take.led = 60 / options.bpm
+    paced = false
     if (leading) {
       const bank = await sounds
       if (!alive()) return
@@ -856,7 +960,7 @@ function newTake() {
 }
 primary.onclick = () => {
   if (state === 'recording') skip ? skip() : finish()
-  else if (state === 'playing' || state === 'reference') {
+  else if (['playing', 'reference', 'idea'].includes(state)) {
     silence()
     idle()
   } else if (!parts.length || example) listen(0)
@@ -866,7 +970,8 @@ secondary.onclick = () => {
   if (['permission', 'recording'].includes(state)) {
     silence()
     idle()
-  } else if (state === 'playing' || state === 'reference') newTake()
+  } else if (state === 'idea') listen(example ? 0 : chosen)
+  else if (state === 'playing' || state === 'reference') newTake()
   else if (!parts.length) demo()
   else if (example) replay()
   else newTake()
@@ -1071,7 +1176,7 @@ variants.forEach((el, i) => {
 function leave() {
   // A hidden page paints no pictures, the film would have a hole.
   if (shooting) return leaveCinema()
-  if (['recording', 'permission', 'playing', 'reference', 'working'].includes(state)) {
+  if (['recording', 'permission', 'playing', 'reference', 'idea', 'working'].includes(state)) {
     silence()
     idle()
   }
