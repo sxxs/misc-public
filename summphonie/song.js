@@ -1,5 +1,6 @@
-import { pick, around, minor } from './harmony.js?v=9'
-import { BLOCK, chordOf, shiftTime, rhythm, makeTheme, counter, merge, line, harmonise } from './theme.js?v=9'
+import { pick, around, minor } from './harmony.js?v=10'
+import { invention } from './ideas.js?v=10'
+import { BLOCK, chordOf, shiftTime, makeTheme, counter, merge, line, harmonise } from './theme.js?v=10'
 
 // A whole song of about two minutes out of up to three hummed parts: verse,
 // chorus and bridge. What was not hummed is invented. The own voice sings,
@@ -42,25 +43,6 @@ function cast(notes, part, beat, lift) {
   })
 }
 
-// The chorus nobody hummed: the rhythm of the verse, one bar that comes back
-// three times, a little higher, over chords that begin away from home.
-function invent(verse, key, tuning, plain) {
-  const small = key.scale === minor
-  const degrees = small ? [5, 6, 0, 0, 5, 6, 0, 0] : plain ? [3, 4, 0, 0, 3, 4, 0, 0] : [3, 4, 0, 5, 3, 4, 0, 0]
-  const chords = degrees.map((d) => chordOf(key, d, tuning))
-  const chordAt = (b) => chords[Math.min(7, Math.floor(b / 2))]
-  const mean = verse.reduce((s, n) => s + n.pitch, 0) / verse.length
-  const setting = { key, chordAt, low: mean - 4, high: mean + 9 }
-  let bar = rhythm(verse, 0, 4, 0)
-  if (bar.length < 3) bar = [[0, 1], [1, 0.5], [1.5, 0.5], [2, 2]].map(([at, len]) => ({ at, len }))
-  // The other way round: what went up now comes down.
-  const slots = (start) => bar.map((s, i) => ({ ...s, at: start + s.at, want: s.want === undefined ? undefined : -s.want, like: mean + (i ? 3 : 5), pull: i ? 0.12 : 0.4 }))
-  const first = line(slots(0), setting)
-  const again = (start) => slots(start).map((s, i) => ({ ...s, like: first[i].pitch, pull: 0.5 }))
-  const close = [{ at: 12, len: 1 }, { at: 13, len: 1 }, { at: 14, len: 2, level: 0.95 }]
-  return { notes: [...first, ...line([...again(4), ...again(8), ...close], { ...setting, from: first.at(-1).pitch, end: key.root })], chords }
-}
-
 export function song(pieces, options, { lead = 69, second = 57 } = {}) {
   const beat = pieces[0].clock.beat
   const plain = options.style === 'children'
@@ -71,11 +53,20 @@ export function song(pieces, options, { lead = 69, second = 57 } = {}) {
     const four = part.key.scale === minor ? [0, 5, 2, 6] : [0, 4, 5, 3]
     return part.clock.guide ? [...four, ...four] : options.four ? four.flatMap((d) => [d, d]) : null
   }
+  const middle = (part) => part.notes.reduce((s, n) => s + n.pitch, 0) / part.notes.length
+  // All parts move by the same octaves, so that a chorus sung higher stays
+  // higher. Only what would leave the instrument moves by itself.
+  const home0 = middle(pieces[0])
+  const liftOf = (part) => {
+    const lift = 12 * Math.round((lead - home0) / 12)
+    const place = middle(part) + lift - lead
+    return lift - (place > 11 ? 12 : place < -9 ? -12 : 0)
+  }
   // One block of four bars. A verse goes on and closes, a chorus repeats.
   const block = (part, index, repeats) => {
     const { key, clock, notes, tuning = 0 } = part
-    const mean = notes.reduce((s, n) => s + n.pitch, 0) / notes.length
-    const lift = 12 * Math.round((lead - mean) / 12)
+    const mean = middle(part)
+    const lift = liftOf(part)
     const motif = notes.map((n, i) => ({
       at: n.start / beat,
       end: n.end / beat,
@@ -115,13 +106,19 @@ export function song(pieces, options, { lead = 69, second = 57 } = {}) {
   const given = [0, 1, 2].map((role) => of(role, role === 1))
   // Without a verse the first part that is there does its work.
   const verse = given[0].length ? given[0] : block(pieces[0], 0, false) && [block(pieces[0], 0, false)]
+  const thrown = (role) => options.rolls?.[role]?.some(Boolean)
+  const made = (role) => {
+    const { part, key, tuning, notes } = verse[0]
+    const at = middle(part) - tuning + liftOf(part) + (role === 1 ? 3 : 0)
+    return invention(role, options.rolls?.[role] ?? [0, 0], { key, tuning, middle: at, verse: notes, plain })
+  }
   let chorus = given[1]
   if (!chorus.length) {
-    const { part, index, key, tuning, notes } = verse[0]
-    const mean = part.notes.reduce((s, n) => s + n.pitch, 0) / part.notes.length
-    chorus = [finish(invent(notes, key, tuning, plain), part, index, 12 * Math.round((lead - mean) / 12))]
+    const { part, index } = verse[0]
+    chorus = [finish(made(1), part, index, liftOf(part))]
   }
-  const bridge = given[2]
+  // A bridge nobody hummed is a solo, unless somebody throws the dice for it.
+  const bridge = given[2].length || !thrown(2) ? given[2] : [finish(made(2), verse[0].part, verse[0].index, liftOf(verse[0].part))]
 
   // The second instrument speaks where the voice holds a note or rests.
   const fills = (t) =>
@@ -149,7 +146,13 @@ export function song(pieces, options, { lead = 69, second = 57 } = {}) {
     sections.push({ kind: 'part', start: at, length, name, hint, theme, lead: [], ...more, head: sections.at(-1)?.name !== name })
     at += length
   }
-  const own = (role) => (given[role].length ? 'Den hast du gesummt.' : 'Den hat die App aus deiner Strophe erfunden.')
+  const own = (role) =>
+    thrown(role)
+      ? 'Gewürfelt, und deine Stimme singt es.'
+      : given[role].length
+        ? 'Den hast du gesummt.'
+        : 'Den hat die App aus deiner Strophe erfunden.'
+  const hint1 = thrown(0) ? own(0) : 'Deine Stimme beginnt.'
   const sung = (t, more) => ({ sing: t.notes, fill: fills(t), ...more })
   const verseAt = (i) => verse[i % verse.length]
   const chorusAt = (i) => chorus[i % chorus.length]
@@ -162,8 +165,8 @@ export function song(pieces, options, { lead = 69, second = 57 } = {}) {
 
   const intro = cut(chorusAt(0), BLOCK - start, start)
   add('Intro', 'Die Band stimmt sich ein.', intro, { length: start, lead: intro.notes, level: 0, quiet: true, power: 0 })
-  add('Strophe', 'Deine Stimme beginnt.', verseAt(0), sung(verseAt(0), { fill: [], level: 0.5, power: 1 }))
-  add('Strophe', 'Deine Stimme beginnt.', verseAt(1), sung(verseAt(1), { level: 1, power: 1 }))
+  add('Strophe', hint1, verseAt(0), sung(verseAt(0), { fill: [], level: 0.5, power: 1 }))
+  add('Strophe', hint1, verseAt(1), sung(verseAt(1), { level: 1, power: 1 }))
   refrain(false)
   // The second verse goes on with what is left of a long take.
   const [c, d] = [verseAt(2), verseAt(3)]

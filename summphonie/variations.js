@@ -1,15 +1,15 @@
-import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=9'
-import { rate } from './sounds.js?v=9'
-import { Mixer, follow } from './sampler.js?v=9'
-import { compose, remix } from './theme.js?v=9'
-import { song as songOf, split } from './song.js?v=9'
-import { Voice } from './voice.js?v=9'
-import { strike } from './beat.js?v=9'
-import { kits } from './synth.js?v=9'
-import { casts, joins, below, phrase } from './genres.js?v=9'
+import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=10'
+import { rate } from './sounds.js?v=10'
+import { Mixer, follow } from './sampler.js?v=10'
+import { compose, remix } from './theme.js?v=10'
+import { song as songOf, split } from './song.js?v=10'
+import { Voice } from './voice.js?v=10'
+import { strike } from './beat.js?v=10'
+import { kits } from './synth.js?v=10'
+import { casts, joins, below, phrase } from './genres.js?v=10'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
-import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=9'
+import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=10'
 function rhythm(notes) {
   const spans = notes
     .slice(1)
@@ -232,7 +232,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       // First the recording as it is, then everything else.
       const { pcm, lead: early, seconds: time } = voices[0]
       events.push({ clip: pcm, at: begin, vel: 1.25, wet: 0.12 })
-      const notes = analyses[0].notes.map((n) => ({
+      const notes = (analyses[0].sungNotes ?? analyses[0].notes).map((n) => ({
         at: begin + early + n.from,
         end: begin + early + n.to,
         pitch: n.pitch,
@@ -418,7 +418,7 @@ function mix(events, length, bank, room) {
 
 // Two bars of accompaniment as a seamless loop: the tails at the end sound
 // into the beginning.
-export function guideAudio(guide, style, bank = {}) {
+export function guideAudio(guide, style, bank = {}, tune = [], lead) {
   const band = guideBand(guide, style)
   const frames = Math.round(band.length * rate)
   const mixer = new Mixer(band.length * 2 + 0.2, bank)
@@ -428,6 +428,15 @@ export function guideAudio(guide, style, bank = {}) {
       const at = (round * 8 + lilt(style, e.at)) * band.beat
       if (e.drum) mixer.drum({ name: e.drum, at, vel: e.vel })
       else mixer.note({ ...e, at, dur: e.dur * band.beat })
+    }
+  // A melody over it, for somebody to sing after.
+  for (const round of tune.length ? [0, 1] : [])
+    for (const n of tune) {
+      const [inst, middle, gain] = lead
+      const mean = tune.reduce((s, x) => s + x.pitch, 0) / tune.length
+      const pitch = n.pitch + 12 * Math.round((middle - mean) / 12)
+      const from = lilt(style, n.at)
+      mixer.note({ inst, at: (round * 8 + from) * band.beat, dur: Math.max(0.1, (lilt(style, n.end) - from) * band.beat * 0.95), pitch, vel: gain * 1.5 })
     }
   const [left, right] = mixer.finish()
   const samples = new Float32Array(frames)

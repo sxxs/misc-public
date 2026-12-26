@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=9" />
-    <script type="module" src="app.js?v=9"></script>
+    <link rel="stylesheet" href="style.css?v=10" />
+    <script type="module" src="app.js?v=10"></script>
   </head>
   <body>
     <svg
@@ -40,6 +40,10 @@
       <symbol id="video" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z" /></symbol>
       <symbol id="drum" viewBox="0 0 24 24">
         <path d="M4 11v7q8 5 16 0v-7M4 11q8-5 16 0-8 5-16 0zM9 9 3 3m12 6 6-6" />
+      </symbol>
+      <symbol id="die" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path d="M8 8v.1M16 8v.1M12 12v.1M8 16v.1M16 16v.1" stroke-width="3" />
       </symbol>
       <symbol id="again" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6" /></symbol>
     </svg>
@@ -116,11 +120,25 @@
                 <button><b>Refrain</b><small></small></button>
                 <button><b>Bridge</b><small></small></button>
               </div>
+              <p id="tip" aria-live="polite"></p>
+              <div class="row">
+                <button id="sing" class="text-btn"><svg><use href="#mic" /></svg><span>Summen</span></button>
+                <button id="show" class="text-btn"><svg><use href="#play" /></svg><span>Vormachen</span></button>
+              </div>
               <button id="undo" class="text-btn" hidden>
                 <svg><use href="#again" /></svg><span></span>
               </button>
-              <div id="flow" class="chips" role="group" aria-label="Zu einer Stelle springen"></div>
             </div>
+            <div id="dice" hidden>
+              <div class="row">
+                <button id="tones" class="text-btn"><svg><use href="#die" /></svg><span>Neue Töne</span></button>
+                <button id="rhythm" class="text-btn"><svg><use href="#die" /></svg><span>Neuer Rhythmus</span></button>
+              </div>
+              <button id="unroll" class="text-btn" hidden>
+                <svg><use href="#again" /></svg><span>Vorige Melodie</span>
+              </button>
+            </div>
+            <div id="flow" class="chips" role="group" aria-label="Zu einer Stelle springen"></div>
             <button id="beat" class="text-btn">
               <svg><use href="#drum" /></svg><span>Beat machen</span>
             </button>
@@ -277,9 +295,18 @@
         </li>
         <li>
           <b>Song</b> macht ein ganzes Lied von etwa zwei Minuten: Strophe, Refrain, Bridge und wieder
-          Refrain. Eine Aufnahme reicht, den Rest erfindet die App. Tippe auf „Refrain“ oder „Bridge“, um
-          den Teil selbst zu summen. Du hörst vorher zwei Takte Musik, dann ist es still und du bist dran.
+          Refrain. Eine Aufnahme reicht, den Rest erfindet die App. Wähle „Refrain“ oder „Bridge“ und tippe auf
+          „Summen“, um den Teil selbst zu singen. „Vormachen“ spielt eine kleine Melodie zum Nachsingen,
+          jedes Mal eine andere. Vor der Aufnahme hörst du zwei Takte Musik, dann ist es still und du bist dran.
           Jeder Teil darf 20 Sekunden lang sein und lässt sich einzeln neu aufnehmen.
+        </li>
+      </ul>
+      <p><b>Würfeln</b></p>
+      <ul>
+        <li>
+          Gefällt dir deine Melodie nicht? „Neue Töne“ behält deinen Rhythmus und erfindet andere Töne.
+          „Neuer Rhythmus“ macht es umgekehrt. Gesungen wird weiter mit deiner Stimme. „Vorige Melodie“
+          geht einen Wurf zurück, bis zu dem, was du gesummt hast.
         </li>
       </ul>
       <p><b>Beat und Effekte</b></p>

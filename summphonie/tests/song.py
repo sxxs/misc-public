@@ -29,9 +29,14 @@ with sync_playwright() as pw:
     says=lambda n,text: expect(part(n).locator('small')).to_have_text(text)
     shot=lambda name: page.screenshot(path=str(scratch/(name+'.png')),full_page=True,animations='disabled')
     page.click('.switch button:nth-child(4)')
-    says(0,'summen');expect(part(1)).to_be_disabled()
+    says(0,'zuerst');part(1).click();expect(page.locator('#sing')).to_be_disabled()
+    # Somebody shows how it could go.
+    part(0).click();expect(page.locator('#tip')).to_contain_text('erzählt')
+    page.click('#show');heading('Strophe zum Nachsingen');page.wait_for_timeout(900);shot('idea')
+    assert page.locator('.roll i').count()>3
+    page.click('#primary');heading('Summ einfach los!')
     # One take makes a whole song.
-    part(0).click();heading('Ich höre zu!')
+    page.click('#sing');heading('Ich höre zu!')
     expect(page.locator('#primary')).to_contain_text('Fertig · 1')
     page.wait_for_timeout(5300);page.click('#primary')
     heading('Intro',20000)
@@ -43,7 +48,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(700);shot('song')
     assert page.evaluate('document.documentElement.scrollWidth')==320
     # The chorus: two bars of music, then silence.
-    part(1).click();heading('Hör zu …')
+    part(1).click();page.click('#sing');heading('Hör zu …')
     heading('4',6000);shot('lead');heading('Ich höre zu!',6000)
     expect(page.locator('.intro p')).to_contain_text('Refrain')
     page.wait_for_timeout(5000);page.click('#primary');heading('Intro',20000)
@@ -56,15 +61,25 @@ with sync_playwright() as pw:
     page.wait_for_timeout(5000);page.click('#primary');heading('Intro',20000)
     says(2,'von dir')
     # The verse again, and the old one back
-    part(0).click();heading('Hör zu …');page.click('#primary');heading('Ich höre zu!')
+    part(0).click();page.click('#sing');heading('Hör zu …');page.click('#primary');heading('Ich höre zu!')
     page.wait_for_timeout(2500);page.click('#primary');heading('Intro',20000)
     expect(page.locator('#undo')).to_contain_text('Strophe')
     page.click('#undo');heading('Intro',20000);expect(page.locator('#undo')).to_be_hidden()
+    # Dice: the chosen part changes, the music starts there, and back again
+    sheet=lambda: page.evaluate("[...document.querySelectorAll('.roll i:not(.other)')].map(e=>[e.style.left,e.style.top].join()).join(' ')")
+    part(1).click();page.locator('#flow button').nth(2).click();heading('Refrain');first=sheet()
+    page.click('#tones');heading('Refrain',20000);says(1,'gewürfelt');says(0,'von dir');second=sheet();assert first!=second
+    page.wait_for_timeout(300);shot('dice')
+    page.click('#rhythm');heading('Refrain',20000);assert sheet() not in (first,second)
+    page.click('#unroll');heading('Refrain',20000);assert sheet()==second
+    page.click('#unroll');heading('Refrain',20000);assert sheet()==first
+    says(1,'von dir');expect(page.locator('#unroll')).to_be_hidden()
     page.click('#primary');expect(page.locator('#secondary')).to_have_text('Neu anfangen')
     with page.expect_download() as d: page.click('#save')
     d.value.save_as(scratch/'song-out.wav')
     with wave.open(str(scratch/'song-out.wav'),'rb') as f: assert 90<f.getnframes()/f.getframerate()<150
     page.click('.switch button:nth-child(3)');heading('Nur du',20000)
+    page.click('#tones');heading('Schritt 1',20000)
     page.click('#primary');page.click('#secondary');heading('Summ einfach los!')
     assert not errors,errors
     print('The song passed.')

@@ -1,6 +1,6 @@
-import { align } from './clock.js?v=9'
-import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=9'
-import { hop } from './contour.js?v=9'
+import { align } from './clock.js?v=10'
+import { pick, keyOptions, fitKey, snapAll, guideKey } from './harmony.js?v=10'
+import { hop } from './contour.js?v=10'
 
 // Both controls go from essential (0) to full detail (4). Always work from
 // the unmodified analysis, so changing a slider is reversible.
@@ -15,6 +15,8 @@ export const defaults = {
   bpm: 100,
   beat: null,
   voices: [1, 1],
+  // Thrown melodies: numbers for tones and rhythm of verse, chorus, bridge.
+  rolls: [[0, 0], [0, 0], [0, 0]],
 }
 const clamp = (x, low, high) => Math.max(low, Math.min(x, high))
 const length = (n) => n.end - n.start

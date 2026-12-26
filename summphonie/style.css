@@ -604,6 +604,26 @@ h1 {
   border: 1.5px dashed var(--soft);
   border-radius: 8px;
 }
+.parts button[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+#tip {
+  margin: 14px 0 10px;
+}
+#dice {
+  margin: 8px 0;
+}
+#unroll {
+  width: 100%;
+  margin-top: 8px;
+}
+#flow {
+  margin: 14px 0;
+}
+#flow[hidden] {
+  display: none;
+}
 .parts button.own {
   border: 1.5px solid var(--ink);
   background: var(--hover);

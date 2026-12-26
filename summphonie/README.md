@@ -47,8 +47,10 @@ Bei mehreren Aufnahmen bekommt jede ihr eigenes Thema, alle in derselben Tonart.
 
 Der Ablauf ist Intro, Strophe, Refrain, Strophe, Refrain, Bridge, Refrain, Schluss. Ein Tipp auf einen Abschnitt springt dorthin. Die eigene Stimme singt wie im Remix, im letzten Refrain im Chor mit sich selbst. Bei langsamem Tempo fällt die halbe zweite Strophe weg.
 
-- **Eine Aufnahme reicht.** Den fehlenden Refrain erfindet `song.js` aus dem Rhythmus der Strophe: höher, mit umgekehrten Tonschritten und über Akkorden, die nicht auf dem Grundton beginnen. Statt der Bridge spielt das zweite Instrument ein Solo.
+- **Eine Aufnahme reicht.** Den fehlenden Refrain erfindet `invention` in `ideas.js` aus dem Rhythmus der Strophe, etwas höher und mit einer Idee, die wiederkommt. Statt der Bridge spielt das zweite Instrument ein Solo.
 - **Weitere Teile** nimmt man mit „Refrain“ und „Bridge“ auf, jeden einzeln und beliebig oft. Nach einer neuen Aufnahme holt „Alte Aufnahme“ die vorige zurück.
+- **Würfeln:** „Neue Töne“ schreibt die Tonhöhen neu und behält den Rhythmus, „Neuer Rhythmus“ umgekehrt (`reroll` in `ideas.js`). Im Song gilt das für den gewählten Teil, auch für einen erfundenen, in den anderen Varianten für alle Aufnahmen. Gesungen wird weiter mit der eigenen Stimme. Die Zahlen der Würfe stehen in `options.rolls`, dieselbe Zahl ergibt dieselbe Melodie. „Vorige Melodie“ geht Wurf für Wurf zurück bis zur gesummten.
+- **Hilfe:** Zu jedem Teil steht ein Satz, der beim Singen hilft (`recipes`). Nach der Aufnahme steht dort eine Bemerkung zu dem, was gemessen wurde (`advice`): Zahl der Töne, Höhe im Vergleich zur Strophe, Tempo. „Vormachen“ spielt zwei Takte zum Nachsingen, jedes Mal neu. Die Sätze sind Faustregeln.
 - **Vorspiel:** Vor jedem weiteren Teil spielt die Band zwei Takte in Tonart und Tempo des Stücks (`leadIn` in `app.js`). Danach ist es still, damit auch ohne Kopfhörer nur die Stimme ins Mikrofon kommt. Wer trotzdem in einer anderen Lage singt, wird passend verschoben (`transposition` in `theme.js`). Die Tonart gibt immer die Strophe vor.
 - **Länge:** Im Song dauert eine Aufnahme bis zu 20 Sekunden, sonst fünf. Das Raster folgt dabei dem Tempo der Stimme, auch wenn sie langsamer oder schneller wird (`track` in `clock.js`). Was länger als vier Takte ist, wird auf mehrere Abschnitte verteilt (`split`).
 
