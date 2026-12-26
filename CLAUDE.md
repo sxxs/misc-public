@@ -308,6 +308,9 @@ Family meal decider PWA (v1.10.1). Static, no server, no accounts.
 Troll platformer (v3.9.1), vanilla JS without a build step. Deterministic simulation shared by game,
 editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or physics.
 
+**Do not change `trollchen2/` here.** It is a published copy, a script brings new versions from a repository of its own and
+refuses to run when the copy was changed. `trollchen/` uses the clips in `trollchen2/speech`.
+
 ### Beach
 
 Casual sandcastle game for kids (v1.0.2). Single file `beach/index.html`, three.js r128 from cdnjs.
