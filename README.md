@@ -8,10 +8,10 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://tippdichraus.de/)** | v0.16.0 (acht Folgen)
+**[Play](https://tippdichraus.de/)** | v0.17.0 (neun Folgen)
 
 - Braucht eine richtige Tastatur
-- Folge 1 „Ich bin nicht hier“, danach vier weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
+- Folge 1 „Ich bin nicht hier“, danach acht weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
 - Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
 - Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
 - Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät

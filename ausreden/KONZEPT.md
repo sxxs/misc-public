@@ -21,6 +21,7 @@ Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nöti
 | 6 | eigener Text ohne Vorlage, dazu Enter und Rücktaste | Auf dem leeren Schild soll stehen, was gleich kommt |
 | 7 | nichts, nur mehr verbundene Sätze | Der Held muss begründen, dass er nicht zur Familie gehört |
 | 8 | nichts, aber über, unter, gegen, durch, ob, obwohl, sich | Der Held redet fast nie über sich. Er meldet und erklärt, was andere tun |
+| 9 | nichts, aber Passiv und Konjunktiv: wird, würde ja gern, darf, des | Ein Museum im Kinderzimmer besteht aus Regeln, und mit jeder Regel kann sich jemand herausreden, auch die anderen |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -50,6 +51,7 @@ Gezählt nach Folge 6 (326 getippte Sätze, 1940 Wörter), verglichen mit der H�
 - Bis Folge 7 noch nie getippt: über, zur, unter, gegen, ob, obwohl, diese, werden. Folge 8 bringt davon alle außer „diese“ und „werden“, die meisten aber nur ein- bis dreimal. Selten bleiben: durch, um, von, können.
 - Seltene Buchstabenfolgen: -nder, -nter, -rden, -eren, -isch, dazu die Anfänge unter-, über- und dies-. Reichlich vorhanden sind ich, nicht, das, ist, sie, noch.
 - Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. In Folge 8 hat das funktioniert: Er schaut durch ein Loch und meldet, was die Direktorin tut.
+- Folge 9 bringt „würde“, „wird“ und „des“ (auf dem Schildchen), dazu auf dem Weg der Führung „dieser“, „dort“ und „zwischen“.
 
 ## Gesprochen oder geschrieben?
 
@@ -157,8 +159,8 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Veröffentlicht sind die Folgen 1 bis 8, zuletzt „Über mir steht niemand“. Drehbuch und Regie stehen in `folgen/folge-8.txt`. Damit ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
-- Folge 9 (Vorschlag): Nicht der Held hat etwas vergessen, sondern das Museum: ihn. Er steht seit Folge 8 als Nr. 15 in der Inventarliste (das Schildchen auf seinem Rücken), also kommt das Museum zu ihm nach Hause. Kowalke hängt „Bitte nicht berühren“ an die Zimmertür, Schacht verkauft Karten fürs Kinderzimmer im Originalzustand. Erst ist das wunderbar, denn aufräumen ist verboten. Dann darf er selbst nichts mehr anfassen. Braucht einen neuen Ort.
+- Veröffentlicht sind die Folgen 1 bis 9, zuletzt „Bitte nicht berühren“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
+- Folge 9 „Bitte nicht berühren“ ist veröffentlicht. Das Museum stellt das Zimmer des Helden aus. Was ihn morgens vor dem Aufräumen schützt, verbietet ihm abends den Keks, den Stuhl und die Hand der Mutter. Drehbuch und Regie stehen in `folgen/folge-9.txt`. Offen bleibt, wer sich im Museum in sein Bett legt: Damit fängt Folge 10 an.
 - Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er so lange hinauswollte, braucht er jetzt umgekehrt.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.

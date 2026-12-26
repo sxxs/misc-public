@@ -1,0 +1,722 @@
+# Folge 9: Bitte nicht berühren
+#
+# Format: siehe folge-1.txt. Merkwörter aus früheren Folgen werden hier nicht gebraucht: Man versteht alles ohne Folge 8.
+#
+# Das Problem in einem Satz: Auf dem Rücken des Helden klebt „Nr. 15 (bitte nicht entfernen)“, also zieht das Museum in sein Zimmer, und alles, was ihn dort morgens vor dem Aufräumen schützt, verbietet ihm abends den Keks, den Stuhl, das Kissen und die Hand der Mutter.
+# Er wird das Museum nur los, wenn er heimlich tut, was er noch nie getan hat: aufräumen. Das gelingt zu gut. Alles spielt an einem einzigen Tag.
+# Stand: gebaut und inszeniert. Die Befehle stehen in js/regie9.js, das Zimmer in js/zimmer.js, zimmerort.js und moebel.js, die Haustür in js/daheim.js.
+#
+# Neu zum Tippen: nichts. Regeln stehen im Passiv (wird verändert, wird gesucht), die Ausrede im Konjunktiv (ich würde ja gern), auf dem Schildchen steht des, weil Kowalke es diktiert. Dieser, dort und zwischen kommen nur auf dem Weg rundgang vor.
+#
+# Was hier NIEMAND sagt: Die Nummer klebt auf dem Kittel, nicht auf dem Kind. Die Mutter hat von Anfang an recht („Zieh endlich dieses Ding aus!“), und keiner hört hin. Deshalb darf auch keiner Kittel und Nummer in einem Satz nennen.
+# Herr Zahl steckt ab dem Ende von rundgang/eintritt im Berg. Weder Kowalke noch der Held sehen ihn verschwinden, nur wir: Kowalke schaut den Besuchern nach, der Held winkt ihnen aus dem Fenster und glaubt, der Lehrer sei mit ihnen gegangen. Als Brömmel sich abends danebensetzt, bewegt sich der Berg kein bisschen.
+# Schacht geht am Abend ohne ihre Kasse. Die steht in `abend` und `heimlich` sichtbar im Türrahmen, bis sie zurückkommt.
+# Während die Mutter ihr Kind umarmt, rollt hinter den beiden das Bett hinaus. Wir sehen es, sie nicht. Der Schrank ist zu voll: Er knarrt schon auf dem Weg durch die Tür.
+# Das letzte Bild beantwortet nichts: Weit weg im Museum legt sich jemand in das Bett. Gedacht ist die Statue, die in ihrem Leben noch nie gelegen hat, aber der Umriss darf sie nicht verraten. Er schüttelt nur sorgfältig das Kissen auf. Damit fängt Folge 10 an.
+# Der Held ist nie mit einem Besucher allein: Kowalke oder die Mutter ist immer im Bild. Der Kittel hängt über den normalen Sachen (Kostüm `aus`), das sieht man am Kragen und an den Hosenbeinen. Das Zimmer ist neutral eingerichtet. Die Mutter ist die Ruhe selbst, dann ist auch ein leeres Zimmer nur komisch.
+#
+# Doppeldeutig, und wo es zündet:
+#   „Bitte nicht entfernen.“           gilt dem Schildchen > gilt dem Kind: „Mein Kind bleibt hier!“ „Stimmt.“ > gilt am Ende dem Kittel: „Sie wird nicht entfernt. Sie kommt nach Hause.“
+#   „Bitte nicht berühren.“            Kowalke rettet das Käsebrot vor dem Sack > Weg rundgang: der eigene Handschuh. Weg eintritt: Brömmel verwarnt einen Pullover > Brömmel zur Mutter, die ihrem Kind über den Kopf streichen will. Da geht die Musik aus
+#   „Hier wird nichts verändert!“      der Held triumphiert > Kowalke zur Mutter, als das Ding endlich ausgezogen werden soll
+#   ausstellen                         „Stell den Wecker aus!“ > Sockel, Glocke, er lärmt weiter > „Das Kind wird auch ausgestellt!“ „Das geht? Bei dem suche ich seit Jahren den Knopf!“
+#   aufheben                           „Heb die Bücher auf!“ > „Wir heben hier alles auf.“ „Na endlich!“ „Für immer.“ > im leeren Zimmer: „Das Museum hebt eben alles auf.“ „Na endlich!“ Das stimmt wörtlich: Auch der Teppich ist weg, den die Mutter eben erst wiederhatte
+#   „Ich würde ja gern, aber ich darf nicht.“   Ausrede > Kowalke meint es ehrlich > der Held meint es ehrlich, und die Mutter glaubt es nicht: „Den Satz kenne ich.“
+#   behalten, kein Schild              „Das dürfen Sie behalten.“ „Behalten? Das kommt in den Sack!“ > „Da ist kein Schild dran.“ „Dann behalte ich das.“ Sie meint ihr Kind
+#   die Schildchen                     gegen den Sack > Keks und Stuhl gelten abends auch für ihn. Stuhl: „Sind Sie ein Pullover?“ > „Ich trage einen.“ Socke: Ausrede in heimlich, Fund in leer
+#   „nichts mehr auf dem Boden“        Drohung der Mutter > der Held meldet Vollzug > „Auf dem Boden liegt nichts mehr.“ „Doch.“
+#   „ist es nichts mehr wert“          Kowalke schützt die Unordnung und sagt es abends auch Brömmel („dass hier keiner aufräumt“). Damit verrät er, wie es geht > für den Helden ist es der Plan > es stimmt, bis Schacht den Preis verdoppelt
+#   mit anfassen                       Bitte > „Das ist doch verboten!“ „Eben.“ > „Wer war das?“ „Mein Kind! Und zwar freiwillig!“ Der Stolz der Mutter verrät ihn
+#   „Nicht schlecht!“                  Lob > „Doch, seit Dienstag.“
+#   ausziehen                          „Zieh endlich dieses Ding aus!“ > der Held droht damit > Schacht zieht mit der Ausstellung aus > „Ich meinte doch mich!“ „Gut. Dann zieh das Ding endlich aus!“
+#   „Bitte nichts vergessen!“          Kowalke beim Schließen, und der Lehrer steckt im Berg > „Die haben mich vergessen.“ > Schacht hat ihre Kasse vergessen
+#   zählen                             „Und morgens gezählt.“ > „Hat denn keiner gezählt?“ „Das mache ja immer ich.“
+#   „Den habe ich schon überall gesucht!“   der Teppich. Das Schildchen sagt vorher dasselbe von einer Socke
+#   Weg rundgang: „früher“ > „Heute früh.“. „Und gestern?“ > „Da wollte ich nicht.“. „Da darf ich leider nicht ran.“ > „Aber ich.“ Die Ausrede versenkt den Lehrer
+#   Weg eintritt: „Aber schön groß!“ > „Da steht doch ganz groß: Kein Eintritt!“ > „Eben! Hier kostet es nichts!“. „geht nicht auf“ > erst die Rechnung, dann klopft es: die Tür. Rest > der Flur. „Ich finde alles.“ > weg ist er, und keiner sucht ihn
+#
+# Der Ort (@ort zimmer), ein Zimmer im Schnitt wie im Puppenhaus, zu ebener Erde: links bei x = -5.4 die Tür zum Flur (dahinter Licht), davor bei x = -3.1 der Berg aus Pullovern, in dem irgendwo ein Stuhl steckt. Hinten in der Mitte der Schrank. Bei x = .4 der Schreibtischstuhl, über der Lehne ein Pullover. Rechts von x = 3 bis 5.6 der Bücherturm, die Höhle aus Decken und dazwischen das Bett, darüber das Fenster. Vom Teppich ist nichts zu sehen, nur eine blaue Ecke. Dazu Käsebrot, Keks, eine Socke, Wecker.
+# Es gibt nur diese eine Tür: Im Zimmer kommt jeder von links herein, auch wer rechts stehen soll, und geht nach links hinaus.
+#
+# Befehle dieser Folge:
+#   @zimmer voll|menge|ordentlich|leer    wie es aussieht: Durcheinander | dasselbe, Kasse und Kordel sind zur Seite geschoben, in der Tür, im Fenster und auf dem Schrank lauter Köpfe | alles weg, blauer Teppich, der Schrank ist dick | nur noch helle Umrisse auf dem Boden, am deutlichsten der vom Bett
+#   @daheim morgen|besuch|hinein9     die Haustür aus Folge 8 am Tag, zu | sie geht auf: Der Held steht darin, verknitterter Kittel, leerer Teller in der Hand, davor Kowalke | Kowalke zieht die Stiefel aus und geht hinein
+#   @auf MUTTER x innen  sie kommt aus dem hellen Flur hinter der Haustür, nicht von der Straße
+#   @umdreh              der Held dreht sich um und schaut, wer hinter ihm steht. Man sieht seinen Rücken mit dem Schildchen (davor @schuss ruecken). Danach steht er wieder richtig herum. Mit MUTTER: Er dreht sich zu ihr um, und Kowalke hat den Rücken vor der Nase, bis der Held wieder etwas sagt
+#   @tuerschild          Kowalke hängt „Bitte nicht berühren“ an die Zimmertür. Ab da hängt es in jeder Szene dort, bis es mit dem Zug hinausgeht
+#   @stimme SCHACHT|MUTTER flur, @stimme ZAHL fenster    wie in Folge 8: Stimme und Sprechblase kommen durch die offene Tür | er steht wirklich draußen, die Nase an der Scheibe, hinter ihm drei Kinder. Gilt bis zum nächsten @ort oder @auf dieser Figur
+#   @sack an|brot|keks|stuhl|socke|leer     die Mutter hat einen blauen Müllsack | sie greift nach der Sache, die Hand bleibt in der Luft | sie dreht ihn um und schüttelt ihn: nichts drin
+#   @wecker laeutet|sockel|aus         er hüpft auf der Stelle | Kowalke stellt ihn auf einen Sockel und stülpt eine Glocke darüber, er lärmt weiter, aber sehr leise und unter den Stimmen | er ist abgelaufen
+#   @etikett keks|stuhl|socke|haustuer      das Schildchen steht bei der Sache | das große Schild: Kowalke trägt es hinaus
+#   @kasse               die Kasse steht im Türrahmen, eine rote Kordel davor
+#   @beugt SCHACHT brot, @beugt ZAHL berg      sie riecht am Käsebrot und nickt | er geht zum Berg und beugt sich so tief hinein, dass nur noch die Schuhe herausschauen, dann sind auch die weg, und der Berg ist höher
+#   @staubsauger         die Mutter steht damit im Flur vor der Kordel, Schacht innen an der Kasse
+#   @berg handschuh|aermel|zuckt|zahl|stuhl    ein Handschuh schaut heraus | ein Ärmel legt sich auf Mamas Schulter | der Berg hebt und senkt sich, der halbe zweimal, und ein Pullover rutscht herunter | Zahl taucht auf, einen Ärmel als Schal | der letzte Pullover ist weg, darunter steht ein Stuhl
+#   @droht MAMA          sie hebt den Zeigefinger, ohne den Helden zu berühren
+#   @wehrt KOWALKE (weg) er hält die flache Hand vor etwas, wie vor ein Gemälde | er nimmt sie herunter
+#   @rueck … gleich      niemand wartet, bis er da ist. Hinter einem getippten Satz: | ruhig = kein Verdacht, also auch keine Ente
+#   @setztsich           alle Besucher setzen sich auf den Boden und halten den Atem an
+#   @zimmertuer zu|ruettelt|auf      Brömmel zieht die Tür zu, sie öffnet zum Flur, und die Köpfe darin bleiben draußen | er will wieder öffnen und drückt dagegen, sie geht nur zwei Fingerbreit auf und wieder zu: Draußen stehen zu viele | sie steht wieder offen
+#   @winkt HELD          er schaut aus dem Fenster und winkt, mit dem Rücken zum Zimmer, bis zum Vorhang. Auch das Zucken sieht er nicht
+#   @greift keks|stuhl|ruecken|handschuh|turm     der Held streckt die Hand aus und nimmt sie wieder weg | will sich setzen und bleibt halb in der Hocke | kommt nicht an die Stelle zwischen den Schultern | wie keks | nach dem Bücherturm, die Hand bleibt stehen
+#   @wache sitzt|schlaeft|wach|liest       Brömmel setzt sich auf den Schreibtischstuhl | nickt langsam, und der Kopf bleibt unten: Er schläft | schreckt hoch und leuchtet, liest: Das Licht geht zum Schildchen der Socke. Unter der Uniform trägt er einen dicken Pullover, Kragen und Ärmel schauen weit heraus
+#   @jahreskarte         die Mutter hält eine Karte hoch, Brömmel nickt
+#   @hand luft|weg       die Hand der Mutter über dem Kopf des Helden | sie nimmt sie zurück
+#   @lampe an|aus        dunkel, nur eine Taschenlampe
+#   @raeumt 1|2|3        Held und Mutter tragen auf Zehenspitzen alles in den Schrank: Bücher, Höhle | Pullover, bis der Berg halb so hoch ist, der Schrank wird dick | zu dritt der Rest
+#   @versteckt an|aus    beide halten einen viel zu hohen Stapel hinter dem Rücken und schauen unschuldig
+#   @schrank knarrt      die Türen biegen sich
+#   @kittel faellt|hoch  der Kittel liegt auf dem Boden, das Schildchen oben | Kowalke hebt ihn mit weißen Handschuhen auf und dreht ihn um
+#   @umrundet KOWALKE    er geht einmal um den Helden herum und sucht ein Schildchen, gut eine Sekunde
+#   @umarmt              Mutter und Kind, bis zum Vorhang
+#   @zug 0|1|2           alle gehen hinten entlang durch die Tür, mit Abstand, jeder ist einen Moment allein davor. 0: Schacht voran, dann Zahl, den zusammengerollten blauen Teppich auf der Schulter. Darauf wartet niemand, vorn wird noch geredet | 1: Kowalke zieht im Vorbeigehen pflichtbewusst den Wecker auf und nimmt ihn lärmend mit, Brömmel trägt den Kittel auf einem Bügel und den roten Stuhl unterm Arm | 2: der dicke Schrank, er knarrt, dann das Bett, und an einem Seil hinterher der Schreibtischstuhl, auf dem das Kissen landet
+#   @fund socke          wo das Bett stand, liegt eine Socke
+#   @fern                durchs Fenster, weit weg: das dunkle Museum. In einem Fenster geht Licht an. Da steht das Bett. Ein Umriss schüttelt das Kissen auf, legt sich hinein, und das Licht geht aus
+#   Wie in Folge 8: @klemmbrett, @klemmbrett haken, @leise an|aus. @ton: schritte, trappel, applaus, rums, klopf, klingel, knarz
+# Schreibflächen: etikett und, für „Kein Eintritt!“, das große schildchen. Einstellungen: daheim, ruecken (Folge 8), zimmer (alles), tuer9 (Türrahmen, ein Stück Flur dahinter bis x = -6.3 und der Berg), berg9 (der Berg und zwei Leute daneben), klein9 (Held, Stuhl, Kowalke), brot9 (das Käsebrot, sehr nah), rechts9 (Bett, Turm, Fenster), hand9 (Mutter und Held, wenn sie ihn streicheln will), boden9 (die Umrisse), fern9 (durch das Fenster).
+# Kostüm: kittel, bis er in umzug auf dem Boden liegt, danach aus.
+#
+
+== brot Nummer fünfzehn
+@zwischentitel Am nächsten Morgen|Eine ganz normale Haustür
+@ort eingang tag
+@daheim morgen
+@kostuem kittel
+@nase aus
+@auf HELD 3.4 sofort z=-.2
+@auf KOWALKE .7 sofort z=.6
+@klemmbrett
+@schuss daheim sofort
+@licht .5 2.3 .7 .95
+@licht aus .95
+@musik schleich
+@vorhang auf
+@warte .4
+@ton klopf
+@warte .6
+# Es klopft. Die Haustür geht auf: Der Held steht darin, im verknitterten Kittel, einen leeren Teller in der Hand. Davor steht Kowalke mit einem Klemmbrett.
+@daheim besuch
+> Ist der Teller von Ihnen?
+KOWALKE (neutral): Nummer fünfzehn wird abends gefüttert. Und morgens gezählt.
+> Wer ist denn Nummer 15?
+KOWALKE (neutral): Dreh dich mal um.
+# Der Held dreht sich um und schaut hinter sich. Auf seinem Rücken klebt ein Schildchen: Nr. 15 (bitte nicht entfernen).
+@schuss ruecken
+@umdreh
+@warte 1.4
+> Da ist doch keiner!
+@schuss daheim
+@rueck HELD 2.95 z=.1
+@auf MUTTER 4.5 z=-1 innen
+KOWALKE (neutral): Doch. Du. Die Fünfzehn muss zurück ins Museum.
+MUTTER (streng): Mein Kind bleibt hier!
+# Der Held dreht sich zu ihr um. Kowalke hat jetzt den Rücken vor der Nase und liest noch einmal.
+@umdreh MUTTER
+@warte .3
+KOWALKE (glaubt): Stimmt. Bitte nicht entfernen.
+@warte .5
+KOWALKE (neutral): Dann kommt das Museum eben her. Wo steht die Fünfzehn nachts?
+> In meinem Zimmer, aber da ist nicht aufgeräumt.
+KOWALKE (froh): Noch alles original!
+# Kowalke zieht die Stiefel aus und geht hinein.
+@daheim hinein9
+MUTTER (streng): Und du ziehst endlich dieses Ding aus! Du hast darin geschlafen!
+@warte .4
+@titel
+
+== zimmer Alles original
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@auf MUTTER -1.6 sofort
+@sack an
+@auf HELD .9 sofort
+@auf KOWALKE 4.75 sofort z=.3
+@klemmbrett
+@schuss zimmer sofort
+@licht .4 2.4 .75 1.15
+@musik polka
+@vorhang auf
+# Ein Berg aus Pullovern, ein Turm aus Büchern, eine Höhle aus Decken. Vom Boden sieht man nichts. Die Mutter hat einen großen blauen Müllsack.
+@warte .8
+MUTTER (streng): Wie sieht es denn hier aus?
+> Das war schon immer so.
+MUTTER (streng): Heute Abend liegt hier nichts mehr auf dem Boden!
+# Sie greift nach einem alten Käsebrot. Ihre Hand bleibt in der Luft.
+@sack brot
+KOWALKE (schreck): Halt! Bitte nicht berühren!
+KOWALKE (streng): Wenn hier einer aufräumt, ist es nichts mehr wert.
+> Hast du gehört, Mama? Hier wird nichts verändert!
+@wecker laeutet
+MUTTER (streng): Dann stell wenigstens den Wecker aus!
+# Kowalke nickt, stellt den Wecker auf einen Sockel und stülpt eine Glocke darüber. Er lärmt weiter, nur leiser.
+@wecker sockel
+@warte .6
+KOWALKE (froh): Ist ausgestellt.
+@warte .5
+MUTTER (streng): Und heb endlich die Bücher auf!
+> Das macht das Museum.
+KOWALKE (froh): Wir heben hier alles auf.
+MUTTER (froh): Na endlich!
+KOWALKE (neutral): Für immer.
+@warte .5
+KOWALKE (neutral): Was ein Schild hat, bleibt liegen.
+> Und was kein Schild hat?
+# Kowalke sagt es der Mutter.
+KOWALKE (neutral): Das dürfen Sie behalten.
+MUTTER (froh): Behalten? Das kommt in den Sack!
+# Ein Wettlauf: Sie greift nach einem Keks, der Held schreibt, ihre Hand bleibt in der Luft.
+@rueck HELD 1.85
+@sack keks
+KOWALKE (schreck): Schreib!
+@schuss etikett
+> Keks (bitte liegen lassen) | ohne
+@etikett keks
+@schuss zimmer
+MUTTER (streng): Kannst du nicht ein einziges Mal mit anfassen?
+> Ich würde ja gern, aber ich darf nicht.
+@sack stuhl
+MUTTER (prueft): Und der Stuhl hier? Da hängt ja schon wieder ein Pullover!
+@schuss etikett
+> Stuhl (nur für Pullover) | ohne
+@etikett stuhl
+@schuss zimmer
+MUTTER (muede): Darf ich mich da wenigstens mal hinsetzen?
+KOWALKE (prueft): Sind Sie ein Pullover?
+@warte .5
+@sack socke
+MUTTER (streng): Und diese einzelne Socke? Die kommt jetzt weg!
+KOWALKE (streng): Socke des Kindes. Schreib!
+@schuss etikett
+> Socke des Kindes (die andere wird noch gesucht) | ohne
+@etikett socke
+@schuss zimmer
+KOWALKE (neutral): Und eins für den Rest.
+# Er hängt ein großes Schild an die Zimmertür: Bitte nicht berühren. Die Mutter schaut in ihren Sack. Er ist leer.
+@schuss tuer9
+@tuerschild
+@sack leer
+@schuss zimmer
+MUTTER (muede): Ich gehe in die Küche. Da darf ich noch was.
+@ab MUTTER
+@stimme SCHACHT flur
+@ton klingel
+# Aus dem Flur:
+SCHACHT (froh): Hereinspaziert! Kinder zahlen die Hälfte!
+@vorhang zu
+@wecker aus
+@zwischentitel Eine Minute später|In der Zimmertür steht eine Kasse
+
+== kasse Acht Euro
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@kasse
+@auf SCHACHT -1.5 sofort
+@auf HELD 1.2 sofort
+@auf KOWALKE 2.95 sofort z=-.2
+@klemmbrett
+@schuss zimmer sofort
+@licht .1 2.4 .72 1.15
+@musik tango
+@vorhang auf
+SCHACHT (froh): Ein echtes Kinderzimmer! Und so viele Sachen!
+> Das hat sich einfach so angesammelt.
+SCHACHT (froh): Eine Sammlung!
+# Sie beugt sich über das Käsebrot und riecht daran.
+@schuss brot9
+@beugt SCHACHT brot
+SCHACHT (glaubt): Dieses Käsebrot! Nicht schlecht!
+> Doch, seit Dienstag.
+# Draußen im Flur steht jetzt die Mutter mit dem Staubsauger vor der Kordel. Sie hört den Satz und schaut dabei ihr Kind an, nicht den Staubsauger: Die Antwort kommt sofort.
+@auf MUTTER -5.65 z=-.2
+@staubsauger
+@schuss zimmer
+@warte .4
+SCHACHT (froh): Das Kind wird auch ausgestellt!
+# Schacht geht schon zurück an ihre Kasse.
+@rueck SCHACHT -4.0 gleich
+MUTTER (froh): Das geht? Bei dem suche ich seit Jahren den Knopf!
+@schuss tuer9
+SCHACHT (streng): Eintritt acht Euro.
+MUTTER (stutzt): Ich wohne hier!
+SCHACHT (glaubt): Dann lohnt sich die Jahreskarte.
+@ab MUTTER
+@schuss rechts9
+@rueck SCHACHT -1.5 gleich
+@ton klingel
+@stimme ZAHL fenster
+# Von draußen durch das Fenster, die Nase an der Scheibe, dahinter drei aus der Klasse. Der Held schaut hin, Schacht reckt sich:
+ZAHL (froh): Da bist du ja! Du fehlst heute!
+> Ich darf hier nicht weg.
+@schuss zimmer
+SCHACHT (froh): Eine ganze Klasse! Und wer führt die jetzt herum?
+? Dann mache ich das eben. | merke=rundgang
+  SCHACHT (froh): Sehr gut. Sie kosten ja nichts.
+? Keiner! Ich schreibe jetzt ein Schild für die Haustür! | frech merke=eintritt
+  SCHACHT (froh): Ein Schild? Sehr gut. Aber schön groß!
+@warte .3
+@vorhang zu
+[eintritt] @zwischentitel Die Klasse steht noch vor der Haustür|Es muss jetzt schnell gehen
+[eintritt] @geh eintritt
+@zwischentitel Die Führung beginnt|Bitte nirgends anlehnen
+
+== rundgang Früher
+@merke rundgang
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@kasse
+@auf KLASSE -5.4 sofort z=-.4
+@auf ZAHL 2.6 sofort z=-.35
+@auf IDA -.6 sofort z=.1
+@auf HELD .85 sofort z=.3
+@auf KOWALKE 4.75 sofort z=.3
+@schuss zimmer sofort
+@licht .1 2.4 .75 1.15
+@musik polka
+@vorhang auf
+ZAHL (froh): So haben Kinder früher gelebt.
+IDA (prueft): Wann denn?
+KOWALKE (neutral): Heute früh.
+@schuss berg9
+> Dieser Berg war früher mal ein Stuhl.
+@berg handschuh
+IDA (froh): Da guckt ja ein Handschuh raus!
+> Den suche ich schon seit Januar!
+# Der Held greift danach.
+@schuss zimmer
+@rueck IDA 1.75 z=-.4 gleich
+@rueck HELD .45 z=.9
+@greift handschuh
+KOWALKE (streng): Bitte nicht berühren.
+@warte .6
+# Alle schauen nach rechts. Vom Bett sieht man einen Pfosten und einen Kissenzipfel.
+@rueck ZAHL -1.1 z=-.5 gleich
+@rueck IDA .1 z=.4 gleich
+@rueck HELD 1.4 z=.3 gleich
+@rueck KOWALKE 2.75 z=.2 gleich
+@schuss rechts9
+IDA (prueft): Und wo ist dein Bett?
+> Dort, zwischen der Höhle und dem Turm.
+@wehrt KOWALKE
+KOWALKE (streng): Bitte nicht hineinlegen.
+@schuss zimmer
+@wehrt KOWALKE weg
+IDA (prueft): Warum räumst du nicht einfach auf?
+> Weil ich das nicht darf.
+IDA (prueft): Und gestern?
+@musik aus
+@stille
+@warte .8
+> Da wollte ich nicht.
+IDA (glaubt): Das glaube ich dir.
+@musik schleich
+ZAHL (froh): Kinder, wir gehen!
+@ab IDA
+@ab KLASSE
+# Ida und die Klasse gehen. Kowalke steht an der Tür und schaut ihnen nach, mit dem Rücken zum Zimmer.
+@rueck KOWALKE -5.6 z=-.3
+ZAHL (streng): Moment. Und wo sind deine Hausaufgaben?
+> Im Berg. Da darf ich leider nicht ran.
+ZAHL (streng): Aber ich.
+# Der Held steht am Fenster und winkt der Klasse nach, auch mit dem Rücken zum Zimmer.
+@rueck HELD 4.8
+@winkt HELD
+@warte .9
+# Herr Zahl beugt sich in den Berg, immer tiefer. Erst schauen nur noch die Schuhe heraus, dann auch die nicht mehr. Der Berg ist jetzt höher.
+@schuss tuer9
+@beugt ZAHL berg
+@warte .2
+KOWALKE (neutral): Wir schließen. Bitte nichts vergessen!
+@warte .2
+# Der Berg zuckt.
+@berg zuckt
+@warte .4
+@vorhang zu
+@zwischentitel Am Abend|Alle Besucher sind weg. Fast alle
+@geh abend
+
+== eintritt Kein Eintritt
+@merke eintritt
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@kasse
+@auf HELD 2.1 sofort
+@auf KOWALKE 4.75 sofort z=.3
+@schuss zimmer sofort
+@licht .1 2.4 .75 1.15
+@musik schleich
+@vorhang auf
+@warte .3
+@schuss schildchen
+> Kein Eintritt! | ohne
+@schuss zimmer
+KOWALKE (neutral): Hängt gleich.
+# Er geht mit dem Schild hinaus und kommt ohne wieder herein.
+@etikett haustuer
+@ab KOWALKE
+@warte .8
+@auf KOWALKE 4.75 z=.3
+KOWALKE (froh): Hängt.
+@musik aus
+@warte .9
+# Schritte im Flur. Erst einer, dann zwei, dann hört es nicht mehr auf. Köpfe in der Tür, im Fenster, auf dem Schrank.
+@ton schritte
+@warte .7
+@ton trappel
+@zimmer menge
+@auf KLASSE -5.1 z=-.4
+@auf ELTERN -4.5 z=-1.2
+@auf ZAHL -1.1 z=-.1
+@auf MAMA .3 z=.3
+@musik polka
+> Stopp! Da steht doch ganz groß: Kein Eintritt!
+MAMA (froh): Eben! Hier kostet es nichts!
+@stimme SCHACHT flur
+# Aus dem Flur:
+SCHACHT (schreck): Wer hat das geschrieben?
+KOWALKE (neutral): Das war ich nicht.
+@warte .3
+# Der Held streckt die Hand nach seinem Bücherturm aus. Mama hebt den Zeigefinger. Sie berührt ihn nicht: Abends ist die Hand der Mutter die erste.
+@greift turm
+@droht MAMA
+MAMA (streng): Nichts anfassen, Kind, das ist nicht deins!
+> Doch!
+MAMA (glaubt): Das sagen alle.
+# Sie schaut sich den Berg an, ganz allein. Ein Ärmel rutscht herunter und legt sich auf ihre Schulter.
+@rueck MAMA -2.3 z=.5
+@schuss tuer9
+@berg aermel
+@warte .5
+MAMA (schreck): Der Berg hat mich angefasst!
+@auf BRÖMMEL -4.9 z=.5 ohnelampe
+@schuss zimmer
+@warte 1.2
+BRÖMMEL (streng): Bitte die Besucher nicht berühren!
+> Gehen Sie ruhig! Jetzt kommen nur noch meine Hausaufgaben!
+# Alle setzen sich hin und halten den Atem an. Brömmel zieht die Tür zu.
+@setztsich
+MAMA (froh): Ruhe da hinten! Es geht los!
+@musik aus
+@zimmertuer zu
+ZAHL (prueft): Was ist dreiundvierzig durch fünf?
+> Das geht nicht auf!
+# Erst jetzt klopft es. Brömmel will öffnen und drückt gegen die Tür. Sie bewegt sich nicht: Draußen stehen zu viele.
+@schuss tuer9
+@ton klopf
+@warte .3
+@zimmertuer ruettelt
+BRÖMMEL (stutzt): Die auch nicht.
+ZAHL (prueft): Und der Rest?
+BRÖMMEL (neutral): Der steht noch im Flur.
+@schuss zimmer
+@ton applaus
+@musik schleich
+@warte .3
+MAMA (prueft): Wann macht das Museum hier eigentlich zu?
+KOWALKE (neutral): Wenn keiner mehr reinpasst.
+@warte .2
+KOWALKE (neutral): Also jetzt.
+# Alle gehen hinaus. Kowalke steht an der Tür und schaut ihnen nach, mit dem Rücken zum Zimmer. Nur Herr Zahl ist noch da.
+@zimmertuer auf
+@zimmer voll
+@ab MAMA
+@ab BRÖMMEL
+@ab ELTERN
+@ab KLASSE
+@rueck KOWALKE -5.6 z=-.3 gleich
+@warte .2
+ZAHL (streng): Moment. Und wo ist dein Mathebuch?
+> Ganz unten im Berg, da findet es nie wieder jemand.
+ZAHL (streng): Ich finde alles.
+# Der Held steht am Fenster und winkt der Klasse nach, auch mit dem Rücken zum Zimmer.
+@rueck HELD 4.8
+@winkt HELD
+@warte .9
+# Herr Zahl beugt sich in den Berg, immer tiefer. Erst schauen nur noch die Schuhe heraus, dann auch die nicht mehr. Der Berg ist jetzt höher.
+@schuss tuer9
+@beugt ZAHL berg
+@warte .2
+KOWALKE (neutral): Wir schließen. Bitte nichts vergessen!
+@warte .2
+# Der Berg zuckt.
+@berg zuckt
+@warte .4
+@vorhang zu
+@zwischentitel Am Abend|Alle Besucher sind weg. Fast alle
+
+== abend Bitte nicht berühren
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@kasse
+@auf SCHACHT -1.6 sofort
+@auf HELD 1.4 sofort
+@auf KOWALKE 4.7 sofort z=.3
+@schuss zimmer sofort
+@licht .6 2.3 .6 .9
+@musik traum
+@vorhang auf
+> Endlich! Mein Keks!
+@greift keks
+KOWALKE (streng): Finger weg! Bitte liegen lassen! Das ist deine Schrift.
+> Das habe ich doch nur für meine Mutter geschrieben!
+KOWALKE (prueft): Da steht nichts von einer Mutter.
+# Der Held will sich setzen.
+@schuss klein9
+@rueck HELD 1.8
+@greift stuhl
+KOWALKE (streng): Nur für Pullover.
+# Brömmel kommt herein. Der Held macht ihm Platz, und Brömmel setzt sich auf den Stuhl. Alle schauen ihn an.
+@rueck HELD 2.3
+@auf BRÖMMEL .35 z=.1
+@wache sitzt
+@warte .5
+BRÖMMEL (neutral): Ich trage einen.
+@schuss zimmer
+> Geben Sie mir wenigstens mein Kissen?
+KOWALKE (traurig): Ich würde ja gern, aber ich darf nicht.
+@greift ruecken
+? Darf ich mich kratzen?
+? Kann bitte mal jemand die Nummer 15 kratzen? | frech
+SCHACHT (streng): Nummer fünfzehn wird von niemandem berührt. Auch nicht von Nummer fünfzehn.
+SCHACHT (froh): Gute Nacht! Brömmel passt auf. Morgen kommen dreihundert!
+# Sie geht. Ihre Kasse steht noch im Türrahmen.
+@ab SCHACHT
+@rueck KOWALKE -2.7 z=.2 gleich
+@stimme MUTTER flur
+# Aus der Küche:
+MUTTER (froh): Essen ist fertig! Kommst du?
+> Ich würde ja gern, aber ich darf nicht!
+# Sie kommt herein und redet schon, zeigt Brömmel im Gehen ihre Jahreskarte und geht an ihm vorbei zu ihrem Kind.
+@rueck HELD 3.85 gleich
+@auf MUTTER 2.35 z=.5
+@jahreskarte
+MUTTER (streng): Den Satz kenne ich.
+@jahreskarte fertig
+@schuss hand9
+MUTTER (muede): Komm mal her, du Museumsstück.
+# Sie will ihm über den Kopf streichen.
+@hand luft
+BRÖMMEL (streng): Bitte nicht berühren.
+@musik aus
+@stille
+@warte 1.4
+# Sie nimmt die Hand wieder weg.
+@hand weg
+MUTTER (traurig): Und das Ding hast du auch immer noch an.
+@schuss zimmer
+KOWALKE (neutral): Hier wird nichts verändert.
+# Er ist schon auf dem Weg zur Tür.
+@rueck KOWALKE -3.95 z=.3 gleich
+KOWALKE (streng): Brömmel, passen Sie auf, dass hier keiner aufräumt.
+# Kowalke geht. Brömmel nickt. Dann nickt er ein.
+@ab KOWALKE
+@wache schlaeft
+@warte .4
+> Mama, wir müssen hier sofort aufräumen.
+MUTTER (schreck): Bist du krank?
+@warte .3
+@vorhang zu
+@zwischentitel Fünf Minuten später|Die Nachtwache schläft
+
+== heimlich Etwas Verbotenes
+@ort zimmer
+@zimmer voll
+@kostuem kittel
+@nase aus
+@kasse
+@auf BRÖMMEL .35 sofort z=.1
+@wache sitzt
+@wache schlaeft
+@auf MUTTER 3.9 sofort z=.4
+@auf HELD 2.2 sofort z=.4
+@lampe an
+@leise an
+@schuss zimmer sofort
+@licht .4 2.2 .62 .8
+@musik schleich
+@vorhang auf
+# Es ist dunkel, nur eine Taschenlampe leuchtet. Beide flüstern.
+MUTTER (prueft): Warum denn auf einmal?
+> Wenn hier einer aufräumt, ist es nichts mehr wert.
+MUTTER (glaubt): Sag das noch mal. Nur das eine Wort.
+> Aufräumen.
+@warte .3
+MUTTER (froh): Schön.
+MUTTER (neutral): Dann fass mal mit an!
+> Das ist doch verboten!
+MUTTER (froh): Eben.
+# Auf Zehenspitzen tragen sie Bücher und Decken in den Schrank. Es rumst. Brömmel schreckt hoch und leuchtet sie an. Beide halten einen viel zu hohen Stapel hinter dem Rücken.
+@raeumt 1
+@ton rums
+@versteckt an
+@wache wach
+@musik aus
+BRÖMMEL (streng): Moment! Räumen Sie da etwa auf?
+? Nein, ich suche nur die andere Socke.
+# Er leuchtet auf das Schildchen und liest.
+  @wache liest
+  BRÖMMEL (glaubt): Stimmt. Die wird noch gesucht.
+? Ich würde niemals aufräumen, fragen Sie meine Mutter! | frech
+  MUTTER (neutral): Das kann ich bestätigen.
+  BRÖMMEL (glaubt): Dann suchen Sie sicher nur die andere Socke.
+# Er schläft wieder ein. Der Schrank wird dick, der Berg wird kleiner. Dann zuckt er.
+@wache schlaeft
+@versteckt aus
+@musik schleich
+@raeumt 2
+@berg zuckt
+> Mama, der Berg hat sich gerade bewegt!
+MUTTER (muede): Das musste ja mal passieren.
+# Herr Zahl taucht aus den Pullovern auf, einen Ärmel als Schal um den Hals.
+@schuss tuer9
+@licht -2.7 2.8 .42 1.3
+@auf ZAHL -3.1 sofort z=-.2
+@berg zahl
+@warte .3
+ZAHL (traurig): Die haben mich vergessen.
+> Hat denn keiner gezählt?
+ZAHL (traurig): Das mache ja immer ich.
+@licht .4 2.2 .62 .8
+# Zu dritt räumen sie den Rest weg. Unter dem letzten Pullover steht ein Stuhl. Unter allem anderen ist etwas Blaues.
+@schuss zimmer
+@raeumt 3
+@berg stuhl
+@warte .3
+MUTTER (stutzt): Was ist denn das Blaue da unten?
+ZAHL (prueft): Ein Teppich.
+MUTTER (froh): Den habe ich schon überall gesucht!
+> Jetzt liegt hier nichts mehr auf dem Boden.
+@stimme SCHACHT flur
+# Aus dem Flur, sehr laut:
+SCHACHT (froh): Ich bin es nur! Ich habe meine Kasse vergessen!
+# Das Licht geht an. In der Tür stehen Schacht und Kowalke. Das Zimmer glänzt.
+@leise aus
+@lampe aus
+@zimmer ordentlich
+@licht 0 2.4 .8 1.2
+@musik aus
+@auf SCHACHT -3.6 z=.3
+@auf KOWALKE -5.2 z=-.1
+@stille
+@warte .5
+SCHACHT (schreck): Wer war das?
+MUTTER (froh): Mein Kind! Und zwar freiwillig!
+@warte .2
+@vorhang zu
+@zwischentitel Drei Minuten später|Man kann überall hintreten
+
+== umzug Alles muss raus
+@ort zimmer
+@zimmer ordentlich
+@kostuem kittel
+@nase aus
+@auf ZAHL -5.5 sofort z=-.3
+@auf SCHACHT -4 sofort
+@auf KOWALKE -.35 sofort z=.3
+@klemmbrett
+@auf BRÖMMEL 1.1 sofort z=-.7 ohnelampe
+@auf HELD 2.55 sofort z=.3
+@auf MUTTER 4.4 sofort z=.1
+@schuss zimmer sofort
+@licht .1 2.4 .8 1.2
+@musik verhoer
+@vorhang auf
+KOWALKE (traurig): Aufgeräumt. Jetzt ist es nichts mehr wert.
+> Schade. Auf Wiedersehen!
+SCHACHT (prueft): Moment. Ein aufgeräumtes Kinderzimmer. Hat das schon mal jemand gesehen?
+MUTTER (neutral): Ich nicht.
+SCHACHT (froh): Na also! Doppelter Eintritt! Und das bleibt jetzt so! Für immer!
+# Der dicke Schrank knarrt.
+@schrank knarrt
+? Das bleibt nie so!
+? Spätestens morgen sieht es hier wieder aus wie immer! | frech
+KOWALKE (streng): Hier legt keiner mehr was hin.
+MUTTER (glaubt): Das hätte ich gern schriftlich.
+@musik aus
+@warte .4
+> Ich darf nichts essen, mich nicht hinsetzen, mich nicht mal kratzen, und wenn es hier jetzt auch noch für immer ordentlich bleibt, dann ziehe ich aus! | gross
+@stille
+@warte 1.2
+SCHACHT (glaubt): Ausziehen.
+@warte .5
+SCHACHT (froh): Das ist es! Wir ziehen aus! Im Museum ist viel mehr Platz! Kowalke, einpacken! Alles!
+> Halt, ich meinte doch mich!
+MUTTER (streng): Gut. Dann zieh das Ding endlich aus!
+# Der Held seufzt und zieht den Kittel aus. Darunter trägt er seine normalen Sachen. Der Kittel liegt auf dem Boden, das Schildchen nach oben. Alle schauen hin. Dann hebt Kowalke ihn auf, mit weißen Handschuhen.
+@kittel faellt
+# Kowalke zieht schon beim Hingehen die weißen Handschuhe an.
+@kostuem aus umgezogen
+@warte .7
+@kittel hoch
+KOWALKE (froh): Da ist sie ja, die Fünfzehn.
+BRÖMMEL (prueft): Da steht doch: Bitte nicht entfernen.
+KOWALKE (glaubt): Sie wird nicht entfernt. Sie kommt nach Hause.
+@klemmbrett haken
+> Und was ist mit mir?
+# Kowalke geht einmal um ihn herum und schaut nach.
+@umrundet KOWALKE
+KOWALKE (prueft): Da ist kein Schild dran.
+@warte .2
+MUTTER (froh): Dann behalte ich das.
+# Sie nimmt ihr Kind in den Arm.
+@musik traum
+@umarmt
+@warte .3
+# Schacht und Zahl gehen schon, während die beiden anderen noch reden.
+@zug 0
+BRÖMMEL (prueft): Darf sie das?
+KOWALKE (neutral): Jetzt wieder.
+# Hinter den beiden zieht das ganze Zimmer durch die Tür: der lärmende Wecker, der blaue Teppich, zusammengerollt auf Zahls Schulter, der Kittel auf einem Bügel, der dicke Schrank und ganz zuletzt das Bett. Sie schauen nicht hin.
+@zug 1
+# Der Schrank wird hinausgetragen, nachdem getippt ist. Keiner antwortet: Beide haben die Augen zu.
+> Mama, was rumpelt denn da so? | ruhig
+@zug 2
+@schrank knarrt
+@warte .3
+@vorhang zu
+@zwischentitel Nach dem Abendessen|Im Zimmer hallt es ein bisschen
+
+== leer So ordentlich
+@ort zimmer
+@zimmer leer
+@kostuem aus
+@nase aus
+@auf MUTTER -.9 sofort z=.3
+@auf HELD 1.4 sofort z=.4
+@schuss zimmer sofort
+@licht .5 2.3 .8 1
+@musik traum
+@vorhang auf
+# Das Zimmer ist leer. Auf dem Boden sind nur noch helle Flecken, wo etwas gestanden hat.
+MUTTER (froh): So ordentlich war es hier noch nie.
+> Das Museum hebt eben alles auf.
+MUTTER (froh): Na endlich! Auf dem Boden liegt nichts mehr.
+@warte .4
+@fund socke
+@schuss boden9
+MUTTER (stutzt): Doch.
+> Da ist ja die andere Socke! | ruhig
+@schuss zimmer
+MUTTER (froh): Schön. Dann fehlt ja nichts mehr.
+@warte .4
+MUTTER (muede): Und du gehst jetzt ins Bett.
+# Beide schauen auf den größten hellen Fleck.
+@musik aus
+@schuss boden9
+@warte 1.3
+> Das steht im Museum. | ruhig
+@warte .8
+# Durch das Fenster sieht man weit weg das Museum. Dort geht ein Licht an. Da steht das Bett. Jemand schüttelt das Kissen auf, legt sich hinein und macht das Licht aus.
+@schuss fern9
+@fern
+@warte 2.4
+@schwarz

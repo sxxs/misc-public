@@ -24,6 +24,9 @@ export const ALLE = [
     wege: [['foto', 'Das Familienfoto wurde nie gemacht. Der Platz an der Wand ist noch frei.'], ['spur', 'In der Garderobe hängt ein Mantel, nach dem noch keiner gefragt hat.']] },
   { nr: 8, wort: 'Regen', datei: 'folge-8.txt', titel: 'Über mir steht niemand', vorgabe: ['specht'], frage: 'Wem gehört eigentlich das Kind?', beruf: 'Fachkraft für nichts Besonderes', stempel: 'UNDICHT',
     kurz: { regen: 'Regen', tropfen: 'Eimer', specht: 'Specht', lauschen: 'Loch', boden: 'Boden', kissen: 'Kissen', tschuess: 'Tschüss', wirklich: 'Wirklich' },
-    wege: [['specht', 'Im Büro knarrt die Decke. Jemand müsste erklären, warum.'], ['lauschen', 'Oben ist noch ein Platz am Loch frei. Bitte leise.']] }
+    wege: [['specht', 'Im Büro knarrt die Decke. Jemand müsste erklären, warum.'], ['lauschen', 'Oben ist noch ein Platz am Loch frei. Bitte leise.']] },
+  { nr: 9, wort: 'Original', datei: 'folge-9.txt', titel: 'Bitte nicht berühren', vorgabe: ['rundgang'], frage: 'Wer liegt da in meinem Bett?', beruf: 'Ausstellungsstück (Nr. 15)', stempel: 'UNBERÜHRT',
+    kurz: { brot: 'Teller', zimmer: 'Unordnung', kasse: 'Eintritt', rundgang: 'Früher', eintritt: 'Kein Eintritt', abend: 'Abend', heimlich: 'Leise', umzug: 'Raus', leer: 'Socke' },
+    wege: [['rundgang', 'In deinem Zimmer wartet eine Klasse auf ihre Führung. Du weißt, wo alles liegt.'], ['eintritt', 'An deiner Haustür hängt noch kein Schild. Es müsste schön groß sein.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

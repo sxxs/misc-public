@@ -16,6 +16,7 @@ const BILDER = {
   'folge-5': { folge: 5, szene: 'doch', ab: /Und wer hat mich nass/, sek: 3, kamera: [-.3, 2.6, 10.8, -.3, 2.4, 0] },
   'folge-6': { folge: 6, szene: 'dran', ab: /Der ist noch gar nicht dran/, sek: 3, kamera: [-.7, 2.9, 12, -.7, 2.75, -.6] },
   'folge-7': { folge: 7, szene: 'fuss', ab: /Vogelfuß. Vogelfuß/, sek: 1, kamera: [-.1, 2.85, 12.8, -.1, 2.6, 0] },
+  'folge-9': { folge: 9, szene: 'zimmer', ab: /Halt! Bitte nicht berühren/, sek: 1.2 },
   'folge-8': { folge: 8, szene: 'kissen', ab: /Über mir steht niemand/, sek: 3, kamera: [-1.2, 4, 12, -1.2, 4.15, 0] },
   verhoer: { sek: 5, kamera: [.15, 2.6, 11.2, .15, 2.4, 0] }
 };
@@ -33,7 +34,7 @@ const schreib = (name, url) => { const d = Buffer.from(url.split(',')[1], 'base6
 async function stelle({ folge, szene, ab, sek, kamera, stell }) {
   const g = await b.newPage({ viewport: { width: 800, height: 500 } }); g.on('pageerror', e => console.error('page:', e.message));
   const zeile = folge ? await (async () => { const { lies } = await import('../js/skript.js'), s = lies(fs.readFileSync(path.join(WURZEL, `folgen/folge-${folge}.txt`), 'utf8')).find(x => x.id === szene), i = s.zeilen.findIndex(z => ab.test(z.text ?? '')); if (i < 0) throw Error(`${szene}: ${ab} not found`); return i; })() : 0;
-  const p = { iv: Array(60).fill(230), fertig: 3, fertig2: 1, fertig3: 1, fertig4: 1, fertig5: 1, best: 9, gesehen: ['nase'], tage: {}, lauf: folge ? { [folge]: { szene, zeile, merk: ['depot', 'mechaniker', 'diktat', 'specht'], quer: false } } : {}, zuletzt: folge ?? null };
+  const p = { iv: Array(60).fill(230), fertig: 3, fertig2: 1, fertig3: 1, fertig4: 1, fertig5: 1, best: 9, gesehen: ['nase'], tage: {}, lauf: folge ? { [folge]: { szene, zeile, merk: ['depot', 'mechaniker', 'diktat', 'specht', 'rundgang'], quer: false } } : {}, zuletzt: folge ?? null };
   await g.addInitScript(x => { localStorage.setItem('ausreden:v1', x); localStorage.setItem('ausreden:stumm', '1'); }, JSON.stringify({ schema: 2, wer: '?', profile: { '?': p } }));
   await g.goto(URL0 + '?low&vorschau'); await g.locator('.streifen.menue', { hasText: folge ? 'Weiter' : 'Verhör' }).first().click({ timeout: 40000 });
   await g.waitForFunction(() => document.querySelector('#vorhang').classList.contains('auf'), null, { timeout: 40000 }); await g.waitForTimeout(sek * 1000);

@@ -2,6 +2,11 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 9: Dreh dich mal um', 'Der Rücken mit dem Schildchen, dann steht Mama dahinter', 'brot', /^Ist der Teller/, /^In meinem Zimmer/, { merk: ['rundgang'] }],
+  ['Folge 9: Der blaue Sack', 'Drei Mal bleibt die Hand in der Luft, am Ende ist der Sack leer', 'zimmer', /^Und was kein Schild/, /^Hereinspaziert/, { merk: ['rundgang'] }],
+  ['Folge 9: Herr Zahl findet alles', 'Er beugt sich in den Berg. Zwei Schuhe, ein Schuh, keiner', 'rundgang', /^Moment\. Und wo sind/, /^@vorhang zu/, { merk: ['rundgang'] }],
+  ['Folge 9: Die Hand', 'Alle halten still, auch die Musik', 'abend', /^Ich trage einen/, /^Bist du krank/, { merk: ['rundgang'] }],
+  ['Folge 9: Alles muss raus', 'Der Kittel, die Lupe, die Umarmung, dahinter der Umzug', 'umzug', /^Das ist es! Wir ziehen/, /^@vorhang zu/, { merk: ['rundgang'] }],
   ['Folge 8: Drei Befehle', 'Unten ruft sie ins Telefon, oben gehorcht einer: Brot, Mantel, ein Schritt zur Seite', 'regen', /^Hast du heute schon/, /^Seit sie Direktorin/, { merk: ['specht'] }],
   ['Folge 8: Hinsetzen!', 'Am Loch: Sie schaut hoch, es klopft, zwei sitzen auf einmal', 'lauschen', /^Keiner bewegt sich/, /^Das dauert ja nie/, { merk: ['lauschen'] }],
   ['Folge 8: Bodenprüfung', 'Schirm mit Füßen, dann gibt der Boden nach', 'boden', /^Das war schon immer so/, /^Durchgefallen/, { merk: ['specht'] }],
