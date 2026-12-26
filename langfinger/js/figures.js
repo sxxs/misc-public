@@ -161,15 +161,6 @@ export function clothes(g, id, x, y, { rot = 0, s = 1, worn = false } = {}) {
   if (id !== 'monokel') { g.strokeStyle = CREAM; g.lineWidth = 8; g.stroke(path(c.rim)); } g.strokeStyle = INK; g.lineWidth = id === 'monokel' ? 8 : 3.6; g.stroke(path(c.rim));
   for (const [d, col, w] of c.parts) if (w) { g.strokeStyle = col; g.lineWidth = w; g.stroke(path(d)); } else { g.fillStyle = col; g.fill(path(d)); } g.restore();
 }
-/** Everything he wears, in his own units: origin head, 1 = head to floor / .92. */
-export const wearing = (g, ids, lean = 0) => { g.save(); g.transform(1, 0, -lean, 1, 0, 0); for (const id of ids) { const c = CLOTHES[id]; clothes(g, id, c.at[0], c.at[1], { rot: c.rot, s: c.s, worn: true }); } g.restore(); };
-/** His portrait on a card: the count in the light of a lamp, as far as he is dressed. */
-export function portrait(canvas, ids, k = 2) {
-  const W = 300, Hh = 210; canvas.width = W * k; canvas.height = Hh * k; const g = canvas.getContext('2d'), m = document.createElement('canvas'); m.width = W * k; m.height = Hh * k; const q = m.getContext('2d');
-  g.scale(k, k); g.fillStyle = INK; g.fillRect(0, 0, W, Hh); g.save(); g.beginPath(); g.moveTo(-6, Hh); g.quadraticCurveTo(18, 30, W / 2, 6); g.quadraticCurveTo(W - 18, 30, W + 6, Hh); g.closePath(); g.clip(); g.fillStyle = '#eca034'; g.fillRect(0, 0, W, Hh); g.fillStyle = '#c9622c'; for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) disc(g, 14 + i * 27 + (j % 2) * 13, 12 + j * 27, 3.4), g.fill();
-  q.fillStyle = '#fff'; q.fillRect(0, 0, m.width, m.height); const u = 236, X = W / 2, Y = 92, body = document.createElement('canvas'); body.width = m.width; body.height = m.height; const b = body.getContext('2d'); b.fillStyle = '#000'; b.fillRect(0, 0, m.width, m.height); b.setTransform(u * k, 0, 0, u * k, X * k, Y * k); count(b, '#fff', '#000', { sway: 1, open: 1, mood: 'grin', look: [.4, .2] });
-  q.globalCompositeOperation = 'difference'; q.drawImage(body, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(m, 0, 0, W, Hh); g.globalCompositeOperation = 'source-over'; g.restore(); g.save(); g.translate(X, Y); g.scale(u, u); wearing(g, ids); g.restore();
-}
 export function thing(g, id, x, y, { rot = 0, s = 1, glow = 0 } = {}) {
   if (CLOTHES[id]) { if (glow) { g.strokeStyle = `rgba(255,222,60,${(.85 * (1 - glow)).toFixed(3)})`; g.lineWidth = .03; disc(g, x, y, .24 + glow * .26); g.stroke(); } return clothes(g, id, x, y, { rot, s }); }
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
@@ -194,8 +185,6 @@ export function lock(g, id, x, y, open, p = 0, call = 0) {
   g.lineWidth = .075; g.lineCap = 'butt'; for (const [c, w] of [[CREAM, .09], [INK, .07], ['#b9b4da', .038]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-.075, -.08); g.lineTo(-.075, open ? -.23 : -.15); g.arc(0, open ? -.23 : -.15, .075, PI, open ? PI * 1.75 : TAU); if (!open) g.lineTo(.075, -.08); g.stroke(); }
   outlined(g, () => { g.beginPath(); g.rect(-.13, -.11, .26, .24); }, open ? '#4fae62' : GOLD, .016, .02); g.save(); g.rotate(p * TAU); if (id === 'schlossStern') star(g, .085, .042, 0, .01); else crescent(g, .072, .005, .01); g.fillStyle = INK; g.fill(); g.restore(); g.restore();
 }
-export function hook(g, x, y, call = 0) { g.save(); g.translate(x, y); if (call) { g.strokeStyle = `rgba(255,205,40,${(.8 * (1 - call)).toFixed(3)})`; g.lineWidth = .02; disc(g, 0, 0, .1 + call * .14); g.stroke(); }
-  g.lineCap = 'round'; outlined(g, () => disc(g, 0, -.15, .035, .045), '#b48a3a', .014, .012); for (const [c, w] of [[CREAM, .062], [INK, .044], ['#d9a840', .022]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, -.15); g.lineTo(0, -.06); g.arc(-.045, -.055, .045, 0, PI * .95); g.stroke(); } g.restore(); }
 
 /** Book trolley. Origin: left edge on the floor. The red grip is the part to take hold of. */
 export function cart(g, c, lit, roll = 0, call = 0) {
@@ -213,62 +202,12 @@ export function coffin(g, w, h, { open = 0, lid = 1, inside = false, lit = false
   const box = () => poly(g, [-.26, .0, -.42, -.72, -.2, -1.06, .2, -1.06, .42, -.72, .26, .0]);
   g.save(); g.translate(cx, -.2); outlined(g, box, lid < 1 ? '#3a1130' : lit ? '#7040b0' : '#4a2f92', .026, .02, lit ? CREAM : LILAC);
   if (lid < 1) { g.save(); box(); g.clip(); g.strokeStyle = '#a22a3a'; g.lineWidth = .02; for (let i = -5; i < 6; i++) for (let j = 0; j < 9; j++) { g.strokeStyle = '#7c2038'; line(g, i * .1, -j * .13, i * .1 + .1, -j * .13 - .13); line(g, i * .1 + .1, -j * .13, i * .1, -j * .13 - .13); } g.fillStyle = CREAM; g.strokeStyle = INK; disc(g, 0, -.83, .17, .09); g.fill(); g.stroke(); g.restore(); if (inside) bat(g, 0, -.72, .42, { hang: 0, flap: -.9, blink: 1, mood: 'smirk' }); }
-  if (lid > 0) { g.save(); g.translate(-(1 - lid) * .62, 0); g.rotate(-(1 - lid) * .16); outlined(g, box, lit || lid < 1 ? '#7040b0' : '#4a2f92', .026, .02, lit || lid < 1 ? CREAM : LILAC); g.save(); g.scale(.8, .84); g.translate(0, -.09); box(); g.strokeStyle = lit ? '#a878e0' : '#6a4cc0'; g.lineWidth = .022; g.stroke(); g.restore(); g.fillStyle = GOLD; at(g, 0, -.68, .5, () => batShape(g, .4)); g.fillRect(-.012, -.52, .024, .3); g.fillRect(-.07, -.45, .14, .024); g.restore(); }
+  if (lid > 0) { g.save(); g.translate(-(1 - lid) * .62, 0); g.rotate(-(1 - lid) * .16); outlined(g, box, lit || lid < 1 ? '#7040b0' : '#4a2f92', .026, .02, lit || lid < 1 ? CREAM : LILAC); g.save(); g.scale(.8, .84); g.translate(0, -.09); box(); g.strokeStyle = lit ? '#a878e0' : '#6a4cc0'; g.lineWidth = .022; g.stroke(); g.restore(); g.fillStyle = GOLD; at(g, 0, -.68, .5, () => batShape(g, .4)); g.restore(); }
   g.restore();
   const door = open * .9; g.save(); g.strokeStyle = INK; g.lineWidth = .05; g.strokeRect(.02, -h, w - .04, h - .2); g.strokeStyle = lit || glow ? '#cfe6f8' : '#7f9cc8'; g.lineWidth = .026; g.strokeRect(.02, -h, w - .04, h - .2); if (open < .02) { g.globalAlpha = .55; g.lineWidth = .02; for (const [a, l] of [[.12, .3], [.2, .16], [w - .2, .34]]) line(g, a + l * .0, -h + .12 + l, a + l * .55, -h + .12); g.globalAlpha = 1; } else { g.globalAlpha = .9; poly(g, [.02, -h, .02 - .34 * door, -h - .1 * door, .02 - .34 * door, -.2 - .1 * door, .02, -.2]); g.stroke(); }
   g.restore(); g.restore();
 }
 
-// ---------- the caretaker. Origin between the feet, looks to the right, 1.75 m with cap.
-/** o: mode, walk (phase in steps), t (12 pictures a second), aim (angle of the torch arm, down positive) , torch on, alarm, blink, yawn 0..1, fist, reach 0..1, net 0..1, lit */
-export function man(g, o = {}) {
-  const { mode = 'walk', walk = 0, t = 0, aim = 0, torch = false, blink = 0, yawn = 0, fist = 0, reach = null, net = 0, lit = false, sees = false, scratch = 0 } = o, sit = mode === 'sit', rim = lit ? CREAM : LILAC, coat = lit ? BLUE : '#2f3d8c', coat2 = lit ? '#2b3a86' : '#232d6c', skin = '#e9a06f', T = .026, R = .018;
-  g.save(); g.lineJoin = g.lineCap = 'round'; const moving = mode === 'walk' || mode === 'home', bob = sit ? .0 : moving ? abs(sin(walk * PI)) * .035 : 0, hip = sit ? -.5 : -.55 - bob;
-  const tube = (p, w, c) => { for (const [q, e] of [[rim, (T + R) * 2], [INK, T * 2], [c, 0]]) { g.strokeStyle = q; g.lineWidth = w + e; g.beginPath(); g.moveTo(...p[0]); p.length > 2 ? g.quadraticCurveTo(...p[1], ...p[2]) : g.lineTo(...p[1]); g.stroke(); } };
-  const shoe = (x, y, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); outlined(g, () => { g.beginPath(); g.moveTo(-.09, 0); g.lineTo(-.09, -.08); g.quadraticCurveTo(.02, -.13, .1, -.08); g.quadraticCurveTo(.19, -.07, .18, 0); g.closePath(); }, '#57301f', T * .8, R, rim); g.restore(); };
-  if (net < .02 && !sit) { g.save(); g.translate(-.27, hip - .15); g.rotate(-.35); g.strokeStyle = INK; g.lineWidth = .055; line(g, 0, -.25, 0, .42); g.strokeStyle = '#b48a5a'; g.lineWidth = .026; line(g, 0, -.25, 0, .42); g.restore(); netBag(g, -.45, hip - .56, .13, -.3); } // net on his back
-  const leg = (s, c) => { const f = moving ? sin(walk * PI + (s > 0 ? 0 : PI)) : s * .28, l = moving ? max(0, cos(walk * PI + (s > 0 ? 0 : PI))) * .1 : 0; if (sit) { tube([[.0, hip], [.34, hip - .02], [.36, -.08]], .15, c); shoe(.36 + s * .03, 0, 0); } else { tube([[s * .06, hip], [s * .06 + f * .15 + .03, hip * .5 - l], [f * .27, -.08 - l]], .15, c); shoe(f * .27, -l, l * 2); } };
-  leg(-1, '#1d2454'); if (!sit) leg(1, '#27306c');
-  const up = hip - .02; g.save(); g.translate(0, up); const breathe = 1 + sin(t * 2) * .012; g.scale(breathe, 1);
-  outlined(g, () => { g.beginPath(); g.moveTo(-.25, sit ? .08 : .17); g.quadraticCurveTo(-.33, -.2, -.24, -.5); g.quadraticCurveTo(-.17, -.63, 0, -.63); g.quadraticCurveTo(.19, -.62, .25, -.46); g.quadraticCurveTo(.41, -.2, .3, sit ? .08 : .17); g.quadraticCurveTo(.03, sit ? .13 : .23, -.25, sit ? .08 : .17); g.closePath(); }, coat, T, R, rim); // round coat
-  g.strokeStyle = coat2; g.lineWidth = .02; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-.23 + k * .025, -.42 + k * .05); g.quadraticCurveTo(-.27 + k * .03, -.15, -.21 + k * .03, .1); g.stroke(); } g.fillStyle = GOLD; for (const y of [-.4, -.24, -.08]) { disc(g, .21 + (y + .4) * .2, y, .018); g.fill(); } g.strokeStyle = coat2; g.strokeRect(-.03, -.18, .15, .14);
-  g.restore(); if (sit) { leg(1, '#27306c'); }
-  const S = [.02, up - .46], lean = sees ? .05 : 0;
-  // head
-  g.save(); g.translate(.04 + lean, up - .74 + (yawn ? -.02 * yawn : 0)); g.rotate((sit ? sin(t * .7) * .04 : 0) - yawn * .18 + (sees ? .08 : 0));
-  outlined(g, () => { g.beginPath(); g.moveTo(-.17, .03); g.quadraticCurveTo(-.2, -.2, .02, -.21); g.quadraticCurveTo(.2, -.2, .19, -.02); g.quadraticCurveTo(.2, .19, .02, .19); g.quadraticCurveTo(-.14, .18, -.17, .03); g.closePath(); }, skin, T, R, rim);
-  outlined(g, () => disc(g, -.05, .015, .04, .052), skin, .012, 0); // ear
-  if (yawn > .05) { g.fillStyle = '#5a1420'; disc(g, .12, .1, .045 * yawn, .065 * yawn); g.fill(); g.stroke(); }
-  g.fillStyle = '#e9e4f2'; g.strokeStyle = INK; g.lineWidth = .02; g.beginPath(); const mv = yawn * .03; g.moveTo(.05, .045 - mv); g.quadraticCurveTo(.12, .01 - mv, .2, .035 - mv); g.quadraticCurveTo(.27, .05 - mv, .25, .1); g.quadraticCurveTo(.17, .075 - mv, .13, .09); g.quadraticCurveTo(.06, .13, .0, .09); g.quadraticCurveTo(.03, .08, .05, .045 - mv); g.stroke(); g.fill();
-  outlined(g, () => disc(g, .2, .0, .058, .052), '#f0805a', .013, 0); // nose
-  if (blink || yawn > .4) { g.lineWidth = .02; g.beginPath(); g.arc(.105, -.05, .03, .2, PI - .2); g.stroke(); } else { g.fillStyle = '#fff'; disc(g, .105, -.055, sees ? .044 : .034, sees ? .052 : .04); g.stroke(); g.fill(); g.fillStyle = INK; disc(g, .118, -.05, .015, .019); g.fill(); }
-  g.strokeStyle = '#e9e4f2'; g.lineWidth = .03; line(g, .06, -.115 - (sees ? .03 : 0), .15, -.1 - (sees ? .05 : 0));
-  outlined(g, () => { g.beginPath(); g.moveTo(-.2, -.08); g.quadraticCurveTo(-.23, -.31, .0, -.32); g.quadraticCurveTo(.2, -.31, .19, -.13); g.lineTo(.3, -.1); g.quadraticCurveTo(.31, -.065, .24, -.07); g.quadraticCurveTo(0, -.13, -.2, -.08); g.closePath(); }, coat2, T, R, rim); g.fillStyle = GOLD; disc(g, .09, -.205, .03); g.fill();
-  g.restore();
-  // arms
-  const arm = (h, e, c = coat) => { tube([S, e, h], .125, c); outlined(g, () => disc(g, h[0], h[1], .06), skin, .016, .012, rim); };
-  const pull = (h, k) => [S[0] + (h[0] - S[0]) * .5 + k, S[1] + (h[1] - S[1]) * .5 + .12];
-  if (net > .02) { const a = swing(net), h = [S[0] + cos(a) * .4, S[1] + sin(a) * .4]; g.save(); g.translate(h[0], h[1]); g.rotate(a + PI / 2); g.strokeStyle = INK; g.lineWidth = .065; line(g, 0, .15, 0, -.8); g.strokeStyle = '#d9a860'; g.lineWidth = .03; line(g, 0, .15, 0, -.72); g.restore(); { const q = netAt(net); netBag(g, q[0], q[1] - .2, .25); } arm(h, pull(h, .04)); }
-  else if (reach) arm(reach, pull(reach, .06));
-  else if (fist) { const h = [.44, up - .86 + sin(t * 30) * .04]; arm(h, [.44, up - .4]); }
-  else if (scratch) { const h = [-.12, up - .98 + sin(t * 26) * .02]; arm(h, [-.32, up - .62]); }
-  if (sit) { const sip = max(0, sin(t * .45) - .8) * 5, h = [.42 - sip * .13, up - .22 - sip * .36]; arm(h, pull(h, -.02)); outlined(g, () => { g.beginPath(); g.moveTo(h[0] + .0, h[1] - .12); g.lineTo(h[0] + .15, h[1] - .12); g.lineTo(h[0] + .135, h[1] + .02); g.lineTo(h[0] + .015, h[1] + .02); g.closePath(); }, CREAM, .014, 0); }
-  else if (!net) { // torch
-    const h = [S[0] + cos(aim) * .34, S[1] + .1 + sin(aim) * .34]; arm(h, [S[0] + .12, S[1] + .3]); g.save(); g.translate(h[0], h[1]); g.rotate(aim); outlined(g, () => poly(g, [-.07, -.04, .13, -.04, .19, -.075, .24, -.075, .24, .075, .19, .075, .13, .04, -.07, .04]), RED, .015, .014, CREAM); g.fillStyle = torch ? '#fffbe9' : '#2f2b66'; g.fillRect(.225, -.068, .03, .136); outlined(g, () => disc(g, .02, .02, .05), skin, .013, 0); g.restore(); }
-  g.restore();
-}
-/** Bag net with a red ring, opening upwards. */
-function netBag(g, x, y, r, tilt = 0) { g.save(); g.translate(x, y); g.rotate(tilt); g.lineJoin = g.lineCap = 'round'; const bag = () => { g.beginPath(); g.moveTo(-r, 0); g.bezierCurveTo(-r * 1.05, r * 1.3, -r * .6, r * 2.1, r * .05, r * 2.1); g.bezierCurveTo(r * .7, r * 2.1, r * 1.05, r * 1.2, r, 0); };
-  bag(); g.strokeStyle = INK; g.lineWidth = .04; g.stroke(); g.fillStyle = 'rgba(255,241,207,.2)'; g.fill(); g.strokeStyle = CREAM; g.lineWidth = .014; g.stroke(); g.save(); g.clip(); g.lineWidth = .009; g.beginPath(); for (let i = -4; i <= 4; i++) { g.moveTo(i * r * .5, -r * .2); g.lineTo(i * r * .5 + r * 1.2, r * 2.2); g.moveTo(i * r * .5, -r * .2); g.lineTo(i * r * .5 - r * 1.2, r * 2.2); } g.stroke(); g.restore();
-  for (const [c, w] of [[CREAM, .075], [INK, .055], [RED, .03]]) { g.strokeStyle = c; g.lineWidth = w; disc(g, 0, 0, r, r * .32); g.stroke(); } g.restore(); }
-export const netFront = g => netBag(g, 0, -.2, .25);
-/** Middle of the net while it swings, local to his feet (y down). */
-const swing = n => n < 1 ? -2.1 + n * 2.6 : .5 - (n - 1) * 1.25; // down, then up again to look at the catch
-export const netAt = net => { const a = swing(net); return [.02 + cos(a) * 1.32, -1.03 + sin(a) * 1.32]; };
-/** Where the torch leaves his hand, in metres relative to his feet (y up). */
-export const torchHand = aim => [.02 + cos(aim) * .58, 1.05 - .1 - sin(aim) * .58];
-
-// ---------- walls and furniture as tones: red = pattern or highlight, blue = body of a piece of furniture, green = ink. The shader turns them into night, lamp, moon and torch colours.
 const P = '#f00', Q = '#900', O = '#00f', H1 = '#f0f', H2 = '#80f', I = '#0f0', W0 = '#000';
 export function paintWalls(g, H) {
   g.lineJoin = 'round'; g.lineCap = 'butt'; const S = (c, w) => { g.strokeStyle = c; g.lineWidth = w; }, F = c => { g.fillStyle = c; };

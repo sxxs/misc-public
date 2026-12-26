@@ -21,14 +21,15 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 
 ### [Graf Langfinger](langfinger/)
 
-Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus fliegt nachts durch ihr altes Schloss, das jetzt ein Museum ist. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand, und nur dieser Schatten hat Hände. Er soll den verschlossenen Sarg öffnen, bevor der Hausmeister das Licht ausmacht.
+Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hundert Jahren in ihr altes Schloss zurück, in dem jetzt der Geist des Hausmeisters spukt. Wo eine Lampe brennt, steht ihr Schatten als Graf an der Wand: er greift, sie trägt. Sie soll den verschlossenen Sarg öffnen, ohne sich im Licht erwischen zu lassen.
 
-**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.4.0
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.5.0
 
 - Ein ganzes Haus im Schnitt: fünf Räume, Licht fällt durch die Türen von einem in den anderen
 - Je näher an der Lampe, desto größer der Graf, unter dem Leuchter bis zu fünf Meter
-- Der Hausmeister geht zu jedem Licht, das brennt, und räumt auf, was herunterfällt
-- Der Graf ist der Bass der Musik, die Taschenlampe schneidet ihn heraus
+- Der Geist des Hausmeisters geht zu jedem Licht, das brennt, und zu jedem, der etwas mitgehen lässt
+- Sechs kurze Nächte vor dem ganzen Schloss: Hut, Fliege, Monokel und Uhr (immer nur eines wird getragen, jedes kann etwas), dann die zwei Schlüssel
+- Der Graf ist der Bass der Musik, die Laterne schneidet ihn heraus
 - Die schnellste Nacht lässt sich als Link verschicken
 
 ### [Pocket Heist](pocket-heist/)

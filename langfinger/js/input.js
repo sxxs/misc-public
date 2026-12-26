@@ -17,7 +17,6 @@ export function createInput(on) {
     return best;
   }
   function tap(px, py) { const t = target(px, py), [x, y] = house(px, py); on.ping(px, py); taps.push(t || { x, y }); if (t) mouse.on = false; } // the pointer still lies on the knob: he must not run there when the light goes on
-  const openHand = () => taps.push({ x: on.world().head.x, y: -5 });
   function nextKnob() { // L: the nearest cord; pressed again soon, the next one
     const b = on.world().bat, now = performance.now(), all = HOUSE.lamps.filter(l => l.knob).map(l => l.knob).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
     const k = now - lastL < 1500 && lastKnob ? all[(all.indexOf(lastKnob) + 1) % all.length] : all[0]; lastL = now; lastKnob = k; taps.push({ x: k.x, y: k.y });
@@ -42,7 +41,7 @@ export function createInput(on) {
   addEventListener('pointerup', e => {
     const f = lift(e); if (!f || !on.ready() && !on.soon()) return; const age = e.timeStamp - f.t;
     if (f.mouse) { if (f.far < TAP_PX && age < 500) { mouse.sx = e.clientX; mouse.sy = e.clientY; tap(e.clientX, e.clientY); } }
-    else if (f.far < TAP_PX && age < TAP_MS || f.far < 14 && age < 700 && target(f.x0, f.y0, 26)) tap(f.x0, f.y0); // small children press long: allowed where something can be tapped
+    else if (f.drive && f.far < TAP_PX && age < TAP_MS || f.far < 14 && age < 700 && target(f.x0, f.y0, 26)) tap(f.x0, f.y0); // a second finger counts only on something that can be tapped // small children press long: allowed where something can be tapped
     wake();
   });
   addEventListener('pointercancel', lift);
@@ -53,7 +52,7 @@ export function createInput(on) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; on.first(); if (!on.ready() || document.activeElement?.closest?.('.over')) return;
     if (MOVE[e.code]) { e.preventDefault(); if (!keys.size) { mouse.on = false; mouse.sx = mouse.x; mouse.sy = mouse.y; stop(); } keys.add(e.code); wake(); }
-    else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { openHand(); wake(); } } else if ((e.key === 'l' || e.key === 'L') && !e.repeat) { nextKnob(); mouse.on = false; mouse.sx = mouse.x; mouse.sy = mouse.y; wake(); }
+    else if ((e.key === 'l' || e.key === 'L') && !e.repeat) { nextKnob(); mouse.on = false; mouse.sx = mouse.x; mouse.sy = mouse.y; wake(); }
   });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); fingers.clear(); });
 

@@ -28,8 +28,6 @@ export const HOUSE = {
     { id: 'schlossStern', x: 8.8, y: 4.3, thing: 'stern', hold: .8 },
     { id: 'schlossMond', x: 9.3, y: 4.3, thing: 'mond', hold: .8 },
   ],
-  // H1 and H4: one lamp alone may hold there, and the chandelier outshines the kitchen lamp (test/solve.mjs, part licht)
-  hooks: [{ id: 'H1', x: 7, y: 1.5 }, { id: 'H2', x: 4.4, y: 4.3 }, { id: 'H3', x: 7.6, y: 4.4 }, { id: 'H4', x: 7.4, y: 1.5 }],
   board: [{ x: 10.9, y: 1.7 }, { x: 11.2, y: 1.7 }, { x: 11.5, y: 1.7 }], // key board in the kitchen: whatever the caretaker finds ends up here
   shelf: { x0: .5, x1: 1.4, y: 1.7 },
   cart: { x: .1, w: .9, h: 1.9, d: .5, floor: 3.2, max: 1.35, grip: { dx: .1, dy: .6 } }, // grip: right edge + dx, floor + dy

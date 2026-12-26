@@ -3,7 +3,7 @@
 import { CLOTHES } from './nights.js';
 import { HOUSE as H } from './house.js';
 import { glsl, lux, moonLux, strength, HOLD, TAN } from './light.js';
-import * as F from './figures.js';
+import * as F from './figures.js'; import * as G from './geist.js'; import { camera as lens, settle } from './camera.js'; import { TUNE, find } from './sim.js';
 const { INK, CREAM, LILAC, at } = F, { sin, cos, abs, max, min, floor, ceil, round, hypot, atan2, PI } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ease = (a, b, k, dt) => dt === Infinity ? b : b + (a - b) * Math.exp(-k * dt);
 const rnd = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - floor(s); };
@@ -55,7 +55,7 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
   const g = inkCanvas.getContext('2d'), new2d = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
   let N = low ? 256 : 512; let [maskC, mg] = new2d(N, N, { alpha: false }), chans = [['#f00', '#0ff'], ['#0f0', '#f0f'], ['#00f', '#ff0']];
   let gl = null, prog, U, texWall, texMask, wallC, frontC, frontK = 1, flat = null, W = 390, Hh = 844, dpr = 1, glK = 1, base = 97, tall = true;
-  const cam = { x: 2, k: 97, sky: 100 }, V = { scale: 97 };
+  const cam = { x: 2, k: 97, sky: 100 }, V = { scale: 97, finger: false };
   // own animation state
   const A = { t: 0, pose: 0, pt: 0, lean: 0, hx: null, vx: 0, open: 1, shock: 0, pops: H.lamps.map(() => 0), swing: H.lamps.map(() => 0), was: H.lamps.map(() => false), last: null, parts: [], shake: 0, caseOpen: 0, lid: 1, lever: 1, roll: 0, cartX: null, swingT: {}, net: 0, wipe: 0, flick: 1, show: 0, grip: 0, bump: 0, side: 1, push: 0, tour: null, tw: null, badge: 0, nope: 0, wob: 0, fist: 0, hm: { why: '', t: 0 }, hit: {}, need: 0, peek: null };
   const calm = !!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches; // then nothing shakes
@@ -92,7 +92,7 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
   /** Called when 50 pictures took long. Halves the wall once and looks whether that helped; a phone that saves power simply shows 30 pictures a second and gets its fine picture back. */
   const pace = { last: 0, avg: 0, before: 0, state: 0 };
   V.coarser = () => { if (pace.state === 0) { pace.before = pace.avg; pace.state = 1; glK = dpr > 1 ? .5 : .7; V.resize(); } else if (pace.state === 1) { pace.state = 2; if (pace.avg > pace.before * .8) { glK = 1; V.resize(); } } };
-  function frame() { V.scale = cam.k; const free = Hh - 6.2 * cam.k; cam.sky = free * (free > 200 ? .55 : .62); const half = W / 2 / cam.k; cam.x = 12.6 * cam.k <= W + 1 ? 6 : clamp(cam.x, half - .3, 12.3 - half); }
+  function frame() { settle(cam, W); V.scale = cam.k; const free = Hh - 6.2 * cam.k; cam.sky = free * (free > 200 ? .55 : .62); }
   V.toHouse = (px, py) => ({ x: cam.x + (px - W / 2) / cam.k, y: 6.2 - (py - cam.sky) / cam.k });
   V.toScreen = (x, y) => [W / 2 + (x - cam.x) * cam.k, cam.sky + (6.2 - y) * cam.k];
   const toS = V.toScreen;
@@ -128,6 +128,9 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     }); return out.slice(0, 3);
   }
   const fistSize = s => clamp(s.u * .8, 1, 2.6); let armNow = null;
+  // one thing to wear, never more: while the new one runs up to her the old one is on its way to the ceiling
+  const onBatNow = w => { const id = w.dress ? (w.dress.p > .5 ? w.dress.id : w.dress.p < .15 ? w.wears : null) : w.wears; return id === 'hut' && w.man.hat ? null : id; };
+  const onShadow = w => { const id = w.dress ? (w.dress.p > .72 ? w.dress.id : w.dress.p < .15 ? w.wears : null) : w.wears; return id === 'hut' && w.man.hat ? null : id; };
   function drawMask(w, list) {
     let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const s of list) { x0 = min(x0, s.x - .62 * s.h); x1 = max(x1, s.x + .62 * s.h); y0 = min(y0, s.fl - .02); y1 = max(y1, s.y + .32 * s.h); if (s.lead && w.arm.out > 0) { x0 = min(x0, w.arm.x - .3 * s.h); x1 = max(x1, w.arm.x + .3 * s.h); y1 = max(y1, w.arm.y + .3 * s.h); } }
     const half = W / 2 / cam.k + .1; x0 = max(x0, cam.x - half); x1 = min(x1, cam.x + half); y1 = min(y1, 6.3); mr.s = max(1, ceil(max(x1 - x0, y1 - y0) * 4) / 4) + .02; const tx = mr.s / N; mr.x = floor(x0 / tx) * tx; mr.y = floor(y0 / tx) * tx;
@@ -135,15 +138,16 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     list.forEach((s, n) => {
       const u = s.u * K, [col, cut] = chans[n]; mg.setTransform(u, 0, 0, u, (s.x - mr.x) * K, N - (s.y - mr.y) * K); let arm = null; const a = w.arm;
       if (s.lead && a.out > .02) arm = { out: a.out, side: a.side, x: (a.x - s.x) / s.u, y: (s.y - a.y + (A.grip >= 1 ? .055 * fistSize(s) : 0)) / s.u, grip: A.grip };
-      if (s.lead) armNow = arm; const shock = A.shock > 0, look = lookAt(w, s); F.count(mg, col, cut, { lean: s.lead ? A.lean : 0, sway: A.pt * 2.2, flap: sin(A.pt * 13) * .8, ear: s.ear * (shock ? .75 : 1) * (s.lead && A.bump > .12 ? .1 : 1), open: s.lead ? eyesOpen() : .9, plain: !s.lead, look, mood: shock ? 'oh' : w.over === 'worn' || w.held && w.held !== 'cart' ? 'grin' : 'smirk', arm });
+      if (s.lead) armNow = arm; const shock = A.shock > 0, look = lookAt(w, s); F.count(mg, col, cut, { lean: s.lead ? A.lean : 0, sway: A.pt * 2.2, flap: sin(A.pt * 13) * .8, ear: s.ear * (shock ? .75 : 1) * (s.lead && A.bump > .12 ? .1 : 1), open: s.lead ? eyesOpen() : .9, plain: !s.lead, look, mood: shock ? 'oh' : w.over === 'worn' || w.dress ? 'grin' : 'smirk', arm });
+      const q = s.lead && onShadow(w); if (q) { G.shadowClothes(mg, col, cut, [q], A.lean); if (arm && arm.out > .02) { mg.globalCompositeOperation = 'lighter'; mg.fillStyle = col; F.reachOut(mg, arm, A.lean, A.pt * 2.2); mg.globalCompositeOperation = 'source-over'; } } // the arm lies over the clothes, ink exactly where he holds
     });
   }
   const eyesOpen = () => A.open * (blink(A.pt, 1) ? .08 : 1) * (A.shock > 0 ? 1.35 : 1) * (A.bump > .2 ? .12 : 1);
   const blink = (t, seed) => { const k = floor(t / 2.7), p = t / 2.7 - k; return p > .3 + rnd(k, seed) * .6 && p < .345 + rnd(k, seed) * .6; };
-  function lookAt(w, s) { let tx = null, ty = 0, d = 3.2; if (w.arm.reach && w.arm.out > .1) { tx = w.arm.x; ty = w.arm.y; } else if (w.man.torch.on && hypot(w.man.x - s.x, w.man.y + 1 - s.y) < 4) { tx = w.man.x; ty = w.man.y + 1.2; } else for (const id in w.things) { const o = w.things[id], q = hypot(o.x - s.x, o.y - s.y); if (q < d && !['lock', 'hand', 'caretaker'].includes(o.at)) { d = q; tx = o.x; ty = o.y; } } if (tx === null) return [clamp(A.lean * 3, -1, 1), 0]; const l = hypot(tx - s.x, ty - s.y) || 1; return [(tx - s.x) / l, -(ty - s.y) / l]; }
+  function lookAt(w, s) { let tx = null, ty = 0, d = 3.2; if (w.arm.reach && w.arm.out > .1) { tx = w.arm.x; ty = w.arm.y; } else if (w.man.torch.on && hypot(w.man.x - s.x, w.man.y + 1 - s.y) < 4) { tx = w.man.x; ty = w.man.y + 1.2; } else for (const id in w.things) { const o = w.things[id], q = hypot(o.x - s.x, o.y - s.y); if (q < d && (o.at === 'place' || o.at === 'table')) { d = q; tx = o.x; ty = o.y; } } if (tx === null) return [clamp(A.lean * 3, -1, 1), 0]; const l = hypot(tx - s.x, ty - s.y) || 1; return [(tx - s.x) / l, -(ty - s.y) / l]; }
 
   // ---------- one picture
-  V.draw = (w, dt = 0, { ghost = null, intro = null } = {}) => { if (!w) return; { const n = performance.now(), d = n - pace.last; pace.last = n; if (d < 250) pace.avg += (d - pace.avg) * .06; } if (A.tour !== null && !(intro === 0)) A.tour += dt; V.lastWorld = w; animate(w, dt); camera(w, dt); picture(w, ghost, intro); };
+  V.draw = (w, dt = 0, { ghost = null, intro = null, finger = false } = {}) => { if (!w) return; V.finger = finger; { const n = performance.now(), d = n - pace.last; pace.last = n; if (d < 250) pace.avg += (d - pace.avg) * .06; } if (A.tour !== null && !(intro === 0)) A.tour += dt; V.lastWorld = w; animate(w, dt); camera(w, dt); picture(w, ghost, intro); };
   V.still = (w, { tour = false } = {}) => { A.parts.length = 0; A.bump = 0; A.badge = -1; A.nope = A.wob = A.fist = A.hm.t = A.need = 0; A.hit = {}; A.peek = null; A.tour = tour && tall ? 0 : null; A.tw = { x: w.want.x, y: w.want.y }; A.shake = A.shock = A.lean = A.vx = A.show = 0; A.open = 1; A.hx = null; A.pops.fill(0); A.swing.fill(0); w.lamps.forEach((l, i) => A.was[i] = l.on); A.t = A.pt = 2; animate(w, Infinity); camera(w, Infinity); picture(w); };
   function animate(w, dt) {
     const real = dt === Infinity ? 0 : dt; A.t += real; if (A.t - A.pt >= 1 / 12) A.pt = floor(A.t * 12) / 12;
@@ -152,24 +156,19 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     if (w.lead >= 0) A.open = min(1, A.open + real * 2.6 * (A.pops.some(p => p > .3) ? .2 : 1)); A.shock = max(0, A.shock - real); A.bump = max(0, A.bump - real); for (const k of ['nope', 'wob', 'fist', 'need']) A[k] = max(0, A[k] - real); A.hm.t = max(0, A.hm.t - real); for (const k in A.hit) A.hit[k] = max(0, A.hit[k] - real); if (A.peek && (A.peek.t -= real) <= 0) A.peek = null;
     { const h = w.held && w.lead >= 0 ? 1 : 0; if (dt === Infinity) A.grip = h; else if (!h) A.grip = 0; else if (A.pt === A.pose && A.gp !== A.pt) { A.gp = A.pt; A.grip = min(1, A.grip + .5); } } // open, closing, closed
     const done = w.locks.schlossStern && w.locks.schlossMond, lid = w.bat.mode === 'coffin' ? clamp(((w.tm || 0) - .4) / .7, 0, 1) : w.over === 'won' ? 1 : done ? 0 : 1; A.caseOpen = ease(A.caseOpen, done && w.bat.mode !== 'coffin' ? 1 : 0, 5, dt); A.lid = w.bat.mode === 'coffin' ? lid : ease(A.lid, lid, 4, dt);
-    if (A.cartX !== null) A.roll += (w.cart.x - A.cartX) / .07; A.cartX = w.cart.x; A.net = w.man.mode === 'catch' ? (dt === Infinity ? 2 : min(2, A.net + real * 3)) : 0; A.shake = calm ? 0 : max(0, A.shake - real * 3);
+    if (A.cartX !== null) A.roll += (w.cart.x - A.cartX) / .07; A.cartX = w.cart.x; A.net = w.man.mode === 'catch' ? (dt === Infinity ? 2 : min(2, A.net + real * 3)) : 0; A.dt = real; A.shake = calm ? 0 : max(0, A.shake - real * 3);
     for (const p of A.parts) { p.age += real; p.x += (p.vx || 0) * real; p.y += (p.vy || 0) * real; if (p.g) p.vy -= p.g * real; } A.parts = A.parts.filter(p => p.age < p.life);
     if (w.lead >= 0) A.last = { x: w.head.x, y: w.head.y, h: w.h || 1, floor: w.floor };
   }
   function camera(w, dt) {
-    const lead = w.lead >= 0, b = w.bat, giant = lead && w.lamps[w.lead].id === 'leuchter', h = giant ? w.h : 0, x = lead ? w.head.x : b.x;
-    // what has to be seen: head and bat with room around them; with a key in the giant's hand also both locks and the coffin
-    const pad = lead ? min(.5, .3 * w.h) : .5; let lo = min(x - pad, b.x - .5), hi = max(x + pad, b.x + .5), far = max(base * mix(1, .6, clamp((h - 2.3) / 2.5, 0, 1)), min(base, W / 6.7));
-    if (giant && w.h > 1.8 && w.head.x > 6.3 && (w.held === 'stern' || w.held === 'mond' || (w.turning?.id || w.arm.reach || '').startsWith('schloss'))) { hi = max(hi, H.coffin.x1 + .45); far = min(far, W / (hi - lo)); }
-    far = max(base * .56, min(far, max(base * .56, W / (hi - lo)))); cam.k = ease(cam.k, far, 2.6, dt);
-    const half = W / 2 / cam.k, dead = half / 3; let to = cam.x; if (dt !== Infinity) A.show = max(0, A.show - dt);
-    if (dt === Infinity) to = x; else if (A.show && w.lamps[2].on) to = 6; /* the chandelier has its moment */ else if (x > cam.x + dead) to = x - dead; else if (x < cam.x - dead) to = x + dead;
-    to = hi - lo > 2 * half ? clamp(x, hi - half, lo + half) : clamp(to, hi - half, lo + half); to = clamp(to, half - .3, max(half - .3, 12.3 - half));
+    const lead = w.lead >= 0, b = w.bat;
     if (A.tour !== null && dt !== Infinity && (lead || (b.mode !== 'fly' && b.mode !== 'hang') || hypot(w.want.x - A.tw.x, w.want.y - A.tw.y) > .2 || A.tour > TOUR)) A.tour = null; // whoever acts has seen enough
-    if (A.tour !== null) { const p = clamp((A.tour - .4) / (TOUR - .4), 0, 1), e = p * p * (3 - 2 * p); cam.x = mix(clamp(w.les ? w.les.x : 9.7, half - .3, 12.3 - half), to, calm ? +(p > .5) : e); } else cam.x = ease(cam.x, to, 5, dt); V.touring = A.tour !== null; frame();
+    lens(cam, w, dt, W, base, V.finger);
+    if (A.tour !== null) { const half = W / 2 / cam.k, p = clamp((A.tour - .4) / (TOUR - .4), 0, 1), e = p * p * (3 - 2 * p); const rest = { x: cam.x, k: cam.k }; lens(rest, w, Infinity, W, base); cam.x = mix(clamp(w.les ? w.les.x : 9.7, half - .3, 12.3 - half), rest.x, calm ? +(p > .5) : e); }
+    V.touring = A.tour !== null; frame();
   }
-  const TOUR = 2.6; let wears = []; V.wear = ids => { wears = ids; };
-  function picture(w, ghost, intro) {
+  const TOUR = 2.6; let now = null;
+  function picture(w, ghost, intro) { now = w;
     if (intro === true) intro = w.lamps.some(l => l.on) ? 1 : clamp(w.clock / 4 - .2, 0, .55); const dark = intro === null || intro === false || intro === undefined ? 1 : intro, list = shadowList(w), b = w.bat; armNow = null; if (list.length) drawMask(w, list);
     if (gl && !V.lost) {
       const K = glCanvas.width / W; gl.viewport(0, 0, glCanvas.width, glCanvas.height); if (list.length) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, maskC); }
@@ -190,9 +189,8 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     clocks(w); const seen = x => abs(x - cam.x) < W / 2 / cam.k + 1.2;
     // coffin, locks, hooks, box
     if (seen(9.7)) { const c = H.coffin, lit = on('leuchter'); at(g, c.x0, -c.y0, 1, () => { F.coffin(g, c.x1 - c.x0, c.y1 - c.y0, { open: A.caseOpen, lid: A.lid, inside: b.mode === 'coffin', lit, glow: open }); if (open && b.mode !== 'coffin' && b.mode !== 'toCoffin') ring(1.12, -.72, .55 + call * .35, 1 - call); });
-      for (const l of H.locks) if (l.id !== 'kasten' && A.caseOpen < .3 && A.lid > .7) F.lock(g, l.id, l.x, -l.y, w.locks[l.id], w.turning?.id === l.id ? w.turning.p : 0, held === l.thing && !w.turning ? call || .01 : dark < 1 ? call : 0); }
-    for (const h of H.hooks) if (seen(h.x)) { const s = w.lead === 2 && list[0], over = s && abs(h.x - s.x) < .2 * s.h && h.y < s.y + .1 * s.h; if (over && hypot(h.x - s.x, h.y - s.y) < .17 * s.h) continue; g.globalAlpha = over ? .28 : 1; F.hook(g, h.x, -h.y, !over && held && held !== 'cart' && held !== 'hebel' && w.free !== held && !Object.values(w.things).some(o => o.at === h.id) ? call || .01 : 0); g.globalAlpha = 1; } // the giant's shadow lies on the hooks too
-    { const l = H.locks[0], full = w.locks.kasten; F.leverBox(g, l.x, -l.y, full, { down: full && !on('leuchter'), call: held === 'hebel' || (full && !on('leuchter') && on('kammer')) ? call || .01 : 0 }); }
+      for (const l of H.locks) if (l.id !== 'kasten' && A.caseOpen < .3 && A.lid > .7) F.lock(g, l.id, l.x, -l.y, w.locks[l.id], w.turning?.id === l.id ? w.turning.p : 0, find(w) === l.thing && !w.turning ? call || .01 : dark < 1 ? call : 0); }
+    { const l = H.locks[0], full = w.locks.kasten; F.leverBox(g, l.x, -l.y, full, { down: full && !on('leuchter'), call: find(w) === 'hebel' || (full && !on('leuchter') && on('kammer')) ? call || .01 : 0 }); }
     if (seen(w.cart.x)) at(g, w.cart.x, -H.cart.floor, 1, () => F.cart(g, H.cart, on('biblio'), A.roll, w.lead === 3 && held !== 'cart' && w.moon > 0 ? call || .01 : 0));
     if (seen(2.3)) F.outlined(g, () => { const c = H.cart, X = c.max + c.w; g.beginPath(); g.moveTo(X + .015, -c.floor); g.lineTo(X + .015, -c.floor - .1); g.lineTo(X + .22, -c.floor); g.closePath(); }, '#4a4590', .012, .01, F.LILAC); // stop for the cart
     if (armNow && lead && w.arm.k >= HOLD && min(w.arm.x, list[0].x) < w.cart.x + H.cart.w + .15 && w.arm.y > H.cart.floor && w.arm.y < H.cart.floor + H.cart.h + .3) { const c = H.cart; g.save(); g.beginPath(); g.rect(w.cart.x - .03, -c.floor - c.h - .03, c.w + .2, c.h + .1); g.clip(); at(g, list[0].x, -list[0].y, list[0].u, () => { for (const [q, e] of [[LILAC, .014 / list[0].u], [INK, 0]]) { g.fillStyle = g.strokeStyle = q; g.lineWidth = e * 2; g.lineJoin = 'round'; F.reachOut(e ? edged(g) : g, armNow, A.lean, A.pt * 2.2); } }); g.restore(); } // his arm falls on the trolley too
@@ -200,16 +198,13 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     if (lead && list[0]?.lead && w.ready !== false) { const s = list[0]; g.lineCap = 'round'; for (const q of [-1, 1]) { const gr = g.createLinearGradient(lead.x, -lead.y, s.x + q * .262 * s.u, -(s.y + .085 * s.u)); gr.addColorStop(0, 'rgba(255,241,207,.95)'); gr.addColorStop(1, 'rgba(255,241,207,.25)'); g.strokeStyle = gr; g.lineWidth = 1.7 / cam.k; g.beginPath(); g.moveTo(lead.x, -lead.y + .05); g.lineTo(s.x + q * .262 * s.u, -(s.y + .085 * s.u)); g.stroke(); } }
     { const T = w.man.torch; if (T.on && A.net < .9 && b.mode !== 'coffin' && hypot(b.x - T.x, b.y - T.y) < T.r) { g.save(); g.beginPath(); g.arc(T.x, -T.y, T.r, 0, 7); g.clip(); g.fillStyle = INK; at(g, b.x, -b.y, 1.25, () => F.batShape(g, sin(A.pt * 20))); g.restore(); } } // the torch throws the shadow of the bat herself: seen
     if (w.moon < 1) { const q = H.moon; g.fillStyle = `rgba(15,14,42,${((1 - w.moon) * .8).toFixed(2)})`; g.fillRect(-.2, -q.y1, .12, q.y1 - q.y0); }
-    // his clothes, as far as he has them: on the wall like he is, and gone where he is too pale to hold anything
-    if (list[0]?.lead) { const s = list[0], k = strength(H, w.lamps, w.lead, s.x, s.y, w.cart.x, w.moon, w.man.torch), l = wears.filter(id => id !== w.les?.id); if (w.over === 'worn') l.push(w.les.id); if (l.length && k > .15) { g.globalAlpha = clamp((k - .15) / .3, 0, 1) * (A.bump > .2 ? .5 : 1); at(g, s.x, -s.y, s.u, () => F.wearing(g, l, A.lean)); g.globalAlpha = 1; } }
     // things
-    for (const id in w.things) { const o = w.things[id]; if (o.at === 'lock' || o.at === 'worn' || !seen(o.x)) continue; const hand = o.at === 'hand', tw = A.swingT[id] ||= { a: 0, v: 0, x: o.x }, near = lead && !held && hypot(o.x - w.head.x, o.y - w.head.y) < 2.6; let rot = 0, s = 1;
-      if (w.turning && w.turning.id !== 'kasten' && hand) continue; if (hand) rot = clamp(-A.vx * .16, -.5, .5) + sin(t * 3) * .06; else if (o.at === 'fall') rot = A.t * 9; else if (o.at === 'floor') rot = 1.35; else if (o.at[0] === 'H') rot = sin(t * 1.3 + o.x) * .05; else if (o.at === 'caretaker') { s = .62; rot = .5; }
-      if (id === w.les?.id) { if (w.dress) { const c = CLOTHES[id], q = clamp(w.dress.p / .7, 0, 1), e = q * q * (3 - 2 * q), u = w.h / F.FLOOR; F.thing(g, id, o.x, -o.y, { rot: mix(0, c.rot, e) + sin(e * PI) * .5, s: mix(1, c.s * u, e) }); } else F.thing(g, id, o.x, -o.y, { rot: o.at === 'caretaker' ? .3 : rot, s: o.at === 'caretaker' ? .8 : 1 + .06 * sin(t * 5), glow: o.at === 'caretaker' ? 0 : call || .01 }); continue; } // what this night is about calls all the time
-      if (A.hit[id] > 0) rot += sin(A.t * 22) * A.hit[id] * .5; const hangs = o.at[0] === 'H' || o.at === 'board' || (o.at === 'place' && id !== 'hebel'); F.thing(g, id, o.x, -o.y - (o.at === 'floor' ? -.17 : 0), { rot, s, glow: near && !hangs * 0 && o.at !== 'fall' && o.at !== 'caretaker' ? call || .01 : 0 }); }
-    if (held && list[0]?.lead && A.grip >= 1 && w.arm.k >= HOLD && !w.turning && !(w.dress?.p > .75) && w.over !== 'worn') F.fist(g, w.arm.x, -w.arm.y, fistSize(list[0]), w.arm.side);
+    for (const id in w.things) { const o = w.things[id]; if (!['place', 'table'].includes(o.at) || !seen(o.x) || w.dress?.id === id) continue; const near = lead && !find(w) && hypot(o.x - w.head.x, o.y - w.head.y) < 2.6; let rot = 0;
+      if (id === w.les?.id && !w.les.long) { F.thing(g, id, o.x, -o.y, { s: 1 + .06 * sin(t * 5), glow: call || .01 }); continue; } // what this night is about calls all the time
+      if (A.hit[id] > 0) rot += sin(A.t * 22) * A.hit[id] * .5; F.thing(g, id, o.x, -o.y, { rot: rot + (id === 'hebel' ? 0 : sin(t * 1.3 + o.x) * .05), glow: near && o.at === 'place' ? call || .01 : 0 }); }
+    if (held && list[0]?.lead && A.grip >= 1 && w.arm.k >= HOLD && !w.turning) F.fist(g, w.arm.x, -w.arm.y, fistSize(list[0]), w.arm.side);
     if (w.turning) { const l = H.locks.find(q => q.id === w.turning.id), box = l.id === 'kasten', p = w.turning.p, r = box ? .42 : .31; // the key comes from below, so that star or moon stay visible above it
-      if (!box && held) { F.thing(g, held, l.x, -l.y + .24, { s: .62, rot: PI + sin(p * PI) * .5 }); if (list[0]?.lead) F.fist(g, l.x, -l.y + .27, 1.05, w.arm.side); }
+      if (find(w) === l.thing) { F.thing(g, l.thing, l.x, -l.y + .24, { s: box ? .8 : .62, rot: box ? sin(p * PI) * .5 : PI + sin(p * PI) * .5 }); if (list[0]?.lead) F.fist(g, l.x, -l.y + .27, 1.05, w.arm.side); }
       g.lineCap = 'round'; for (const [c, e] of [[INK, .1], [CREAM, .055]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.arc(l.x, -l.y, r, -PI / 2, -PI / 2 + max(.05, p) * 6.283); g.stroke(); } }
     // eyes of a pale count
     if (list[0]?.lead) { const s = list[0], k = strength(H, w.lamps, w.lead, s.x, s.y, w.cart.x, w.moon, w.man.torch); if (k < HOLD && k > .045) at(g, s.x, -s.y, s.u, () => F.eyes(g, { open: eyesOpen(), look: lookAt(w, s), lean: A.lean })); }
@@ -220,20 +215,35 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
       if (h.knob) { let kx = h.knob.x - l.x, ky = l.y - h.knob.y; if (pull) { kx = m.x + dir * .3 - l.x; ky = l.y - m.y - 1.62; } else if (hang) ky += .05 + sin(min(1, (w.tm || 0) / .35) * PI) * .1; else kx += sin(A.t * 5) * A.swing[i] * .1; const nearest = !w.lamps.some(q => q.on) && abs(l.x - b.x) < 2.2 && abs(l.y - b.y) < 2.2 && b.mode !== 'toKnob'; g.save(); g.translate(l.x, -l.y); F.cord(g, kx, ky, nearest || (dark < 1 && i === 0 && !l.on) ? call || .01 : 0, l.on); g.restore(); }
       at(g, l.x, -l.y, 1, () => (h.box ? F.chandelier : F.lamp)(g, { on: l.on, pop: A.pops[i], swing: sw, hot: !l.on && i === 0 && dark < 1 })); });
     caretaker(w, on);
+    // the watch: how long a light still burns unnoticed; the monocle: where he is going
+    if (w.wears === 'uhr' && !w.man.away) w.lamps.forEach((l, i) => { if (!l.on || i === 1 || w.over) return; const k = clamp(1 - l.since / TUNE.notice[l.id], 0, 1); if (k <= 0) return; const late = k < .3 && sin(A.pt * 14) > 0; for (const [c, q] of [[INK, .11], [late ? F.RED : F.GOLD, .06]]) { g.strokeStyle = c; g.lineWidth = q; g.lineCap = 'round'; g.beginPath(); g.arc(l.x, -l.y - .1, .56, -PI / 2, -PI / 2 + k * PI * 2); g.stroke(); } });
+    if (w.wears === 'monokel' && w.man.goal && !['sit', 'catch', 'prize'].includes(w.man.mode)) { const q = w.man.goal, X = q.kind === 'home' ? H.chair.x : q.x; if (abs(X - w.man.x) > .6) { g.globalAlpha = .8 + .2 * sin(A.pt * 6); g.setLineDash([.1, .07]); g.lineDashOffset = -A.pt * .4; for (const [c, e] of [[INK, .075], [CREAM, .04]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.ellipse(X, -q.y - .03, .42, .09, 0, 0, 7); g.stroke(); } g.setLineDash([]); g.globalAlpha = .7; at(g, X, -q.y - .42, .9, () => G.lantern(g, { t: A.pt, on: false })); g.globalAlpha = 1; } }
     // bat
     if (ghost?.bat) { g.globalAlpha = .4; F.bat(g, ghost.bat.x, -ghost.bat.y, SPAN, { flap: sin(A.t * 20), dim: true }); g.globalAlpha = 1; }
-    if (b.mode === 'caught' ) { const [nx, ny] = F.netAt(A.net), inNet = A.net > .9, q = inNet ? 1 : clamp((A.net - .6) / .3, 0, 1) ** 2; F.bat(g, mix(b.x, m.x + dir * nx, q), mix(-b.y, -m.y + ny, q), SPAN, { flap: sin(A.t * 30), mood: 'oh', tilt: sin(A.t * 17) * .3 }); if (inNet) at(g, m.x + dir * nx, -m.y + ny, 1, () => F.netFront(g)); }
+    if (b.mode === 'caught') { if (A.net < .92) { const [nx, ny] = G.capAt(1), q = clamp((A.net - .5) / .4, 0, 1) ** 2; F.bat(g, mix(b.x, m.x + dir * nx, q), mix(-b.y, -m.y + ny, q), SPAN, { flap: sin(A.t * 30), mood: 'oh', tilt: sin(A.t * 17) * .3 }); } }
     else if (b.mode !== 'coffin') batNow(w);
-    effects(w); if (tall) badge(w);
+    dressing(w); effects(w); if (tall) badge(w);
   }
   /** The same context, but every filled shape also gets a rim. */
   const edged = c => new Proxy(c, { get: (t, k) => k === 'fill' ? () => { t.fill(); t.stroke(); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k], set: (t, k, v) => { t[k] = v; return true; } });
   const ring = (x, y, r, a) => { g.strokeStyle = `rgba(255,205,40,${(.85 * a).toFixed(3)})`; g.lineWidth = .03; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
   function batNow(w) {
-    const b = w.bat, t = A.pt, size = max(SPAN, 24 / cam.k), up = clamp(b.vy || 0, -2, 2), sp = hypot(b.vx || 0, b.vy || 0), scared = w.man.sees === 'bat' || w.man.alarm > .5 || A.nope > 0, bl = blink(t, 5), wob = A.nope > 0 ? sin(A.t * 26) * .45 * min(1, A.nope * 2) : A.wob > 0 ? sin(A.t * 20) * A.wob : 0; let lx = 0, ly = 0; if (w.lead >= 0) ly = .6; else { let d = 9; for (const id in w.things) { const o = w.things[id], q = hypot(o.x - b.x, o.y - b.y); if (q < d) { d = q; lx = (o.x - b.x) / q; ly = (b.y - o.y) / q; } } } if (scared) { const q = hypot(w.man.x - b.x, w.man.y + 1.4 - b.y) || 1; lx = (w.man.x - b.x) / q; ly = (b.y - w.man.y - 1.4) / q; }
-    if (b.mode === 'hang') return F.bat(g, b.x, -b.y - .15 + .01, size * 1.25, { hang: 1, blink: bl, look: [lx, ly], tilt: sin(t * 1.6) * .07 + wob, mood: scared ? 'oh' : 'smirk' });
-    if (b.mode === 'knob') return F.bat(g, b.x, -b.y - .1 + .06, size * 1.1, { hang: 1, tilt: sin(A.t * 14) * .3, look: [0, 1], mood: 'happy' });
-    const f = floor((A.t * (9 + min(5, sp * 2) + up)) * 1) , flap = [-.75, .1, .95, .3][((f % 4) + 4) % 4]; F.bat(g, b.x, -b.y + flap * .02, size, { flap, tilt: clamp((b.vx || 0) * .09, -.35, .35) + wob, look: [lx, ly], blink: bl, mood: scared ? 'oh' : 'smirk' });
+    const b = w.bat, t = A.pt, size = max(SPAN, 24 / cam.k), up = clamp(b.vy || 0, -2, 2), sp = hypot(b.vx || 0, b.vy || 0), scared = w.man.sees === 'bat' || w.man.alarm > .5 || A.nope > 0, bl = blink(t, 5), wob = A.nope > 0 ? sin(A.t * 26) * .45 * min(1, A.nope * 2) : A.wob > 0 ? sin(A.t * 20) * A.wob : 0; let lx = 0, ly = 0; if (w.lead >= 0) ly = .6; else { let d = 9; for (const id in w.things) { const o = w.things[id], q = hypot(o.x - b.x, o.y - b.y); if (o.at === 'place' && q < d) { d = q; lx = (o.x - b.x) / q; ly = (b.y - o.y) / q; } } } if (scared) { const q = hypot(w.man.x - b.x, w.man.y + 1.4 - b.y) || 1; lx = (w.man.x - b.x) / q; ly = (b.y - w.man.y - 1.4) / q; }
+    const draw = (y, sz, o) => { F.bat(g, b.x, y, sz, o); dress(w, b.x, y, sz, o); };
+    if (b.mode === 'hang') return draw(-b.y - .15 + .01, size * 1.25, { hang: 1, blink: bl, look: [lx, ly], tilt: sin(t * 1.6) * .07 + wob, mood: scared ? 'oh' : 'smirk' });
+    if (b.mode === 'knob') return draw(-b.y - .1 + .06, size * 1.1, { hang: 1, tilt: sin(A.t * 14) * .3, look: [0, 1], mood: 'happy' });
+    const f = floor((A.t * (9 + min(5, sp * 2) + up)) * 1), flap = [-.75, .1, .95, .3][((f % 4) + 4) % 4]; draw(-b.y + flap * .02, size, { flap, tilt: clamp((b.vx || 0) * .09, -.35, .35) + wob, look: [lx, ly], blink: bl, mood: scared ? 'oh' : 'smirk' });
+  }
+  /** Her one piece of clothing, and in her feet her one find. */
+  function dress(w, x, y, s, o) {
+    const id = onBatNow(w); if (id) { g.save(); g.translate(x, y); g.rotate(o.tilt || 0); g.scale(s, s); G.onBat(g, [id], { hang: !!o.hang }); g.restore(); }
+    const f = find(w); if (f && !(w.turning && H.locks.find(q => q.id === w.turning.id).thing === f) && !A.parts.some(p => p.kind === 'climb' && p.id === f)) at(g, x + (o.tilt || 0) * s * .2, y + s * (o.hang ? (id === 'hut' ? 1.24 : 1.08) : .62), 1, () => F.thing(g, f, 0, 0, { s: .52 * s / SPAN, rot: sin(A.t * 3) * .12 }));
+  }
+  /** A piece of clothing on its way: from the hand up to her, while the old one flies up out of the way. */
+  function dressing(w) {
+    const d = w.dress; if (!d) return; const b = w.bat, p = d.p, c = CLOTHES[d.id];
+    if (p < .5) { const q = clamp(p / .5, 0, 1), e = q * q * (3 - 2 * q); F.thing(g, d.id, mix(d.x, b.x, e), -mix(d.y, b.y, e) - sin(e * PI) * .25, { s: mix(1, .7, e), rot: c.rot * e + sin(e * PI) * .5 }); }
+    if (w.wears && p >= .15 && p < .8) { const q = (p - .15) / .65; g.globalAlpha = 1 - q * q; F.thing(g, w.wears, b.x - .5 * q, -b.y - .2 - 1.6 * q * q, { s: .7, rot: -q * 4 }); g.globalAlpha = 1; }
   }
   function clocks(w) { // clock in the stairwell and on the kitchen wall show the time of the night
     const m = w.clock, hm = m / 60 * PI / 6, mm = m / 60 * PI * 2; for (const [x, y, r] of [[6.42, 1.33, .15]]) { g.lineCap = 'round'; for (const [c, e] of [[INK, .022]]) { g.strokeStyle = c; g.lineWidth = e; g.beginPath(); g.moveTo(x, -y); g.lineTo(x + sin(mm) * r * .82, -y - cos(mm) * r * .82); g.moveTo(x, -y); g.lineTo(x + sin(hm) * r * .52, -y - cos(hm) * r * .52); g.stroke(); } }
@@ -247,22 +257,19 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
   function caretaker(w, on) {
     const m = w.man, t = m.torch, x = m.x, y = m.y, lit = w.lamps.some(l => l.on && lux(H, l, x, y + 1.1, .9) > 0), sit = m.mode === 'sit', ch = H.chair; if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.2) { at(g, ch.x - .02, 0, 1, () => F.chair(g, on('kueche'))); }
     if (abs(x - cam.x) < W / 2 / cam.k + 2) {
-      const dx = (t.x - x) * m.dir, dy = t.y - (y + .95), aim = dx > .05 ? clamp(atan2(-dy, dx), -1.35, 1.1) : dy > 1 ? -1.35 : dy < -.5 ? 1.1 : -.2, // while he turns round the light comes after him
-         sg = m.goal, switching = m.mode === 'switch', lamp = switching && sg ? H.lamps[sg.lamp] : null; let reach = null;
+      const sg = m.goal, switching = m.mode === 'switch', lamp = switching && sg ? H.lamps[sg.lamp] : null, lampGoal = m.mode === 'walk' && sg?.kind === 'light' && w.lamps[sg.lamp]?.on && abs(H.lamps[sg.lamp].x - x) < 3.4; let reach = null;
       if (lamp) reach = lamp.knob ? [.3, -1.62] : [(H.locks[0].x - x) * m.dir, -1.2];
-      if (t.on && m.mode !== 'catch') { const [hx, hy] = F.torchHand(aim), X = x + m.dir * hx, Y = y + hy, L = hypot(t.x - X, t.y - Y) || 1, nx = -(t.y - Y) / L, ny = (t.x - X) / L; const gr = g.createLinearGradient(X, -Y, t.x, -t.y); gr.addColorStop(0, 'rgba(255,251,233,.9)'); gr.addColorStop(1, 'rgba(255,251,233,.18)'); g.fillStyle = gr; for (let i = -6; i <= 6; i++) { const q = i / 6 * .97 * t.r, e = .017; g.beginPath(); g.moveTo(X, -Y); g.lineTo(t.x + nx * (q - e), -(t.y + ny * (q - e))); g.lineTo(t.x + nx * (q + e), -(t.y + ny * (q + e))); g.fill(); } }
-      const T = A.pt, yw = sit ? max(0, sin(T * .37 + 1) - .82) * 5.5 : 0, gone = !w.les && !m.quiet && sit && m.alarm < .1 && !['place', 'board', 'caretaker'].includes(w.things.stern.at) && 'stern', puzzle = gone && (T % 15 > 12 || (A.hm.t > 0 && A.hm.why === 'board')), hookOk = t.on && (passed(w) || (A.hm.t > 0 && A.hm.why === 'hook' && ['stern', 'mond'].find(id => w.things[id].at[0] === 'H'))), lampGoal = m.mode === 'walk' && sg?.kind === 'light' && w.lamps[sg.lamp]?.on && abs(H.lamps[sg.lamp].x - x) < 3.4;
-      g.save(); g.translate(x, -y); g.scale(m.dir, 1); F.man(g, { mode: m.mode, walk: (m.walked || 0) / .545 + (m.foot || 0), t: T, aim, torch: t.on, blink: blink(T, 9), yawn: min(1, yw), reach, fist: lampGoal || A.fist > 0, scratch: (m.mode === 'search' && sin(T * 1.7) > .1) || puzzle, net: A.net, lit, sees: !!m.sees || m.alarm > .45 }); g.restore();
+      const T = A.pt, Q = A.gh ||= { x, y, tilt: 0, drag: 0, rise: 0, shock: 0, face: m.dir, was: false }, dt = clamp(A.dt || 0, 0, .1), lp = (a, b, tau) => b + (a - b) * Math.exp(-dt / tau), vx = dt ? clamp((x - Q.x) / dt, -6, 6) * m.dir : 0, vy = dt ? clamp((y - Q.y) / dt, -3, 3) : 0, gliding = m.mode === 'walk' || m.mode === 'home'; Q.x = x; Q.y = y;
+      if (A.dt === 0) { Q.tilt = gliding ? .16 : 0; Q.drag = gliding ? .26 : 0; Q.rise = 0; Q.face = m.dir; Q.shock = 0; } else { Q.tilt = lp(Q.tilt, clamp(vx * .13, -.1, .3), .25); Q.drag = lp(Q.drag, vx * .22, .35); Q.rise = lp(Q.rise, vy, .35); Q.face = lp(Q.face, m.dir, .07); }
+      if (m.mode === 'stare' && !Q.was) Q.shock = 1; Q.was = m.mode === 'stare'; Q.shock = max(0, Q.shock - dt / .7);
+      const mood = m.mode === 'prize' ? 'happy' : m.mode === 'stare' ? 'shock' : sg?.kind === 'bat' ? 'hunt' : m.sees || m.alarm > .3 || m.mode === 'search' ? 'sus' : 'calm', cargo = m.carries[0], flying = A.parts.some(p => p.kind === 'hat');
+      g.save(); g.translate(x, -y); g.scale(abs(Q.face) < .25 ? .25 * (Q.face < 0 ? -1 : 1) : Q.face, 1); G.ghost(g, { t: T, tilt: Q.tilt, drag: Q.drag, rise: Q.rise, shock: Q.shock, mood, sit, sip: sit ? clamp(sin(T * .45) * 4 - 3, 0, 1) : 0, reach, catch: A.net, hat: !!m.hat && !flying, lit, blink: blink(T, 9), inside: cargo ? c => F.thing(c, cargo, 0, 0, { s: .8 }) : null }); g.restore();
+      if (t.on && m.mode !== 'catch') at(g, t.x, -t.y, 1, () => G.lantern(g, { t: T, swing: clamp(-vx * m.dir * .1, -.3, .3) }));
       const by = -(y + (sit ? 1.95 : 2.05)); if (m.alarm > .03) { const a = m.alarm, hot = m.sees || m.mode === 'stare' || m.mode === 'catch' || sg?.kind === 'bat', s = .55 + .45 * a; at(g, x, by, s, () => sign(hot && (a > .55 || sg?.kind === 'bat') ? '!' : '?', a, hot)); } // question mark that fills up
-      else if (m.mode === 'walk' && lampGoal && sin(T * 2) > -.2) at(g, x - m.dir * .1, by, 1, () => mutter(T)); else if (puzzle) thought(x + .02, by - .1, gone, false); else if (hookOk) thought(x - m.dir * .1, by - .1, hookOk, true); else if (A.hm.t > 0 && A.hm.why === 'light') at(g, x + .05, by, 1, () => mutter(T)); else if (sit && yw < .1 && !w.lamps.some((l, i) => l.on && i !== 1) && sin(T * .9) > .6) note(x, by, T); else if ((m.mode === 'walk' || m.mode === 'home') && !m.quiet && sin(T * 1.3) > -.3) note(x, by, T); // on his way he whistles as long as nothing is wrong
+      else if (m.mode === 'walk' && lampGoal && sin(T * 2) > -.2) at(g, x - m.dir * .1, by, 1, () => mutter(T)); else if (A.hm.t > 0 && A.hm.why === 'light') at(g, x + .05, by, 1, () => mutter(T)); else if (sit && !w.lamps.some((l, i) => l.on && i !== 1) && sin(T * .9) > .6) note(x, by, T); else if ((m.mode === 'walk' || m.mode === 'home') && sin(T * 1.3) > -.3) note(x, by, T); // on his way he whistles as long as nothing is wrong
     }
     if (abs(ch.x - cam.x) < W / 2 / cam.k + 1.6) at(g, ch.x + .78, 0, 1, () => F.table(g, on('kueche')));
   }
-  /** A key on a hook that lies in his light: in order for him, that is what hooks are for. */
-  const passed = w => { const t = w.man.torch; for (const id of ['stern', 'mond']) { const o = w.things[id]; if (o.at[0] === 'H' && hypot(o.x - t.x, o.y - t.y) < t.r + .1) return id; } return null; };
-  /** What he thinks: a key on its hook with a tick (fine), or an empty hook with a question mark (where is it?). */
-  function thought(x, y, id, fine) { at(g, x, y, 1, () => { for (const [a, b, r] of [[-.02, .27, .035], [.03, .19, .055]]) F.outlined(g, () => { g.beginPath(); g.arc(a, b, r, 0, 7); }, CREAM, .014, 0); F.outlined(g, () => { g.beginPath(); g.ellipse(.06, -.08, .36, .24, 0, 0, 7); }, CREAM, .018, .01);
-    if (fine) { F.hook(g, -.08, -.1); F.thing(g, id, -.08, -.08, { s: .62 }); g.strokeStyle = F.GREEN; g.lineWidth = .05; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(.12, -.08); g.lineTo(.19, 0); g.lineTo(.3, -.18); g.stroke(); } else { F.hook(g, -.06, -.02); at(g, .2, -.08, .8, () => sign('?', 0, false)); } }); }
   function sign(c, a, hot) { g.save(); g.lineJoin = 'round'; F.outlined(g, () => { g.beginPath(); g.moveTo(-.04, .2); g.lineTo(.03, .32); g.lineTo(.08, .19); g.arc(0, 0, .21, 1.2, 1.2 + 6); g.closePath(); }, hot ? '#d63c30' : CREAM, .02, .016, CREAM); if (!hot) { g.save(); g.beginPath(); g.arc(0, 0, .19, 0, 7); g.clip(); g.fillStyle = '#ffcd28'; g.fillRect(-.3, .2 - .4 * a, .6, .5); g.restore(); } g.strokeStyle = hot ? CREAM : INK; g.fillStyle = g.strokeStyle; g.lineWidth = .055; g.lineCap = 'round'; g.beginPath(); if (c === '!') { g.moveTo(0, -.11); g.lineTo(0, .015); } else { g.arc(0, -.055, .058, -2.9, .9); g.quadraticCurveTo(.0, .02, 0, .035); } g.stroke(); g.beginPath(); g.arc(0, .115, .03, 0, 7); g.fill(); g.restore(); }
   function mutter(T) { F.outlined(g, () => { g.beginPath(); g.moveTo(-.05, .14); g.lineTo(.02, .27); g.lineTo(.09, .13); g.ellipse(0, 0, .3, .15, 0, 1.2, 1.2 + 6); g.closePath(); }, CREAM, .016, .01); g.strokeStyle = INK; g.lineWidth = .026; g.beginPath(); for (let i = 0; i <= 16; i++) { const x = -.2 + i * .025, y = sin(i * 1.9 + floor(T * 5)) * .05 * (i % 5 ? 1 : .2); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
   /** On a phone he is often outside the picture: a badge at that edge, at his height, larger as he comes nearer. */
@@ -271,7 +278,7 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     const near = clamp(1.25 - off / 5, .5, 1), hot = m.sees || m.mode === 'stare' || m.goal?.kind === 'bat', K = dpr, r = (15 + 13 * near) * A.badge, [, y0] = toS(0, m.y + 1.35), x = side > 0 ? W - r - 9 : r + 9, y = clamp(y0, 80, Hh - 50) + (up ? abs(sin(A.pt * 7)) * -3 : 0); g.setTransform(K * r, 0, 0, K * r, x * K, y * K); g.lineJoin = g.lineCap = 'round';
     F.outlined(g, () => { g.beginPath(); g.arc(0, 0, 1, .42, 5.863); g.lineTo(1.32, 0); g.closePath(); if (side < 0) { g.beginPath(); g.arc(0, 0, 1, 3.5616, 2.7216 + 6.2832); g.lineTo(-1.32, 0); g.closePath(); } }, hot ? F.RED : '#565098', .09, .07);
     g.save(); g.scale(side, 1); // his cap, nose and moustache
-    F.outlined(g, () => { g.beginPath(); g.arc(-.05, .12, .5, 0, 7); }, '#e9a06f', .05, 0); F.outlined(g, () => { g.beginPath(); g.moveTo(-.62, -.02); g.quadraticCurveTo(-.66, -.68, -.05, -.7); g.quadraticCurveTo(.5, -.68, .48, -.16); g.lineTo(.74, -.08); g.quadraticCurveTo(.74, .02, .5, .0); g.quadraticCurveTo(-.05, -.16, -.62, -.02); g.closePath(); }, F.BLUE, .05, 0); g.fillStyle = F.GOLD; g.beginPath(); g.arc(.2, -.4, .1, 0, 7); g.fill();
+    F.outlined(g, () => { g.beginPath(); g.arc(-.05, .12, .5, 0, 7); }, '#cfe0ee', .05, 0); F.outlined(g, () => { g.beginPath(); g.moveTo(-.62, -.02); g.quadraticCurveTo(-.66, -.68, -.05, -.7); g.quadraticCurveTo(.5, -.68, .48, -.16); g.lineTo(.74, -.08); g.quadraticCurveTo(.74, .02, .5, .0); g.quadraticCurveTo(-.05, -.16, -.62, -.02); g.closePath(); }, F.BLUE, .05, 0); g.fillStyle = F.GOLD; g.beginPath(); g.arc(.2, -.4, .1, 0, 7); g.fill();
     F.outlined(g, () => { g.beginPath(); g.moveTo(-.12, .42); g.quadraticCurveTo(.12, .2, .5, .36); g.quadraticCurveTo(.3, .56, -.12, .42); g.closePath(); }, '#e9e4f2', .035, 0); F.outlined(g, () => { g.beginPath(); g.arc(.4, .18, .15, 0, 7); }, '#f0805a', .04, 0); g.fillStyle = INK; g.beginPath(); g.arc(.12, .1, .06, 0, 7); g.fill(); g.restore();
     if (m.alarm > .05 || hot) { g.setTransform(K * r * 2.6, 0, 0, K * r * 2.6, (x - side * r * .55) * K, (y - r * 1.25) * K); sign(hot ? '!' : '?', m.alarm, hot); }
   }
@@ -286,10 +293,10 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
     const x = e.x, y = e.y; switch (e.e) {
       case 'light': { const l = H.lamps.find(q => q.id === e.lamp), big = l.id === 'leuchter'; if (e.on) { add({ kind: 'burst', x: l.x, y: l.y, life: big ? .7 : .4, r: big ? 3 : 1.1, n: big ? 30 : 16, col: '#fff1cf' }); if (big) { A.shake = 1; A.show = 1.8; } } else { add({ kind: 'puff', x: l.x, y: l.y - .05, vy: .25, life: .9, s: .12 }); if (A.last) flits(big ? 14 : 8, A.last.x, A.last.floor + A.last.h * .7, A.last.h * .6); } break; }
       case 'knob': add({ kind: 'burst', x, y, life: .25, r: .3, n: 8, col: '#fff1cf' }); break;
-      case 'grab': add({ kind: 'burst', x, y, life: .35, r: .42, n: 10, col: '#ffcd28' }); break;
-      case 'hook': case 'board': add({ kind: 'burst', x, y, life: .4, r: .38, n: 8, col: '#ffcd28' }); break;
+      case 'grab': add({ kind: 'burst', x, y, life: .35, r: .42, n: 10, col: '#ffcd28' }); if (e.id !== 'cart' && !now?.dress) add({ kind: 'climb', id: e.id, x0: x, y0: y, x, y, life: .4 }); break;
+      case 'hat': add({ kind: 'hat', x0: x, y0: y, x, y, life: .7 }); break;
+      case 'back': add({ kind: 'burst', x, y, life: .5, r: .4, n: 10, col: '#fff1cf' }); break;
       case 'lock': add({ kind: 'burst', x, y, life: .6, r: .8, n: 16, col: '#ffcd28' }); A.shake = .5; break;
-      case 'clang': add({ kind: 'burst', x, y: y - .15, life: .4, r: .6, n: 12, col: '#fff1cf' }); add({ kind: 'wave', x, y: y - .2, life: .8, r: 1.7 }); A.shake = .6; break;
       case 'bump': bump(e.side || e.dir || (e.x > 6 ? 1 : -1), x, y); break;
       case 'nope': A.nope = .8; A.hit[e.id] = .9; add({ kind: 'burst', x, y, life: .3, r: .3, n: 6, col: '#fff1cf' }); if (e.id === 'kasten') A.need = 2.4; break; // she has no hands
       case 'poke': if (e.id === 'bat') A.wob = .6; else if (e.id === 'graf') { A.open = 0; A.shock = max(A.shock, .7); } else if (e.id === 'man') A.fist = .9; else if (e.id) A.hit[e.id] = .9; else { const f = FACES.find(q => abs(q[0] - x) < q[2] * .5 && abs(q[1] - y) < q[2] * .6); if (f) A.peek = { x: f[0], y: f[1], h: f[2], t: 1.3 }; else add({ kind: 'puff', x, y, vy: .15, life: .5, s: .08 }); } break;
@@ -297,7 +304,6 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
       case 'chase': A.fist = 1.4; break;
       case 'fade': case 'wipe': A.shock = .9; flits(e.e === 'wipe' ? 6 : 3, x, y, .5); break;
       case 'step': add({ kind: 'puff', x, y: y + .05, vy: .1, life: .35, s: .06 }); break;
-      case 'pick': add({ kind: 'burst', x, y, life: .3, r: .3, n: 6, col: '#fff1cf' }); break;
       case 'caught': A.shake = 1; add({ kind: 'burst', x, y, life: .5, r: .9, n: 14, col: '#fff1cf' }); break;
       case 'worn': A.shake = .6; add({ kind: 'burst', x, y, life: .8, r: 1, n: 20, col: '#ffcd28' }); add({ kind: 'wave', x, y, life: 1, r: 1.6 }); flits(10, x, y, .6); break;
       case 'won': add({ kind: 'wave', x: 9.8, y: 4, life: 1.4, r: 3 }); flits(14, 9.8, 4.2, 1); break;
@@ -309,6 +315,8 @@ export function createView(glCanvas, inkCanvas, { low = false } = {}) {
       else if (p.kind === 'wave') { g.strokeStyle = CREAM; g.lineWidth = .02; for (const q of [0, .22]) { const r = p.r * clamp(f - q, 0, 1); if (r > 0) { g.globalAlpha = (1 - f) * .8; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } } }
       else if (p.kind === 'puff') { g.globalAlpha = (1 - f) * .7; g.strokeStyle = F.LILAC; g.lineWidth = .018; for (const q of [-1, 0, 1]) { g.beginPath(); g.arc(x + q * p.s * (1 + f), y - abs(q) * .02 - f * p.s, p.s * (.5 + f * .6), 0, 7); g.stroke(); } }
       else if (p.kind === 'flit') { g.globalAlpha = 1 - f * f; at(g, x, y, p.s * 2, () => { const fl = sin(p.age * 40 + p.x * 9); g.fillStyle = g.strokeStyle = F.LILAC; g.lineWidth = .09; g.lineJoin = 'round'; F.batShape(g, fl); g.fillStyle = INK; at(g, 0, 0, .86, () => F.batShape(g, fl)); }); }
+      else if (p.kind === 'climb' && now) { const b = now.bat, e = f * f * (3 - 2 * f); F.thing(g, p.id, mix(p.x0, b.x, e), -mix(p.y0, b.y - .25, e), { s: mix(1, .66, e), rot: sin(e * PI) * .7 }); }
+      else if (p.kind === 'hat' && now) { const m = now.man, e = f * f * (3 - 2 * f); F.thing(g, 'hut', mix(p.x0, m.x, e), -mix(p.y0, m.y + 1.75, e) - sin(e * PI) * .5, { s: .8, rot: e * 6.283 }); }
       g.globalAlpha = 1; }
   }
 

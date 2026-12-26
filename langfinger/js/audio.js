@@ -1,7 +1,7 @@
 // The house as a machine that plays itself. All sound is synthesised here, nothing is loaded.
 //   the count IS the bass    no count: drums only, quiet     black: full     pale: thin     in the torch circle: gone
 //   his height               deeper octave and distortion fade in, the five-metre count is the loudest place of the house
-//   the caretaker, calm      his steps are the beat and he whistles his own tune: it answers the riff, then both play together. The house
+//   the caretaker, calm      his lantern's squeak is the beat and he whistles his own tune: it answers the riff, then both play together. The house
 //                            swings along with him: finger snaps, brushes, a clean guitar. Louder the closer he is
 //   the caretaker, startled  the whistle breaks off in the middle of a note, the swing becomes straight and a distorted guitar doubles the riff
 //   p.heat 0..1 is the way between the two: up in a quarter of a second, down in five; p.stroll is how much of the calm music there is
@@ -9,6 +9,7 @@
 // Two pieces on one clock (132 a minute): "bass", and "ruhig", the same theme in half time with a shuffle.
 import { HOUSE } from './house.js';
 import { strength } from './light.js';
+import { find } from './sim.js';
 
 export const BPM = 132;
 const SIX = 60 / BPM / 4, E2 = 40, E5 = 76;
@@ -209,7 +210,7 @@ export function createAudio(opt = {}) {
   const off = (a, b) => ((a - b) % 4 + 6) % 4 - 2; // distance from the beat, -2..2 sixteenths
   function look(w, dt) {
     const m = w.man, tc = m && m.torch, on = w.lead >= 0 && !w.over, me = on ? w.head : w.bat;
-    p.live = !w.over; p.on = on; p.held = w.held; p.prog = w.locks ? Object.values(w.locks).filter(Boolean).length : 0;
+    p.live = !w.over; p.on = on; p.held = w.held || find(w); p.prog = w.locks ? Object.values(w.locks).filter(Boolean).length : 0;
     if (on) {
       p.size = lim(Math.log2(Math.max(1, w.h)) / Math.log2(5.4));
       const armOut = w.arm && w.arm.out > .25, at = armOut ? w.arm : { x: w.head.x, y: w.head.y - w.h * .2 }, dark = tc && { ...tc, on: false }; // what makes him pale besides the torch
@@ -221,10 +222,10 @@ export function createAudio(opt = {}) {
       p.left = 1 - gone;
     }
     const v = last && last.on === on && dt > 0 ? Math.sqrt((me.x - last.x) ** 2 + (me.y - last.y) ** 2) / dt : 0; p.run += (lim(v / 1.6) - p.run) * Math.min(1, dt * 6); last = { on, x: me.x, y: me.y };
-    p.about = !!m && m.mode !== 'sit' && !w.over; p.sees = p.about && (!!m.sees || m.alarm > .3 || m.mode === 'catch');
+    p.about = !!m && m.mode !== 'sit' && m.mode !== 'prize' && !w.over; p.sees = p.about && (!!m.sees || m.alarm > .3 || m.mode === 'catch');
     if (m) { const dx = m.x - me.x, dy = (m.y + 1 - me.y) * .8; p.near = p.sees ? 1 : lim(1.12 - Math.sqrt(dx * dx + dy * dy) / 7); p.pan = lim(dx / 6, -.8, .8); }
-    // his mood. Startled: he sees something, runs after it or goes for a noise. The way back is slow
-    const g = m && m.goal, hot = p.about && (p.sees || m.mode === 'stare' || g?.kind === 'bat' || g?.kind === 'noise'), al = m && !w.over ? m.alarm : 0, want = hot ? (g?.kind === 'noise' && !p.sees ? .8 : 1) : al > .1 && p.about ? .35 : 0, was = p.heat;
+    // his mood. Startled: he sees something or comes after it. The way back is slow
+    const g = m && m.goal, hot = p.about && (p.sees || m.mode === 'stare' || g?.kind === 'bat'), al = m && !w.over ? m.alarm : 0, want = hot ? 1 : al > .1 && p.about ? .35 : 0, was = p.heat;
     if (want > p.heat) p.heat = Math.min(want, p.heat + dt * 4.5); else { cool = hot ? 1.5 : Math.max(0, cool - dt); if (!cool) p.heat = Math.max(want, p.heat - dt * .24); } if (hot && !p.hot && was < .5) { p.hit = true; if (C && !muted) { hiss(C.currentTime + .004, { f: 700, to: 5200, q: 2.5, a: .16, d: .07, v: 1.3, out: N.music }); } } p.hot = hot; // a slide down the strings, then the stroke on the next beat
     const calm = !hot && al < .12 && p.heat < .3, st = p.live && p.about ? 1 - p.heat : 0; p.stroll += (st * (calm ? 1 : .4) - p.stroll) * Math.min(1, dt * (hot ? 14 : 1.6));
     const tune = p.live && calm && (p.about || !!m && !m.away && !p.on && p.near > .3); if (p.tune && !tune) hush(!w.over && (hot || al >= .12)); p.tune = tune; // at his table he whistles only for those who sit in the dark near him
@@ -278,26 +279,23 @@ export function createAudio(opt = {}) {
           [0, 7, 12, 15, 19, 24, 27, 31].forEach((k, i) => tone(t + .22 + i * .055, hz(E5 + k), { d: .9, v: .17 })); hiss(t + .2, { type: 'highpass', f: 5000, a: .16, d: 1.1, v: .22 });
         } else { metal(t, 2100, .4, .12); tone(t, 330, { type: 'triangle', a: .04, to: 659, d: .25, v: .26 }); }
       }
-      if (e === 'grab') { hiss(t, { f: 1100, to: 500, q: 1.2, d: .08, v: .8 }); tone(t, 210, { type: 'triangle', to: 120, d: .1, v: .4 }); const g = grid(t + .02); if (ev.id === 'cart') { tone(g, 190, { type: 'sawtooth', to: 260, d: .22, v: .2 }); } else { metal(g, own, .35, .13); tone(g + SIX, own * 1.5, { d: .3, v: .12 }); } }
-      if (e === 'drop') tone(t, 900, { type: 'triangle', to: 260, d: .3, v: .32 });
-      if (e === 'clang') { duck(t, .45, .7); const f = ev.id === 'hebel' ? 310 : ev.id === 'stern' ? 620 : 520; metal(t, f, 1.1, .34); hiss(t, { type: 'highpass', f: 2800, d: .5, v: .6 }); metal(t + .16, f * 1.07, .5, .2); metal(t + .27, f * .98, .4, .12); metal(t + .34, f * 1.03, .3, .08); }
-      if (e === 'hook') { keys(t, 1980, 3, .1); const g = grid(t + .02); tone(g, 659, { type: 'triangle', d: .16, v: .22 }); tone(g + SIX * 2, 988, { type: 'triangle', d: .35, v: .22 }); }
+      if (e === 'grab') { hiss(t, { f: 1100, to: 500, q: 1.2, d: .08, v: .8 }); tone(t, 210, { type: 'triangle', to: 120, d: .1, v: .4 }); const g = grid(t + .02); if (ev.id === 'cart') { tone(g, 190, { type: 'sawtooth', to: 260, d: .22, v: .2 }); } else { metal(g, own, .35, .13); tone(g + SIX, own * 1.5, { d: .3, v: .12 }); tone(t + .05, 520, { type: 'triangle', a: .02, to: 1560, d: .32, v: .16 }); } }
+      if (e === 'hat') { mumble(t, 150, 190, .3, .9, .25); mumble(t + .36, 190, 130, .34, .9, .2); tone(grid(t + .5), hz(E5 + 7), { type: 'triangle', d: .3, v: .14 }); }
+      if (e === 'back') metal(t, own, .3, .1);
       if (e === 'turn') { hiss(t, { f: 2600, to: 3800, q: 4, d: .07, v: .7 }); }
       if (e === 'lock') { duck(t, .6, .5); hiss(t, { f: 1200, q: 1.5, d: .04, v: 1.4 }); tone(t, 170, { type: 'triangle', to: 80, d: .14, v: .6 }); hiss(t + .09, { f: 2400, q: 2, d: .03, v: 1.1 }); metal(t, 240, .4, .2); const g = grid(t + .05); [0, 3, 2, 7, 12].forEach((k, i) => tone(g + i * SIX, hz(E5 + k), { type: 'triangle', d: i === 4 ? .6 : .13, v: .22 })); } // the head of the theme, quick
       if (e === 'fade') { hiss(t, { f: 1500, to: 400, q: 1.5, a: .04, d: .34, v: .6 }); tone(t, 330, { type: 'triangle', a: .02, to: 140, d: .3, v: .22 }); }
       if (e === 'wipe') { hiss(t, { type: 'highpass', f: 2500, to: 7000, a: .05, d: .16, v: .5 }); tone(t, 1400, { type: 'sawtooth', to: 180, d: .14, v: .13 }); }
-      if (e === 'note' && C.currentTime - lastSay > .25) { lastSay = C.currentTime; if (ev.why === 'bat') { mumble(t, 210, 330, .22, 1.5, 1.6); tone(grid(t), 1319, { type: 'square', d: .3, v: .12, out: N.man.in }); } else if (ev.why === 'noise') { mumble(t, 130, 105, .13, 1.1, .6); mumble(t + .19, 150, 240, .24, 1.3, 1.3); } else if (ev.why === 'count') mumble(t, 240, 150, .3, 1.4, 1.5); else mumble(t, 118, 190, .28, 1.1, .2); } // He! / Hä, was? / Huch! / Hm?
+      if (e === 'note' && C.currentTime - lastSay > .25) { lastSay = C.currentTime; if (ev.why === 'bat') { mumble(t, 210, 330, .22, 1.5, 1.6); tone(grid(t), 1319, { type: 'square', d: .3, v: .12, out: N.man.in }); } else if (ev.why === 'count') mumble(t, 240, 150, .3, 1.4, 1.5); else mumble(t, 118, 190, .28, 1.1, .2); } // He! / Hä, was? / Huch! / Hm?
       if (e === 'step') {
         const err = off(phase(), 0); if (p.on) nudge = Math.abs(err) < .2 ? 0 : err * .6; else { next += err * SIX; nudge = 0; } // his feet lead the beat
-        const g = Math.abs(err) < .35 ? t : grid(t), v = .8 + 1.4 * p.near; if (p.live) { hiss(g, { f: ev.foot ? 260 : 310, q: 1.6, d: .07, v: 1.7 * v, out: N.man.in }); tone(g, 170, { type: 'triangle', a: .002, to: 75, d: .08, v: .5 * v, out: N.man.in }); hiss(g + .035, { f: 1500, q: 1.5, d: .025, v: .45 * v, out: N.man.in }); }
+        const g = Math.abs(err) < .35 ? t : grid(t), v = .8 + 1.4 * p.near; if (p.live) { const f = ev.foot ? 1480 : 1320; tone(g, f, { type: 'triangle', a: .006, to: f * 1.22, d: .06, v: .13 * v, out: N.man.in }); tone(g + .075, f * 1.18, { type: 'triangle', a: .004, to: f * .93, d: .05, v: .09 * v, out: N.man.in }); hiss(g, { f: 520, q: 1.4, d: .05, v: .6 * v, out: N.man.in }); } // the handle of his lantern squeaks, on the beat his feet had
       }
       if (e === 'bump') { tone(t, 210, { type: 'triangle', a: .002, to: 95, d: .13, v: .6 }); tone(t, 560, { type: 'triangle', a: .002, to: 330, d: .09, v: .5 }); hiss(t, { f: 900, q: 1.2, d: .06, v: 1.6 }); } // he runs his head against it
       if (e === 'nope') { hiss(t, { f: 2100, q: 3, d: .02, v: 1.2 }); metal(t, own, .25, .1); tone(t + .12, 1500, { type: 'triangle', to: 1050, d: .09, v: .2 }); tone(t + .26, 1350, { type: 'triangle', to: 850, d: .13, v: .2 }); } // a peck, and a squeaked no
       if (e === 'poke' && ev.id) { if (ev.id === 'bat') { tone(t, 1700, { type: 'triangle', to: 2500, d: .07, v: .2 }); tone(t + .09, 2200, { type: 'triangle', to: 1500, d: .1, v: .18 }); } else if (ev.id === 'graf') tone(t, 175, { type: 'sawtooth', a: .03, to: 262, d: .24, v: .4 }); else if (ev.id === 'man') mumble(t, 140, 190, .16, 1.1, .5); else metal(t, own, .2, .08); }
       if (e === 'hm' && C.currentTime - lastSay > .25) { lastSay = C.currentTime; mumble(t, 112, 165, .34, .8, .15); } // Hmm?
       if (e === 'chase') { mumble(t, 200, 260, .14, 1.4, 1.6); mumble(t + .2, 240, 170, .22, 1.4, 1.6); }
-      if (e === 'pick') { mumble(t, 125, 100, .2, .9, .3); keys(t + .16, own * 1.5, 3, .1, N.man.in); }
-      if (e === 'board') { tone(t, 420, { type: 'triangle', to: 260, d: .06, v: .3, out: N.man.in }); keys(t + .03, 1650, 5, .13, N.man.in); }
       if (e === 'cloud') hiss(t, { f: ev.on ? 700 : 420, to: ev.on ? 380 : 900, q: .9, a: .7, d: .9, v: .75 });
       if (e === 'cart' && ev.moving) { tone(t, 620, { type: 'sawtooth', a: .03, to: 890, d: .12, v: .05 }); tone(t + .17, 780, { type: 'sawtooth', a: .02, to: 560, d: .1, v: .045 }); }
       if (e === 'cart' && !ev.moving) hiss(t, { f: 380, q: 1, d: .06, v: .9 });
