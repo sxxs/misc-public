@@ -23,10 +23,12 @@ async function rechtzeitig(wer, text) {
   let uhr; const zuSpaet = new Promise(r => { uhr = setTimeout(r, da ? geduld : Math.min(geduld, 900), 'spaet'); }), p = await Promise.race([liste.then(() => { const id = kennung(wer, text); return da.has(id) ? lade(id) : null; }), zuSpaet]); clearTimeout(uhr);
   if (p === 'spaet') geduld = 200; else if (p?.buf) { geduld = GEDULD; return p; } return null;
 }
+/* how a voice sounds until the next change of place: v its volume, tief a low-pass in Hz (through a pillow). null: as recorded */
+const farbe = {}; export function klangfarbe(wer, o) { if (o) farbe[wer] = { ...farbe[wer], ...o }; else if (wer) delete farbe[wer]; else for (const k in farbe) delete farbe[k]; }
 /* returns null if there is no recording, else { dauer, stand() -> {laut, anteil, fertig} } */
 export async function sprich(wer, text, x = 0) {
   if (!ac) return null; const p = await rechtzeitig(wer, text); if (!p) return null;
-  still(); const q = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner(); q.buffer = p.buf; pan.pan.value = x; q.connect(g).connect(pan).connect(bus.stimme); q.start(); const t0 = jetzt(), spaet = Math.min(.4, ac.outputLatency || ac.baseLatency || 0); // lips wait for the loudspeaker, wireless ones are late
+  still(); const q = ac.createBufferSource(), g = ac.createGain(), pan = ac.createStereoPanner(); q.buffer = p.buf; pan.pan.value = x; const { v = 1, tief } = farbe[wer] ?? {}; g.gain.value = v; let ende = q.connect(g); if (tief) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = tief; lp.Q.value = .5; ende = ende.connect(lp); } ende.connect(pan).connect(bus.stimme); q.start(); const t0 = jetzt(), spaet = Math.min(.4, ac.outputLatency || ac.baseLatency || 0); // lips wait for the loudspeaker, wireless ones are late
   laeuft = { q, g };
   return { dauer: p.buf.duration, stand() { const t = Math.max(0, (jetzt() - t0) / 1000 - spaet), i = Math.min(p.kurve.laut.length - 1, t * 50 | 0); return { laut: t < p.buf.duration ? p.kurve.laut[i] : 0, anteil: p.kurve.anteil[i], fertig: t >= p.buf.duration }; } };
 }

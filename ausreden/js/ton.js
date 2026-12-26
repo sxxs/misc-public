@@ -89,6 +89,23 @@ export const fx = {
   },
   stempel() { const t = ac.currentTime; klang(t, { f: 150, f2: 60, d: .11, v: .55 }); rausch(t, { f: 900, q: .7, d: .045, v: .45 }); },
   tusch() { if (tuschBuf) { const q = ac.createBufferSource(); q.buffer = tuschBuf; q.connect(bus.fx); q.start(); tuschBis = ac.currentTime + 1.7; } },
+  // episode 8
+  /* an old cistern: a pull, a rush, a gurgle, and then it takes its time to fill */
+  spuelung() { const t = ac.currentTime; klang(t, { typ: 'triangle', f: 420, f2: 300, d: .05, v: .3, x: -.7 }); rausch(t + .1, { typ: 'lowpass', f: 2400, f2: 420, a: .12, d: 1.7, v: .85, x: -.7 }); rausch(t + .2, { f: 900, f2: 380, q: 1.2, a: .3, d: 1.4, v: .4, x: -.6 }); for (let i = 0; i < 9; i++) klang(t + 1.35 + i * .085, { f: 300 - i * 14 + Math.random() * 60, f2: 150, a: .01, d: .07, v: .2, x: -.7 }); rausch(t + 1.9, { typ: 'highpass', f: 3600, a: .5, d: 1.6, v: .05, x: -.7 }); },
+  /* somebody in boots walks over the boards, from left to right */
+  schritte() { const t = ac.currentTime; for (let i = 0; i < 5; i++) { const z = t + i * .36 + (i % 2) * .03, x = -.7 + i * .3; klang(z, { f: 118, f2: 46, d: .17, v: .55, x }); rausch(z, { typ: 'lowpass', f: 520, d: .07, v: .34, x }); klang(z + .1, { typ: 'triangle', f: 210 + (i % 3) * 24, f2: 180, a: .02, d: .06, v: .05, x }); } },
+  /* old wood under load: a slow, stepping creak */
+  knarz(x = 0) { const t = ac.currentTime, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(46, t); o.frequency.linearRampToValueAtTime(92, t + .34); o.frequency.linearRampToValueAtTime(58, t + .75); b.type = 'bandpass'; b.Q.value = 7; b.frequency.setValueAtTime(520, t); b.frequency.linearRampToValueAtTime(1150, t + .4); b.frequency.linearRampToValueAtTime(700, t + .75); env(g, t, .06, .5, .72); o.connect(b).connect(g).connect(pan(x, bus.fx)); o.start(t); o.stop(t + .85); },
+  tropf(v = 1, x = 0) { const t = ac.currentTime; klang(t, { f: 880, f2: 1500, a: .002, d: .05, v: .34 * v, x }); klang(t + .045, { f: 620, f2: 1050, a: .003, d: .075, v: .24 * v, x }); },
+  knack(x = 0) { const t = ac.currentTime; for (const [z, v] of [[0, 1], [.07, .5], [.19, .75]]) { rausch(t + z, { f: 1900, q: 1.8, a: .001, d: .035, v: .6 * v, x }); klang(t + z, { typ: 'triangle', f: 330, f2: 120, d: .07, v: .4 * v, x }); } }, // a board cracks, it does not break
+  /* a very soft landing on feathers */
+  pfumpf(v = 1) { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 900, f2: 160, a: .012, d: .42, v: 1 * v, x: -.3 }); klang(t, { f: 130, f2: 52, a: .01, d: .3, v: .5 * v, x: -.3 }); rausch(t + .12, { f: 2600, f2: 1500, q: .6, a: .15, d: .6, v: .07 * v, x: -.3 }); },
+  riegel(x = 0) { const t = ac.currentTime; rausch(t, { f: 2600, q: 2, a: .004, d: .05, v: .2, x }); for (const [z, v] of [[.05, 1], [.1, .4]]) { klang(t + z, { typ: 'triangle', f: 980, f2: 620, d: .06, v: .4 * v, x }); klang(t + z, { f: 260, f2: 120, d: .09, v: .6 * v, x }); rausch(t + z, { f: 3000, q: 1.4, d: .03, v: .5 * v, x }); } },
+  schirm() { const t = ac.currentTime; rausch(t, { f: 700, f2: 2600, q: .7, a: .05, d: .12, v: .5 }); klang(t + .13, { f: 190, f2: 80, d: .1, v: .5 }); rausch(t + .13, { f: 1500, q: .8, d: .05, v: .5 }); },
+  /* the flat hand on a back, with a label in it. Has to be heard over the telephone */
+  batsch(x = .3) { const t = ac.currentTime; rausch(t, { f: 1500, q: .5, a: .001, d: .09, v: 1.1, x }); rausch(t, { typ: 'highpass', f: 3200, a: .001, d: .035, v: .5, x }); klang(t, { f: 260, f2: 90, d: .11, v: .7, x }); },
+  kritzel() { const t = ac.currentTime; rausch(t, { f: 3000, f2: 4200, q: 2.2, a: .02, d: .09, v: .3, x: .3 }); rausch(t + .15, { f: 3600, f2: 5600, q: 2.2, a: .03, d: .2, v: .34, x: .3 }); }, // a tick with a pencil
+  grille(n = 3) { const t = ac.currentTime; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) klang(t + i * .72 + k * .05, { f: 4300 + (k % 2) * 60, a: .008, d: .03, v: .055, x: -.55 }); },
   // "Griffe": one paper or wood sound per family, unpitched so that it fits any music; k = chain length
   griff(art, k) {
     const t = ac.currentTime, v = Math.min(1, .55 + k * .07), h = 1 + Math.min(k, 8) * .045;

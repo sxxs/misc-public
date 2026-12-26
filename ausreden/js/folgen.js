@@ -21,6 +21,9 @@ export const ALLE = [
     wege: [['nummern', 'Es sind noch Nummern übrig. Man müsste sie nur aufrufen.'], ['schwanz', 'Am hinteren Ende der Schlange war noch keiner von uns.']] },
   { nr: 7, wort: 'Familie', datei: 'folge-7.txt', titel: 'Familie ist umsonst', vorgabe: ['foto'], frage: 'Was ist im dritten Stock, wenn das Haus nur zwei hat?', beruf: 'Nicht verwandt', stempel: 'UMSONST',
     kurz: { hinten: 'Afrika', familie: 'Gummistiefel', foto: 'Foto', spur: 'Mantel', beweis: 'Beweis', fuss: 'Kontrolle', oben: 'Oben' },
-    wege: [['foto', 'Das Familienfoto wurde nie gemacht. Der Platz an der Wand ist noch frei.'], ['spur', 'In der Garderobe hängt ein Mantel, nach dem noch keiner gefragt hat.']] }
+    wege: [['foto', 'Das Familienfoto wurde nie gemacht. Der Platz an der Wand ist noch frei.'], ['spur', 'In der Garderobe hängt ein Mantel, nach dem noch keiner gefragt hat.']] },
+  { nr: 8, wort: 'Regen', datei: 'folge-8.txt', titel: 'Über mir steht niemand', vorgabe: ['specht'], frage: 'Wem gehört eigentlich das Kind?', beruf: 'Fachkraft für nichts Besonderes', stempel: 'UNDICHT',
+    kurz: { regen: 'Regen', tropfen: 'Eimer', specht: 'Specht', lauschen: 'Loch', boden: 'Boden', kissen: 'Kissen', tschuess: 'Tschüss', wirklich: 'Wirklich' },
+    wege: [['specht', 'Im Büro knarrt die Decke. Jemand müsste erklären, warum.'], ['lauschen', 'Oben ist noch ein Platz am Loch frei. Bitte leise.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

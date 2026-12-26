@@ -2,7 +2,7 @@
 import * as B from './buehne.js';
 import { fx, an, tuschRest } from './ton.js';
 import { warte, nach } from './uhr.js';
-import { sprich, still } from './stimme.js';
+import { sprich, still, klangfarbe } from './stimme.js';
 import { name, lesen, schreiben } from './speicher.js';
 import { paint, F, rnd } from './papier.js';
 import { aufUeberspringen, status } from './tippen.js';
@@ -14,7 +14,7 @@ const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document
 /* eile(true): somebody has left a board with Esc. The wait that is running and all that follow are over at once, until eile(false) */
 let eilig = false, warten = null; export const eile = an => { eilig = an; if (an) warten?.(); };
 const wartetAufTaste = ms => new Promise(r => { if (eilig) return r(); const ende = () => { halt(); aufUeberspringen(null); warten = null; status.weiter = false; r(); }, halt = nach(ms, ende); warten = ende; status.weiter = true; aufUeberspringen(ende); });
-const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino' };
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino', FAHRGAST: 'Der Fahrgast' };
 
 /* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand, the broom on the floor */
 export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : f.besen.visible ? { armR: .5, foreR: .55 } : { armR: .12, foreR: -.12 };
@@ -23,10 +23,16 @@ export const ruheArm = f => f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.ha
 export const zeichen = t => t.replace(/"([^"]*)"/g, '„$1“');
 /* from episode 5 on a tail that sticks out sideways ends beside the face, not on the glasses */
 export const augenFrei = { an: false };
+/* Episode 8: a voice without its head on the stage. fn returns the point on the screen the strip points at, or null while the figure itself is to be seen. x: where on the stage the others look, unten: the strip hangs below that point (heads in a hole of the ceiling), dumpf: through a pillow. Gone with every change of place */
+const quellen = {}; export function quelle(wer, fn, o = {}) { if (fn) quellen[wer] = { fn, ...o }; else delete quellen[wer]; }
+const herkunft = wer => { const q = quellen[wer], p = q?.fn(); return p ? { ...q, p } : null; };
+/* they whisper: smaller strips, softer voices. Only the director stays as loud as ever */
+const FLUESTERT = ['HELD', 'KOWALKE', 'MUTTER']; let fluestern = false; export function leise(an) { fluestern = an; for (const w of FLUESTERT) klangfarbe(w, an ? { v: .45 } : null); }
+B.raeumer.add(() => { for (const k in quellen) delete quellen[k]; leise(false); klangfarbe(null); });
 let blase = null, blaseWer = null;
 export function stille(sofort) { machPlatz(false); if (!blase) return; const b = blase; blase = null; if (sofort) b.remove(); else { b.classList.add('weg'); setTimeout(() => b.remove(), 170); } }
 function neueBlase(wer, text, art) { // art: 'dino', the audioguide reads out what the dinosaur has typed
-  text = zeichen(text); const f = B.fig[wer], tel = f.amTelefon; stille(true); still(); machPlatz(true); const [x] = B.schirm(wer), rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : '') + (art ? ' ' + art : '') + (tel ? ' telefon' : ''));
+  text = zeichen(text); const f = B.fig[wer], tel = f.amTelefon; stille(true); still(); machPlatz(true); const q = herkunft(wer), x = q ? q.p[0] : B.schirm(wer)[0], rechts = x > innerWidth * .52, b = el('div', 'zettel blase' + (rechts ? ' rechts' : '') + (wer === 'HELD' ? ' ich' : '') + (wer === 'AUDIOGUIDE' ? ' geraet' : '') + (art ? ' ' + art : '') + (tel ? ' telefon' : '') + (fluestern && FLUESTERT.includes(wer) ? ' leise' : '') + (q?.dumpf ? ' dumpf' : ''));
   if (wer !== 'HELD') { const w = el('span', 'wer'); w.textContent = (tel ? 'Dr. von Schacht, am Telefon' : NAMEN[wer] ?? wer) + (art === 'dino' ? ' (für den Dino)' : ''); b.append(w); }
   const p = el('div', 'p'); b.append(p); const sp = [...text].map(c => { const s = el('span', 'zu'); s.textContent = c; p.append(s); return s; }); b.append(el('span', 'zipfel'));
   $('#blasen').append(b); blase = b; blaseWer = wer; setzBlase(); return sp;
@@ -35,7 +41,7 @@ function neueBlase(wer, text, art) { // art: 'dino', the audioguide reads out wh
 const kopf = k => { const f = B.fig[k], y = h => B.schirm(k, h)[1], h = f.headY; return { k, x: B.schirm(k)[0], r: (y(0) - y(1)) * .55, haar: y(f.scheitel ?? h + 1.3), stirn: y(h + 1.25), augen: y(h + .8), kinn: y(h) }; };
 /* also called after a change of shot, so that the strip never covers a face */
 export function setzBlase() {
-  if (!blase) return; const b = blase, wer = blaseWer, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = ''; b.style.minWidth = 'min-content'; // a giant word may need more than the gap
+  if (!blase) return; const her = herkunft(blaseWer); if (her) return setzQuelle(blase, her); const b = blase, wer = blaseWer === 'FAHRGAST' ? 'FREMDER' : blaseWer /* one figure, two names */, [x] = B.schirm(wer), rechts = b.classList.contains('rechts'); b.style.maxWidth = ''; b.style.minWidth = 'min-content'; // a giant word may need more than the gap
   let y = innerHeight * .125; const off = innerWidth * .078;
   // keep the strip in the gap between speaker and the nearest other head that is tall enough to reach it
   const unten = y + b.offsetHeight + innerHeight * .03;
@@ -63,7 +69,24 @@ export function setzBlase() {
   const spitze = Math.max(1.28 * em, Math.min(W - 1.28 * em, x - l)), links = spitze < W / 2;
   z.style.cssText = `right: auto; left: ${links ? spitze - .08 * em : spitze - 1.22 * em}px; clip-path: polygon(0 0, 100% 0, ${links ? 6 : 94}% 100%)`;
 }
-const mag = (wer, ziel) => { for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(B.fig[wer].Z.x - B.fig[k].Z.x) || .3 }); };
+/* The strip of a voice that comes from a point. Every place on the stage is tried: no face and no hair covered, nothing of what `schutz` names, close to the point, the tail as short as possible */
+function setzQuelle(b, { p: [px, py], unten, hinten, frei, nah, r = 0 }) { // nah: the tail has to reach the point, somebody else might be standing right beside it.
+ // frei: gives more places to be left free, as in `schutz`. hinten: from behind the camera, the strip goes to the lower edge
+  const W0 = innerWidth, H0 = innerHeight, em = parseFloat(getComputedStyle(b).fontSize), z = b.querySelector('.zipfel'), leute = Object.keys(B.fig).filter(k => B.fig[k].g.visible && !hinten).map(kopf).filter(q => q.x > -q.r && q.x < W0 + q.r), schutz = [...B.st.ort()?.schutz ?? [], ...frei?.() ?? []].map(([x0, x1, y0, y1, zz, schwer = 1.5]) => { const [a, u] = B.punkt(x0, y0, zz), [c, o] = B.punkt(x1, y1, zz); return { x: (a + c) / 2, r: (c - a) / 2, o, u, schwer }; });
+  const deckt = (l, y, w, h, q, a, e) => Math.max(0, Math.min(l + w, q.x + q.r) - Math.max(l, q.x - q.r)) * Math.max(0, Math.min(y + h, e) - Math.max(y, a)) / (2 * q.r * Math.max(1, e - a)); b.style.minWidth = 'min-content'; let gut = null;
+  for (const m of ['', W0 * .22 + 'px', W0 * .3 + 'px', W0 * .44 + 'px']) {
+    b.style.maxWidth = m; const w = b.offsetWidth, h = b.offsetHeight, oben = unten ? Math.max(H0 * .1, py + r + .9 * em) : H0 * .115, tief = Math.max(oben, H0 * (hinten ? .93 : unten || nah ? .8 : .7) - h);
+    for (let j = 0; j <= 14; j++) for (let i = 0; i <= 40; i++) {
+      const l = W0 * .035 + (W0 * .93 - w) * i / 40, y = oben + (tief - oben) * j / 14, nx = Math.max(l, Math.min(l + w, px)), ny = Math.max(y, Math.min(y + h, py)), d = Math.hypot(px - nx, py - ny); let n = Math.max(0, d - r - .8 * em) / W0 * 7 + (d < r + .4 * em ? 6 : 0) + h / H0 * 2 + (h > H0 * .27 ? 2 : 0) + (nah && hinten !== true ? Math.max(0, d - r - 4.2 * em) / H0 * 30 : 0);
+      for (const q of leute) n += deckt(l, y, w, h, q, q.stirn, q.kinn) * 14 + deckt(l, y, w, h, q, q.haar, q.stirn) * 2.5; for (const q of schutz) n += deckt(l, y, w, h, q, q.o, q.u) * q.schwer; if (!gut || n < gut.n) gut = { n, l, y, m, w, h };
+    }
+  }
+  b.style.maxWidth = gut.m; const { l, y, w, h } = gut; b.style.left = l + 'px'; b.style.top = y + 'px';
+  // the tail: a triangle from the nearest edge towards the point, at most four letters long
+  const hoch = py > y + h ? 1 : py < y ? -1 : 0, seite = hoch ? 0 : px < l ? -1 : 1, bx = hoch ? Math.max(1.5 * em, Math.min(w - 1.5 * em, px - l)) : seite < 0 ? .1 * em : w - .1 * em, by = hoch > 0 ? h - .1 * em : hoch < 0 ? .1 * em : Math.max(.9 * em, Math.min(h - .9 * em, py - y)); let dx = px - l - bx, dy = py - y - by; const L = Math.hypot(dx, dy) || 1, k = Math.min(1, Math.max(.7 * em, Math.min(4 * em, L - r - .15 * em)) / L); dx *= k; dy *= k;
+  const P = [hoch ? [bx - .6 * em, by] : [bx, by - .5 * em], hoch ? [bx + .6 * em, by] : [bx, by + .5 * em], [bx + dx, by + dy]], X = P.map(q => q[0]), Y = P.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), bw = Math.max(...X) - x0 || 1, bh = Math.max(...Y) - y0 || 1; z.style.cssText = `left: ${x0}px; top: ${y0}px; right: auto; bottom: auto; width: ${bw}px; height: ${bh}px; clip-path: polygon(${P.map(q => `${(q[0] - x0) / bw * 100}% ${(q[1] - y0) / bh * 100}%`).join(', ')})`;
+}
+const mag = (wer, ziel) => { const q = herkunft(wer), x = q?.x ?? B.fig[wer].Z.x; for (const k in B.fig) if (k !== wer && B.fig[k].g.visible) B.fig[k].setz({ lookX: Math.sign(x - B.fig[k].Z.x) || .3, ...(q?.blick === undefined || quellen[k] ? {} : { lookY: q.blick }) }); };
 
 /* A supporting character speaks. The letters appear with the recording; without one they appear at reading pace. weiter: another spoken line follows, so leave time to read. */
 export async function sag(wer, laune, roh, { weiter = false, kurz = false } = {}) {

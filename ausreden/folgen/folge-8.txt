@@ -4,6 +4,7 @@
 #
 # Das Problem in einem Satz: Genau über dem Büro der Direktorin wohnt seit zwanzig Jahren ein Mann, von dem sie nichts wissen darf, und er tut höflich alles, was sie unten ins Telefon ruft.
 # Befehl unten, Geräusch oben, Ausrede unten. Am Ende kommen der Held und seine Mutter wirklich nach Hause.
+# Stand: gebaut, alle acht Szenen auf beiden Wegen.
 # Was sie hört: Solange sie ins Telefon schimpft, hört sie nur sich selbst. Gefährlich wird es, sobald sie still ist. Dann flüstern oben alle (@leise).
 #
 # Neu zum Tippen: nichts. Der Held redet fast nie über sich. Er sagt, was andere tun, weil andere danach handeln. Davon kommen über, unter, gegen, zur, durch, sich, oder, ob, obwohl, einem, diesem von selbst, manches nur auf einem der beiden Wege.
@@ -38,7 +39,7 @@
 #
 # Neue Figur: FAHRGAST, höflich, leise, etwas eingerostet. Gezeichnet ist er schon (js/fremder.js), hier ohne Schnabel und Kissen, mit Schirm. Er schweigt in den ersten Szenen und spricht ab `boden`, immer kurz.
 #
-# Neue Befehle dieser Folge:
+# Befehle dieser Folge (js/regie8.js, der Dachboden in dachort.js und dach.js, der Blick durch das Loch in blick.js, die Bürodecke in decke.js, die Haustür zu Hause in daheim.js, Federn und Tropfen in federn.js, der Fahrgast in fremder.js):
 #   @ort dach              der dritte Stock: Balken, Regen, Eimer, Sessel, ganz links eine Tür mit Herz und Riegel, rechts der Aufzug. Das kleine Loch im Boden ist in allen Szenen bei x = -2.6
 #   @stimme SCHACHT loch|dumpf     sie ist nicht auf der Bühne: Stimme und Sprechblase kommen aus dem Loch im Boden | durch das Kissen, dumpf, aber noch gut zu verstehen. Gilt bis zum nächsten @ort
 #   @stimme MUTTER tuer            ebenso, hinter der Tür mit Herz
@@ -50,13 +51,19 @@
 #   @fahrgast brot|mantel|haengt|seite      hält das Brot über das Loch und isst es schnell auf | nimmt den Mantel und geht zum Aufzug | hängt ihn wieder hin und steht wieder am Loch | schaut auf seine Stiefel und tritt vom Loch weg
 #   @fahrgast eimer|steht|meldet       trägt den vollen Eimer los | bleibt stehen, genau über dem Loch, und es schwappt | hebt den Finger wie in der Schule
 #   @fahrgast klopft|sitzt|schirm|vor  klopft auf den Boden | setzt sich in den Sessel | stellt sich bei x = -.9 hinter den aufgespannten Schirm, man sieht nur die Stiefel | kommt dahinter hervor. Solange @koepfe gilt: sitzt = sein Kopf verschwindet aus dem Loch, vor = er taucht wieder auf
+#   @fahrgast tropft           hebt den linken Ärmel, ein Tropfen fällt. @fahrgast tropft aus: Der Arm ist wieder unten
 #   @fahrgast schluessel|hand|winkt    holt einen Schlüssel aus dem Mantel | hält die Hand unter dem Schirm heraus, sie bleibt trocken, er macht ihn zu | winkt
 #                          Ab @koepfe weg trägt er seinen Mantel und hat den Schirm dabei, bis zum Schluss
 #   @kissen lehne|loch|darunter        liegt auf der Lehne vom Sessel, da ist es trocken | der Fahrgast legt es auf das Loch | liegt unter der Direktorin
-#   @muttergeht            sie geht durch die Tür mit Herz, der Riegel klackt und zeigt Rot: „Besetzt“. @muttergeht drin: Sie ist schon drin, der Riegel steht auf Rot
+#   @muttergeht            sie geht durch die Tür mit Herz. @riegel: Der Riegel klackt und zeigt Rot: „Besetzt“. @muttergeht drin: Sie ist schon drin, der Riegel steht auf Rot
 #   @unten telefoniert|decke|stuhl|telefon|tisch   was man durch das Loch von Schacht sieht: sie läuft beim Telefonieren hin und her | sie schaut hoch, auf den nassen Fleck neben dem Loch | steigt dort auf einen Stuhl, mit dem Rücken zu uns | klopft mit dem Telefon | kriecht unter den Schreibtisch. Den Helden sieht sie nie
 #   @setzt HELD            er sitzt vor Schreck auf dem Boden. @setzt HELD auf: Er steht wieder
 #   @decke 1|2|3|zu|loch   die Bürodecke: ein feuchter Fleck mit kleinem Loch, es tropft | sie biegt sich | sie biegt sich tief, das Kissen bleibt auf dem Loch | zwei Hände legen ein Kissen auf das Loch, es wird dunkel, eine Feder fällt | ein großes Loch, dahinter der Dachboden
+#   @decke auge|knarrt     ein Auge schaut kurz durch das kleine Loch und ist weg | die krumme Decke knarrt und gibt ein wenig nach, Staub rieselt
+#   @hoch SCHACHT          sie schaut hoch zum Loch, auch beim Sprechen. @hoch SCHACHT aus: nicht mehr
+#   @tuer halb|auf|los     in `tschuess`: Ein Flügel der Haustür steht halb zu | der Held geht hinaus, zieht ihn auf und hält ihn | er lässt los, der Flügel schwingt zurück
+#   @umschau               alle schauen nach links und nach rechts, ob noch etwas kommt
+#   @rueck FAHRGAST x z=n fuss     er geht und bleibt mit einem Fuß in der Luft stehen
 #   @koepfe an|weg         Fahrgast, Kowalke, Held und Mutter schauen von oben durch das Loch. Solange sie da sind, sprechen sie von dort | alle vier verschwinden. Wer dann spricht, spricht aus dem leeren Loch
 #   @helm                  Schacht trägt einen Bauhelm
 #   @klemmbrett            Kowalke hat ein Klemmbrett in der Hand, auch oben am Loch. @klemmbrett haken: Er hakt etwas ab
@@ -69,14 +76,14 @@
 #   @daheim wach|brot|nimmt            das Fenster geht wieder an | die Tür geht auf, Held und Mutter schauen hinaus. Niemand da, nur Kowalkes Teller mit einem Brot auf der Matte. Die Mutter gähnt und geht wieder hinein | der Held hebt den Teller auf und dreht sich um, mit dem Rücken zu uns
 #   Wie in Folge 5 bis 7: @hoerer mama|diktat, @telefon, @teller (weg: der Fahrgast hat das Brot danach sichtbar in der Hand, der Teller geht an Kowalke zurück), @kissen arm, @zeiger, @starr. @ton neu: spuelung, schritte, knarz, tropf, tuer
 # Schreibfläche: etikett (ein Schildchen, Schrift des Helden).
-# Einstellungen: dach (alles), sessel (Fahrgast und Loch), tuer (der rote Riegel, gross), blick (durch das Loch hinunter, Schacht ganz klein), schirm (Schirm mit Stiefeln), stockwerk (wie Folge 7), decke (Bürodecke und die, die darunter stehen), buero8 (Büro mit dem Loch und den Köpfen), kopf8 (nah, der Held oben im Loch), alle8 (das Büro, alle unten), strasse (die Straße links der Wand, der Fahrgast geht), daheim, ruecken (das Schildchen auf dem Rücken, in der Schrift des Helden: Nr. 15 (bitte nicht entfernen)).
+# Einstellungen: dach (alles), sessel (Fahrgast und Loch), tuer (der rote Riegel, gross), blick (durch das Loch hinunter, Schacht ganz klein), schirm (Schirm mit Stiefeln), stockwerk (wie Folge 7), decke (Bürodecke und die, die darunter stehen), buero8 (Büro mit dem Loch und den Köpfen), kopf8 (nah, die vier Köpfe im Loch), alle8 (das Büro, alle unten), strasse (die Straße links der Wand, der Fahrgast geht), daheim, ruecken (das Schildchen auf dem Rücken, in der Schrift des Helden: Nr. 15 (bitte nicht entfernen)).
 
 == regen Im dritten Stock
 @zwischentitel Genau jetzt|Im dritten Stock. Den gibt es nicht
 @ort dach
 @kostuem kittel
 @nase aus
-@auf MUTTER -4.1 sofort z=.1
+@auf MUTTER -4.45 sofort z=.1
 @kissen arm
 @auf FAHRGAST -2.6 sofort z=.2
 @fahrgast schirmauf
@@ -94,7 +101,7 @@ KOWALKE (neutral): Das ist der Herr aus dem Aufzug. Vor zwanzig Jahren wollte er
 @warte .6
 KOWALKE (neutral): Das Dach ist nicht ganz dicht.
 KOWALKE (neutral): Er redet nicht. Aber er isst.
-@rueck HELD -1.4
+@rueck HELD -.85
 @warte .3
 > Guten Abend! Ich bringe Ihnen das Brot.
 @teller weg
@@ -111,11 +118,15 @@ MUTTER (stutzt): Moment noch. Ich muss mal kurz verschwinden.
 MUTTER (neutral): Eben. Vorher geht man immer noch mal.
 @kissen lehne
 MUTTER (muede): Pass bitte auf mein Kissen auf.
-@schuss tuer
+# Erst geht sie durch die Tür, dann das nahe Bild: Der Riegel schnappt auf Rot.
 @muttergeht
-@warte 1
+@schuss tuer
+@warte .4
+@riegel
+@warte .9
 @schuss dach
 @stimme SCHACHT loch
+@warte .6
 SCHACHT (streng): Nein, Mama! Auf keinen Fall!
 > Ist das etwa die Direktorin da unten?
 @schuss blick
@@ -129,7 +140,6 @@ KOWALKE (neutral): Nein. Solange sie schimpft, hört sie nur sich selbst. Gefäh
 @musik schleich
 @schuss sessel
 SCHACHT (prueft): Hast du heute schon was gegessen?
-@warte .5
 @fahrgast brot
 @warte 1.2
 SCHACHT (streng): Reg dich nicht so auf! Komm erst mal wieder runter!
@@ -139,8 +149,8 @@ SCHACHT (streng): Reg dich nicht so auf! Komm erst mal wieder runter!
 KOWALKE (muede): Nicht schon wieder.
 > Halt! Sie meint doch nur ihre Mutter!
 @fahrgast haengt
-@warte .4
 @schuss sessel
+@warte .5
 SCHACHT (streng): Ich bin hier die Direktorin! Über mir steht niemand!
 @musik aus
 @warte .8
@@ -150,7 +160,6 @@ SCHACHT (streng): Ich bin hier die Direktorin! Über mir steht niemand!
 @schuss dach
 > Macht er das etwa jeden Abend?
 KOWALKE (glaubt): Seit sie Direktorin ist. Elf Jahre. Einer muss ja auf sie hören.
-@warte .8
 @titel
 
 == tropfen Ein voller Eimer
@@ -170,7 +179,6 @@ KOWALKE (glaubt): Seit sie Direktorin ist. Elf Jahre. Einer muss ja auf sie hör
 KOWALKE (neutral): Wenn sie ihn findet, sitzt er morgen draußen im Regen.
 KOWALKE (neutral): Hier drin regnet es wenigstens nicht überall.
 SCHACHT (streng): Jetzt tu doch auch mal was!
-@warte .4
 @fahrgast eimer
 > Halt, der Eimer ist doch viel zu voll!
 @schuss sessel
@@ -181,8 +189,8 @@ SCHACHT (schreck): Hier tropft es ja! Ist da oben jemand?
 @fahrgast meldet
 @warte .7
 @leise an
-> Psst! Bitte jetzt auf keinen Fall melden!
 @schuss dach
+> Psst! Bitte jetzt auf keinen Fall melden!
 KOWALKE (schreck): Gleich kommt sie hoch!
 ? Dann fahre ich runter und lenke sie ab. | merke=specht
   KOWALKE (neutral): Ich komme mit. Ich weiß von nichts.
@@ -211,8 +219,12 @@ KOWALKE (schreck): Gleich kommt sie hoch!
 > Guten Abend! Schauen Sie bitte nicht nach oben!
 @hoerer diktat
 @schuss decke
-@warte .9
+@warte .5
+# Von oben schaut ein Auge herunter. Als sie den Kopf hebt, ist es weg.
+@decke auge
+@warte .4
 @schuss zwei
+@warte .5
 SCHACHT (prueft): Da ist ja ein Loch! Was ist da oben?
 > Über Ihnen ist doch nur noch das Dach.
 SCHACHT (streng): Das will ich auch hoffen.
@@ -230,9 +242,14 @@ KOWALKE (neutral): Bisher keiner.
 SCHACHT (froh): Tüchtig!
 @hoerer mama
 SCHACHT (streng): Dann steh eben wieder auf und hol dir eine Decke!
+# Der Wind mit den Stiefeln: Eine Beule läuft an der Decke entlang.
+@hoerer diktat
+@schuss decke
+@warte .5
 @ton schritte
 @decke 2
-@hoerer diktat
+@warte 2.1
+@schuss zwei
 @warte .5
 SCHACHT (prueft): Da läuft doch einer!
 ? Das ist nur der Wind, der kommt durch das Dach.
@@ -240,8 +257,11 @@ SCHACHT (prueft): Da läuft doch einer!
 ? Zwei Tauben! Die gehen um diese Zeit immer ins Bett. | frech
   SCHACHT (glaubt): Das sind aber schwere Tauben.
 @schuss decke
-@warte .5
+@warte .4
+@decke knarrt
+@warte .7
 @schuss zwei
+@warte .3
 SCHACHT (prueft): Und warum hängt meine Decke so durch?
 KOWALKE (neutral): Bei der Arbeit biegen sich die Balken.
 @hoerer mama
@@ -280,6 +300,7 @@ SCHACHT (streng): Sie lügen, dass sich die Balken biegen!
 @warte 1.4
 @schuss zwei
 @musik schleich
+@warte .5
 SCHACHT (streng): Jetzt sehe ich selbst nach!
 > Gehen Sie nicht hoch, da oben ist doch gar nichts!
 KOWALKE (neutral): Einen dritten Stock gibt es nicht.
@@ -296,7 +317,7 @@ SCHACHT (neutral): Dann bin ich ja gleich wieder da.
 @nase aus
 @kissen lehne
 @muttergeht drin
-@auf FAHRGAST -3.4 sofort z=.2
+@auf FAHRGAST -4.95 sofort z=.45
 @auf HELD -1.7 sofort z=.6
 @auf KOWALKE 3 sofort
 @stimme SCHACHT loch
@@ -304,7 +325,7 @@ SCHACHT (neutral): Dann bin ich ja gleich wieder da.
 @leise an
 @amloch schaut
 @schuss dach sofort
-@licht -.4 2.5 .56 .95
+@licht -1 2.5 .7 1.1
 @musik schleich
 @vorhang auf
 KOWALKE (streng): Keiner bewegt sich. Und nur noch flüstern. Was macht sie?
@@ -320,6 +341,7 @@ KOWALKE (prueft): Und jetzt?
 @unten stuhl
 > Sie steigt auf den Stuhl, obwohl der total wackelt.
 @schuss dach
+@warte .4
 KOWALKE (glaubt): Mutig. Den habe ich repariert.
 @schuss blick
 @unten telefon
@@ -329,13 +351,14 @@ KOWALKE (glaubt): Mutig. Den habe ich repariert.
 @warte .5
 @fahrgast klopft
 @ton klopf
-@warte .6
+@warte 2
 SCHACHT (stutzt): Mama, hast du gerade geklopft?
 > Nicht mehr klopfen, sie will doch wissen, ob hier jemand ist.
 @schuss blick
 @unten tisch
 > Jetzt sucht sie unter dem Schreibtisch.
 @schuss dach
+@warte .4
 KOWALKE (froh): Ganz kalt.
 SCHACHT (streng): Dann setz dich endlich hin!
 @fahrgast sitzt
@@ -400,10 +423,10 @@ SCHACHT (streng): Da oben ist doch einer! Ich komme jetzt hoch!
 @kissen loch
 @muttergeht drin
 @auf FAHRGAST -2.6 sofort z=.2
-@auf HELD 1.4 sofort z=.4
-@auf KOWALKE 3 sofort
+@auf HELD 1.65 sofort z=.4
+@auf KOWALKE 3.05 sofort
 @schuss stockwerk sofort
-@licht -.2 2.5 .6 1
+@licht -.6 2.6 .78 1.3
 @musik verhoer
 @vorhang auf
 @zeiger 1
@@ -425,8 +448,8 @@ FAHRGAST (neutral): Nur, wenn ich muss.
 @fahrgast schirm
 @zeiger frage
 @ton klingel
-@auf SCHACHT 5 z=.2
 @helm
+@auf SCHACHT 5.2 z=.3
 @warte .5
 SCHACHT (schreck): Wir haben ja einen dritten Stock!
 KOWALKE (neutral): Das war schon immer so.
@@ -447,6 +470,9 @@ FAHRGAST (neutral): Zwanzig Jahre.
 @warte .4
 SCHACHT (schreck): Der redet ja!
 > Nur, wenn er muss.
+# Die beiden machen Platz: Zuerst kommt nur sein Kopf um den Rand, dann klappt er den Schirm zu.
+@rueck HELD 2.35
+@rueck KOWALKE 3.95
 @fahrgast vor
 [specht] SCHACHT (stutzt): Sind Sie etwa der Specht?
 [specht] FAHRGAST (neutral): Nein. Der schläft schon.
@@ -455,9 +481,11 @@ SCHACHT (schreck): Der redet ja!
 SCHACHT (streng): Und was machen Sie hier oben?
 > Er prüft hier nur, ob das Dach noch dicht ist.
 SCHACHT (streng): Zwanzig Jahre im Regen? Sie sind doch nicht ganz dicht!
-@warte .5
 # Er schaut an seinem Ärmel hinunter.
+@fahrgast tropft
 FAHRGAST (prueft): Nein. Links tropfe ich.
+@warte .3
+@fahrgast tropft aus
 SCHACHT (streng): Und das alles über meinem Schreibtisch! Jetzt prüfe ich den Boden! Kowalke, schreiben Sie mit!
 @klemmbrett
 @stampft
@@ -491,6 +519,7 @@ KOWALKE (neutral): Durchgefallen.
 @auf SCHACHT -2 sofort
 @helm
 @kissen darunter
+@telefon an
 @schacht sitzt
 @koepfe an
 @klemmbrett
@@ -527,20 +556,26 @@ SCHACHT (streng): Raus muss er trotzdem! Oder können Sie mir einen einzigen Gru
 > Er wohnt seit 20 Jahren unter diesem kaputten Dach, und immer wenn Sie rufen, steht er auf oder setzt sich hin, obwohl Sie nur Ihre Mutter meinen! | gross
 @stille
 @schuss buero8
-@warte 1
+# Sie schaut hoch zu ihm. Dann nah am Loch: Sein Kopf ist weg, es rumst, Federn, und die drei anderen schauen ihm nach.
+@hoch SCHACHT
+@warte .9
 SCHACHT (prueft): Setzen.
-@warte .4
+@schuss kopf8
+@warte .2
 @fahrgast sitzt
 @ton rums
-@warte .8
+@warte .9
 SCHACHT (stutzt): Aufstehen.
-@warte .4
+@warte .2
 @fahrgast vor
 @ton knarz
-@warte .9
+@warte .8
+@schuss buero8
+@warte .3
 SCHACHT (traurig): Das hat hier noch nie jemand gemacht.
 @warte .6
 SCHACHT (glaubt): Dann kommen Sie doch mal runter.
+@hoch SCHACHT aus
 @warte .8
 # Er rührt sich nicht. Er weiß ja, wen sie meint.
 > Kommen Sie, diesmal meint sie wirklich Sie!
@@ -548,26 +583,28 @@ SCHACHT (glaubt): Dann kommen Sie doch mal runter.
 @ton klingel
 @schacht steht
 @musik polka
-@auf FAHRGAST -.7 z=.2
-@auf KOWALKE .9 z=-.3
+@auf FAHRGAST -.75 z=.2
+@auf KOWALKE .75 z=-.3
 @eimer
-@auf HELD 2.5
-@auf MUTTER 4 z=.1
+@auf HELD 2.25
+@auf MUTTER 3.65 z=.1
 @kissen arm
 @schuss alle8
-@licht .3 2.5 .66 1.1
+@licht .3 2.5 .8 1.25
 SCHACHT (stutzt): Moment. Ein ganzes Stockwerk! Und alles meins!
 SCHACHT (froh): Alles, was da oben stand, gehört ab sofort dem Museum! Schreiben Sie Schildchen!
 @schuss etikett
 > Nr. 13: Eimer (bitte nicht entfernen) | ohne
 @etikett eimer
 @schuss alle8
+@warte 1
 SCHACHT (prueft): Und das Loch in meiner Decke? Wer macht das wieder zu?
 KOWALKE (neutral): Dafür bin ich nicht zuständig.
 @schuss etikett
 > Nr. 14: Loch (bitte nicht entfernen) | ohne
 @etikett loch
 @schuss alle8
+@warte 1
 SCHACHT (glaubt): So eins hat sonst keiner.
 KOWALKE (froh): Gutes Schild. Schreib noch eins. Da stand noch was, es fällt mir gleich ein.
 @schuss etikett
@@ -581,21 +618,19 @@ KOWALKE (froh): Gutes Schild. Schreib noch eins. Da stand noch was, es fällt mi
 SCHACHT (streng): Wie, du bist schon unterwegs? Nein, Mama, das Museum ist zu! Geh jetzt endlich nach Hause!
 @hoerer diktat
 @warte .7
-# Hören, kurz nachdenken, höflich ausführen. Er verbeugt sich und geht zum Aufzug.
+# Hören, kurz nachdenken, höflich ausführen. Er verbeugt sich und geht vor den anderen vorbei nach rechts zum Aufzug. Bei „Halt!“ steht er mit einem Fuß in der Luft.
 @fahrgast verbeugt
-@rueck FAHRGAST -4.6
-@warte .5
+@licht 1.6 2.5 .8 1.25
+@rueck FAHRGAST 4.65 z=1.3 fuss
 SCHACHT (schreck): Halt! Sie bleiben hier! So einen wie Sie suche ich seit elf Jahren!
 @musik aus
 @stille
+@licht 4.65 2.6 .36 1.3
 @warte 1.4
 FAHRGAST (glaubt): Sie meinen bestimmt Ihre Mutter.
 @ab FAHRGAST
 @ton klingel
-@warte .6
-@ton quassel
-@hoerer mama
-@warte .8
+@warte .3
 @vorhang zu
 @zwischentitel Kurz darauf|Ganz unten, am Ausgang
 
@@ -604,10 +639,11 @@ FAHRGAST (glaubt): Sie meinen bestimmt Ihre Mutter.
 @kostuem kittel
 @nase aus
 # Die Wand steht bei x = -.6. Links ist die Straße, rechts das Museum: Alle beginnen drinnen und gehen nach links hinaus, nur Kowalke bleibt.
-@auf FAHRGAST .5 sofort z=.9
-@auf HELD 1.9 sofort z=.6
-@auf MUTTER 3.2 sofort z=.3
-@auf KOWALKE 4.6 sofort z=.4
+@tuer halb
+@auf FAHRGAST .4 sofort z=.9
+@auf HELD 2 sofort z=.5
+@auf MUTTER 3.6 sofort z=.9
+@auf KOWALKE 5.2 sofort z=.4
 @kissen arm
 @schuss tuerweit sofort
 @licht aus .95
@@ -633,19 +669,22 @@ KOWALKE (glaubt): Tschüss.
 FAHRGAST (froh): Danke für das Brot.
 KOWALKE (stutzt): Welches?
 FAHRGAST (neutral): Alle.
+@warte .6
 @schuss strasse
 @ab FAHRGAST -9
-@warte .8
+@warte .3
 @fahrgast hand
-@warte .8
+@warte .3
 @fahrgast winkt
-@warte .8
+@warte .4
 @schuss tuerweit
-@warte .5
 > Tschüss, wir gehen jetzt auch nach Hause.
 @musik aus
-# Alle warten darauf, dass etwas dazwischenkommt. Es kommt nichts. Man hört eine Grille.
-@warte 2.2
+# Alle warten darauf, dass etwas dazwischenkommt. Es kommt nichts. Man hört eine Grille. Alle drei schauen nach links, nach rechts, und dann wieder geradeaus.
+@warte .5
+@ton grille
+@umschau
+@warte .5
 ? Kommt jetzt wirklich nichts mehr?
   KOWALKE (neutral): Nein. Die Tür ist offen.
   @warte .8
@@ -655,8 +694,8 @@ FAHRGAST (neutral): Alle.
   KOWALKE (streng): Halt!
   @warte 1.2
   KOWALKE (neutral): Halt bitte deiner Mutter die Tür auf.
-# Der Held steht in der Tür und hält sie auf.
-@rueck HELD -.1
+# Der Held geht hinaus, zieht den Türflügel auf und hält ihn fest.
+@tuer auf
 @rueck MUTTER 1.2
 KOWALKE (muede): So. Bis morgen.
 @warte .5
@@ -664,7 +703,8 @@ KOWALKE (muede): So. Bis morgen.
 @warte .6
 KOWALKE (neutral): Natürlich.
 @ab MUTTER -9
-@warte .4
+# Er lässt los, der Flügel schwingt zurück.
+@tuer los
 @ab HELD -9
 @warte 1.4
 @vorhang zu
@@ -708,5 +748,5 @@ MUTTER (muede): Ich dachte, du.
 @warte 2.2
 @daheim nimmt
 @schuss ruecken
-@warte 2.8
+@warte 3.8
 @schwarz
