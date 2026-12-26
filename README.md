@@ -19,6 +19,17 @@ Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Mu
 - Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
 - [Seite für Erwachsene](https://tippdichraus.de/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
 
+### [Langfinger](langfinger/)
+
+Schleichspiel für einen Finger (Prototyp). Ein kleiner Dieb steht zwischen Lampe und Wand und stiehlt mit dem Schatten seiner Hand. Ein kleiner Schatten trägt große Beute, ein großer kommt höher und fällt eher auf.
+
+**[Play](https://sxxs.github.io/misc-public/langfinger/)** | v0.1.0
+
+- Fünf Räume, jeder vom Löser mit denselben Regeln durchgespielt
+- Holzschnitt aus wenigen Farben, das Licht besteht aus Linien
+- Der Schatten spielt die Musik: Größe, Ort und Tempo steuern einen Synthesizer
+- Herausforderung per Link: der andere sieht deinen Lauf als Schatten
+
 ### [Pocket Heist](pocket-heist/)
 
 Ein asymmetrisches 2-Spieler Stealth-Strategiespiel. Spieler 1 baut als Architekt ein Level mit Wachen, Kameras und Fallen. Spieler 2 versucht als Infiltrator, den Tresor zu erreichen.

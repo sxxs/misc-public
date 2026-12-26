@@ -9,6 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.16.0)
+├── langfinger/                # Shadow theft stealth game, prototype (v0.1.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -29,6 +30,7 @@ misc-public/
 All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ (landing page)
 - https://sxxs.github.io/misc-public/ausreden/ only forwards to https://tippdichraus.de/ (own server, see below)
+- https://sxxs.github.io/misc-public/langfinger/
 - https://sxxs.github.io/misc-public/pocket-heist/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://dielaufkatze.de/ (https://sxxs.github.io/misc-public/jumpcat/ only forwards to it)
@@ -109,6 +111,24 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 **Rehearsal stage:** `?probe` lists interesting places (`stellen.js`), each plays by itself and saves nothing (`probe.js`), and the boards around the play with invented players (`BRETTER`). Add a place there whenever the user should look at or listen to a change
 
 **Testing:** run both before every push: `node ausreden/werkzeug/pruefen.mjs` (scripts, menus, versions, pictures, the fixed lists of `eigentest.mjs`, about a minute) and `node ausreden/werkzeug/spieltest.mjs` (plays twenty-five routes in a browser, about fifteen minutes, not while voices are being rendered: both need much memory, `NACHEINANDER=1` needs less; `"Folge 2"` as argument plays only that episode, `Zeichen` only the real key events for `@ ( ) " / -`, `Reste` only what episodes 4, 5 and 6 leave behind on the figures, `"Folge 8: Ente"` the duck while everybody looks down through the hole of episode 8, `"Eigener Text"` every group of reactions at the gaps of episode 6, `Hülle` home, names, bookmarks, failures, sharing, phone poster and the jammed cloth, about a minute, `Verhör` the interrogation with right answers, with wrong ones and back to the choice; every line must be typed to its end). `?low` (cheap rendering) and `window.spiel.status.erwartet` (expected key) allow a bot to play it
+
+### Langfinger
+
+Stealth game for one finger, a prototype (v0.1.0) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
+
+**Principle:** a small thief stands between a lamp and a wall. What the shadow of the hand touches on the wall, the thief holds. The shadow is a body that acts in real time, not a shape to be fitted into an outline; the room with the key and the lock comes closest to that and stays an exception.
+
+**Rules to keep:**
+- Size law: loot in the hand = size on the wall / scale of the shadow. A small shadow brings much, a large one reaches higher and is seen sooner. Every room needs this conflict
+- The finger moves the shadow, relative to where it went down: left and right, larger and smaller. No grid, no turns, no node graph (that is Hitman GO), no diorama seen from above
+- Leaving through the door is possible at any time with one piece; more is a risk the player chooses
+- `js/sim.js` is deterministic (60 Hz, no trigonometry, no random numbers) and knows nothing of drawing or sound. Runs are lists of quantised wishes (10 per second) and travel in links `#r=<room>.<code>`: a change of the rules or of a room makes old links wrong
+- Look: woodcut. Few flat inks per room (`PAPER` in `view.js`: paper, print, ink), light is cut as lines from the lamp (`cut` in `figures.js`), never mixed; no gradients, no bloom, no gloss maps. The shadow is the only large black shape. Outlines come from a number per thing in the alpha channel (`uId`)
+- Sound: the shadow is the synthesizer (table at the top of `audio.js`)
+
+**Files:** `sim.js` rules, `levels.js` rooms, `figures.js` characters and loot, `view.js` room, shaders, last pass, `audio.js`, `main.js` input, ghost, cards, `proof.js` written by the solver, `probe.html` still pictures of any situation. `lib/three.min.js` is built from `tools/three-entry.js`
+
+**Testing:** `node langfinger/test/solve.mjs --write` after every change of rules or rooms (plays each room with the real simulation; "found" is a proof, "not found" is none), `node langfinger/test/blind.mjs` (how often a thief gets through who ignores the torch: should be rare), `node langfinger/test/play.mjs <folder>` (browser, about a minute and a half). `?room=n`, `?watch` plays the proof, `?low` cheap rendering
 
 ### Pocket Heist
 
