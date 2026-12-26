@@ -136,7 +136,7 @@ export function lilt(style, at) {
 
 // The accompaniment as a list of notes. Times are beats, `level` goes from 0
 // (alone with the melody) over 1 (band) to 2 (everybody).
-export function accompany(style, changes, level, { fill = false, end = false } = {}) {
+export function accompany(style, changes, level, { fill = false, end = false, solo = false, tune = [] } = {}) {
   const events = []
   let hand
   const first = changes[0].at
@@ -148,7 +148,7 @@ export function accompany(style, changes, level, { fill = false, end = false } =
     // Without the root in jazz, the bass has it.
     const tones = (c) => (style === 'swing' ? [c.tones[1], c.tones[2], c.color] : c.tones)
     const hands = changes.map((c) => (hand = voicing(tones(c), hand)))
-    genres[style].write({ play, drum, changes, level, first, total, fill, end, hands, near })
+    genres[style].write({ play, drum, changes, level, first, total, fill, end, solo, tune, hands, near })
     return events
   }
   if (end) {

@@ -1,6 +1,7 @@
 import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js'
 import { interpret } from './interpret.js'
 import { triad } from './band.js'
+import { push, riff } from './genres.js'
 
 // Compose a small piece on the beat grid. All times here are beats.
 //
@@ -179,11 +180,15 @@ function rhythm(notes, from, to, by) {
 }
 
 // The hummed motif becomes a theme of four bars.
-function makeTheme(motif, length, key, offset, loop, echo, plain) {
+function makeTheme(motif, length, key, offset, loop, echo, style) {
+  const plain = style === 'children'
   const mean = motif.reduce((s, n) => s + n.pitch, 0) / motif.length
   const low = Math.min(mean - 7, ...motif.map((n) => n.pitch - 2)),
     high = Math.max(mean + 7, ...motif.map((n) => n.pitch + 2))
-  const chordList = (degrees) => degrees.map((d) => chordOf(key, d, offset))
+  // Jazz goes to the fifth degree from the second one, not from the fourth.
+  const jazz = style === 'swing' && !loop && key.scale !== minor
+  const chordList = (degrees) =>
+    degrees.map((d, i) => chordOf(key, jazz && d === 3 && degrees[i + 1] === 4 ? 1 : d, offset))
   let degrees = loop
   const at = (chords) => (beat) => chords[Math.min(chords.length - 1, Math.floor(beat / 2))]
   const common = { key, low, high, end: key.root }
@@ -267,8 +272,20 @@ function makeTheme(motif, length, key, offset, loop, echo, plain) {
 
 // Second theme for the dialogue. It moves where the first one rests and holds
 // where that one is busy, and keeps the pattern of its first two bars.
-function counter(theme, key, low, high) {
+function counter(theme, key, low, high, style) {
   const chordAt = (beat) => theme.chords[Math.min(7, Math.floor(beat / 2))]
+  if (style === 'swing') {
+    // A riff: one bar that comes three times, bent to the chords, then a close.
+    const bar = riff(theme.notes)
+    const setting = { key, chordAt, low, high, against: theme.notes }
+    const slots = (start) => bar.map(([at, len, up], i) => ({ at: start + at, len, level: i ? 0.85 : 0.95, like: low + 4 + up, pull: 0.5 }))
+    const first = line(slots(0), setting)
+    const again = [4, 8].flatMap((start) =>
+      slots(start).map((s, i) => ({ ...s, like: first[i].pitch })),
+    )
+    const close = [{ at: 12, len: 1 }, { at: 13.5, len: 2.5, level: 0.95 }]
+    return [...first, ...line([...again, ...close], { ...setting, from: first.at(-1).pitch })]
+  }
   const busy = (from) => theme.notes.filter((n) => n.at >= from && n.at < from + 2).length
   const pattern = []
   for (let half = 0; half < 4; half++) {
@@ -353,11 +370,13 @@ export function compose(parts, variant, options, { lead = 69, second = 57 } = {}
     const four = small ? [0, 5, 2, 6] : [0, 4, 5, 3]
     const loop = clock.guide ? [...four, ...four] : options.four ? four.flatMap((d) => [d, d]) : null
     const length = clock.beats <= 4 ? 4 : clock.beats <= 8 ? 8 : 16
-    const theme = makeTheme(motif, length, key, tuning, loop, variant === 2, options.style === 'children')
+    const theme = makeTheme(motif, length, key, tuning, loop, variant === 2, options.style)
     const register = around(second, theme.notes.reduce((s, n) => s + n.pitch, 0) / theme.notes.length - 9)
     const low = Math.max(second - 9, Math.min(second, register) - 7),
       high = Math.min(second + 11, low + 16)
-    const voice = (variant === 2 ? canon : counter)(theme, key, low, high)
+    const voice = (variant === 2 ? canon : counter)(theme, key, low, high, options.style)
+    // Written against the straight melody, played with the accents in front.
+    if (options.style === 'swing') theme.notes = push(theme.notes, theme.answer ?? 12)
     return { ...theme, index, key, tuning, octave, part, voice }
   })
 
@@ -385,16 +404,22 @@ export function compose(parts, variant, options, { lead = 69, second = 57 } = {}
     const chords = home.chords.slice()
     let voice = home.voice
     if (!home.part.clock.guide && !options.four && degrees[7] === 0) {
-      chords[6] = chordOf(home.key, 3, home.tuning)
+      const jazz = options.style === 'swing' && home.key.scale !== minor
+      chords[6] = chordOf(home.key, jazz ? 1 : 3, home.tuning)
       chords[7] = chordOf(home.key, 4, home.tuning)
       const kept = voice.filter((n) => n.at < 12)
       voice = kept.concat(
         line(
-          [
-            { at: 12, len: 1 },
-            { at: 13, len: 1 },
-            { at: 14, len: 2 },
-          ],
+          options.style === 'swing'
+            ? [
+                { at: 12, len: 0.5 },
+                { at: 12.5, len: 1.5 },
+              ]
+            : [
+                { at: 12, len: 1 },
+                { at: 13, len: 1 },
+                { at: 14, len: 2 },
+              ],
           {
             key: home.key,
             chordAt: (b) => chords[Math.floor(b / 2)],
@@ -413,7 +438,8 @@ export function compose(parts, variant, options, { lead = 69, second = 57 } = {}
       : []
     add({ kind: 'second', theme: { ...home, chords }, lead: answer, voice, level: 0 })
   }
-  add({ kind: 'finale', theme: home, lead: home.notes, voice: home.voice, level: 2 })
+  const top = options.style === 'swing' ? push(home.notes, 1) : home.notes
+  add({ kind: 'finale', theme: home, lead: top, voice: home.voice, level: 2 })
   const tonic = chordOf(home.key, 0, home.tuning)
   const last = home.notes.at(-1).pitch
   const close = { at: 0, end: 3.4, level: 0.9 }

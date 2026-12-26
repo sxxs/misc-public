@@ -1,11 +1,11 @@
 import { openMic, explain, wake } from './input.js'
 import { inspiration } from './inspiration.js'
 import { defaults, interpret } from './interpret.js'
-import { paint } from './artwork.js?v=3'
-import { worlds, asWave } from './orchestra.js'
+import { paint } from './artwork.js?v=4'
+import { asWave } from './wave.js'
 import { examplePCM } from './contour.js'
 import { guideKey } from './harmony.js'
-import { instruments } from './variations.js'
+import { instruments, worlds } from './variations.js'
 import { load } from './sounds.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -20,13 +20,14 @@ const help = $('#help-dialog')
 const limit = 5
 const variants = [...document.querySelectorAll('.switch button')]
 const descriptions = [
-  'Fünftonskala mit festem Takt.',
   $('#method').textContent,
   'Zwei Themen antworten sich.',
 ]
+// Numbers of the variants in the composer, in the order of the buttons.
+const numbers = [2, 3]
+const describe = () => descriptions[numbers.indexOf(variant)]
 let variant = 2
 let recordings = []
-let available = [false, true, true, true]
 const cache = new Map()
 const settings = $('#settings')
 const genres = [...document.querySelectorAll('.genres button')]
@@ -36,7 +37,7 @@ let details = { counts: [], changes: [], keys: [] }
 const pitchLabels = ['Sehr grob', 'Grob', 'Mittel', 'Fein', 'Alle Details']
 const lengthLabels = ['2 Längen', '4 Längen', 'Leicht gerastert', 'Fast frei', 'Original']
 function getKey(scene, number) {
-  return JSON.stringify([scene, number, number === 1 ? null : options])
+  return JSON.stringify([scene, number, options])
 }
 function updateSliders() {
   for (const [id, labels] of [
@@ -82,10 +83,8 @@ function method(choice = options) {
   $('.roll')?.remove()
   perch(singer, null)
   perch(partner, null)
-  const count = details.counts.reduce((sum, n) => sum + n, 0)
-  if (variant === 1 || !parts.length) {
-    el.textContent =
-      (count ? count + (count === 1 ? ' Ton · ' : ' Töne · ') : '') + descriptions[variant - 1]
+  if (!parts.length) {
+    el.textContent = describe()
     return
   }
   const phrases = parts.map((p, i) =>
@@ -99,7 +98,7 @@ function method(choice = options) {
   })
   const bars = draw([notes], 0, offset - 0.22)
   if (bars.length) perch(singer, bars[0].el)
-  el.textContent = notes.length + (notes.length === 1 ? ' Ton · ' : ' Töne · ') + descriptions[variant - 1]
+  el.textContent = notes.length + (notes.length === 1 ? ' Ton · ' : ' Töne · ') + describe()
 }
 // The bird sits on the note that sounds, or beside the wave.
 function perch(bird, note) {
@@ -109,7 +108,7 @@ function perch(bird, note) {
   bird.style.top = note ? `calc(var(--head) + (100% - var(--head)) * ${parseFloat(note.style.top) / 100})` : ''
 }
 // While the music plays, the picture shows the section that sounds. Every
-// voice has its own bird. The classic variant has no notes to show.
+// voice has its own bird.
 let pages = []
 let page = null
 let sheet = []
@@ -171,11 +170,11 @@ function chords(section = 0, now = -1) {
   chips.forEach((el, i) => el.classList.toggle('on', active >= 0 && i === active % chips.length))
 }
 function showSettings() {
-  document.body.dataset.genre = variant === 1 ? '' : options.style
+  document.body.dataset.genre = options.style
   $('#pitch').value = options.pitch
   $('#timing').value = options.timing
   $('#mode').value = options.mode
-  const guided = parts.length > 0 && parts.every((p) => p.analysis?.guide) && variant !== 1
+  const guided = parts.length > 0 && parts.every((p) => p.analysis?.guide)
   $('#four').disabled = guided
   $('#mode').disabled = guided
   if (guided) $('#mode').value = parts[0].analysis.guide.minor ? 'minor' : 'major'
@@ -205,7 +204,7 @@ for (const id of ['pitch', 'timing']) {
   const slider = $('#' + id)
   slider.oninput = () => {
     updateSliders()
-    if (parts.length && variant !== 1) method({ ...options, [id]: +slider.value })
+    if (parts.length) method({ ...options, [id]: +slider.value })
   }
   slider.onchange = () => adjust({ [id]: +slider.value })
 }
@@ -223,8 +222,7 @@ function select(number, scene) {
   setting()
   cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i === world)))
   variants.forEach((el, i) => {
-    el.setAttribute('aria-pressed', String(i + 1 === variant))
-    el.classList.toggle('unavailable', !available[i + 1])
+    el.setAttribute('aria-pressed', String(numbers[i] === variant))
   })
   showSettings()
 }
@@ -269,12 +267,11 @@ function update(next, message) {
   document.body.classList.toggle('listening', recordingNow)
   // Keep the sliders focused for keyboard users during a re-render.
   const adjusting = state === 'working' && parts.length && options !== committedOptions && !capturing
-  settings.disabled = (busy && !adjusting) || recordingNow || variant === 1
+  settings.disabled = (busy && !adjusting) || recordingNow
   $('#restore').disabled = settings.disabled
-  $('#locked').hidden = variant !== 1
   if (!playing || state === 'reference') chords()
   primary.disabled = busy
-  $('#inspire').hidden = !ready || parts.length >= 4 || variant === 1
+  $('#inspire').hidden = !ready || parts.length >= 4
   $('#inspire').classList.toggle('extra', !!parts.length)
   $('#original').hidden = !recordings.length || busy || recordingNow
   button(
@@ -282,7 +279,7 @@ function update(next, message) {
     state === 'reference' ? 'Zur Musik' : 'Original',
     state === 'reference' ? 'again' : 'play',
   )
-  for (const [i, el] of variants.entries()) el.disabled = busy || recordingNow || !available[i + 1]
+  for (const el of variants) el.disabled = busy || recordingNow
   $('#save').hidden = !ready || !audioBuffer
   $('#reset').hidden = !ready || !parts.length || example || parts.length >= 4
   secondary.disabled = state === 'working'
@@ -378,7 +375,6 @@ function reset() {
   recordings = []
   cache.clear()
   details = { counts: [], changes: [], keys: [] }
-  available = [false, true, true, true]
   select(variant, world)
   example = false
   audioBuffer = null
@@ -520,7 +516,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       play()
       return
     }
-    const bank = number === 1 ? {} : await load(instruments(scene, options.style))
+    const bank = await load(instruments(scene, options.style))
     if (id !== session) return
     worker = new Worker('./composer.js', { type: 'module' })
     worker.onerror = () => {
@@ -530,10 +526,6 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       if (id !== session) return
       worker.terminate()
       worker = null
-      if (data.unavailable) {
-        idle(['Noch einmal?', 'Für diese Variante fehlen klare Töne. Summ mit kurzen Pausen.'])
-        return
-      }
       if (data.empty) {
         idle(['Noch einmal?', 'Kein klarer Ton erkannt. Summ etwas näher am Mikrofon.'])
         return
@@ -551,11 +543,8 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
       capturing = false
       committedOptions = options
       details = { counts: data.counts, changes: data.changes ?? [], keys: data.keys ?? [] }
-      available = data.available
       parts = data.parts
       select(data.variant, scene)
-      if (!available.slice(1).every(Boolean))
-        $('#method').textContent = 'Die blassen Varianten haben zu wenige Töne erkannt.'
       audioBuffer = buf
       example = isDemo
       cues = data.cues
@@ -705,13 +694,11 @@ $('#volume').onclick = () => {
 }
 $('#save').onclick = () => {
   const link = document.createElement('a')
-  const style =
-    variant === 1
-      ? ''
-      : '-' +
-        genres.find((el) => el.dataset.style === options.style).textContent.trim() +
-        (options.four ? '-4Akkorde' : '')
-  link.download = 'Summphonie-' + worlds[world].name + '-V' + variant + style + '.wav'
+  const names = [variants[numbers.indexOf(variant)], genres.find((el) => el.dataset.style === options.style)]
+  link.download =
+    ['Summphonie', worlds[world].name, ...names.map((el) => el.textContent.trim()), options.four && '4Akkorde']
+      .filter(Boolean)
+      .join('-') + '.wav'
   link.href = URL.createObjectURL(asWave(audioBuffer))
   document.body.append(link)
   link.click()
@@ -727,7 +714,7 @@ cards.forEach((card, i) => {
   card.onclick = () => compare(variant, i)
 })
 variants.forEach((el, i) => {
-  el.onclick = () => compare(i + 1, world)
+  el.onclick = () => compare(numbers[i], world)
 })
 function leave() {
   if (['recording', 'permission', 'playing', 'reference', 'working'].includes(state)) {

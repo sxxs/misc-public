@@ -2,7 +2,7 @@ import { scoreBand, guideBand, accompany, players, lilt } from './band.js'
 import { rate } from './sounds.js'
 import { Mixer, follow } from './sampler.js'
 import { compose } from './theme.js'
-import { casts, joins, below } from './genres.js'
+import { casts, joins, below, phrase } from './genres.js'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js'
@@ -145,6 +145,8 @@ export function plan(analysis, variant, mode) {
   return { ...result, clock: { ...clock, replyBeats }, turn: span, length: span + replyBeats * beat }
 }
 
+export const worlds = ['Zauberwald', 'Sonnenstrand', 'Sternennacht', 'Wolkenschloss'].map((name) => ({ name }))
+
 // Lead and second instrument of the four worlds: middle of the range, level.
 export const ensembles = [
   { lead: ['clarinet', 69, 0.6], second: ['harp', 62, 0.95], room: 1.05 },
@@ -190,14 +192,16 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       to = start + lilt(style, n.end) * beat
     const dur = Math.max(0.06, to - from)
     const sung = run?.length > 2 ? follow(run) : null
+    const jazz = style === 'swing' && !sung && held.has(inst) ? phrase(n, dur) : null
     events.push({
       inst,
       at: from,
-      dur: held.has(inst) ? dur * 0.985 : dur + 0.08,
+      dur: jazz ? jazz.dur : held.has(inst) ? dur * 0.985 : dur + 0.08,
       pitch: n.pitch,
       vel: gain * vel * (sung ? 1 : 0.55 + 0.45 * (n.level ?? 0.9)),
       pan,
       wet: 0.28,
+      ...(jazz && { bend: jazz.bend }),
       ...(sung && { bend: sung.bend, level: sung.level }),
     })
   }
@@ -240,7 +244,7 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
           melody([inst, 0, vel], { ...n, pitch: pitch + theme.tuning }, at, { beat, vel: accent(n.at), pan })
         for (const [inst, by, vel] of join.unison ?? []) extra(inst, n.pitch + by, vel, 0.3)
         if (join.block) {
-          const chord = back.findLast((c) => c.at <= n.at + 1e-6)
+          const chord = back.findLast((c) => c.at <= n.at + (n.push ? 0.5 : 0) + 1e-6)
           const tones = style === 'swing' ? [...chord.tones, chord.color] : chord.tones
           for (const p of below(n.pitch, tones.map((t) => t - theme.tuning))) extra(join.block[0], p, join.block[1], -0.3)
         }
@@ -267,13 +271,13 @@ export function render(takes, world, variant, options = { style: 'free' }, bank 
       const band = (from, to, level, extra) => {
         const some = back.filter((c) => c.at >= from && c.at < to)
         if (!some.length) return
-        for (const e of accompany(style, some, level, extra))
+        for (const e of accompany(style, some, level, { ...extra, tune: solo ? s.voice : s.lead }))
           events.push({ ...e, at: at + lilt(style, e.at) * beat, dur: e.dur * beat })
       }
       if (kind === 'end') band(0, 4, 2, { end: true })
       else if (solo) {
         band(0, 8, 0)
-        band(8, 16, 0.5, { fill: true })
+        band(8, 16, 0.5, { fill: true, solo: true })
       } else {
         // "Frei" leaves the motif alone.
         band(alone, 8, s.level)

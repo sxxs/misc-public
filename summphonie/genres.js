@@ -93,7 +93,54 @@ function orchestra({ play, drum, changes, level, first, total, fill, end, hands,
   if (level === 2) drum('crash', first, 0.26)
 }
 
-function swing({ play, drum, changes, level, first, total, fill, end, hands, near }) {
+// Accents in jazz come before the beat. Notes on the first and third beat of a
+// bar move an eighth forward, if the note before them can spare it.
+export function push(notes, from) {
+  const out = notes.map((n) => ({ ...n }))
+  let last = -9
+  out.forEach((n, i) => {
+    const before = out[i - 1]
+    if (!before || n.at < from || n.at % 2 || n.at - last < 3) return
+    if (n.end - n.at < 1 || n.at - before.at < 1) return
+    last = n.at
+    n.at -= 0.5
+    n.push = true
+    before.end = Math.min(before.end, n.at)
+  })
+  return out
+}
+
+// One bar for the second theme: [beat, length, height above the lowest note in
+// semitones, bent to the chord later]. All of them leave air at the end. Take the one that gets least in the way of the melody.
+const riffs = [
+  [[0, 1, 7], [1.5, 0.5, 3], [2.5, 1, 0]],
+  [[0.5, 0.5, 0], [1, 0.5, 4], [1.5, 1.5, 9]],
+  [[1, 0.5, 9], [1.5, 0.5, 7], [2, 0.5, 4], [2.5, 1, 0]],
+  [[0, 0.5, 0], [0.5, 1, 7], [2, 0.5, 9], [2.5, 1, 4]],
+]
+export function riff(notes) {
+  const hits = (bar) =>
+    [0, 4, 8].reduce(
+      (sum, start) => sum + bar.filter(([at]) => notes.some((n) => Math.abs(n.at - start - at) < 0.2)).length,
+      0,
+    ) / bar.length
+  return riffs.reduce((a, b) => (hits(b) < hits(a) - 0.01 ? b : a))
+}
+
+// How a horn shapes a note: eighths off the beat and quarters short, long
+// notes scooped from below with a vibrato that comes late.
+export function phrase(n, seconds) {
+  const length = n.end - n.at
+  const short = length <= 0.55 ? n.at % 1 > 0.4 : length <= 1.05
+  const dur = seconds * (short ? 0.62 : 0.94)
+  const deep = length >= 1 && !short ? 0.9 : n.at % 1 > 0.4 ? 0.35 : 0
+  const bend = (t) =>
+    -deep * Math.exp(-t / 0.045) +
+    (length >= 1.5 ? 0.22 * Math.min(1, Math.max(0, t - 0.3) / 0.4) * Math.sin(33 * t) : 0)
+  return { dur, bend }
+}
+
+function swing({ play, drum, changes, level, first, total, fill, end, solo, tune, hands, near }) {
   if (end) {
     // A short hit, then the last chord.
     const c = changes[0],
@@ -102,11 +149,15 @@ function swing({ play, drum, changes, level, first, total, fill, end, hands, nea
       for (const p of spread(v, 12)) play('brass', c.at + at, dur, p, 0.24)
       v.forEach((p) => play('piano', c.at + at, dur, p, 0.3))
       drum('kick', c.at + at, 0.5)
+      drum('snare', c.at + at, 0.3)
     }
     play('contrabass', c.at + 0.5, 2.8, near(c.root, 38), 0.6)
     drum('crash', c.at + 0.5, 0.3)
     return
   }
+  // Before the last chorus the band stops for a bar and the drums lead in.
+  const stop = solo && fill ? first + total - 4 : Infinity
+  const quiet = (at) => at >= stop + 0.4
   changes.forEach((c, index) => {
     const v = hands[index],
       root = near(c.root, 38),
@@ -114,22 +165,53 @@ function swing({ play, drum, changes, level, first, total, fill, end, hands, nea
     // Walking bass: root, chord notes, and a half step into the next root.
     const walk = [root, near(c.tones[1], root + 2), near(c.tones[2], root + 4), near(c.tones[1], root + 2)]
     for (let k = 0; k < c.beats; k++) {
+      if (quiet(c.at + k)) continue
       const goal = next && near(next.root, root)
       const pitch = k && k === c.beats - 1 ? (next ? goal + (goal > walk[k - 1] ? -1 : 1) : walk[2]) : walk[k % 4]
-      play('contrabass', c.at + k, 0.92, pitch, k % 2 ? 0.62 : 0.56, { wet: 0.08 })
+      play('contrabass', c.at + k, c.at + k === stop ? 0.4 : 0.92, pitch, k % 2 ? 0.62 : 0.56, { wet: 0.08 })
     }
     // The piano comps around the beat, sparsely under a solo.
     for (let k = 0; k < c.beats; k += 2) {
-      const bar = Math.round((c.at + k - first) / 2) % 4
-      for (const [at, dur] of level < 0.5 ? [[[1.5, 0.3]], []][bar % 2] : [[[0, 0.4], [1.5, 0.3]], [[0.5, 0.3]], [[1, 0.4]], [[0.5, 0.3], [1.5, 0.3]]][bar])
-        v.forEach((p) => play('piano', c.at + k + at, dur, p, 0.24, { pan: -0.3, wet: 0.1 }))
-      if (level >= 1 && bar % 2) spread(v, 12).forEach((p) => play('brass', c.at + k + 1.5, 0.22, p, 0.17, { pan: 0.3 }))
+      const at = c.at + k,
+        bar = Math.round((at - first) / 2) % 4
+      if (at === stop) {
+        v.forEach((p) => play('piano', at, 0.25, p, 0.3, { pan: -0.3 }))
+        spread(v, 12).forEach((p) => play('brass', at, 0.22, p, 0.2, { pan: 0.3 }))
+      }
+      if (at >= stop) continue
+      for (const [on, dur] of level < 0.5 ? [[[1.5, 0.3]], []][bar % 2] : [[[0, 0.4], [1.5, 0.3]], [[0.5, 0.3]], [[1, 0.4]], [[0.5, 0.3], [1.5, 0.3]]][bar])
+        v.forEach((p) => play('piano', at + on, dur, p, 0.24, { pan: -0.3, wet: 0.1 }))
     }
     if (level === 2) v.forEach((p) => play('sax', c.at, c.beats * 0.95, p, 0.08, { pan: -0.2 }))
+  })
+  // The brass answers where the melody holds a note or rests: two hits off
+  // the beat, never on top of an entry.
+  const hits = []
+  if (level >= 0.5)
+    for (let at = first + 0.5; at < Math.min(stop, first + total - 0.5); at += 1) {
+      const free = !tune.some((n) => n.at > at - 0.8 && n.at < at + 0.45)
+      const bar = Math.floor((at - first) / 4)
+      if (free && hits.filter((h) => Math.floor((h - first) / 4) === bar).length < 2) hits.push(at)
+    }
+  hits.forEach((at, i) => {
+    const index = changes.findLastIndex((c) => c.at <= at + 0.5)
+    const long = i % 2 === 1
+    spread(hands[index], 12).forEach((p) => play('brass', at, long ? 0.6 : 0.2, p, level === 2 ? 0.2 : 0.15, { pan: 0.3 }))
+    drum('snare', at, 0.16)
   })
   for (let k = 0; k < total; k++) {
     const at = first + k,
       off = k % 2
+    if (at >= stop) {
+      // Growing eighths and accents instead of time.
+      const bar = k - (total - 4)
+      drum('kick', at, bar ? 0.3 : 0.5)
+      if (!bar) drum('crash', at, 0.16)
+      for (const [when, vel] of [[], [[0, 0.2], [0.5, 0.3]], [[0, 0.24], [0.5, 0.36]], [[0, 0.3], [0.33, 0.34], [0.66, 0.42]]][bar])
+        drum('snare', at + when, vel)
+      if (bar) drum('pedal', at, 0.2)
+      continue
+    }
     drum('ride', at, off ? 0.21 : 0.17)
     if (off) {
       drum('ride', at + 0.5, 0.12)
@@ -137,7 +219,7 @@ function swing({ play, drum, changes, level, first, total, fill, end, hands, nea
     }
     if (level >= 0.5) drum('kick', at, 0.18)
     if (level === 2 && off) drum('snare', at, 0.24)
-    else if (level >= 0.5 && k % 4 === 3) drum('snare', at + 0.5, 0.12)
+    else if (level >= 0.5 && k % 4 === 3) drum('snare', at + 0.5, 0.1)
     if (fill && k === total - 1) for (const [when, vel] of [[0, 0.24], [0.5, 0.36]]) drum('snare', at + when, vel)
   }
   if (level === 2) drum('crash', first, 0.24)

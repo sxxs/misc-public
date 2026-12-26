@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pitchFrame, transcribe, makeMotif, answer, interval } from '../melody.js'
-import { arrange, worlds } from '../orchestra.js'
+import { pitchFrame } from './pitch.mjs'
 
 function synthetic(rate, frequencies, { glide = 0, gap = 0, level = 0.2 } = {}) {
   const wave = new Float32Array(rate * frequencies.length * 0.5)
@@ -20,76 +19,8 @@ function synthetic(rate, frequencies, { glide = 0, gap = 0, level = 0.2 } = {}) 
   return wave
 }
 
-for (const rate of [44100, 48000]) {
-  for (const [name, pitches, opts] of [
-    ['gliding up and down', [220, 261.2, 294, 245], { glide: 0.075 }],
-    ['slow portamento', [220, 261.2, 294, 245], { glide: 0.19 }],
-    ['high register', [480, 581, 633, 536], {}],
-    ['low register', [82, 98, 120, 105], {}],
-    ['four equal notes', [250, 250, 250, 250], { gap: 0.08 }],
-    ['quiet notes', [220, 261.2, 294, 245], { level: 0.012 }],
-  ]) {
-    test(rate + ' Hz ' + name, () => {
-      const notes = transcribe(synthetic(rate, pitches, opts), rate)
-      assert.equal(notes.length, pitches.length, JSON.stringify(notes))
-      notes.forEach(({ pitch }, i) =>
-        assert.ok(Math.abs(pitch - (69 + 12 * Math.log2(pitches[i] / 440))) < 0.5),
-      )
-      const part = makeMotif(notes)
-      part.motif.slice(1).forEach(({ degree }, i) => {
-        assert.equal(Math.sign(degree - part.motif[i].degree), Math.sign(pitches[i + 1] - pitches[i]))
-      })
-    })
-  }
-}
-test('silence and empty data', () => {
-  assert.equal(makeMotif(transcribe(new Float32Array(96000), 48000)), null)
-  assert.equal(makeMotif([]), null)
-})
-test('metrical bounds, shared key and cadence', () => {
-  let key
-  for (let count = 1; count < 30; count++) {
-    const part = makeMotif(
-      Array.from({ length: count }, (_, i) => ({
-        start: i * 0.16,
-        end: i * 0.16 + 0.14,
-        pitch: 59 + (i % 6) * 2,
-      })),
-      key,
-    )
-    key ??= part.key
-    assert.deepEqual(part.key, key)
-    const reply = answer(part, count)
-    for (const phrase of [part.motif, reply]) {
-      let end = 0
-      for (const note of phrase) {
-        assert.ok(note.at >= end && note.duration > 0)
-        end = note.at + note.duration
-      }
-      assert.ok(end <= part.length)
-    }
-    assert.equal(interval(reply.at(-1).degree) % 12, 0)
-  }
-})
-test('stereo rendering, timing and headroom in every world', () => {
-  const part = makeMotif(transcribe(synthetic(44100, [190, 265, 215, 240]), 44100))
-  for (const i of worlds.keys()) {
-    const song = arrange([part, part], i)
-    assert.equal(song.left.length, song.right.length)
-    assert.deepEqual(
-      song.cues.map((c) => c.responding),
-      [false, true, false, true],
-    )
-    for (const channel of [song.left, song.right]) {
-      assert.ok(channel.every((v) => Number.isFinite(v) && Math.abs(v) < 0.95))
-      assert.ok(channel.some((v) => Math.abs(v) > 0.25))
-      assert.equal(Math.abs(channel.at(-1)), 0)
-    }
-  }
-})
-
 import { analyse, examplePCM } from '../contour.js'
-import { plan, render, instruments } from '../variations.js'
+import { plan, render, instruments, worlds } from '../variations.js'
 import { bankFor } from './bank.mjs'
 const bank = bankFor([0, 1, 2, 3].flatMap((world) => instruments(world, 'free')))
 
