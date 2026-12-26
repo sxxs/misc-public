@@ -22,6 +22,7 @@ Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nöti
 | 7 | nichts, nur mehr verbundene Sätze | Der Held muss begründen, dass er nicht zur Familie gehört |
 | 8 | nichts, aber über, unter, gegen, durch, ob, obwohl, sich | Der Held redet fast nie über sich. Er meldet und erklärt, was andere tun |
 | 9 | nichts, aber Passiv und Konjunktiv: wird, würde ja gern, darf, des | Ein Museum im Kinderzimmer besteht aus Regeln, und mit jeder Regel kann sich jemand herausreden, auch die anderen |
+| 10 | nichts, aber erzählte Sätze in der Vergangenheit: war, wurde, legte, gehörte, musste, dazu „und dann“ | Eine Statue braucht eine Geschichte zum Einschlafen, und das Kind muss sie erzählen |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -52,6 +53,7 @@ Gezählt nach Folge 6 (326 getippte Sätze, 1940 Wörter), verglichen mit der H�
 - Seltene Buchstabenfolgen: -nder, -nter, -rden, -eren, -isch, dazu die Anfänge unter-, über- und dies-. Reichlich vorhanden sind ich, nicht, das, ist, sie, noch.
 - Der Grund ist der Stil: Ausreden stehen in der Ich-Form („Ich war das nicht“). Wer erzählt, was andere getan haben, braucht die fehlenden Wörter von selbst. In Folge 8 hat das funktioniert: Er schaut durch ein Loch und meldet, was die Direktorin tut.
 - Folge 9 bringt „würde“, „wird“ und „des“ (auf dem Schildchen), dazu auf dem Weg der Führung „dieser“, „dort“ und „zwischen“.
+- Folge 10 bringt „eines“, „wurde“ und „dir“ und einen langen Satz, der mit jedem „und dann“ leiser wird statt lauter.
 
 ## Gesprochen oder geschrieben?
 
@@ -157,11 +159,15 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 **Das Tuch klemmt.** Wer Bilder nur anklickt, bekommt beim zweiten eine Verwaltung, die Klicks bearbeitet. Tippen ist der schnellere Weg, aber drei Klicks reichen auch. Kein Satz kommt zweimal.
 
+**Wiederholung mit Wendung.** Etwas aus einer früheren Folge darf wiederkommen, wenn es im neuen Zusammenhang etwas anderes bedeutet. Wer es wiedererkennt, lacht mehr. Wer es nicht kennt, versteht die Stelle trotzdem. Nicht gemeint ist derselbe Witz mit derselben Pointe.
+
 ## Ideen
 
-- Veröffentlicht sind die Folgen 1 bis 9, zuletzt „Bitte nicht berühren“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
+- Veröffentlicht sind die Folgen 1 bis 10, zuletzt „Nur noch fünf Minuten“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
 - Folge 9 „Bitte nicht berühren“ ist veröffentlicht. Das Museum stellt das Zimmer des Helden aus. Was ihn morgens vor dem Aufräumen schützt, verbietet ihm abends den Keks, den Stuhl und die Hand der Mutter. Drehbuch und Regie stehen in `folgen/folge-9.txt`. Offen bleibt, wer sich im Museum in sein Bett legt: Damit fängt Folge 10 an.
-- Folge 10 (Vorschlag): Der Held will zum ersten Mal hinein. Alle Ausreden, mit denen er so lange hinauswollte, braucht er jetzt umgekehrt.
+- Folge 10 „Nur noch fünf Minuten“ ist veröffentlicht. Der Held will zum ersten Mal freiwillig ins Bett, aber darin liegt die Statue und kann nicht einschlafen. Drehbuch und Regie stehen in `folgen/folge-10.txt`. Beim Zusehen achten auf: Versteht ein Kind ohne Hilfe, wer das Bett zieht und warum?
+- Folge 10 endet den ersten Akt. Was geschieht, wenn das Bett vor der Schule ankommt, bleibt bis Folge 20 offen.
+- Zweiter Akt „Rot ist Rot“, Folgen 11 bis 20: ein neuer Ort, ein neuer Held, neue Figuren. Der Plan, die Drehbuchpläne und die Quellen der vier Musikstücke liegen in `werkzeug/akt2/`. Es gilt `ENTSCHIEDEN.md`, dann `akt2.md`.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
 - Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.

@@ -2,6 +2,11 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 10: Zu!', 'Er zieht die Tür zu und strahlt. Dann sieht er den Schlüssel, innen', 'draussen', /^Auch von außen/, /^Aber mein Schlüssel/, { merk: ['draussen'] }],
+  ['Folge 10: Bis drei', 'Die Statue im Kinderbett. Nach der Drei hört man nur den Wecker', 'besetzt', /^Leise! Das Kind/, /^Das Schlafen\. Ich war/, { merk: ['draussen'] }],
+  ['Folge 10: Einer horcht', 'Der Dino im Halbdunkel, danach ein Glas Wasser und ein freies Bett', 'insbett', /^Eins\. Fertig/, /^@vorhang zu/, { merk: ['dieb'] }],
+  ['Folge 10: Und dann?', 'Bei jedem „und dann“ schläft einer ein, zuletzt der Wecker', 'geschichte', /^Es war einmal eine Statue/, /^@vorhang zu/, { merk: ['draussen'] }],
+  ['Folge 10: Raus darf jeder', 'Die Statue hält einem Bett die Tür auf. Wohin es fährt, steht auf dem Schild', 'runde', /^Halt! Wer rollt/, /^Nur noch fünf Minuten/, { merk: ['draussen'] }],
   ['Folge 9: Dreh dich mal um', 'Der Rücken mit dem Schildchen, dann steht Mama dahinter', 'brot', /^Ist der Teller/, /^In meinem Zimmer/, { merk: ['rundgang'] }],
   ['Folge 9: Der blaue Sack', 'Drei Mal bleibt die Hand in der Luft, am Ende ist der Sack leer', 'zimmer', /^Und was kein Schild/, /^Hereinspaziert/, { merk: ['rundgang'] }],
   ['Folge 9: Herr Zahl findet alles', 'Er beugt sich in den Berg. Zwei Schuhe, ein Schuh, keiner', 'rundgang', /^Moment\. Und wo sind/, /^@vorhang zu/, { merk: ['rundgang'] }],

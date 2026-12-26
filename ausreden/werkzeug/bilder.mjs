@@ -17,6 +17,7 @@ const BILDER = {
   'folge-6': { folge: 6, szene: 'dran', ab: /Der ist noch gar nicht dran/, sek: 3, kamera: [-.7, 2.9, 12, -.7, 2.75, -.6] },
   'folge-7': { folge: 7, szene: 'fuss', ab: /Vogelfuß. Vogelfuß/, sek: 1, kamera: [-.1, 2.85, 12.8, -.1, 2.6, 0] },
   'folge-9': { folge: 9, szene: 'zimmer', ab: /Halt! Bitte nicht berühren/, sek: 1.2 },
+  'folge-10': { folge: 10, szene: 'besetzt', ab: /Seit|Ich liege! Zum ersten/, sek: 1.2, kamera: [3.1, 2.6, 9.4, 3.1, 2.35, -.8] },
   'folge-8': { folge: 8, szene: 'kissen', ab: /Über mir steht niemand/, sek: 3, kamera: [-1.2, 4, 12, -1.2, 4.15, 0] },
   verhoer: { sek: 5, kamera: [.15, 2.6, 11.2, .15, 2.4, 0] }
 };

@@ -3,6 +3,7 @@ import * as T from 'three';
 import { card, put, gruppe, F, reseed } from './papier.js';
 import { dachOrt } from './dachort.js';
 import { zimmerOrt } from './zimmerort.js';
+import { halleNacht, eingangNacht } from './nachtort.js';
 import { nase, kaiserkopf, salatkopf, nudelsieb, tropfen, anzeige, nachricht } from './figuren.js';
 
 const boden = (g, a, b, z = 5.2) => {
@@ -135,6 +136,7 @@ export const ORTE = {
     return r;
   },
   halle(abend) { // episode 2: the same museum by day; 'abend': episode 4, with room for a grill. Episode 5, where the dinosaur walks about by itself: 'nacht' (after the grill) and 'heute' (by day)
+    if (abend === 'mitbett') return halleNacht(); // episode 10: the hero's room stands in it, in a file of its own
     reseed(921); const g = new T.Group(), r = { g }, nacht = abend === 'nacht', heute = abend === 'heute', frei = nacht || heute; if (heute) abend = false;
     put(g, card(20, 9, k => { k.flat(-10, 0, 20, 9, '#d8a24a'); for (let x = -10; x < 10; x += 1.2) { k.flat(x, 0, .6, 9, '#d09740'); for (let y = 2.4; y < 9; y += 1.2) k.dot(x + .9, y, .07, '#f0c878', .13); } k.flat(-10, 0, 20, 1.45, '#2f6f6a'); for (let x = -10; x < 10; x += 1.4) { k.g.strokeStyle = '#23554f'; k.g.lineWidth = .05; k.g.strokeRect(x + .14, .3, 1.12, .9); } k.rect(-10, 1.42, 20, .14, F.creme, { edge: .03, jit: .01 }); }, { px: 100, solid: true, cast: false }), 0, 0, -3);
     boden(g, '#c98f5a', '#a9713f');
@@ -279,6 +281,7 @@ export const ORTE = {
     return r;
   },
   eingang(art) { // art: 'tag' (or true) and 'abend' are the dry street of episode 6, see strasse6. Without it, episode 5: cross-section through the front wall. Left the street at dawn and the rain, right the warm corridor of episode 4
+    if (art === 'nacht') return eingangNacht(); // episode 10, likewise: glass door, bell, intercom
     reseed(616); const g = new T.Group(), r = { g }, X = -.6, neu = art === true ? 'tag' : art; r.wandX = X;
     // the street
     if (neu) strasse6(r, X, neu); else put(g, card(12, 9, k => { const G = k.g, l = G.createLinearGradient(0, 9, 0, 0); l.addColorStop(0, '#33406b'); l.addColorStop(.45, '#6d6a96'); l.addColorStop(.7, '#c98a96'); l.addColorStop(.82, '#efb089'); G.fillStyle = l; G.fillRect(-6, 0, 12, 9);

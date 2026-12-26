@@ -118,6 +118,22 @@ export const fx = {
   wolle(v = 1, x = -.4) { const t = ac.currentTime; rausch(t, { typ: 'lowpass', f: 700, f2: 240, a: .05, d: .26, v: .5 * v, x }); rausch(t + .06, { f: 1500, f2: 800, q: .6, a: .06, d: .2, v: .1 * v, x }); }, // jumpers slide
   flupp(x = -.4) { const t = ac.currentTime; fx.wolle(1.3, x); klang(t + .16, { f: 210, f2: 560, a: .004, d: .08, v: .5, x }); rausch(t + .24, { typ: 'lowpass', f: 520, a: .01, d: .22, v: .5, x }); },
   stiefelab(x = 0) { const t = ac.currentTime; for (const z of [0, .34]) { klang(t + z, { f: 190, f2: 430, a: .01, d: .07, v: .3, x }); klang(t + z + .15, { f: 130, f2: 60, d: .1, v: .5, x }); rausch(t + z + .15, { typ: 'lowpass', f: 600, d: .06, v: .3, x }); } },
+  // episode 10
+  /* small brass castors that want oil: two thin tones that slide, the second one lower */
+  quietsch(v = 1, x = 0) { const t = ac.currentTime; for (const [z, f, f2, d] of [[0, 1480, 2050, .2], [.24, 1900, 1360, .26]]) { klang(t + z, { typ: 'triangle', f, f2, a: .04, d, v: .11 * v, x }); klang(t + z, { f: f * 2.01, f2: f2 * 1.98, a: .05, d: d * .8, v: .035 * v, x }); rausch(t + z, { f: f * 1.6, q: 9, a: .03, d, v: .16 * v, x }); } rausch(t, { typ: 'lowpass', f: 260, a: .05, d: .5, v: .3 * v, x }); },
+  /* one beat of the alarm clock, tick or tock */
+  ticken(tack = false, v = 1, x = -.3) { const t = ac.currentTime; rausch(t, { f: tack ? 1900 : 2700, q: 4, a: .001, d: .02, v: 1 * v, x }); klang(t, { typ: 'triangle', f: tack ? 640 : 880, f2: tack ? 520 : 720, a: .001, d: .035, v: .5 * v, x }); },
+  /* marble rubs on marble: an eyelid, a neck */
+  knirsch(v = 1, x = .4) { const t = ac.currentTime; for (let i = 0; i < 9; i++) { const z = t + i * .034 + Math.random() * .014; rausch(z, { f: 620 + Math.random() * 900, q: 2.4, a: .003, d: .035, v: (.2 + Math.random() * .25) * v, x }); if (i % 3 === 0) klang(z, { f: 96 + Math.random() * 30, f2: 60, d: .06, v: .3 * v, x }); } },
+  /* the door opener: an electric hum, .9 s, then the latch */
+  summt(x = -.2) { const t = ac.currentTime; for (const f of [100, 200, 301]) klang(t, { typ: 'sawtooth', f, f2: f * .99, a: .02, d: 1.15, v: f === 100 ? .16 : .07, cut: 1500, x }); klang(t + .85, { typ: 'triangle', f: 900, f2: 560, d: .06, v: .34, x }); rausch(t + .85, { f: 2600, q: 1.6, d: .035, v: .4, x }); },
+  /* somebody shakes a door of glass that does not move */
+  ruettelt(x = -.2) { const t = ac.currentTime; for (let i = 0; i < 6; i++) { const z = t + i * .125; klang(z, { f: 170, f2: 95, d: .07, v: .42, x }); rausch(z, { f: 900, q: 1.1, d: .04, v: .3, x }); klang(z + .012, { f: 2350 + (i % 2) * 190, a: .001, d: .09, v: .05, x }); } },
+  schluessel(x = -.1) { const t = ac.currentTime; for (const z of [0, .09]) klang(t + z, { typ: 'triangle', f: 2300 + z * 3000, d: .07, v: .12, x }); fx.riegel(x); }, // it turns in the lock
+  /* a rope is pulled tight */
+  spannt(x = 0) { const t = ac.currentTime; klang(t, { typ: 'sawtooth', f: 62, f2: 128, a: .14, d: .2, v: .2, cut: 700, x }); for (let i = 0; i < 6; i++) rausch(t + i * .045, { f: 700 + i * 160, q: 5, a: .004, d: .03, v: .22, x }); klang(t + .3, { f: 150, f2: 92, a: .003, d: .22, v: .34, x }); },
+  /* a glass of water in one go: three gulps and the empty glass */
+  gluck(x = .4) { const t = ac.currentTime; for (let i = 0; i < 3; i++) { klang(t + i * .27, { f: 210, f2: 430 - i * 40, a: .02, d: .11, v: .5, x }); klang(t + i * .27 + .1, { f: 330, f2: 160, a: .01, d: .07, v: .22, x }); } klang(t + .95, { f: 1700, a: .002, d: .4, v: .1, x }); },
   // "Griffe": one paper or wood sound per family, unpitched so that it fits any music; k = chain length
   griff(art, k) {
     const t = ac.currentTime, v = Math.min(1, .55 + k * .07), h = 1 + Math.min(k, 8) * .045;

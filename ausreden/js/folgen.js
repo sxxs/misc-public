@@ -27,6 +27,9 @@ export const ALLE = [
     wege: [['specht', 'Im Büro knarrt die Decke. Jemand müsste erklären, warum.'], ['lauschen', 'Oben ist noch ein Platz am Loch frei. Bitte leise.']] },
   { nr: 9, wort: 'Original', datei: 'folge-9.txt', titel: 'Bitte nicht berühren', vorgabe: ['rundgang'], frage: 'Wer liegt da in meinem Bett?', beruf: 'Ausstellungsstück (Nr. 15)', stempel: 'UNBERÜHRT',
     kurz: { brot: 'Teller', zimmer: 'Unordnung', kasse: 'Eintritt', rundgang: 'Früher', eintritt: 'Kein Eintritt', abend: 'Abend', heimlich: 'Leise', umzug: 'Raus', leer: 'Socke' },
-    wege: [['rundgang', 'In deinem Zimmer wartet eine Klasse auf ihre Führung. Du weißt, wo alles liegt.'], ['eintritt', 'An deiner Haustür hängt noch kein Schild. Es müsste schön groß sein.']] }
+    wege: [['rundgang', 'In deinem Zimmer wartet eine Klasse auf ihre Führung. Du weißt, wo alles liegt.'], ['eintritt', 'An deiner Haustür hängt noch kein Schild. Es müsste schön groß sein.']] },
+  { nr: 10, wort: 'Bett', datei: 'folge-10.txt', titel: 'Nur noch fünf Minuten', vorgabe: ['draussen'], frage: 'Warum fährt mein Bett?', beruf: 'Fachkraft fürs Einschlafen', stempel: 'AUSGESCHLAFEN',
+    kurz: { tuer: 'Tür', draussen: 'Klingel', dieb: 'Socke', besetzt: 'Besetzt', insbett: 'Augen', geschichte: 'Und dann', runde: 'Runde' },
+    wege: [['draussen', 'Eine Tür ist erst richtig zu, wenn man sie auch von außen geprüft hat.'], ['dieb', 'Es fehlt noch ein Geständnis. Die Socke hast du ja schon.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

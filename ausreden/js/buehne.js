@@ -21,6 +21,7 @@ const SCHUSS = { // camera shots: position, look-at
   stein: [.9, 1.75, 4.6, .9, 1.72, .6], draussen: [-3, 3, 11.6, -3, 3.1, 0], tuerweit: [-.1, 3, 14.4, -.1, 3.05, 0], abreise: [-2.5, 2.95, 14.3, -2.5, 2.75, 0], mutter: [4.4, 2, 7.6, 4.4, 1.95, .7],
   schildchen: [0, 2.7, 12, 0, 2.5, 0], formular: [0, 2.7, 12, 0, 2.5, 0] // these two are held up in front of the lens, see flaechen.js: the shot behind them stays as it is
 };
+const HART = new Set(['bettfern10', 'fahrt10']); let warHart = false; // these stand somewhere else on the stage: always a cut, on the way there and on the way back
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
@@ -89,7 +90,7 @@ export function setzOrt(name, tag = false) { // tag: the same place by day
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
 export const zielwerte = () => [...ziel].map(x => Math.round(x * 100) / 100);
-export function schuss(name, sofort) { for (const f of beimSchuss) f(name?.name ?? name); Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); if (sofort || s.name === 'blick') cam.set(s); /* that picture hangs in front of the lens: on a flight it would pass through the lamps */ }
+export function schuss(name, sofort) { for (const f of beimSchuss) f(name?.name ?? name); Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); const hart = HART.has(name?.name ?? name); if (sofort || s.name === 'blick' || hart || warHart) cam.set(s); warHart = hart; /* that picture hangs in front of the lens: on a flight it would pass through the lamps */ }
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
   const f = fig[name]; f.frisch?.(); const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
   f.g.position.x = f.P.x; // at once: the next step of the figure is up to 1/12 s away, until then it would flash up at its old place

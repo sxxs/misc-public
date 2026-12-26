@@ -677,8 +677,8 @@ BRÖMMEL (prueft): Darf sie das?
 KOWALKE (neutral): Jetzt wieder.
 # Hinter den beiden zieht das ganze Zimmer durch die Tür: der lärmende Wecker, der blaue Teppich, zusammengerollt auf Zahls Schulter, der Kittel auf einem Bügel, der dicke Schrank und ganz zuletzt das Bett. Sie schauen nicht hin.
 @zug 1
-# Der Schrank wird hinausgetragen, nachdem getippt ist. Keiner antwortet: Beide haben die Augen zu.
-> Mama, was rumpelt denn da so? | ruhig
+# Der Schrank wird hinausgetragen, nachdem getippt ist. Er meint die Umarmung, nicht das Zimmer. Beide haben die Augen zu und merken nichts.
+> So darf es für immer bleiben. | ruhig
 @zug 2
 @schrank knarrt
 @warte .3
