@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=3" />
-    <script type="module" src="app.js?v=3"></script>
+    <link rel="stylesheet" href="style.css?v=4" />
+    <script type="module" src="app.js?v=4"></script>
   </head>
   <body>
     <svg
@@ -100,11 +100,8 @@
           </section>
           <section class="variants" aria-label="Varianten vergleichen">
             <div class="switch" role="group" aria-label="Variante wählen">
-              <button aria-pressed="false" aria-label="Variante 1 – Klassik">
-                <span>1</span> Klassik
-              </button>
-              <button aria-pressed="true" aria-label="Variante 2 – Echo"><span>2</span> Echo</button>
-              <button aria-pressed="false" aria-label="Variante 3 – Dialog"><span>3</span> Dialog</button>
+              <button aria-pressed="true" >Echo</button>
+              <button aria-pressed="false" >Dialog</button>
             </div>
             <p id="method" aria-live="polite">Folgt deinem Summen, ein Echo spielt mit.</p>
           </section>
@@ -126,7 +123,6 @@
               <svg><use href="#again" /></svg>
             </button>
           </div>
-          <p id="locked" hidden>Variante 1 bleibt unverändert. Wähle Echo oder Dialog zum Anpassen.</p>
           <fieldset id="settings">
             <div class="correction">
               <label><input type="checkbox" id="autoTune" checked />Auto-Tune</label>
@@ -227,13 +223,12 @@
         </li>
       </ol>
       <ul>
-        <li><b>1 · Klassik</b> passt die Töne an eine Fünftonskala und einen festen Takt an.</li>
         <li>
-          <b>2 · Echo</b> folgt den Tonbögen deiner Stimme. Ein zweites Instrument spielt deine Melodie
+          <b>Echo</b> folgt den Tonbögen deiner Stimme. Ein zweites Instrument spielt deine Melodie
           zwei Schläge später nach.
         </li>
         <li>
-          <b>3 · Dialog</b> spielt deine Töne in deinem Rhythmus. Ein zweites Thema antwortet, am Ende
+          <b>Dialog</b> spielt deine Töne in deinem Rhythmus. Ein zweites Thema antwortet, am Ende
           klingen beide zusammen.
         </li>
       </ul>

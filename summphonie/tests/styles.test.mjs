@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { analyse, examplePCM } from '../contour.js'
 import { interpret, defaults } from '../interpret.js'
-import { commonKey } from '../theme.js'
+import { commonKey, compose } from '../theme.js'
 import { accompany, players, triad } from '../band.js'
-import { genres, below } from '../genres.js'
+import { genres, below, push, riff } from '../genres.js'
 import { major, minor } from '../harmony.js'
 import { render, instruments, cast } from '../variations.js'
 import { table } from '../sounds/table.js'
@@ -69,4 +69,39 @@ test('The pages of the picture cover the piece without gaps', () => {
       assert.ok(pages[0].lead.some((n) => !n.own))
       if (sync) assert.ok(pages[2].second.length > 3)
     }
+})
+
+test('Big band: accents move forward, nothing overlaps, the band stops before the last chorus', () => {
+  const notes = [[0, 2], [2, 2], [4, 1.5], [5.5, 0.5], [6, 2], [8, 4]].map(([at, len], i) => ({ at, end: at + len, pitch: 60 + i }))
+  const out = push(notes, 1)
+  assert.equal(out[0].at, 0)
+  assert.ok(out.some((n) => n.push))
+  out.forEach((n, i) => {
+    assert.ok(n.end > n.at)
+    if (i) assert.ok(out[i - 1].end <= n.at && n.at > out[i - 1].at)
+  })
+  assert.equal(notes[1].at, 2, 'the input stays as it is')
+  assert.ok(riff(notes).at(-1)[0] + riff(notes).at(-1)[1] <= 3.5)
+  const changes = [0, 1, 4, 0].map((d, i) => ({ ...triad({ root: 0, scale: major }, d, 0), at: i * 2, beats: 2 }))
+  const events = accompany('swing', changes, 0.5, { fill: true, solo: true })
+  assert.ok(events.filter((e) => e.inst && e.at > 4.4).length === 0)
+  assert.ok(events.filter((e) => e.drum === 'snare' && e.at >= 5).length >= 6)
+})
+
+test('Big band: both themes and both variants work for short and long melodies', () => {
+  for (const list of [[2], [1, 1, 1, 1], [1, 0.5, 0.5, 2, 1, 1, 2], [1, 1, 2, 1, 1, 2, 1, 1, 2]])
+    for (const variant of [2, 3])
+      for (const four of [false, true]) {
+        let at = 0
+        const notes = list.map((len, i) => ({ start: at * 0.6, end: (at += len) * 0.6 - 0.03, pitch: 60 + [0, 4, 7, 2, 5][i % 5], level: 0.9 }))
+        const raw = { notes, origin: 0, duration: at * 0.6, track: notes.map((n) => [{ time: n.start, pitch: n.pitch, level: 0.9 }]) }
+        const options = { ...defaults, style: 'swing', four }
+        const song = compose([interpret(raw, { ...options, key: commonKey([raw], options) })], variant, options)
+        for (const s of song.sections)
+          for (const voice of [s.lead, s.voice ?? []])
+            voice.forEach((n, i) => {
+              assert.ok(n.end > n.at && n.at >= 0 && n.end <= s.length + 1e-6)
+              if (i) assert.ok(n.at > voice[i - 1].at)
+            })
+      }
 })

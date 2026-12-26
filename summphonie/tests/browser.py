@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         expect(page.locator('h1')).to_have_text(text,timeout=timeout)
     def click(selector):
         page.locator(selector).click(timeout=4000)
-    expect(page.locator('.switch button').nth(1)).to_have_attribute('aria-pressed','true')
+    expect(page.locator('.switch button').nth(0)).to_have_attribute('aria-pressed','true')
     click('#how')
     expect(page.locator('#help-dialog')).to_be_visible()
     click('#gotit')
@@ -85,14 +85,11 @@ with sync_playwright() as pw:
     heading('Das Original')
     click('#original')
     heading('Dein Motiv')
-    for num in [1,3,2]:
+    for num in [2,1]:
         click(f'.switch button:nth-child({num})')
         expect(page.locator(f'.switch button:nth-child({num})')).to_have_attribute('aria-pressed','true')
         heading('Dein Motiv')
-        if num==1:
-            expect(page.locator('#pitch')).to_be_disabled()
-        else:
-            expect(page.locator('#pitch')).to_be_enabled()
+        expect(page.locator('#pitch')).to_be_enabled()
     click('#primary')
     heading('Deine Summphonie')
     for index in range(2,5):
@@ -115,7 +112,7 @@ with sync_playwright() as pw:
     heading('Dein Motiv',10000)
     expect(page.locator('.intro p')).to_contain_text('Teil 1 von 2')
     click('#primary')
-    click('.switch button:nth-child(3)')
+    click('.switch button:nth-child(2)')
     heading('Dein Motiv')
     expect(page.locator('.intro p')).to_contain_text('Teil 1 von 2')
     click('#primary')

@@ -561,7 +561,7 @@ h1 {
   background: var(--line);
 }
 .switch {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .genres {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -574,22 +574,12 @@ h1 {
 .switch button {
   min-height: 48px;
 }
-.switch button span {
-  color: var(--soft);
-}
 .switch button[aria-pressed='true'],
 .genres button[aria-pressed='true'],
 .loop b.on,
 #changes span.on {
   background: var(--ink);
   color: var(--bg);
-}
-.switch button[aria-pressed='true'] span {
-  color: inherit;
-}
-.switch button.unavailable {
-  color: var(--soft);
-  text-decoration: line-through;
 }
 .switch :focus-visible,
 .genres :focus-visible {
@@ -647,9 +637,6 @@ h1 {
 #restore {
   width: 44px;
   margin-right: -11px;
-}
-#locked {
-  margin: 8px 0 14px;
 }
 fieldset {
   min-width: 0;

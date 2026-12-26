@@ -6,7 +6,7 @@ import { render, plan, instruments } from '../variations.js'
 import { bankFor } from './bank.mjs'
 const bank = bankFor(instruments(0, 'free'))
 import { scoreBand } from '../band.js'
-import { pitchFrame } from '../melody.js'
+import { pitchFrame } from './pitch.mjs'
 
 const raw = analyse(examplePCM(48000, true), 48000)
 const cleaned = interpret(raw, defaults)
