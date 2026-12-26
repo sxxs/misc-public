@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#160a08">
 <meta name="description" content="Du stiehlst mit deinem Schatten. Ein Schleichspiel für einen Finger.">
 <title>Langfinger</title>
-<link rel="stylesheet" href="font.css?v=0.2.0">
-<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="stylesheet" href="font.css?v=0.2.1">
+<link rel="stylesheet" href="style.css?v=0.2.1">
 </head>
 <body>
 <canvas aria-label="Ein Zimmer bei Nacht. Der Schatten eines Diebs an der Wand."></canvas>
@@ -16,12 +16,13 @@
 <output id="sum"></output>
 <button id="retry" class="ic" aria-label="Raum neu beginnen"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button>
 <button id="mute" class="ic" aria-label="Ton aus"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg></button>
-<button id="music" class="ic"></button>
+<button id="menu" class="ic" aria-expanded="false">Menü</button>
+<section id="sheet" hidden><h2>Pause</h2><nav class="rooms" aria-label="Räume"></nav><button id="music"></button><button id="reset">Alles zurücksetzen</button><button id="close" class="gold">Weiter</button></section>
 <div id="says2" aria-live="polite"></div>
 <div id="finger"><i></i></div>
-<section id="photo" hidden><figure><img id="shot" alt="Fahndungsfoto"><figcaption id="cap"></figcaption></figure><div class="row"><button id="redo" class="gold">Nochmal</button><button id="sendphoto">Verschicken</button></div></section>
-<section id="card" hidden><div id="stars"></div><h2></h2><p id="note"></p><button id="next" class="gold">Nächster Raum</button><div class="row"><button id="again">Nochmal</button><button id="send">Herausfordern</button></div><nav id="rooms" aria-label="Räume"></nav></section>
+<section id="photo" hidden><figure><img id="shot" alt="Fahndungsfoto"><figcaption id="cap"></figcaption></figure><div class="row"><button id="redo" class="gold">Nochmal</button><button id="sendphoto">Verschicken</button></div><nav class="rooms" aria-label="Räume"></nav></section>
+<section id="card" hidden><div id="stars"></div><h2></h2><p id="note"></p><button id="next" class="gold">Nächster Raum</button><div class="row"><button id="again">Nochmal</button><button id="send">Herausfordern</button></div><nav class="rooms" aria-label="Räume"></nav></section>
 <div id="toast" role="status"></div><small id="ver"></small>
-<script type="module" src="js/main.js?v=0.2.0"></script>
+<script type="module" src="js/main.js?v=0.2.1"></script>
 </body>
 </html>

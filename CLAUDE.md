@@ -9,7 +9,7 @@ misc-public/
 ├── index.html                 # Landing page with project links
 ├── .nojekyll                  # Disables Jekyll (see Deployment section)
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.16.0)
-├── langfinger/                # Shadow theft stealth game, prototype (v0.2.0)
+├── langfinger/                # Shadow theft stealth game, prototype (v0.2.1)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
@@ -114,7 +114,7 @@ Called "Ausreden" until 0.10; folder, address and storage keys keep that name. P
 
 ### Langfinger
 
-Stealth game for one finger, a prototype (v0.2.0) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
+Stealth game for one finger, a prototype (v0.2.1) that grew out of ideas for Pocket Heist. Vanilla ES modules, no build step, no request to another host.
 
 **Principle:** a small thief stands between a lamp and a wall. What the shadow of the hand touches on the wall, the thief holds. The shadow is a body that acts in real time, not a shape to be fitted into an outline; the room with the key and the lock comes closest to that and stays an exception.
 
