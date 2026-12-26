@@ -30,7 +30,7 @@ const LEVELS = [
     { on: ['zone', 0, 0, 7, 24], need: 0, do: [[0, 'go', 'door', [8, 11], 15], [0.36, 'go', 'door', [15, 16], 15], [0.1, 'say', 'Doch lieber rechts.']] },
     { on: ['near', 'door', 1.7], need: 1, do: [[0, 'say', 'Na gut. Ausnahmsweise.']] },
   ] },
-{ name: 'Lücke', map: M({ 16: '.S...............D', 17: '#######...########', 18: '#######...########', 19: '######.........###', 20: '######K....##..###', 21: '######.....##^^###' }, 22),
+{ name: 'Lücke', map: M({ 16: '.S...............D', 17: '#######...########', 18: '#######...########', 19: '######.........###', 20: '######K....###.###', 21: '######.....###^###' }, 22),
   signs: [{ at: [4, 14.3], t: 'LÜCKE BLEIBT, WO SIE IST', post: 1 }],
   rules: [
     { on: ['zone', 7, 10, 2, 7], do: [[0, 'set', [10, 17, 3, 2], '.'], [0, 'set', [7, 17, 3, 2], '#'], [0.1, 'voice', 'bridge']] },
@@ -287,6 +287,7 @@ const LEVELS = [
   bodies: [{ id: 'angel', k: 'fake', at: [16, 16], hide: 1, skin: 'lure' }],
   signs: [{ at: [12, 14.3], t: 'FOLGE DEM LICHT →', alt: 'LICHT IST AUCH NUR LICHT', post: 1 }],
   rules: [
+    { on: ['zone', 0, 0, 7.9, 17], do: [[0, 'dark', 1]] },
     { on: ['time', 1.6], do: [[0, 'dark', 1], [0.6, 'go', 'angel', [16, 16], 1], [0.8, 'say', 'Oh. Da leuchtet ja eine Tür.']] },
     { on: ['idle', 3.5], do: [[0, 'say', 'Warten hilft hier nicht. Das war gestern.'], [2, 'set', [7, 16, 3, 1], '^']] },
     { on: ['near', 'angel', 2.2], do: [[0, 'set', [13, 17, 5, 7], '.'], [0, 'shake', 6]] },
@@ -318,7 +319,7 @@ const LEVELS = [
   rules: [
     { on: ['idle', 2], do: [[0, 'say', 'Worauf wartest du?']] },
     { on: ['near', 'erste', 2.4], do: [[0, 'say', 'Was? Ist nur eine Tür.']] },
-    { on: ['touch', 'erste'], do: [[0, 'voice', 'fade'], [0.3, 'set', [1, 19, 16, 3], '.'], [0.3, 'set', [10, 17, 6, 2], '.'], [0.3, 'shake', 8], [0.3, 'tp', 'door', [2, 21]], [1.1, 'say', 'Und das ist nur ein Keller.']] },
+    { on: ['touch', 'erste'], do: [[0, 'voice', 'fade'], [0.3, 'set', [1, 18, 16, 4], '.'], [0.3, 'set', [10, 17, 6, 2], '.'], [0.3, 'shake', 8], [0.3, 'tp', 'door', [2, 21]], [1.1, 'say', 'Und das ist nur ein Keller.']] },
     { on: ['zone', 6, 19, 1, 3], do: [[0, 'set', [4, 21, 2, 1], '^']] },
   ] },
 { name: 'Pause', map: M({ 12: '....K.............', 13: '.....#........#...', 16: '.S...............D' }, 17),

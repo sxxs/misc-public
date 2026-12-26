@@ -18,6 +18,7 @@ Troll-Jump-'n'-Run: Ziel ist die grüne Tür, das Bild schummelt. Oben Tusche, u
 - `musik.js`: drei Ohrwürmer (`SONGS`, ein Zeichen je Sechzehntel, 16 je Takt, `!` ist die Hupe). Unten läuft derselbe rückwärts als langsamer Dub. `M.want(0..2, 'oben'|'unten')` oder `M.want('3')` für ein älteres Stück aus `audio.js`
 - `stift.js`: die zwei Stifte (`P.world(w)` Tusche, `P.use(ctx, 3)` Kratzen), alle Figuren, Hüte und Dinge. `fonts.css`: eingebettete Schriften (OFL)
 - `render.js`: Bild, Übergänge, Kartenbilder. `main.js`: Ablauf, Eingabe, Kommentare, Freispielen, Speichern. `menue.js`: Titel, Karte, Schrank, Werkstatt, Spieler, Technik (alles in `#map`). `editor.js`: Editor
+- `app.js`: Unterschiede in der iOS-App (Capacitor), im Browser ohne Wirkung. Spielstände nur mit `TApp.set` und `TApp.del` schreiben (sie landen zusätzlich im nativen Speicher), Links nur mit `TApp.adresse()` bauen, Dateien nur mit `TApp.datei` herausgeben. Die App braucht das Plugin `@capacitor/preferences`
 - `share.js`: Level als Link (`#l=`). Links sind fremde Daten: Nur was in den Listen dort steht, kommt durch
 
 ## Adresse
@@ -54,6 +55,14 @@ node tools/verify.js 4 104     # nur Level 4 und die Unterwelt darunter, ohne pr
 node tools/verify-tower.js 30  # die nächsten 30 Tagestürme und Stichproben
 node tools/verify-tower-all.js # alle 4896 Turm-Kombinationen (dauert lange, im Hintergrund starten)
 ```
+
+```bash
+node tools/spielraum.js        # wie gutmütig sind die Sprünge? Alle Räume, ca. 2 min; mit `keks` dahinter samt Keks oder Socke
+```
+
+Sucht je Raum den gutmütigsten Weg und nennt, wie weit der Absprung daneben liegen darf (in Millisekunden). Unter 100 ist
+unfair, ab 300 bequem. Gemessen wird nur der Zeitpunkt des Absprungs, nicht Überraschungen, das Lenken in der Luft oder
+der Weg zum Kellerloch. Welt 7 wird mit den Figuren aus `plan` gemessen.
 
 Geprüft wird jedes Level zweimal: normal und mit einer ungeschickten Figur (95 % Tempo, 97 % Sprungkraft,
 größere Trefferfläche). Außerdem muss der Keks erreichbar sein,

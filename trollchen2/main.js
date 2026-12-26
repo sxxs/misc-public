@@ -1,7 +1,7 @@
 // Kein Pony - game loop, input, commentator, screens
 (function () {
 'use strict';
-if (window.UMZIEHEN) return;                         // umzug.js is on its way to the new address
+if (window.UMZIEHEN) return;                         // umzug.js is on its way to the new address, or app.js fetches the saves
 const { Sim, TS, W, H, HZ, PW, PH, dareFail, dareWon } = TSim, { LEVELS, WORLDS } = TLevels, { UNTEN } = TUnten, A = TAudio, M = MUSIK, R = TRender, F = STIFT, $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search), DEBUG = Q.get('debug') === '1', STEP = 12, AK = TAkte;
 // ---- storage ----
@@ -13,7 +13,7 @@ const FRESH = () => ({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0,
 const save = Object.assign(FRESH(), read(KEY) || {}); save.akte = Object.assign(AK.blank(), save.akte);
 if (!save.akte.v) { save.akte.v = 2; save.akte.k = save.akte.z = save.akte.f = 0; }   // before 3.3.3 these three were counted wrongly
 let alt = false, voll = false;                       // alt: another tab has written this save, so this one must not write any more
-const store = () => { if (alt) return false; try { localStorage.setItem(KEY, JSON.stringify(save)); if (leute.list.length > 1 || leute.list[0].n) localStorage.setItem(LEUTE, JSON.stringify(leute)); return true; } catch (e) { if (!voll && G.mode !== 'editor') { voll = true; say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } return false; } };
+const store = () => { if (alt) return false; try { TApp.set(KEY, JSON.stringify(save)); if (leute.list.length > 1 || leute.list[0].n) TApp.set(LEUTE, JSON.stringify(leute)); return true; } catch (e) { if (!voll && G.mode !== 'editor') { voll = true; say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } return false; } };
 // The tab in front takes over what the other one has achieved and goes on writing; a tab in the back stops and reloads when it is looked at.
 function dazu(q) {
   for (const [i, d] of Object.entries(q.done)) { const m = save.done[i]; if (!m) save.done[i] = d; else { m.m |= d.m; m.d = Math.min(m.d, d.d); if (d.t < m.t) { m.t = d.t; m.g = d.g; m.h = d.h; } } }
@@ -199,7 +199,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.8.10', errs = [];
+const VERSION = '3.9.0', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -217,7 +217,7 @@ function openReport(level) {
   release(); const d = $('rep'), n = $('rNote'), out = $('rOut'), st = $('rStat'); n.value = ''; out.hidden = true; st.textContent = 'Darin stehen das Level, deine letzten Versuche und der Browsertyp. Sonst nichts.';
   const text = () => report(level, n.value.slice(0, 500));
   $('rCopy').onclick = async () => { const t = text(); try { await navigator.clipboard.writeText(t); st.textContent = 'Kopiert (' + t.length.toLocaleString('de-DE') + ' Zeichen). Schick es dem, der dir das Spiel gezeigt hat.'; } catch (e) { out.hidden = false; out.value = t; out.focus(); out.select(); st.textContent = 'Der Browser lässt mich nicht. Text markieren und selbst kopieren.'; } };
-  $('rFile').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); a.href = u; a.download = 'trollchen2-log.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); st.textContent = 'Datei gespeichert: trollchen2-log.json'; };
+  $('rFile').onclick = async () => { const r = await TApp.datei('trollchen2-log.json', new Blob([text()], { type: 'application/json' })); if (r !== 'abbruch') st.textContent = { geteilt: 'Weitergegeben.', kopiert: 'Kopiert. Jetzt irgendwo einfügen.', nicht: 'Die Datei will nicht raus. Nimm „Kopieren“.' }[r] || 'Datei gespeichert: trollchen2-log.json'; };
   $('rClose').onclick = () => d.close(); d.showModal(); n.blur();
 }
 function restart() { if (G.mode !== 'play' || G.trans) return; if (G.demo) return stopDemo(); if (G.sim.won) return; A.ui(); if (G.sim.t > 120 && !G.sim.dead && /tower|duell/.test(G.kind)) { G.deaths++; if (G.kind === 'duell') G.hearts--; } if (G.kind === 'duell' && !G.du.zwei && G.hearts <= 0) return duellAus(); if (G.kind === 'tower' && G.hearts <= 0) return towerEnd(); if (G.level.dolls) { if (G.dolls.length) say('Aufgeräumt. Der Knopf streikt nicht.', 1); G.dolls = []; G.laid = 0; } begin(); }
@@ -257,7 +257,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.8.10'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.9.0'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };
@@ -368,7 +368,7 @@ function sitzen() {
   const knoepfe = [['Weitersagen', () => share('Ich habe „Kein Pony“ durchgespielt. ' + save.deaths.toLocaleString('de-DE') + ' Stürze. Die Tür ist grün, mehr verrate ich nicht. Und du?', ADRESSE()), 1], ['Zum Titel', titel]], bild = () => { const c = el('canvas', 'zimmer'); R.zimmer(c, { fig: figNow(), hat: hatNow() }); $('cNotes').prepend(c); };
   card('Setz dich.', 'Horst schiebt dir die Dose rüber. Er sagt nichts. Er hat Feierabend.', knoepfe); bild(); const at = G.cardAt; setTimeout(() => { if (G.mode === 'card' && G.cardAt === at) $('cText').textContent += '\nDie grüne Tür steht übrigens offen. Seit vorhin.'; }, 3200);
 }
-const ADRESSE = () => location.origin + location.pathname;
+const ADRESSE = () => TApp.adresse();
 function card(title, text, btns, html = '', notes) {
   G.cardArgs = [title, text, btns, html, notes]; $('cSet').textContent = ''; hideAll(); G.mode = 'card'; G.cardAt = performance.now(); $('cTitle').textContent = title; $('cText').textContent = text; $('medals').innerHTML = html; const nb = $('cNotes'); nb.textContent = ''; for (const t of notes || []) nb.append(el('p', '', t)); const box = $('cBtns'); box.textContent = '';
   for (const [t, f, go] of btns) { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go big' : ''); b.textContent = t; b.onclick = () => { A.ui(); f(b); }; box.append(b); } $('card').hidden = false; $('card').scrollTop = 0; $('card').firstElementChild.focus({ preventScroll: true });
@@ -378,9 +378,8 @@ function towerStart() { G.floor = 0; G.hearts = 5; G.seed = Math.floor(Math.rand
 function towerLevel() { const l = TTower.tower(G.seed + G.floor * 17, G.floor); l.world = (G.floor + 1) % 6; const h = G.hearts; start('tower', 0, l); G.hearts = h; hud(); }
 function towerEnd() { A.respawn(); card('Turm zu Ende', G.floor * 3 + ' Etagen. Rekord: ' + save.tower + '.', [['Nochmal', towerStart, 1], ['Zum Titel', titel]]); }
 function towerNext() { say(pick('tw', ['Drei Etagen tiefer. Nennt sich trotzdem Aufstieg.', 'Der Turm geht weiter. Türme tun das.', 'Noch ein Stockwerk. Der Aufzug ist kaputt.']), 1); towerLevel(); }
-const shareDay = () => { const n = G.day, r = save.day[String(n)]; share('Kein Pony, Tagesturm vom ' + n % 100 + '.' + (n / 100 % 100 | 0) + '.' + (n / 10000 | 0) + ': ' + fmt(r.t) + ', ' + r.d + (r.d === 1 ? ' Sturz.' : ' Stürze.') + ' Und du?', location.origin + location.pathname + '#turm'); };
-async function share(text, url, bild, melde = t => say(t, 1)) { try { if (bild && navigator.canShare && navigator.canShare({ files: [bild] })) { await navigator.share({ files: [bild], text: text + ' ' + url }); return; } if (bild) { datei(bild.name, bild); return melde('Bild gespeichert.'); } if (navigator.share) { await navigator.share({ title: 'Kein Pony', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); melde('Kopiert. Jetzt irgendwo einfügen.'); } catch (e) { ask('Zum Kopieren:', text + ' ' + url, 'OK', ''); } }
-function datei(name, blob) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+const shareDay = () => { const n = G.day, r = save.day[String(n)]; share('Kein Pony, Tagesturm vom ' + n % 100 + '.' + (n / 100 % 100 | 0) + '.' + (n / 10000 | 0) + ': ' + fmt(r.t) + ', ' + r.d + (r.d === 1 ? ' Sturz.' : ' Stürze.') + ' Und du?', ADRESSE() + '#turm'); };
+async function share(text, url, bild, melde = t => say(t, 1)) { try { if (bild && navigator.canShare && navigator.canShare({ files: [bild] })) { await navigator.share({ files: [bild], text: text + ' ' + url }); return; } if (bild) { const r = await TApp.datei(bild.name, bild); if (r !== 'abbruch') melde(r === 'nicht' ? 'Das Bild will nicht raus.' : 'Bild gespeichert.'); return; } if (navigator.share) { await navigator.share({ title: 'Kein Pony', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); melde('Kopiert. Jetzt irgendwo einfügen.'); } catch (e) { ask('Zum Kopieren:', text + ' ' + url, 'OK', ''); } }
 function ask(text, val, ok = 'OK', no = 'Abbrechen') { return new Promise(res => { release(); const d = $('dlg'); $('dNo').textContent = no; $('dNo').hidden = !no; $('dText').textContent = text; $('dIn').hidden = val == null; $('dIn').value = val || ''; $('dIn').maxLength = (val || '').length > 60 ? 99999 : 70; $('dOk').textContent = ok; d.returnValue = 'no'; d.onclose = () => res(d.returnValue === 'ok' ? (val == null ? true : $('dIn').value) : null); d.showModal(); }); }
 $('dIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dOk').click(); } });
 
@@ -419,7 +418,7 @@ function filmEnd(ganz) {
   const nr = G.kind === 'story' && !G.under ? G.idx + 1 : 0; card(n + ' Versuche. ' + (n - 1) + ' Meinungen.', '', [['Bild teilen', () => k.toBlob(b => share('Kein Pony, „' + G.level.name + '“: ' + (n - 1) + ' Stürze. Die Tür ist grün, mehr verrate ich nicht. Und du?', ADRESSE() + (nr ? '#s=' + nr : ''), b && new File([b], 'trollchen2.png', { type: 'image/png' })), 'image/png'), 1], ['Zurück', zu]]); k.setAttribute('role', 'img'); k.setAttribute('aria-label', 'Alle Versuche auf einem Bild'); $('cNotes').append(k);
 }
 // ---- who has fallen into whose stage (on this device) ----
-function opfer(ok) { if (G.fromEd) return; const o = read(OPFER) || {}, k = lkey(G.level), q = (o[k] = o[k] || {}), z = (q[me()] = q[me()] || [0, 0]); if (ok) z[1] = 1; else z[0]++; const ks = Object.keys(o); if (ks.length > 80) delete o[ks[0]]; try { localStorage.setItem(OPFER, JSON.stringify(o)); } catch (e) {} }
+function opfer(ok) { if (G.fromEd) return; const o = read(OPFER) || {}, k = lkey(G.level), q = (o[k] = o[k] || {}), z = (q[me()] = q[me()] || [0, 0]); if (ok) z[1] = 1; else z[0]++; const ks = Object.keys(o); if (ks.length > 80) delete o[ks[0]]; try { TApp.set(OPFER, JSON.stringify(o)); } catch (e) {} }
 
 // ---- screens ----
 function hideAll() { closeTip(); for (const i of ['card', 'map', 'ed', 'tasten']) $(i).hidden = true; $('hud').hidden = false; $('pad').hidden = false; release(); }
@@ -440,12 +439,12 @@ const map = () => TMenue.karte(), titel = () => TMenue.titel(), laeuft = () => !
 const naechstes = () => LEVELS.find(l => !save.done[l.id] && l.id >= (save.last || 0)) || LEVELS.find(l => !save.done[l.id]) || null;
 // ---- several players, saving and loading ----
 const speicherVoll = () => ask('Der Speicher ist voll.', null, 'Schade', '');
-const wechsel = (i, list = leute.list) => { store(); try { localStorage.setItem(LEUTE, JSON.stringify({ cur: i, list })); } catch (e) { return void speicherVoll(); } location.reload(); };
+const wechsel = (i, list = leute.list) => { store(); try { TApp.set(LEUTE, JSON.stringify({ cur: i, list })); } catch (e) { return void speicherVoll(); } location.reload(); };
 const clean = t => (t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 14);
 async function neuer() { const n = clean(await ask('Neuer Spieler. Wie heißt du?', '')); if (!n) return; wechsel(leute.list.length, leute.list.concat({ n, k: 'trollchen2_v1:' + Date.now().toString(36) })); }
 async function umbenennen() { const n = clean(await ask('Wie heißt du?', leute.list[leute.cur].n)); if (!n) return; leute.list[leute.cur].n = n; store(); TMenue.spieler(); }
-async function weg() { if (!await ask('„' + me() + '“ löschen? Alles davon ist dann weg: Level, Hüte, Akte.', null, 'Löschen')) return; localStorage.removeItem(KEY); alt = true; try { localStorage.setItem(LEUTE, JSON.stringify({ cur: 0, list: leute.list.filter((_, i) => i !== leute.cur) })); } catch (e) {} location.reload(); }
-function sichern() { store(); datei('trollchen2-' + (me().replace(/[^\wäöüÄÖÜß-]+/g, '-') || 'stand') + '.json', new Blob([JSON.stringify({ app: 'trollchen2-stand', v: 1, n: leute.list[leute.cur].n, save })], { type: 'application/json' })); navigator.storage?.persist?.().catch(() => {}); }
+async function weg() { if (!await ask('„' + me() + '“ löschen? Alles davon ist dann weg: Level, Hüte, Akte.', null, 'Löschen')) return; TApp.del(KEY); alt = true; try { TApp.set(LEUTE, JSON.stringify({ cur: 0, list: leute.list.filter((_, i) => i !== leute.cur) })); } catch (e) {} location.reload(); }
+async function sichern() { store(); const r = await TApp.datei('trollchen2-' + (me().replace(/[^\wäöüÄÖÜß-]+/g, '-') || 'stand') + '.json', new Blob([JSON.stringify({ app: 'trollchen2-stand', v: 1, n: leute.list[leute.cur].n, save })], { type: 'application/json' })); if (r === 'kopiert' || r === 'nicht') ask(r === 'nicht' ? 'Das Sichern klappt hier nicht.' : 'Als Datei geht es hier nicht. Der Stand ist kopiert: In einer Notiz einfügen und aufheben.', null, 'OK', ''); navigator.storage?.persist?.().catch(() => {}); }
 // A save from a file is foreign data: only known fields of the right kind get through.
 function gelesen(q) {
   if (!q || q.app !== 'trollchen2-stand' || !q.save || typeof q.save !== 'object') return null; const o = FRESH(), s = q.save, num = v => Number.isFinite(v) ? v : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, flat = v => Object.fromEntries(Object.entries(obj(v)).slice(0, 400).filter(e => /^[\w:]{1,16}$/.test(e[0]) && Number.isFinite(e[1])));
@@ -465,17 +464,17 @@ async function umzug(p) {
   if (!leer && !await ask('Von der alten Adresse kommt etwas mit: ' + neu.map(q => (q.n || 'Spieler ohne Namen') + ' (' + Object.keys(q.save.done).length + ' Level, ' + q.save.deaths + ' Stürze)').join(', ') + '. Dazunehmen? Dein Stand hier bleibt, wie er ist.', null, 'Dazunehmen')) return false;
   const list = leer ? [] : leute.list.slice(), t = Date.now().toString(36), o = read(OPFER) || {};
   try {
-    neu.forEach((q, i) => { const k = leer && !i ? 'trollchen2_v1' : 'trollchen2_v1:' + t + i; localStorage.setItem(k, JSON.stringify(q.save)); list.push({ n: q.n || (leer ? '' : 'Umgezogen'), k }); });
-    localStorage.setItem(LEUTE, JSON.stringify({ cur: leer ? (neu[p.cur] ? p.cur : 0) : leute.cur, list }));
+    neu.forEach((q, i) => { const k = leer && !i ? 'trollchen2_v1' : 'trollchen2_v1:' + t + i; TApp.set(k, JSON.stringify(q.save)); list.push({ n: q.n || (leer ? '' : 'Umgezogen'), k }); });
+    TApp.set(LEUTE, JSON.stringify({ cur: leer ? (neu[p.cur] ? p.cur : 0) : leute.cur, list }));
     for (const [k, q] of Object.entries(p.opfer || {}).slice(-80)) if (/^[\w-]{1,16}$/.test(k) && !o[k] && q && typeof q === 'object') o[k] = Object.fromEntries(Object.entries(q).slice(0, 8).filter(e => clean(e[0]) && Array.isArray(e[1])).map(([n, z]) => [clean(n), [Math.max(0, z[0] | 0), z[1] ? 1 : 0]]));
-    localStorage.setItem(OPFER, JSON.stringify(o)); localStorage.setItem(UMZUG, JSON.stringify(da.concat(h).slice(-20)));
+    TApp.set(OPFER, JSON.stringify(o)); TApp.set(UMZUG, JSON.stringify(da.concat(h).slice(-20)));
   } catch (e) { speicherVoll(); return false; }
   return true;
 }
 $('stand').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || f.size > 4e6) return; let q = null; try { q = gelesen(JSON.parse(await f.text())); } catch (x) {} if (!q) return void ask('Das ist kein Spielstand von hier.', null, 'Schade', '');
   if (!await ask('Spielstand' + (q.n ? ' von ' + q.n : '') + ' laden: ' + Object.keys(q.save.done).length + ' Level, ' + q.save.deaths + ' Stürze. Er kommt als neuer Spieler dazu.', null, 'Laden')) return;
-  const k = 'trollchen2_v1:' + Date.now().toString(36); try { localStorage.setItem(k, JSON.stringify(q.save)); } catch (x) { return void speicherVoll(); } wechsel(leute.list.length, leute.list.concat({ n: q.n || 'Geladen', k }));
+  const k = 'trollchen2_v1:' + Date.now().toString(36); try { TApp.set(k, JSON.stringify(q.save)); } catch (x) { return void speicherVoll(); } wechsel(leute.list.length, leute.list.concat({ n: q.n || 'Geladen', k }));
 };
 // who fell into this stage of mine
 function beute(o, l) { const q = (read(OPFER) || {})[lkey(l)]; if (!q) return; const t = Object.entries(q).slice(0, 6).map(([n, z]) => n + ': ' + (z[0] === 1 ? '1 Sturz' : z[0] + ' Stürze') + (z[1] ? '' : ', nie angekommen')).join('. '); if (t) o.append(el('p', 'beute', t + '.')); }
@@ -498,7 +497,7 @@ $('bMenu').onclick = () => { unlock(); if (G.film) return filmEnd(); G.demo ? (s
 function layout() {
   const vw = innerWidth, vh = innerHeight, cs = getComputedStyle($('pad')), sb = parseFloat(cs.bottom) || 0, st = parseFloat(getComputedStyle($('hud')).top) || 0, kb = document.body.classList.contains('keyb');
   const side = G.mode === 'editor' && vw > vh * 1.15 && vh < 560; document.body.classList.toggle('side', side);
-  if (side) R.size(vw, vh, 6 + st, 6, $('edBot').getBoundingClientRect().width); else if (G.mode === 'editor') { const b = $('edBot').getBoundingClientRect().height, t = $('edTop').getBoundingClientRect().height; R.size(vw, vh, t, b); } else { const land = !kb && vw > vh * 1.15; document.body.classList.toggle('land', land); if (land) R.size(vw, vh, 8 + st, 8 + sb); else R.size(vw, vh, 58 + st, kb ? 20 : 134 + sb); }
+  if (side) R.size(vw, vh, 6 + st, 6, $('edBot').getBoundingClientRect().width); else if (G.mode === 'editor') { const b = $('edBot').getBoundingClientRect().height, t = $('edTop').getBoundingClientRect().height; R.size(vw, vh, t, b); } else { const land = !kb && vw > vh * 1.15; document.body.classList.toggle('land', land); if (land) R.size(vw, vh, 8 + st, 8 + sb); else R.size(vw, vh, 58 + st, kb ? 20 : (parseFloat(cs.height) || 130) + 4 + sb); }
   $('tasten').style.top = Math.min(innerHeight - 74, R.oy + 408 * R.s) + 'px'; $('cap').style.top = R.oy + (G.title ? 176 * R.s : 10) + 'px'; $('tip').style.top = R.oy + 6 + 'px'; $('eTip').style.top = R.oy + 8 + 'px';
 }
 addEventListener('resize', layout);
