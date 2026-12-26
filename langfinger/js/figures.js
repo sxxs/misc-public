@@ -25,11 +25,10 @@ function hand(g, x, y, a, s, curl, side, shut = false) {
   FINGERS.forEach(([b, l], i) => { const c = curl * (b < 0 ? 1 : -1) * 1.1, m = [.05 + cos(b) * l * .5, sin(b) * l * .5], e = [m[0] + cos(b + c + .12) * l * .55, m[1] + sin(b + c + .12) * l * .55]; limb(g, [[.045, sin(b) * .03], m, e], [.015, .013, .0035]); });
   limb(g, [[0, .02], [.03, .075], [.085, .1]], [.015, .012, .004]); g.restore();
 }
-/** A hand made of shadow, only its outline: this is what is missing here. */
-export function wantedHand(g, x, y, s) { at(g, x, y, s, () => { g.lineJoin = 'round'; const fill = g.fill; g.fill = function () { fill.call(g); if (g.lineWidth > .001) g.stroke(); }; // every part of the hand gets a rim
-  try { for (const [e, c] of [[.024, CREAM], [.0005, '#141236']]) { g.fillStyle = g.strokeStyle = c; g.lineWidth = e; limb(g, [[-.24, .06], [-.12, .025], [0, 0]], [.032, .026, .02]); hand(g, 0, 0, 0, 1.15, .2, 1); } } finally { delete g.fill; } }); }
 /** Units: distance head to floor = FLOOR. Origin is the head point, the enlarged centre of the bat.
  *  o: lean, sway (phase), flap -1..1, ear 0..1 (folded where the light ends), open 0..1.3 (eyes), look [x,y], mood 'smirk'|'grin'|'oh', arm {x,y,out,side,grip 0..1} in these units, plain (only the outline, for other lamps) */
+// wall, pattern, furniture, highlight: by night, and in the light of his lantern
+export const TONES = { night: ['#161437', '#201d4c', '#272356', '#38337a'], torch: ['#fdf4d6', '#f0d99a', '#d3a868', '#f3dfa6'] };
 export const FLOOR = .92;
 export function count(g, col, cut, o = {}) {
   const { lean = 0, sway = 0, flap = 0, ear = 1, open = 1, look = [0, 0], mood = 'smirk', arm = null, plain = false } = o;
@@ -69,11 +68,6 @@ export function reachOut(g, arm, lean = 0, sway = 0) {
   g.beginPath(); g.moveTo(sh[0] - s * .03, sh[1] - .03); g.quadraticCurveTo(e[0], e[1] - .02, h[0] * .92 + sh[0] * .08, h[1] * .92 + sh[1] * .08 + .012); // the sleeve hangs like a wing
   const q = [sh[0] + dx * .55, max(e[1], sh[1]) + .15 * f]; g.quadraticCurveTo(sh[0] + dx * .72, q[1] - .1 * f, q[0], q[1]); g.quadraticCurveTo(sh[0] + dx * .38, q[1] - .07 * f, s * .17 - lean * .4, .42); g.lineTo(s * .1, .25); g.closePath(); g.fill();
   const a = atan2(h[1] - p[n - 2][1], h[0] - p[n - 2][0]); hand(g, h[0], h[1], a, 1.2 * min(1, .5 + arm.out * .5), c ? c * 1.1 : .12 + .1 * sin(sway * 2), s, c >= 1);
-}
-/** Eyes of a pale count: where other light falls on his face they stay visible as two bright holes. */
-export function eyes(g, { open = 1, look = [0, 0], lean = 0 } = {}) {
-  const O = min(1, open), wide = max(0, open - 1) * 1.6; if (O < .1) return; g.save(); g.transform(1, 0, -lean, 1, 0, 0);
-  for (const s of [-1, 1]) { eye(g, s, O, wide); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = .022; g.stroke(); g.fillStyle = '#ffe9a8'; g.fill(); if (O > .3) { g.fillStyle = INK; disc(g, s * .04 + look[0] * .012, -.022 * O + look[1] * .008, .0085, .012); g.fill(); } } g.restore();
 }
 /** The closed hand: four fingers bent round the shaft from the outer side, the thumb across from the arm. Drawn over the thing. */
 export function fist(g, x, y, u, side) {
@@ -169,16 +163,6 @@ export function thing(g, id, x, y, { rot = 0, s = 1, glow = 0 } = {}) {
   if (id === 'hebel') { g.fillStyle = '#ffb0a0'; disc(g, -.02, -.19, .015); g.fill(); g.strokeStyle = '#8e1f1c'; g.lineWidth = .012; line(g, .012, -.09, .016, .1); } else { g.strokeStyle = '#b07a10'; g.lineWidth = .012; line(g, .01, .02, .01, .2); }
   g.restore();
 }
-/** Box on the wall with a slot that has the form of the lever. */
-export function leverBox(g, x, y, full, { call = 0, down = false } = {}) {
-  g.save(); g.translate(x, y);
-  if (call) { g.strokeStyle = `rgba(255,205,40,${(.8 * (1 - call)).toFixed(3)})`; g.lineWidth = .025; g.strokeRect(-.2 - call * .12, -.29 - call * .12, .4 + call * .24, .58 + call * .24); }
-  outlined(g, () => { g.beginPath(); g.rect(-.17, -.26, .34, .52); }, '#565098', .02, .022, full ? CREAM : '#d8d2f0'); g.fillStyle = '#3a3570'; g.fillRect(-.135, -.225, .27, .45);
-  g.fillStyle = '#a9a4cf'; for (const a of [-.148, .148]) for (const b of [-.24, .24]) { disc(g, a, b, .011); g.fill(); }
-  g.fillStyle = GOLD; poly(g, [.03, -.46, -.05, -.375, -.005, -.375, -.03, -.3, .055, -.395, .008, -.395]); g.strokeStyle = INK; g.lineWidth = .03; g.stroke(); g.fill();
-  if (full) at(g, 0, down ? .06 : -.02, .95, () => thing(g, 'hebel', 0, 0, { rot: down ? PI : 0 })); else { SHAPE.hebel(g); g.strokeStyle = '#ff8a70'; g.lineWidth = .02; g.stroke(); g.fillStyle = INK; g.fill(); }
-  g.restore();
-}
 /** Lock of the glass case with a keyhole in the form of the missing key. p: 0..1 turning */
 export function lock(g, id, x, y, open, p = 0, call = 0) {
   g.save(); g.translate(x, y); if (call) { g.strokeStyle = `rgba(255,205,40,${(.8 * (1 - call)).toFixed(3)})`; g.lineWidth = .022; disc(g, 0, 0, .17 + call * .12); g.stroke(); }
@@ -186,16 +170,6 @@ export function lock(g, id, x, y, open, p = 0, call = 0) {
   outlined(g, () => { g.beginPath(); g.rect(-.13, -.11, .26, .24); }, open ? '#4fae62' : GOLD, .016, .02); g.save(); g.rotate(p * TAU); if (id === 'schlossStern') star(g, .085, .042, 0, .01); else crescent(g, .072, .005, .01); g.fillStyle = INK; g.fill(); g.restore(); g.restore();
 }
 
-/** Book trolley. Origin: left edge on the floor. The red grip is the part to take hold of. */
-export function cart(g, c, lit, roll = 0, call = 0) {
-  const [o, h, k] = lit ? ['#6e3a26', '#9a5230', '#c9622c'] : ['#2c2860', '#3b3680', '#524ca0'], W = c.w, H = c.h; g.save(); g.lineJoin = 'round';
-  for (const x of [.13, W - .13]) { g.save(); g.translate(x, -.07); outlined(g, () => disc(g, 0, 0, .07), o, .016, .012, LILAC); g.rotate(roll); g.strokeStyle = k; g.lineWidth = .016; line(g, -.04, 0, .04, 0); line(g, 0, -.04, 0, .04); g.restore(); }
-  outlined(g, () => { g.beginPath(); g.rect(0, -H, W, H - .13); }, o, .022, .014, LILAC); g.fillStyle = INK; for (const [a, b] of [[-H + .07, .46], [-H + .59, .5], [-H + 1.15, .5]]) { g.fillRect(.06, a, W - .12, b); }
-  let n = 0; for (const [b, hh] of [[-H + .53, .4], [-H + 1.09, .42], [-H + 1.65, .42]]) for (let x = .075; x < W - .12; n++) { const w = .05 + rnd(n, 3) * .05, l = hh * (.7 + rnd(n, 7) * .28), t = rnd(n, 9) > .86 && x < W - .25 ? .12 : 0; if (x + w > W - .07) break; g.save(); g.translate(x, b); g.rotate(t); g.fillStyle = [h, k, o, h][n % 4]; g.fillRect(0, -l, w - .01, l); g.fillStyle = n % 3 ? o : INK; g.fillRect(0, -l * .8, w - .01, .022); g.fillRect(0, -l * .25, w - .01, .016); g.restore(); x += w + t * .4; }
-  const y = -c.grip.dy; if (call) { g.strokeStyle = `rgba(255,205,40,${(.8 * (1 - call)).toFixed(3)})`; g.lineWidth = .022; disc(g, W + .1, y, .12 + call * .13); g.stroke(); }
-  g.lineCap = 'round'; for (const [q, w] of [[CREAM, .1], [INK, .07], [RED, .036]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(W + .01, y - .15); g.lineTo(W + .07, y - .15); g.quadraticCurveTo(W + .1, y - .15, W + .1, y - .1); g.lineTo(W + .1, y + .1); g.quadraticCurveTo(W + .1, y + .15, W + .07, y + .15); g.lineTo(W + .01, y + .15); g.stroke(); }
-  g.restore();
-}
 /** Coffin in its glass case. open 0..1 case, lid 0..1 closed, peek: the bat lies inside. Origin: left bottom of the case. */
 export function coffin(g, w, h, { open = 0, lid = 1, inside = false, lit = false, glow = 0 } = {}) {
   g.save(); g.lineJoin = g.lineCap = 'round'; const cx = w * .56; g.fillStyle = lit ? '#6e3a26' : '#2c2860'; g.strokeStyle = INK; g.lineWidth = .04; g.beginPath(); g.rect(.0, -.2, w, .2); g.stroke(); g.fill(); g.strokeStyle = lit ? LAMP : OBJ2; g.lineWidth = .018; line(g, .06, -.1, w - .06, -.1);

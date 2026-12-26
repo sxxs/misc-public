@@ -1,9 +1,0 @@
-// How much does the caretaker matter? A player who never looks at him, started at 70 different moments.  node langfinger/test/blind.mjs
-import { createWorld } from '../js/sim.js'; import { play } from './spieler.mjs'; import { prepared } from './solve.mjs';
-const got = id => w => w.things[id].at !== 'place';
-const RUNS = { 'ganzes Haus, erste Nacht': () => ({ w: createWorld() }), 'ganzes Haus, spätere Nacht': () => ({ w: prepared({ lever: false }) }), 'nur Küche': () => ({ w: prepared({ room: 'treppe' }), until: got('stern') }), 'nur Bibliothek': () => ({ w: prepared({ room: 'biblio', stern: 'lock' }), until: got('mond') }), 'nur Schluss': () => ({ w: prepared({ stern: 'pocket', mond: 'lock' }) }) };
-let bad = 0;
-for (const k in RUNS) { const out = []; for (const p of [{ name: 'perfekt' }, { name: '0,5 s und 10 px', react: .5, err: .125, slow: 2.5 }]) { let ok = 0, caught = 0; for (let i = 0; i < 70; i++) { const { w, until } = RUNS[k](), r = play(w, { ...p, careful: false, blind: true, start: i * .5, seed: i + 1, max: 60 + i * .5, ...(until ? { until: w => w.over || until(w) } : {}) }); if (r.w.over === 'won' || (until && until(r.w))) ok++; if (r.w.over === 'caught') caught++; } out.push(`${p.name}: ${ok}/70 durch, ${caught} erwischt`); if (k.startsWith('ganzes') && ok > 7) bad++; } console.log((k.startsWith('ganzes') ? '' : '  ') + k.padEnd(28), out.join(' | ')); }
-// For information, no limit: he knows the lure and waits for the kitchen to be empty, but never hides once he works
-for (const [k, mk] of [['erste Nacht', () => createWorld()], ['spätere Nacht', () => prepared({ lever: false })]]) { let ok = 0; for (let i = 0; i < 70; i++) if (play(mk(), { react: .5, err: .125, slow: 2.5, careful: false, start: i * .5, seed: i + 1, max: 300 }).w.over === 'won') ok++; console.log(`  lockt ihn fort, versteckt sich nie (0,5 s und 10 px), ${k}: ${ok}/70 durch`); }
-if (process.argv[1].endsWith('blind.mjs')) process.exit(bad ? 1 : 0);
