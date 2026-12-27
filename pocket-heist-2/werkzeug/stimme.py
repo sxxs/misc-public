@@ -32,7 +32,7 @@ if 'render' in was:
             print(i + len(g), '/', len(L), flush=True)
 SR = 48000
 # How she speaks: middle of the voice, how much melody is left, steps in semitones, speed, longest pause (5 ms), hardness of the machine, how far each line sinks
-ART = {'': (208, .45, 3, 1.13, 40, .6, 0), 'muede': (178, .2, 2, .98, 100, .6, 3), 'fliege': (212, .6, 3, 1.13, 48, .6, 0), 'besuch': (202, .5, 3, 1.1, 52, .6, 0), 'angriff': (236, .75, 3, 1.27, 24, .75, -2), 'gefuehl': (200, .8, 2, 1.02, 70, .3, 1.5)}
+ART = {'': (208, .45, 3, 1.13, 40, .6, 0), 'muede': (178, .2, 2, .98, 100, .6, 3), 'fliege': (212, .6, 3, 1.13, 48, .6, 0), 'besuch': (202, .5, 3, 1.1, 52, .6, 0), 'angriff': (236, .75, 3, 1.27, 24, .75, -2), 'jubel': (238, 1.0, 3, 1.16, 44, .6, -3), 'gefuehl': (200, .8, 2, 1.02, 70, .3, 1.5)}
 def roboter(x, sr, art=''):
     MITTE, MELODIE, STUFE, TEMPO, PAUSE, HART, SINKT = ART[art]
     import pyworld as pw
@@ -71,6 +71,8 @@ def raum(b, n, rng): # what else is heard in her room; it follows the same scrip
         if d == 'weg': [legt(quelle('weg', .2 - .045 * k, .55), a + .25 + .4 * k) for k in range(4)]; legt(quelle('tor', .1, 1.2), a + 1.4)
         if d == 'treffer': legt(quelle('erwischt', .34, .62), a - .1); legt(quelle('klemmt', .2, .6), a + .02); legt(quelle('fern5', .16, 1.4), a + .5)
         if d == 'dunkel': legt(quelle('kurz', .22, .8), a - .05)
+        if d == 'warten': # the queue has music: the menu's own piece, too fast, down a telephone
+            z = np.arange(int((e - a) * SR)); x = quelle('../musik/menue', .16, 1.22)[int((4 + a) * SR):][:len(z)]; legt(x * np.clip(np.minimum(np.arange(len(x)), len(x) - np.arange(len(x))) / 2000, 0, 1), a)
         if d == 'schlaf': legt(quelle('kurz', .12, .5), e - 1.1)
     z = np.arange(n) / SR
     if m == 'angriff': f = np.where((z * 1.1) % 1 < .5, 760, 570); y += .03 * np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.clip(z / .4, 0, 1); [legt(quelle('fern1', .1, .8), t) for t in np.arange(1.7, b['time'] - 1, 3.1)]
@@ -95,7 +97,7 @@ if 'finish' in was:
     for b in B:
         teile, p = [], .3
         for l in b['lines']:
-            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
+            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
         b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); s *= .85 / np.abs(s).max()

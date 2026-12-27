@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.21.0)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.3.0)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.4.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -178,7 +178,7 @@ Asymmetric 2-player stealth strategy game.
 
 ### Pocket Heist 2 (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.3.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.4.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -194,12 +194,14 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Effects are mixed from CC0 recordings. All sounds are rendered by `werkzeug/`, sources in `klang/QUELLEN.md`
 - Vera's briefings: three per mission in `briefings.js`, numbers in them are checked against the level. After changing a text run `werkzeug/stimme.py`
 - The briefings tell a small story beside the missions, like the mission videos of old strategy games (asked for): `mood` of a briefing changes her voice, her pose and the sound of her room (matter-of-fact, bored, a fly, a visitor behind the camera, an attack, more feeling than she admits), `do` of a line what happens in her picture. What the player has to know is still said in every version. The camera goes close to what she talks about. `?vera=1b` shows one version
+- The long explanation is a telephone menu (`dial` in `briefing.js`, `t0` to `t9` in `briefings.js`): the useful sentence comes first in every topic, then the joke that begins at the very beginning. It never blocks: hanging up starts the mission at any moment, any key interrupts
 - A success is an event (`cheer` in `app.js`, `triumph` and `waves` in `view.js`, fanfare `triumph.py`): largest after the first mission and in hard levels, any tap shortens it, then Vera has a dry comment (`s0` to `s3`). Her comments hint at the plot, they do not explain it
+- The intro film (`film/vorspann.mp4`, scenes `werkzeug/vorspann.py`, sound `werkzeug/filmton.py`, player and subtitles `film.js`) runs once before mission 1 and may never hold up the game. It has to be understood without sound. It must not explain why six hatches are empty
+- The cheering after mission 1 is far too much on purpose, Vera comments on it (`s0` to `s2`): she praises loudest when she does not want questions. Not every mission may be celebrated that way
+- While Vera speaks everything else steps back (`room` in `audio.js`), a fanfare most of all; she must stay clearly louder
 - A lure must be out of sight of the guard it calls, and useful: checked by `tests/play.mjs`
 
-**Idea for later (asked for):** short briefing as the default, at a button Vera explains everything from the very beginning, too long, as a telephone menu (see `README.md`)
-
-**Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
+**Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 
 ### Multiplication Troll Game
 

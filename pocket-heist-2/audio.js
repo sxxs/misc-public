@@ -8,9 +8,9 @@ const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return
 const limiter=ctx.createDynamicsCompressor()
 limiter.threshold.value=-9;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18
 limiter.connect(ctx.destination)
-const master=gain(1,limiter),effects=gain(.9,master),speech=gain(1.15,master),beds=gain(1,master)
+const master=gain(1,limiter),room=gain(1,master),effects=gain(.9,room),speech=gain(1.7,master),beds=gain(1,room) // all but her voice is in the room
 const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or somebody speaks
-veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(master)
+veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(room)
 const score=gain(.8,veil)
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
@@ -24,7 +24,7 @@ let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.3') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.4') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -66,6 +66,15 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
   }else s.connect(g)
   s.start(0,/^triumph/.test(k)?EDGE:0)
+}
+// The keys of a telephone: two pure tones each.
+export function tone(key){
+  if(!on||ctx.state!=='running')return
+  const k='123456789*0#'.indexOf(key),now=ctx.currentTime,g=gain(0,effects)
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.008);g.gain.setValueAtTime(.07,now+.13);g.gain.linearRampToValueAtTime(0,now+.16)
+  for(const f of [[697,770,852,941][Math.floor(k/3)],[1209,1336,1477][k%3]]){
+    const o=ctx.createOscillator();o.frequency.value=f;o.connect(g);o.start(now);o.stop(now+.2)
+  }
 }
 export const audioEnabled=()=>on
 export function enable(v){
@@ -150,6 +159,7 @@ export function hush(){
   if(playing){
     const {source,g}=playing
     playing=null
+    aim(room.gain,1,.5)
     aim(g.gain,0,.03)
     try{source.stop(ctx.currentTime+.2)}catch{}
   }
@@ -162,7 +172,9 @@ export function speak(id,from=0){
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
   source.buffer=b;source.connect(g);source.start(0,from)
-  playing={source,g}
+  const mine=playing={source,g}
+  aim(room.gain,id[0]==='s'?.26:.5,.12) // everything steps back while she speaks, a fanfare most of all
+  source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }
 const bins=new Uint8Array(listen.frequencyBinCount)

@@ -20,7 +20,19 @@ export class Briefing{
   spot(see){
     const all=this.level.rows.flatMap((row,y)=>[...row].map((t,x)=>({x,y,t})))
     const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):p.t===see[0])
-    return hits[see[1]??Math.floor(hits.length/2)]||all.find(p=>p.t==='S')
+    return hits[see[1]??Math.floor(hits.length/2)]||this.call&&this.place||all.find(p=>p.t==='S')
+  }
+  // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
+  // It never ends by itself, whoever has heard enough hangs up.
+  dial(key){
+    this.call=true;this.asked=false
+    this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key:'t9')
+  }
+  say(id){
+    hush()
+    this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
+    fetchVoice(id)
+    for(const next of ['t1','t2','t3','t4','t5','t6','t7','t8','t9'])fetchVoice(next)
   }
   step(dt){
     this.t+=dt
@@ -28,19 +40,22 @@ export class Briefing{
     if(!this.spoken&&this.t>=0){
       // On a slow line the subtitles go ahead and the voice joins at the next chance.
       if(speak(id,this.t))this.spoken=true
-      else if(this.t>1.2)this.spoken=true
+      else if(this.t>(this.call?2.5:1.2))this.spoken=true
     }
     let n=-1
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){this.line=n;this.place=this.spot(lines[n].see)}
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
-    return this.t>=time+.25
+    if(!this.call)return this.t>=time+.25
+    if(/t[0-689]/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
+    else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
+    return false
   }
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]
-    return {line:this.line,mood:this.mood,act:l?.do||'',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
+    return {line:this.line,mood:this.mood,act:this.t<time?l?.do||'':'',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
   }
   get text(){return this.set.lines[this.line]?.text||''}
   stop(){hush()}
@@ -53,7 +68,7 @@ strips[0].src='art/vera.webp';strips[1].src='art/vera2.webp'
 const PLACES=[[[.44,.447,.4,.651,.563,.658],[.471,.446,.417,.65,.581,.655],[.494,.441,.431,.648,.594,.651],[.505,.436,.438,.645,.6,.648],[.505,.43,.438,.642,.601,.645],[.501,.425,.436,.64,.6,.643],[.498,.424,.435,.64,.6,.643],[.499,.425,.438,.643,.602,.644],[.502,.429,.442,.647,.606,.646],[.501,.435,.443,.651,.606,.648],[.49,.441,.437,.655,.601,.651],[.467,.446,.424,.656,.588,.653],[.436,.448,.407,.655,.57,.654],[.406,.447,.391,.652,.551,.653],[.385,.443,.38,.648,.536,.65],[.376,.438,.374,.644,.528,.646],[.377,.432,.373,.641,.527,.643],[.381,.427,.373,.639,.529,.642],[.384,.425,.373,.639,.529,.642],[.383,.426,.371,.64,.526,.644],[.38,.429,.368,.642,.522,.648],[.381,.434,.367,.644,.521,.653],[.39,.44,.372,.647,.529,.656],[.41,.444,.384,.65,.544,.658]],
   [[.443,.519,.385,.689,.544,.715],[.461,.54,.394,.701,.553,.726],[.468,.549,.399,.707,.558,.729],[.46,.541,.398,.704,.557,.724],[.442,.52,.39,.692,.549,.713],[.424,.499,.381,.679,.539,.702],[.418,.49,.375,.672,.532,.698],[.425,.498,.377,.676,.535,.703],[.591,.423,.53,.649,.666,.623],[.616,.428,.543,.651,.67,.627],[.616,.428,.543,.651,.67,.627],[.591,.423,.53,.649,.666,.623],[.565,.418,.516,.647,.661,.619],[.565,.418,.516,.647,.661,.619],[.351,.379,.327,.599,.467,.621],[.452,.401,.422,.631,.592,.619],[.543,.371,.482,.608,.641,.602],[.409,.427,.369,.634,.532,.654],[.47,.478,.382,.688,.561,.713],[.47,.484,.375,.692,.555,.721],[.456,.484,.368,.69,.548,.721],[.444,.478,.367,.686,.546,.714],[.444,.472,.373,.683,.551,.706],[.457,.472,.381,.684,.559,.705]]]
 // Which frames a mood uses: strip, first, how many, how many a second.
-const MOVES={'':[0,0,24,2.7],fliege:[0,0,24,2.7],besuch:[0,0,24,2.7],muede:[1,0,8,1.1],angriff:[1,14,4,1.6],gefuehl:[1,18,6,1.3],seite:[1,8,6,1.7]}
+const MOVES={'':[0,0,24,2.7],fliege:[0,0,24,2.7],besuch:[0,0,24,2.7],muede:[1,0,8,1.1],angriff:[1,14,4,1.6],gefuehl:[1,18,6,1.3],jubel:[0,0,24,6],seite:[1,8,6,1.7]}
 const W=176,H=132,feed=document.createElement('canvas'),x=feed.getContext('2d',{willReadFrequently:true})
 feed.width=W;feed.height=H
 // Somebody who should not be there: a silhouette between the lamp and her, out of focus because
