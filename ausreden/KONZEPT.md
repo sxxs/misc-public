@@ -23,7 +23,9 @@ Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nöti
 | 8 | nichts, aber über, unter, gegen, durch, ob, obwohl, sich | Der Held redet fast nie über sich. Er meldet und erklärt, was andere tun |
 | 9 | nichts, aber Passiv und Konjunktiv: wird, würde ja gern, darf, des | Ein Museum im Kinderzimmer besteht aus Regeln, und mit jeder Regel kann sich jemand herausreden, auch die anderen |
 | 10 | nichts, aber erzählte Sätze in der Vergangenheit: war, wurde, legte, gehörte, musste, dazu „und dann“ | Eine Statue braucht eine Geschichte zum Einschlafen, und das Kind muss sie erzählen |
-| 11 (gebaut, nicht veröffentlicht) | nichts, aber wird, werden, wegen, wenn, bevor, ihr, euch, später | Eine rote Ampel und vierzehn Autos: Das Kind redet nicht über sich, es sagt an, und jede Ansage wird zu gut befolgt |
+| 11 | nichts, aber wird, werden, wegen, wenn, bevor, ihr, euch, später | Eine rote Ampel und vierzehn Autos: Das Kind redet nicht über sich, es sagt an, und jede Ansage wird zu gut befolgt |
+| 12 | nichts, aber dass, ob, sobald, sondern, soll, sollen, ihr, ihnen | Eine Nachricht wandert durch die Stuhlreihe und kommt anders an, als sie losging |
+| 13 | nichts, aber dass-Sätze, „sobald“, „weil“, „eigentlich“ | Das Kind spricht für andere, bis es nachts für sich selbst spricht. Alle halten es für die Bauleitung, und es ist ein Kind |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -162,6 +164,12 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 **Wiederholung mit Wendung.** Etwas aus einer früheren Folge darf wiederkommen, wenn es im neuen Zusammenhang etwas anderes bedeutet. Wer es wiedererkennt, lacht mehr. Wer es nicht kennt, versteht die Stelle trotzdem. Nicht gemeint ist derselbe Witz mit derselben Pointe.
 
+## Entschieden: Lizenz, Texte nach außen, Geld
+
+- Ab 0.22.0: Drehbücher, Stimmen, Musik und Bilder unter CC BY-NC 4.0, das Programm unter PolyForm Noncommercial 1.0.0. Bis 0.21.0 galt MIT.
+- Kein Versprechen über eine Wirkung: „Tippen üben, ganz ohne Zehnfingersystem.“ Auf der Seite für Erwachsene steht, was die KI entworfen hat und wer prüft.
+- Auf Dauer bekommt das Spiel ein eigenes Repository.
+
 ## Ideen
 
 - Veröffentlicht sind die Folgen 1 bis 12, zuletzt „Stille Post“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
@@ -174,7 +182,7 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
   - Die Frage des Akts ist: Wann wird es grün? Bis Folge 16 will das Kind kein Grün, danach will es, und alles, was es selbst gesagt hat, hält es fest.
   - Folge 11 „Nach Ihnen“ ist veröffentlicht. Drehbuch und Regie stehen in `folgen/folge-11.txt`. Beim Zusehen achten auf: Versteht ein Kind ohne Hilfe, warum es am Ende wieder Rot ist? Und versteht es „Ich warte Ampeln“?
   - Folge 12 „Stille Post“ ist veröffentlicht. Die Technikerin kommt, sobald es weitergeht, und es geht erst weiter, wenn sie kommt. Drehbuch und Regie stehen in `folgen/folge-12.txt`. Beim Zusehen achten auf: Hört ein Kind in „ihr, ihr, ihr“ das Auto, das nicht anspringt? Versteht es, dass Ampeln „gewartet“ werden? Und ist die Kinoszene zu ruhig?
-  - Folge 13 „Die Bauleitung muss ins Bett“ wird geprobt (`probt` in `folgen.js`). Drehbuch und Regie stehen in `folgen/folge-13.txt`. Beim Zusehen achten auf: Sieht ein Kind, dass Opa nicht schläft, bevor es gesteht? Und versteht es am Ende, warum die Leute „Den ganzen Tag“ Zeit haben?
+  - Folge 13 „Die Bauleitung muss ins Bett“ ist veröffentlicht. Drehbuch und Regie stehen in `folgen/folge-13.txt`. Beim Zusehen achten auf: Sieht ein Kind, dass Opa nicht schläft, bevor es gesteht? Und versteht es am Ende, warum die Leute „Den ganzen Tag“ Zeit haben?
   - Stille ist ein Mittel: Vor einer Pointe darf die Musik aufhören, danach kommt sie zurück, sobald wieder gewöhnlich geredet wird. Eine Pause, die durch einen ganzen Dialog läuft, klingt nach einem Fehler.
   - Gelernt beim Bauen von Folge 11: Stillstand sieht man nur, wenn sich vorher etwas bewegt hat. Und was klein ist und zählt (ein Finger, ein Klecks, eine Nummer), bekommt für einen Moment ein Bild für sich. Auf dem Weg mit den Durchsagen muss jede größer enden als die vor ihr, die letzte steht als Riesenschrift am Himmel.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
