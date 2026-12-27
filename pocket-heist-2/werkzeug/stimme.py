@@ -32,7 +32,7 @@ if 'render' in was:
             print(i + len(g), '/', len(L), flush=True)
 SR = 48000
 # How she speaks: middle of the voice, how much melody is left, steps in semitones, speed, longest pause (5 ms), hardness of the machine, how far each line sinks
-ART = {'': (208, .45, 3, 1.13, 40, .6, 0), 'muede': (178, .2, 2, .98, 100, .6, 3), 'fliege': (212, .6, 3, 1.13, 48, .6, 0), 'besuch': (202, .5, 3, 1.1, 52, .6, 0), 'angriff': (236, .75, 3, 1.27, 24, .75, -2), 'gefuehl': (200, .8, 2, 1.02, 70, .3, 1.5)}
+ART = {'': (208, .45, 3, 1.13, 40, .6, 0), 'muede': (178, .2, 2, .98, 100, .6, 3), 'fliege': (212, .6, 3, 1.13, 48, .6, 0), 'besuch': (202, .5, 3, 1.1, 52, .6, 0), 'angriff': (236, .75, 3, 1.27, 24, .75, -2), 'jubel': (238, 1.0, 3, 1.16, 44, .6, -3), 'gefuehl': (200, .8, 2, 1.02, 70, .3, 1.5)}
 def roboter(x, sr, art=''):
     MITTE, MELODIE, STUFE, TEMPO, PAUSE, HART, SINKT = ART[art]
     import pyworld as pw

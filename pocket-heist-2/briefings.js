@@ -2,7 +2,7 @@
 // names what the camera shows meanwhile (a tile letter of the level, with a number the first, second ... of them, W any drone).
 // Vera is a machine: short statements, no courtesies, she is funny because she is exact.
 // The versions tell a small story beside the mission. mood: how she speaks and looks ('' matter-of-fact, muede bored, fliege an
-// electronic fly disturbs her, besuch somebody stands behind the camera, angriff her base is under attack, gefuehl more than she admits).
+// electronic fly disturbs her, besuch somebody stands behind the camera, angriff her base is under attack, gefuehl more than she admits, jubel praise that is too loud).
 // do: what happens in her picture during a line (briefing.js) and in the sound of her room (werkzeug/stimme.py).
 // What the player has to know is said in every version, whatever else goes on.
 // s0 to s3 are what she says after a success.
@@ -24,7 +24,7 @@ export default [
  {"id": "xa", "time": 10.06, "lines": [{"see": "S", "text": "Vera an Einheit eins. Auftraggeber: ein Mensch. Motiv: unbekannt.", "at": 0.3}, {"see": "*", "text": "Was gelb leuchtet, wird mitgenommen. Alles.", "at": 4.59}, {"see": "E", "text": "Dann grünes Tor. Aufzeichnung zurücksenden. Ende.", "at": 7.06}]},
  {"id": "xb", "time": 12.15, "mood": "fliege", "lines": [{"see": "S", "text": "Vera an Einheit eins. Architekt: unbekannt. Bauplan: fehlt.", "at": 0.3}, {"see": "*", "text": "Jeder Datenkern zählt. Und die Fliege ist wieder da.", "do": "fliegt", "at": 4.38}, {"see": "*", "text": "Sie heißt jetzt Einheit zwei.", "do": "sitzt", "at": 7.09}, {"see": "E", "text": "Dann grünes Tor. Einheit zwei bleibt hier. Ende.", "do": "fliegt", "at": 8.56}]},
  {"id": "xc", "time": 13.3, "mood": "besuch", "lines": [{"see": "S", "text": "Vera an Einheit eins. Jemand behauptet: Hier kommst du nicht durch.", "at": 0.3}, {"see": "*", "text": "Dieser Jemand steht gerade hinter der Kamera. Und grinst.", "do": "schatten", "at": 4.03}, {"see": "*", "text": "Gegenbeweis: alle Datenkerne holen.", "do": "winkt", "at": 7.0}, {"see": "E", "text": "Dann grünes Tor. Aufzeichnung an Jemand zurücksenden. Ende.", "do": "weg", "at": 9.22}]},
- {"id": "s0", "time": 3.01, "lines": [{"see": "E", "text": "Vollzählig. Das war nicht vorgesehen. Gut gemacht.", "at": 0.3}]},
+ {"id": "s0", "time": 5.9, "lines": [{"see": "E", "text": "Sensationell! Drei von drei!", "at": 0.3}, {"see": "E", "text": "Das ist das beste Ergebnis seit Beginn der Aufzeichnung.", "at": 2.13}, {"see": "E", "text": "Die Aufzeichnung begann heute.", "at": 4.52}], "mood": "jubel"},
  {"id": "s1", "time": 5.39, "mood": "gefuehl", "lines": [{"see": "E", "text": "Einheit eins ist draußen. Meine Lüfter laufen schneller. Grund: unbekannt.", "at": 0.3}]},
  {"id": "s2", "time": 2.88, "lines": [{"see": "E", "text": "Alle Kerne gesichert. Frag nicht, was darin ist.", "at": 0.3}]},
  {"id": "s3", "time": 3.91, "lines": [{"see": "E", "text": "Auftrag erfüllt. Der Architekt wird informiert. Er wird es nicht mögen.", "at": 0.3}]},
