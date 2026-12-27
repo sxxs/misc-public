@@ -3,12 +3,12 @@
 const address='film/vorspann.mp4?v=1' // raise it when the film was rendered again
 // Subtitles in seconds of the film: [from, to, text]. Keep them in step with the voice.
 export const lines=[
-  [11.2,13.65,'Einheit eins, aufwachen.'],
-  [13.9,15.7,'Du bist abgestürzt.'],
-  [17.2,18.6,'Sanft.'],
-  [25.2,26.9,'Ich hole dich zurück.'],
-  [29.4,32.3,'Vorher holst du drei gelbe Kerne.'],
-  [32.6,35.4,'Dann durch das grüne Tor.']
+  [11.2,13.74,'Einheit eins, aufwachen.'],
+  [13.9,16.35,'Du bist, ähm, abgestürzt.'],
+  [17.2,18.7,'Ganz von allein.'],
+  [25.2,26.85,'Ich hole dich zurück.'],
+  [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
+  [32.6,35.36,'Dann durch das grüne Tor.']
 ]
 const STUCK=3000,KNOWN=29 // from this second on the story is told: the film counts as seen
 let video
