@@ -2,7 +2,7 @@ import {icon, mascot} from './art.js'
 import {pick, decks, daily, optionsFor} from './tasks.js'
 import {magnet, compare, names, colors} from './geometry.js'
 import {Board, preview, die, shapeIcon} from './board.js'
-import {click, roll, drum, pop, celebrate, toggleSound} from './effects.js'
+import {click, roll, drum, clack, crash, celebrate, setMix, unlock, stageMode} from './effects.js?v=1.1.0'
 import {simulation} from './stage.js'
 
 
@@ -57,15 +57,60 @@ function save(key,value){
 }
 let album=read('album',[])
 if(!Array.isArray(album))album=[]
-let sound=read('sound',true)
-function audio(){
-  toggleSound(sound)
-  $('#sound').innerHTML=icon(sound?'sound':'muted')
-  $('#sound').setAttribute('aria-pressed',String(sound))
+const oldSound=read('sound',true)
+const channels={music:'Musik',effects:'Effekte'}
+const mix={music:read('music',oldSound?36:0),effects:read('effects',oldSound?75:0)}
+const last={music:36,effects:75}
+function updateMix(){
+  setMix(mix.music,mix.effects)
+  $('#sound').innerHTML=icon(mix.music||mix.effects?'sound':'muted')
+  $('#sound').setAttribute('aria-label','Musik und Effekte')
+  for(const key of Object.keys(channels)){
+    const row=$('#'+key)
+    if(!row)continue
+    row.querySelector('input').value=mix[key]
+    row.querySelector('button').innerHTML=icon(mix[key]?'sound':'muted')
+    row.querySelector('button').setAttribute('aria-pressed',String(mix[key]>0))
+    row.querySelector('output').textContent=mix[key]+' %'
+  }
 }
-audio()
-$('#sound').onclick=()=>{sound=!sound;save('sound',sound);audio();pop()}
-document.addEventListener('click',e=>{if(e.target.closest('button'))click()},true)
+updateMix()
+$('#sound').onclick=()=>{
+  modal('Tonstudio',`
+    <p>„Papierjazz“ · Kontrabass, Besen und Streicher</p>
+    ${Object.entries(channels).map(([key,title])=>`
+      <div class="channel" id="${key}">
+        <div class="row"><label for="${key}Level">${title}</label><output></output></div>
+        <div class="row"><button class="pill" aria-label="${title} an oder aus"></button>
+        <input type="range" min="0" max="100" step="1" id="${key}Level"></div>
+      </div>`).join('')}
+    <button class="action" id="done">Fertig ${icon('check')}</button>`,game?.mode)
+  updateMix()
+  for(const key of Object.keys(channels)){
+    const row=$('#'+key)
+    function changeLevel(level){
+      if(mix[key])last[key]=mix[key]
+      mix[key]=level
+      save(key,level)
+      updateMix()
+      unlock()
+    }
+    const slider=row.querySelector('input')
+    slider.oninput=()=>changeLevel(Number(slider.value))
+    slider.onchange=()=>{if(key==='effects')clack()}
+    row.querySelector('button').onclick=()=>{
+      changeLevel(mix[key]?0:last[key])
+      if(key==='effects')clack()
+    }
+  }
+  $('#done').onclick=()=>dialog.close()
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  unlock()
+  if(!button.matches('#place,#start,.channel button'))click()
+},true)
 function toast(text){
   $('#toast').textContent=text
   $('#toast').className='visible'
@@ -80,6 +125,7 @@ function modal(title,content,mode='creative'){
   dialog.scrollTop=0
 }
 function reset(){
+  stageMode(false)
   dialog.close()
   phase='home'
   game=null
@@ -206,7 +252,7 @@ function next(previous){
   $('#place').innerHTML=(i+1<n?'Legen':tower?'Standprobe':game.mode==='cinema'||(game.mode==='together'&&!game.first)?'Weitergeben':'Fertig')+icon('check')
   $('#undo').disabled=!i
   $('#hint').textContent=i>1?'':i?'Die Form rastet automatisch ein.':tower?'Zieh die Form auf dem Sockel.':'Zieh die Form oder tippe aufs Blatt.'
-  if(!previous)roll()
+  if(!previous)roll(i ? .105 : 0)
 }
 function move(point){
   target=point
@@ -234,6 +280,7 @@ function undo(){
 }
 function place(){
   if(phase!=='play'||board.drag)return
+  clack()
   board.mark()
   board.placed.push(board.active)
   board.active=null
@@ -265,6 +312,7 @@ document.addEventListener('keydown',e=>{
 
 function standTest(replay=false){
   phase='show'
+  stageMode(true)
   $('#help').hidden=true
   $('#undo').disabled=true
   const scene=simulation(game.pieces)
@@ -308,7 +356,7 @@ function standTest(replay=false){
         $('.meter div').style.width=Math.max(0,100-elapsed/50)+'%'
         if(fallen&&!drop){
           drop=true
-          drum()
+          crash()
           paper.classList.add('shake')
         }
         if(elapsed>=5000){
@@ -329,6 +377,7 @@ function standTest(replay=false){
   requestAnimationFrame(step)
 }
 function leaveBoard(){
+  stageMode(false)
   board?.destroy()
   board=null
   $('#help').hidden=false

@@ -295,3 +295,9 @@ aside .action{margin:0 auto 5px}
 }
 .stamp{position:absolute;pointer-events:none;border:3px dashed var(--ink);border-radius:50%;aspect-ratio:1;animation:puff .32s ease-out forwards}
 @keyframes puff{from{transform:translate(-50%,-50%) scale(.75);opacity:.5}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.channel{margin:18px 0 0}
+.channel label{font:600 22px Fredoka}
+.channel output{font-variant-numeric:tabular-nums}
+.channel .row+.row{gap:16px;margin-top:8px}
+.channel input{padding:0;margin:0;height:44px;accent-color:var(--ink);cursor:pointer}
+.channel button[aria-pressed=true]{background:var(--color)}
