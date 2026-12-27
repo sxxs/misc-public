@@ -58,16 +58,28 @@ export function drawPiece(ctx,p,scale=1,active=false){
   ctx.restore()
 }
 
-export function preview(canvas,pieces,overlay=null){
+export function preview(canvas,pieces,overlay=null,frame=null){
   const {width:w,height:h}=canvas
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,w,h)
   function paint(ps,color){
-    const {x,y,scale}=fit(ps,w,h,Math.min(w,h)*.08)
+    // Identical framing keeps shifts and lost pieces visible after the test.
+    let x,y,scale
+    if(frame){
+      const {top,left,right}=bounds(frame)
+      const width=Math.max(right,baseWidth/2)-Math.min(left,-baseWidth/2)
+      scale=Math.min(w*.90/width,h*.83/(32-top))
+      x=(Math.min(left,-baseWidth/2)+Math.max(right,baseWidth/2))/2
+      y=(top+32)/2
+    }else ({x,y,scale}=fit(ps,w,h,Math.min(w,h)*.08))
     ctx.save()
     ctx.translate(w/2,h/2)
     ctx.scale(scale,scale)
     ctx.translate(-x,-y)
+    if(frame){
+      ctx.fillStyle=ink
+      ctx.fillRect(-baseWidth/2,0,baseWidth,32)
+    }
     for(const p of ps){
       if(!color)drawPiece(ctx,p,scale/2)
       else{path(ctx,p);ctx.fillStyle=color;ctx.fill()}

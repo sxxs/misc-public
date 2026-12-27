@@ -8,11 +8,11 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine Überraschung.
 
-**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.1.0
+**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.2.0
 
 - Kreativ und Tagesauftrag zum Alleinspielen, mit eigener Galerie und PNG-Export
 - Gleichgedacht und Kopfkino für zwei Personen am selben Gerät
-- Wackelwerk mit Schwerkraft und fünf Sekunden Standprobe
+- Wackelwerk mit Bauaufträgen, fünf Sekunden Standprobe und Vorher-Nachher-Vergleich
 - „Papierjazz“ und Holzgeräusche mit getrennten Lautstärkereglern
 - Statische ES-Module, lokal eingebundene Schriften und Matter.js. Tests mit `node formidable/test.mjs` (Node 22.18+)
 

@@ -1,9 +1,9 @@
 import {icon, mascot} from './art.js'
 import {pick, decks, daily, optionsFor} from './tasks.js'
 import {magnet, compare, names, colors} from './geometry.js'
-import {Board, preview, die, shapeIcon} from './board.js'
+import {Board, preview, die, shapeIcon} from './board.js?v=1.2.0'
 import {click, roll, drum, clack, crash, celebrate, setMix, unlock, stageMode} from './effects.js?v=1.1.0'
-import {simulation} from './stage.js'
+import {simulation} from './stage.js?v=1.2.0'
 
 
 const $ = selector => document.querySelector(selector)
@@ -12,7 +12,7 @@ const dialog = $('dialog')
 const modes = {
   creative: ['Kreativ','Baue dein Motiv aus den Formen, die du würfelst.', 'Solo'],
   together: ['Gleichgedacht','Gleiche Würfe, zwei Bilder. Wie ähnlich denkt ihr?', 'Zu zweit'],
-  tower: ['Wackelwerk','Staple in die Höhe. Hält dein Turm der Schwerkraft stand?', 'Solo'],
+  tower: ['Wackelwerk','Baue dein Motiv. Bleibt es fünf Sekunden stehen?', 'Solo'],
   cinema: ['Kopfkino','Du baust im Geheimen. Wer erkennt dein Motiv?', 'Zu zweit'],
 }
 function home(){
@@ -44,7 +44,7 @@ const labels={...Object.fromEntries(Object.entries(modes).map(([k,v])=>[k,v[0]])
 const instructions={
   creative:'Du bekommst immer nur einen Wurf zu sehen. Was machst du daraus?',
   together:'Baut nacheinander am selben Gerät. Denk beim Bauen wie dein Gegenüber! Beide bekommen dieselben Würfe. Am Ende vergleichen wir die Umrisse.',
-  tower:'Baue auf dem Sockel so hoch wie möglich. Erst bei der Standprobe wirkt die Schwerkraft. Fünf Sekunden müssen alle Teile oben bleiben.',
+  tower:'Baue dein Motiv auf dem Sockel. Dann wirkt die Schwerkraft. Nach fünf Sekunden muss die Figur ruhig stehen, ohne dass ein Teil herunterfällt.',
   cinema:'Nur du darfst jetzt schauen! Nach dem Bauen gibst du das Gerät weiter. Dein Gegenüber muss aus vier Aufträgen den richtigen erraten.',
   daily:'Heute bekommen alle dasselbe Motiv und dieselben zwölf Würfe.'
 }
@@ -159,19 +159,17 @@ main.onclick=e=>{
   if(mode)setup(mode)
 }
 function setup(mode){
-  const special=mode==='daily'||mode==='tower'
   const fixed=mode==='daily'?daily():null
   let deck='Gemischt', count=12
-  const best=read('best',0)
   modal(labels[mode],`
     <div class="intro">${mascot(fixed?'creative':mode)}<p>${instructions[mode]}</p></div>
-    ${special?`<div class="brief"><b>${fixed?'Heute':'Dein Rekord'}</b><strong>${fixed?fixed.word:best?best+' cm':'Noch kein Turm'}</strong></div>`:`
+    ${fixed?`<div class="brief"><b>Heute</b><strong>${fixed.word}</strong></div>`:`
     <label class="row">Aufträge<select id="deck">${['Gemischt',...Object.keys(decks),...(mode==='cinema'?[]:['Eigener Auftrag'])].map(k=>`<option>${k}</option>`).join('')}</select></label>
     <div class="brief" id="brief"><strong id="word"></strong><button class="pill" id="shuffle" aria-label="Anderer Auftrag">${icon('turn')}</button></div>
     <input id="custom" hidden aria-label="Dein Auftrag" maxlength="48" placeholder="Dein eigener Bauauftrag" autocomplete="off">
     <div class="row" id="length">Formen<div class="choices">${[8,12,18].map(n=>`<button aria-pressed="${n===count}">${n}</button>`).join('')}</div></div>`}
-    <button class="action" id="start"><img src="dice.svg" alt="">${special?'12 Formen · ':''}Loswürfeln</button>`,mode)
-  if(!special){
+    <button class="action" id="start"><img src="dice.svg" alt="">${fixed?'12 Formen · ':''}Loswürfeln</button>`,mode)
+  if(!fixed){
     const refresh=()=>{
       deck=$('#deck').value
       const custom=deck==='Eigener Auftrag'
@@ -190,7 +188,7 @@ function setup(mode){
     refresh()
   }
   $('#start').onclick=()=>{
-    const word=fixed?.word??(special?'Hoch hinaus!':deck==='Eigener Auftrag'?$('#custom').value.trim():$('#word').textContent)
+    const word=fixed?.word??(deck==='Eigener Auftrag'?$('#custom').value.trim():$('#word').textContent)
     if(!word){$('#custom').focus();return}
     game={mode,word,rolls:fixed?.rolls??Array.from({length:count},()=>Math.floor(Math.random()*6))}
     dialog.close()
@@ -352,7 +350,7 @@ function standTest(replay=false){
       if(elapsed>0&&!verdict){
         board.placed=scene.advance(elapsed)
         board.draw()
-        const {height,fallen}=scene.result()
+        const {standing,fallen}=scene.result()
         $('.meter div').style.width=Math.max(0,100-elapsed/50)+'%'
         if(fallen&&!drop){
           drop=true
@@ -361,12 +359,12 @@ function standTest(replay=false){
         }
         if(elapsed>=5000){
           verdict=true
-          game.height=height
+          game.standing=standing
           game.fallen=fallen
-          if(!replay&&height>read('best',0))save('best',height)
-          paper.classList.add(height?'success':'fail')
-          $('#countdown').innerHTML='<strong>'+(height?'Steht!':fallen?'Krach!':'Wackelt!')+'</strong>'
-          if(height)celebrate()
+          game.after=board.placed.filter(p=>p.y<=20)
+          paper.classList.add(standing?'success':'fail')
+          $('#countdown').innerHTML='<strong>'+(standing?'Steht!':fallen?'Krach!':'Wackelt!')+'</strong>'
+          if(standing)celebrate()
           else drum()
         }
       }
@@ -414,12 +412,23 @@ function outcome(entry){
   switch(entry.mode){
     case 'together':return entry.score+' % Übereinstimmung'
     case 'cinema':return entry.guess===entry.word?'Richtig geraten!':'Daneben! Dein Tipp war „'+entry.guess+'“.'
-    case 'tower':return entry.height?`Steht! ${entry.height} cm`:entry.fallen?'Eingestürzt!':'Noch zu wackelig!'
+    case 'tower':
+      if(entry.height)return `Steht! ${entry.height} cm` // Legacy height challenge
+      return entry.standing?'Standprobe bestanden!':entry.fallen?'Eingestürzt!':'Noch zu wackelig!'
     case 'daily':return 'Tagesauftrag geschafft!'
     default:return 'Formidable!'
   }
 }
+function stagePictures(){
+  return `<div class="pair"><div><canvas class="drawing" width="650" height="620"></canvas>Bauplan</div><div><canvas class="drawing" width="650" height="620"></canvas>Nach 5 Sekunden</div></div>`
+}
+function paintStage(entry,canvases){
+  const frame=entry.pieces.concat(entry.after)
+  preview(canvases[0],entry.pieces,null,frame)
+  preview(canvases[1],entry.after,null,frame)
+}
 function drawings(entry){
+  if(entry.after)return stagePictures()
   return entry.first?`<div class="pair"><div><canvas class="drawing" width="650" height="560"></canvas>Person 1</div><div><canvas class="drawing" width="650" height="560"></canvas>Person 2</div></div>
     <button id="overlay" class="pill">Übereinanderlegen</button>
     <p class="note">Wir zentrieren beide Bilder und gleichen die Größe an. Je mehr Fläche sich deckt, desto höher euer Wert. Grün zeigt, wo ihr euch einig seid.</p>`:
@@ -427,6 +436,7 @@ function drawings(entry){
 }
 function paintDrawings(entry){
   const canvases=document.querySelectorAll('.drawing')
+  if(entry.after)return paintStage(entry,canvases)
   if(!entry.first)return preview(canvases[0],entry.pieces)
   const pair=$('.pair')
   preview(pair.querySelector('canvas'),entry.first)
@@ -453,14 +463,14 @@ function finish(replay=false){
     ${drawings(entry)}
     <div class="buttons">
       <button class="pill" id="save" aria-label="Bild herunterladen" title="Bild herunterladen">${icon('download')}</button>
-      <button class="action" id="again">${tower?'Neuer Turm':'Noch mal'} ${icon('turn')}</button>
+      <button class="action" id="again">${tower?'Neuer Auftrag':'Noch mal'} ${icon('turn')}</button>
     </div>
     <div class="resultLinks"><button id="menu">${icon('back')} Startseite</button>
     ${tower?'<button id="retry">Umbauen</button><button id="slow">Zeitlupe</button>':''}</div>
     <p class="note">${stored?'In deiner Galerie auf diesem Gerät gespeichert.':'Speicher gesperrt oder voll. Lade dein Bild herunter.'}</p>
   </section>`
   $('.sheet h2').textContent=outcome(entry)
-  $('.sheet h3').textContent=tower?'Dein Bauplan · Rekord '+Math.max(read('best',0),entry.height)+' cm':entry.word
+  $('.sheet h3').textContent=entry.word
   paintDrawings(entry)
   $('#menu').onclick=reset
   $('#save').onclick=()=>download(entry)
@@ -492,11 +502,15 @@ function download(entry){
   ctx.textAlign='center'
   ctx.font='600 76px Fredoka'
   ctx.fillText(entry.word,750,110,1360)
-  const pics=entry.first?[entry.first,entry.pieces]:[entry.pieces]
+  const pics=entry.after?[entry.pieces,entry.after]:entry.first?[entry.first,entry.pieces]:[entry.pieces]
   pics.forEach((ps,i)=>{
     const image=document.createElement('canvas')
     image.width=1450/pics.length;image.height=750
-    preview(image,ps)
+    if(entry.after){
+      preview(image,ps,null,entry.pieces.concat(entry.after))
+      ctx.font='600 34px Fredoka'
+      ctx.fillText(i?'Nach 5 Sekunden':'Bauplan',25+(i+.5)*image.width,880)
+    }else preview(image,ps)
     ctx.drawImage(image,25+i*image.width,150)
   })
   ctx.font='600 44px Fredoka'
@@ -518,12 +532,13 @@ function gallery(){
     button.querySelector('small').textContent=labels[entry.mode]
     preview(button.querySelector('canvas'),entry.pieces)
     button.onclick=()=>{
-      modal('',`<p></p><canvas width="760" height="500"></canvas>
+      modal('',`<p></p>${entry.after?stagePictures():'<canvas width="760" height="500"></canvas>'}
         ${entry.first?'<canvas width="760" height="500"></canvas>':''}
         <div class="buttons"><button class="pill" id="return" aria-label="Zur Galerie">${icon('back')}</button><button class="action" id="png">PNG ${icon('download')}</button><button class="pill" id="delete" aria-label="Werk löschen">${icon('bin')}</button></div>`,entry.mode)
       $('#modalTitle').textContent=entry.word
       $('dialog p').textContent=entry.date+' · '+outcome(entry)
-      preview($('dialog canvas'),entry.first||entry.pieces)
+      if(entry.after)paintStage(entry,dialog.querySelectorAll('canvas'))
+      else preview($('dialog canvas'),entry.first||entry.pieces)
       if(entry.first)preview($('dialog canvas:last-of-type'),entry.pieces)
       $('#return').onclick=gallery
       $('#png').onclick=()=>download(entry)
