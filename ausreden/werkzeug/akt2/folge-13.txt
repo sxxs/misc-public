@@ -1,0 +1,453 @@
+# Folge 13: Die Bauleitung muss ins Bett
+#
+# Format: siehe folge-1.txt. Dritte Folge des zweiten Akts, sie beginnt mit dem letzten Bild von Folge 12. Man versteht sie auch ohne: Der erste Satz sagt, worauf die Ampel wartet.
+#
+# Das Problem in einem Satz: Ohne die Bauleitung wird es nicht grün, und die Bauleitung muss um acht ins Bett.
+# Es ist der Abend des ersten Tages, dunkelblau bis Nacht. Die Folge wird voller und stiller: ein Kreis um ein Licht, ein Funkgerät, zuletzt nur ein Lämpchen.
+#
+# Neu zum Tippen: nichts. Aus der Lage kommen du, dich, dir im Wechsel mit Sie, dazu wird und dass. Das Kind sagt „du“ und meint es nicht, deshalb liest man jedes „dich“ zweimal: Wem gilt es?
+# Einen kurzen Satz hört man und gibt ihn weiter (luecken): „Bitte kommen.“ Kein Zeitdruck, die Uhr gibt es nur in der Handlung.
+#
+# SICHERHEIT: wie Folge 11. Alles steht, niemand auf der Fahrbahn. Dazu: Die Eltern wissen, wo das Kind schläft, Opa hat sie am Telefon. Opa liegt eine Armlänge daneben, ist wach und hört zu, und das sieht man VOR dem Geständnis. Dass Drüben ein Kind ist, kann man vorher merken (Zähneputzen, Feierabend um acht, „Ich muss eigentlich längst schlafen.“). Niemand bittet um ein Geheimnis, niemand verabredet sich, und gleich danach sagt das Kind Opa, was es getan hat.
+#
+# Was hier NIEMAND sagt:
+# Opa weiß, wer die Bauleitung ist, und spielt mit. „Feierabend“ heißt Bett.
+# Warum das Kind kein Grün will. Dass es keins will, tippt der Spieler selbst: „Den letzten heben wir lieber auf.“ Den Grund sieht man nur: Opa fragt nach der Schule, das Kind schaut hinaus und redet von den Leuten.
+# Das Lämpchen am Funkgerät ist blasser als in Folge 11 (in 17 ist es aus). Es ist bernsteingelb, Grün gehört Folge 20.
+# Das Wort „Kind“ fällt einmal, als letztes Wort im großen Satz. Nur Drüben und Opa hören es.
+# Zwei Kinder richten eine Hochzeit aus, und jedes hält das andere für einen Erwachsenen.
+#
+# Doppeldeutig und wiederkehrend, und wo es zündet:
+#   dann eben wir zuerst     getippt > im selben Moment sagt es Drüben. Derselbe Satz, aber jeder meint sich selbst
+#   das Wort                 freigabe: „Welches Wort denn? Zu…“ > Weg: Der Bräutigam fängt genauso an. Gilt bis Folge 19
+#   Nach Ihnen.              aus Folge 11 > Opa will es ausmachen, und es wird wieder dasselbe
+#   Zähne zeigen             frech > „Dann bitte saubere.“
+#   genickt                  „Er ist eingenickt!“ > „Zweimal sogar.“
+#   du, dich                 Weg: „Ich kenne ihn gar nicht.“ > nachts: „Sie haben du gesagt.“
+#   Strauß                   Weg genau: Blumen > „Ist er angeschnallt?“ Drüben denkt an einen Vogel
+#   Mehr Wasser.             Weg genau: für den Strauß > Der Bräutigam trinkt es aus
+#   tragen                   Weg schoener: Stühle > „Er soll lieber Schuhe tragen.“
+#   Bitte kommen.            Funkruf seit Folge 11, Opa kennt sich aus: „Das sagt man nur so.“ > Diesmal meint sie es so
+#   grün werden              die Ampel > der Bräutigam
+#   Leitung                  „Das ist nur die Leitung.“ Bauleitung und Kabel zugleich > „Meine rauscht auch.“
+#   Ring                     „Sie stehen drin.“
+#   nachdenken               freigabe, um Zeit zu gewinnen > acht: Der Zettel wird befolgt
+#   am Steuer nicht          Folge 11 > nacht: „Mein Vater darf am Steuer auch nicht.“
+#   Drüben                   „Drüben bist du.“ > „Gute Nacht, Drüben.“ aus zwei Mündern. Zum ersten Mal sagt niemand „Ende“ (der Schreck darüber gehört Folge 15)
+#   gestanden                das Geständnis > letzter Satz: „Wir auch. Den ganzen Tag.“
+#
+# Was für später dasteht: der letzte Versuch, „Wer genannt wird, muss auch fahren.“ und „Nachsprechen gilt.“ (20), der Einfall bis elf (14), die Stühle bleiben draußen (14), „Dann ist hier ja gar keiner zuständig.“ (20), „Morgen muss ich das alles selbst sagen!“ (15).
+#
+# Figuren: HELD, OPA, DRÜBEN, LEHNE, KURZ, HUHN und LEUTE wie bisher. Neu der BRÄUTIGAM: jung, zu enger Anzug, ein Strauß in der Hand, dreht sich beim Reden im Kreis. Stimme: jung, hell für einen Mann, atemlos, freundlich. HELD im Kostüm bett: Schlafanzughose und Hausschuhe mit Hasenohren unter der Weste. Im Kostüm schlaf: derselbe Schlafanzug ohne Weste.
+#
+# Befehle dieser Folge (js/regie13.js):
+#   @ort strasse abend|nacht       nacht: dunkelblau, die Ampel und die Waffel sind die einzigen Lichter
+#   @leute kino|kreis|ruecken|denken   die Reihen aus Folge 12 | ein Kreis um die leuchtende Waffel | er rückt einen Schritt näher | alle stützen das Kinn in die Hand
+#   @lehne haelt|nimmt|gerade|horcht|stuhl53   hält Opa oder dem Bräutigam den Mund zu | nimmt Opa das Gerät weg | rückt einen Stuhl gerade, dahinter rückt der nächste schief | ein Ohr an der Klappe | sein Stuhl unter dem Arm
+#   @opa buerste|nickt|wasser|suppe|schlaf|auge|mund   Zahnbürste in der Hand | ihm fällt zweimal der Kopf nach vorn | er reicht ein volles Glas | er reicht die Schale aus dem hohen Topf | er liegt mit der Mütze über dem Gesicht | darunter geht ein Auge auf | er steckt dem Kind die Bürste in den Mund
+#   @kurz blaettert                wie in Folge 12
+#   @braeutigam rennt|strauss|sinkt|trinkt|socken|gruen   er kommt über die Wiese | der Strauß geht hoch | er sinkt | er trinkt das Glas leer | man sieht seine Füße | er ist blass und ein wenig grün
+#   @putzt                         das Kind putzt sich die Zähne, und im Funk putzt es im selben Takt
+#   @bett hinein|decke|heraus      Kind und Opa liegen im Eiswagen auf der Bank | die Decke über Kind und Funkgerät | der Kopf schaut heraus
+#   @luke auf|spalt|zu             die Klappe des Eiswagens
+#   @blinkt                        das Lämpchen am Funkgerät, blasser als früher
+#   @brummt                        der Kasten: falsch. @funk nah macht die Stimme weicher, man hört, wie jung sie ist
+#   Aus Folge 11 und 12: @stimme, @funk, @tafel11 haengt, @gang, @telefon12, @koepfe, @rueck, @opa da
+#   Schreibfläche: notiz (der Zettel an der Klappe)
+#   Einstellungen: ampel11, sessel12, buch12 und notiz wie bisher. Neu: kreis13 (der Kreis um die Waffel, dahinter der Eiswagen), paar13 (Kind und Bräutigam am Funkgerät), socken13 (seine Füße), schuhe13 (die Hausschuhe), klappe13 (die Klappe von außen, davor drei Leute), bank13 (Bank und Bett von innen, durch die Klappe sieht man den Kreis), decke13 (unter der Decke, nur das Lämpchen, am Rand Opas Mütze mit dem offenen Auge), wache13 (von draußen: die stehende Autoreihe, durch die Ritzen der Klappe blinkt es, der Kreis klein am Rand)
+
+== freigabe Dasselbe sagen
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kino
+@gang
+@auf HELD 1 sofort z=1
+@auf KURZ 2.6 sofort z=.8
+@auf OPA -.9 sofort z=.8
+@opa da
+@auf LEHNE 5.35 sofort z=.6
+@lehne stuhl53
+@schuss ampel11 sofort
+@musik nachtfunk
+@vorhang auf
+# Abend vor einer roten Ampel. Zwei Reihen Leute auf viel zu kleinen Stühlen, und alle schauen das Kind mit der Weste an. Kurz liest aus dem dicken Buch vor.
+@kurz blaettert
+KURZ (neutral): Die Ampel wartet auf die Bauleitung. „Beide Seiten sagen über Funk, wer zuerst fährt. Sagen beide dasselbe, wird es grün.“
+> Und wenn nicht?
+KURZ (streng): Drei Versuche. Dann ist gesperrt. Bis nächstes Jahr.
+# Alle rücken mit den Stühlen ein Stück vor.
+@funk
+> Drüben, bitte kommen! Ihr zuerst.
+@musik funk
+DRÜBEN (froh): Nein, nein. Sie zuerst. Ende.
+# Der Kasten an der Ampel brummt. Es bleibt rot.
+@musik aus
+@brummt
+KURZ (neutral): Das war nicht dasselbe. Es zählt, sobald einer „zuerst“ sagt. Noch zwei.
+> Gut, dann eben wir zuerst.
+# Mit der letzten Taste kommt genau dieser Satz auch aus dem Funkgerät.
+DRÜBEN (froh): Gut, dann eben wir zuerst.
+@brummt
+@warte .4
+OPA (stutzt): Das war doch dasselbe!
+KURZ (streng): Derselbe Satz. Aber jeder meint sich selbst. Noch einer.
+> Dann machen wir vorher aus, was wir sagen.
+@musik funk
+KURZ (prueft): Am Funk? Die Ampel hört mit. Sagen Sie bloß nicht das Wort.
+# Opa beugt sich zum Funkgerät. Lehne steht schon dicht hinter ihm.
+@rueck LEHNE .1 z=.6
+OPA (prueft): Welches Wort denn? Zu…
+@lehne haelt
+@warte .5
+# Opa nickt. Er versucht es ohne das Wort.
+OPA (froh): Drüben? Nach Ihnen!
+DRÜBEN (froh): Nein, nein. Nach Ihnen!
+> So wird das nichts.
+# Lehne nimmt Opa das Gerät aus der Hand.
+@lehne nimmt
+LEHNE (streng): Sagt doch beide: der Eiswagen.
+KURZ (neutral): Nachsprechen gilt. Aber wer genannt wird, muss auch fahren.
+# Alle schauen Opa an. Der hält Lehne die Tür vom Eiswagen auf.
+@koepfe OPA
+OPA (froh): Bitte sehr. Nach Ihnen.
+DRÜBEN (neutral): Hier vorne steht ein Bäcker. Er sagt auch: Nach Ihnen. Ende.
+# Lehne drückt dem Kind das Gerät wieder in die Hand. Alle schauen zur Weste.
+@koepfe HELD
+@warte .4
+> Da muss ich nachdenken.
+DRÜBEN (glaubt): Verstanden. Hier wird auch nachgedacht. Ende.
+@titel
+
+== feierabend Nur bis acht
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kino
+@auf HELD 1 sofort z=1
+@auf KURZ 2.6 sofort z=.8
+@auf OPA -.9 sofort z=.8
+@opa buerste
+@auf LEHNE 5.35 sofort z=.6
+@lehne stuhl53
+@schuss ampel11 sofort
+@musik nachtfunk
+@vorhang auf
+# Opa kommt mit einer Zahnbürste.
+OPA (streng): Aber nur bis acht. Dann ist Feierabend.
+KURZ (prueft): Mit Zahnbürste?
+? Die ist für kleine Baustellen. | luege
+  OPA (froh): Hinten links ist noch eine.
+? Eine Bauleitung muss auch mal Zähne zeigen. | frech luege
+  KURZ (neutral): Dann bitte saubere.
+> Ab acht ist die Bauleitung nicht mehr zu sprechen.
+@musik aus
+@vorhang zu
+@zwischentitel Eine Minute später|Alle wollen noch schnell etwas|1500|ohne
+@leute kreis
+@schuss kreis13 sofort
+@musik nachtfunk
+@vorhang auf
+# Aus den geraden Reihen ist ein Kreis geworden. In der Mitte leuchtet die große Eiswaffel vom Dach. Lehne rückt einen Stuhl gerade, und hinter ihm steht der nächste schief.
+@lehne gerade
+LEHNE (prueft): Bleiben die Stühle heute Nacht draußen?
+# Opa sitzt. Der Kopf fällt ihm nach vorn, einmal, zweimal.
+@opa nickt
+LEHNE (froh): Er hat genickt.
+> Er hat nicht genickt, er ist eingenickt!
+LEHNE (neutral): Zweimal sogar.
+# Hinten geht das Auto mit den Schleifen auf. Ein junger Mann rennt über die Wiese, im zu engen Anzug, den Strauß in der Hand. Seine Schuhe stehen noch neben dem Auto, das sieht man nur klein.
+@auf BRÄUTIGAM -5 sofort z=1
+@braeutigam rennt
+BRÄUTIGAM (schreck): Nehmt mich! Ich fahre! Ich heirate morgen um elf! Da drüben!
+LEHNE (neutral): Vor Ihnen stehen zwölf. Und jeder sagt: Nach Ihnen.
+> Gehen Sie doch zu Fuß.
+BRÄUTIGAM (traurig): Meine Braut will abgeholt werden. Mit Auto. Mit Schleifen.
+> Dann rufen Sie sie an.
+BRÄUTIGAM (schreck): Ihre Nummer steht in meinem Telefon. Und das liegt zu Hause, damit es morgen nicht klingelt!
+KURZ (streng): Funk nur für die Bauleitung.
+> Dann sagen Sie es mir, und ich sage es ihr.
+BRÄUTIGAM (schreck): Sagen Sie ihr, nein, sagen Sie ihr nichts. Doch. Alles!
+? Ich sage es genau so wie Sie. | merke=genau
+  BRÄUTIGAM (froh): Genau so. Nur ohne das Nein.
+? Lieber sage ich es etwas schöner. | frech merke=schoener
+  BRÄUTIGAM (stutzt): Schöner? Geht das denn?
+@vorhang zu
+[schoener] @geh schoener
+
+== genau Sag ihr
+@merke genau
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kreis
+@auf HELD .3 sofort z=1
+@auf BRÄUTIGAM 1.7 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@opa buerste
+@auf LEHNE 3 sofort z=.6
+@lehne stuhl53
+@auf KURZ -3 sofort z=.7
+@schuss paar13 sofort
+@musik funk
+@vorhang auf
+# Der Bräutigam steht neben dem Funkgerät, das Gesicht zur Ampel: In der Richtung ist sie.
+BRÄUTIGAM (froh): Also. Zu…
+@lehne haelt
+@warte .5
+BRÄUTIGAM (traurig): Fang bitte nicht ohne mich an.
+> Er sagt, dass du nicht ohne ihn anfangen sollst.
+DRÜBEN (stutzt): Ich? Womit denn? Ich kenne ihn gar nicht. Ende.
+> Nicht Sie! Die Braut.
+DRÜBEN (glaubt): Verstanden. Ich hole sie.
+@braeutigam strauss
+BRÄUTIGAM (froh): Ich habe einen Strauß für dich. Er wird nur langsam müde.
+> Er hat einen Strauß für dich, und der wird müde.
+DRÜBEN (prueft): Ein Strauß? Ist er denn angeschnallt? Ende.
+# Im Eiswagen sitzt das Huhn mit Gurt und hat eine Blüte im Schnabel.
+OPA (froh): Der nicht. Aber das Huhn.
+DRÜBEN (neutral): Die Braut lässt ausrichten: Mehr Wasser. Ende.
+# Opa reicht ein volles Glas. Der Bräutigam trinkt es in einem Zug leer und schaut brav zur Ampel.
+@opa wasser
+@braeutigam trinkt
+> Das war für den Strauß.
+@braeutigam sinkt
+BRÄUTIGAM (schreck): Und morgen? Morgen muss ich das alles selbst sagen!
+> Morgen müssen Sie nur Ja sagen.
+DRÜBEN (neutral): Die Braut lässt ausrichten: Und Schuhe anziehen. Ende.
+# Alle schauen hinunter. Der Bräutigam steht in Socken im Gras.
+@schuss socken13
+@braeutigam socken
+@warte 1.2
+@vorhang zu
+@geh kommen
+
+== schoener Etwas schöner
+@merke schoener
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kreis
+@auf HELD .3 sofort z=1
+@auf BRÄUTIGAM 1.7 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@opa buerste
+@auf LEHNE 3 sofort z=.6
+@lehne stuhl53
+@auf KURZ -3 sofort z=.7
+@schuss paar13 sofort
+@musik funk
+@vorhang auf
+# Der Bräutigam steht neben dem Funkgerät, das Gesicht zur Ampel: In der Richtung ist sie.
+BRÄUTIGAM (froh): Also. Zu…
+@lehne haelt
+@warte .5
+BRÄUTIGAM (traurig): Fang bitte nicht ohne mich an.
+> Er sagt, dass ohne dich gar nichts anfängt.
+DRÜBEN (stutzt): Ohne mich? Ich kenne ihn gar nicht. Ende.
+> Nicht Sie! Die Braut.
+DRÜBEN (glaubt): Verstanden. Ich hole sie.
+# Der Bräutigam macht den Mund auf. Es kommt nichts. Das Kind schaut sich um und nimmt, was da ist. Zuerst sieht es die Ampel.
+@braeutigam strauss
+> Deine Augen leuchten wie unsere Ampel.
+DRÜBEN (prueft): Rot? Die Braut sagt: Sie hat gar nicht geweint. Ende.
+# Dann sieht es die Stühle.
+> Er würde für dich dreiundfünfzig Stühle tragen.
+BRÄUTIGAM (stutzt): Das habe ich nicht gesagt.
+LEHNE (streng): Meine nicht.
+DRÜBEN (neutral): Die Braut sagt: Er soll lieber Schuhe tragen. Ende.
+# Alle schauen hinunter. Der Bräutigam steht in Socken im Gras.
+@schuss socken13
+@braeutigam socken
+@warte .8
+@schuss paar13
+BRÄUTIGAM (stutzt): Woher weiß sie das?
+> Sie kennt Sie eben.
+@braeutigam sinkt
+BRÄUTIGAM (schreck): Und morgen? Morgen muss ich das alles selbst sagen!
+> Morgen müssen Sie nur Ja sagen.
+BRÄUTIGAM (froh): Ja!
+OPA (froh): Das kann er schon.
+@braeutigam strauss
+@leute ruecken
+@vorhang zu
+
+== kommen Bitte kommen
+@zwischentitel Fünf vor acht|Opa hat schon etwas herausgelegt|1500|ohne
+@ort strasse nacht
+@kostuem bett umgezogen
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kreis
+@leute ruecken
+@auf HELD .3 sofort z=1
+@auf BRÄUTIGAM 1.7 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@opa buerste
+@auf LEHNE 3 sofort z=.6
+@lehne stuhl53
+@auf KURZ -3 sofort z=.7
+@schuss paar13 sofort
+@musik nachtfunk
+@vorhang auf
+# Es ist dunkel geworden. Unter der Weste trägt das Kind jetzt eine Schlafanzughose und Hausschuhe.
+DRÜBEN (neutral): Die Braut lässt ausrichten: Bitte kommen.
+BRÄUTIGAM (prueft): Was sagt sie?
+> Bitte kommen. | luecken=1
+# Der Bräutigam rennt los. Opa hält ihn fest.
+OPA (streng): Stehen bleiben! Das sagt man nur so.
+DRÜBEN (neutral): Nein. Sie meint es so. Morgen um elf. Ende.
+BRÄUTIGAM (schreck): Ich kann nicht! Hier ist Rot!
+> Sagt ihr, dass er kommt, sobald es grün wird.
+# Zur Beruhigung gibt ihm Opa eine Schale aus dem hohen Topf. Darin sind Blau und Banane, zusammen dick und grün.
+@opa suppe
+@braeutigam gruen
+DRÜBEN (prueft): Und? Wird es bei Ihnen bald grün?
+> Nein. Bei uns wird nur der Bräutigam grün.
+# Opa steckt dem Kind die Zahnbürste in den Mund.
+@opa mund
+@musik aus
+@putzt
+DRÜBEN (prueft): Bei Ihnen rauscht es.
+> Das ist nur die Leitung. | luege
+DRÜBEN (glaubt): Verstanden. Meine Leitung rauscht auch.
+# An beiden Enden wird geputzt, im selben Takt.
+@warte 1
+@musik nachtfunk
+# Lehne schaut an der Weste hinunter, bis ganz nach unten. An den Hausschuhen sind lange Hasenohren.
+@schuss schuhe13
+LEHNE (stutzt): Ihre Schuhe haben Ohren.
+> Das ist der Gehörschutz. | luege
+KURZ (glaubt): Sehr vorschriftsmäßig.
+@schuss paar13
+BRÄUTIGAM (schreck): Und der Ring? Ich habe keinen Ring!
+# Lehne zeigt auf die Stühle, einmal ganz herum.
+@schuss kreis13
+LEHNE (neutral): Sie stehen drin.
+BRÄUTIGAM (traurig): Ihnen fällt doch bestimmt etwas ein. Bis morgen um elf. Bitte!
+> Da schlafe ich erst mal eine Nacht drüber.
+OPA (froh): Acht Uhr. Feierabend.
+DRÜBEN (neutral): Hier auch. Ende.
+@vorhang zu
+
+== acht Bitte nicht stören
+@ort strasse nacht
+@kostuem schlaf umgezogen
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kreis
+@auf HELD .3 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@auf LEHNE -2.4 sofort z=.6
+@lehne stuhl53
+@auf KURZ -4.3 sofort z=.7
+@auf BRÄUTIGAM -1.5 sofort z=1
+@luke auf
+@bett hinein
+@schuss bank13 sofort
+@musik nachtfunk
+@vorhang auf
+# Auf der Bank im Eiswagen ist ein Bett gemacht. Die Weste hängt über dem Armaturenbrett, genau über dem Zettel mit der neuen Schule. Opa hat noch das Telefon am Ohr.
+OPA (froh): Deine Eltern sagen Gute Nacht. Und Zähne putzt man auch im Stau.
+> Opa, die warten doch alle auf mich.
+OPA (neutral): Die warten gern. Das können sie inzwischen.
+> Das Funkgerät kommt mit.
+OPA (streng): Aber leise.
+# Vor der Klappe stehen schon drei und wollen klopfen. Das Kind hängt einen Zettel hinaus.
+@schuss notiz
+> Bitte nicht stören. Hier wird über Grün nachgedacht. | ohne
+@luke spalt
+@schuss klappe13
+KURZ (prueft): Denkt die Bauleitung ganz allein?
+LEHNE (streng): Das geht nicht. Alle mitdenken!
+# Keiner geht schlafen. Alle setzen sich in den Kreis, stützen das Kinn in die Hand und denken. Nur Lehne denkt im Stehen, den Stuhl unter dem Arm.
+@musik aus
+@rueck LEHNE 3 z=.6
+@rueck KURZ -3 z=.7
+@rueck BRÄUTIGAM 4 z=1
+@schuss kreis13
+@leute denken
+@warte 1.2
+@schuss bank13
+OPA (prueft): Noch dreimal schlafen. Hast du schon an die neue Schule gedacht?
+# Das Kind schaut durch den Spalt hinaus.
+> Kurz denkt mit Lampe.
+@opa schlaf
+@warte .8
+> Opa, schläfst du schon?
+# Keine Antwort. Aber unter der Schiebermütze steht ein Auge offen. Nur der Spieler sieht es.
+@opa auge
+@warte 1.4
+@schwarz
+
+== nacht Ich auch
+@ort strasse nacht
+@kostuem schlaf
+@stimme DRÜBEN funk
+@tafel11 haengt
+@leute kreis
+@leute denken
+@auf HELD .3 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@auf LEHNE 3 sofort z=.6
+@lehne stuhl53
+@auf KURZ -3 sofort z=.7
+@auf BRÄUTIGAM 4 sofort z=1
+@luke spalt
+@bett hinein
+@opa schlaf
+@opa auge
+@schuss bank13 sofort
+@musik aus
+@vorhang auf
+# Dunkel. Das Lämpchen am Funkgerät blinkt. Das Kind zieht die Klappe zu und die Decke über sich und das Gerät. Opas offenes Auge bleibt im Bild, bis zum Schluss.
+@blinkt
+@warte .6
+@luke zu
+@bett decke
+@schuss decke13
+@funk nah
+DRÜBEN (prueft): Hier ist Drüben. Sind Sie noch wach?
+> Ja. Die Bauleitung denkt noch nach. | ruhig
+DRÜBEN (muede): Ich muss eigentlich längst schlafen.
+> Wenn du müde bist, darfst du ruhig Ende sagen. | ruhig
+DRÜBEN (stutzt): Sie haben du gesagt.
+> Das war noch von der Braut übrig. | ruhig
+@warte .8
+# Das Kind schaut das Lämpchen an.
+> Ich muss dir etwas sagen. | ruhig
+DRÜBEN (neutral): Verstanden.
+> Ich bin nur rangegangen, weil Opa am Steuer nicht darf, und eigentlich bin ich keine Bauleitung, ich bin ein Kind. | ruhig
+# Stille. Kein Funkton.
+@warte 1.8
+DRÜBEN (froh): Ich auch.
+@warte 1.2
+DRÜBEN (neutral): Mein Vater darf am Steuer auch nicht.
+@warte 1
+DRÜBEN (stutzt): Dann ist hier ja gar keiner zuständig.
+@warte .6
+DRÜBEN (prueft): Einen Versuch haben wir noch.
+> Den heben wir lieber auf. | ruhig
+DRÜBEN (froh): Ja! Unbedingt.
+> Warum habt ihr da drüben eigentlich so viel Zeit? | ruhig
+DRÜBEN (stutzt): Drüben bist doch du. Warum habt ihr denn so viel Zeit?
+# Keiner antwortet.
+@warte 1.6
+> Gute Nacht, Drüben. | ruhig
+DRÜBEN (muede): Gute Nacht, Drüben.
+# Zum ersten Mal sagt niemand „Ende“. Das Lämpchen blinkt weiter, ganz blass. Der Kopf kommt unter der Decke hervor.
+@warte 1.2
+@bett heraus
+@schuss bank13
+OPA (prueft): Hast du mit Drüben geredet?
+> Ja. Ich habe alles gestanden. | ruhig
+# Von draußen: die lange Reihe der stehenden Autos im roten Licht, ganz vorn der Eiswagen, durch die Ritzen der Klappe blinkt es. Der stumme Kreis ist klein am Rand. Nichts bewegt sich. Eine lange Pause.
+@schuss wache13
+@warte 1.6
+OPA (muede): Wir auch. Den ganzen Tag.
+@warte .8
+@schwarz
