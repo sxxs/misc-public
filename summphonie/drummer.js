@@ -1,6 +1,6 @@
-import { drums, steps, empty, ideas, listen, loudness } from './beat.js?v=16'
-import { rate as soundRate, load } from './sounds.js?v=16'
-import { openMic, explain } from './input.js?v=16'
+import { drums, steps, empty, ideas, listen, loudness } from './beat.js?v=17'
+import { rate as soundRate, load } from './sounds.js?v=17'
+import { openMic, explain } from './input.js?v=17'
 
 const names = { kick: 'Bumm', snare: 'Tschak', hat: 'Tss' }
 const intro = 'Tippe auf die Felder oder mach den Beat mit Mund und Händen vor.'

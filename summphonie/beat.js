@@ -1,5 +1,5 @@
-import { place, pulse } from './clock.js?v=16'
-import { rate as target } from './sounds.js?v=16'
+import { place, pulse } from './clock.js?v=17'
+import { rate as target } from './sounds.js?v=17'
 
 // The rhythm people make themselves: one bar of eight steps for three noises.
 export const drums = ['kick', 'snare', 'hat']

@@ -1131,21 +1131,33 @@ dialog ul {
 }
 #film-kinds {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-top: 8px;
 }
 #film-kinds button {
   display: grid;
   gap: 4px;
-  min-height: 84px;
-  padding: 14px 16px;
-  align-content: center;
-  justify-items: start;
+  padding: 0 0 12px;
+  overflow: hidden;
+  align-content: start;
   text-align: left;
   color: var(--ink);
   background: none;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+#film-kinds img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 52svh;
+  margin-bottom: 6px;
+  object-fit: cover;
+}
+#film-kinds b,
+#film-kinds small {
+  padding: 0 12px;
 }
 #film-kinds b {
   font-size: 1.15rem;
@@ -1329,4 +1341,23 @@ dialog ul {
     animation: none !important;
     transition: none !important;
   }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  grid-column: 1 / -1;
+  padding: 12px clamp(20px, 3.4vw, 40px) calc(20px + env(safe-area-inset-bottom));
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+footer p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+footer a {
+  padding: 13px 0;
+  color: inherit;
 }
