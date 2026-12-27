@@ -1,0 +1,115 @@
+// The opening film: node tests/film.mjs <address> [folder for pictures]
+// Needs Playwright and a browser that plays H.264. Under a minute.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {execSync} from 'node:child_process'
+const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')
+// python3 -m http.server knows no ranges, without them nobody can jump in a film.
+async function ranged(r){
+  const all=await (await r.fetch({headers:{}})).body(),from=+/bytes=(\d+)/.exec(r.request().headers().range||'')?.[1]||0
+  return r.fulfill({status:206,contentType:'video/mp4',body:all.subarray(from),
+    headers:{'Accept-Ranges':'bytes','Content-Range':'bytes '+from+'-'+(all.length-1)+'/'+all.length}})
+}
+const [address='http://localhost:8123/pocket-heist-2/',folder]=process.argv.slice(2)
+const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+async function open({route,store={},hash='',width=1180,height=820}={}){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
+  page.on('pageerror',e=>errors.push(e.stack))
+  let asked=0
+  await context.route('**/vorspann.mp4*',r=>{asked++;return (route||ranged)(r)})
+  await context.addInitScript(o=>{for(const k in o)localStorage.getItem('heist2.'+k)??localStorage.setItem('heist2.'+k,JSON.stringify(o[k]))},store)
+  const enter=async()=>{await page.goto(address+'?test'+hash);await page.waitForFunction(()=>window.heist)}
+  await enter()
+  return {page,errors,enter,asked:()=>asked,
+    picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'}),
+    running:()=>page.waitForFunction(()=>document.querySelector('#film video')?.currentTime>.2,null,{timeout:9000}),
+    video:f=>page.$eval('#film video',f),
+    gone:()=>page.waitForFunction(()=>!document.querySelector('#film'),null,{timeout:9000}),
+    menu:()=>page.waitForSelector('dialog[open] [data-id=mission-0]',{timeout:9000})}
+}
+const tests={
+  async once(){
+    const t=await open(),{page}=t
+    await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('#film'),'the list opens at once')
+    await page.tap('dialog [data-id=mission-1]');await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing)
+    assert(!await page.$('#film'),'it belongs to the first mission alone')
+    await t.enter()
+    await page.tap('[data-id=start]');await t.running()
+    assert(await t.video(v=>v.playsInline&&!v.muted),'inside the page and with sound')
+    assert(!await page.$('dialog[open]'))
+    // Subtitles come from the list in film.js.
+    await t.video(v=>{v.currentTime=13.95})
+    await page.waitForFunction(()=>/abgestürzt/.test(document.querySelector('#film p').textContent))
+    await t.picture('film-quer')
+    const b=await page.locator('#film button').boundingBox()
+    assert(b.width>=44&&b.height>=44&&b.x+b.width<=1180&&b.y+b.height<=820,'button to skip')
+    await page.tap('#film button');await page.waitForFunction(()=>window.heist().briefing);await t.gone();await t.picture('film-briefing')
+    await t.enter();const before=t.asked()
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'only once')
+    await t.enter();await page.tap('[data-id=missions]');await t.menu();await t.picture('film-auswahl')
+    assert.equal(t.asked(),before,'not even loaded')
+    // The button brings it back; it ends by itself in the list.
+    await page.tap('dialog [data-id=film]');await t.running()
+    await t.video(v=>{v.currentTime=v.duration-.3});await t.menu();await t.gone()
+    assert.deepEqual(t.errors,[])
+  },
+  async start(){ // the main button, a phone, no sound, keys
+    const t=await open({store:{sound:false},width:390,height:844}),{page}=t
+    await page.tap('[data-id=start]');await t.running()
+    assert(await t.video(v=>v.muted),'follows the switch for the sound')
+    await t.video(v=>{v.currentTime=29.6});await page.waitForTimeout(400);await t.picture('film-hoch')
+    await page.waitForTimeout(200);await page.keyboard.press('Escape')
+    await page.waitForFunction(()=>window.heist().briefing);await t.gone()
+    await page.close()
+    const u=await open();await u.page.tap('[data-id=start]');await u.running();await u.page.waitForTimeout(300)
+    await u.page.keyboard.press(' ');await u.page.waitForFunction(()=>window.heist().briefing)
+    assert.equal((await u.page.evaluate(()=>window.heist().tick)),0,'the key did not skip the briefing as well')
+    assert(await u.page.$('[data-id=sound][title="Ton ausschalten"]'),'the sound is on again')
+    assert.deepEqual([...t.errors,...u.errors],[])
+  },
+  async missing(){
+    const t=await open({route:r=>r.fulfill({status:404,body:''})})
+    await t.page.tap('[data-id=start]');await t.page.waitForFunction(()=>window.heist().briefing);await t.gone()
+    await t.enter();await t.page.tap('[data-id=missions]');await t.menu()
+    await t.page.tap('dialog [data-id=film]');await t.menu();await t.gone()
+    assert.deepEqual(t.errors,[])
+  },
+  async stuck(){
+    const t=await open({route:()=>{}})
+    // Measured in the page, the machine that runs the tests may be slow.
+    await t.page.evaluate(()=>new MutationObserver(()=>{
+      const box=document.querySelector('#film')
+      if(box)window.begun??=performance.now()
+      if(box?.className==='over')window.took??=performance.now()-window.begun
+    }).observe(document.body,{childList:true,subtree:true,attributes:true}))
+    await t.page.tap('[data-id=start]')
+    await t.page.waitForFunction(()=>window.heist().briefing,null,{timeout:9000})
+    const took=await t.page.evaluate(()=>window.took)
+    assert(took>2500&&took<4000,'waits three seconds, not '+took);await t.gone()
+    assert.deepEqual(t.errors,[])
+  },
+  async broken(){ // the line fails in the middle: go on, but the story comes back next time
+    const t=await open(),{page}=t,seen=()=>page.evaluate(()=>localStorage.getItem('heist2.film'))
+    await page.tap('[data-id=start]');await t.running()
+    await t.video(v=>v.pause()) // as good as no data
+    await page.waitForFunction(()=>window.heist().briefing,null,{timeout:9000});await t.gone()
+    assert.equal(await seen(),null)
+    await t.enter();await page.tap('[data-id=start]');await t.running()
+    await t.video(v=>{v.currentTime=29.5});await page.waitForFunction(()=>localStorage.getItem('heist2.film')==='true')
+    assert.deepEqual(t.errors,[])
+  },
+  async link(){ // whoever comes for a level or a replay gets that
+    const source=await open({store:{film:true}})
+    const code=await source.page.evaluate(async()=>{
+      const [{encode},{missions}]=await Promise.all([import('./share.js'),import('./engine.js')])
+      return encode({level:missions[0]})
+    })
+    const t=await open({hash:'#'+code})
+    assert.equal(t.asked(),0)
+    await t.page.tap('[data-id=start]');await t.page.waitForFunction(()=>window.heist().mode==='play')
+    assert(!await t.page.$('#film'))
+    assert.deepEqual(t.errors,[])
+  }
+}
+await Promise.all(Object.entries(tests).map(async([name,f])=>{await f();console.log(name+' ok')}))
+await browser.close()

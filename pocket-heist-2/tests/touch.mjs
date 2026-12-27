@@ -8,6 +8,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
+  await context.addInitScript(()=>localStorage.setItem('heist2.film','true')) // the opening film has a test of its own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')

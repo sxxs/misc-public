@@ -6,6 +6,7 @@ import {store,read,encode,decode} from './share.js'
 import {speak,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
+import {film,prepare} from './film.js'
 
 const V='2.3.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -20,6 +21,7 @@ const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
+let movie=null,offered=false // the opening film while it runs, and whether it was tried since the page was loaded
 let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
 function toast(s){
@@ -118,8 +120,28 @@ function setup(next,mission=level,brief=false){
   hud()
   if(run&&!brief)sound('start')
 }
+// Shows the opening film and goes on with next. False: there is none, go on at once.
+function cinema(next){
+  if(movie)return true
+  const loud=audioEnabled()
+  const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
+  const close=film({sound:loud,known:()=>store('film',true),done(){back();next()}})
+  if(!close)return false
+  movie=()=>{close();back()}
+  hide();input.stop()
+  enable(false) // the station falls silent, the score swells again afterwards
+  return true
+}
+function opening(next){ // only right before the first mission: the film ends where that begins
+  if(offered||read('film',false))return false
+  offered=true
+  return cinema(next)
+}
 // Only the first start of a mission comes with a briefing, a second try does not.
-function play(again=false){setup('play',level,!again&&!testing)}
+function play(again=false){
+  if(!again&&mode==='preview'&&level===missions[0]&&opening(()=>play()))return
+  setup('play',level,!again&&!testing)
+}
 function begin(){
   briefing?.stop();briefing=null
   view.follow(view.natural)
@@ -134,7 +156,7 @@ function options(){
   show('missions','Einsatzzentrale','Missionen','<div class="stack">'+missions.map((m,i)=>
     '<button data-id="mission-'+i+'" class="option"><span class="num">'+pad(i+1)+'</span><span class="details">'+m.name+
     '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen'][i]+'</small></span>'+icon(read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
-    btn('load','link','Code laden','Code laden')+btn('editor','pencil-ruler','Level bauen','Level bauen','primary')+'</div>')
+    btn('load','link','Code laden','Code laden')+btn('editor','pencil-ruler','Level bauen','Level bauen','primary')+btn('film','film','Vorspann ansehen','Vorspann','clean small')+'</div>')
 }
 function listRuns(){
   show('replays','Archiv','Replays','<div class="stack">'+(replays.length?replays.map((r,i)=>
@@ -281,6 +303,7 @@ document.addEventListener('click',async e=>{
       break
     case 'help':help();break
     case 'missions':options();break
+    case 'film':if(!cinema(options))options();break
     case 'replays':listRuns();break
     case 'home':setup('preview',mode==='edit'?missions[0]:level);break
     case 'leave':setup('preview',validate(level)?missions[0]:structuredClone(level));break
@@ -499,7 +522,7 @@ function walk(){
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
 window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
-  if(document.hidden&&!modal&&(mode==='play'||mode==='replay'))pause()
+  if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>view.resize()
 document.onfullscreenchange=top
@@ -561,6 +584,9 @@ function ambience(running,dt){
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
   last=now
+  if(movie){ // nothing moves behind the film
+    music('glory');requestAnimationFrame(frame);return
+  }
   if(modal)music(modal==='end'?'end':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt
@@ -595,12 +621,15 @@ enable(read('sound',true))
 setup('preview')
 function fromLink(){
   if(location.hash){
+    movie?.()
     try{openPayload(decode(location.hash))}
     catch(err){toast(err.message)}
     history.replaceState(null,'',location.pathname+location.search)
   }
 }
+const linked=!!location.hash
 fromLink()
+if(!linked&&!read('film',false))prepare()
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).

@@ -28,6 +28,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `view.js` lässt die gerenderten Modelle beim Laden altern (`age`): Staub, Rost, Kratzer.
 - `input.js` unterscheidet Tippen, Ziehen und Zwei-Finger-Gesten. Ein zweiter Finger macht rückgängig, was der erste begonnen hat.
 - `briefings.js` enthält Veras Texte mit Zeitmarken, `briefing.js` spielt sie ab.
+- `film.js` zeigt den Vorspann (`film/vorspann.mp4`) einmal beim ersten Start der ersten Mission, danach nur über den Knopf in der Missionsauswahl. Die Untertitel stehen dort mit Zeiten. Fehlt der Film oder hängt er drei Sekunden, geht das Spiel sofort weiter.
 - `audio.js` spielt fertige Aufnahmen aus `klang/`: drei synchrone Musikspuren (Grund, Schlagzeug, Alarm), ein eigenes Stück für Menü und Editor, ein Raumrauschen, das dauernd schwankt, Geräusche, Schleifen, Stimme. Herkunft und Lizenzen stehen in `klang/QUELLEN.md`.
 - `werkzeug/` erzeugt die Klänge (`musik.py`, `menue.py`, `triumph.py`, alle auf `orchester.py`; `geraeusche.py`, `stimme.py`) und mit Blender als Python-Paket (`bpy`) die Tore (`tore.py`) und Veras Kopf (`vera.py`). Das schlechte Kamerabild entsteht erst im Browser (`briefing.js`). Nach einer Textänderung in `briefings.js` muss `stimme.py` laufen.
 - Wachen brauchen je nach Entfernung 0,13 bis 0,33 Sekunden, bis sie den Dieb erkannt haben. Alle Missionen sind ohne Tarnung lösbar, auch wenn man jedem Sichtkegel 0,4 Sekunden Abstand lässt.
@@ -35,6 +36,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `lib/` enthält außerdem LZ-String (MIT), Lucide-Symbole (ISC/MIT), Barlow und IBM Plex Mono (OFL) samt Lizenzen.
 - `node tests/play.mjs` löst alle drei Missionen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
+- `node tests/film.mjs <Adresse> [Bilderordner]` prüft den Vorspann im Browser: einmal, überspringbar, nie im Weg.
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.
 
 ## Vorgemerkt

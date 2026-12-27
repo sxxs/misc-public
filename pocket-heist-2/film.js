@@ -1,0 +1,119 @@
+// The opening film: once before the first mission, afterwards from the list of missions.
+// It must never hold up the game: missing, blocked or stuck for three seconds means it is over.
+const address='film/vorspann.mp4?v=1' // raise it when the film was rendered again
+// Subtitles in seconds of the film: [from, to, text]. Keep them in step with the voice.
+export const lines=[
+  [11.2,13.65,'Einheit eins, aufwachen.'],
+  [13.9,15.7,'Du bist abgestürzt.'],
+  [17.2,18.6,'Sanft.'],
+  [25.2,26.9,'Ich hole dich zurück.'],
+  [29.4,32.3,'Vorher holst du drei gelbe Kerne.'],
+  [32.6,35.4,'Dann durch das grüne Tor.']
+]
+const STUCK=3000,KNOWN=29 // from this second on the story is told: the film counts as seen
+let video
+function source(){
+  const inside=globalThis.FILM // the single-file edition carries it along
+  if(!inside)return address
+  return URL.createObjectURL(new Blob([Uint8Array.from(atob(inside),c=>c.charCodeAt(0))],{type:'video/mp4'}))
+}
+// Loads in advance, so that it can start at the first tap.
+export function prepare(){
+  if(video&&!video.error)return
+  video=document.createElement('video')
+  video.playsInline=true;video.setAttribute('playsinline','')
+  video.disablePictureInPicture=true;video.disableRemotePlayback=true
+  video.preload='auto';video.src=source()
+}
+// A few specks and now and then a torn line, drawn small and stretched over the picture.
+function interference(canvas){
+  const w=canvas.width=640,h=canvas.height=360,c=canvas.getContext('2d'),tile=document.createElement('canvas')
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches
+  tile.width=tile.height=256
+  const t=tile.getContext('2d'),noise=t.createImageData(256,256)
+  for(let i=0;i<noise.data.length;i+=4){
+    noise.data[i]=noise.data[i+1]=noise.data[i+2]=Math.random()<.5?0:225
+    noise.data[i+3]=Math.random()**3*34
+  }
+  t.putImageData(noise,0,0)
+  let next=0,torn=0,y=0
+  return now=>{
+    if(now<next)return
+    next=now+80 // as many pictures as the film has
+    c.clearRect(0,0,w,h)
+    const dx=-Math.random()*256|0,dy=-Math.random()*256|0
+    for(let i=dx;i<w;i+=256)for(let j=dy;j<h;j+=256)c.drawImage(tile,i,j)
+    if(still)return
+    if(!torn&&Math.random()<.012){torn=3;y=Math.random()*h*.7}
+    if(torn){torn--;c.fillStyle='#bfe9ee24';c.fillRect(0,y+=8,w,2);c.fillStyle='#04101a40';c.fillRect(0,y+4,w,9)}
+  }
+}
+// Call it directly in the gesture, otherwise iPads refuse the sound. Returns a function
+// that ends the film without calling done, or null when there is nothing to play.
+export function film({sound,known,done}){
+  if(video?.error){video=null;return null}
+  prepare()
+  const v=video,box=document.createElement('div')
+  box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label','Vorspann')
+  box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><button>Überspringen</button>'
+  const picture=box.firstChild,text=box.querySelector('p'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
+  picture.prepend(v);document.body.append(box)
+  const begun=performance.now()
+  let over=false,told=false,alive=begun,seen=0,muted=!sound
+  function close(){
+    if(over)return false
+    over=true;video=null;clearInterval(guard)
+    window.removeEventListener('keydown',key,true)
+    document.removeEventListener('visibilitychange',visible)
+    v.onended=v.onerror=null;v.pause()
+    box.classList.add('over')
+    setTimeout(()=>{
+      box.remove()
+      if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src)
+      v.removeAttribute('src');v.load()
+    },450)
+    return true
+  }
+  const end=()=>{if(close())done()}
+  // The tap that started the film, or its twin, must not end it as well.
+  const leave=()=>{if(performance.now()-begun>400&&!over){known();end()}}
+  function key(e){
+    e.stopPropagation() // the game behind it hears nothing
+    if(!['Escape',' ','Enter'].includes(e.key))return
+    e.preventDefault()
+    if(!e.repeat)leave()
+  }
+  function visible(){
+    alive=performance.now()
+    if(document.hidden)v.pause()
+    else start()
+  }
+  function start(){
+    v.muted=muted
+    v.play().catch(err=>{
+      if(over||err.name==='AbortError')return
+      if(err.name==='NotAllowedError'&&!muted){muted=true;start()} // better silent than not at all
+      else end()
+    })
+  }
+  function step(now){
+    if(over)return
+    if(v.currentTime!==seen){
+      seen=v.currentTime;alive=performance.now()
+      if(seen>KNOWN&&!told){told=true;known()}
+    }
+    const line=lines.find(([a,b])=>seen>=a&&seen<b)?.[2]||''
+    if(text.textContent!==line)text.textContent=line
+    if(seen)disturb(now)
+    requestAnimationFrame(step)
+  }
+  skip.onclick=e=>{e.stopPropagation();leave()}
+  v.onended=v.onerror=end
+  window.addEventListener('keydown',key,true)
+  document.addEventListener('visibilitychange',visible)
+  const guard=setInterval(()=>{if(!document.hidden&&performance.now()-alive>STUCK)end()},200)
+  start()
+  skip.focus({preventScroll:true})
+  requestAnimationFrame(step)
+  return close
+}
