@@ -33,7 +33,7 @@ function interference(canvas){
   const t=tile.getContext('2d'),noise=t.createImageData(256,256)
   for(let i=0;i<noise.data.length;i+=4){
     noise.data[i]=noise.data[i+1]=noise.data[i+2]=Math.random()<.5?0:225
-    noise.data[i+3]=Math.random()**3*34
+    noise.data[i+3]=Math.random()**3*18
   }
   t.putImageData(noise,0,0)
   let next=0,torn=0,y=0
