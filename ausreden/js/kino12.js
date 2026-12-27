@@ -12,8 +12,8 @@ const TAKT = 1 / 12, HOLZ = ['#c98a45', '#b9773a', '#d29a55'], METALL = '#5c7d92
 export const X12 = 120, GANG = 3.2; // middle of the front view; middle of the gangway
 const Z = [2.5, 3.5, 4.5, 5.5, 6.5], LINKS = [0, 1, 2, 3, 4, 5].map(i => GANG - .62 - i * 1.18), RECHTS = [0, 1, 2, 3].map(i => GANG + .62 + i * 1.18), WEIT = .55;
 /* one chair seen from behind: made for six-year-olds */
-function vonHinten(k, x, i) { for (const s of [-1, 1]) { k.line([[x + s * .36, .03], [x + s * .33, 1.42]], 'rgba(60,40,25,.45)', .1); k.line([[x + s * .36, .03], [x + s * .33, 1.42]], METALL, .066); } k.rect(x - .42, .74, .84, .1, '#a4672f', { edge: .026 }); k.cut([[x - .43, 1.08], [x + .43, 1.09], [x + .41, 1.5], [x - .41, 1.49]], HOLZ[i % 3], { edge: .032 }); }
-function vonVorn(k, x, y, i, s = 1) { for (const q of [-1, 1]) k.line([[x + q * .34 * s, y + .03], [x + q * .31 * s, y + 1.4 * s]], METALL, .066 * s); k.cut([[x - .43 * s, y + 1.05 * s], [x + .43 * s, y + 1.06 * s], [x + .41 * s, y + 1.48 * s], [x - .41 * s, y + 1.47 * s]], HOLZ[i % 3], { edge: .03 }); k.rect(x - .45 * s, y + .68 * s, .9 * s, .11 * s, '#b9773a', { edge: .026 }); }
+export function vonHinten(k, x, i) { for (const s of [-1, 1]) { k.line([[x + s * .36, .03], [x + s * .33, 1.42]], 'rgba(60,40,25,.45)', .1); k.line([[x + s * .36, .03], [x + s * .33, 1.42]], METALL, .066); } k.rect(x - .42, .74, .84, .1, '#a4672f', { edge: .026 }); k.cut([[x - .43, 1.08], [x + .43, 1.09], [x + .41, 1.5], [x - .41, 1.49]], HOLZ[i % 3], { edge: .032 }); }
+export function vonVorn(k, x, y, i, s = 1) { for (const q of [-1, 1]) k.line([[x + q * .34 * s, y + .03], [x + q * .31 * s, y + 1.4 * s]], METALL, .066 * s); k.cut([[x - .43 * s, y + 1.05 * s], [x + .43 * s, y + 1.06 * s], [x + .41 * s, y + 1.48 * s], [x - .41 * s, y + 1.47 * s]], HOLZ[i % 3], { edge: .03 }); k.rect(x - .45 * s, y + .68 * s, .9 * s, .11 * s, '#b9773a', { edge: .026 }); }
 export function kino12(g, zeit) {
   const r = {}, G = gruppe(g); G.visible = false; let nr = 0;
   /* ---------- from behind ---------- */

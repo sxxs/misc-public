@@ -87,6 +87,7 @@ function schnipsel(ch, wo, streif) { // flies off above the strip: it must never
 
 /* an episode with another hero brings its own remarks */
 let eigene = null; export const schwitztAnders = L => { eigene = L ?? null; };
+let letzterSpruch = '';
 const SCHWITZ = ['Du schwitzt. Langsamer ist unauffälliger.', 'Jetzt nur nicht nervös werden.', 'Ganz ruhig. Statuen schwitzen nicht.', 'Das ist kein Schweiß. Das ist Tau.'];
 /* digits and rare letters take longer to find: they weigh more in the time budget */
 const gewicht = c => c === '@' ? 4 : /\d/.test(c) ? 3 : /[xyq!?:()"/\-]/i.test(c) ? 2 : 1;
@@ -99,7 +100,7 @@ const FAST = { '(': ')*[{<', ')': '([]}>', '"': "'@", '/': '\\|&' }, KLAMMER = c
 const wortUm = (t, i) => (t.slice(0, i).match(/[a-zäöüß]*$/i)[0] + t.slice(i).match(/^[a-zäöüß]*/i)[0]).toLowerCase();
 
 /* Type one line. The result holds what was really pressed (`getippt`: [key, right?]) and the number of letters missed (`patzer`). o: luecken 0-3, milde, still (no stamps), leise (nobody is suspicious: no remark about sweating), verdacht (0 off, 1 story, 2 interrogation), druck (seconds budget factor), beiBuchstabe(p), beiPatzer(n), ab, streifen, ungezaehlt (leaves no trace in diary, pace, patterns and error rate), menue (a menu word: Esc gives it up, Backspace too unless ungezaehlt, a click completes it; the result says `grund: 'zurueck'` or `klick`, and `maus` if it was a real click and not Enter), zurueckBis (Backspace gives the line up while no more than so many letters stand there, also `grund: 'zurueck'`), zurueckFuss (shown until then), start (shown before the first key) */
-export function tippe(text, o = {}) {
+export function tippe(text, o = {}) { let geschwitzt = false;
   return new Promise(fertig => {
     const s = o.streifen ?? streifen(text, o); if (!o.streifen) $('#tippen').replaceChildren(s);
     let i = o.ab ?? 0, t0 = i ? o.t0 : 0, letzte = t0, start = t0, fehler = 0, falschAn = 0, kette = 0, gezuendet = 0, pausen = 0, inPause = false, ende = false, tippfehler = false; let heiss = false; let patzer = 0, affen = 0; /* slips at one sign, for which the advice may be wrong */ const iv = [], zeit = [], sauber = [], getippt = [...text.slice(0, i)].map(c => [c, 1]); if (i) { zeit[0] = t0; sauber[0] = true; }
@@ -131,7 +132,7 @@ export function tippe(text, o = {}) {
           fehler++; falschAn++; sauber[i] = false; if (falschAn < 4) getippt.push([ch, 0]); if (falschAn === 1) o.beiPatzer?.(++patzer); schnipsel(ch === ' ' ? '␣' : ch, s.b[i], s); s.b[i].classList.add('tipp'); fx.falsch(); 
           // only the first miss at a letter counts: fast typists hit two or three more keys before they notice
           if (falschAn === 1 && zaehlt) {
-            buchFalsch(soll, ch, wortUm(text, i)); if (merkTaste(true)) { heiss = true; B.st.sus = o.verdacht === 2 ? B.st.sus + .2 : Math.max(B.st.sus + .15, .62); if (!o.leise) { const L = eigene ?? SCHWITZ; hinweis(L[Math.random() * L.length | 0]); }; } else B.st.sus += .05;
+            buchFalsch(soll, ch, wortUm(text, i)); if (merkTaste(true)) { heiss = true; B.st.sus = o.verdacht === 2 ? B.st.sus + .2 : Math.max(B.st.sus + .15, .62); if (!o.leise && !geschwitzt) { const L = (eigene ?? SCHWITZ).filter(t => t !== letzterSpruch); geschwitzt = true; /* once per line, and never the same twice running */ hinweis(letzterSpruch = L[Math.random() * L.length | 0]); }; } else B.st.sus += .05;
           } else B.st.sus += .03;
         }
         kette = 0; fluss.ziel *= .6; s.classList.remove('falsch'); void s.offsetWidth; s.classList.add('falsch'); H.impuls({ tilt: -.05, nod: -.03 }); if (falschAn > 1) hilf(); if (start) letzte = now; return;

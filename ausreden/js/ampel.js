@@ -10,7 +10,7 @@ export const NUMMER = '030 23125 011'; // from a range that is kept free for fil
 
 /* one card: low boards in front of the pit, a U-turn sign that can be read from the ice-cream van, the arrow to the school, the way for people on foot */
 function schilder(g) {
-  reseed(1201); put(g, card(6.6, 4.8, k => { // x of the street minus 7
+  reseed(1201); return put(g, card(6.6, 4.8, k => { // x of the street minus 7
     const x = q => q - 7; for (const q of [4.3, 5.7, 8.2, 9.9]) { k.rect(x(q) - .055, 0, .11, q < 6 ? 3.3 : 1.3, '#8d9299', { edge: .02 }); } k.rect(x(6.4) - .045, 0, .09, 2.3, '#8d9299', { edge: .02 });
     for (const y of [.42, .92]) { const p = k.rect(x(4.1), y, 6, .3, '#fffaf0', { edge: .03 }); innen(k, p, () => { for (let q = 3.6; q < 10.6; q += .62) k.cut([[x(q), y - .02], [x(q + .3), y - .02], [x(q + .48), y + .34], [x(q + .18), y + .34]], '#f2b632', { edge: 0, shade: 0, jit: 0 }); }); }
     for (const q of [4.6, 7.4, 9.4]) { k.kurve([[x(q) - .1, 1.22], [x(q) + .1, 1.22], [x(q) + .1, 1.44], [x(q) - .1, 1.44]], '#ffcf57', { edge: .02 }); }
@@ -25,7 +25,7 @@ function schilder(g) {
 }
 
 export function ampelbau(g, zeit) {
-  schilder(g); reseed(1202); const A = gruppe(g, 3.2, 0, -.7), LX = 0, RY = 5.3, GEH = '#3c454c';
+  const signs = schilder(g); reseed(1202); const A = gruppe(g, 3.2, 0, -.7), LX = 0, RY = 5.3, GEH = '#3c454c';
   put(A, card(1.9, 6.3, k => { k.cut([[-.62, .02], [.62, .02], [.5, .3], [-.5, .3]], '#f2b632', { edge: .035 }); k.rect(-.36, .28, .72, .34, '#d9d4c6', { edge: .03 }); k.rect(-.075, .5, .15, 2.75, '#8d9299', { edge: .025 }); k.line([[.03, .6], [.03, 3.1]], '#b9bec2', .025);
     rund(k, -.56, 3.1, 1.12, 2.96, .24, GEH, { edge: .055 }); rund(k, -.47, 3.19, .94, 2.78, .18, '#2b3238', { edge: 0 }); const linse = (y, c, d) => { k.dot(LX, y, .41, '#1a1f23'); k.dot(LX, y, .37, c); k.dot(-.1, y + .13, .09, d); }; linse(RY, '#5b1f1c', '#7c3a34'); linse(RY - .9, '#4d421d', '#6a5d30'); linse(RY - 1.8, '#1f4030', '#365c49'); }, { px: 130, cast: false }));
   const an = gruppe(A, LX, RY, .03); hell(put(an, card(1, 1, k => { k.dot(0, .5, .4, '#e22718'); k.dot(0, .5, .33, '#ff3b26'); k.dot(-.02, .52, .2, '#ff6a4c'); k.dot(-.11, .63, .085, '#ffd0bf'); }, { px: 170 }), 0, -.5, 0)); const schein = put(an, hof(1.55, '255,52,30', .78), 0, 0, .06);
@@ -57,7 +57,7 @@ export function ampelbau(g, zeit) {
     aufkleber: async (um, zack) => { const z = um ? 1 : 0, setz = p => { etikett.rotation.x = p * 2.9; vornE.visible = p < .5; hintenE.visible = p >= .5; }; if (zack || z === eck) { eck = z; return setz(z); } eck = z; fx.papier(.7); if (um) for (const p of [.06, .02, .08, .3, .62, 1.04, .97, 1]) { setz(p); await warte(TAKT); } else setz(0); },
     ort: [3.9, 1.36, -.55], g: K
   };
-  return { g: A, ampel, kasten, zustand: () => ({ ampel: ist, kasten: { auf: bald ?? auf, eck, riegel: fest } }), tick: () => { const d = st.dunkel || st.hell < .4 ? 1.25 : 1; if (Math.abs(schein.scale.x - d) > .01) { const s = schein.scale.x + (d - schein.scale.x) * .3; schein.scale.set(s, s, 1); } }, zurueck: () => { ampel.setz('rot', true); kasten.klappe(false, true); riegel.visible = false; kasten.aufkleber(false, true); kasten.hand(0, true); knopf.scale.set(1, 1, 1); knopf.position.y = 1.33; } };
+  return { g: A, ampel, kasten, schilder: signs, zustand: () => ({ ampel: ist, kasten: { auf: bald ?? auf, eck, riegel: fest } }), tick: () => { const d = st.dunkel || st.hell < .4 ? 1.25 : 1; if (Math.abs(schein.scale.x - d) > .01) { const s = schein.scale.x + (d - schein.scale.x) * .3; schein.scale.set(s, s, 1); } }, zurueck: () => { ampel.setz('rot', true); kasten.klappe(false, true); riegel.visible = false; kasten.aufkleber(false, true); kasten.hand(0, true); knopf.scale.set(1, 1, 1); knopf.position.y = 1.33; } };
 }
 
 /* ---------- the board: the clock of episode 11 ---------- */

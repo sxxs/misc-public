@@ -225,8 +225,9 @@ export async function nachZeile11(t, zack) {
 /* ---------- instead of the duck: the hen is on the radio, and nobody is so rude as to interrupt ---------- */
 
 const huhnMal = { nr: null, n: 0 }; // from the second time on the evening goes on faster
-export async function ablenkung11() {
-  const q = Q, vor = Q.flaeche ?? Q.schuss, stelle = Q.einstellung ?? einstellung11, g = henne(); fx.rums(); B.beben(1); R.stille(true); await warte(.25); if (Q !== q) return; Q.ente = true; B.schuss(einstellung11('huhn11', true), true); g.funk(true, true); fx.funk?.();
+/* o.leise: at night, nothing bangs. o.licht: called when the hen is in the picture */
+export async function ablenkung11(o = {}) {
+  const q = Q, vor = Q.flaeche ?? Q.schuss, stelle = Q.einstellung ?? einstellung11, g = henne(); if (!o.leise) { fx.rums(); B.beben(1); } R.stille(true); await warte(.25); if (Q !== q) return; Q.ente = true; B.schuss(einstellung11('huhn11', true), true); o.licht?.(); g.funk(true, true); fx.funk?.();
   await R.sag('OPA', 'prueft', HUHN.frage); B.st.sus = .75; await tippe(HUHN.tippt, { verdacht: 0, milde: true, start: 'Schnell, sag etwas!', fuss: 'Schnell, sag etwas!' }); R.stille(true); if (!Q.schlaeft) g.nickt(); fx.gack?.(); const oft = huhnMal.nr === laufend() ? ++huhnMal.n : (huhnMal.nr = laufend(), huhnMal.n = 1); if (oft === 1) await warte(.7); await R.sag('OPA', 'glaubt', HUHN.antwort, { weiter: oft === 1 }); R.stille(true); B.st.sus = 0;
   if (Q !== q) return; g.funk(false, true); B.schuss(stelle(vor, true), true); Q.ente = false;
 }

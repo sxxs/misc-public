@@ -40,21 +40,26 @@
 #
 # Figuren: HELD, OPA, DRÜBEN, LEHNE, KURZ, HUHN und LEUTE wie bisher. Neu der BRÄUTIGAM: jung, zu enger Anzug, ein Strauß in der Hand, dreht sich beim Reden im Kreis. Stimme: jung, hell für einen Mann, atemlos, freundlich. HELD im Kostüm bett: Schlafanzughose und Hausschuhe mit Hasenohren unter der Weste. Im Kostüm schlaf: derselbe Schlafanzug ohne Weste.
 #
-# Befehle dieser Folge (js/regie13.js):
+# Befehle dieser Folge (js/regie13.js; was hier fehlt, machen regie12.js und regie11.js):
 #   @ort strasse abend|nacht       nacht: dunkelblau, die Ampel und die Waffel sind die einzigen Lichter
-#   @leute kino|kreis|ruecken|denken   die Reihen aus Folge 12 | ein Kreis um die leuchtende Waffel | er rückt einen Schritt näher | alle stützen das Kinn in die Hand
-#   @lehne haelt|nimmt|gerade|horcht|stuhl53   hält Opa oder dem Bräutigam den Mund zu | nimmt Opa das Gerät weg | rückt einen Stuhl gerade, dahinter rückt der nächste schief | ein Ohr an der Klappe | sein Stuhl unter dem Arm
-#   @opa buerste|nickt|wasser|suppe|schlaf|auge|mund   Zahnbürste in der Hand | ihm fällt zweimal der Kopf nach vorn | er reicht ein volles Glas | er reicht die Schale aus dem hohen Topf | er liegt mit der Mütze über dem Gesicht | darunter geht ein Auge auf | er steckt dem Kind die Bürste in den Mund
-#   @kurz blaettert                wie in Folge 12
-#   @braeutigam rennt|strauss|sinkt|trinkt|socken|gruen   er kommt über die Wiese | der Strauß geht hoch | er sinkt | er trinkt das Glas leer | man sieht seine Füße | er ist blass und ein wenig grün
-#   @putzt                         das Kind putzt sich die Zähne, und im Funk putzt es im selben Takt
-#   @bett hinein|decke|heraus      Kind und Opa liegen im Eiswagen auf der Bank | die Decke über Kind und Funkgerät | der Kopf schaut heraus
+#   @leute kino|kreis|ruecken|denken   die Reihen aus Folge 12 | ein Kreis um die leuchtende Waffel | er rückt einen Schritt näher | alle stützen reihum das Kinn in die Hand, Kurz mit Helmlampe, der Bräutigam sitzt im Gras
+#   @lehne haelt|nimmt|gerade|rundum|stuhl53   hält Opa (freigabe) oder dem Bräutigam kurz den Mund zu | nimmt das Gerät, bis es mit @funk zurückgeht | rückt einen Stuhl gerade | der Arm fährt einmal über den ganzen Kreis | sein Stuhl unter dem Arm
+#   @opa buerste|hebt|nickt|wasser|suppe|mund   Zahnbürste in der Hand | er hebt sie einmal hoch | ihm fällt zweimal der Kopf nach vorn | er reicht ein volles Glas | er reicht die Schale aus dem hohen Topf | er steckt dem Kind die Bürste in den Mund
+#   @opa tuer|telefon|liegt|schlaf|auge|zwinkert|bart   Verbeugung und ein Arm zum Eiswagen | Telefon am Ohr | halb sitzend auf der Bank | mit der Mütze über dem Gesicht | darunter geht ein Auge auf | es blinzelt einmal | ein Schnurrbartende hebt sich
+#   @kurz blaettert                wie in Folge 12, beim Mitdenken nur eine Seite im Licht der Helmlampe
+#   @braeutigam rennt|dreht|strauss|haengt|sinkt|trinkt|gruen   er trippelt von links in den Kreis | einmal um sich selbst, hinten hängt ein Schild | der Strauß geht hoch, ab da bei jeder Nachricht von drüben | die Blumen hängen, ein Blatt fällt | er sinkt | er trinkt das Glas leer | er isst die Suppe und wird ein wenig grün
+#   @braeutigam will|steht|socken  er rennt auf der Stelle, Opa hält ihn fest | wieder ruhig | der große Zeh wackelt
+#   @putzt | @putzt aus            das Kind putzt sich die Zähne, und im Funk putzt es im selben Takt
+#   @bett hinein|decke|heraus      Kind und Opa sitzen im Eiswagen im Bett, das Funkgerät ist dabei | die Decke über Kind und Funkgerät | der Kopf schaut heraus
 #   @luke auf|spalt|zu             die Klappe des Eiswagens
-#   @blinkt                        das Lämpchen am Funkgerät, blasser als früher
-#   @brummt                        der Kasten: falsch. @funk nah macht die Stimme weicher, man hört, wie jung sie ist
-#   Aus Folge 11 und 12: @stimme, @funk, @tafel11 haengt, @gang, @telefon12, @koepfe, @rueck, @opa da
+#   @blinkt                        das Lämpchen am Funkgerät, blasser als früher und bernsteingelb
+#   @brummt                        der Kasten: falsch, ein Kreuz fällt in ein Fenster, aus der Nähe. Darüber steht links Hier, rechts Drüben, dazwischen für jede Seite ein Pfeil auf den, der zuerst fahren soll: Nur wenn beide gleich zeigen, ist es dasselbe
+#   @grillen an|aus                nachts, in der Szene nacht von Anfang an
+#   @funk nah                      macht die Stimme weicher, man hört, wie jung sie ist
+#   @koepfe OPA|HELD|socken        alle schauen dorthin
+#   Zeile mit | sofort             nach der letzten Taste kommt ohne Pause der nächste Satz
 #   Schreibfläche: notiz (der Zettel an der Klappe)
-#   Einstellungen: ampel11, sessel12, buch12 und notiz wie bisher. Neu: kreis13 (der Kreis um die Waffel, dahinter der Eiswagen), paar13 (Kind und Bräutigam am Funkgerät), socken13 (seine Füße), schuhe13 (die Hausschuhe), klappe13 (die Klappe von außen, davor drei Leute), bank13 (Bank und Bett von innen, durch die Klappe sieht man den Kreis), decke13 (unter der Decke, nur das Lämpchen, am Rand Opas Mütze mit dem offenen Auge), wache13 (von draußen: die stehende Autoreihe, durch die Ritzen der Klappe blinkt es, der Kreis klein am Rand)
+#   Einstellungen: ampel11, huhn11 und notiz wie bisher. Neu: kreis13 (der Kreis um die Waffel, dahinter der Eiswagen), paar13 (Kind und Bräutigam am Funkgerät), socken13 (seine Füße), schuhe13 (die Hausschuhe), klappe13 (die Klappe von außen, davor drei Leute), bank13 (Bank und Bett von innen, durch die Klappe sieht man den Kreis), decke13 (unter der Decke, nur das Lämpchen, am Rand Opas Mütze mit dem offenen Auge), stuhl13 (Lehne und zwei leere Stühle), wache13 (von draußen: die stehende Autoreihe, durch die Ritzen der Klappe blinkt es, der Kreis klein am Rand)
 
 == freigabe Dasselbe sagen
 @ort strasse abend
@@ -67,9 +72,10 @@
 @auf KURZ 2.6 sofort z=.8
 @auf OPA -.9 sofort z=.8
 @opa da
-@auf LEHNE 5.35 sofort z=.6
+@auf LEHNE -2.5 sofort z=.6
 @lehne stuhl53
 @schuss ampel11 sofort
+@kurz blaettert
 @musik nachtfunk
 @vorhang auf
 # Abend vor einer roten Ampel. Zwei Reihen Leute auf viel zu kleinen Stühlen, und alle schauen das Kind mit der Weste an. Kurz liest aus dem dicken Buch vor.
@@ -86,7 +92,7 @@ DRÜBEN (froh): Nein, nein. Sie zuerst. Ende.
 @musik aus
 @brummt
 KURZ (neutral): Das war nicht dasselbe. Es zählt, sobald einer „zuerst“ sagt. Noch zwei.
-> Gut, dann eben wir zuerst.
+> Gut, dann eben wir zuerst. | sofort
 # Mit der letzten Taste kommt genau dieser Satz auch aus dem Funkgerät.
 DRÜBEN (froh): Gut, dann eben wir zuerst.
 @brummt
@@ -97,10 +103,9 @@ KURZ (streng): Derselbe Satz. Aber jeder meint sich selbst. Noch einer.
 @musik funk
 KURZ (prueft): Am Funk? Die Ampel hört mit. Sagen Sie bloß nicht das Wort.
 # Opa beugt sich zum Funkgerät. Lehne steht schon dicht hinter ihm.
-@rueck LEHNE .1 z=.6
+@rueck LEHNE -2.1 z=.6
 OPA (prueft): Welches Wort denn? Zu…
 @lehne haelt
-@warte .5
 # Opa nickt. Er versucht es ohne das Wort.
 OPA (froh): Drüben? Nach Ihnen!
 DRÜBEN (froh): Nein, nein. Nach Ihnen!
@@ -109,13 +114,15 @@ DRÜBEN (froh): Nein, nein. Nach Ihnen!
 @lehne nimmt
 LEHNE (streng): Sagt doch beide: der Eiswagen.
 KURZ (neutral): Nachsprechen gilt. Aber wer genannt wird, muss auch fahren.
+> Opa, fährst du?
 # Alle schauen Opa an. Der hält Lehne die Tür vom Eiswagen auf.
 @koepfe OPA
+@opa tuer
 OPA (froh): Bitte sehr. Nach Ihnen.
 DRÜBEN (neutral): Hier vorne steht ein Bäcker. Er sagt auch: Nach Ihnen. Ende.
 # Lehne drückt dem Kind das Gerät wieder in die Hand. Alle schauen zur Weste.
+@funk
 @koepfe HELD
-@warte .4
 > Da muss ich nachdenken.
 DRÜBEN (glaubt): Verstanden. Hier wird auch nachgedacht. Ende.
 @titel
@@ -130,11 +137,12 @@ DRÜBEN (glaubt): Verstanden. Hier wird auch nachgedacht. Ende.
 @auf KURZ 2.6 sofort z=.8
 @auf OPA -.9 sofort z=.8
 @opa buerste
-@auf LEHNE 5.35 sofort z=.6
+@auf LEHNE -2.5 sofort z=.6
 @lehne stuhl53
 @schuss ampel11 sofort
 @musik nachtfunk
 @vorhang auf
+@opa hebt
 # Opa kommt mit einer Zahnbürste.
 OPA (streng): Aber nur bis acht. Dann ist Feierabend.
 KURZ (prueft): Mit Zahnbürste?
@@ -147,21 +155,26 @@ KURZ (prueft): Mit Zahnbürste?
 @vorhang zu
 @zwischentitel Eine Minute später|Alle wollen noch schnell etwas|1500|ohne
 @leute kreis
+@rueck OPA -.8 z=.8
+@rueck LEHNE 4.85 z=.5
 @schuss kreis13 sofort
 @musik nachtfunk
 @vorhang auf
 # Aus den geraden Reihen ist ein Kreis geworden. In der Mitte leuchtet die große Eiswaffel vom Dach. Lehne rückt einen Stuhl gerade, und hinter ihm steht der nächste schief.
+@schuss stuhl13
 @lehne gerade
 LEHNE (prueft): Bleiben die Stühle heute Nacht draußen?
+@schuss kreis13
 # Opa sitzt. Der Kopf fällt ihm nach vorn, einmal, zweimal.
 @opa nickt
 LEHNE (froh): Er hat genickt.
 > Er hat nicht genickt, er ist eingenickt!
 LEHNE (neutral): Zweimal sogar.
 # Hinten geht das Auto mit den Schleifen auf. Ein junger Mann rennt über die Wiese, im zu engen Anzug, den Strauß in der Hand. Seine Schuhe stehen noch neben dem Auto, das sieht man nur klein.
-@auf BRÄUTIGAM -5 sofort z=1
+@auf BRÄUTIGAM -9 sofort z=1.3
 @braeutigam rennt
 BRÄUTIGAM (schreck): Nehmt mich! Ich fahre! Ich heirate morgen um elf! Da drüben!
+@braeutigam dreht
 LEHNE (neutral): Vor Ihnen stehen zwölf. Und jeder sagt: Nach Ihnen.
 > Gehen Sie doch zu Fuß.
 BRÄUTIGAM (traurig): Meine Braut will abgeholt werden. Mit Auto. Mit Schleifen.
@@ -184,31 +197,35 @@ BRÄUTIGAM (schreck): Sagen Sie ihr, nein, sagen Sie ihr nichts. Doch. Alles!
 @stimme DRÜBEN funk
 @tafel11 haengt
 @leute kreis
-@auf HELD .3 sofort z=1
-@auf BRÄUTIGAM 1.7 sofort z=1
-@auf OPA -1.2 sofort z=.8
+@auf HELD -1.2 sofort z=1
+@auf BRÄUTIGAM 1.8 sofort z=1
+@auf OPA 4.1 sofort z=1.2
 @opa buerste
-@auf LEHNE 3 sofort z=.6
+@auf LEHNE .85 sofort z=.2
 @lehne stuhl53
 @auf KURZ -3 sofort z=.7
+@funk
 @schuss paar13 sofort
 @musik funk
 @vorhang auf
 # Der Bräutigam steht neben dem Funkgerät, das Gesicht zur Ampel: In der Richtung ist sie.
 BRÄUTIGAM (froh): Also. Zu…
 @lehne haelt
-@warte .5
 BRÄUTIGAM (traurig): Fang bitte nicht ohne mich an.
 > Er sagt, dass du nicht ohne ihn anfangen sollst.
 DRÜBEN (stutzt): Ich? Womit denn? Ich kenne ihn gar nicht. Ende.
 > Nicht Sie! Die Braut.
 DRÜBEN (glaubt): Verstanden. Ich hole sie.
+@braeutigam dreht
 @braeutigam strauss
 BRÄUTIGAM (froh): Ich habe einen Strauß für dich. Er wird nur langsam müde.
 > Er hat einen Strauß für dich, und der wird müde.
 DRÜBEN (prueft): Ein Strauß? Ist er denn angeschnallt? Ende.
-# Im Eiswagen sitzt das Huhn mit Gurt und hat eine Blüte im Schnabel.
-OPA (froh): Der nicht. Aber das Huhn.
+@warte .9
+# Das Huhn sitzt im Eiswagen und ist angeschnallt.
+@schuss huhn11
+> Der nicht. Aber das Huhn.
+@schuss paar13
 DRÜBEN (neutral): Die Braut lässt ausrichten: Mehr Wasser. Ende.
 # Opa reicht ein volles Glas. Der Bräutigam trinkt es in einem Zug leer und schaut brav zur Ampel.
 @opa wasser
@@ -219,9 +236,10 @@ BRÄUTIGAM (schreck): Und morgen? Morgen muss ich das alles selbst sagen!
 > Morgen müssen Sie nur Ja sagen.
 DRÜBEN (neutral): Die Braut lässt ausrichten: Und Schuhe anziehen. Ende.
 # Alle schauen hinunter. Der Bräutigam steht in Socken im Gras.
+@koepfe socken
 @schuss socken13
 @braeutigam socken
-@warte 1.2
+@warte 1.4
 @vorhang zu
 @geh kommen
 
@@ -232,35 +250,40 @@ DRÜBEN (neutral): Die Braut lässt ausrichten: Und Schuhe anziehen. Ende.
 @stimme DRÜBEN funk
 @tafel11 haengt
 @leute kreis
-@auf HELD .3 sofort z=1
-@auf BRÄUTIGAM 1.7 sofort z=1
-@auf OPA -1.2 sofort z=.8
+@auf HELD -1.2 sofort z=1
+@auf BRÄUTIGAM 1.8 sofort z=1
+@auf OPA 4.1 sofort z=1.2
 @opa buerste
-@auf LEHNE 3 sofort z=.6
+@auf LEHNE .85 sofort z=.2
 @lehne stuhl53
 @auf KURZ -3 sofort z=.7
+@funk
 @schuss paar13 sofort
 @musik funk
 @vorhang auf
 # Der Bräutigam steht neben dem Funkgerät, das Gesicht zur Ampel: In der Richtung ist sie.
 BRÄUTIGAM (froh): Also. Zu…
 @lehne haelt
-@warte .5
 BRÄUTIGAM (traurig): Fang bitte nicht ohne mich an.
 > Er sagt, dass ohne dich gar nichts anfängt.
 DRÜBEN (stutzt): Ohne mich? Ich kenne ihn gar nicht. Ende.
 > Nicht Sie! Die Braut.
 DRÜBEN (glaubt): Verstanden. Ich hole sie.
 # Der Bräutigam macht den Mund auf. Es kommt nichts. Das Kind schaut sich um und nimmt, was da ist. Zuerst sieht es die Ampel.
+@braeutigam dreht
 @braeutigam strauss
+@schuss kreis13
+@warte .5
 > Deine Augen leuchten wie unsere Ampel.
 DRÜBEN (prueft): Rot? Die Braut sagt: Sie hat gar nicht geweint. Ende.
 # Dann sieht es die Stühle.
 > Er würde für dich dreiundfünfzig Stühle tragen.
+@schuss paar13
 BRÄUTIGAM (stutzt): Das habe ich nicht gesagt.
 LEHNE (streng): Meine nicht.
 DRÜBEN (neutral): Die Braut sagt: Er soll lieber Schuhe tragen. Ende.
 # Alle schauen hinunter. Der Bräutigam steht in Socken im Gras.
+@koepfe socken
 @schuss socken13
 @braeutigam socken
 @warte .8
@@ -284,13 +307,14 @@ OPA (froh): Das kann er schon.
 @tafel11 haengt
 @leute kreis
 @leute ruecken
-@auf HELD .3 sofort z=1
-@auf BRÄUTIGAM 1.7 sofort z=1
-@auf OPA -1.2 sofort z=.8
+@auf HELD -.4 sofort z=1
+@auf BRÄUTIGAM 2.6 sofort z=1
+@auf OPA 1.15 sofort z=.5
 @opa buerste
-@auf LEHNE 3 sofort z=.6
+@auf LEHNE 4.8 sofort z=-.1
 @lehne stuhl53
 @auf KURZ -3 sofort z=.7
+@funk
 @schuss paar13 sofort
 @musik nachtfunk
 @vorhang auf
@@ -298,8 +322,10 @@ OPA (froh): Das kann er schon.
 DRÜBEN (neutral): Die Braut lässt ausrichten: Bitte kommen.
 BRÄUTIGAM (prueft): Was sagt sie?
 > Bitte kommen. | luecken=1
-# Der Bräutigam rennt los. Opa hält ihn fest.
+# Der Bräutigam rennt los und kommt nicht weg: Opa hält ihn am Rockschoß fest.
+@braeutigam will
 OPA (streng): Stehen bleiben! Das sagt man nur so.
+@braeutigam steht
 DRÜBEN (neutral): Nein. Sie meint es so. Morgen um elf. Ende.
 BRÄUTIGAM (schreck): Ich kann nicht! Hier ist Rot!
 > Sagt ihr, dass er kommt, sobald es grün wird.
@@ -316,17 +342,23 @@ DRÜBEN (prueft): Bei Ihnen rauscht es.
 > Das ist nur die Leitung. | luege
 DRÜBEN (glaubt): Verstanden. Meine Leitung rauscht auch.
 # An beiden Enden wird geputzt, im selben Takt.
-@warte 1
+@warte 1.6
+@putzt aus
 @musik nachtfunk
 # Lehne schaut an der Weste hinunter, bis ganz nach unten. An den Hausschuhen sind lange Hasenohren.
 @schuss schuhe13
 LEHNE (stutzt): Ihre Schuhe haben Ohren.
 > Das ist der Gehörschutz. | luege
 KURZ (glaubt): Sehr vorschriftsmäßig.
+@rueck LEHNE 2.35 z=-.5
+@rueck BRÄUTIGAM -1.65 z=3
+@braeutigam steht
 @schuss paar13
+@braeutigam haengt
 BRÄUTIGAM (schreck): Und der Ring? Ich habe keinen Ring!
-# Lehne zeigt auf die Stühle, einmal ganz herum.
+# Der Bräutigam steht mitten im Kreis. Lehne zeigt auf die Stühle, einmal ganz herum, und reihum zuckt jeder.
 @schuss kreis13
+@lehne rundum
 LEHNE (neutral): Sie stehen drin.
 BRÄUTIGAM (traurig): Ihnen fällt doch bestimmt etwas ein. Bis morgen um elf. Bitte!
 > Da schlafe ich erst mal eine Nacht drüber.
@@ -342,18 +374,20 @@ DRÜBEN (neutral): Hier auch. Ende.
 @leute kreis
 @auf HELD .3 sofort z=1
 @auf OPA -1.2 sofort z=.8
-@auf LEHNE -2.4 sofort z=.6
+@auf LEHNE -.8 sofort z=.6
 @lehne stuhl53
-@auf KURZ -4.3 sofort z=.7
-@auf BRÄUTIGAM -1.5 sofort z=1
+@auf KURZ -5.5 sofort z=.7
+@auf BRÄUTIGAM .8 sofort z=1
 @luke auf
 @bett hinein
+@opa telefon
 @schuss bank13 sofort
 @musik nachtfunk
 @vorhang auf
 # Auf der Bank im Eiswagen ist ein Bett gemacht. Die Weste hängt über dem Armaturenbrett, genau über dem Zettel mit der neuen Schule. Opa hat noch das Telefon am Ohr.
 OPA (froh): Deine Eltern sagen Gute Nacht. Und Zähne putzt man auch im Stau.
 > Opa, die warten doch alle auf mich.
+@opa liegt
 OPA (neutral): Die warten gern. Das können sie inzwischen.
 > Das Funkgerät kommt mit.
 OPA (streng): Aber leise.
@@ -362,26 +396,32 @@ OPA (streng): Aber leise.
 > Bitte nicht stören. Hier wird über Grün nachgedacht. | ohne
 @luke spalt
 @schuss klappe13
+@warte .6
 KURZ (prueft): Denkt die Bauleitung ganz allein?
 LEHNE (streng): Das geht nicht. Alle mitdenken!
 # Keiner geht schlafen. Alle setzen sich in den Kreis, stützen das Kinn in die Hand und denken. Nur Lehne denkt im Stehen, den Stuhl unter dem Arm.
 @musik aus
-@rueck LEHNE 3 z=.6
+@rueck LEHNE 5.0 z=.2
 @rueck KURZ -3 z=.7
-@rueck BRÄUTIGAM 4 z=1
+@rueck BRÄUTIGAM -.9 z=1
 @schuss kreis13
 @leute denken
-@warte 1.2
+@warte .3
 @schuss bank13
 OPA (prueft): Noch dreimal schlafen. Hast du schon an die neue Schule gedacht?
-# Das Kind schaut durch den Spalt hinaus.
-> Kurz denkt mit Lampe.
+# Das Kind schaut durch den Spalt hinaus, und wir sehen, was es sieht.
+@schuss kreis13
+@warte .4
+@kurz blaettert
+@warte .9
+@schuss bank13
+> Kurz denkt mit Lampe. | ruhig
 @opa schlaf
 @warte .8
-> Opa, schläfst du schon?
+> Opa, schläfst du schon? | ruhig
 # Keine Antwort. Aber unter der Schiebermütze steht ein Auge offen. Nur der Spieler sieht es.
 @opa auge
-@warte 1.4
+@warte 2
 @schwarz
 
 == nacht Ich auch
@@ -393,10 +433,10 @@ OPA (prueft): Noch dreimal schlafen. Hast du schon an die neue Schule gedacht?
 @leute denken
 @auf HELD .3 sofort z=1
 @auf OPA -1.2 sofort z=.8
-@auf LEHNE 3 sofort z=.6
+@auf LEHNE 5.0 sofort z=.2
 @lehne stuhl53
 @auf KURZ -3 sofort z=.7
-@auf BRÄUTIGAM 4 sofort z=1
+@auf BRÄUTIGAM -.9 sofort z=1
 @luke spalt
 @bett hinein
 @opa schlaf
@@ -423,11 +463,16 @@ DRÜBEN (stutzt): Sie haben du gesagt.
 DRÜBEN (neutral): Verstanden.
 > Ich bin nur rangegangen, weil Opa am Steuer nicht darf, und eigentlich bin ich keine Bauleitung, ich bin ein Kind. | ruhig
 # Stille. Kein Funkton.
-@warte 1.8
+@grillen aus
+@warte .6
+@opa zwinkert
+@warte 1.2
+@grillen an
 DRÜBEN (froh): Ich auch.
+@opa bart
 @warte 1.2
 DRÜBEN (neutral): Mein Vater darf am Steuer auch nicht.
-@warte 1
+@warte .6
 DRÜBEN (stutzt): Dann ist hier ja gar keiner zuständig.
 @warte .6
 DRÜBEN (prueft): Einen Versuch haben wir noch.
@@ -447,7 +492,7 @@ OPA (prueft): Hast du mit Drüben geredet?
 > Ja. Ich habe alles gestanden. | ruhig
 # Von draußen: die lange Reihe der stehenden Autos im roten Licht, ganz vorn der Eiswagen, durch die Ritzen der Klappe blinkt es. Der stumme Kreis ist klein am Rand. Nichts bewegt sich. Eine lange Pause.
 @schuss wache13
-@warte 1.6
+@warte 2.2
 OPA (muede): Wir auch. Den ganzen Tag.
 @warte .8
 @schwarz

@@ -1,36 +1,33 @@
-MIT License
+Tipp dich raus!
+https://tippdichraus.de/
 
-Copyright (c) 2026 Dominik Herrmann
+Required Notice: Copyright (c) 2026 Dominik Herrmann (https://tippdichraus.de/)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Ab Version 0.22.0 gilt, soweit an den Teilen Rechte bestehen:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Drehbücher, Stimmen, Musik und Bilddateien
+   (Ordner folgen, stimmen, musik, bilder, werkzeug/akt2, werkzeug/musik,
+   werkzeug/vorlagen)
+   Creative Commons Namensnennung, nicht kommerziell 4.0 (CC BY-NC 4.0)
+   Wortlaut: LICENSE-INHALTE.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Alles Übrige: das Programm samt der Figuren und Bühnenbilder, die es
+   zeichnet, und der Texte, die darin stehen
+   PolyForm Noncommercial License 1.0.0
+   Wortlaut: LICENSE-PROGRAMM.txt
 
----
+3. Fremde Bestandteile behalten ihre eigenen Lizenzen
+   three.js (lib/three-LICENSE.txt, MIT)
+   Atkinson Hyperlegible und Bowlby One (fonts/, SIL Open Font License)
 
-This licence covers everything in this folder (code, scripts, graphics, music
-and voice recordings, as far as rights exist in them) except the parts of
-others, which keep their own licences:
+Kurz gesagt: Spielen, kopieren, ändern und weitergeben ist erlaubt, solange
+kein Geld damit verdient wird. Verbindlich ist der Wortlaut der Lizenzen.
+Schulen dürfen das Spiel benutzen.
 
-- lib/three.min.js: three.js, MIT (lib/three-LICENSE.txt)
-- fonts/: Atkinson Hyperlegible and Bowlby One (licence texts in that folder)
+Fassungen bis einschließlich 0.21.0 wurden unter der MIT-Lizenz
+veröffentlicht. Für diese Fassungen gilt sie weiter.
 
-Tools used to make the recordings: Qwen3-TTS (Apache License 2.0) for the
-voices, which were designed from text descriptions and imitate no real person;
-FluidSynth with the sound library MuseScore General (MIT) for the music. Two
-pieces are arrangements of works by Edvard Grieg and Georges Bizet that are in
-the public domain.
+In English: from version 0.22.0 on, scripts, voices, music and image files are
+licensed under CC BY-NC 4.0, everything else under the PolyForm Noncommercial
+License 1.0.0. Third-party parts keep their own licences. Versions up to and
+including 0.21.0 were published under the MIT License.

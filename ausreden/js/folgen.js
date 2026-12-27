@@ -37,6 +37,9 @@ export const ALLE = [
     wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] },
   { nr: 12, wort: 'Kompott', datei: 'folge-12.txt', held: 'eiswagen', titel: 'Stille Post', vorgabe: ['fenster'], frage: 'Wer sagt es ihr?', beruf: 'Bauleitung (wird noch gewartet)', stempel: 'AUSGERICHTET', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du hast alles ausgerichtet. Auch die Stühle.',
     kurz: { ausrichten: 'Kurz', fenster: 'Fenster', zettel: 'Papier', ihrihr: 'Ihr', licht: 'Schnecke', kino: 'Rot', kasten: 'Weste' },
-    wege: [['fenster', 'Flüstern geht schnell. Nur kommt hinten etwas anderes an.'], ['zettel', 'Was geschrieben ist, bleibt. Es sei denn, jemand stellt etwas darauf ab.']] }
+    wege: [['fenster', 'Flüstern geht schnell. Nur kommt hinten etwas anderes an.'], ['zettel', 'Was geschrieben ist, bleibt. Es sei denn, jemand stellt etwas darauf ab.']] },
+  { nr: 13, probt: true, wort: 'Leitung', datei: 'folge-13.txt', held: 'eiswagen', titel: 'Die Bauleitung muss ins Bett', vorgabe: ['genau'], frage: 'Was darf der Bräutigam sagen?', beruf: 'Bauleitung (nur bis acht)', stempel: 'NICHT STÖREN', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du hast alles gestanden. Die Autos auch.',
+    kurz: { freigabe: 'Dasselbe', feierabend: 'Feierabend', genau: 'Genau', schoener: 'Schöner', kommen: 'Kommen', acht: 'Acht', nacht: 'Nacht' },
+    wege: [['genau', 'Wort für Wort. Auch die Worte, die er lieber behalten hätte.'], ['schoener', 'Etwas mehr Gefühl. Drüben nimmt es genau.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));
