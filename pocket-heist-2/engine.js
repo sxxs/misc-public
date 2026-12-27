@@ -61,6 +61,43 @@ export const missions = [
     ' ........L...... ',
     ' .*.3........... ',
     '  .....S.E.....  '
+  ]},
+  // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
+  // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
+  {name:'Mit dem Strom', rows:[
+    ' ...            ... ',
+    '.....          .....',
+    '....ATTTTTTTTT......',
+    ' ...            .*. ',
+    ' ...             T  ',
+    ' ...             T  ',
+    ' .......7*       T  ',
+    '...0.......     ... ',
+    '...........    .....',
+    '....   ....    E..S.',
+    '...H   0..*    .... ',
+    '....   H...    T    ',
+    '.*.........    T    ',
+    '...0.......    .    ',
+    ' .....*...D.....    '
+  ]},
+  // Closed gates block the sight of the guards too. The last switch opens all of them at once.
+  {name:'Freie Sicht', rows:[
+    '   .A...         ',
+    '   .....         ',
+    '   .....*....A   ',
+    '   ...........   ',
+    '   ..##DDD##..   ',
+    ' ....#..7..#.... ',
+    ' ....#....4D.... ',
+    ' .S..#7..*.D*... ',
+    ' ....#.....D.... ',
+    ' ....#.5...#.... ',
+    '   ..##DDD##..   ',
+    '   .....*.....   ',
+    '   ...........   ',
+    '         ...E.   ',
+    '         .....   '
   ]}
 ]
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
