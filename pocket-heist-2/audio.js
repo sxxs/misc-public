@@ -67,6 +67,15 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
   }else s.connect(g)
   s.start(0,/^triumph/.test(k)?EDGE:0)
 }
+// The keys of a telephone: two pure tones each.
+export function tone(key){
+  if(!on||ctx.state!=='running')return
+  const k='123456789*0#'.indexOf(key),now=ctx.currentTime,g=gain(0,effects)
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.008);g.gain.setValueAtTime(.07,now+.13);g.gain.linearRampToValueAtTime(0,now+.16)
+  for(const f of [[697,770,852,941][Math.floor(k/3)],[1209,1336,1477][k%3]]){
+    const o=ctx.createOscillator();o.frequency.value=f;o.connect(g);o.start(now);o.stop(now+.2)
+  }
+}
 export const audioEnabled=()=>on
 export function enable(v){
   on=v

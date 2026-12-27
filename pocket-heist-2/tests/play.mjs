@@ -81,6 +81,11 @@ for(const [i,m] of [...missions,null].entries()){
   }
 }
 for(const id of ['s0','s1','s2','s3'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every topic the useful part comes first
+  const b=briefings.find(b=>b.id==='t'+i)
+  assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
+  if(i>0&&i<5)assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
+}
 { // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
   for(let phase=0;phase<600;phase+=7){
     const g=create(missions[1]),go=(x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}

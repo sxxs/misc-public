@@ -3,7 +3,7 @@ import {create,missions,action,step,at,validate,dirs,solid,trap} from './engine.
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
-import {speak,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {tone,speak,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 
@@ -38,7 +38,10 @@ function hud(){
   const edit=mode==='edit',preview=mode==='preview',r=mode==='replay',num=missions.indexOf(level)+1
   main.className=edit||preview?'':briefing?'briefed':'playbar'
   if(briefing){
-    main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+btn('skip','fast-forward','Briefing überspringen','Los')+'</section>'
+    main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+
+      (briefing.call?btn('skip','fast-forward','Auflegen und losfliegen','Auflegen'):
+      '<div class="ways">'+btn('dial-#','phone','Ausführliche Erklärung anrufen','Genauer, bitte')+btn('skip','fast-forward','Briefing überspringen','Los')+'</div>')+'</section>'+
+      (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6'],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
     return
   }
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
@@ -120,6 +123,13 @@ function setup(next,mission=level,brief=false){
 }
 // Only the first start of a mission comes with a briefing, a second try does not.
 function play(again=false){setup('play',level,!again&&!testing)}
+function call(key){ // Vera explains everything, whether it is needed or not
+  if(!briefing)return
+  const first=!briefing.call
+  if(first)key='#'
+  tone(key);briefing.dial(key)
+  if(first)hud()
+}
 function begin(){
   briefing?.stop();briefing=null
   view.follow(view.natural)
@@ -265,7 +275,7 @@ document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id)return
   unlock()
-  if(!/^(start|skip|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
+  if(!/^(start|skip|dial-.|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(id.startsWith('mission-'))return setup('preview',missions[+id.slice(8)])
   if(id.startsWith('digit-'))return digit(id.slice(6))
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
@@ -291,6 +301,7 @@ document.addEventListener('click',async e=>{
     case 'ride':ride();break
     case 'start':play();break
     case 'skip':begin();break
+    case 'dial-#':case 'dial-*':case 'dial-0':case 'dial-1':case 'dial-2':case 'dial-3':case 'dial-4':case 'dial-5':case 'dial-6':case 'dial-7':case 'dial-8':case 'dial-9':call(id[5]);break
     case 'turn':edited(editor.turn(),'drehen');break
     case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
@@ -374,7 +385,7 @@ const input=gestures(canvas,{
   locked:()=>!!modal,
   first:unlock,
   tap(x,y,p){
-    if(briefing)return begin()
+    if(briefing)return briefing.call||begin()
     if(mode==='edit'){
       if(p.button===2)return edited(editor.paint(view.pick(x,y),true,true),'weg')
       if(editor.tool==='pan')return choose(view.pick(x,y))
@@ -465,7 +476,8 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return
   if(briefing){
-    if(['enter','escape',' '].includes(k)){e.preventDefault();begin()}
+    if(briefing.call&&/^[\d*#]$/.test(k))call(k)
+    else if(['enter','escape',' '].includes(k)){e.preventDefault();begin()}
     return
   }
   if(k==='enter'&&mode==='preview'&&!e.target.closest('button')){unlock();play();return}

@@ -20,7 +20,19 @@ export class Briefing{
   spot(see){
     const all=this.level.rows.flatMap((row,y)=>[...row].map((t,x)=>({x,y,t})))
     const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):p.t===see[0])
-    return hits[see[1]??Math.floor(hits.length/2)]||all.find(p=>p.t==='S')
+    return hits[see[1]??Math.floor(hits.length/2)]||this.call&&this.place||all.find(p=>p.t==='S')
+  }
+  // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
+  // It never ends by itself, whoever has heard enough hangs up.
+  dial(key){
+    this.call=true;this.asked=false
+    this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key:'t9')
+  }
+  say(id){
+    hush()
+    this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
+    fetchVoice(id)
+    for(const next of ['t1','t2','t3','t4','t5','t6','t7','t8','t9'])fetchVoice(next)
   }
   step(dt){
     this.t+=dt
@@ -28,19 +40,22 @@ export class Briefing{
     if(!this.spoken&&this.t>=0){
       // On a slow line the subtitles go ahead and the voice joins at the next chance.
       if(speak(id,this.t))this.spoken=true
-      else if(this.t>1.2)this.spoken=true
+      else if(this.t>(this.call?2.5:1.2))this.spoken=true
     }
     let n=-1
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){this.line=n;this.place=this.spot(lines[n].see)}
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
-    return this.t>=time+.25
+    if(!this.call)return this.t>=time+.25
+    if(/t[0-689]/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
+    else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
+    return false
   }
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]
-    return {line:this.line,mood:this.mood,act:l?.do||'',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
+    return {line:this.line,mood:this.mood,act:this.t<time?l?.do||'':'',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
   }
   get text(){return this.set.lines[this.line]?.text||''}
   stop(){hush()}

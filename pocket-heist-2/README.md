@@ -14,6 +14,7 @@ Eigenständiges, statisches Browserspiel für zwei Personen. Öffne das Verzeich
 - **Finger:** Tippen schickt die Drohne auf ein Feld, sie meidet dabei Stromfelder. Ein Finger, irgendwo aufgesetzt und gezogen, lenkt sie direkt, beim Loslassen hält sie am nächsten Feld. Zwei Finger verschieben und zoomen die Kamera.
 - **Maus und Tasten:** Klicken oder WASD und Pfeiltasten entlang der Rasterachsen. Ziehen schwenkt, das Mausrad zoomt. Leertaste tarnt (eine Ladung, jeder Datenkern lädt sie auf), Esc pausiert, R startet neu.
 - **Kamera:** fliegt von selbst mit. Nach dem Umsehen bleibt sie, wo man sie hingeschoben hat, bis zum nächsten Befehl oder Tipp auf das Fadenkreuz.
+- **Telefon:** „Genauer, bitte“ im Briefing ruft Vera an. Tasten 1 bis 5 erklären Drohnen, Felder, Türen, Tarnung und Datenkerne: zuerst das Nützliche, dann alles ab Adam und Eva. Auflegen geht jederzeit.
 - **Editor:** Zwei Finger bewegen immer die Ansicht, ein Finger benutzt das Werkzeug. Das Werkzeug Hand verschiebt, dreht und löscht Dinge. Wer mit einem Stift zeichnet, schiebt die Ansicht mit einem Finger.
 
 Vor jeder Mission erklärt Vera den Auftrag, reihum in drei Fassungen (für eigene Level gibt es drei allgemeine). „Los“ überspringt sie, ein zweiter Versuch beginnt ohne Briefing.
@@ -36,7 +37,3 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `node tests/play.mjs` löst alle drei Missionen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.
-
-## Vorgemerkt
-
-- Veras Briefing bleibt kurz und setzt alles Wissen voraus. Auf Knopfdruck erklärt sie zu ausführlich, ab Adam und Eva („Der Raum hat zwei Türen. Durch Türen kann man hindurchfliegen. Apropos fliegen.“), wahlweise als Telefonmenü: „Für Informationen zu Drohnen wähle die Eins.“ Jederzeit abzubrechen, die nützliche Auskunft kommt zuerst.
