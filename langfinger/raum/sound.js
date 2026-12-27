@@ -2,7 +2,7 @@
 const hz = m => 440 * 2 ** ((m - 69) / 12), BEAT = 60 / 132 / 2;
 const TUNE = [[76, 2], [79, 1], [81, 1], [83, 2], [79, 1], [81, 1], [83, 1], [86, 1], [83, 1], [81, 1], [79, 3], [0, 1], [81, 2], [78, 1], [79, 1], [81, 2], [78, 1], [79, 1], [81, 1], [83, 1], [81, 1], [79, 1], [76, 3], [0, 5]]; // [note, eighths]
 export function createSound() {
-  let C = null, out, noise, whistle, wGain, wPan, next = 0, i = 0, mute = false, near = 0, side = 1, calm = true, bar = 0, beat = 0, hum = null, purr = null;
+  let C = null, out, noise, whistle, wGain, wPan, next = 0, i = 0, mute = false, near = 0, side = 1, calm = true, bar = 0, beat = 0, hum = null, purr = null, quiet = false;
   const start = () => {
     if (C) { if (C.state !== 'running') C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A();
     const comp = C.createDynamicsCompressor(); out = C.createGain(); out.gain.value = mute ? 0 : .7; out.connect(comp); comp.connect(C.destination);
@@ -21,13 +21,16 @@ export function createSound() {
     huh: () => say([[0, 170, 260, .22]]), caught: () => { calm = false; [40, 47, 52].forEach(n => tone(hz(n), { d: .9, v: .16, type: 'sawtooth', cut: 1500 })); hiss({ d: .3, v: .4, f: 700, to: 3000 }); }, miez: () => say([[0, 200, 180, .3], [.36, 260, 200, .4]]),
     out: () => hiss({ d: .4, v: .3, f: 1600, to: 300 }), door: () => { for (let k = 0; k < 5; k++) tone(300 + k * 45, { t: k * .06, d: .07, v: .035, type: 'sawtooth', cut: 1200 }); }, meow: () => { tone(620, { d: .2, to: 980, v: .16, type: 'sawtooth', a: .04, cut: 2400 }); tone(960, { t: .2, d: .34, to: 520, v: .16, type: 'sawtooth', a: .02, cut: 1900 }); },
     mrr: () => { for (let k = 0; k < 5; k++) tone(420 + k * 40, { t: k * .035, d: .04, v: .07, type: 'triangle' }); }, moon: () => [88, 91, 95].forEach((n, k) => tone(hz(n), { t: k * .12, d: .9, v: .05 })),
+    haha: () => [0, .17, .34, .52].forEach((t, k) => say([[t, 210 - k * 12, 130 - k * 8, .13]], .2)), stop: () => { hiss({ d: .5, v: .2, f: 3000, to: 200 }); tone(900, { d: .6, to: 90, v: .16, type: 'triangle' }); }, tick: () => [0, .12, .24].forEach(t => tone(1700, { t, d: .03, v: .12, type: 'square' })), clank: () => { for (let k = 0; k < 7; k++) tone(180 + (k % 2) * 60, { t: k * .11, d: .1, v: .14, type: 'square', cut: 1500 }); hiss({ t: .8, d: .25, v: .4, f: 240 }); }, rescue: () => { FX.meow(); },
     won: () => [64, 67, 71, 76, 79, 83, 88].forEach((n, k) => tone(hz(n), { t: k * .09, d: .5, v: .13, type: 'triangle' })), lost: () => [64, 60, 57, 52].forEach((n, k) => tone(hz(n), { t: k * .2, d: .5, v: .14, type: 'triangle' })) };
   return {
+    /** For musik.js: its context and where to play into; quiet: the whistle and the bass stop, the recorded music tells the same. */
+    get ctx() { return C; }, get out() { return out; }, quiet(on) { quiet = on; },
     start, play: id => FX[id]?.(), mute: on => { mute = on; if (C) out.gain.setTargetAtTime(on ? 0 : .7, C.currentTime, .02); }, pause: on => { if (C) on ? C.suspend() : C.resume(); },
     /** n: 0 far .. 1 in the room; x: his place -1..1; ok: he whistles; p: the cat purrs */
     frame(n, x, ok, p) {
-      if (!C) return; near = n; side = x; calm = ok; const now = C.currentTime; whistle.vol.gain.setTargetAtTime(ok ? .015 + .11 * n * n : 0, now, ok ? .15 : .015); wPan?.pan.setTargetAtTime(Math.max(-1, Math.min(1, side)), now, .1); purr.gain.setTargetAtTime(p ? .3 : 0, now, .15);
+      if (!C) return; near = n; side = x; calm = ok; const now = C.currentTime; if (quiet) ok = false; whistle.vol.gain.setTargetAtTime(ok ? .015 + .11 * n * n : 0, now, ok ? .15 : .015); wPan?.pan.setTargetAtTime(Math.max(-1, Math.min(1, side)), now, .1); purr.gain.setTargetAtTime(p ? .3 : 0, now, .15);
       if (next < now - .5) { next = beat = now; } while (next < now + .12) { const [m, l] = TUNE[i++ % TUNE.length]; if (m) { whistle.frequency.setTargetAtTime(hz(m), next, .015); wGain.gain.setTargetAtTime(1, next, .02); wGain.gain.setTargetAtTime(0, next + l * BEAT * .8, .03); } next += l * BEAT; }
-      while (beat < now + .12) { const k = bar++ % 16, t = beat - now, m = [40, 0, 0, 43, 0, 0, 42, 0, 40, 0, 0, 35, 0, 0, 38, 39][k]; if (m) tone(hz(m), { t, d: .26, v: .13 + .08 * n, type: 'triangle' }); if (k % 4 === 2) hiss({ t, d: .035, v: .035 + .05 * n, f: 2600 }); beat += BEAT; }
+      while (beat < now + .12) { const k = bar++ % 16, t = beat - now, m = [40, 0, 0, 43, 0, 0, 42, 0, 40, 0, 0, 35, 0, 0, 38, 39][k]; if (m && !quiet) tone(hz(m), { t, d: .26, v: .13 + .08 * n, type: 'triangle' }); if (k % 4 === 2 && !quiet) hiss({ t, d: .035, v: .035 + .05 * n, f: 2600 }); beat += BEAT; }
     } };
 }

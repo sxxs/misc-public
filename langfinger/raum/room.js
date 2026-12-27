@@ -168,3 +168,5 @@ export function deskLamp(g, on) {
 export function ceilLamp(g, on, { swing = 0, pull = 0 } = {}) {
   const { x, y } = LAMP.ceil; begin(g); g.translate(x, -y); line(g, INK, .06, 0, -.6, 0, -.3); line(g, on ? CREAM : LILAC, .02, 0, -.6, 0, -.3); const k = .74 + pull * .12, X = .12 + sin(swing) * .1; line(g, INK, .04, X * .6, .05, X, k); line(g, on ? CREAM : '#a9a4cf', .016, X * .6, .05, X, k); shadeLamp(g, { on, swing }); outlined(g, () => disc(g, X, k, .062), on ? RED : '#a8342f', .018, .018, on ? CREAM : '#d5cfee'); g.restore();
 }
+/** For burgbild.js, which draws more rooms with the same pen. */
+export const kit = { poly, line, disc, body, box, frame, arch, begin, damask, portrait };

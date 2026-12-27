@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Graf Langfinger: Testraum</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:search" content="A playable test room of the stealth game Graf Langfinger. A small bat hops between fixed places in a castle chamber; in lamp light her shadow has hands and can steal, in the dark she is safe from a sleepy ghost with a lantern. Flat inks, violet night, amber light. Four nights, from gentle to hard; the third adds a kitten and moonlight.">
+<meta name="claude:search" content="A playable test room of the stealth game Graf Langfinger. A small bat hops between fixed places in a castle chamber; in lamp light her shadow has hands and can steal, in the dark she is safe from a sleepy ghost with a lantern. Flat inks, violet night, amber light. A large scrolling castle with a hall over two storeys and a crown in the tower, and four single rooms, from gentle to hard; the third adds a kitten and moonlight.">
 <meta name="theme-color" content="#090818"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="../font.css">
 <style>
@@ -20,24 +20,29 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .icon{position:fixed;top:calc(env(safe-area-inset-top) + 6px);width:48px;height:48px;min-height:0;padding:11px;border:0;background:none}
 .icon svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #menu{right:8px}#mute{right:56px}#mute .off{display:none}#mute[aria-pressed=true] .off{display:inline}#mute[aria-pressed=true] .on{display:none}
+#stop{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 92px);width:72px;height:72px;border-radius:50%;padding:8px;background:#d63c30;border-color:var(--cream)}#stop svg{display:block;width:100%}#stop:disabled{background:#1b1840;border-color:var(--line);opacity:.55}#stop.on{opacity:1;background:var(--gold)}
+#say:not(:empty){background:#090818d9;border-radius:12px;padding:8px 14px}
 #card{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);background:#090818c4;overflow:auto;touch-action:pan-y}
 #card>div{width:min(100%,400px);display:grid;gap:14px;text-align:center}
-h1{font-size:44px;line-height:1;font-weight:400}#card p{text-wrap:balance}#nights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#nights [aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--ink)}#new{min-height:2.6em}#card .rule{color:#cfc9f2}
+h1{font-size:44px;line-height:1;font-weight:400}#card p{text-wrap:balance}#nights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#nights [aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--ink)}#new{min-height:1.3em}#card .rule{color:#cfc9f2}
 @media (max-height:440px){#card>div{width:min(100%,620px);gap:8px;font-size:18px}h1{font-size:30px}#new{min-height:0}button{min-height:46px}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="Eine Kammer im Schloss. Eine Fledermaus, eine Lampe, ein Schrank, eine Tür rechts."></canvas>
 <p id="say" aria-live="polite"></p>
+<button id="stop" aria-label="Zeit anhalten" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="16" fill="#fff1cf" stroke="#090818" stroke-width="3"/><path d="M24 11V5m-4 0h8" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 17v10l7 4" stroke="#090818" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button id="mute" class="icon" aria-label="Ton aus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M17 9q2 3 0 6M20 6q4 6 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 <button id="menu" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
 <section id="card"><div>
-  <h1>Testraum</h1>
+  <h1>Graf Langfinger</h1>
   <p id="text">Im Licht hat dein Schatten Hände, aber der Geist sieht dich. Im Dunkeln bist du sicher, kannst aber nichts greifen.</p>
   <p class="rule" id="rule">Wischen: zum nächsten Platz huschen. Tippen: etwas tun.</p>
+  <button class="gold" id="castle">Ins Schloss</button>
+  <p class="rule">Oder ein einzelnes Zimmer:</p>
   <div id="nights" role="group" aria-label="Nacht wählen"><button data-n="1" aria-label="Nacht 1">1</button><button data-n="2" aria-label="Nacht 2">2</button><button data-n="3" aria-label="Nacht 3">3</button><button data-n="4" aria-label="Nacht 4">4</button></div>
   <p id="new"></p>
-  <button class="gold" id="go">Nacht 1 spielen</button>
+  <button id="go">Nacht 1 spielen</button>
   <button id="back" hidden>Weiterspielen</button>
 </div></section>
 <script type="module" src="./main.js"></script>
