@@ -1,0 +1,30 @@
+# Herkunft der Klänge
+
+Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
+
+- `musik/`: eigene Komposition (`musik.py`), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Bassverdopplung und Sechzehntelpuls sind synthetisch.
+- `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach.
+- `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`).
+  - SFX Kit von Wyzowl: <https://huggingface.co/datasets/wyzowl/sfx-kit>
+  - Clips aus FSD50K, dort einzeln als CC0 gekennzeichnet, Originale unter `https://freesound.org/s/<Nummer>`:
+    - 255650: Wine Glass Hit G#5 (spectral9)
+    - 255651: Wine Glass Hit A5 (spectral9)
+    - 255654: Wine Glass Hit C6 (spectral9)
+    - 255658: Wine Glass Hit B4 (spectral9)
+    - 255662: Wine Glass Hit Eb5 (spectral9)
+    - 257908: elevator door open 2a (Yoyodaman234)
+    - 271370: singing bowl strike sound (inoshirodesign)
+    - 275443: Pneumatic door close 1.WAV (Sandermotions)
+    - 340632: Factory_Crane_Bang.wav (mickyman5000)
+    - 353531: Motor 04 (robertsvard)
+    - 362431: basement Pravdi st. 24 160928_0260.wav (AlexanderChe)
+    - 386114: Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short v2 (ldezem)
+    - 386117: Anvil - Lokomo A 100 kg - Forging hot steel 1 time short (ldezem)
+    - 386252: Pneumatic drill - Desoutter - Start 1 (ldezem)
+    - 396240: Welding_Electric Sparks.wav (weaveofkev)
+    - 398820: fan 01.wav (Anthousai)
+    - 406197: door metal big heavy close kinda slam thud echo offmic.wav (kyles)
+    - 417983: Electric toydrill. (PappaBert)
+    - 424390: scanner preview color.wav (GamerGuy150)
+    - 434344: Buzzing old fridge (draftcraft)
+    - 48980: Metal Door Slam_SoundSmith.wav (Lunardrive)

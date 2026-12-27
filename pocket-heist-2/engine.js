@@ -77,7 +77,9 @@ export function validate(l) {
   }
   if(g.objects.some(p=>'*E'.includes(p.t)&&!seen.has(p.y*32+p.x)))return 'Ausgang oder Datenkern unerreichbar. Prüfe Wege und Tore.'
 }
-export function create(level){
+// Replays store the fields that were tapped, so an old one needs the old way finding (rules 1).
+export const RULES=2
+export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
     const d=p.t%4,[dx,dy]=dirs[d]
@@ -86,7 +88,7 @@ export function create(level){
     return {...p,d,dx,dy,length}
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
-    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0}
+    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,rules}
   positionGuards(g)
   return g
 }
@@ -132,8 +134,15 @@ export const spread=.52
 export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   const start=g.path[0]||g.player
-  const queue=[{x:start.x,y:start.y,path:[]}],seen=new Set()
+  // Live wires and lures are walked around when the detour is short.
+  const cost=(a,b)=>g.rules>1&&(at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
+    if(g.rules>1){
+      let best=i
+      for(let j=i+1;j<queue.length;j++)if(queue[j].far<queue[best].far)best=j
+      if(best>i){const [q]=queue.splice(best,1);queue.splice(i,0,q)}
+    }
     const cur=queue[i],key=cur.y*32+cur.x
     if(seen.has(key))continue
     seen.add(key)
@@ -141,7 +150,7 @@ export function route(g,x,y){
     for(const [dx,dy] of dirs){
       const a=cur.x+dx,b=cur.y+dy
       if(!solid(g,a,b)||a===x&&b===y&&at(g.level,a,b)==='P')
-        queue.push({x:a,y:b,path:[...cur.path,{x:a,y:b}]})
+        queue.push({x:a,y:b,path:[...cur.path,{x:a,y:b}],far:cur.far+cost(a,b)})
     }
   }
   return null

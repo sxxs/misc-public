@@ -44,6 +44,12 @@ Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hu
 - Sein Pfeifen ist Teil der Musik: Wenn sie abbricht, wird es ernst
 - Die geschaffte Nacht lässt sich als Link verschicken
 
+### [Pocket Heist 2](pocket-heist-2/)
+
+Isometrisches Schleichspiel für zwei: Eine Person baut einen Tresor voller Drohnen und schickt ihn als Code, die andere bricht ein und schickt das Replay zurück. Mit Leveleditor, gesprochenem Briefing und Nebel.
+
+**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.1.0
+
 ### [Pocket Heist](pocket-heist/)
 
 Ein asymmetrisches 2-Spieler Stealth-Strategiespiel. Spieler 1 baut als Architekt ein Level mit Wachen, Kameras und Fallen. Spieler 2 versucht als Infiltrator, den Tresor zu erreichen.

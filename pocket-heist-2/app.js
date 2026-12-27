@@ -1,10 +1,13 @@
 import icons from './lib/icons.js'
-import {create,missions,action,step,at,validate,dirs,solid} from './engine.js'
+import {create,missions,action,step,at,validate,dirs,solid,trap} from './engine.js'
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
-import {audioEnabled,enable,unlock,sound,music} from './audio.js'
+import {audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {gestures,headings} from './input.js'
+import {Briefing,face} from './briefing.js'
 
+const V='2.1.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -14,9 +17,9 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
-const view=new View(canvas)
+const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
-let follow=false,notice,modal='',pin='',replays=read('runs',[]),keys=[],drag,acc=0
+let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
 function toast(s){
   clearTimeout(notice)
@@ -32,13 +35,17 @@ function top(){
 function hud(){
   top()
   const edit=mode==='edit',preview=mode==='preview',r=mode==='replay',num=missions.indexOf(level)+1
-  main.className=edit||preview?'':'playbar'
+  main.className=edit||preview?'':briefing?'briefed':'playbar'
+  if(briefing){
+    main.innerHTML='<section class="vera"><canvas width="240" height="240"></canvas><div><div class="overline">Vera</div><p aria-live="polite"></p></div>'+btn('skip','fast-forward','Briefing überspringen','Los')+'</section>'
+    return
+  }
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
   const brief='<section class="brief"><div class="overline">'+title+'</div><h1>'+esc(level.name)+'</h1>'+
     '<div class="objective" id="cores">'+gem+' Datenkerne <strong></strong></div>'+
     '<div class="objective">'+icon('log-out')+'Ausgang erreichen</div>'+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+'</section>'
-  const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+btn('fit','scan','Ansicht einpassen')
+  const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Editor verlassen')+btn('load','link','Code laden','Code laden'):
     preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen'):
@@ -48,7 +55,14 @@ function hud(){
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
     '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
-  status()
+  lenses();status()
+}
+// One button for the camera: overview while it rides along, back to the thief otherwise.
+function lenses(){
+  const box=$('#lens')
+  if(!box||box.dataset.rides===String(view.following))return
+  box.dataset.rides=view.following
+  box.innerHTML=view.following?btn('fit','scan','Überblick'):btn('ride','locate-fixed','Zurück zur Drohne','','call')
 }
 function status(){
   if(mode==='edit'){
@@ -72,10 +86,10 @@ function status(){
 }
 function hide(){
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
-  dialog.close();modal='';keys=[]
+  dialog.close();modal='';keys=[];push=[]
 }
 function show(id,label,title,html,close=true){
-  modal=id;keys=[];drag=null
+  modal=id;keys=[];push=[];input.stop()
   dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<div class="overline">'+label+'</div><h2>'+esc(title)+'</h2>'+html
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
@@ -86,20 +100,31 @@ dialog.addEventListener('click',e=>{
   const r=dialog.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()
 })
-function setup(next,mission=level,keep=false){
-  hide();toast('');mode=next;level=mission;keys=[];acc=0;index=0;speed=1;dirty=false
+function setup(next,mission=level,brief=false){
+  const same=level===mission&&view.game&&mode!=='edit'
+  briefing?.stop();briefing=null
+  hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
-  g=create(level);view.load(g,next==='edit',keep)
-  follow=next==='play'||next==='replay'
-  if(follow&&!keep&&(level.rows[0].length>12||innerWidth<700))view.zoom(Math.max(1,.74/view.scale))
+  if(next!=='edit')view.marked=null
+  view.stick=null
+  g=create(level,next==='replay'?record.rules??1:undefined)
+  const run=next==='play'||next==='replay'
+  view.load(g,next==='edit',run&&same) // the camera flies on from where it is
+  if(brief)briefing=new Briefing(level,view)
+  else if(run)view.follow(view.natural)
   hud()
-  if(follow)sound('start')
+  if(run&&!brief)sound('start')
 }
-function play(){
-  setup('play',level,mode==='preview'&&view.scale!==view.base)
-  if(!read('intro',false)){
-    toast('Tippe auf ein Feld zum Laufen. Tarnung schützt vor Drohnen.')
-    store('intro',true)
+// Only the first start of a mission comes with a briefing, a second try does not.
+function play(again=false){setup('play',level,!again&&!testing)}
+function begin(){
+  briefing?.stop();briefing=null
+  view.follow(view.natural)
+  hud();sound('start')
+  if(!read('intro2',false)){
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
+    clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
+    store('intro2',true)
   }
 }
 function options(){
@@ -117,12 +142,12 @@ function listRuns(){
 function help(){
   show('help','Handbuch','So geht der Coup',`
     <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst den Coup und schickt dir das Replay zurück. Drei fertige Missionen stehen zum Üben bereit.</p>
-    <h3>Steuerung</h3><p>Tippe auf das Zielfeld oder nutze WASD bzw. Pfeiltasten entlang des Rasters. Ziehe zum Verschieben, zoome mit Mausrad oder ±. Esc pausiert, R startet neu.</p>
+    <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
     <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Rote Sichtkegel füllen die Alarmanzeige. Wände und Kisten schützen. Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar.</p>
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
-    <h3>Editor</h3><p>Wähle ein Werkzeug und tippe auf ein Feld. Ziehe für Wände, Boden und Kisten. Tippe erneut auf eine Drohne zum Drehen. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    <small>Musik und Soundeffekte mit ZzFX · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+    <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
+    <small>Version 2.1.0 · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
   const code=encode(payload)
@@ -152,9 +177,9 @@ function openEditor(l){
   editor=new Editor(l)
   setup('edit',editor.level)
 }
-function refresh(){
+function refresh(quick=false){
   level=editor.level;g=create(level)
-  dirty=true
+  dirty=quick?'quick':'fine'
   store('draft',level)
   status()
 }
@@ -172,7 +197,7 @@ function askPin(){
 function digit(d){
   if(d==='ok'){
     if(pin===level.pin){action(g,'pin',pin);hide()}
-    else{$('.error').textContent='Falsche PIN.';pin='';sound('alert')}
+    else{$('.error').textContent='Falsche PIN.';pin='';sound('nein')}
   }else if(d==='del')pin=pin.slice(0,-1)
   else if(pin.length<3)pin+=d
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
@@ -181,7 +206,7 @@ function finish(){
   const win=g.result==='win',r=mode==='replay',num=missions.indexOf(level)
   if(!r&&!g.stored){
     g.stored=true
-    record={level,moves:g.log,ticks:g.tick}
+    record={level,moves:g.log,ticks:g.tick,rules:g.rules}
     if(!testing){
       replays=[{...record,won:win,date:Date.now()},...replays].slice(0,12)
       store('runs',replays)
@@ -205,12 +230,14 @@ function pause(){
 document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id)return
-  unlock();sound('click')
+  unlock()
+  if(!/^(start|skip|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(id.startsWith('mission-'))return setup('preview',missions[+id.slice(8)])
   if(id.startsWith('digit-'))return digit(id.slice(6))
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
   if(id.startsWith('brush-')){
-    editor.tool=id.slice(6);hud();return
+    editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
+    panel();return
   }
   switch(id){
     case 'sound':enable(!audioEnabled());store('sound',audioEnabled());top();break
@@ -226,15 +253,19 @@ document.addEventListener('click',async e=>{
     case 'close':hide();break
     case 'in':view.zoom(1.25);break
     case 'out':view.zoom(.8);break
-    case 'fit':view.fit();follow=false;break
+    case 'fit':view.fit();lenses();break
+    case 'ride':ride();break
     case 'start':play();break
+    case 'skip':begin();break
+    case 'turn':edited(editor.turn(),'drehen');break
+    case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
-    case 'retry':play();break
-    case 'restart':mode==='replay'?setup('replay'):play();break
+    case 'retry':play(true);break
+    case 'restart':mode==='replay'?setup('replay'):play(true);break
     case 'cloak':action(g,'cloak');break
     case 'watch':setup('replay');break
     case 'speed':speed=speed===4?.5:speed*2;hud();break
-    case 'shareRun':share({level:record.level,moves:record.moves,ticks:record.ticks});break
+    case 'shareRun':share({level:record.level,moves:record.moves,ticks:record.ticks,rules:record.rules??1});break
     case 'share':{
       const err=validate(level)
       if(err)toast(err)
@@ -262,7 +293,7 @@ document.addEventListener('click',async e=>{
     case 'draft':openEditor(read('draft',level));break
     case 'current':openEditor(level);break
     case 'save':toast(store('draft',level)?'Entwurf lokal gespeichert':'Speicher voll');break
-    case 'undo':case 'redo':editor.undo(id==='undo');refresh();hud();break
+    case 'undo':case 'redo':editor.undo(id==='undo');editor.marked=view.marked=null;refresh();panel();break
     case 'config':case 'new':configure(id==='new');break
     case 'apply':{
       const w=+$('#w').value,h=+$('#h').value,pin=$('#pass').value
@@ -288,51 +319,101 @@ main.addEventListener('input',e=>{
     store('draft',level)
   }
 })
+// -------------------------------------------------- hands on the picture
 function move(x,y){
-  follow=true
-  if(!action(g,x,y))toast('Kein freier Weg')
+  if(action(g,x,y))ride()
+  else{toast('Kein freier Weg');sound('nein',{volume:.5})}
 }
-canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerdown=e=>{
-  if(drag||modal)return
-  unlock()
-  const x=e.clientX,y=e.clientY
-  canvas.setPointerCapture(e.pointerId)
-  const paint=mode==='edit'&&editor.tool!=='pan'&&e.button!==1
-  drag={x,y,id:e.pointerId,paint,erase:e.button===2}
-  if(paint){
-    drag.changed=editor.paint(view.pick(x,y),true,drag.erase)
-    if(drag.changed)refresh()
-  }
+function ride(){ // the camera comes back to the thief
+  if(!view.following){view.follow();lenses()}
 }
-canvas.onpointermove=e=>{
-  const x=e.clientX,y=e.clientY
-  view.hover=mode==='replay'?null:mode==='edit'?view.pick(x,y):view.target(x,y)
-  if(!drag||drag.id!==e.pointerId)return
-  const dx=x-drag.x,dy=y-drag.y
-  if(drag.paint){
-    if(editor.paint(view.hover,!drag.changed,drag.erase)){drag.changed=true;refresh()}
-  }else if(drag.moved||Math.hypot(dx,dy)>6){
-    drag.moved=true;follow=false
-    view.x+=dx;view.y+=dy
-    drag.x=x;drag.y=y;view.hover=null
-  }
+function free(){ // or it belongs to the player, who looks around
+  if(mode==='play'||mode==='replay')lenses()
 }
-canvas.onpointerup=e=>{
-  if(!drag||drag.id!==e.pointerId)return
-  if(!drag.moved&&!drag.paint&&(mode==='play'||mode==='preview')){
-    const p=view.target(e.clientX,e.clientY)
-    if(at(level,p.x,p.y)!==' '){
-      if(mode==='preview')play()
-      move(p.x,p.y)
+let origin=null,held=null
+const input=gestures(canvas,{
+  locked:()=>!!modal,
+  first:unlock,
+  tap(x,y,p){
+    if(briefing)return begin()
+    if(mode==='edit'){
+      if(p.button===2)return edited(editor.paint(view.pick(x,y),true,true),'weg')
+      if(editor.tool==='pan')return choose(view.pick(x,y))
+      return edited(editor.paint(view.pick(x,y),true),editor.tool==='.'||editor.tool===' '?'weg':'setzen')
     }
-  }
-  drag=null
-  if(e.pointerType!=='mouse')view.hover=null
+    if(mode==='preview')return play()
+    if(mode!=='play')return
+    const q=view.target(x,y)
+    if(at(level,q.x,q.y)!==' ')move(q.x,q.y)
+  },
+  drag(x,y,p){
+    if(briefing)return false
+    if(mode==='edit'){
+      const q=view.pick(x,y)
+      if(p.button===2||editor.paints){
+        held={erase:p.button===2,changed:false}
+        stroke(q)
+        return true
+      }
+      if(editor.tool==='pan'&&editor.movable(q)){held={from:q};editor.marked=view.marked=q;return true}
+      return false
+    }
+    // A finger anywhere on the glass is a stick. A mouse has the keyboard for that and pans.
+    if(mode==='play'&&p.touch){origin={x,y};view.stick={x,y,dir:-1};return true}
+    return false
+  },
+  move(x,y){
+    if(origin){
+      const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy)
+      if(d>62){origin.x+=dx*(1-62/d);origin.y+=dy*(1-62/d)} // the stick follows a long thumb
+      push=d>17?headings(dx,dy):[]
+      view.stick={...origin,dir:push[0]??-1}
+      ride();walk()
+      return
+    }
+    view.hover=view.pick(x,y)
+    if(held?.from)view.marked=view.hover
+    else if(held)stroke(view.hover)
+  },
+  end(){
+    if(held?.from)edited(editor.shift(held.from,view.marked),'setzen')
+    else if(held&&dirty)dirty='fine'
+    release()
+  },
+  cancel(){ // a second finger came down: what the first one did was not meant
+    if(held?.changed){editor.undo(true);editor.future=[];refresh()}
+    release()
+  },
+  hover(x,y){view.hover=x==null||mode==='replay'||briefing?null:mode==='edit'?view.pick(x,y):view.target(x,y)},
+  pan(dx,dy){if(!briefing){view.pan(dx,dy);view.hover=null;free()}},
+  pinch(k,x,y,wheel){if(!briefing){view.zoom(k,x,y,wheel);free()}}
+})
+function release(){
+  origin=null;held=null;push=[];view.stick=null
+  view.marked=editor&&mode==='edit'?editor.marked:null
 }
-canvas.onpointercancel=()=>{drag=null}
-canvas.onpointerleave=()=>view.hover=null
-canvas.onwheel=e=>{e.preventDefault();view.zoom(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)}
+function stroke(q){
+  if(editor.paint(q,!held.changed,held.erase)){
+    held.changed=true;refresh(true)
+    sound(held.erase||'. '.includes(editor.tool)?'weg':'setzen',{volume:.6})
+  }
+}
+function edited(done,what){
+  if(!done)return
+  view.marked=editor.marked
+  refresh();sound(what);panel()
+}
+function choose(q){
+  const old=editor.marked
+  editor.marked=editor.level.rows[q.y]?.[q.x]&&!' .'.includes(at(editor.level,q.x,q.y))&&!(old&&old.x===q.x&&old.y===q.y)?q:null
+  view.marked=editor.marked
+  sound('click');panel()
+}
+function panel(){ // rebuilds the tools without losing their scroll position
+  const box=$('.palette'),x=box?.scrollLeft||0,y=$('.tools')?.scrollTop||0
+  hud()
+  $('.palette').scrollLeft=x;$('.tools').scrollTop=y
+}
 const controls={arrowup:3,w:3,arrowdown:1,s:1,arrowleft:2,a:2,arrowright:0,d:0}
 window.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(e.target.tagName))return
@@ -344,14 +425,19 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
+  if(briefing){
+    if(['enter','escape',' '].includes(k)){e.preventDefault();begin()}
+    return
+  }
   if(k==='enter'&&mode==='preview'&&!e.target.closest('button')){unlock();play();return}
   unlock()
   if(e.key==='Escape'&&(mode==='play'||mode==='replay'))pause()
-  if(k==='r'&&mode==='play')play()
-  if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();hud()}
+  if(k==='r'&&mode==='play')play(true)
+  if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
+  if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
   if(k===' '||controls[k]!=null){
     e.preventDefault()
-    if(mode==='preview'){play();if(k===' ')return}
+    if(mode==='preview')return
     if(mode==='play'){
       if(k===' ')action(g,'cloak')
       else{keys.push(k);walk()}
@@ -359,13 +445,16 @@ window.addEventListener('keydown',e=>{
   }
 })
 function walk(){
-  if(!keys.length||mode!=='play')return
-  const [dx,dy]=dirs[controls[keys.at(-1)]],p=g.path[0]||g.player
-  const x=p.x+dx,y=p.y+dy
-  if(!solid(g,x,y)||at(level,x,y)==='P')move(x,y)
+  if(mode!=='play'||g.path.length>1&&!keys.length)return
+  // The thumb may point between two directions: a wall is passed along the other one.
+  const p=g.path[0]||g.player
+  for(const d of keys.length?[controls[keys.at(-1)]]:push){
+    const x=p.x+dirs[d][0],y=p.y+dirs[d][1]
+    if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);ride();return}
+  }
 }
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
-window.onblur=()=>{keys=[];drag=null}
+window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden&&!modal&&(mode==='play'||mode==='replay'))pause()
 }
@@ -380,12 +469,14 @@ function update(){
     }
     if(g.tick>=record.ticks||g.pinPrompt){finish();return}
   }else if(!g.path.length)walk()
-  if(g.path.length&&g.tick%16===0)sound('step')
+  const cloaked=g.cloak
   step(g)
+  if(cloaked===1)sound('enttarnt')
+  surroundings()
   for(const event of g.events){
-    sound(event)
+    report(event)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
-    if(event==='lure')toast('Köder aktiv · schnell in Deckung!')
+    if(event==='lure')toast('Köder aktiv. Schnell in Deckung!')
     if(event==='open')toast('Schleuse geöffnet')
     if(event==='locked')toast('Sammle zuerst alle Datenkerne.')
     if(event==='pin'&&!r)askPin()
@@ -393,24 +484,61 @@ function update(){
   g.events=[]
   if(g.result){status();finish()}
 }
+const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',alert:'alarm',caught:'erwischt',trap:'kurz',win:'sieg'}
+function report(event){
+  if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
+  else if(names[event])sound(names[event])
+}
+// Where something sounds from: louder nearby, left and right as in the picture.
+function heard(p,reach){
+  const d=Math.hypot(p.x-g.player.x,p.y-g.player.y),[x]=view.screen(p)
+  return {volume:Math.max(0,1-d/reach)**1.5,pan:(x/view.width-.5)*1.5}
+}
+function surroundings(){
+  for(const p of g.objects){
+    if(p.t!=='T')continue
+    const n=trap(g,p)
+    if(n===0)sound('strom',heard(p,6))
+    else if(n===177)sound('laden',heard(p,5))
+  }
+  for(const b of g.guards){ // a patrol is heard when it begins to turn
+    if(b.length&&g.tick%(120+b.length*42)===68+b.length*42)sound(b.x%2?'dreh1':'dreh2',heard({x:b.cx,y:b.cy},7))
+  }
+}
+let was={x:0,y:0},pace=0
+function ambience(running,dt){
+  const p=g.player,v=Math.min(1,Math.hypot(p.x-was.x,p.y-was.y)/Math.max(dt,.001)/3.7)
+  was={x:p.x,y:p.y};pace+=(v-pace)*Math.min(1,dt*9)
+  const near=g.guards.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
+  machines(running,pace,near)
+  creak()
+}
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
   last=now
+  if(modal)music(modal==='end'?'end':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt
-    if(dirty){view.load(g,true,true);dirty=false}
-    const running=mode==='play'||mode==='replay'
-    music(running,g.alarm>0)
-    if(mode==='preview'){
+    if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
+    const running=(mode==='play'||mode==='replay')&&!briefing
+    music(briefing?'brief':running?'play':mode==='edit'?'edit':'menu',g.alarm,!!g.cloak)
+    if(mode==='preview'||briefing){
       for(const b of g.guards)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
+    }
+    if(briefing){
+      const done=briefing.step(dt),text=$('.vera p')
+      if(text.textContent!==briefing.text)text.textContent=briefing.text
+      face($('.vera canvas'),time,briefing.line)
+      if(done)begin()
     }
     if(running){
       acc+=dt*60*speed
       while(acc>=1&&!modal){update();acc--}
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
-    view.draw(time,follow)
-  }
+    ambience(running,dt)
+    view.draw(time,dt)
+  }else ambience(false,dt)
   requestAnimationFrame(frame)
 }
 await ready
@@ -426,3 +554,6 @@ function fromLink(){
 fromLink()
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
+// What the tests may see (?test).
+if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],following:view.following,
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,text:briefing?.text,result:g.result,where:(x,y)=>view.screen({x,y})})

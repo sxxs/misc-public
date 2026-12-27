@@ -11,6 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.21.0)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.1.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -32,6 +33,7 @@ All projects are deployed via GitHub Pages from the `main` branch:
 - https://sxxs.github.io/misc-public/ausreden/ only forwards to https://tippdichraus.de/ (own server, see below)
 - https://sxxs.github.io/misc-public/langfinger/
 - https://sxxs.github.io/misc-public/pocket-heist/
+- https://sxxs.github.io/misc-public/pocket-heist-2/
 - https://sxxs.github.io/misc-public/multiplication-troll-game/
 - https://dielaufkatze.de/ (https://sxxs.github.io/misc-public/jumpcat/ only forwards to it)
 - https://sxxs.github.io/misc-public/neon-mind/
@@ -173,6 +175,20 @@ Asymmetric 2-player stealth strategy game.
 - Tap to place/move
 - Drag to paint walls (architect mode)
 - No panning (auto-scale to fit screen)
+
+### Pocket Heist 2 (folder `pocket-heist-2`)
+
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.1.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+
+**Rules to keep:**
+- One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
+- The camera rides along by default; moved by hand it stays there until the next order. The editor starts with the hand tool, so nothing is painted by accident
+- The simulation in `engine.js` is deterministic and replays depend on it: a change of rules raises `RULES` and keeps the old behaviour for older numbers
+- The rendered models look clean, the backdrop is hazy: `age` in `view.js` and `haze.js` bring them together. Dirt must not hide the details of the models
+- Music: two themes that answer each other, recorded instruments. Effects are mixed from CC0 recordings. All sounds are rendered by `werkzeug/`, sources in `klang/QUELLEN.md`
+- Vera's briefings: three per mission in `briefings.js`, numbers in them are checked against the level. After changing a text run `werkzeug/stimme.py`
+
+**Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 
 ### Multiplication Troll Game
 

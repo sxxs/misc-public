@@ -1,11 +1,12 @@
 import {at, isGuard, ray, spread, trap, solid, dirs} from './engine.js'
+import {Haze} from './haze.js'
 
 const images={}
 export const ready=Promise.all(['block','base','crate','hero',...Array.from({length:16},(_,i)=>'bot'+i)].map(key=>{
   const img=images[key]=new Image()
   img.src='art/'+key+'.webp'
   return img.decode()
-}))
+})).then(age)
 const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
 const cyan='#46ecff',gold='#ffb126',green='#4affba',red='#ff3039',violet='#bf92ff'
 const iso=(x,y)=>[(x-y)*60,(x+y)*30]
@@ -44,9 +45,9 @@ function flare(x,y,col,k=1){
 function label(t,x,y,size,color){
   c.fillStyle=color;c.font='bold '+size+'px Arial';c.textAlign='center';c.fillText(t,x,y)
 }
-function sprite(name,x,y,k=1){
-  const r=101.82*k
-  c.drawImage(images[name],x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
+function sprite(name,x,y,k=1,which=0){
+  const r=101.82*k,set=worn[name]
+  c.drawImage(set?set[which%set.length]:images[name],x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
 }
 function random(seed){
   let i=seed
@@ -79,6 +80,92 @@ function metal(){
   return texture
 }
 const texture=metal()
+const sheet=(w,h=w)=>{const a=document.createElement('canvas');a.width=Math.max(1,Math.ceil(w));a.height=Math.max(1,Math.ceil(h));return a}
+// Cloudy patches of one colour: soft for dust, with a hard edge (small gap) for oil and water.
+function patches(color,cells,lo,gap,seed){
+  const s=256,out=sheet(s),x=out.getContext('2d'),rng=random(seed),d=x.createImageData(s,s),sum=new Float32Array(s*s)
+  for(let n=cells,amp=1;n<=128;n*=2,amp*=.5){
+    const v=Array.from({length:n*n},rng)
+    for(let j=0;j<s;j++)for(let i=0;i<s;i++){
+      const a=Math.floor(i*n/s),b=Math.floor(j*n/s),f=i*n/s-a,g=j*n/s-b,e=(a+1)%n,h=(b+1)%n,p=f*f*(3-2*f),q=g*g*(3-2*g)
+      sum[j*s+i]+=amp*((v[b*n+a]*(1-p)+v[b*n+e]*p)*(1-q)+(v[h*n+a]*(1-p)+v[h*n+e]*p)*q)
+    }
+  }
+  const [R,G,B]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
+  sum.forEach((v,i)=>{
+    const a=Math.max(0,Math.min(1,(v/1.9-lo)/gap))
+    d.data[i*4]=R;d.data[i*4+1]=G;d.data[i*4+2]=B;d.data[i*4+3]=255*a*a*(3-2*a)
+  })
+  x.putImageData(d,0,0)
+  return out
+}
+// The rendered models come out of the workshop spotless. Here they get the years
+// they spent in the shaft: dust on the lids, runs of rust, scuffs, dull blacks.
+const worn={}
+function age(){
+  const grime=patches('#0a0f0e',5,.42,.3,41),dust=patches('#93a39d',6,.4,.34,42),rust=patches('#7a4423',9,.5,.16,43)
+  const make=(img,seed,box)=>{
+    const s=img.naturalWidth,out=sheet(s),x=out.getContext('2d'),rng=random(seed),k=s/384
+    x.drawImage(img,0,0)
+    const cover=(what,a,mode,size=1.6)=>{
+      x.globalCompositeOperation=mode;x.globalAlpha=a
+      const o=-rng()*s*(size-1);x.drawImage(what,o,-rng()*s*(size-1),s*size,s*size)
+    }
+    cover(grime,box?.42:.13,'source-over')
+    if(box){
+      const lid=241.9-box*1.886
+      cover(rust,.12,'source-over',1.2)
+      // Dust settles on the lid and thins out down the sides.
+      x.save();x.beginPath();x.moveTo(192-114,lid);x.lineTo(192,lid-57);x.lineTo(192+114,lid);x.lineTo(192,lid+57);x.closePath();x.clip()
+      cover(dust,.34,'source-over',1.3);cover(dust,.16,'screen',2.2)
+      for(let i=0;i<26;i++){
+        const a=150+rng()*90,b=lid-28+rng()*56
+        x.globalAlpha=.1+.25*rng();line2(x,a,b,a+rng()*40-20,b+rng()*16-8,rng()<.5?'#c9d6d2':'#050a0c',.5+rng())
+      }
+      x.restore()
+      x.globalCompositeOperation='source-over'
+      for(let i=0;i<11;i++){ // runs below the rim
+        const a=84+rng()*216,b=lid+57-Math.abs(a-192)*.5+4+rng()*8,l=22+rng()*66,f=x.createLinearGradient(0,b,0,b+l)
+        const col=rng()<.6?'#8a4b22':'#0a1113'
+        f.addColorStop(0,col);f.addColorStop(1,col+'00')
+        x.globalAlpha=.16+.3*rng();x.fillStyle=f;x.fillRect(a,b,1+rng()*5,l)
+      }
+      for(let i=0;i<34;i++){ // paint chipped off the rims
+        const t=rng()*2-1,a=192+t*112,b=lid+57-Math.abs(t)*56+rng()*5
+        x.globalAlpha=.25+.5*rng();x.fillStyle=rng()<.6?'#a9bdbf':'#8a5a35';x.fillRect(a,b,1+rng()*3.4,.8+rng()*1.8)
+      }
+      const f=x.createLinearGradient(0,lid+60,0,300);f.addColorStop(0,'#05101400');f.addColorStop(1,'#050f13')
+      x.globalAlpha=.4;x.fillStyle=f;x.fillRect(0,0,s,s)
+    }else{
+      for(let i=0;i<30;i++){
+        const a=s*(.25+.5*rng()),b=s*(.22+.42*rng())
+        x.globalAlpha=.12+.3*rng();line2(x,a,b,a+rng()*16*k-8*k,b+rng()*8*k,rng()<.7?'#33403f':'#9a6a45',.6+rng()*1.1)
+      }
+      const f=x.createLinearGradient(0,s*.42,0,s*.66);f.addColorStop(0,'#1d262400');f.addColorStop(1,'#1c2321')
+      x.globalAlpha=.24;x.globalCompositeOperation='source-over';x.fillStyle=f;x.fillRect(0,0,s,s)
+    }
+    x.globalAlpha=box?.13:.04;x.globalCompositeOperation='source-over';x.fillStyle='#2b6470';x.fillRect(0,0,s,s)
+    x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(img,0,0)
+    return out
+  }
+  worn.block=[1,2,3,4].map(i=>make(images.block,i*97,66))
+  worn.crate=[5,6,7].map(i=>make(images.crate,i*97,49))
+  worn.base=[make(images.base,9,40)]
+  // Eyes and lenses have to stay clean: the dirt keeps off bright spots.
+  for(const k of ['hero',...Array.from({length:16},(_,i)=>'bot'+i)]){
+    const img=images[k],a=make(img,k.length*31+k.charCodeAt(3)),x=a.getContext('2d'),m=sheet(a.width),y=m.getContext('2d',{willReadFrequently:true})
+    y.drawImage(img,0,0)
+    const d=y.getImageData(0,0,m.width,m.height),p=d.data
+    for(let i=0;i<p.length;i+=4){
+      const lamp=k==='hero'?p[i+2]>200&&p[i+2]-p[i]>22:p[i]>150&&p[i]-p[i+2]>50
+      if(!lamp)p[i+3]=0
+    }
+    y.putImageData(d,0,0);x.globalCompositeOperation='source-over';x.drawImage(m,0,0)
+    worn[k]=[a]
+  }
+}
+function line2(x,a,b,p,q,color,w){x.strokeStyle=color;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(p,q);x.stroke()}
+const spill=[patches('#04090b',4,.5,.14,61),patches('#8fa29c',3,.44,.4,62),patches('#5b3a22',7,.54,.16,63),patches('#ffffff',4,.545,.02,64)]
 function tile(g,p,rng){
   const [x,y]=iso(p.x,p.y)
   const l=g.level
@@ -159,10 +246,10 @@ function rim(x,y,sign,n,lit){
   fill('#425663');stroke('#121c21',1)
   c.restore()
 }
-function buildFloor(g,bounds,edit){
+function buildFloor(g,bounds,edit,quick){
   const layer=document.createElement('canvas')
   const {left,top,w,h}=bounds
-  const res=Math.min(1.65,3100/w)
+  const res=Math.min(quick?.6:1.65,(quick?1200:3100)/w)
   layer.width=Math.ceil(w*res);layer.height=Math.ceil(h*res)
   c=layer.getContext('2d')
   c.scale(res,res);c.translate(-left,-top)
@@ -224,11 +311,28 @@ function buildFloor(g,bounds,edit){
     const [x,y]=iso(p.x,p.y)
     glow(x,y,245,156,'#000a17',.57,'source-over')
   }
+  // Oil, rust and dust lie across the plates, squashed into the plane of the floor.
+  const lay=(what,size,a,mode,ox=0)=>{
+    c.save();c.globalCompositeOperation=mode;c.globalAlpha=a
+    c.scale(1,.5);c.translate(ox,ox*.6);const p=c.createPattern(what,'repeat')
+    c.scale(size,size);c.fillStyle=p;c.fillRect((left-ox)/size-2,(top*2-ox*.6)/size-2,w/size+4,h*2/size+4);c.restore()
+  }
+  lay(spill[0],3.4,.5,'source-over');lay(spill[2],1.9,.16,'source-over',310);lay(spill[1],3.9,.26,'screen',140)
+  for(const p of list){ // drifts of dust where nobody walks: along walls and boxes
+    if('#B'.includes(p.t))continue
+    for(const [dx,dy] of dirs){
+      const t=at(g.level,p.x+dx,p.y+dy)
+      if(!'#B'.includes(t)&&!(t===' '&&dx+dy<0))continue
+      const [x,y]=iso(p.x+dx*.44,p.y+dy*.44)
+      glow(x+rng()*20-10,y+rng()*10-5,34+rng()*26,15+rng()*9,'#8aa09c',.09+rng()*.1,'source-over')
+    }
+  }
   for(const [x,y] of lights){
-    glow(x,y,160,103,'#6ccaff',.39)
-    glow(x,y,67,46,'#69caff',.35)
+    glow(x,y,160,103,'#6ccaff',.33)
+    glow(x,y,67,46,'#69caff',.3)
   }
   c.restore()
+  if(!quick)puddles(g,bounds,list,lights)
   for(const p of list){
     const [x,y]=iso(p.x,p.y)
     if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,(p.x+p.y)%4===1)
@@ -240,6 +344,28 @@ function buildFloor(g,bounds,edit){
   }
   return layer
 }
+// Standing water: dark, with a hard edge, and it mirrors the lamps on the wall.
+function puddles(g,{left,top,w,h},list,lights){
+  const k=.75,wet=sheet(w*k,h*k),x=wet.getContext('2d'),main=c
+  x.scale(k,k);x.translate(-left,-top)
+  x.save();x.scale(3.1,1.55);x.fillStyle=x.createPattern(spill[3],'repeat');x.fillRect(left/3.1-2,top/1.55-2,w/3.1+4,h/1.55+4);x.restore()
+  x.globalCompositeOperation='destination-in';x.beginPath()
+  for(const p of list){
+    if('#BETDP*'.includes(p.t))continue
+    const [a,b]=iso(p.x,p.y)
+    x.moveTo(a-60.5,b);x.lineTo(a,b-30.5);x.lineTo(a+60.5,b);x.lineTo(a,b+30.5);x.closePath()
+  }
+  x.fill()
+  x.globalCompositeOperation='source-in';x.fillStyle='#0b2029';x.fillRect(left,top,w,h)
+  x.globalCompositeOperation='source-atop'
+  c=x
+  const f=x.createLinearGradient(left,top+h,left+w,top);f.addColorStop(0,'#0f2c3700');f.addColorStop(1,'#3f8494')
+  x.globalAlpha=.6;rect(left,top,w,h,f);x.globalAlpha=1
+  for(const [a,b] of lights){glow(a,b+52,30,120,'#9fe9ff',.85,'source-atop');glow(a,b+40,150,90,'#4aa9c4',.5,'source-atop')}
+  for(const p of list)if('#B'.includes(p.t)){const [a,b]=iso(p.x,p.y);glow(a,b+46,72,40,'#02080b',.9,'source-atop')}
+  c=main
+  c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
+}
 function vision(g,p){
   const pts=[],[x,y]=iso(p.cx,p.cy)
   for(let i=-32;i<=32;i++){
@@ -247,10 +373,10 @@ function vision(g,p){
     pts.push(iso(p.cx+cos(a)*d,p.cy+sin(a)*d))
   }
   const shade=c.createRadialGradient(x,y,0,x,y,265)
-  shade.addColorStop(0,'#ff2918c9');shade.addColorStop(.62,'#f91c2166');shade.addColorStop(1,'#fd202039')
+  shade.addColorStop(0,'#ff291896');shade.addColorStop(.62,'#f91c2150');shade.addColorStop(1,'#fd202030')
   c.save();c.globalCompositeOperation='lighter'
-  path([[x,y],...pts]);fill(shade);stroke('#ff402879',1.2)
-  line(pts,'#ff392a9a',1.5)
+  path([[x,y],...pts]);fill(shade);stroke('#ff402850',1.2)
+  line(pts,'#ff392a88',1.5)
   const beam=c.createLinearGradient(x,y-40,x,y+55)
   beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
   path([[x,y-39],...pts]);fill(beam)
@@ -368,25 +494,61 @@ function robot(g,p,x,y,time,hero){
     else glow(x,z-33,16,10,col,.6)
   }
 }
-const motes=Array.from({length:115},()=>[Math.random(),Math.random(),Math.random()])
+const motes=Array.from({length:150},(_,i)=>[Math.random(),Math.random(),Math.random(),i<17])
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// Things hanging right in front of the lens, far out of focus.
+function blurry(w,h,draw){
+  const small=sheet(w/9,h/9),x=small.getContext('2d')
+  x.scale(1/9,1/9);x.lineCap='round';draw(x)
+  const mid=sheet(w/3,h/3),y=mid.getContext('2d')
+  y.imageSmoothingQuality='high'
+  for(const [dx,dy] of [[-4,0],[4,0],[0,-4],[0,4],[0,0]]){y.globalAlpha=dx||dy?.34:.4;y.drawImage(small,dx,dy,mid.width,mid.height)}
+  return mid
+}
+const near=[
+  blurry(620,560,x=>{
+    for(let i=0;i<6;i++){
+      x.strokeStyle='#030a0d';x.lineWidth=13+i*3
+      x.beginPath();x.moveTo(-40,40+i*46);x.bezierCurveTo(150,250+i*46,330,300+i*22,430+i*30,-60);x.stroke()
+      x.strokeStyle='#1d4a57';x.lineWidth=2.5
+      x.beginPath();x.moveTo(-40,33+i*46);x.bezierCurveTo(150,241+i*46,330,291+i*22,425+i*30,-60);x.stroke()
+    }
+  }),
+  blurry(900,520,x=>{
+    x.fillStyle='#030a0d'
+    x.beginPath();x.moveTo(900,60);x.lineTo(900,540);x.lineTo(30,540);x.closePath();x.fill()
+    x.strokeStyle='#030a0d';x.lineWidth=16
+    for(let i=0;i<9;i++){x.beginPath();x.moveTo(120+i*100,470-i*52);x.lineTo(120+i*100,350-i*52);x.stroke()}
+    x.lineWidth=20;x.beginPath();x.moveTo(40,400);x.lineTo(920,-58);x.stroke()
+    x.strokeStyle='#2a5f6d';x.lineWidth=4;x.beginPath();x.moveTo(40,389);x.lineTo(920,-69);x.stroke()
+    x.fillStyle='#ff9a3c';x.fillRect(560,330,34,16)
+  })
+]
 export class View {
-  constructor(canvas){
-    this.canvas=canvas
+  shot=null       // where the camera is headed: {x,y,scale} in the world
+  following=false // it rides along with the thief
+  hands=0
+  constructor(canvas,air,back){
+    this.canvas=canvas;this.back=back
+    this.haze=new Haze(air)
     this.resize()
   }
   resize(){
     this.width=innerWidth;this.height=innerHeight
     this.dpr=Math.min(devicePixelRatio,2)
     this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr
-    if(this.game)this.fit()
+    if(this.game&&!this.following)this.fit()
   }
-  load(g,edit=false,keep=false){
+  // Size at which one plays: about the same number of fields on every device.
+  get natural(){return clamp(Math.sqrt(this.width*this.height)/1050,.56,1.25)}
+  load(g,edit=false,keep=false,quick=false){
     this.game=g;this.edit=edit
     const pts=edit?[iso(0,0),iso(g.level.rows[0].length-1,0),iso(0,g.level.rows.length-1),iso(g.level.rows[0].length-1,g.level.rows.length-1)]:g.objects.map(p=>iso(p.x,p.y))
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
-    this.floor=buildFloor(g,this.bounds,edit)
+    this.floor=buildFloor(g,this.bounds,edit,quick)
+    this.haze.load(g,this.bounds)
     if(!keep)this.fit()
     this.hover=null
   }
@@ -398,11 +560,60 @@ export class View {
     this.scale=this.base
     this.x=(W+side)/2-(left+w/2)*this.scale
     this.y=H/2+(this.edit&&!side?-65:W<=700?38:1)-(top+h/2)*this.scale
+    this.shot=null;this.following=false
   }
-  zoom(k,x=this.width/2,y=this.height/2){
-    const s=Math.max(.65*this.base,Math.min(Math.max(2.4,this.base*3),this.scale*k))
-    this.x=x+(this.x-x)*s/this.scale;this.y=y+(this.y-y)*s/this.scale;this.scale=s
+  get range(){return [Math.min(this.base*.75,.5),Math.max(2.2,this.base*2.6)]}
+  follow(scale){
+    this.following=true
+    if(scale)this.want=clamp(scale,...this.range)
+    this.want??=this.scale
   }
+  look(p,scale=this.natural){ // a camera move of the briefing
+    const [x,y]=iso(p.x,p.y)
+    this.following=false;this.shot={x,y:y-20,scale:clamp(scale,...this.range)}
+  }
+  // A person moves the picture: from now on it belongs to them.
+  pan(dx,dy){
+    this.following=false;this.shot=null
+    this.x+=dx;this.y+=dy;this.keep()
+  }
+  zoom(k,x=this.width/2,y=this.height/2,ride=true){
+    const [lo,hi]=this.range
+    if(this.following&&ride){this.want=clamp(this.want*k,lo,hi);return}
+    this.following=false;this.shot=null
+    const s=clamp(this.scale*k,lo,hi)
+    this.x=x+(this.x-x)*s/this.scale;this.y=y+(this.y-y)*s/this.scale;this.scale=this.want=s
+    this.keep()
+  }
+  keep(){ // some of the level always stays in the picture
+    const {left,top,w,h}=this.bounds,s=this.scale
+    this.x=clamp(this.x,this.width*.3-(left+w)*s,this.width*.7-left*s)
+    this.y=clamp(this.y,this.height*.3-(top+h)*s,this.height*.7-top*s)
+  }
+  steer(dt){
+    let to=this.shot
+    if(this.following){
+      const g=this.game,[x,y]=iso(g.player.x,g.player.y),end=g.path.at(-1)
+      let lx=0,ly=0
+      if(end){
+        const [a,b]=iso(end.x,end.y),d=Math.hypot(a-x,b-y),k=d?Math.min(1,95/d):0
+        lx=(a-x)*k;ly=(b-y)*k
+      }
+      // Near an edge the picture stays with the level instead of showing the void.
+      const b=this.bounds,inside=(v,lo,size,half)=>{
+        const a=lo+half*.66,z=lo+size-half*.66
+        return clamp(a<z?clamp(v,a,z):lo+size/2,v-half*.45,v+half*.45)
+      }
+      to={x:inside(x+lx,b.left,b.w,this.width/2/this.scale),y:inside(y+ly-14,b.top,b.h,this.height/2/this.scale),scale:this.want}
+    }
+    if(!to)return
+    const k=1-Math.exp(-dt*(this.shot?2.6:3.6)),cx=this.width/2,cy=this.height*.51
+    const fx=(cx-this.x)/this.scale,fy=(cy-this.y)/this.scale
+    this.scale*=(to.scale/this.scale)**k
+    this.x=cx-(fx+(to.x-fx)*k)*this.scale
+    this.y=cy-(fy+(to.y-fy)*k)*this.scale
+  }
+  screen(p){const [x,y]=iso(p.x,p.y);return [x*this.scale+this.x,y*this.scale+this.y]}
   pick(x,y){
     x=(x-this.x)/this.scale;y=(y-this.y)/this.scale
     return {x:Math.round(x/120+y/60),y:Math.round(y/60-x/120)}
@@ -417,19 +628,16 @@ export class View {
     }
     return this.pick(x,y)
   }
-  draw(t,follow){
+  draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
+    this.steer(dt)
     c=this.canvas.getContext('2d')
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
     const {left,top,w,h}=this.bounds
-    if(follow){
-      const [x,y]=iso(g.player.x,g.player.y)
-      const mx=Math.min(W*.25,185),my=Math.min(H*.3,190)
-      const dx=x*this.scale+this.x,dy=y*this.scale+this.y
-      this.x+=.12*(Math.max(0,mx-dx)+Math.min(0,W-mx-dx))
-      this.y+=.12*(Math.max(0,my-dy)+Math.min(0,H-my-dy))
-    }
+    // The backdrop is far away, so it hardly moves; the cables are close and move more than the level.
+    const mx=W/2-this.x-(left+w/2)*this.scale,my=H/2-this.y-(top+h/2)*this.scale
+    if(this.back)this.back.style.transform='translate3d('+clamp(-mx*.09,-W*.07,W*.07).toFixed(1)+'px,'+clamp(-my*.09,-H*.07,H*.07).toFixed(1)+'px,0) scale(1.16)'
     c.save();c.translate(this.x,this.y);c.scale(this.scale,this.scale)
     c.drawImage(this.floor,left,top,w,h)
     for(const p of g.objects){
@@ -456,7 +664,7 @@ export class View {
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
           Math.abs(u-x)<70&&y>v&&y-v<68
         if(covered)c.globalAlpha=.42
-        if('#B'.includes(p.t))sprite(p.t==='#'?'block':'crate',x,y)
+        if('#B'.includes(p.t))sprite(p.t==='#'?'block':'crate',x,y,1,p.x*7+p.y*13)
         else gate(x,y,p.t,p.t==='E',!solid(g,p.x,p.y))
         c.globalAlpha=1
       }
@@ -471,21 +679,44 @@ export class View {
     if(q&&g.level.rows[q.y]?.[q.x]&&(this.edit||!solid(g,q.x,q.y))){
       diamond(...iso(q.x,q.y),58,'#c7fcff30',this.edit?gold:cyan,2.5)
     }
+    if(this.marked)diamond(...iso(this.marked.x,this.marked.y),63+2*sin(t*5),gold+'22',gold,3)
     // Light suspended in the haze over the rear wall.
     for(const p of g.objects){
       if((p.x+p.y)%4!==1)continue
       const [x,y]=iso(p.x,p.y)
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
-        glow(x+30*sign,y-39,93,64,'#64ceff',.18+.04*sin(t*2+x))
+        glow(x+30*sign,y-39,93,64,'#64ceff',.13+.04*sin(t*2+x))
       }
     }
     c.restore()
-    for(const [u,v,n] of motes){
-      const x=u*W+sin(n+t*.26)*23,y=((v-t*.009*(1+n))%1+1)%1*H
-      c.globalAlpha=.27+.22*sin(t*1.6+u*50)
-      oval(x,y,n*1.5+.25,n*1.5+.25,u>.83?'#ffc36d':'#bbebff')
+    if(!this.edit)this.lens(W,H,mx,my)
+    // Dust in three depths. The large flakes are close to the lens and out of focus.
+    for(const [u,v,n,big] of motes){
+      const k=big?1.5:.6+n*.7,x=((u*W-mx*k*.9+sin(n*9+t*.26)*23)%W+W)%W,y=((v*H-my*k*.9-t*9*(1+n))%H+H)%H
+      if(big){c.globalAlpha=.035+.03*sin(t*.7+u*50);oval(x,y,7+n*15,7+n*15,u>.75?'#ffc99a':'#a8dfee')}
+      else{c.globalAlpha=.24+.2*sin(t*1.6+u*50);oval(x,y,n*1.4+.3,n*1.4+.3,u>.83?'#ffc36d':'#bbebff')}
     }
     c.globalAlpha=1
+    if(this.stick)this.lever(this.stick)
+    this.haze.draw(this,t,dt)
+  }
+  lens(W,H,mx,my){
+    const k=clamp(Math.sqrt(W*H)/1050,.5,1.3)
+    c.globalAlpha=.9
+    c.drawImage(near[0],-70-clamp(mx*.35,-60,240),-60-clamp(my*.35,-50,240),500*k,450*k)
+    c.drawImage(near[1],W-520*k-clamp(mx*.35,-260,60)+30,H-270*k-clamp(my*.35,-240,60)+70*k,700*k,405*k)
+    c.globalAlpha=1
+  }
+  // The stick under the thumb. Its arms are the four directions of the grid.
+  lever({x,y,dir}){
+    c.save();c.translate(x,y)
+    oval(0,0,58,58,'#07141a90','#8fd9e960',1.5)
+    dirs.forEach(([dx,dy],i)=>{
+      const a=Math.atan2((dx+dy)*30,(dx-dy)*60)
+      c.save();c.rotate(a)
+      path([[34,-9],[48,0],[34,9]]);fill(i===dir?cyan:'#8fd9e960');c.restore()
+    })
+    c.restore()
   }
 }

@@ -1,4 +1,4 @@
-import {validate} from './engine.js'
+import {validate,RULES} from './engine.js'
 export function store(key,obj){
   try{localStorage.setItem('heist2.'+key,JSON.stringify(obj));return true}
   catch{return false}
@@ -25,7 +25,10 @@ export function decode(value){
        moves.some((m,i)=>!Array.isArray(m)||m.length!==3||!valid(m[0])||m[0]>ticks||i&&m[0]<moves[i-1][0]||
          !(m[1]==='cloak'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
            valid(m[1])&&valid(m[2])&&obj.level.rows[m[2]]?.[m[1]])))throw Error('Ungültiges Replay.')
-    return {level:obj.level,moves,ticks}
+    const rules=obj.rules??1
+    if(!Number.isInteger(rules)||rules<1)throw Error('Ungültiges Replay.')
+    if(rules>RULES)throw Error('Dieses Replay braucht eine neuere Version. Lade die Seite neu.')
+    return {level:obj.level,moves,ticks,rules}
   }
   return {level:obj.level}
 }

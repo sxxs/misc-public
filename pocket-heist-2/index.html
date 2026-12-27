@@ -2,19 +2,22 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070e15">
 <title>Pocket Heist 2</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.1.0">
 <script src="lib/lz-string.min.js"></script>
 </head>
 <body>
+<div id="back"></div>
 <canvas id="world" aria-label="Isometrisches Spielfeld"></canvas>
+<canvas id="air" aria-hidden="true"></canvas>
 <header></header>
 <main></main>
 <div id="toast" role="status"></div>
 <dialog></dialog>
-<script type="module" src="app.js"></script>
+<script type="importmap">{"imports":{"./engine.js":"./engine.js?v=2.1.0","./share.js":"./share.js?v=2.1.0","./haze.js":"./haze.js?v=2.1.0","./view.js":"./view.js?v=2.1.0","./audio.js":"./audio.js?v=2.1.0","./input.js":"./input.js?v=2.1.0","./briefings.js":"./briefings.js?v=2.1.0","./briefing.js":"./briefing.js?v=2.1.0","./editor.js":"./editor.js?v=2.1.0"}}</script>
+<script type="module" src="app.js?v=2.1.0"></script>
 </body>
 </html>

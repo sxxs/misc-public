@@ -10,8 +10,9 @@ function data(path){
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','lib/ZzFX','engine','audio','share','view','editor','app']
-let js='const assets='+JSON.stringify(images)+', modules={}\n'
+const modules=['lib/icons','engine','share','haze','view','audio','input','briefings','briefing','editor','app']
+const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
+let js='globalThis.KLANG='+JSON.stringify(sounds)+'\nconst assets='+JSON.stringify(images)+', modules={}\n'
 for(const file of modules){
   const src=read(file+'.js')
   const exports=[...src.matchAll(/^export (?:function|class|const) (\w+)/gm)].map(m=>m[1])
@@ -26,7 +27,8 @@ for(const file of modules){
 }
 const licenses=readdirSync(root+'lib').filter(f=>f.endsWith('.LICENSE')).map(f=>f+'\n'+read('lib/'+f)).join('\n')
 const html=read('index.html').replace('href="logo.svg"','href="'+data('logo.svg')+'"')
-  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
+  .replace(/<link rel="stylesheet" href="style.css[^"]*">/,()=>'<style>'+css+'</style>')
   .replace('<script src="lib/lz-string.min.js"></script>',()=>'<script>'+read('lib/lz-string.min.js')+'</script>')
-  .replace('<script type="module" src="app.js"></script>',()=>'<script type="module">'+js+'</script>\n<!--\n'+licenses+'\n-->')
+  .replace(/<script type="importmap">.*?<\/script>\n/s,'')
+  .replace(/<script type="module" src="app.js[^"]*"><\/script>/,()=>'<script type="module">'+js+'</script>\n<!--\n'+licenses+'\n-->')
 writeFileSync(out,html)

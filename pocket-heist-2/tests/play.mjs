@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import {action,create,step,missions,validate,route,ray,trap} from '../engine.js'
 import {Editor} from '../editor.js'
+import {headings} from '../input.js'
+import briefings from '../briefings.js'
+import {existsSync} from 'node:fs'
 import {encode,decode} from '../share.js'
 import {createRequire} from 'node:module'
 globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
@@ -36,10 +39,10 @@ function testMission(level,i){
   }
   console.log(level.name,g.tick,g.result,g.player,g.taken.size)
   assert.equal(g.result,'win')
-  const payload={level,moves:g.log,ticks:g.tick}
+  const payload={level,moves:g.log,ticks:g.tick,rules:g.rules}
   const parsed=decode('https://example.test/#'+encode(payload))
   assert.deepEqual(parsed,payload)
-  const replay=create(parsed.level)
+  const replay=create(parsed.level,parsed.rules)
   let index=0
   while(replay.tick<g.tick){
     while(parsed.moves[index]?.[0]===replay.tick){
@@ -52,7 +55,36 @@ function testMission(level,i){
   assert.deepEqual(replay,g)
 }
 missions.forEach(testMission)
+// Replays from before 2.1 keep their old way finding, new ones walk around live wires.
+const wire=create({rows:['S.T.*E','......']}),old=create({rows:['S.T.*E','......']},1)
+assert(route(old,4,0).some(p=>p.x===2&&p.y===0))
+assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
+assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
+assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
+// The briefings: three each, they look at things that exist, and their numbers are right.
+const words=['','','zwei','drei','vier']
+for(const [i,m] of [...missions,null].entries()){
+  const set=briefings.filter(b=>b.id[0]===(m?String(i):'x'))
+  assert.equal(set.length,3)
+  for(const b of set){
+    assert(existsSync(new URL('../klang/stimme/'+b.id+'.mp3',import.meta.url)),b.id)
+    b.lines.forEach((l,k)=>{
+      assert(l.at>=0&&(!k||l.at>b.lines[k-1].at)&&b.time>l.at,b.id+' has no times')
+      if(!m)return assert('S*E'.includes(l.see))
+      const s=m.rows.join('')
+      assert(l.see==='W'?/[0-7]/.test(s):s.includes(l.see),b.id+' '+l.see)
+      const said=/(zwei|drei|vier) (Datenkern|Kern|Drohne|blaue Schalter)/i.exec(l.text)
+      if(said){
+        const n=said[2]==='Drohne'?s.match(/[0-7]/g).length:s.split(said[2]==='blaue Schalter'?'A':'*').length-1
+        assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
+      }
+    })
+  }
+}
+// The stick: diagonals of the picture are the axes of the grid.
+assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])
 const e=new Editor(missions[0])
+assert.equal(e.tool,'pan');e.tool='#'
 e.configure(7,7,'123',true)
 const orig=structuredClone(e.level)
 e.paint({x:1,y:5},true)
@@ -68,3 +100,11 @@ assert.equal(route(scanner,0,0),null)
 const exposed=create({rows:['4S']})
 for(let i=0;i<200;i++)step(exposed)
 assert.equal(exposed.result,'caught')
+
+// Moving, turning and deleting things in the editor.
+const f=new Editor({name:'x',rows:['S0*E','....']})
+f.marked={x:1,y:0};f.turn();assert.equal(f.level.rows[0],'S1*E')
+f.shift({x:1,y:0},{x:1,y:1});assert.deepEqual(f.level.rows,['S.*E','.1..'])
+f.remove();assert.deepEqual(f.level.rows,['S.*E','....'])
+f.shift({x:0,y:0},{x:3,y:0});assert.equal(f.level.rows[0],'E.*S')
+f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0],'S0*E')

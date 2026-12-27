@@ -9,12 +9,29 @@ Eigenständiges, statisches Browserspiel für zwei Personen. Öffne das Verzeich
 3. Die zweite Person öffnet „Code laden“, sammelt alle Kerne und erreicht den Ausgang. Nach Erfolg oder Fehlschlag lässt sich der Lauf mit „Replay teilen“ als PH2R-Code zurückschicken.
 4. Links setzen Zugriff auf dieselbe Spieladresse voraus. Die Codes funktionieren auch zwischen zwei Offline-Dateien der gleichen Version.
 
-Klick oder Tap setzt ein Ziel, WASD und Pfeiltasten folgen den Rasterachsen. Leertaste tarnt, Esc pausiert, R startet neu. Ziehen schwenkt die Kamera, das Mausrad zoomt. Im Editor das Hand-Werkzeug zum Schwenken wählen. Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Keine Anmeldung, kein Serverzustand. Die Codes enthalten das Level einschließlich Rätsellösung und sind nicht als manipulationssicher gedacht. Die erste Spielversion hat ein eigenes Format.
+## Steuerung
+
+- **Finger:** Tippen schickt die Drohne auf ein Feld, sie meidet dabei Stromfelder. Ein Finger, irgendwo aufgesetzt und gezogen, lenkt sie direkt, beim Loslassen hält sie am nächsten Feld. Zwei Finger verschieben und zoomen die Kamera.
+- **Maus und Tasten:** Klicken oder WASD und Pfeiltasten entlang der Rasterachsen. Ziehen schwenkt, das Mausrad zoomt. Leertaste tarnt, Esc pausiert, R startet neu.
+- **Kamera:** fliegt von selbst mit. Nach dem Umsehen bleibt sie, wo man sie hingeschoben hat, bis zum nächsten Befehl oder Tipp auf das Fadenkreuz.
+- **Editor:** Zwei Finger bewegen immer die Ansicht, ein Finger benutzt das Werkzeug. Das Werkzeug Hand verschiebt, dreht und löscht Dinge. Wer mit einem Stift zeichnet, schiebt die Ansicht mit einem Finger.
+
+Vor jeder Mission erklärt Vera den Auftrag, reihum in drei Fassungen (für eigene Level gibt es drei allgemeine). „Los“ überspringt sie, ein zweiter Versuch beginnt ohne Briefing.
+
+Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Keine Anmeldung, kein Serverzustand. Die Codes enthalten das Level einschließlich Rätsellösung und sind nicht als manipulationssicher gedacht. Die erste Spielversion hat ein eigenes Format.
 
 ## Technik
 
 - `engine.js` simuliert bei 60 festen Schritten pro Sekunde. Eingaben werden mit dem aktuellen Schritt gespeichert. Sichtprüfung und Lichtkegel nutzen dieselbe Rasterabtastung.
 - `view.js` kombiniert in Blender vorgerenderte Modelle, eine generierte Schachtkulisse, prozedurale Metalloberflächen und animierte Canvas-Lichtschichten. Der Boden liegt in einem eigenen Puffer.
-- `audio.js` erzeugt die eigene adaptive Musik und Effekte mit ZzFX (Frank Force, MIT). Die Audiowiedergabe beginnt bei der ersten Interaktion.
+- `haze.js` legt die Luft als eigene WebGL-Ebene darüber. Jeder Bildpunkt läuft seine Sichtlinie durch ein Nebelfeld ab, bis er auf die Kulisse trifft (Höhenkarte). Lampen, Kerne und Sichtkegel beleuchten den Nebel (Lichtkarte), schwebende Drohnen schieben ihn weg (Spurkarte). Auf langsamen Geräten sinkt erst die Auflösung, dann fällt die Ebene weg.
+- `view.js` lässt die gerenderten Modelle beim Laden altern (`age`): Staub, Rost, Kratzer.
+- `input.js` unterscheidet Tippen, Ziehen und Zwei-Finger-Gesten. Ein zweiter Finger macht rückgängig, was der erste begonnen hat.
+- `briefings.js` enthält Veras Texte mit Zeitmarken, `briefing.js` spielt sie ab.
+- `audio.js` spielt fertige Aufnahmen aus `klang/`: drei synchrone Musikspuren (Grund, Schlagzeug, Alarm), Geräusche, Schleifen, Stimme. Herkunft und Lizenzen stehen in `klang/QUELLEN.md`.
+- `werkzeug/` erzeugt die Klänge: `musik.py`, `geraeusche.py`, `stimme.py`. Nach einer Textänderung in `briefings.js` muss `stimme.py` laufen.
+- Replays tragen seit 2.1 die Nummer ihrer Regeln (`RULES` in `engine.js`), damit alte Codes weiter genau so ablaufen wie früher. Wer Bewegung, Wegsuche oder Sicht ändert, erhöht sie und behält das alte Verhalten für ältere Nummern.
 - `lib/` enthält außerdem LZ-String (MIT), Lucide-Symbole (ISC/MIT), Barlow und IBM Plex Mono (OFL) samt Lizenzen.
-- `node tests/play.mjs` prüft alle drei Missionen, Codes, die deterministische Wiedergabe sowie Editor und Sichtlinien.
+- `node tests/play.mjs` prüft alle drei Missionen, Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
+- `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
+- Version: `V` in `app.js` und jedes `?v=` in `index.html`.
