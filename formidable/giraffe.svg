@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 410" fill="none" stroke="#22201f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <g id="hatch" fill="none" stroke="#fff9cf" stroke-width="1.7" opacity=".54">
+    <path d="M1 0v7m0 4v13M3 0l1 14M6 17v7M8 3l1 14M12 0l-1 6m1 4v12M16 5v8m0 3v6M20 0l1 16m0 4v4M23 2v12"/>
+    <path stroke="#6d3930" opacity=".38" stroke-width=".8" d="M3 16v8M6 0v17M10 15v9M14 0v14M19 11v9M23 17v7"/>
+  </g>
+  <pattern id="yellow" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><rect width="24" height="24" fill="#ffbf19" stroke="none"/><use href="#hatch"/></pattern>
+  <pattern id="orange" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(49)"><rect width="24" height="24" fill="#ff7a28" stroke="none"/><use href="#hatch"/></pattern>
+  <pattern id="blue" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="24" height="24" fill="#3a8fff" stroke="none"/><use href="#hatch"/></pattern>
+  <pattern id="green" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(54)"><rect width="24" height="24" fill="#39b886" stroke="none"/><use href="#hatch"/></pattern>
+</defs>
 <style>
-.y{fill:#ffcb35}.o{fill:#ff8b38}.r{fill:#ff5945}.b{fill:#609fff}.g{fill:#62c89a}.k{fill:#22201f}.w{fill:#fffdf2}
+.y{fill:url(#yellow)}.o{fill:url(#orange)}.r{fill:#ff5945}.b{fill:url(#blue)}.g{fill:url(#green)}.k{fill:#22201f}.w{fill:#fffdf2}
 @media (prefers-reduced-motion:no-preference){
 #bird{animation:bob 5s infinite;transform-origin:369px 215px}
 @keyframes bob{0%,62%,76%,100%{transform:none}68%{transform:translateY(-13px) rotate(7deg)}}

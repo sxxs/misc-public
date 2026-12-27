@@ -1,9 +1,9 @@
 import {icon, mascot} from './art.js'
 import {pick, decks, daily, optionsFor} from './tasks.js'
 import {magnet, compare, names, colors} from './geometry.js'
-import {Board, preview, die, shapeIcon} from './board.js?v=1.2.0'
+import {Board, preview, die, shapeIcon} from './board.js?v=1.3.0'
 import {click, roll, drum, clack, crash, celebrate, setMix, unlock, stageMode} from './effects.js?v=1.1.0'
-import {simulation} from './stage.js?v=1.2.0'
+import {simulation} from './stage.js?v=1.3.0'
 
 
 const $ = selector => document.querySelector(selector)
@@ -23,7 +23,7 @@ function home(){
         <h1>Würfel dir<br>die <em>Welt!<svg aria-hidden="true" viewBox="0 0 270 27"><path d="M5 22Q95-6 263 10Q147 7 64 24"/></svg></em></h1>
         <p>Sechs Formen, ein Würfel<br>und deine Fantasie.</p>
       </div>
-      <img src="giraffe.svg" alt="Eine Giraffe aus bunten Formen mit einem kleinen Vogel auf dem Rücken">
+      <img src="giraffe.svg?v=1.3.0" alt="Eine Giraffe aus bunten Formen mit einem kleinen Vogel auf dem Rücken">
     </section>
     <section class="modes" aria-label="Spielmodus wählen">
       ${Object.entries(modes).map(([id,[title,desc,players]])=>`
@@ -212,6 +212,7 @@ function play(){
       </div>
       <div class="paper">
         <canvas aria-label="Baufläche – tippen oder ziehen"></canvas>
+        ${tower?'<div class="lights"></div>':'<div class="binding"></div>'}
         <div id="hint"></div>
         <div class="curtain left"></div><div class="curtain right"></div><div id="countdown" role="status"></div>
       </div>
@@ -317,16 +318,20 @@ function standTest(replay=false){
   const intro=replay?500:2600
   const speed=replay ? .5 : 1
   const paper=$('.paper')
+  document.body.classList.add('showtime')
   paper.classList.add('stage')
+  board.stageFrame=game.pieces
   board.dark=true
   paper.insertAdjacentHTML('beforeend','<div class="footlights"></div>')
   board.draw()
   $('#hint').textContent=''
-  $('aside').innerHTML=`<section class="theatre"><small>Standprobe</small><h2>Hält das?</h2><p>5 Sekunden mit Schwerkraft</p><div class="meter"><div></div></div></section>`
+  $('aside').innerHTML=`<section class="theatre"><div class="watch" aria-hidden="true"><div class="dial"><b>5,0</b><i></i></div></div><div><small>Standprobe</small><h2>Hält das?</h2><p>5 Sekunden mit Schwerkraft</p></div></section>`
   if(replay){
     $('.theatre h2').textContent='Zeitlupe'
     $('.theatre p').textContent='Halbe Geschwindigkeit'
   }
+  const watch=$('.watch')
+  const digits=watch.querySelector('b')
   let time=0,last=performance.now(),beat=-1,drop=false,verdict=false
   const testBoard=board
   function step(now){
@@ -351,11 +356,15 @@ function standTest(replay=false){
         board.placed=scene.advance(elapsed)
         board.draw()
         const {standing,fallen}=scene.result()
-        $('.meter div').style.width=Math.max(0,100-elapsed/50)+'%'
+        const remaining=Math.max(0,5000-elapsed)
+        watch.style.setProperty('--sweep',360-remaining*.072+'deg')
+        const text=(Math.ceil(remaining/100)/10).toFixed(1).replace('.',',')
+        if(digits.textContent!==text)digits.textContent=text
         if(fallen&&!drop){
           drop=true
           crash()
           paper.classList.add('shake')
+          $('.theatre h2').textContent='Oh je…'
         }
         if(elapsed>=5000){
           verdict=true
@@ -364,6 +373,7 @@ function standTest(replay=false){
           game.after=board.placed.filter(p=>p.y<=20)
           paper.classList.add(standing?'success':'fail')
           $('#countdown').innerHTML='<strong>'+(standing?'Steht!':fallen?'Krach!':'Wackelt!')+'</strong>'
+          $('.theatre h2').textContent=standing?'Geschafft!':'Auweia!'
           if(standing)celebrate()
           else drum()
         }
@@ -492,12 +502,30 @@ function finish(replay=false){
   if(!tower&&(!entry.guess||entry.guess===entry.word))celebrate()
   else if(!tower)drum()
 }
+const stock=new Image()
+stock.src='grain.webp'
 function download(entry){
   const c=document.createElement('canvas')
   c.width=1500;c.height=1100
   const ctx=c.getContext('2d')
   ctx.fillStyle='#fcf8ec'
   ctx.fillRect(0,0,c.width,c.height)
+  if(stock.naturalWidth){
+    ctx.save()
+    ctx.globalAlpha=.095
+    ctx.globalCompositeOperation='multiply'
+    ctx.fillStyle=ctx.createPattern(stock,'repeat')
+    ctx.fillRect(0,0,c.width,c.height)
+    ctx.restore()
+  }
+  if(entry.mode!=='tower'){
+    ctx.fillStyle='#7898ae58'
+    for(let x=45;x<1500;x+=32)for(let y=160;y<875;y+=32){
+      ctx.beginPath()
+      ctx.arc(x,y,1.8,0,Math.PI*2)
+      ctx.fill()
+    }
+  }
   ctx.fillStyle='#22201f'
   ctx.textAlign='center'
   ctx.font='600 76px Fredoka'
@@ -530,7 +558,7 @@ function gallery(){
     button.innerHTML='<canvas width="360" height="230"></canvas><b></b><small></small>'
     button.querySelector('b').textContent=entry.word
     button.querySelector('small').textContent=labels[entry.mode]
-    preview(button.querySelector('canvas'),entry.pieces)
+    preview(button.querySelector('canvas'),entry.pieces,null,entry.mode==='tower'?entry.pieces:null)
     button.onclick=()=>{
       modal('',`<p></p>${entry.after?stagePictures():'<canvas width="760" height="500"></canvas>'}
         ${entry.first?'<canvas width="760" height="500"></canvas>':''}

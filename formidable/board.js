@@ -1,63 +1,7 @@
 import {path,vertices,bounds,fit,colors,baseWidth} from './geometry.js'
 
-const ink='#22201f'
-export function drawPiece(ctx,p,scale=1,active=false){
-  ctx.save()
-  ctx.lineJoin='round'
-  ctx.lineWidth=Math.min(5,Math.max(1.7,2.7/scale))
-  path(ctx,p)
-  ctx.fillStyle=colors[p.type]
-  ctx.strokeStyle=ink
-  if(active){
-    ctx.shadowColor='#25203544'
-    ctx.shadowOffsetY=6*devicePixelRatio
-    ctx.shadowBlur=8*devicePixelRatio
-  }
-  ctx.fill()
-  ctx.shadowColor='transparent'
-  ctx.stroke()
-  // Short, uneven pencil strokes along the lower edge of the cutout.
-  ctx.save()
-  ctx.clip()
-  ctx.translate(p.x,p.y)
-  ctx.rotate(p.angle*Math.PI/180)
-  ctx.scale(p.size,p.size)
-  ctx.lineWidth=1.6
-  ctx.lineCap='round'
-  ctx.strokeStyle='#39203438'
-  ctx.beginPath()
-  const edge=[30,48,48,32,40,42][p.type]
-  for(let i=-16;i<17;i++){
-    const x=i*5
-    let y=edge
-    if(p.type===2)y=Math.sqrt(Math.max(0,48**2-x**2))
-    if(p.type===5)y*=1-Math.abs(x)/72
-    ctx.moveTo(x-3,y+3)
-    ctx.lineTo(x+4,y-6-Math.cos(i*25.8)*1.6)
-  }
-  ctx.stroke()
-  ctx.restore()
-  if(active){
-    path(ctx,p)
-    ctx.clip()
-    ctx.lineWidth=7/scale
-    ctx.strokeStyle='#ffffffb0'
-    ctx.stroke()
-    ctx.lineWidth=2.8/scale
-    ctx.strokeStyle=ink
-    ctx.setLineDash([6/scale,4/scale])
-    ctx.stroke()
-    ctx.setLineDash([])
-    ctx.fillStyle='#fffc'
-    for(let i=-1;i<=1;i++)for(let j=-.5;j<=.5;j++){
-      ctx.beginPath()
-      ctx.arc(p.x+i*6/scale,p.y+j*6/scale,1.8/scale,0,Math.PI*2)
-      ctx.fill()
-    }
-  }
-  ctx.restore()
-}
-
+import {paintSet} from './scenery.js'
+import {drawPiece,woodwork} from './materials.js'
 export function preview(canvas,pieces,overlay=null,frame=null){
   const {width:w,height:h}=canvas
   const ctx=canvas.getContext('2d')
@@ -76,11 +20,8 @@ export function preview(canvas,pieces,overlay=null,frame=null){
     ctx.translate(w/2,h/2)
     ctx.scale(scale,scale)
     ctx.translate(-x,-y)
-    if(frame){
-      ctx.fillStyle=ink
-      ctx.fillRect(-baseWidth/2,0,baseWidth,32)
-    }
-    for(const p of ps){
+    if(frame)woodwork(ctx,ps,scale/2,null,true)
+    else for(const p of ps){
       if(!color)drawPiece(ctx,p,scale/2)
       else{path(ctx,p);ctx.fillStyle=color;ctx.fill()}
     }
@@ -96,7 +37,7 @@ export function preview(canvas,pieces,overlay=null,frame=null){
 
 export function shapeIcon(type){
   const v=vertices({type})
-  return `<svg aria-hidden="true" viewBox="-80 -72 160 144" fill="${colors[type]}" stroke="${ink}" stroke-width="9" stroke-linejoin="round"><polygon points="${v.join(' ')}"/></svg>`
+  return `<svg aria-hidden="true" viewBox="-80 -72 160 144" fill="${colors[type]}" stroke="#292520" stroke-width="9" stroke-linejoin="round"><polygon points="${v.join(' ')}"/></svg>`
 }
 export function die(type){
   const dots=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][type]
@@ -106,6 +47,12 @@ export class Board{
   constructor(canvas,tower,onMove){
     this.canvas=canvas
     this.tower=tower
+    if(tower){
+      this.set=document.createElement('canvas')
+      this.set.className='set'
+      this.set.setAttribute('aria-hidden','true')
+      canvas.after(this.set)
+    }
     this.ctx=canvas.getContext('2d')
     this.placed=[]
     this.observer=new ResizeObserver(()=>this.resize())
@@ -138,11 +85,12 @@ export class Board{
     this.ratio=Math.min(3,devicePixelRatio)
     c.width=this.w*this.ratio
     c.height=this.h*this.ratio
+    if(this.tower&&this.w&&this.h)paintSet(this.set,this.w,this.h,this.ratio)
     this.reframe(true)
   }
   reframe(reset=false){
     if(!this.w||!this.h)return
-    const ps=this.active?[...this.placed,this.active]:this.placed
+    const ps=this.stageFrame??(this.active?[...this.placed,this.active]:this.placed)
     if(!ps.length)return
     const {left,right,top,bottom}=bounds(ps)
     const margin=this.active?82:36
@@ -155,9 +103,9 @@ export class Board{
     // Keep the paper still between turns until the drawing nears an edge.
     if(reset || !this.scale || l<this.x-this.w/2/this.scale || r>this.x+this.w/2/this.scale ||
       t<this.y-this.h/2/this.scale || b>this.y+this.h/2/this.scale){
-      this.scale=Math.min(this.w/(r-l),this.h/(b-t),1.45)
+      this.scale=Math.min(this.w/(r-l),this.tower ? this.h*.84/(32-t) : this.h/(b-t),1.45)
       this.x=(l+r)/2
-      this.y=this.tower?b-this.h/2/this.scale:(t+b)/2
+      this.y=this.tower?32-this.h*.443/this.scale:(t+b)/2
     }
     this.draw()
   }
@@ -168,23 +116,11 @@ export class Board{
     ctx.clearRect(0,0,w,h)
     ctx.translate(w/2-this.x*scale,h/2-this.y*scale)
     ctx.scale(scale,scale)
-    if(this.tower){
-      ctx.fillStyle=this.dark?'#ffc856':'#393331'
-      ctx.strokeStyle=ink
-      ctx.lineWidth=3/scale
-      ctx.beginPath()
-      ctx.roundRect(-baseWidth/2,0,baseWidth,32,5)
-      ctx.fill()
-      ctx.stroke()
-      ctx.fillStyle=this.dark?ink:'#fffdf3'
-      for(let x=-100;x<=100;x+=20){
-        ctx.beginPath()
-        ctx.arc(x,16,3,0,Math.PI*2)
-        ctx.fill()
-      }
+    if(this.tower)woodwork(ctx,this.placed,scale,this.active,this.dark)
+    else{
+      for(const p of this.placed)drawPiece(ctx,p,scale)
+      if(this.active)drawPiece(ctx,this.active,scale,true)
     }
-    for(const p of this.placed)drawPiece(ctx,p,scale)
-    if(this.active)drawPiece(ctx,this.active,scale,true)
   }
   mark(){
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return

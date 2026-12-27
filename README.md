@@ -8,7 +8,7 @@ Public projects and demos - deployed via GitHub Pages
 
 Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine Überraschung.
 
-**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.2.0
+**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.3.0
 
 - Kreativ und Tagesauftrag zum Alleinspielen, mit eigener Galerie und PNG-Export
 - Gleichgedacht und Kopfkino für zwei Personen am selben Gerät
