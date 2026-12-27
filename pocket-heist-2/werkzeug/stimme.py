@@ -3,7 +3,7 @@ Needs torch, qwen-tts, soundfile, scipy, pyworld, ffmpeg, for the check faster-w
 
 render: Qwen3-TTS (Apache 2.0) clones vera.flac for every new line of ../briefings.js. vera.flac was designed once with
         Qwen3-TTS-12Hz-1.7B-VoiceDesign from the description below, so she stays the same person.
-finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound held in short steps) and sends her through a radio. Writes ../klang/stimme/<id>.mp3 and the times into briefings.js.
+finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound held in short steps) and sends her through a radio. Writes ../klang/stimme/<id>.mp3 and the times into briefings.js. The mood of a briefing decides pitch, speed and pauses, its 'do' what else is heard in her room.
 check:  a speech recogniser writes down what it hears.
 """
 import hashlib, json, os, subprocess, sys
@@ -31,7 +31,10 @@ if 'render' in was:
             for t, x in zip(g, X): sf.write(roh(t), x, sr)
             print(i + len(g), '/', len(L), flush=True)
 SR = 48000
-def roboter(x, sr):
+# How she speaks: middle of the voice, how much melody is left, steps in semitones, speed, longest pause (5 ms), hardness of the machine, how far each line sinks
+ART = {'': (208, .45, 3, 1.13, 40, .6, 0), 'muede': (178, .2, 2, .98, 100, .6, 3), 'fliege': (212, .6, 3, 1.13, 48, .6, 0), 'besuch': (202, .5, 3, 1.1, 52, .6, 0), 'angriff': (236, .75, 3, 1.27, 24, .75, -2), 'gefuehl': (200, .8, 2, 1.02, 70, .3, 1.5)}
+def roboter(x, sr, art=''):
+    MITTE, MELODIE, STUFE, TEMPO, PAUSE, HART, SINKT = ART[art]
     import pyworld as pw
     x = x.astype(np.float64); f0, t = pw.harvest(x, sr, f0_floor=90, f0_ceil=600); sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr); an = f0 > 0
     n = 12 * np.log2(np.where(an, f0, 265) / 265); q = np.zeros(len(n)); i = 0
@@ -39,42 +42,65 @@ def roboter(x, sr):
         if not an[i]: i += 1; continue
         j = i
         while j < len(n) and an[j] and j - i < 34: j += 1
-        q[i:j] = 208 * 2 ** (3 * np.clip(np.round(.45 * np.median(n[i:j]) / 3), -1, 2) / 12); i = j
+        q[i:j] = MITTE * 2 ** (STUFE * np.clip(np.round((MELODIE * np.median(n[i:j]) - SINKT * (i / len(n) - .4)) / STUFE), -2, 3) / 12); i = j
     halt = np.arange(len(n)) // 4 * 4; sp = sp[halt].copy(order='C'); ap = np.clip(ap[halt] ** 1.6, 1e-3, 1).copy(order='C')  # the sound itself moves in steps of 20 ms, like a cheap codec
-    laut_ = sp.sum(1) > sp.sum(1).max() * 2e-5; still = 0; da = [] # pauses are cut to a fifth of a second, and she speaks an eighth faster
+    laut_ = sp.sum(1) > sp.sum(1).max() * 2e-5; still = 0; da = [] # pauses are cut to what her mood allows, and she speaks faster or slower
     for i, l in enumerate(laut_):
         still = 0 if l else still + 1
-        if still < 40: da.append(i)
-    q, sp, ap = q[da].copy(), sp[da].copy(order='C'), ap[da].copy(order='C'); P = 5 / 1.13
+        if still < PAUSE: da.append(i)
+    q, sp, ap = q[da].copy(), sp[da].copy(order='C'), ap[da].copy(order='C'); P = 5 / TEMPO
     y = pw.synthesize(q, sp, ap, sr, P); o = pw.synthesize(q * 1.5, sp, ap, sr, P); k = min(len(y), len(o)); y = .85 * y[:k] + .22 * o[:k]
-    z = np.arange(k) / sr; y = y * (.8 + .2 * np.sign(np.sin(2 * np.pi * 52 * z)) * .6); d = int(.0052 * sr)
+    z = np.arange(k) / sr; y = y * (.8 + .2 * np.sign(np.sin(2 * np.pi * 52 * z)) * HART); d = int(.0052 * sr)
     for i in range(1, 4): y[d * i:] += .32 ** i * y[:-d * i] # a tin box around her
     return y
-def funk(y, rng): # a hand-held radio: narrow, driven too hard, hiss while the channel is open, its clicks and a beep at the end
+def quelle(name, vol, tempo=1): # one of the game's own effects
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{HIER}/../klang/sfx/{name}.mp3', '-f', 'f32le', '-ac', '1', '-ar', str(int(SR / tempo)), '-'], capture_output=True, check=True).stdout, np.float32); return x / np.abs(x).max() * vol
+def raum(b, n, rng): # what else is heard in her room; it follows the same script as the picture
+    y = np.zeros(n); L = b['lines']; m = b.get('mood', '')
+    def legt(x, t): i = max(0, int(t * SR)); x = x[:max(0, n - i)]; y[i:i + len(x)] += x
+    ende = lambda i: L[i + 1]['at'] if i + 1 < len(L) else b['time']
+    for i, l in enumerate(L):
+        a, e, d = l['at'], ende(i), l.get('do')
+        if d == 'fliegt': # loud when it is near; the picture draws its own path, nobody can tell
+            z = np.arange(int((e - a) * SR)) / SR; nah = .5 + .5 * np.sin(z * 2.9 + rng.random() * 6); f = 205 + 38 * np.sin(z * 2.9 + 1) + 14 * np.sin(z * 17); p = np.cumsum(f) / SR; s = (2 * (p % 1) - 1) + .6 * (2 * (p * 2.01 % 1) - 1)
+            legt(s * (.012 + .05 * nah ** 2) * np.clip(np.minimum(z, z[-1] - z) / .15, 0, 1), a)
+        if d == 'sitzt':
+            legt(quelle('taste', .16, .8), a); [legt(quelle('taste', .035, 1.9), a + 1.3 + .075 * k + .05 * rng.random()) for k in range(max(0, int((e - a - 1.6) / .075)))]
+        if d == 'schatten': [legt(quelle('weg', .13 + .05 * k, .55), a - .5 + .42 * k) for k in range(4)]; legt(quelle('fern5', .1, 1.3), a + 1.5)
+        if d == 'winkt': [legt(quelle('dreh1', .05, 2.2), a + .3 + .36 * k) for k in range(4)]
+        if d == 'weg': [legt(quelle('weg', .2 - .045 * k, .55), a + .25 + .4 * k) for k in range(4)]; legt(quelle('tor', .1, 1.2), a + 1.4)
+        if d == 'treffer': legt(quelle('erwischt', .34, .62), a - .1); legt(quelle('klemmt', .2, .6), a + .02); legt(quelle('fern5', .16, 1.4), a + .5)
+        if d == 'dunkel': legt(quelle('kurz', .22, .8), a - .05)
+        if d == 'schlaf': legt(quelle('kurz', .12, .5), e - 1.1)
+    z = np.arange(n) / SR
+    if m == 'angriff': f = np.where((z * 1.1) % 1 < .5, 760, 570); y += .03 * np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.clip(z / .4, 0, 1); [legt(quelle('fern1', .1, .8), t) for t in np.arange(1.7, b['time'] - 1, 3.1)]
+    if m == 'muede': [legt(quelle('taste', .045 if k % 2 else .065, 1.4), .5 + k) for k in range(int(b['time']))] # a clock
+    return sosfilt(butter(2, [300, 4200], 'bandpass', fs=SR, output='sos'), y)
+def funk(y, rng, dazu): # a hand-held radio: narrow, driven too hard, hiss while the channel is open, its clicks and a beep at the end
     band = butter(3, [420, 3300], 'bandpass', fs=SR, output='sos'); y = sosfilt(band, y); y = np.tanh(y * 22) * .5; h = SR // 11000; y = np.repeat(y[::h], h)[:len(y)]; y = sosfilt(band, y); z = np.arange(len(y)) / SR
     y *= 1 + .16 * np.sin(2 * np.pi * .7 * z + rng.random() * 6) * np.sin(2 * np.pi * 2.3 * z)
     n = sosfilt(butter(2, [600, 4200], 'bandpass', fs=SR, output='sos'), rng.standard_normal(len(y))); n /= n.std(); n *= .011 * (1 + .5 * np.sin(2 * np.pi * .9 * z))
     for i in rng.integers(0, len(y) - 900, int(len(y) / SR * 5)): n[i:i + 200] += rng.uniform(.03, .1) * rng.standard_normal(200) * np.exp(-np.arange(200) / 30)
     n[:int(.16 * SR)] *= np.linspace(13, 1, int(.16 * SR)) ** 1.2 / 1.4; e = int(.2 * SR); n[-e:-e // 4] *= 9 # squelch opens and falls shut
-    y = y + n; b = int(.1 * SR); p = len(y) - e - int(.13 * SR); w = np.sin(2 * np.pi * 1180 * np.arange(b) / SR) + .4 * np.sin(2 * np.pi * 1770 * np.arange(b) / SR); y[p:p + b] += .11 * w * np.clip(np.minimum(np.arange(b), b - np.arange(b)) / 200, 0, 1)
+    y = y + n + dazu; b = int(.1 * SR); p = len(y) - e - int(.13 * SR); w = np.sin(2 * np.pi * 1180 * np.arange(b) / SR) + .4 * np.sin(2 * np.pi * 1770 * np.arange(b) / SR); y[p:p + b] += .11 * w * np.clip(np.minimum(np.arange(b), b - np.arange(b)) / 200, 0, 1)
     k = 300; y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y
-def fein(x, sr):
-    y = resample_poly(roboter(x, sr), 2, 1); y = sosfilt(butter(2, [170, 11000], 'bandpass', fs=SR, output='sos'), y); y = y + .55 * sosfilt(butter(1, 3800, 'highpass', fs=SR, output='sos'), y)
+def fein(x, sr, art=''):
+    y = resample_poly(roboter(x, sr, art), 2, 1); y = sosfilt(butter(2, [170, 11000], 'bandpass', fs=SR, output='sos'), y); y = y + .55 * sosfilt(butter(1, 3800, 'highpass', fs=SR, output='sos'), y)
     e = np.abs(y) > .012 * np.abs(y).max(); i = np.where(e)[0]; y = y[max(0, i[0] - 900):i[-1] + 2600]; k = 1500; y[-k:] *= np.linspace(1, 0, k)
     return y / np.sqrt((y[np.abs(y) > .02 * np.abs(y).max()] ** 2).mean()) * .1
-def zeile(t): return fein(*sf.read(roh(t)))
+def zeile(ta): return fein(*sf.read(roh(ta[0])), ta[1])
 if 'finish' in was:
     rng = np.random.default_rng(1)
-    with ProcessPoolExecutor(4) as pool: fertig = dict(zip([l['text'] for l in ZEILEN], pool.map(zeile, [l['text'] for l in ZEILEN])))
+    with ProcessPoolExecutor(4) as pool: PAAR = [(l['text'], b.get('mood', '')) for b in B for l in b['lines']]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
     for b in B:
         teile, p = [], .3
         for l in b['lines']:
-            x = fertig[l['text']]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + .22
+            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
-        s = funk(y, rng); s = np.stack([s, s], 1); s *= .85 / np.abs(s).max(); b['time'] = round(p, 2)
+        b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); s *= .85 / np.abs(s).max()
         sf.write(f'{W}/_{b["id"]}.wav', s, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/_{b["id"]}.wav', '-b:a', '80k', f'{ZIEL}/{b["id"]}.mp3'], check=True); print(b['id'], b['time'], flush=True)
-    eins = lambda b: ' {"id":%s,"time":%s,"lines":[%s]}' % (json.dumps(b['id']), b['time'], ','.join(json.dumps(l, ensure_ascii=False) for l in b['lines']))
+    eins = lambda b: ' ' + json.dumps(b, ensure_ascii=False)
     open(DATEI, 'w').write(kopf + 'export default [\n' + ',\n'.join(eins(b) for b in B) + '\n]\n')
 if 'check' in was:
     from faster_whisper import WhisperModel

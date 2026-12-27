@@ -80,6 +80,16 @@ for(const [i,m] of [...missions,null].entries()){
     })
   }
 }
+for(const id of ['s0','s1','s2','s3'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+{ // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
+  for(let phase=0;phase<600;phase+=7){
+    const g=create(missions[1]),go=(x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
+    Object.assign(g.player,{x:13,y:8});g.open=true;g.tick=phase
+    for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
+    go(12,9);for(let i=0;i<40;i++)step(g)
+    go(13,5);go(12,4);assert(!g.result,'seen in spite of the lure, start '+phase)
+  }
+}
 // The stick: diagonals of the picture are the axes of the grid.
 assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])
 const e=new Editor(missions[0])

@@ -21,7 +21,7 @@ for(const file of modules){
     .replace(/^export default /gm,'const defaultExport=')
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')
-    .replace("'art/vera.webp'",'assets.vera')
+    .replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
     .replace('src="logo.svg"', 'src="'+data('logo.svg')+'"')
   if(src.includes('export default '))exports.push('default:defaultExport')
   js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'

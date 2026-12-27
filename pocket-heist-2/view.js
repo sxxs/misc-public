@@ -519,7 +519,7 @@ function pad(g,p,x,y,time){
 }
 function robot(g,p,x,y,time,hero){
   const col=hero?cyan:red
-  const z=y-15+sin(time*2.4+p.x)*3.2
+  const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
   glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
     oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
@@ -543,7 +543,71 @@ function robot(g,p,x,y,time,hero){
     sprite('bot'+((i%16+16)%16),x,z,1.1)
     if(cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,col,1)
     else glow(x,z-33,16,10,col,.6)
+    if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
   }
+}
+// ---- the moment of success: the cores circle the thief in the beam of the ferry, the floor
+// answers in waves, and then it is gone. t: seconds, end: when the last chord falls, size 2 or 3.
+let lift=0
+const since=(t,a,d)=>clamp((t-a)/d,0,1),soft=u=>u*u*(3-2*u)
+const shake=({t,end,size})=>size*(5*Math.max(0,1-Math.abs(t-.6)*2.4)*(t>.6)+7*Math.max(0,1-(t-end)*1.3)*(t>end))
+function waves(g,{t,end,size}){
+  const starts=[[.6,cyan],...(size>2?[[1.8,green],[3,cyan],[4.2,green]]:[[1.8,green]]),[end,gold],[end+.25,'#fff3cf'],...(size>2?[[end+.6,gold],[end+1,green]]:[])]
+  c.save();c.globalCompositeOperation='lighter'
+  for(const p of g.objects){
+    const d=Math.hypot(p.x-g.player.x,p.y-g.player.y)
+    for(const [s,col] of starts){
+      const r=(t-s)*(s<end?6.5:11),k=1-Math.abs(d-r)/1.3
+      if(r<0||k<=0)continue
+      const [x,y]=iso(p.x,p.y)
+      c.globalAlpha=k*(s<end?.5:.85)*Math.max(.25,1-d/22);diamond(x,y,57,col+'66',col,2.5)
+    }
+  }
+  c.restore()
+}
+const chance=n=>{const a=sin(n*12.9898+4.1)*43758.5453;return a-Math.floor(a)}
+function burst(x,y,t,n,speed,seed,colors){
+  if(t<0||t>2.2)return
+  for(let i=0;i<n;i++){
+    const a=chance(seed+i*3)*tau,v=speed*(.35+.65*chance(seed+i*3+1)),slow=(1-Math.exp(-t*2.2))/2.2
+    const px=x+cos(a)*v*slow,py=y+sin(a)*v*slow*.8+90*t*t,k=(1-t/2.2)*(.6+.4*sin(t*31+i))
+    c.globalAlpha=Math.max(0,k);line([[px,py],[px-cos(a)*v*.07*(1-t/2.2),py-(sin(a)*v*.06-5*t)]],colors[i%colors.length],i%3?4:6.5)
+  }
+}
+function triumph(g,{t,end,size},view){
+  const [x,y]=iso(g.player.x,g.player.y),up=soft(since(t,1.1,end-1.2)),gone=Math.max(0,t-end)
+  lift=up*(size>2?120:85)+gone*gone*3400
+  c.save();c.globalCompositeOperation='lighter'
+  const wide=(26+44*soft(since(t,.6,.5))+10*sin(t*9)*.3+120*since(t,end,.12))*(1-soft(since(t,end+.3,.7))),k=since(t,.55,.25)*(1-since(t,end+.5,.6))
+  if(k>0){
+    for(const [w,a] of [[1,.3],[.55,.24],[.2,.3]]){
+      const f=c.createLinearGradient(x-wide*w,0,x+wide*w,0);f.addColorStop(0,'#4affba00');f.addColorStop(.5,w<.3?'#ffffff':'#7dffd8');f.addColorStop(1,'#4affba00')
+      c.globalAlpha=k*a;path([[x-wide*w,y+10],[x+wide*w,y+10],[x+wide*w*1.5,y-1500],[x-wide*w*1.5,y-1500]]);fill(f)
+    }
+    c.globalAlpha=k;glow(x,y,150+wide,80+wide*.4,green,.6)
+    for(let i=0;i<26;i++){ // dust that rises in the light
+      const u=(t*(.35+.3*chance(i+9))+chance(i+50))%1
+      c.globalAlpha=k*(1-u)*.9;rect(x+(chance(i+99)-.5)*wide*1.7,y-u*430,2.4,5+7*u,'#d5fff0')
+    }
+  }
+  const n=Math.max(g.total,3),h=y-52-lift
+  if(t>.7&&!gone)for(let i=0;i<n;i++){ // every core that was taken
+    const born=since(t,.7+i*.22,.5),a=t*(2.1+up*4)+i*tau/n,r=74-24*up
+    if(!born)continue
+    c.globalAlpha=born;const px=x+cos(a)*r,py=h+sin(a)*r*.42-(1-born)*-60
+    glow(px,py,44,34,gold,.8);diamond(px,py,9,'#ffd98a',"#fff",1.5)
+  }
+  c.globalAlpha=1
+  burst(x,y-40,t-.6,size*22,430,7,['#d5fff0',cyan,green])
+  burst(x,y-60-Math.min(lift,130),t-end,size*52,900,300,[gold,'#fff3cf',green,cyan])
+  if(size>2)for(let i=0;i<7;i++){ // all over the station
+    const p=g.objects[Math.floor(chance(i*17+3)*g.objects.length)],[a,b]=iso(p.x,p.y),s=t-end-.25-i*.24
+    if(s>0&&s<.4)glow(a,b-210,240,170,i%2?gold:cyan,.8*(1-s/.4))
+    burst(a,b-210,s,46,520,900+i*150,i%2?[gold,'#fff3cf','#ff8461']:[cyan,green,'#ffffff'])
+  }
+  const flash=.4*Math.max(0,1-Math.abs(t-.62)*7)+.95*Math.max(0,1-(t-end)*2.6)*(t>=end)
+  if(flash>0){c.globalAlpha=Math.min(1,flash);rect(-view.x/view.scale-40,-view.y/view.scale-40,view.width/view.scale+80,view.height/view.scale+80,'#eafff8')}
+  c.restore()
 }
 // The thief looks where it flies: a quick turn, the shorter way round.
 let turn=Math.PI*3/8,from=null
@@ -554,6 +618,7 @@ function steering(g,dt){
   if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
   from.x=p.x;from.y=p.y
   if(from.want===undefined)return
+  if(lift){turn+=dt*(2+lift*.05);return} // carried up it spins
   const d=Math.atan2(sin(from.want-turn),cos(from.want-turn))
   turn+=d*(1-Math.exp(-dt*13))
 }
@@ -640,6 +705,12 @@ export class View {
     this.following=false;this.shot=null
     this.x+=dx;this.y+=dy;this.keep()
   }
+  cheer(glory){ // close to the thief first, then the whole station
+    this.glory=glory
+    if(!glory){lift=0;return}
+    if(glory.t<glory.end-.05){this.look(this.game.player,this.natural*1.5);this.shot.y-=lift*.7}
+    else{const {left,top,w,h}=this.bounds;this.following=false;this.shot={x:left+w/2,y:top+h/2-30,scale:clamp(this.base*.95,...this.range)}}
+  }
   zoom(k,x=this.width/2,y=this.height/2,ride=true){
     const [lo,hi]=this.range
     if(this.following&&ride){this.want=clamp(this.want*k,lo,hi);return}
@@ -701,12 +772,14 @@ export class View {
     // The backdrop is far away, so it hardly moves; the cables are close and move more than the level.
     const mx=W/2-this.x-(left+w/2)*this.scale,my=H/2-this.y-(top+h/2)*this.scale
     if(this.back)this.back.style.transform='translate3d('+clamp(-mx*.09,-W*.07,W*.07).toFixed(1)+'px,'+clamp(-my*.09,-H*.07,H*.07).toFixed(1)+'px,0) scale(1.16)'
-    c.save();c.translate(this.x,this.y);c.scale(this.scale,this.scale)
+    c.save();const jolt=this.glory?shake(this.glory):0
+    c.translate(this.x+jolt*sin(t*71),this.y+jolt*cos(t*59));c.scale(this.scale,this.scale)
     c.drawImage(this.floor,left,top,w,h)
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
-    for(const b of g.guards)vision(g,b)
+    if(this.glory)waves(g,this.glory)
+    else for(const b of g.guards)vision(g,b)
     if(g.path.length){
       const pts=[g.player,...g.path].map(p=>iso(p.x,p.y))
       c.setLineDash([6,6]);line(pts,cyan,2.3);c.setLineDash([])
@@ -738,6 +811,7 @@ export class View {
         line([[a,d],iso(b.x+b.dx*(b.length||.75),b.y+b.dy*(b.length||.75))],gold,3)
       }
     }
+    if(this.glory)triumph(g,this.glory,this)
     const q=this.hover
     if(q&&g.level.rows[q.y]?.[q.x]&&(this.edit||!solid(g,q.x,q.y))){
       diamond(...iso(q.x,q.y),58,'#c7fcff30',this.edit?gold:cyan,2.5)

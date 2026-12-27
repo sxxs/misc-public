@@ -65,6 +65,18 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 #cloak.empty{color:#7d959c;border-color:#7d959c44}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:115px;padding:11px 18px;font-weight:600;border:1px solid var(--edge);border-radius:8px;background:#08121af5;text-align:center;pointer-events:none;max-width:90vw;width:max-content;box-shadow:0 5px 28px #0006}
 #toast:empty{display:none}
+#air{transition:opacity .7s}.cheering #air{opacity:.25}
+.cheering main,.cheering header,.cheering #toast{opacity:0;pointer-events:none;transition:opacity .3s}
+#glory{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:6}
+#glory h2{margin:0;font:italic 800 clamp(58px,12vw,150px)/.88 Cond,sans-serif;color:#fff;text-align:center;letter-spacing:.01em;text-shadow:0 0 26px #ffb126,0 0 80px #ff8a1ecc,0 5px 0 #a85800}
+#glory.big h2{font-size:clamp(68px,15.5vw,210px)}
+#glory span{display:block}#glory span:last-child{color:#ffc24d}
+#glory i{display:inline-block;animation:slam .42s cubic-bezier(.15,.9,.25,1) both}
+#glory span:first-child i:nth-child(1){animation-delay:0.000s}#glory span:first-child i:nth-child(2){animation-delay:0.045s}#glory span:first-child i:nth-child(3){animation-delay:0.090s}#glory span:first-child i:nth-child(4){animation-delay:0.135s}
+#glory span:last-child i:nth-child(1){animation-delay:0.240s}#glory span:last-child i:nth-child(2){animation-delay:0.285s}#glory span:last-child i:nth-child(3){animation-delay:0.330s}#glory span:last-child i:nth-child(4){animation-delay:0.375s}#glory span:last-child i:nth-child(5){animation-delay:0.420s}#glory span:last-child i:nth-child(6){animation-delay:0.465s}#glory span:last-child i:nth-child(7){animation-delay:0.510s}#glory span:last-child i:nth-child(8){animation-delay:0.555s}
+@keyframes slam{from{opacity:0;transform:scale(4.2) rotate(-7deg)}60%{opacity:1;transform:scale(.93)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#glory i{animation-duration:.01s}}
+.said{font-style:italic;color:#ffc98a}
 dialog{background:linear-gradient(145deg,#13232f,#081019 80%);box-shadow:0 22px 110px #000b;border:1px solid #7e9ab054;border-radius:16px;padding:32px;color:#f2f6f9;width:min(460px,94vw);max-height:90dvh}
 dialog::backdrop{background:#010710ab;backdrop-filter:blur(7px)}
 dialog .close{position:absolute;top:14px;right:14px}
@@ -191,3 +203,8 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .tools button{padding:0 4px;font-size:12px}
   .tools .palette button{min-width:0}
 }
+
+/* Something happens in her picture: it grows, and the text makes room. */
+.vera canvas{transform-origin:0 100%;transition:transform .4s,margin .4s;position:relative;z-index:1}
+.vera.scene canvas{transform:scale(1.65);margin-right:114px}
+@media(max-width:590px){.vera.scene canvas{transform:translateY(-14px) scale(2);transform-origin:0 100%;margin-right:112px}}

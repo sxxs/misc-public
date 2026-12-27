@@ -3,11 +3,11 @@ import {create,missions,action,step,at,validate,dirs,solid,trap} from './engine.
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
-import {audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {speak,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
-import {Briefing,face} from './briefing.js'
+import {Briefing,face,briefingText} from './briefing.js'
 
-const V='2.2.0'
+const V='2.3.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -19,6 +19,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
+let glory=null,said=''
 let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
 function toast(s){
@@ -102,6 +103,7 @@ dialog.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()
 })
 function setup(next,mission=level,brief=false){
+  if(glory)uncheer()
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
@@ -148,7 +150,7 @@ function help(){
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    <small>Version 2.2.0 · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+    <small>Version '+V+' · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
   const code=encode(payload)
@@ -203,6 +205,36 @@ function digit(d){
   else if(pin.length<3)pin+=d
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
 }
+// How large a success is celebrated: the very first mission and hard levels get everything.
+const great=()=>level===missions[0]||g.guards.length>3||g.total>4||g.tick>60*60
+const WORDS=['s0','s1','s2'] // what Vera says after each mission, s3 after a level from somebody else
+function cheer(){
+  const size=great()?3:2,k=missions.indexOf(level)
+  glory={t:0,size,end:size>2?5.4:3,id:WORDS[k]||'s3'}
+  said=''
+  const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
+  document.body.classList.add('cheering')
+  fetchVoice(glory.id);view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
+}
+function celebrate(dt){
+  glory.t+=dt
+  view.cheer(glory)
+  const box=$('#glory')
+  if(glory.t>=glory.end&&!box.innerHTML)
+    box.innerHTML='<h2 aria-label="Coup gelungen">'+['COUP','GELUNGEN'].map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>'
+  if(!said&&glory.t>glory.end+1.1){said=briefingText(glory.id);speak(glory.id)}
+  if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
+}
+function uncheer(){
+  glory=null;view.cheer(null)
+  $('#glory').innerHTML='';document.body.classList.remove('cheering')
+}
+// A tap or a key shortens it. The dialog comes a moment later, so that the same tap does not press a button there.
+for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
+  if(!glory)return
+  e.stopPropagation();e.preventDefault()
+  if(glory.t>.9)glory.t=Math.max(glory.t,glory.end+2.7)
+},true)
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=missions.indexOf(level)
   if(!r&&!g.stored){
@@ -214,10 +246,11 @@ function finish(){
       if(win&&num>=0)store('won'+num,true)
     }
   }
+  if(win&&!g.cheered){g.cheered=true;cheer();return}
   const title=win?'Coup gelungen':g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Datenkerne</p>'+
-    (win?'':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Datenkern lädt sie auf.</p>')+
+    (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Datenkern lädt sie auf.</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -487,7 +520,7 @@ function update(){
   for(const event of g.events){
     report(event)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
-    if(event==='lure')toast('Köder aktiv. Schnell in Deckung!')
+    if(event==='lure')toast('Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Datenkerne.')
@@ -532,15 +565,19 @@ function frame(now){
   if(!modal){
     time+=dt
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
-    const running=(mode==='play'||mode==='replay')&&!briefing
-    music(briefing?'brief':running?'play':mode==='edit'?'edit':'menu',g.alarm,!!g.cloak)
+    if(glory)celebrate(dt)
+  }
+  if(!modal){
+    const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
+    music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':'menu',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
     if(briefing){
       const done=briefing.step(dt),text=$('.vera p')
       if(text.textContent!==briefing.text)text.textContent=briefing.text
-      face($('.vera canvas'),time,briefing.line)
+      $('.vera').classList.toggle('scene',!!briefing.now.act) // something happens there: look here
+      face($('.vera canvas'),time,briefing.now)
       if(done)begin()
     }
     if(running){
@@ -568,4 +605,7 @@ window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],following:view.following,
-  camera:[view.x,view.y,view.scale],briefing:!!briefing,text:briefing?.text,result:g.result,where:(x,y)=>view.screen({x,y})})
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,result:g.result,where:(x,y)=>view.screen({x,y})})
+if(window.heist)window.heist.win=()=>{ // straight to the moment of success
+  Object.assign(g.player,g.objects.find(o=>o.t==='E'),{t:'S'});g.path=[];g.result='win';finish()
+}
