@@ -11,6 +11,13 @@ export const LANTERN = { ahead: .5, y: 1.4, r: 3.5 };
 export const MOON = { slope: .9, half: .4, from: 0, to: 8.4, speed: 1.1 }; // a slanted stripe: |x + slope * y - c| < half
 export const RULE = { hop: .15, per: .07, seen: 1.05, walk: 1.5, out: .55, warn: 1.5, lives: 3, caught: 1.5, meow: .8 };
 export const CALL = { ceil: [6.6, 7.2], desk: [8.6, 9.4], noise: [1.45, 1.45] }; // seconds until he stands in the room after a lamp is switched on or something was taken or pushed; switching off does not send him away
+/** The nights, from gentle to hard. short: he turns round in the middle, so one good place stays dark for the whole visit. tidy: whoever is caught has to push the cabinet again.
+ *  twice: the second look. In a short night he puts the lantern out at the door, before it shines under the table. see: how far ahead the dots show what will be dark (seconds after he has come in; 99 the whole visit, 0 only what is dark now). */
+export const NIGHTS = [
+  { warn: 3, seen: 1.7, walk: 1.05, out: .9, away: [10, 16], ceil: [15, 17], desk: [17, 19], noise: [4, 4], short: true, tidy: false, twice: false, see: 99, extras: false },
+  { warn: 3, seen: 2, walk: 1, out: .9, away: [10, 16], ceil: [14, 16], desk: [16, 18], noise: [3.8, 3.8], short: false, tidy: false, twice: false, see: 2.6, extras: false },
+  { warn: 2.7, seen: 1.7, walk: 1.1, out: .8, away: [9, 15], ceil: [12, 14], desk: [14, 16], noise: [2.9, 2.9], short: false, tidy: false, twice: false, see: 1.5, extras: true },
+  { warn: RULE.warn, seen: RULE.seen, walk: RULE.walk, out: RULE.out, away: [8, 14], ...CALL, short: false, tidy: true, twice: true, see: 0, extras: true }];
 export const NEED = { ceil: .2, desk: .2, push: 1.8, key: 1.8, uhr: 2, hut: 1.8, pet: 2.4, exit: 1.7 };
 export const LOOT = { key: { x: 1.25, y: 1.45 }, uhr: { x: .5, y: 1.22 }, hut: { x: 5.35, y: 4.05 } };
 const { abs, max, min, sqrt, hypot } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -53,8 +60,8 @@ export const lit = (w, p = w.bat) => lights(w).some(l => shines(w, l, p));
 export const handy = w => lights(w).some(l => l.id !== 'moon' && shines(w, l, w.bat));
 
 // ---- world ----
-export function createWorld({ seed = 1, extras = false } = {}) {
-  return { t: 0, s: seed >>> 0 || 1, extras, lives: RULE.lives, over: null, events: [], on: { ceil: false, desk: false }, cab: { x: ROOM.cab.A, at: 'A', move: false }, got: {}, visits: 0, seen: 0, act: null, idle: 0,
+export function createWorld({ seed = 1, night = 4, extras = night < 4 && NIGHTS[night - 1].extras } = {}) {
+  return { night, r: NIGHTS[night - 1], t: 0, s: seed >>> 0 || 1, extras, lives: RULE.lives, over: null, events: [], on: { ceil: false, desk: false }, cab: { x: ROOM.cab.A, at: 'A', move: false }, got: {}, visits: 0, seen: 0, act: null, idle: 0,
     bat: { at: 'door', x: 5.35, y: 3, from: null, k: 1, time: 1, next: null, still: 0 },
     ghost: { in: false, x: 5.6, dir: -1, lit: true, mode: 'away', T: 10, plan: [], wait: 0, sham: false, called: false, pet: 0 },
     cat: extras ? { at: 'cabT', x: ROOM.cab.A, y: 2, to: null, k: 0, wait: 9, up: 0, purr: 0, ears: false, last: -9 } : null,
@@ -113,7 +120,7 @@ function act(w) {
 }
 
 // ---- the ghost ----
-function call(w, id) { const g = w.ghost; if (g.in) return; g.T = min(g.T, between(w, ...CALL[id])); g.called = true; g.sham = false; }
+function call(w, id) { const g = w.ghost; if (g.in) return; g.T = min(g.T, between(w, ...w.r[id])); g.called = true; g.sham = false; }
 // Every round comes to the left wall, so no place is safe for all of it; only the rhythm differs. A stop: [x, seconds, 'out', direction he looks]
 const ROUNDS = { full: [[.55, .5]], feint: [[2.7, .5], [3.9, .3], [.55, .4]], slow: [[4.2, .7], [1.8, .6], [.55, .3]], back: [[.55, .3], [3.4, .5], [1, .4]] };
 // TWICE: once more, just when she feels safe. For a moment his light reaches under the table, the cord and the top of the cabinet at the same time, so whoever only
@@ -122,32 +129,32 @@ const ROUNDS = { full: [[.55, .5]], feint: [[2.7, .5], [3.9, .3], [.55, .4]], sl
 // never together with moon or cat (w.fuss).
 const TWICE = { A: [[2.6, .5, '', -1], [2.6, .7, '', 1], [.55, .3]], B: [[.55, .4], [5.15, 1.2, '', 1]] };
 function ghost(w) {
-  const g = w.ghost, bright = w.on.ceil || w.on.desk;
+  const g = w.ghost, R = w.r, bright = w.on.ceil || w.on.desk;
   if (g.mode === 'catch') {
-    const c = w.cab; g.wait -= DT; if (c.at === 'B') { c.move = true; c.x = ROOM.cab.B + (ROOM.cab.A - ROOM.cab.B) * clamp(1 - g.wait / RULE.caught, 0, 1); } // he tidies up
-    if (g.wait > 0) return; Object.assign(c, { at: 'A', x: ROOM.cab.A, move: false }); w.lives--; w.seen = 0; Object.assign(g, { in: false, mode: 'away', T: 11, sham: false, called: false }); Object.assign(w.bat, { at: 'door', x: 5.35, y: 3, k: 1, next: null }); const id = Object.keys(w.got).pop(); if (id) { delete w.got[id]; say(w, 'takeback', { id }); } say(w, 'gone'); if (w.lives <= 0) { w.over = 'lost'; say(w, 'lost'); } return;
+    const c = w.cab; g.wait -= DT; if (R.tidy && c.at === 'B') { c.move = true; c.x = ROOM.cab.B + (ROOM.cab.A - ROOM.cab.B) * clamp(1 - g.wait / RULE.caught, 0, 1); } // he tidies up
+    if (g.wait > 0) return; if (R.tidy) Object.assign(c, { at: 'A', x: ROOM.cab.A, move: false }); w.lives--; w.seen = 0; Object.assign(g, { in: false, mode: 'away', T: 11, sham: false, called: false }); Object.assign(w.bat, { at: 'door', x: 5.35, y: 3, k: 1, next: null }); const id = Object.keys(w.got).pop(); if (id) { delete w.got[id]; say(w, 'takeback', { id }); } say(w, 'gone'); if (w.lives <= 0) { w.over = 'lost'; say(w, 'lost'); } return;
   }
   if (!g.in) {
     const was = g.T; g.T -= DT;
-    if (was > RULE.warn && g.T <= RULE.warn) { g.sham = !g.called && w.visits > 0 && rnd(w) < .25; say(w, 'glow'); }
+    if (was > R.warn && g.T <= R.warn) { g.sham = !g.called && w.visits > 0 && rnd(w) < .25; say(w, 'glow'); }
     // is the cabinet at B he stops and wonders, and his light falls under the table
-    if (g.sham && g.T < RULE.warn - 1.3) { g.sham = false; g.T = between(w, 5, 8); say(w, 'past'); return; }
-    if (g.T > 0) return; w.visits++; if (w.cat) w.cat.ears = false; w.fuss = w.moon.on ? 'moon' : w.cat?.to ? 'cat' : null; const r = rnd(w), twice = !w.fuss && w.visits > 1 && (!w.twice || r < .4); if (twice) { w.twice = true; w.fuss = 'twice'; }
-    g.in = true; g.x = 5.75; g.dir = -1; g.mode = 'walk'; g.wait = 0; g.plan = (w.visits === 1 ? ROUNDS.full : twice ? TWICE[w.cab.at] : r < .5 ? ROUNDS.full : r < .7 ? ROUNDS.feint : r < .85 ? ROUNDS.slow : ROUNDS.back).map(p => [...p]); if (w.cab.at === 'B') g.plan.unshift([3.2, 1.1, '', -1]); g.called = false; g.plan.push([5.8, 0, 'out']); say(w, 'enter');
+    if (g.sham && g.T < R.warn - 1.3) { g.sham = false; g.T = between(w, 5, 8); say(w, 'past'); return; }
+    if (g.T > 0) return; w.visits++; if (w.cat) w.cat.ears = false; w.fuss = w.moon.on ? 'moon' : w.cat?.to ? 'cat' : null; const r = rnd(w), twice = R.twice && !w.fuss && w.visits > 1 && (!w.twice || r < .4); if (twice) { w.twice = true; w.fuss = 'twice'; }
+    g.in = true; g.x = 5.75; g.dir = -1; g.mode = 'walk'; g.wait = 0; g.plan = (R.short ? [[w.cab.x + 1.1, .9]] : w.visits === 1 ? ROUNDS.full : twice ? TWICE[w.cab.at] : r < .5 ? ROUNDS.full : r < .7 ? ROUNDS.feint : r < .85 ? ROUNDS.slow : ROUNDS.back).map(p => [...p]); if (w.cab.at === 'B' && !R.short) g.plan.unshift([3.2, 1.1, '', -1]); g.called = false; g.plan.push([5.8, 0, 'out']); say(w, 'enter');
   }
-  g.lit = !bright; look(w); if (g.mode === 'catch') return;
+  g.lit = !bright && !(R.short && g.dir > 0 && g.x > 5.05); look(w); if (g.mode === 'catch') return;
   if (g.pet > 0) { g.pet -= DT; return; }
   const lamp = w.on.ceil ? 'ceil' : w.on.desk ? 'desk' : null; // a burning lamp comes first, always
-  if (lamp) { if (walk(w, LAMP[lamp].x)) { g.wait += DT; if (g.wait >= RULE.out) { g.wait = 0; w.on[lamp] = false; say(w, 'out', { id: lamp }); } } else g.wait = 0; return; }
+  if (lamp) { if (walk(w, R.short ? max(LAMP[lamp].x, w.cab.x + 1.1) : LAMP[lamp].x)) { g.wait += DT; if (g.wait >= R.out) { g.wait = 0; w.on[lamp] = false; say(w, 'out', { id: lamp }); } } else g.wait = 0; return; }
   const p = g.plan[0]; if (!walk(w, p[0])) return; if (p[3]) g.dir = p[3]; if ((g.wait += DT) < p[1]) return; g.wait = 0; g.plan.shift();
-  if (p[2]) { g.in = false; g.mode = 'away'; g.T = between(w, 8, 14); w.seen = 0; say(w, 'leave'); }
+  if (p[2]) { g.in = false; g.mode = 'away'; g.T = between(w, ...R.away); w.seen = 0; say(w, 'leave'); }
 }
-function walk(w, x) { const g = w.ghost, d = x - g.x, v = RULE.walk * DT; if (abs(d) <= v) { g.x = x; return true; } g.dir = d > 0 ? 1 : -1; g.x += g.dir * v; return false; }
+function walk(w, x) { const g = w.ghost, d = x - g.x, v = w.r.walk * DT; if (abs(d) <= v) { g.x = x; return true; } g.dir = d > 0 ? 1 : -1; g.x += g.dir * v; return false; }
 function look(w) {
   const g = w.ghost; if (!lit(w)) { w.seen = max(0, w.seen - DT * 1.5); return; }
   if (catHere(w, 'cabT') && w.bat.at === 'cabT' && w.bat.k >= 1 && !w.cat.ears) { w.cat.ears = true; g.pet = 1.9; w.cat.wait = 3.2; w.seen = 0; return say(w, 'miez'); } // a shadow with pointed ears
   if (g.pet > 0 && w.cat?.at === 'cabT' && w.bat.at === 'cabT') return;
-  if (!w.seen) say(w, 'huh'); w.seen += DT; if (w.seen >= RULE.seen) { stop(w); for (const id in LAMP) if (w.on[id]) { w.on[id] = false; say(w, 'out', { id }); } g.mode = 'catch'; g.wait = RULE.caught; g.lit = true; if (w.cab.at === 'B') say(w, 'tidy'); g.dir = w.bat.x < g.x ? -1 : 1; say(w, 'caught'); }
+  if (!w.seen) say(w, 'huh'); w.seen += DT; if (w.seen >= w.r.seen) { stop(w); for (const id in LAMP) if (w.on[id]) { w.on[id] = false; say(w, 'out', { id }); } g.mode = 'catch'; g.wait = RULE.caught; g.lit = true; if (w.r.tidy && w.cab.at === 'B') say(w, 'tidy'); g.dir = w.bat.x < g.x ? -1 : 1; say(w, 'caught'); }
 }
 
 // ---- what gets in the way. Always announced, at most one of moon, jumping cat and second look in every visit. The meow is no accident: she sat down beside her ----
@@ -164,4 +171,11 @@ function cat(w) {
 function moon(w) {
   const m = w.moon; if (m.on) { m.c += MOON.speed * DT; if (m.c > MOON.to) { m.on = false; m.wait = between(w, 22, 34); say(w, 'cloud'); } return; }
   if ((m.wait -= DT) > 0) return; if (!free(w, 'moon')) { m.wait = 1; return; } take(w, 'moon'); m.on = true; m.c = MOON.from; say(w, 'moon');
+}
+
+/** What the dots show: for every place the seconds of light it gets in the visit that is coming or going on, as far ahead as the night lets her see. */
+export function ahead(w) {
+  const st = stations(w), sum = {}, u = structuredClone(w); u.events = []; for (const id in st) sum[id] = 0; const end = w.r.see + (w.ghost.in ? 0 : max(0, w.ghost.T)); let was = u.ghost.in;
+  for (let i = 0; i < min(end, 20) * 60; i++) { step(u); u.seen = 0; if (was && !u.ghost.in) break; was = u.ghost.in; if (u.ghost.in && i % 6 === 0) for (const id in st) if (lit(u, { x: st[id][0], y: st[id][1] })) sum[id] += .1; }
+  return sum;
 }

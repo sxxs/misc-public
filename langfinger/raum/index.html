@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Graf Langfinger: Testraum</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:search" content="A playable test room of the stealth game Graf Langfinger. A small bat hops between fixed places in a castle chamber; in lamp light her shadow has hands and can steal, in the dark she is safe from a sleepy ghost with a lantern. Flat inks, violet night, amber light. A second version adds a kitten and moonlight.">
+<meta name="claude:search" content="A playable test room of the stealth game Graf Langfinger. A small bat hops between fixed places in a castle chamber; in lamp light her shadow has hands and can steal, in the dark she is safe from a sleepy ghost with a lantern. Flat inks, violet night, amber light. Four nights, from gentle to hard; the third adds a kitten and moonlight.">
 <meta name="theme-color" content="#090818"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="../font.css">
 <style>
@@ -22,7 +22,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #menu{right:8px}#mute{right:56px}#mute .off{display:none}#mute[aria-pressed=true] .off{display:inline}#mute[aria-pressed=true] .on{display:none}
 #card{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);background:#090818c4;overflow:auto;touch-action:pan-y}
 #card>div{width:min(100%,400px);display:grid;gap:14px;text-align:center}
-h1{font-size:44px;line-height:1;font-weight:400}#card p{text-wrap:balance}#card .rule{color:#cfc9f2}
+h1{font-size:44px;line-height:1;font-weight:400}#card p{text-wrap:balance}#nights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#nights [aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--ink)}#new{min-height:2.6em}#card .rule{color:#cfc9f2}
+@media (max-height:440px){#card>div{width:min(100%,620px);gap:8px;font-size:18px}h1{font-size:30px}#new{min-height:0}button{min-height:46px}}
 </style>
 </head>
 <body>
@@ -34,8 +35,9 @@ h1{font-size:44px;line-height:1;font-weight:400}#card p{text-wrap:balance}#card 
   <h1>Testraum</h1>
   <p id="text">Im Licht hat dein Schatten Hände, aber der Geist sieht dich. Im Dunkeln bist du sicher, kannst aber nichts greifen.</p>
   <p class="rule" id="rule">Wischen: zum nächsten Platz huschen. Tippen: etwas tun.</p>
-  <button class="gold" id="go" data-extras="0">Nur mit dem Geist</button>
-  <button id="cat" data-extras="1">Mit Katze und Mondlicht</button>
+  <div id="nights" role="group" aria-label="Nacht wählen"><button data-n="1" aria-label="Nacht 1">1</button><button data-n="2" aria-label="Nacht 2">2</button><button data-n="3" aria-label="Nacht 3">3</button><button data-n="4" aria-label="Nacht 4">4</button></div>
+  <p id="new"></p>
+  <button class="gold" id="go">Nacht 1 spielen</button>
   <button id="back" hidden>Weiterspielen</button>
 </div></section>
 <script type="module" src="./main.js"></script>
