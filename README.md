@@ -4,6 +4,17 @@ Public projects and demos - deployed via GitHub Pages
 
 ## Projects
 
+### [Formidable!](formidable/)
+
+Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine Überraschung.
+
+**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.0.0
+
+- Kreativ und Tagesauftrag zum Alleinspielen, mit eigener Galerie und PNG-Export
+- Gleichgedacht und Kopfkino für zwei Personen am selben Gerät
+- Wackelwerk mit Schwerkraft und fünf Sekunden Standprobe
+- Statische ES-Module, lokal eingebundene Schriften und Matter.js. Tests mit `node formidable/test.mjs` (Node 22.18+)
+
 ### [Tipp dich raus!](ausreden/)
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
