@@ -2,6 +2,8 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Der zweite Akt beginnt', 'Umbau bei offenem Vorhang. Auch direkt: ?akt=2', 'umbau', /^@kratzer/, /^@umbau dunkel/, { merk: ['eis'] }],
+  ['Schluss vom ersten Akt', 'Alle verbeugen sich, nur eine nicht. Auch direkt: ?akt=1', 'applaus', /^@reihe steht/, /^@ton rums/, { merk: ['draussen'] }],
   ['Folge 11: Drei Gurte', 'Neue Straße, neuer Held. Es ist rot, und in der Mitte sitzt noch jemand', 'rot', /^@licht aus/, /^Und wir laufen ihr/, { merk: ['eis'] }],
   ['Folge 11: Bauleitung', 'Die Weste, der Turm aus Stühlen und Opa, der sich beinahe setzt', 'weste', /^@weste/, /^Na, die Bauleitung/, { merk: ['eis'] }],
   ['Folge 11: Pst, Opa', 'Fünf Durchsagen, alle halten sich daran. Zuletzt eine, die keine sein sollte', 'durchsage', /^@koepfe dach/, /^Wir haben nichts gehört/, { merk: ['durchsage'] }],

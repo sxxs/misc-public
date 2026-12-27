@@ -1,6 +1,6 @@
 # Folge 11: Nach Ihnen
 #
-# Format: siehe folge-1.txt. Hier beginnt der zweite Akt: neuer Ort, neuer Held, neue Figuren. Man versteht alles ohne die Folgen 1 bis 10, und keine Figur aus dem Museum kommt vor.
+# Format: siehe folge-1.txt. Hier beginnt der zweite Akt: neuer Ort, neuer Held, neue Figuren. Man versteht alles ohne die Folgen 1 bis 10, und nach dem Umbau (Szene umbau, js/umbau.js) kommt keine Figur aus dem Museum vor.
 #
 # Das Problem in einem Satz: Du hast ins Funkgerät gesagt, dass wir Zeit haben, und seitdem will keiner zuerst fahren.
 # Jede Ansage wird zu gut befolgt. Bisher redete der Held über sich und stritt ab. Dieser hier spricht für andere: Er sagt an, beruhigt, ruft hinüber.
@@ -103,6 +103,31 @@
 #
 # Titel, Kurznamen und Wege für js/folgen.js: { nr: 11, wort: 'Ampel', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', kurz: { rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' }, wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] }
 # Vorher gehört sein muss (VORHER in pruefen.mjs): „Stehen bleiben!“ braucht „Wohin denn?“, „Da ist doch der Knopf“ braucht „Wer auf den Knopf drückt“, „Dann dürft ihr drücken“ braucht „Wer auf den Knopf drückt“, „Worauf denn“ braucht „Bitte warten“, „Ich drücke nicht“ braucht „Ich trage nicht“, „Man weiß nie, wann es grün wird“ und „Ich muss auflegen“ brauchen „Geh du bitte ran“, „Langsam sehe ich rot“ braucht „Ich sehe immer noch Rot“, „Keine Eile“ braucht „Wir haben ja Zeit“.
+
+== umbau Umbau
+# Der zweite Akt beginnt mit einem Umbau bei offenem Vorhang. Brömmel steht im Museum und passt auf. Hinter seinem Rücken fliegt es an Seilen davon, Stück für Stück. Es gehört noch nicht zur Geschichte: Danach kommt aus dem Museum keiner mehr vor.
+@umbau saal
+@kratzer
+@zwischentitel Zweiter Akt|Rot ist Rot|2400|ohne
+@musik funk
+> Vorhang auf! | milde ohne
+@vorhang auf
+@warte .4
+BRÖMMEL (streng): Hier kommt nichts weg. Ich passe auf.
+@umbau weg
+BRÖMMEL (froh): Bei mir ist noch nie etwas weggekommen.
+@umbau dreht
+BRÖMMEL (schreck): Wo ist mein Museum?
+> Das hängt da oben. | milde ohne
+@umbau hoch
+BRÖMMEL (glaubt): Gut. Kunst muss hängen.
+# Jetzt kommt die Straße: Die Wiese wird ausgerollt wie ein Teppich, der Himmel fällt herunter, das Haus kommt von rechts, der Eiswagen von links. Zuletzt fällt direkt neben ihm eine Ampel vom Himmel. Sie ist aus.
+@umbau strasse
+BRÖMMEL (prueft): Eine Ampel? Die ist ja aus.
+> Im Dunkeln geht sie an. Licht aus! | milde ohne
+# Ein Scheinwerfer nach dem anderen geht aus. Klack, klack, klack.
+@musik aus
+@umbau dunkel
 
 == rot Wir haben Zeit
 @ort strasse mittag

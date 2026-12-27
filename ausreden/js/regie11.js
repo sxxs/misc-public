@@ -15,6 +15,7 @@ import { huhn, leute, POSE11, greift } from './figuren11.js';
 import { SCHUSS_A, PLATZ11 } from './strassenort.js';
 import { KLAPPE, FENSTER } from './wagen.js';
 import { laufend } from './folge.js';
+import { umbau, zustandUmbau } from './umbau.js';
 
 const TAKT = 1 / 12, f = n => B.fig[n], r = () => B.st.ort(), hier = () => B.ortIst() === 'strasse', szene = () => laufend()?.szene, FIG = ['HELD', 'OPA', 'LEHNE'];
 export const SCHUSS11 = { ...SCHUSS_A, tafel11: [2, 3.6, 8, 2, 3.5, -.5], autos11: [-15.7, 1.95, 10.2, -15.7, 1.85, -.6], juckt11: [-6.4, 4.15, 8.6, -6.4, 4.05, .5], kurz11: [-28.95, 2.4, 6.9, -28.95, 2.25, -1.4],
@@ -258,6 +259,7 @@ tastenSeite(tastenSeite11);
 export const zielZ = n => hier() ? wandert.get(f(n))?.z : undefined;
 
 export const befehle11 = {
+  umbau: (a, zack, regie) => umbau(a[0], zack, befehle11.ort, regie),
   ort(a, zack, regie) { regie.ort(a); Q.genutzt = true; const A = r(); A.stunde(A.zeit); if (!Object.getOwnPropertyDescriptor(A, 'schutz')?.get) Object.defineProperty(A, 'schutz', { get: schutz, configurable: true }); A.ampel.setz('rot', true); A.funk.zu(null, true); A.funk.lampe(false); A.voegel('sitzen', true); A.weste(szene() === 'rot' || szene() === 'weste'); henne().schlaeft(false, true); henne().funk(false, true); B.licht(0, 2.6, .9, 1); if (zack || !B.st.hell) B.st.hell = 1; if (['reihe', 'eis', 'durchsage', 'gerecht', 'spaeter', 'stoerung']
     .includes(szene())) A.stapel(true, true); A.stuhl(['rot', 'weste'].includes(szene())); A.topf(['spaeter', 'stoerung'].includes(szene())); /* where it stood last */ A.kabine.schluessel(szene() !== 'rot', true); /* it hangs on its hook until the end */ menge('sitzen', true); stimmen(); },
   licht(a, zack, regie) { regie.licht(a); if (a[0] === 'aus') B.st.hell = B.st.hellZ; },
@@ -342,4 +344,4 @@ B.schritte.add(n => { for (const [a, w] of wandert) schritt(a, w); if (!hier()) 
 export function bildnis11() { B.setzOrt('strasse', 'nachmittag'); r().zurueck(); r().weste(false); Q.genutzt = true; r().ampel.setz('rot', true); f('HELD').weste(true, true); B.auf('HELD', .4, { sofort: 1, z: 1 }); const h = f('HELD'); h.sofort({ ...RUHE.HELD, tilt: .05, lookX: 0, lookY: 0, lid: .1, browA: 0, browY: .02 }); h.sagMund('grins'); h.angst = 0; h.rutschZ = h.rutsch = 0; B.schuss([.4, 2.35, 7.8, .45, 2.3, 0], true); B.licht(0, 2.6, .9, 1); B.st.spotAus = false; }
 
 /* the state in short, for the test that resumes at every line */
-export const zustand11 = () => { const A = r(), an = m => +!!m; return JSON.stringify({ wer: FIG.map(n => { const o = Q.platz[n]; return `${n[0]}${f(n).g.visible ? o && !Q.imWagen && Q.klappe !== n ? o.x.toFixed(1) + '/' + o.z.toFixed(1) : 'da' : '-'}`; }).join(' '), wagen: an(Q.imWagen), klappe: Q.klappe ?? 0, form: Q.formName ?? 0, koepfe: Q.form?.p.map(o => o.kopf + o.arm).join() ?? 0, funk: an(Q.funkHand), mikro: an(Q.mikro), telefon: Q.telefon ?? 0, schlaeft: an(Q.schlaeft), stimme: [an(Q.funkStimme), Q.kurzStimme ?? 0], haltung: ['HELD', 'OPA', 'LEHNE'].map(n => n === 'OPA' && Q.verbeugt ? 'null' : f(n).haltung11 ?? 'null').map(t => t.slice(0, 14)).join('|'), huhn: hier() && henne().art, ort: hier() && A.zustand() /* the test also looks before the street is built */ }); };
+export const zustand11 = () => { if (szene() === 'umbau') return JSON.stringify(zustandUmbau()); const A = r(), an = m => +!!m; return JSON.stringify({ wer: FIG.map(n => { const o = Q.platz[n]; return `${n[0]}${f(n).g.visible ? o && !Q.imWagen && Q.klappe !== n ? o.x.toFixed(1) + '/' + o.z.toFixed(1) : 'da' : '-'}`; }).join(' '), wagen: an(Q.imWagen), klappe: Q.klappe ?? 0, form: Q.formName ?? 0, koepfe: Q.form?.p.map(o => o.kopf + o.arm).join() ?? 0, funk: an(Q.funkHand), mikro: an(Q.mikro), telefon: Q.telefon ?? 0, schlaeft: an(Q.schlaeft), stimme: [an(Q.funkStimme), Q.kurzStimme ?? 0], haltung: ['HELD', 'OPA', 'LEHNE'].map(n => n === 'OPA' && Q.verbeugt ? 'null' : f(n).haltung11 ?? 'null').map(t => t.slice(0, 14)).join('|'), huhn: hier() && henne().art, ort: hier() && A.zustand() /* the test also looks before the street is built */ }); };

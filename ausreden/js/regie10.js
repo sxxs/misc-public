@@ -13,8 +13,8 @@ import { jahreskarte as karteBild } from './figuren9.js';
 import { sockeKarte } from './moebel.js';
 import { klemmbrettKarte } from './dach.js';
 import { staub } from './federn.js';
-import { fx } from './ton.js';
-import { warte, jetzt } from './uhr.js';
+import { fx, an as an10 } from './ton.js';
+import { warte, jetzt, pausiert } from './uhr.js';
 import { LAUNE } from './figuren.js';
 import { laufend } from './folge.js';
 
@@ -23,6 +23,7 @@ let Q = {}, koerper = [], alt = new Map(); const wandert = new Map();
 const an = (p, m, x, y, z) => { put(p, m, x, y, z); koerper.push(m); return m; }, weg = m => { if (m) { m.removeFromParent(); dispose(m); koerper = koerper.filter(k => k !== m); } return null; };
 /* everything this episode does to a figure is undone here: at every change of place, and when the episode is over */
 export function raeume10() {
+  if (Q.hell) Object.assign(Q.hell.l, { himmel: Q.hell.himmel, spot: Q.hell.spot });
   wandert.clear(); for (const m of koerper) { m.removeFromParent(); dispose(m); } koerper = []; for (const [a, s] of alt) a.g.scale.copy(s); alt.clear();
   for (const k in B.fig) { const a = B.fig[k]; if (a.liegt || a.gekippt) { a.g.rotation.set(0, 0, 0); a.g.position.y = 0; } a.liegt = a.gekippt = a.steif = null; if (a.fest) { a.fest = null; a.sofort({ y: 0, lean: 0, sq: 0, nod: 0, tilt: 0 }); } a.body.visible = true; a.starr = a.schlaeft = false; a.armL?.position.setZ(a.armZ ?? a.armL.position.z); delete a.armZ; }
   if (Q.genutzt) { f('BRÖMMEL').hut.rotation.z = 0; f('DINO').eyes[0].g.scale.setScalar(1); f('BRÖMMEL').hut.visible = f('BRÖMMEL').block.visible = true; f('HELD').haare.visible = true; if (f('HELD').traegt === true) f('HELD').traegt = false; f('HELD').beide = null; f('BRÖMMEL').traegt = false; f('STATUE').scheitel = 4.4; for (const m of f('MUTTER')?.tasche ?? []) m.visible = true; } if (Q.g) { Q.g.removeFromParent(); dispose(Q.g); } Q = {};
@@ -252,7 +253,7 @@ export function nachAuf10(a) {
 }
 
 /* ---------- shots ---------- */
-export const SCHUSS10 = { ...Ha.SCHUSS_A, ...Gt.SCHUSS_A, ...Fa.SCHUSS_A, bett10: [2.75, 2.6, 9.4, 2.75, 2.25, -1], zaehl10: [1.2, 2.8, 12.4, 1.2, 2.5, -.5], berg10: [-4, 3.1, 9, -4, 2.75, -.5], sockel10: [-6.6, 3.05, 4.9, -6.55, 1.55, -.6], tuerweit: [.5, 3, 14.4, .5, 3.05, 0], klinke10: [-1.35, 2.2, 6.6, -1.35, 2.2, .6], draussen10: [-1.2, 3, 14.2, -1.2, 3.05, 0], socke10: [-1.45, 1.95, 4.6, -1.45, 1.75, .8] };
+export const SCHUSS10 = { reihe10: [-.2, 3, 16.6, -.2, 2.7, 0], ...Ha.SCHUSS_A, ...Gt.SCHUSS_A, ...Fa.SCHUSS_A, bett10: [2.75, 2.6, 9.4, 2.75, 2.25, -1], zaehl10: [1.2, 2.8, 12.4, 1.2, 2.5, -.5], berg10: [-4, 3.1, 9, -4, 2.75, -.5], sockel10: [-6.6, 3.05, 4.9, -6.55, 1.55, -.6], tuerweit: [.5, 3, 14.4, .5, 3.05, 0], klinke10: [-1.35, 2.2, 6.6, -1.35, 2.2, .6], draussen10: [-1.2, 3, 14.2, -1.2, 3.05, 0], socke10: [-1.45, 1.95, 4.6, -1.45, 1.75, .8] };
 const CUT = ['bettfern10', 'socke10', 'klinke10', 'sockel10', 'dino10', 'berg10', 'fahrt10'], NAH = [...CUT, 'bett10'];
 /* what is typed over a close-up: strip and stamps stay away from the faces */
 export const nah10 = () => NAH.includes(Q.schuss);
@@ -272,6 +273,7 @@ export function getippt10(t, zack) { if (/^Muss das denn/.test(t)) { const b = f
 export const befehle10 = {
   tuer: (a, zack) => tuer(a[0], zack),
   bett: (a, zack) => bettTut(a[0], zack),
+  reihe: (a, zack) => reihe(a[0], zack || a[0] === 'steht'),
   stimme: a => { Q.stimme = true; R.quelle(a[0], Gt.anlagePunkt, { x: Gt.klingelPunkt()[0], blick: .7, r: innerHeight * .035, nah: true }); },
   klingelt: (a, zack) => klingelt(a[0], zack),
   socke: (a, zack) => { Q.genutzt = true; return socke(a[0], zack); },
@@ -310,6 +312,20 @@ export const befehle10 = {
 };
 /* Belly first through the crack: he makes himself flat and then even flatter */
 async function zwaengt(x, z) { const b = f('BRÖMMEL'), h = f('HELD'), q = b.g.scale.y; geht('HELD', -1.75, .6, .5); b.setz({ lookX: -1, armL: -2.6, foreL: -.2, armR: 2.6, foreR: .2, ...LAUNE.streng }); alt.has(b) || alt.set(b, b.g.scale.clone()); const x0 = b.P.x; if (!await lauf(12, p => { const e = weich(p), d = Math.abs(x0 + (x - x0) * e - Gt.scheibePunkt()[0]); b.g.scale.x = q * (d < .7 ? .5 + .7 * d : 1); b.sofort({ x: x0 + (x - x0) * e, lean: d < .6 ? .1 : 0 }); b.g.position.x = b.P.x; if (p > .5 && h.Z.x > -2.5) { geht('HELD', -3.75, .6, .4); h.setz({ lookX: 1 }); } })) return; rund('BRÖMMEL'); fx.plopp(); b.setz({ ...RUHE['BRÖMMEL'], ...LAUNE.froh, lean: 0, x, lookX: 1 }); if (z !== undefined) b.g.position.z = z; }
+
+/* ---------- the curtain call: the end of act 1 ---------- */
+/* Everybody stands in a row and bows, only the statue does not. Then the bed rolls past, the two in it are still on their way */
+const REIHE = { FREMDER: [-6.1, -.35], KOWALKE: [-5.1, .5], ZAHL: [-3.35, .35], SCHACHT: [-1.5, .5], 'BRÖMMEL': [.55, .5], STATUE: [2.85, .4], DINO: [5.3, -.75] }, WAGEN = 1.75, VORN = -2.7 /* there it hides neither Brömmel nor the statue */;
+const buecke = { sq: -.24, nod: -.42, lid: .95, lookY: -.8 };
+async function reihe(z, zack) {
+  const s = f('STATUE'), h = f('HELD'), b = bett(), wer = Object.keys(REIHE).filter(n => n !== 'STATUE' && n !== 'DINO');
+  if (z === 'steht') { Q.genutzt = true; b.g.position.z = WAGEN; b.decke('zwei', true); b.teppich?.(true); b.knoten(true); mutterSchlaeft('mama'); kindSchlaeft(); b.setzX(11.8); liegende(); for (const n in REIHE) { const a = f(n), [x, zz] = REIHE[n]; a.frisch?.(); a.g.visible = true; hin(a, x, zz); a.sofort({ ...gerade, ...RUHE[n], ...LAUNE.froh, lid: .08, lean: 0, lookX: 0 }); } halte(s, steif({ ...LAUNE.streng, lean: 0, armL: -.32, foreL: .3 }), true); const l = B.st.ort().licht; Q.hell = { l, himmel: l.himmel, spot: l.spot }; l.himmel = ['#fff0dc', '#9a7868', 2.1]; l.spot = ['#fff0c8', 95]; B.licht(0, 2.8, .8, 1); /* the evening is over: full light */ f('DINO').vorn?.(false); f('BRÖMMEL').lampe.visible = false; Q.klatscht = 1; return; }
+  if (z === 'verbeugt') { if (zack) return; const mitte = REIHE.SCHACHT[0]; for (const n of wer) spaeter(Math.abs(REIHE[n][0] - mitte) * .05, async () => { const a = f(n); a.setz(buecke); if (await ruhe(1)) a.setz({ ...gerade, ...LAUNE.froh, lid: .08, lean: 0 }); }); const d = f('DINO'); spaeter(.4, async () => { d.setz({ hals: -.12, kopf: -.3 }); fx.knochen(.6, .6); if (await ruhe(.9)) d.setz({ hals: 0, kopf: 0 }); }); spaeter(.5, () => { if (Q.klatscht) s.setz({ lookX: 1 }); }); if (!await ruhe(1.7)) return; f('SCHACHT').setz({ ...LAUNE.streng, lookX: 1 }); f('BRÖMMEL').setz({ lookX: 1 }); await ruhe(.3); return; }
+  if (z === 'bett') { Q.klatscht = 0; if (zack) return b.setzX(VORN), liegende(); still(); const q = Q; b.rollt(VORN, 3.4, false); for (let i = 0; i < 40 && b.faehrt; i++) { for (const n of [...wer, 'STATUE']) f(n).setz({ ...n === 'STATUE' ? {} : LAUNE.stutzt, lookX: Math.max(-1, Math.min(1, (b.g.position.x - REIHE[n][0]) / 2.5)), lookY: -.6 }); await warte(TAKT); if (Q !== q) return; } await ruhe(.3); return; }
+  if (z === 'wach') { Q.klatscht = 2; const auf = () => { b.decke('sitzt', zack); h.schlaeft = false; h.haare.visible = false; Q.platt ??= an(h.head, K.plattesHaar(), 0, .55, .04); legt('HELD', 'sitzt', { ...RUHE.HELD }); h.schlaeft = false; h.starr = false; f('MUTTER').armL.position.z = f('MUTTER').armZ ?? f('MUTTER').armL.position.z; h.sofort({ ...LAUNE.muede, lid: .5, lookX: 0 }); }; auf(); if (zack) return; for (const n of wer) f(n).setz({ ...LAUNE.glaubt, lookY: -.6 }); h.impuls({ y: -.4, sq: -.15 }); if (!await ruhe(.45)) return; h.setz({ ...LAUNE.froh, lookX: 0 }); return; }
+  if (z === 'weiter') { /* off they go; when nobody looks any more she bows after all, much too deep */ if (zack) return b.setzX(-12), liegende(); still(); b.rollt(-12, 3.2, false); if (!await ruhe(1.1)) return; for (const n of wer) f(n).setz({ ...LAUNE.froh, lid: .08, lookX: -1, lookY: -.3 }); if (!await ruhe(1.3)) return; s.setz({ lookX: -1 }); if (!await ruhe(.45)) return; s.setz({ lookX: 1 }); if (!await ruhe(.45)) return; Q.klatscht = 0; s.fest = { ...s.fest, nod: -.5, sq: -.2, lid: .8 }; s.setz({ nod: -.5, sq: -.2, lid: .8, lookX: 0 }); fx.stapf?.(.4); await ruhe(.55); return; }
+}
+B.schritte.add(() => { if (!Q.klatscht || pausiert()) return; Q.klatschN = (Q.klatschN ?? -1) + 1; if (an10() && Q.klatschN % 11 === 0) Q.klatscht === 1 ? fx.applaus(1, 80) : fx.applaus(.42, 16); });
 
 /* the state in short, for the test that resumes at every line */
 export const zielZ = n => f(n).liegt ? undefined : wandert.get(f(n))?.z;

@@ -29,11 +29,11 @@ export const ALLE = [
   { nr: 9, wort: 'Original', datei: 'folge-9.txt', titel: 'Bitte nicht berühren', vorgabe: ['rundgang'], frage: 'Wer liegt da in meinem Bett?', beruf: 'Ausstellungsstück (Nr. 15)', stempel: 'UNBERÜHRT',
     kurz: { brot: 'Teller', zimmer: 'Unordnung', kasse: 'Eintritt', rundgang: 'Früher', eintritt: 'Kein Eintritt', abend: 'Abend', heimlich: 'Leise', umzug: 'Raus', leer: 'Socke' },
     wege: [['rundgang', 'In deinem Zimmer wartet eine Klasse auf ihre Führung. Du weißt, wo alles liegt.'], ['eintritt', 'An deiner Haustür hängt noch kein Schild. Es müsste schön groß sein.']] },
-  { nr: 10, wort: 'Bett', datei: 'folge-10.txt', titel: 'Nur noch fünf Minuten', vorgabe: ['draussen'], frage: 'Warum fährt mein Bett?', beruf: 'Fachkraft fürs Einschlafen', stempel: 'AUSGESCHLAFEN',
-    kurz: { tuer: 'Tür', draussen: 'Klingel', dieb: 'Socke', besetzt: 'Besetzt', insbett: 'Augen', geschichte: 'Und dann', runde: 'Runde' },
+  { nr: 10, wort: 'Bett', schluss: 'Ende vom ersten Akt', datei: 'folge-10.txt', titel: 'Nur noch fünf Minuten', vorgabe: ['draussen'], frage: 'Warum fährt mein Bett?', beruf: 'Fachkraft fürs Einschlafen', stempel: 'AUSGESCHLAFEN',
+    kurz: { tuer: 'Tür', draussen: 'Klingel', dieb: 'Socke', besetzt: 'Besetzt', insbett: 'Augen', geschichte: 'Und dann', runde: 'Runde', applaus: 'Ende' },
     wege: [['draussen', 'Eine Tür ist erst richtig zu, wenn man sie auch von außen geprüft hat.'], ['dieb', 'Es fehlt noch ein Geständnis. Die Socke hast du ja schon.']] },
-  { nr: 11, wort: 'Ampel', datei: 'folge-11.txt', held: 'eiswagen', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du warst überall und hast alles gesagt. Rot ist trotzdem noch.',
-    kurz: { rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' },
+  { nr: 11, akt: 'Zweiter Akt', wort: 'Ampel', datei: 'folge-11.txt', held: 'eiswagen', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du warst überall und hast alles gesagt. Rot ist trotzdem noch.',
+    kurz: { umbau: 'Umbau', rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' },
     wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

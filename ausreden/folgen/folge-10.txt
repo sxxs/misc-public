@@ -598,3 +598,26 @@ MUTTER (muede): Nur noch fünf Minuten.
 @musik aus
 @warte 1.4
 @schwarz
+
+== applaus Applaus
+# Hier endet der erste Akt. Es ist nicht mehr Geschichte, sondern Theater: Im Dunkeln wird geklatscht, der Vorhang geht noch einmal auf, und alle stehen in einer Reihe, auch der Fremde ganz außen. Alle verbeugen sich, nur die Statue nicht.
+@ort halle abend
+@reihe steht
+@schuss reihe10 sofort
+@musik polka
+@vorhang auf
+@reihe verbeugt
+SCHACHT (streng): Verbeugen!
+STATUE (streng): Statuen verbeugen sich nicht.
+@musik aus
+# Etwas quietscht. Vorn vor der Reihe rollt langsam das Bett herein, darin schlafen die beiden. Das Klatschen hört auf, alle Köpfe gehen mit.
+@reihe bett
+BRÖMMEL (prueft): Psst! Leise klatschen.
+# Man klatscht mit zwei Fingern. Der Held setzt sich auf und sieht das Publikum.
+@reihe wach
+> Danke. Und jetzt bitte Vorhang. | ruhig
+# Das Bett rollt weiter. Als keiner mehr hinsieht, schaut die Statue nach links und nach rechts und verbeugt sich doch. Viel zu tief: Hinter dem Vorhang fällt etwas Schweres um.
+@reihe weiter
+@vorhang zu
+@ton rums
+@warte .8
