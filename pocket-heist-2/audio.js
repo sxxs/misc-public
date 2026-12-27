@@ -8,9 +8,9 @@ const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return
 const limiter=ctx.createDynamicsCompressor()
 limiter.threshold.value=-9;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18
 limiter.connect(ctx.destination)
-const master=gain(1,limiter),effects=gain(.9,master),speech=gain(1.15,master),beds=gain(1,master)
+const master=gain(1,limiter),room=gain(1,master),effects=gain(.9,room),speech=gain(1.7,master),beds=gain(1,room) // all but her voice is in the room
 const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or somebody speaks
-veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(master)
+veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(room)
 const score=gain(.8,veil)
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
@@ -159,6 +159,7 @@ export function hush(){
   if(playing){
     const {source,g}=playing
     playing=null
+    aim(room.gain,1,.5)
     aim(g.gain,0,.03)
     try{source.stop(ctx.currentTime+.2)}catch{}
   }
@@ -171,7 +172,9 @@ export function speak(id,from=0){
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
   source.buffer=b;source.connect(g);source.start(0,from)
-  playing={source,g}
+  const mine=playing={source,g}
+  aim(room.gain,id[0]==='s'?.26:.5,.12) // everything steps back while she speaks, a fanfare most of all
+  source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }
 const bins=new Uint8Array(listen.frequencyBinCount)

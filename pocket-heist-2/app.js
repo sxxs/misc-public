@@ -232,9 +232,10 @@ function celebrate(dt){
   const box=$('#glory')
   if(glory.t>=glory.end&&!box.innerHTML)
     box.innerHTML='<h2 aria-label="Coup gelungen">'+['COUP','GELUNGEN'].map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>'
-  if(!said&&glory.t>glory.end+1.1){said=briefingText(glory.id);speak(glory.id)}
+  if(glory.t>glory.end+1.4)comment(glory.id)
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
+function comment(id){if(!said){said=briefingText(id);speak(id)}} // once, also for those who tap the cheering away
 function uncheer(){
   glory=null;view.cheer(null)
   $('#glory').innerHTML='';document.body.classList.remove('cheering')
@@ -257,6 +258,7 @@ function finish(){
     }
   }
   if(win&&!g.cheered){g.cheered=true;cheer();return}
+  if(win)comment(WORDS[num]||'s3')
   const title=win?'Coup gelungen':g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Datenkerne</p>'+
