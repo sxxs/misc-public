@@ -146,7 +146,7 @@ BRÖMMEL (streng): Und auf meiner Liste fehlt kein Kind. Da fehlt nur eine Socke
 @warte .5
 @schuss klinke10
 ? Ist diese Tür überhaupt richtig zu? | merke=draussen
-? Die Socke habe ich! Die habe ich geklaut! | frech merke=dieb
+? Die Socke habe ich! Die habe ich geklaut! | frech merke=dieb luege
 @warte .4
 @titel
 [dieb] @geh dieb
@@ -219,7 +219,7 @@ AUDIOGUIDE: Niemand.
 @ton klingel
 @warte .5
 AUDIOGUIDE: Halt. Wer ist da?
-> Niemand.
+> Niemand. | luege
 @warte .4
 AUDIOGUIDE: Bitte eintreten.
 # Die Tür summt und geht auf. Die Mutter geht als Erste hinein.
@@ -260,9 +260,9 @@ BRÖMMEL (froh): Stimmt!
 @musik verhoer
 @vorhang auf
 BRÖMMEL (prueft): Geklaut? Sie? So sehen Sie gar nicht aus.
-> Doch. Das war ich.
+> Doch. Das war ich. | luege
 BRÖMMEL (glaubt): Nein, nein. Eine Socke fehlt immer. Das war schon immer so.
-> Ich habe sie sogar unter meinem Bett versteckt!
+> Ich habe sie sogar unter meinem Bett versteckt! | luege
 BRÖMMEL (froh): Ihr Bett, Ihre Socke. Dann ist doch alles in Ordnung.
 > Dann darf ich jetzt in mein Bett?
 BRÖMMEL (streng): Ihr Bett? Das gehört dem Museum! Mit allem, was darunter lag!
@@ -273,7 +273,7 @@ BRÖMMEL (streng): Ihr Bett? Das gehört dem Museum! Mit allem, was darunter lag
 @warte 1.2
 @schuss draussen10
 BRÖMMEL (schreck): Das ist ja Diebstahl!
-> Sag ich doch.
+> Sag ich doch. | luege
 MUTTER (froh): So ehrlich war mein Kind noch nie.
 # Die Tür geht einen Spalt auf, und eine Hand kommt heraus. Der Held zieht die Socke weg und hält sie hoch, außer Reichweite.
 @musik verhoer
@@ -281,12 +281,12 @@ MUTTER (froh): So ehrlich war mein Kind noch nie.
 @tuer spalt
 @socke hoch
 BRÖMMEL (glaubt): Geben Sie mir die Socke, und ich habe nichts gesehen.
-? Nein, ich bin leider sehr gefährlich.
+? Nein, ich bin leider sehr gefährlich. | luege
   BRÖMMEL (prueft): Mit einer Socke?
-? Dann hole ich mir morgen eben noch die andere! | frech
+? Dann hole ich mir morgen eben noch die andere! | frech luege
   BRÖMMEL (schreck): Das ganze Paar?
 @warte .4
-> Sie müssen mich leider mitnehmen.
+> Sie müssen mich leider mitnehmen. | luege
 BRÖMMEL (streng): Allerdings! Die Socke kommt zurück, und der Dieb kommt mit!
 @socke weg
 @tuer weit
@@ -299,7 +299,7 @@ BRÖMMEL (streng): Die ganze Nacht!
 # Der Held ist schon an ihm vorbei.
 @musik polka
 @rueck HELD 3.5
-> Wie schrecklich.
+> Wie schrecklich. | luege
 @warte .5
 @stille
 @ab HELD 9

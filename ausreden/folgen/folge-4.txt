@@ -106,7 +106,7 @@ SCHACHT (schreck): Und Ihre Mutter?
 AUDIOGUIDE: Im Aufzug gibt es keinen Empfang.
 SCHACHT (streng): Noch eine! Und diesmal mit Absicht an alle!
 @schuss bildschirm
-> Betreff: Alles in Ordnung | milde ohne
+> Betreff: Alles in Ordnung | milde ohne luege
 > Bitte alles sofort löschen! | ohne
 @senden
 @schuss zwei
@@ -146,7 +146,7 @@ AUDIOGUIDE: Siebzehn Antworten. Alle mit Anhang.
 @auf KOWALKE -1.95
 KOWALKE (muede): Der steht schon vor der Tür. Drei Omas und ein Hund.
 SCHACHT (schreck): Noch mehr Leute? Da muss ein Schild hin!
-> Kommt nicht! Alle sind krank!
+> Kommt nicht! Alle sind krank! | luege
 KOWALKE (glaubt): Hängt gleich.
 @tafel kommt
 SCHACHT (schreck): „Kommt! Nicht alle sind krank!“
@@ -187,15 +187,15 @@ KOWALKE (stutzt): So rum habe ich den noch nie gehalten.
 @musik tango
 @vorhang auf
 MUTTER (froh): Sind Sie der Mechaniker?
-> Ja! Wo tut es denn weh?
+> Ja! Wo tut es denn weh? | luege
 MUTTER (glaubt): Mir nicht. Aber der Aufzug seufzt so.
 MUTTER (prueft): Sie haben da einen Besen im Gesicht.
-? Das ist mein Bart.
+? Das ist mein Bart. | luege
   MUTTER (glaubt): Aha. Er steht Ihnen.
-? So kann ich beim Reden gleich fegen. | frech
+? So kann ich beim Reden gleich fegen. | frech luege
   MUTTER (glaubt): Aha. Dann reden Sie mal weiter.
 MUTTER (neutral): Ich muss schnell zu Herrn Zahl.
-> Das kann dauern: Hier ist alles kaputt!
+> Das kann dauern: Hier ist alles kaputt! | luege
 MUTTER (froh): Ach was. Der Aufzug ist doch lieb!
 @ton klingel
 @beben
@@ -203,18 +203,18 @@ MUTTER (froh): Ach was. Der Aufzug ist doch lieb!
 MUTTER (stutzt): Warum denn nicht?
 ? Er wird sonst frech.
   MUTTER (glaubt): Das kenne ich von zu Hause.
-? Zu viel Lob macht Aufzüge faul. | frech
+? Zu viel Lob macht Aufzüge faul. | frech luege
   MUTTER (glaubt): Das kenne ich von zu Hause.
 MUTTER (stutzt): Obwohl. Heute hat mein Kind sogar aufgeräumt.
 MUTTER (prueft): Und mein Pudding ist weg.
-> Dann ist doch alles in Ordnung.
+> Dann ist doch alles in Ordnung. | luege
 MUTTER (prueft): Eben. Bei uns ist nie alles in Ordnung.
 @ton klingel
-> Nächster Halt: Keller! Extra für Sie!
+> Nächster Halt: Keller! Extra für Sie! | luege
 AUDIOGUIDE: Nächster Halt: Große Halle. Er hört nicht auf Sie.
 @ton klingel
 @warte .5
-> Achtung: Hier steigt nur 1 Mechaniker aus.
+> Achtung: Hier steigt nur 1 Mechaniker aus. | luege
 MUTTER (glaubt): Aha. Und danach steigt eine Mutter aus.
 @ab HELD 8
 @warte .5
@@ -241,7 +241,7 @@ AUDIOGUIDE: Nein. Der Aufzug behält Sie noch.
 @musik schleich
 @vorhang auf
 ZAHL (stutzt): Warum hast du einen Besen im Gesicht?
-> Psst! Das ist mein Bart!
+> Psst! Das ist mein Bart! | luege
 ZAHL (traurig): Und ich habe nur ein Sieb.
 @schuss kammertuer
 @licht .3 2.3 .5 .8
@@ -257,19 +257,19 @@ AUDIOGUIDE: Er versteckt sich in der Besenkammer.
 ZAHL (schreck): Ich bin zurzeit nicht da!
 MUTTER (glaubt): Aha. Eine automatische Antwort.
 MUTTER (prueft): Dann frage ich eben die. Wie ist mein Kind in der Schule?
-? Sehr ruhig und sehr fleißig.
+? Sehr ruhig und sehr fleißig. | luege
   MUTTER (stutzt): Reden wir vom selben Kind?
-? Ein Genie: Es braucht nur mehr Taschengeld. | frech
+? Ein Genie: Es braucht nur mehr Taschengeld. | frech luege
   MUTTER (stutzt): Reden wir vom selben Kind?
 > Moment! Ich zähle noch mal nach: 1, 2, 4!
 ZAHL (glaubt): Das hätte ich auch gesagt.
 MUTTER (stutzt): Obwohl. Heute hat mein Kind sogar aufgeräumt.
 MUTTER (prueft): Und mein Pudding ist weg.
-> Dann ist doch alles in Ordnung.
+> Dann ist doch alles in Ordnung. | luege
 MUTTER (prueft): Eben. Bei uns ist nie alles in Ordnung.
-> Bitte sprechen Sie nach dem Ton.
+> Bitte sprechen Sie nach dem Ton. | luege
 MUTTER (stutzt): Nach welchem Ton?
-> Piep! | ohne
+> Piep! | ohne luege
 MUTTER (neutral): Guten Tag, Herr Zahl. Heute treffe ich Sie noch!
 @ab MUTTER 8
 @warte .6
@@ -399,7 +399,7 @@ ZAHL (neutral): Da sitzt es doch.
 STATUE (froh): Hallo, Mama!
 @schuss alle
 @licht -.3 2.2 .6 .95
-> Stimmt. Das saß schon immer so da.
+> Stimmt. Das saß schon immer so da. | luege
 ZAHL (stutzt): Oder steht es da drüben?
 MUTTER (streng): Nur eine Frage. Wer hat meinen Pudding gegessen?
 STATUE (froh): Ich! Er war sehr weich.
@@ -453,7 +453,7 @@ MAMA (glaubt): Einen großen.
 @vorhang auf
 SCHACHT (muede): Die gehen einfach nicht.
 MAMA (froh): Es ist doch gerade so nett!
-> Ein neues Schild: Bleibt! Nicht nach Hause gehen!
+> Ein neues Schild: Bleibt! Nicht nach Hause gehen! | luege
 SCHACHT (streng): Nein! Nein! Auf keinen Fall!
 MAMA (froh): Das ist aber lieb!
 @auf KOWALKE 4.05 z=1.5
@@ -470,7 +470,7 @@ KOWALKE (stutzt): Ich auch nicht.
 @ab MAMA
 @ab SCHACHT
 MUTTER (prueft): Und wer macht hier sauber?
-? Dafür bin ich nicht zuständig.
+? Dafür bin ich nicht zuständig. | luege
   MUTTER (glaubt): Aha. Und was hast du da in der Hand?
 ? Ich. Mein Bart hat sowieso nichts vor. | frech
   MUTTER (froh): Aha. Dann viel Spaß euch beiden.
@@ -496,7 +496,7 @@ AUDIOGUIDE: Sie haben an alle geschrieben. Wirklich an alle.
 AUDIOGUIDE: Er schreibt noch.
 @schuss guide
 > An: dino@museum | ohne
-> Ich bin zurzeit nicht da. | ohne
+> Ich bin zurzeit nicht da. | ohne luege
 @senden
 @schuss zwei
 @warte .6

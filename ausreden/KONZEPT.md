@@ -23,6 +23,7 @@ Bis Folge 6 bringt jede Folge eine Neuerung. Ab Folge 7 ist das nicht mehr nöti
 | 8 | nichts, aber über, unter, gegen, durch, ob, obwohl, sich | Der Held redet fast nie über sich. Er meldet und erklärt, was andere tun |
 | 9 | nichts, aber Passiv und Konjunktiv: wird, würde ja gern, darf, des | Ein Museum im Kinderzimmer besteht aus Regeln, und mit jeder Regel kann sich jemand herausreden, auch die anderen |
 | 10 | nichts, aber erzählte Sätze in der Vergangenheit: war, wurde, legte, gehörte, musste, dazu „und dann“ | Eine Statue braucht eine Geschichte zum Einschlafen, und das Kind muss sie erzählen |
+| 11 (gebaut, nicht veröffentlicht) | nichts, aber wird, werden, wegen, wenn, bevor, ihr, euch, später | Eine rote Ampel und vierzehn Autos: Das Kind redet nicht über sich, es sagt an, und jede Ansage wird zu gut befolgt |
 
 - Lange Wörter wachsen Stück für Stück: Dinozahn, Dinozahnbürste, Dinozahnbürstenhalter. Man tippt den bekannten Anfang noch einmal und hängt etwas an.
 - Zwei Schwierigkeiten in einer Folge: Die erste Antwort ist kürzer oder leichter, die freche länger oder schwerer.
@@ -163,11 +164,15 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 ## Ideen
 
-- Veröffentlicht sind die Folgen 1 bis 10, zuletzt „Nur noch fünf Minuten“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
+- Veröffentlicht sind die Folgen 1 bis 11, zuletzt „Nach Ihnen“. Mit Folge 8 ist die Frage der ersten Folgen („Wie komme ich hier raus?“) beantwortet: Held und Mutter kommen nach Hause.
 - Folge 9 „Bitte nicht berühren“ ist veröffentlicht. Das Museum stellt das Zimmer des Helden aus. Was ihn morgens vor dem Aufräumen schützt, verbietet ihm abends den Keks, den Stuhl und die Hand der Mutter. Drehbuch und Regie stehen in `folgen/folge-9.txt`. Offen bleibt, wer sich im Museum in sein Bett legt: Damit fängt Folge 10 an.
 - Folge 10 „Nur noch fünf Minuten“ ist veröffentlicht. Der Held will zum ersten Mal freiwillig ins Bett, aber darin liegt die Statue und kann nicht einschlafen. Drehbuch und Regie stehen in `folgen/folge-10.txt`. Beim Zusehen achten auf: Versteht ein Kind ohne Hilfe, wer das Bett zieht und warum?
 - Folge 10 endet den ersten Akt. Was geschieht, wenn das Bett vor der Schule ankommt, bleibt bis Folge 20 offen.
 - Zweiter Akt „Rot ist Rot“, Folgen 11 bis 20: ein neuer Ort, ein neuer Held, neue Figuren. Der Plan, die Drehbuchpläne und die Quellen der vier Musikstücke liegen in `werkzeug/akt2/`. Es gilt `ENTSCHIEDEN.md`, dann `akt2.md`.
+  - Der Akt bleibt auf einer Seite der Ampel: drei Tage zu je drei Folgen (11 bis 13, 14 bis 16, 17 bis 19), dann die Nacht in Folge 20, in der das Bett aus Folge 10 genau dort hält. In jeder Folge bleibt es aus einem anderen Grund rot, und jeden Grund schafft ein getippter Satz.
+  - Die Frage des Akts ist: Wann wird es grün? Bis Folge 16 will das Kind kein Grün, danach will es, und alles, was es selbst gesagt hat, hält es fest.
+  - Folge 11 „Nach Ihnen“ ist veröffentlicht. Drehbuch und Regie stehen in `folgen/folge-11.txt`. Beim Zusehen achten auf: Versteht ein Kind ohne Hilfe, warum es am Ende wieder Rot ist? Und versteht es „Ich warte Ampeln“?
+  - Gelernt beim Bauen von Folge 11: Stillstand sieht man nur, wenn sich vorher etwas bewegt hat. Und was klein ist und zählt (ein Finger, ein Klecks, eine Nummer), bekommt für einen Moment ein Bild für sich. Auf dem Weg mit den Durchsagen muss jede größer enden als die vor ihr, die letzte steht als Riesenschrift am Himmel.
 - Mehr Reaktionen auf das Tipptempo in den Dialogen.
 - Die frechste Ausrede eines Kindes als Bild zum Weiterschicken. Vorher klären, ob ein selbst getippter Satz das Gerät verlassen soll.
 - Folge 1: weniger warten. Man könnte schon tippen, während die Frage noch gesprochen wird. Erst Kindern zusehen, dann umbauen.

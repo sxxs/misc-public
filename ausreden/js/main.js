@@ -5,7 +5,8 @@ import { spiele, vorbereiten, STUECKE, waehleStueck, welche } from './musik.js';
 import { pause, pausiert, warte } from './uhr.js';
 import { aufUeberspringen, hinweis, status } from './tippen.js';
 import { profil, name, namen, hatName, kannSpeichern, neueSitzung, abgleich } from './speicher.js';
-import { lies, spieleFolge, anzahlAntworten, laufend } from './folge.js';
+import { lies, spieleFolge, anzahlAntworten, laufend, aufraeumen } from './folge.js';
+import { bildnis11 } from './regie11.js';
 import { spieleVerhoer, rang } from './verhoer.js';
 import { regieKostuem } from './kostuem.js';
 import * as Rueck from './rueckblick.js';
@@ -17,7 +18,7 @@ import { menue, HEIM, ort, imSpiel, brett, zettel, foto as still, heim, spielpla
 import { GATTUNG, SPRUCH } from './titel.js';
 import { teilKnopf } from './teilen.js';
 
-const VERSION = '0.18.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
+const VERSION = '0.19.0', $ = s => document.querySelector(s), T = document.querySelector('#tippen');
 let szenen; // scenes per episode number
 const folgeNr = n => FOLGEN.find(f => f.nr === n) ?? FOLGEN[0];
 function karte(kopf, titel, stempel, zeilen, text) {
@@ -25,7 +26,8 @@ function karte(kopf, titel, stempel, zeilen, text) {
 }
 let bild = null; function knips() { const c = $('#buehne'), k = document.createElement('canvas'); k.width = 260; k.height = 300; const [x, y] = B.schirm('HELD'), s = c.width / innerWidth, h = innerHeight * .8 * s, w = h * 260 / 300; k.getContext('2d').drawImage(c, x * s - w / 2, y * s - h * .34, w, h, 0, 0, 260, 300); bild = k; }
 function foto(c) { c.width = 260; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#1d5a5c'; g.fillRect(0, 0, 260, 300); if (bild) g.drawImage(bild, 0, 0); }
-async function portrait() { // photo for the staff card, taken behind the closed curtain
+async function portrait(held) { // photo for the staff card, taken behind the closed curtain. held: the hero of act 2, in the street and with the vest on
+  B.heldIst(held); if (held) { bildnis11(); await warte(.8); await new Promise(r => { const weg = B.proBild(() => { weg(); requestAnimationFrame(() => { r(); }); }); }); B.zeichne(); knips(); aufraeumen(); return; }
   B.setzOrt('saal'); B.auf('HELD', 1.75, { sofort: 1 }); const f = B.fig.HELD; regieKostuem('wache'); f.nase.visible = false; f.haelt = false; f.sofort({ armR: .12, foreR: -.12, tilt: .05, lookX: 0, lookY: 0, lid: .22, browA: 0, browY: .02 }); f.sagMund('grins'); f.angst = 0; f.rutschZ = f.rutsch = 0; B.schuss('held', true); B.licht(1.75, 2.2, .4, 1.1); B.st.spotAus = false;
   await warte(.8); await new Promise(r => { const weg = B.proBild(() => { weg(); requestAnimationFrame(() => { r(); }); }); }); B.zeichne(); knips();
 }
@@ -46,9 +48,9 @@ async function ausstellungen() {
 function ausweis(k, L) { const P = L.map((_, i) => R.el('div', 'platz ' + (i ? 'blass' : 'gross'))), u = R.el('div', 'unten'); u.append(...P); brett('ausweis', k, u); return menue(L, undefined, { platz: i => P[i] }); }
 async function folge(ab, f = FOLGEN[0]) {
   const S = szenen[f.nr].length ? szenen[f.nr] : await hol(f); if (!S.length) { ort('tafel'); await R.vorhang(false); R.tafel(R.unterzeile('', 'Dieses Drehbuch ist gerade nicht aufzufinden. Brömmel sucht schon.', true)); await menue(['Zurück']); return 'Hauptmenü'; }
-  ort('spiel'); if (!await spieleFolge(S, ab, f)) return 'Hauptmenü'; const b = Rueck.befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); R.tafel(R.unterzeile('Fortsetzung folgt', f.frage, true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(); fx.tusch(); spiele('titel', true);
+  ort('spiel'); if (!await spieleFolge(S, ab, f)) return 'Hauptmenü'; const b = Rueck.befund(); if (b) await R.zwischentitel(b[0], b[1], 5200); R.tafel(R.unterzeile('Fortsetzung folgt', f.frage, true)); await R.wartetAufTaste(4200); R.tafel(); await portrait(f.held); fx.tusch(); spiele('titel', true);
   const p = profil(), ids = new Set(S.flatMap(s => s.zeilen).flatMap(z => z.art === 'wahl' ? z.liste.map(l => l.id) : [])), alle = anzahlAntworten(S), da = p.wahl.filter(x => ids.has(x)).length;
-  const k = karte('MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), f.stempel, [['Beruf', f.beruf], ['Ausreden gefunden', `${da} von ${alle}`], ['Wege gefunden', `${f.wege.filter(w => gesehen(w[0])).length} von ${f.wege.length}`]], [f.wege.find(w => !gesehen(w[0]))?.[1] ?? (da < alle ? 'Du warst überall. Aber gesagt hast du noch nicht alles.' : 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.'), Rueck.griffSatz()].filter(Boolean).join(' '));
+  const k = karte(f.amt ?? 'MUSEUM FÜR FAST ALLES · DIENSTAUSWEIS', name(), f.stempel, [['Beruf', f.beruf], ['Ausreden gefunden', `${da} von ${alle}`], ['Wege gefunden', `${f.wege.filter(w => gesehen(w[0])).length} von ${f.wege.length}`]], [f.wege.find(w => !gesehen(w[0]))?.[1] ?? (da < alle ? 'Du warst überall. Aber gesagt hast du noch nicht alles.' : f.lob ?? 'Du kennst jede Ausrede. Brömmel hat Angst vor dir.'), Rueck.griffSatz()].filter(Boolean).join(' '));
   const n = FOLGEN.find(x => x.nr === f.nr + 1); return ausweis(k, [...(n ? ['Folge ' + n.nr] : []), 'Verhör', 'Nochmal', 'Hauptmenü']);
 }
 /* plays an episode, then whatever is chosen on the staff card, until somebody wants the main menu */

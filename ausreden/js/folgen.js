@@ -1,6 +1,7 @@
 // The episodes: script, title, what the menus and the staff card say about them. No DOM.
 // wort: typed in the programme (Spielplan), all with different first letters, none with Z. kurz: the scenes on the page of the episode, no first letter twice, none with H, V or Z
 // vorgabe: remembered answers when somebody starts in the middle; wege: optional routes with a hint for the staff card while one is missing
+// held: who plays the hero, `eiswagen` from act 2 on; without it the one from the museum, see heldIst in buehne.js
 // probt: true hides an episode from home, programme and staff card. It then plays only on the rehearsal stage and with ?vorschau in the address
 export const ALLE = [
   { nr: 1, wort: 'Nase', datei: 'folge-1.txt', titel: 'Ich bin nicht hier', vorgabe: [], frage: 'Wer ist hier eigentlich echt?', beruf: 'Statue, Nachtwache, Führer', stempel: 'BEFÖRDERT',
@@ -30,6 +31,9 @@ export const ALLE = [
     wege: [['rundgang', 'In deinem Zimmer wartet eine Klasse auf ihre Führung. Du weißt, wo alles liegt.'], ['eintritt', 'An deiner Haustür hängt noch kein Schild. Es müsste schön groß sein.']] },
   { nr: 10, wort: 'Bett', datei: 'folge-10.txt', titel: 'Nur noch fünf Minuten', vorgabe: ['draussen'], frage: 'Warum fährt mein Bett?', beruf: 'Fachkraft fürs Einschlafen', stempel: 'AUSGESCHLAFEN',
     kurz: { tuer: 'Tür', draussen: 'Klingel', dieb: 'Socke', besetzt: 'Besetzt', insbett: 'Augen', geschichte: 'Und dann', runde: 'Runde' },
-    wege: [['draussen', 'Eine Tür ist erst richtig zu, wenn man sie auch von außen geprüft hat.'], ['dieb', 'Es fehlt noch ein Geständnis. Die Socke hast du ja schon.']] }
+    wege: [['draussen', 'Eine Tür ist erst richtig zu, wenn man sie auch von außen geprüft hat.'], ['dieb', 'Es fehlt noch ein Geständnis. Die Socke hast du ja schon.']] },
+  { nr: 11, wort: 'Ampel', datei: 'folge-11.txt', held: 'eiswagen', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du warst überall und hast alles gesagt. Rot ist trotzdem noch.',
+    kurz: { rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' },
+    wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

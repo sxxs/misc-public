@@ -1,0 +1,765 @@
+# Folge 11: Nach Ihnen
+#
+# Format: siehe folge-1.txt. Hier beginnt der zweite Akt: neuer Ort, neuer Held, neue Figuren. Man versteht alles ohne die Folgen 1 bis 10, und keine Figur aus dem Museum kommt vor.
+#
+# Das Problem in einem Satz: Du hast ins Funkgerät gesagt, dass wir Zeit haben, und seitdem will keiner zuerst fahren.
+# Jede Ansage wird zu gut befolgt. Bisher redete der Held über sich und stritt ab. Dieser hier spricht für andere: Er sagt an, beruhigt, ruft hinüber.
+# Es ist der erste von drei Tagen, von Mittag bis etwa vier Uhr, hell und träge (Folge 12 geht vor fünf Uhr weiter). Die Uhr der Folge ist die Sortentafel am Eiswagen: Zitrone, Erdbeere, Blau, Banane. Eine Sorte nach der anderen wird Suppe und weggewischt. Zuletzt steht dort nur noch „Rot“.
+# Stand: veröffentlicht. Befehle in js/regie11.js, Ort in js/strassenort.js, Grundlage: werkzeug/akt2/plan-11.md.
+#
+# Neu zum Tippen: nichts. Aus der Lage kommen wird, werden, wegen, wenn, bevor, ihr, euch, später. Alle Sätze der ersten Szene laufen mit milde. Keine Ziffern, Klammern und Anführungszeichen, der erste Doppelpunkt steht auf der Tafel.
+# Das Kind duzt keine fremden Erwachsenen. Es redet die Autos an („Liebe Autos“), alle zusammen („ihr“) oder die andere Seite („ihr da drüben“).
+#
+# SICHERHEIT, vom ersten Bild an: Alles steht. Die Motoren sind aus, auch der vom Eiswagen, die Handbremsen kommen dazu. Kein Rad dreht sich in dieser Folge. Niemand steht auf der Fahrbahn: Türen gehen nur zur Wiese hin auf, gegangen wird im Gras. Das Kind ist im Wagen angeschnallt und verlässt ihn durch die Klappe auf die Wiese. Alle Fenster stehen offen, neben dem Huhn steht ein Wassernapf: Das sieht man, niemand spricht davon. Opa ist immer im Bild oder in Rufweite. Die Mutter weiß Bescheid, das Kind ruft sie selbst an.
+#
+# Was hier NIEMAND sagt:
+# Das Kind will nicht ankommen. Man sieht den Zettel am Armaturenbrett („Neue Schule, 8 Uhr“), kurz bevor es „Wir haben Zeit“ tippt, und noch einmal, bevor es sich mit der Weste herausredet. Ausgesprochen wird es erst in Folge 19.
+# An dieser Ampel ist niemand zuständig. Das Funkgerät lag da, die Weste hing über dem Stuhl. Wer die Weste trägt, ist die Bauleitung. Opa weiß, wer hier Bauleitung spielt, und findet es in Ordnung. Das Gespräch mit der Mutter hört außer ihm niemand: Lehne kommt erst dazu, wenn aufgelegt ist, die Leute sind weit hinten.
+# Auch Drüben ist ein Kind (Folge 13). Man darf es ahnen: „Ein guter Deckname.“ Es klingt betont amtlich, wie jemand, der einen Erwachsenen nachmacht. Keine Figur wundert sich.
+# Opa hat gern Zeit, weil er nach dieser Fahrt allein zurückfährt (Folge 19). Deshalb bestellt er vom Rot gleich zwei Kugeln.
+# Im Haus neben der Ampel wohnt jemand (Folge 16 und 17). Ein verblasstes Schild „Gasthaus Rast“, darunter „Ruhetag“, und eine Gardine, die sich bewegt, wenn draußen gelacht wird. Keiner schaut hin.
+# Der Wagen mit den Schleifen hat es eilig (Folge 13 bis 15). Man sieht nur einen Arm mit einem Strauß.
+# Im letzten Wagen sitzt Kurz. Bis zum letzten Bild ist er nur angeschnitten zu sehen, ein Kotflügel hinter dem Wagen mit den Schleifen. Wer das früher bemerkt, hat es sich verdient.
+#
+# Doppeldeutig und wiederkehrend, und wo es zündet:
+#   „Wir haben Zeit.“              getippt, aus Höflichkeit. Der Satz läuft von Fenster zu Fenster nach hinten > sofort Opa, der den Schlüssel abzieht > getippt: In Rot ist „ganz viel Zeit“ > Kurz, der letzte Satz: So weit ist er gekommen
+#   „Nach Ihnen.“                  Drüben lehnt höflich ab > gerecht: Opa verbeugt sich vor dem Funkgerät, Drüben gibt es zurück, und keiner drückt
+#   läuft nicht weg                rot, getippt: Die Schule läuft uns nicht weg. > sofort Opa: „Und wir laufen ihr auch nicht weg.“ Alle Handbremsen sind fest, der Schlüssel hängt am Haken
+#   „Ich liefere.“                 weste: „Ich trage nicht.“, mit einem Stapel Stühle im Arm > gerecht: „Ich drücke nicht.“
+#   abstellen                      Das Kind meint das Glockenspiel, Lehne stellt die Stühle ab. So kommt der erste Stapel ins Gras, den Folge 12 braucht
+#   „Drüben, bitte kommen!“        weste: „Wohin denn?“ „Das sagt man nur so.“ > Weg durchsage: Der Lautsprecher war an, und alle kommen. Lehne meldet: „Drüben ist noch nicht da. Aber sonst alle.“ > gerecht: Alle machen einen Schritt, und Opa hat dazugelernt: „Das sagt man nur so.“
+#   „Es wird bald grün.“           Trost auf dem Weg (Weg eis, gleich danach: „so bald wird es nicht grün“) > spaeter: „Bis heute Abend ist es bestimmt grün.“ Gleich darauf ruft Opa: „Es wird grün!“ „Wo denn?“ „Im Topf.“, und von der Kelle tropft es grün > noch einmal im großen Satz
+#   ruhig                          Weg durchsage: „Ihr dürft euch ruhig bewegen.“ Sie bewegen sich, aber sehr ruhig
+#   einen an der Waffel haben      Weg eis: Lehne meint Opas Verstand, das Kind sieht den Klecks an der Waffel in Opas Hand
+#   „Ich sehe Rot. Schön.“         Opas erster Satz (sein letzter in Folge 20: „Ich sehe Grün.“) > noch einmal, zufrieden > Lehne: „Langsam sehe ich rot!“ „Ich auch. Schön, oder?“
+#   „Es wird später.“              Durchsage > Drüben hat auf die Uhr geschaut: „Stimmt.“
+#   warten                         gerecht, am Kasten: „Knopf gesperrt. Bitte warten.“ > spaeter: „Worauf denn?“ Der große Satz ist die Ausrede einer Bauleitung, die es auch nicht weiß > „nicht mehr warten“ > Kurz sagt: „Ich warte Ampeln.“ Opa: „Wir auch.“ Sie erklärt es gleich selbst: „Ich mache sie wieder heil.“
+#   „Wer auf den Knopf drückt, fährt zuerst.“   Drüben erklärt es > reihe: Opa sagt es noch einmal, deshalb suchen sie hinten jemanden, der drücken will. Das Kind erlaubt es mit der Weste an („Dann dürft ihr drücken.“), und trotzdem geht der Blinker aus: Es ist die Höflichkeit, nicht das Verbot auf der Klappe > gerecht: „Das wäre ja unhöflich.“
+#   wir zwei                       rot, getippt: „Nur wir zwei.“ Das Huhn dreht den Kopf. „Verzeihung. Wir drei.“
+#   gleichzeitig                   Weg eis: zehn Löffel in einer Wanne > gerecht: zwei Knöpfe. Beides ist gerecht, und nur eins hilft
+#   Liebe Autos                    Weg durchsage: „Bitte steigt alle wieder ein.“ „Die Autos? Und wir?“
+#   „Ich darf am Steuer nicht.“    Opa im Wagen > Opa mit Kelle auf der Wiese > Kurz legt damit auf. Damit es stimmt, fasst Opa das Telefon nie an: Das Kind hält es ihm ans Ohr
+#
+# Was für später dasteht, ohne dass es jemand merkt: der Stapel im Gras und das Kompott (12), „Um acht wird geschlafen.“ (13), die Weste als Ausrede und das Schild „Fußgänger frei“ (14), die Vögel auf den Drähten (15, 16), der Aufkleber „Leihampel“ (16), „Macht es euch ruhig gemütlich!“ (18), „Die Schule läuft uns ja nicht weg.“ und „Freust du dich?“ (19), das Schild „Schule, Lieferung“ mit Pfeil (von den Stufen auf der anderen Seite spricht hier niemand, das sagt erst Folge 20), Opas Schlüssel am Haken und „Sie sind aber klein für eine Bauleitung.“ (20).
+#
+# Berührung mit Akt 1, für Neue ohne Bedeutung: das Quietschen am Anfang (Folge 10), 53 Stühle (die Schule hat nur siebzehn, Folge 4), die vier Töne, die dem Glockenspiel fehlen (das Xylophon in Folge 3 hat genau vier, „mehr war nicht im Angebot“).
+#
+# Figuren:
+#   HELD       ein zweiter Held, ein Kind mit eigenem Aussehen. Er steht an der Stelle, an der sonst der Held aus dem Museum steht: `held: 'eiswagen'` in folgen.js. Kostüme: fahrt (Pullover) und weste (dazu die Warnweste bis zu den Knien, auf dem Rücken groß „Bauleitung“). Er ist nie zu hören, wie immer
+#   OPA        Eisverkäufer mit Schiebermütze und Schürze. Grenzenlos höflich, siezt auch das Huhn. Stimme: alt, warm, langsam, leicht amüsiert, nie zittrig
+#   DRÜBEN     nur eine Stimme aus dem Funkgerät. Stimme: hell, sehr deutlich, amtlich, macht vor jedem „Ende“ eine kleine Pause. Darf jung klingen, aber nicht wie ein kleines Kind
+#   LEHNE      Lastwagenfahrer, sehr lang und dünn, meist drei Wörter. Setzt sich nie und spricht nicht mit dem Gesicht, sondern mit der Weste. Stimme: tief, trocken, müde
+#   KURZ       Technikerin, klein, Stirnlampe, beide Hände am Lenkrad. Hier zuerst nur am Telefon. Stimme: Frau, sachlich, gleichmäßig, wie jemand, der vorliest
+#   HUHN       stumm, angeschnallt, schaut geradeaus, dreht einmal den Kopf (rot) und schläft, sobald es gemütlich ist (spaeter). Sitzt in jeder Szene im Fahrerhaus, ohne eigenes @auf
+#   LEUTE      stumm, zehn Pappleute für zehn Autos: fünf einzeln (darunter eine Frau mit Kompottgläsern und ein Mann mit Putzlappen), fünf auf einer Karte dahinter
+#
+# Ort: @ort strasse mittag|nachmittag|spaet   ein einziger langer Ort, von rechts nach links. Rechts bei x = 5 das Haus mit Geranien, „Ruhetag“ und Gardine, davor der Bauzaun mit zwei Schildern: „Wenden verboten“, groß und in ampel11 gut lesbar, und „Schule, Lieferung“ mit einem Pfeil. Bei x = 3.2 die Ampel, am Mast ein Kasten: oben hinter einer durchsichtigen Klappe der Knopf, auf der Klappe steht „Nur Bauleitung“. Darunter kleine Schrift, darunter ein halb abgerissener Aufkleber „Leihampel“. Hinter dem Aufkleber, bis `stoerung` verdeckt, eine Telefonnummer. Hinter der Ampel lässt der Bauzaun nur eine schmale Spur frei: Man sieht, dass dort nicht zwei nebeneinander durchpassen. Daneben beginnt der Fußweg mit dem Schild „Fußgänger frei“. Bei x = -.2 der Klapptisch mit Funkgerät an einem langen Spiralkabel (es reicht bis zur Klappe, aber nicht bis zu den Autos), ein Stuhl, darüber die Weste. Links davon, von x = -1.4 bis -5.6, der Eiswagen von der Seite: Fahrerhaus rechts, das Beifahrerfenster zur Wiese hin bei x = -1.7, Klappe zur Wiese bei x = -3.4, daneben die Sortentafel, auf dem Dach eine große Eiswaffel und ein Lautsprecher.
+#   Dahinter der Laster (x = -6.4 bis -11), auf der Seite und hinten groß ein aufgemalter Stuhl (daran erkennt ihn Kurz von ganz hinten, so wie den Eiswagen an der Waffel), dann fünf Autos (bis x = -23), dahinter klein die Karte mit fünf fernen, dann der Wagen mit den Schleifen und zuletzt der von Kurz. Zusammen vierzehn, und wer nachzählt, soll darauf kommen. Vorn die Wiese, darüber Drähte mit Vögeln.
+#   Der Stuhlstapel steht ab `weste` in jeder Szene am selben Platz: x = 1.8, ganz hinten im Gras (z = .1). Dort lässt er Klappe, Klapptisch und Knopf frei.
+#   Alle Figuren stehen auf der Wiese (z = .4 bis 1.2). Schatten und Licht wandern mit der Tageszeit: mittag weißgelb, nachmittag gelb, spaet nur wenig wärmer, noch nicht orange (das ist Folge 12).
+#
+# Einmal am Spiel zu ändern: die Musik unter dem großen Satz wird wählbar (`gross=rotphase`, sonst wie bisher schleich) | @stimme … funk braucht in klangfarbe einen Hochpass | das Merkwort `zehn` setzt folge.js, wenn Folge 10 zu Ende gespielt ist, auch hinter `vorgabe` | eigene Schwitzsprüche („Statuen schwitzen nicht“ passt hier nicht) | statt der Ente bei vollem Verdacht: OPA (prueft): „Sagst du etwas?“ Getippt: „Moment, das Huhn ist dran!“ Das Huhn sitzt am Funkgerät. OPA (glaubt): „Dann warten wir so lange.“
+#
+# Eigene Befehle dieser Folge:
+#   @ampel aus|rot|flackert        dunkel | groß und rot, sie färbt, was vor ihr steht | flackert zweimal und ist wieder rot. Bei @ort ist sie rot
+#   @hell                          aus dem Dunkel wird in einer Sekunde Mittag
+#   @kabine                        Fahrerhaus: Opa am Steuer, daneben das Huhn und der Held, alle drei angeschnallt. HELD und OPA sprechen und tippen von dort, bis sie herauskommen
+#   @fenster HELD                  er lehnt sich im Fahrerhaus aus dem offenen Beifahrerfenster und zieht das Funkgerät am Kabel vom Klapptisch zu sich heran
+#   @huhn schaut|schlaeft|funk     das Huhn dreht langsam den Kopf zum Kind | das Funkgerät liegt vor ihm, bis zum nächsten Schnitt nach draußen (steht als letztes) | es hat den Kopf unter dem Flügel, der Gurt bleibt zu
+#   @klappe HELD|OPA               er schaut aus der Klappe, Ellbogen auf dem Brett. An den Klapptisch kommt er von dort nicht: Opa reicht ihm das Funkgerät hinauf. @rueck oder @auf holt ihn auf die Wiese
+#   @stimme DRÜBEN funk            Stimme und Sprechblase kommen aus dem Funkgerät, sein Lämpchen leuchtet, solange Drüben spricht. Gilt bis zum nächsten @ort
+#   @stimme KURZ hoerer            ebenso aus dem Telefon. Danach spricht sie im letzten Bild von ihrem Platz (@stimme KURZ wagen)
+#   @zeit nachmittag|spaet         Licht und Schatten einer anderen Stunde, bis zum nächsten @ort
+#   @lehne vogel                   ab jetzt sitzt ihm ein Vogel auf der Schulter
+#   @funk weg                      der Held legt das Funkgerät sofort hin
+#   @funk                          der Held nimmt das Funkgerät. Vor jedem getippten „Drüben, bitte kommen!“ und nach dem Satz wieder hingelegt, also nur einmal schreiben
+#   @schluessel ab                 Opa zieht den Schlüssel ab und hängt ihn an einen Haken unter dem Spiegel
+#   @welle                         von Fenster zu Fenster nach hinten neigt sich ein Kopf zum nächsten, danach zieht einer nach dem anderen die Handbremse, bis ganz hinten: ratsch, ratsch, ratsch, immer leiser. In autos11 hüpft dazu ein Zettel „Zeit.“ von Fenster zu Fenster, und in jedem kippt ein Hebel hoch | @welle hinten: von weitem, nur noch die letzten
+#   @weste                         Opa nimmt die Weste vom Stuhl und hängt sie dem Helden um
+#   @umdreh HELD, @umdreh HELD auf dreht uns und Lehne den Rücken zu, man liest „Bauleitung“ | wieder nach vorn
+#   @lehne stapel|sucht|abstellen|richtet   er trägt zehn Stühle im Arm | er spricht dorthin, wo bei Erwachsenen das Gesicht ist, dann wandert der Blick hinunter | er stellt den Stapel ins Gras, dort bleibt er bis zum Schluss | er tritt zurück und schiebt ihn mit dem Fuß gerade, sehr genau und ohne ein Wort
+#   @glockenspiel an|klack|aus     spielt von selbst, mit vier Löchern, und klemmt | nur die Lücken, klack | ein letztes Klack, dann ist es von selbst still
+#   @opa schaut|setzen|haende|muetze|kniet|ruehrt|kelle|waffel|verbeugt|hoert    er beugt sich zweimal über den Topf und bleibt beim zweiten Mal unten, von unten grün | er will sich mit dem Rücken zum Stapel setzen und bleibt eine Handbreit über dem untersten Stuhl | nimmt die Hände auf den Rücken | zieht die Mütze vor jemandem | kniet vor dem Kasten und liest | rührt mit einer langen Kelle in einem hohen Topf, der Rand ist hoch, man sieht nie hinein | hebt die Kelle hoch über die Mütze, es tropft dick und grün, auch außen am Topf hinunter | hält eine Waffel mit einer Kugel, am Rand hängt schon ein Klecks | nimmt die Mütze ab und verbeugt sich vor dem Funkgerät | hält das Ohr mit an den Hörer, in einer Hand die Kelle, in der anderen die Mütze
+#   @leute sitzen|laecheln|gerade|starr|ruhig|raus    in ihren Autos: normal | alle zehn lächeln freundlich | ein Ruck, dann alle kerzengerade, beide Hände am Lenkrad, Blick zur Ampel | jeder bleibt mitten in einer Bewegung stehen, einer mit offenem Mund | jeder kratzt sich, in Zeitlupe und ohne einen Laut | alle Türen gehen auf einmal auf, zur Wiese hin
+#   @leute eigen|luft              jeder macht in seinem Auto langsam etwas Eigenes, immer wieder, bis `starr` alle mitten darin anhält | alle atmen einmal aus
+#   @leute verstreut               eine Tür nach der anderen geht auf, alle stehen neben ihren Autos auf der Wiese, keiner ist unterwegs
+#   @leute klappe|zeigen|loeffel|stirn|wiese          sie kommen durchs Gras vor die Klappe, stehen im Halbkreis, und jeder zieht einen eigenen Löffel aus der Tasche | jeder zeigt höflich auf den Nächsten, ein Kreis | zehn Löffel in einer Wanne, klack | alle zehn halten sich gleichzeitig die Stirn | sie setzen sich ins Gras und bleiben, einer zieht die Schuhe aus
+#   @leute reihe|schritt|ampel|hoch|rennt|gemuetlich  neben dem Klapptisch wie Orgelpfeifen, die andern fünf auf Lücke dahinter | alle machen einen Schritt auf das Funkgerät zu | im Halbkreis vor Mast und Knopf | den Kopf im Nacken, Blick zur Lampe | zurück in die Autos, Türen knallen, Gurte klicken | Wäscheleinen zwischen den Spiegeln, Campingtisch, Sonnenschirm, eine Frau stapelt Kompottgläser, einer putzt sein Auto
+#   @koepfe schild|autos|HELD|knopf|dach|ampel   alle, die im Bild sind, drehen den Kopf dorthin
+#   @blinker an|aus, @strauss winkt|weg|klopft      am Wagen mit den Schleifen | ein Arm mit einem Strauß aus dem Fenster | er ist weg | er klopft aufs Dach, dass die Blätter fliegen
+#   @rinnsal                       von vorn kommt ein dünnes gelbes Rinnsal durchs Gras und hält vor Opas Schuh. Opa schnuppert
+#   @tafel11 zitrone|erdbeere|rest|leer|haengt   Opa wischt die Sorte weg | rest: Blau und Banane, beides kippt er in den Topf | leer von Anfang an | der Held hängt die Tafel an die Ampel, darauf steht „Heute: Rot.“, auch wenn der Befehl eine Szene eröffnet (`stoerung`)
+#   @lautsprecher an|aus           der Held hat das Mikrofon vom Eiswagen. Es knackt, und was er tippt, dröhnt vom Dach
+#   @knopf klappe|druck|gesperrt   der Held macht die Klappe auf, während die nächste Zeile schon gesprochen wird | ein sattes Tock, aus dem Funkgerät ein zweites | die Klappe schnappt zu
+#   @aufkleber                     Lehne streicht den Aufkleber am Kasten glatt, er klappt um, und dahinter steht eine Nummer. Er bleibt hängen (Folge 16)
+#   @zettel                        im Fahrerhaus, nah: „Neue Schule, 8 Uhr“
+#   @telefon11 mutter|opa|kurz|aus          der Held hat Opas Telefon am Ohr | er hält es Opa ans Ohr, denn Opa hat Kelle und Mütze in den Händen | er hat es wieder selbst | aufgelegt
+#   @tasche schraubt|leuchtet      neben Kurz im Auto: Sie schraubt an einer kleinen Ampel | die kleine Ampel leuchtet wieder. Danach weiß jeder, was „Ich warte Ampeln“ heißt
+#   @gardine                       sie bewegt sich, dahinter ist es dunkel. Niemand schaut hin
+#   @fahrt11                       die Kamera fährt die ganze Reihe entlang, siehe letztes Bild
+#   @ton neu: quietsch (Folge 10), funk (es piept und rauscht kurz), ratsch, tropf, murmel (Opa am Telefon: wie quassel, aber tief und kurz), tuerreihe (zehn Türen), gurte, freizeichen (Telefon). Vorhanden: quassel, klack, zisch
+# Schreibfläche: tafel (die Sortentafel, Kreide, Schrift des Helden).
+# Einstellungen: ampel11 (vom Fahrerhaus, x = -3, bis zum Haus: Klapptisch, Ampel, Schilder), wagen11 (Eiswagen mit Klappe und Klapptisch, die Waffel auf dem Dach ganz im Bild), kabine11 (Fahrerhaus nah), ruecken11 (die Weste von hinten), stau11 (die Autos von der Seite, davor die Wiese; rechts muss der Laster noch im Bild sein, mit Lehne davor bei x = -7), schleifen11 (der Wagen mit den Schleifen, dahinter angeschnitten ein Kotflügel), knopf11 (nur Klappe und Knopf, nah; die kleine Schrift ist noch nicht im Bild), kasten11 (der ganze Kasten: Klappe, kleine Schrift, Aufkleber und in `stoerung` die Nummer dahinter, gut lesbar), schild11 (Fußgänger frei), lehne11 (Lehnes Gesicht im roten Licht), tafel11 (die Tafel an der Ampel), autos11 (vier Autos nah), juckt11 (Lehnes Nase), weste11 (das Kind auf der Wiese, nah), dach11 (der Lautsprecher und viel Himmel, nur im großen Satz nach „Pst, Opa“), loeffel11 (zehn Löffel in einer Wanne), winkt11 (Kind und Opa vor dem Wagen mit den Schleifen), klecks11 (Opa und seine Waffel), druck11 (nur Finger und Knopf), lampe11 (nur das rote Licht), nummer11 (die Nummer hinter dem Aufkleber), tasche11 (neben Kurz: die kleine Ampel, die Tasche, ihre Hand), kurz11 (die letzten zwei Autos).
+#
+# Titel, Kurznamen und Wege für js/folgen.js: { nr: 11, wort: 'Ampel', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', kurz: { rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' }, wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] }
+# Vorher gehört sein muss (VORHER in pruefen.mjs): „Stehen bleiben!“ braucht „Wohin denn?“, „Da ist doch der Knopf“ braucht „Wer auf den Knopf drückt“, „Dann dürft ihr drücken“ braucht „Wer auf den Knopf drückt“, „Worauf denn“ braucht „Bitte warten“, „Ich drücke nicht“ braucht „Ich trage nicht“, „Man weiß nie, wann es grün wird“ und „Ich muss auflegen“ brauchen „Geh du bitte ran“, „Langsam sehe ich rot“ braucht „Ich sehe immer noch Rot“, „Keine Eile“ braucht „Wir haben ja Zeit“.
+
+== rot Wir haben Zeit
+@ort strasse mittag
+@kostuem fahrt
+@licht aus 0 0 0
+@ampel aus
+@kabine
+@stimme DRÜBEN funk
+@schuss ampel11 sofort
+@vorhang auf
+# Es ist dunkel. Irgendwo quietscht etwas. Dann geht eine Ampel an, groß und rot.
+@ton quietsch
+@warte .7
+@ampel rot
+@warte .9
+[zehn] @zwischentitel Drei Tage vorher|Eine andere Straße, ein anderes Kind|1700|ohne
+# Es wird heller Mittag: eine Baustelle, ein Haus mit Geranien und dem Schild „Ruhetag“, Vögel auf den Drähten. Hinter der Ampel ist die Straße so schmal, dass nur ein Auto hindurchpasst. Davor steht eine lange Reihe, alle Motoren sind aus, alle Fenster offen. Ganz vorn ein Eiswagen. Am Steuer sitzt Opa, neben ihm ein Kind und ein Huhn. Alle drei sind angeschnallt.
+@musik funk
+@hell
+@schuss kabine11
+@warte .4
+OPA (froh): Ich sehe Rot. Schön.
+# Es piept. Vor dem Eiswagen steht ein Klapptisch auf der Wiese, darauf ein Funkgerät.
+@ton funk
+@schuss wagen11
+> Opa, es piept. | milde
+@schuss kabine11
+OPA (neutral): Geh du bitte ran. Ich darf am Steuer nicht.
+# Das Kind lehnt sich aus dem Fenster und zieht das Funkgerät am Kabel zu sich heran.
+@fenster HELD
+@schuss wagen11
+@funk
+DRÜBEN (neutral): Hier ist Drüben. Ist da die Bauleitung?
+? Nein, ein Eiswagen. | milde
+  DRÜBEN (glaubt): Eiswagen. Verstanden. Ein guter Deckname.
+? Ja, aber noch ganz neu. | frech milde luege
+  DRÜBEN (froh): Das macht nichts. Das ist die Ampel auch.
+# Am Mast der Ampel hängt ein Kasten. Darin steckt hinter einer durchsichtigen Klappe ein dicker Knopf. Auf der Klappe steht: „Nur Bauleitung“.
+@schuss knopf11
+DRÜBEN (neutral): Bei uns ist auch Rot. Wer auf den Knopf drückt, fährt zuerst. Drücken Sie, oder haben Sie noch Zeit?
+# Am Armaturenbrett klebt ein Zettel: „Neue Schule, 8 Uhr“. Das Kind schaut hin. Dann schaut es weg.
+@zettel
+@schuss kabine11
+@warte 1.1
+@schuss wagen11
+> Wir haben Zeit. Ihr dürft gern zuerst. | milde
+DRÜBEN (froh): Das ist nett. Wir haben auch Zeit. Nach Ihnen. Ende.
+# Opa zieht den Schlüssel ab und hängt ihn an einen Haken.
+@schuss kabine11
+@schluessel ab
+OPA (froh): Wir haben ja Zeit.
+# Die Fahrer dahinter haben es gehört. Von nahem: Ein kleiner Zettel mit dem Wort „Zeit.“ hüpft von Fenster zu Fenster, und jeder Kopf beugt sich zum nächsten. Dann kippt in einem Fenster nach dem anderen die Handbremse hoch. Von weitem hört man nur noch die letzten, immer leiser.
+@musik aus
+@schuss autos11 sofort
+@welle
+@schuss stau11
+@welle hinten
+@schuss kabine11
+OPA (froh): Dein Bett ist schon in der neuen Wohnung. Wir kommen in Ruhe nach.
+> Genau. Nur wir zwei. | milde
+# Das Huhn dreht langsam den Kopf und schaut das Kind an. Opa zieht vor dem Huhn die Mütze.
+@huhn schaut
+@warte .7
+@opa muetze
+OPA (neutral): Verzeihung. Wir drei.
+@warte .4
+OPA (prueft): In drei Tagen ist deine neue Schule. Freust du dich?
+> Die Schule läuft uns ja nicht weg. | milde
+OPA (froh): Und wir laufen ihr auch nicht weg.
+@warte .5
+@titel
+
+== weste Wer hat hier das Sagen?
+@ort strasse mittag
+@kostuem fahrt
+@stimme DRÜBEN funk
+@auf HELD 2.3 sofort z=.9
+@auf OPA -.7 sofort z=.8
+@schuss ampel11 sofort
+@musik rotphase
+@vorhang auf
+# Auf der Wiese, am Klapptisch. Über dem Stuhl hängt eine Warnweste. Opa hängt sie dem Kind um.
+@weste
+@kostuem weste umgezogen
+OPA (froh): Zieh dir etwas über. Eis ist kalt.
+> Die geht mir ja bis zu den Knien.
+# Ein sehr langer, dünner Mann kommt von links durchs Gras, hinter Opa und dem Kind vorbei bis vor die Ampel. Er trägt einen Stapel Stühle und zählt. Beide Köpfe gehen mit.
+@lehne stapel
+@auf LEHNE 2.05 von=links z=.7
+LEHNE (muede): Acht. Neun. Zehn. Wer hat hier vorne das Sagen?
+# Das Kind dreht sich um und schaut, wer da wohl gemeint ist. Da ist niemand. Auf seinem Rücken steht groß „Bauleitung“.
+@umdreh HELD
+@schuss ruecken11
+@warte .5
+LEHNE (glaubt): Bauleitung. Gut.
+@umdreh HELD auf
+@schuss ampel11
+# Er redet dorthin, wo bei anderen Leuten das Gesicht ist. Dann schaut er hinunter.
+@lehne sucht
+LEHNE (stutzt): Sie sind aber klein für eine Bauleitung.
+? Das kommt vom Sitzen. | luege
+  LEHNE (glaubt): Deshalb sitze ich nie.
+? Von hinten bin ich aber schon ziemlich groß. | frech
+# Das Kind dreht sich noch einmal um. Lehne liest noch einmal.
+  @umdreh HELD
+  @warte .7
+  LEHNE (glaubt): Stimmt. Da steht es groß drauf.
+  @umdreh HELD auf
+LEHNE (neutral): Lehne mein Name. Dreiundfünfzig Stühle für die Schule. Gleich hinter Rot. Bis heute Abend.
+> Geht es nicht außen rum?
+# Er zeigt auf das Schild am Bauzaun: „Wenden verboten“.
+LEHNE (neutral): Wenden darf hier keiner.
+OPA (prueft): Dann tragen Sie die Stühle doch hin.
+# Lehne hat noch immer den ganzen Stapel im Arm.
+LEHNE (streng): Ich trage nicht. Ich liefere.
+# Im Eiswagen geht das Glockenspiel los, ganz von allein. Es klemmt. Statt mancher Töne macht es nur klack.
+@glockenspiel an
+@warte .8
+> Kann das mal jemand abstellen?
+LEHNE (neutral): Aber gern.
+@rueck OPA -2.1
+@rueck HELD -1
+# Er stellt die Stühle ins Gras, tritt zurück und schiebt den Stapel mit dem Fuß gerade. Das Glockenspiel spielt weiter.
+@lehne abstellen
+@lehne richtet
+# Ein letztes Klack, dann ist es von selbst still. Opa stellt sich mit dem Rücken neben den Stapel und will sich auf den untersten Stuhl setzen. Eine Handbreit darüber bleibt er stehen.
+@glockenspiel aus
+@rueck OPA .72 z=.6
+@opa setzen
+LEHNE (streng): Die sind nicht zum Sitzen.
+@warte .2
+LEHNE (prueft): Und wann geht es hier weiter?
+@funk
+> Drüben, bitte kommen!
+OPA (stutzt): Wohin denn?
+DRÜBEN (neutral): Das sagt man nur so. Und am Schluss sagt man Ende. Ende.
+> Wann fahrt ihr denn los?
+DRÜBEN (froh): Gleich nach Ihnen. Wenn Sie es eilig haben, gehen Sie doch zu Fuß. Ende.
+# Neben der Ampel beginnt ein Fußweg mit einem Schild: „Fußgänger frei“. Alle Köpfe drehen sich zum Schild. Dann drehen sie sich zu den Autos.
+@koepfe schild
+@schuss schild11
+@warte .9
+@schuss ampel11
+@koepfe autos
+@warte .5
+> Und wer passt dann auf vierzehn Autos auf?
+# Jetzt drehen sich alle Köpfe zum Kind.
+@koepfe HELD
+@warte .6
+LEHNE (neutral): Na, die Bauleitung.
+# Opa nimmt vor ihm die Mütze ab.
+@opa muetze
+@warte .3
+@vorhang zu
+@zwischentitel Einmal nach hinten|Durchs Gras, nicht auf der Straße
+
+== reihe Wer es eilig hat
+@ort strasse mittag
+@kostuem weste
+@leute sitzen
+@auf OPA 1.8 sofort z=.8
+@auf HELD .5 sofort z=1
+@schuss knopf11 sofort
+@musik rotphase
+@vorhang auf
+# Der Knopf am Mast, ganz nah. Opa schaut ihn an und nimmt vorsichtshalber die Hände auf den Rücken.
+@schuss ampel11
+@opa haende
+OPA (neutral): Wer auf den Knopf drückt, fährt zuerst.
+# Das Huhn sitzt angeschnallt im Fahrerhaus und schaut geradeaus, neben sich einen Wassernapf. Opa legt ihm das Funkgerät vor die Füße und zieht die Mütze, während er spricht.
+@rueck OPA -.9
+@rueck HELD .4
+@schuss kabine11
+@huhn funk
+@opa muetze
+OPA (froh): Sie hüten bitte das Gerät.
+# Opa und das Kind sind auf der Wiese nach hinten gegangen, zu den Autos.
+@rueck OPA -8.35
+@rueck HELD -7.2
+@schuss stau11
+OPA (glaubt): Vielleicht will ja hier hinten jemand drücken.
+> Liebe Autos, blinkt bitte, wenn ihr es eilig habt.
+# Nichts. In zehn Fenstern lächeln zehn Köpfe.
+@schuss autos11 sofort
+@warte .3
+@leute laecheln
+@warte 1.2
+@schuss stau11 sofort
+OPA (froh): Lauter feine Leute.
+# Dann blinkt doch einer: ein Wagen mit weißen Schleifen, fast ganz am Ende. Aus dem Fenster winkt ein Arm mit einem Blumenstrauß.
+@schuss schleifen11
+@blinker an
+@strauss winkt
+@warte .8
+# Das Kind und Opa stehen jetzt vor dem Wagen. Das Kind zeigt auf seine Weste und nach vorn zur Ampel.
+@rueck HELD -24.4 z=.9
+@rueck OPA -22.3 z=.7
+@schuss winkt11
+@warte .3
+> Dann dürft ihr drücken.
+# Der Blinker geht sofort aus. Der Strauß verschwindet im Fenster.
+@blinker aus
+@strauss weg
+@warte .7
+OPA (glaubt): Eilig, aber höflich.
+# Wieder vorn beim Laster. Durchs Gras kommt ein gelbes Rinnsal und hält genau vor Opas Schuh. Opa schnuppert.
+@rueck OPA -8.35
+@rueck HELD -7.2
+@schuss stau11
+@rinnsal
+@ton tropf
+@warte .6
+@musik aus
+OPA (schreck): Das ist unsere Zitrone! Die Kühlung läuft nur, wenn wir fahren.
+# In zehn Fenstern schnuppern zehn Nasen. Zur Wiese hin geht eine Tür nach der anderen auf. Alle stellen sich neben ihr Auto und schnuppern weiter.
+@leute verstreut
+OPA (prueft): Da steigen Leute aus. Was machen wir jetzt?
+? Wir verteilen das Eis. | merke=eis
+  OPA (froh): Sehr gern. Alle zuerst.
+? Alle einsteigen! Wo ist unser Lautsprecher? | frech merke=durchsage
+  OPA (neutral): Auf dem Dach. Aber bitte höflich.
+@vorhang zu
+[durchsage] @zwischentitel Zwei Minuten später|Der Lautsprecher ist schon an
+[durchsage] @geh durchsage
+@zwischentitel Zwei Minuten später|An der Klappe. Es tropft
+
+== eis Das Eis muss weg
+@merke eis
+@ort strasse mittag
+@kostuem weste
+@klappe OPA
+@tafel11 zitrone
+@auf HELD -.65 sofort z=1
+@auf LEHNE 2.1 sofort z=.2
+@leute verstreut
+@schuss wagen11 sofort
+@musik stillepost
+@vorhang auf
+# Opa steht mit der Eiskelle in der Klappe. Auf der Sortentafel ist „Zitrone“ schon weggewischt. Davor steht nur das Kind. Die Leute sind noch weit hinten bei ihren Autos.
+> Wegen der Ampel gibt es heute Eis für alle.
+# Alle kommen durchs Gras und stellen sich vor die Klappe. Jeder zieht einen eigenen Löffel aus der Tasche.
+@leute klappe
+@warte .8
+OPA (froh): Wer war denn zuerst da?
+# Jeder zeigt höflich auf den Nächsten. Es ist ein Kreis. Neben ihnen läuft das Eis ins Gras.
+@leute zeigen
+@ton tropf
+@warte 1.2
+> Das Eis muss weg, bevor es Suppe wird.
+# Opa wischt „Erdbeere“ weg.
+@tafel11 erdbeere
+OPA (traurig): Erdbeere ist schon so weit.
+> Dann alle gleichzeitig.
+# Zehn Löffel fahren in dieselbe Wanne, klack, ganz nah zu sehen: ein Stern aus Löffeln. Dann hat Opa selbst eine Waffel in der Hand und beugt sich damit zu jedem einzeln hinunter.
+@leute loeffel
+@warte .3
+@schuss loeffel11
+@ton klack
+@warte .7
+@schuss wagen11
+@opa waffel
+OPA (froh): Guten Appetit. Guten Appetit. Ihnen auch einen guten Appetit.
+LEHNE (streng): Sie haben doch einen an der Waffel!
+# Opa schaut auf die Waffel in seiner Hand. Am Rand hängt wirklich einer, ein dicker rosa Klecks, ganz nah zu sehen.
+@schuss klecks11
+@warte 1.1
+> Stimmt, Opa, du hast da einen Klecks.
+# Opa leckt ihn ab.
+@warte .5
+OPA (froh): Jetzt ist er weg.
+@schuss wagen11
+LEHNE (streng): Wird es bald?
+> Es wird bald grün.
+# Alle essen schneller. Immer schneller. Dann halten sich alle zehn auf einmal die Stirn.
+@leute stirn
+@musik aus
+@warte 1.2
+OPA (schreck): Nicht so hastig! Das zieht in die Stirn!
+> Ihr müsst euch nicht beeilen, so bald wird es nicht grün.
+# Alle setzen sich mit ihren Löffeln ins Gras. Einer zieht die Schuhe aus. Keiner schaut mehr zu seinem Auto.
+@leute wiese
+@musik rotphase
+@warte .5
+OPA (froh): Na also. Jetzt haben alle Zeit.
+@warte .2
+@vorhang zu
+@zwischentitel Am Nachmittag|Es ist noch genauso rot wie am Mittag|1300
+@geh gerecht
+
+== durchsage Liebe Autos
+@merke durchsage
+@ort strasse mittag
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 zitrone
+@klappe HELD
+@lautsprecher an
+@auf OPA -1.2 sofort z=.8
+@auf LEHNE 1.5 sofort z=.7
+@leute verstreut
+@schuss stau11 sofort
+@musik rotphase
+@vorhang auf
+# Die Leute stehen verstreut neben ihren Autos auf der Wiese. Keiner ist unterwegs.
+@warte .8
+# Das Kind steht in der Klappe, das eingeschaltete Mikrofon vom Eiswagen in der einen Hand. Auf dem Dach knackt der Lautsprecher. Auf der Sortentafel ist „Zitrone“ schon weggewischt. Das Funkgerät piept. Opa reicht es hinauf, jetzt hat das Kind in jeder Hand eins.
+@schuss wagen11
+@ton funk
+@funk
+OPA (neutral): Drüben will etwas.
+> Drüben, bitte kommen!
+# Es dröhnt vom Dach über die ganze Wiese. Alle Köpfe drehen sich zum Lautsprecher. Dann laufen alle los und stellen sich vor dem Klapptisch auf, der Größe nach. Lehne ist bei seinem Stapel stehen geblieben.
+@schuss stau11
+@koepfe dach
+@warte .7
+@leute reihe
+@schuss ampel11
+@warte .8
+LEHNE (neutral): Drüben ist noch nicht da. Aber sonst alle.
+> Liebe Autos, bitte steigt alle wieder ein.
+LEHNE (stutzt): Die Autos? Und wir?
+> Ihr natürlich auch.
+# Alle nicken und gehen zurück. Zehn Türen klappen zu. Nur Lehne steigt nicht ein, er stellt sich stramm neben seinen Laster.
+@leute sitzen
+@ton tuerreihe
+@rueck LEHNE -7
+@schuss stau11
+LEHNE (prueft): Und wie lange?
+> Es wird bald grün.
+# Von nahem: Vier Köpfe rucken im selben Moment hoch, vier Paar Hände liegen am Lenkrad, die Autos wippen einmal. Alle ganz gleich.
+@schuss autos11 sofort
+@leute gerade
+@warte .8
+@schuss stau11 sofort
+DRÜBEN (prueft): Das wollten wir gerade fragen. Wie bald denn? Ende.
+@musik aus
+@warte .4
+@vorhang zu
+@funk weg
+@lehne vogel
+@zeit nachmittag
+@zwischentitel Eine Stunde später|Es wird immer noch bald grün|1700|ohne
+@vorhang auf
+# Dasselbe Bild. Nur die Schatten sind weitergewandert. Alle sitzen noch genauso da.
+@warte 1
+@musik rotphase
+OPA (froh): Wie schön die alle stehen. Sag ihnen das doch mal.
+# Von nahem: Jeder macht in seinem Auto in aller Ruhe etwas. Einer beißt ins Brot, einer zeigt hinaus, einer gähnt.
+@schuss autos11 sofort
+@leute eigen
+@warte 1.2
+> Liebe Autos, ihr steht sehr schön. Bleibt bitte so.
+# Alle bleiben so, mitten in der Bewegung, im selben Moment. Die Musik hört mitten im Takt auf. Ein Gummibärchen bleibt vor einem offenen Mund in der Luft stehen, ein Niesen daneben auch. Lehne rührt sich nicht, und der Vogel auf seiner Schulter hat die Flügel halb offen.
+@musik aus
+@leute starr
+@warte 1.7
+@schuss juckt11 sofort
+@warte .5
+LEHNE (muede): Mich juckt die Nase.
+> Ihr dürft euch ruhig bewegen.
+# Alle kratzen sich an der Nase, ganz langsam und ohne einen Laut.
+@leute ruhig
+@warte 1
+@schuss autos11 sofort
+@warte 1.3
+@schuss juckt11 sofort
+LEHNE (muede): Schon besser.
+# Opa zeigt auf die Wanne und flüstert fast. Das Kind beugt sich zu ihm hinunter und legt die Hand an den Mund. In der anderen Hand hält es das Mikrofon, und das ist noch an.
+@schuss wagen11
+OPA (traurig): Erdbeere ist auch gleich Suppe. Das schaffen wir zwei nie.
+> Pst, Opa, wenn das einer hört, wollen alle etwas. | ruhig
+# Es war ganz leise. Einen Moment lang ist nichts. Dann steht derselbe Satz riesengroß über dem Dach am Himmel, alles wackelt, und die Vögel fliegen auf. Zehn Köpfe rucken hoch, die Autos hüpfen. Zehn Türen gehen auf, alle auf einmal. Alle stehen vor der Klappe, jeder mit einem Löffel, und schauen höflich in die Luft. Auch Lehne hat einen.
+@schuss stau11
+@koepfe dach
+@warte .6
+@leute raus
+@rueck LEHNE 1.8
+@leute klappe
+@schuss wagen11
+@musik rotphase
+@warte .8
+LEHNE (neutral): Wir haben nichts gehört.
+# Opa wischt „Erdbeere“ von der Tafel.
+@tafel11 erdbeere
+@warte .2
+@vorhang zu
+@zwischentitel Am Nachmittag|Es ist noch genauso rot wie am Mittag|1300
+
+== gerecht Beide Seiten
+@ort strasse nachmittag
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 zitrone
+@tafel11 erdbeere
+@auf HELD .7 sofort z=1
+@auf OPA -1 sofort z=.8
+@auf LEHNE 5.3 sofort z=.7
+@leute ampel
+@schuss knopf11 sofort
+@musik funk
+@vorhang auf
+# Die Klappe am Mast, dahinter der Knopf. „Nur Bauleitung“. Alle stehen im Halbkreis davor.
+LEHNE (streng): Da ist doch der Knopf.
+@schuss ampel11
+OPA (froh): Dann drücken Sie doch.
+LEHNE (neutral): Ich drücke nicht. Ich liefere.
+# Alle schauen auf die Weste.
+@koepfe HELD
+@funk
+> Drüben, bitte kommen!
+# Alle zehn machen einen Schritt nach vorn.
+@leute schritt
+OPA (streng): Stehen bleiben! Das sagt man nur so.
+> Hier wollen alle, dass einer drückt.
+DRÜBEN (prueft): Hier auch. Aber wer drückt, fährt zuerst. Das wäre ja unhöflich. Bitte drücken Sie.
+# Opa nimmt die Mütze ab und verbeugt sich vor dem Funkgerät.
+@opa verbeugt
+OPA (froh): Nein, nein. Nach Ihnen!
+DRÜBEN (froh): Sehr freundlich. Aber bitte. Nach Ihnen. Ende.
+# Alle schauen zum Knopf. Dann zum Kind. Keiner drückt.
+@koepfe knopf
+@warte .4
+@koepfe HELD
+> Wenn wir drücken, haben wir wegen euch ein schlechtes Gewissen.
+DRÜBEN (glaubt): Und wir wegen Ihnen. Das möchten wir nicht.
+> Dann eben gleichzeitig.
+# Das Kind macht die Klappe auf und legt den Finger auf den Knopf. Alle halten die Luft an.
+@rueck HELD 2.55 z=.2
+@schuss druck11
+@knopf klappe
+DRÜBEN (froh): Gleichzeitig. Verstanden. Eins. Zwei. Drei.
+# Der Finger fällt auf „Drei“. Tock. Aus dem Funkgerät kommt ein zweites Tock. Dann nur die Ampel: Sie flackert, ist einen langen Moment dunkel und wieder rot. Alle atmen aus. Die Klappe schnappt zu.
+@musik aus
+@knopf druck
+@schuss lampe11
+@ampel flackert
+@warte 1.4
+@schuss ampel11
+@leute luft
+# Opa kniet schon vor dem Kasten, als die Klappe zuschnappt. Unter der Klappe steht etwas, sehr klein. Er liest es vor.
+@rueck HELD 1.3 z=1
+@rueck OPA 2.6
+@opa kniet
+@knopf gesperrt
+@schuss kasten11
+OPA (prueft): „Beide Seiten gedrückt. Zur Sicherheit: Rot. Knopf gesperrt. Bitte warten.“
+OPA (froh): Das hat jemand gut durchdacht.
+> Davon hat mir keiner etwas gesagt.
+LEHNE (neutral): Steht doch da. Ganz klein.
+OPA (froh): Und noch kleiner steht da: „Leihampel“. Bis wann, ist abgerissen. Bestimmt lange.
+@schuss ampel11
+@musik funk
+DRÜBEN (prueft): Hier ist immer noch Rot. Und bei Ihnen?
+> Auch Rot. Gerechter wird es nicht.
+DRÜBEN (froh): Dann ist ja alles in Ordnung. Ende.
+@warte .3
+@vorhang zu
+@zwischentitel Noch etwas später|Auf der Tafel stehen nur noch zwei Sorten|1300|ohne
+
+== spaeter Es wird später
+@ort strasse nachmittag
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 zitrone
+@tafel11 erdbeere
+@auf OPA -1.1 sofort z=.8
+@auf HELD .9 sofort z=1
+@auf LEHNE 4.5 sofort z=.6
+@leute wiese
+@schuss ampel11 sofort
+@musik rotphase
+@vorhang auf
+# Vor dem Eiswagen steht ein hoher Topf. Opa schaut zufrieden zur Ampel hinauf.
+OPA (froh): Ich sehe immer noch Rot. Schön.
+# Er wischt „Blau“ und „Banane“ von der Tafel, kippt beides in den Topf und rührt. Der Rand ist hoch, man sieht nicht hinein.
+@schuss wagen11
+@tafel11 rest
+@opa ruehrt
+OPA (neutral): Blau und Banane sind auch Suppe. Das kommt jetzt zusammen.
+@schuss ampel11
+LEHNE (streng): Dreiundfünfzig Stühle. Bis heute Abend.
+> Bis heute Abend ist es bestimmt grün.
+# Eine Weile hört man nur die Kelle im Topf. Opa schaut hinein. Er schaut noch einmal hinein, tief über den Rand gebeugt, und sein Gesicht wird von unten grün. Den Satz sagt er in den Topf.
+@musik aus
+@opa schaut
+OPA (froh): Es wird grün!
+# Alle springen auf und rennen durchs Gras zu ihren Autos. Türen knallen, Gurte klicken. Von nahem recken sich vier Köpfe schräg nach oben zur Ampel. Rot.
+@musik stillepost
+@leute rennt
+@ton tuerreihe
+@schuss autos11 sofort
+@warte .5
+@ton gurte
+@warte .7
+@musik aus
+@schuss lampe11
+@warte .8
+@schuss ampel11
+LEHNE (stutzt): Wo denn?
+OPA (neutral): Im Topf.
+# Er hebt die Kelle hoch. Es tropft dick und grün herunter.
+@opa kelle
+@ton tropf
+@warte 1
+> Opa, die Ampel ist oben.
+# Alle schauen hinauf. Lehne steht direkt neben der Ampel, sein Gesicht ist ganz im roten Licht.
+@koepfe ampel
+@warte .5
+@schuss lehne11
+@warte .4
+LEHNE (streng): Langsam sehe ich rot!
+OPA (froh): Ich auch. Schön, oder?
+# Aus dem Eiswagen macht es klack, klack. Das Kind steht in der Klappe und nimmt das Mikrofon.
+@klappe HELD
+@rueck LEHNE 1.3
+@schuss wagen11
+@glockenspiel klack
+@warte .6
+OPA (traurig): Dem fehlen vier Töne. Dafür war es im Angebot.
+@lautsprecher an
+@musik rotphase
+> Wegen der Ampel werden wir warten müssen, und es wird später.
+@warte .5
+DRÜBEN (prueft): Wir haben auf die Uhr geschaut. Stimmt. Es wird später. Ende.
+LEHNE (prueft): Auf dem Kasten steht: Bitte warten. Worauf denn?
+> Liebe Autos, wir warten auf Drüben, und Drüben wartet auf uns, und wenn keiner mehr wartet, wird es bald grün. | gross=rotphase
+# Es ist ganz still. Alle denken nach.
+@musik aus
+@warte 1.3
+LEHNE (stutzt): Wir sollen also nicht mehr warten?
+OPA (froh): Nein. Nur noch hierbleiben.
+# Weit hinten geht eine Autotür auf. Jemand spannt eine Wäscheleine von Spiegel zu Spiegel.
+@musik rotphase
+> Macht es euch ruhig gemütlich!
+@vorhang zu
+@zwischentitel Zehn Minuten später|Es ist gemütlich|1700|ohne
+@leute gemuetlich
+@tafel11 leer
+@lautsprecher aus
+@rueck HELD .5
+@schuss stau11 sofort
+@vorhang auf
+# Wäscheleinen, ein Campingtisch, ein Sonnenschirm. Einer putzt sein Auto, eine Frau stapelt Gläser mit Kompott. Ganz am Ende blinkt der Wagen mit den Schleifen.
+@blinker an
+@warte 2
+# Im Fahrerhaus sitzt das Huhn, immer noch angeschnallt. Es hat den Kopf unter den Flügel gesteckt und schläft.
+@schuss kabine11
+@huhn schlaeft
+@warte .9
+# Die Sortentafel ist leer. Das Kind schreibt etwas darauf und hängt sie an die Ampel.
+@schuss tafel
+> Heute: Rot. | ohne
+@tafel11 haengt
+@schuss tafel11
+@warte .5
+@rueck OPA 1.7
+OPA (prueft): Rot? Was ist denn da drin?
+> Ganz viel Zeit.
+# Opa schaut die Tafel an, dann das Kind.
+@warte .8
+OPA (froh): Dann bitte zwei Kugeln.
+# Nebenan im Haus bewegt sich die Gardine. Keiner schaut hin.
+@schuss ampel11
+@gardine
+@warte .9
+@vorhang zu
+@zwischentitel Zwei Kugeln später|Opa sucht sein Telefon
+
+== stoerung Hier ist Kurz
+@ort strasse spaet
+@kostuem weste
+@tafel11 leer
+@tafel11 haengt
+@leute gemuetlich
+@auf OPA -.9 sofort z=.8
+@auf HELD 1.2 sofort z=1
+@telefon11 mutter
+@huhn schlaeft
+@schuss ampel11 sofort
+@musik nachtfunk
+@vorhang auf
+# Das Kind hat Opas Telefon am Ohr. Es klingelt noch. Opa hat in der einen Hand die Kelle, in der anderen die Mütze.
+OPA (froh): Und richte deiner Mutter schöne Grüße aus!
+> Mama, ich soll dir Grüße ausrichten, und es wird etwas später.
+# Opa hält das Ohr mit an den Hörer. Von der Mutter hört man nur ein Murmeln.
+@opa hoert
+@ton quassel
+@warte .9
+OPA (froh): Sie holt dich heute Abend zu Fuß ab. Dann kannst du morgen schon in deine neue Klasse schauen!
+# Am Armaturenbrett klebt der Zettel: „Neue Schule, 8 Uhr“. Das Kind steht auf der Wiese und schaut zum Wagen hinüber. Dann schaut es langsam an sich hinunter, auf die Weste, sein Mund wird klein, und es hält Opa das Telefon ans Ohr.
+@musik aus
+@zettel
+@schuss weste11
+@warte 1.7
+@schuss ampel11
+@telefon11 opa
+> Sag ihr, dass eine Bauleitung nicht einfach gehen kann. | luege
+# Opa schaut das Kind einen Moment lang an. Dann nickt er und sagt leise etwas in den Hörer. Man versteht es nicht. Die Mutter murmelt zurück.
+@ton murmel
+@warte .6
+@ton quassel
+@musik nachtfunk
+# Währenddessen kommt Lehne durchs Gras zum Kasten.
+@auf LEHNE 4.75 z=.6
+OPA (neutral): Sie sagt: Gut. Aber sie ist die Bauleitung von der Bauleitung. Um acht wird geschlafen.
+@telefon11 aus
+# Lehne streicht den Aufkleber am Kasten glatt. Der klappt um, und dahinter steht etwas.
+@schuss kasten11
+@aufkleber
+@schuss nummer11
+LEHNE (stutzt): Da steht ja eine Nummer. Für Störungen.
+@schuss ampel11
+# Das Kind hält Opa das Telefon hin. Opa hebt abwehrend die Kelle.
+@telefon11 kurz
+OPA (neutral): Ruf du bitte an. Ich darf am Steuer nicht.
+> Opa, du stehst auf der Wiese.
+OPA (glaubt): Man weiß nie, wann es grün wird.
+@musik funk
+@stimme KURZ hoerer
+@ton freizeichen
+KURZ (neutral): Hier ist Kurz.
+> Kurz was?
+# Neben ihr auf dem Beifahrersitz: eine kleine Ampel, ordentlich angeschnallt, davor eine Werkzeugtasche. Eine Hand mit Schraubenzieher schraubt daran.
+@schuss tasche11
+@tasche schraubt
+@warte .6
+KURZ (neutral): Nur Kurz. Ich warte Ampeln.
+@schuss ampel11
+OPA (froh): Wir auch.
+# Noch einmal dorthin. Die kleine Ampel geht wieder: Sie zeigt Rot.
+@schuss tasche11
+@tasche leuchtet
+KURZ (neutral): Nein. Ich mache sie wieder heil.
+@warte .5
+@schuss ampel11
+> Ich rufe wegen der Ampel an. Wo sind Sie denn?
+KURZ (neutral): Im Stau. Ich komme, sobald es weitergeht.
+> Aber es geht erst weiter, wenn Sie kommen!
+KURZ (glaubt): Dann dauert es länger. Weit vorne sehe ich einen Laster mit Stühlen. Und ganz vorne eine riesige Eiswaffel.
+# Opa und das Kind schauen hinauf. Auf dem Dach vom Eiswagen steht eine riesige Eiswaffel.
+@musik aus
+@koepfe dach
+@schuss wagen11
+@warte .9
+@schuss ampel11
+KURZ (neutral): Ich muss auflegen. Ich darf am Steuer nicht.
+@telefon11 aus
+@ton klack
+@warte .8
+> Opa, dreh dich mal um.
+# Beide drehen sich um. Die Kamera fährt die ganze Reihe entlang, an Wäscheleinen und Sonnenschirm vorbei. Aus dem Wagen mit den Schleifen klopft der Arm mit dem Strauß ungeduldig aufs Dach, dass die Blätter fliegen. Dahinter, im allerletzten Auto, sitzt eine kleine Frau angeschnallt am Steuer, beide Hände am Lenkrad, eine Lampe auf der Stirn.
+@fahrt11
+@strauss klopft
+@warte .6
+@stimme KURZ wagen
+KURZ (froh): Keine Eile. Vorne sagt einer, wir haben Zeit.
+# Der Strauß klopft noch einmal, fester. Dunkel.
+@strauss klopft
+@warte .9
+@schwarz

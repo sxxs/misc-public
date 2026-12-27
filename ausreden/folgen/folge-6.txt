@@ -82,7 +82,7 @@ MAMA (prueft): Hier sitzen Leute. Was gibt es denn?
 @warte .5
 > Hier kommt gleich etwas.
 MAMA (prueft): Etwas Besonderes?
-> Nein, es ist nur sehr selten da.
+> Nein, es ist nur sehr selten da. | luege
 SCHACHT (froh): Selten kostet extra!
 MAMA (froh): Dann stelle ich mich an.
 > Nicht anstellen! Hier ist doch noch gar nichts!
@@ -386,7 +386,7 @@ KOWALKE (streng): Verspätung darf man haben. Aber nur mit Grund.
 [!warum_ernst] @entschuldigung
 [!warum_ernst] MUTTER (prueft): Und was hast du jetzt wieder angestellt?
 [warum_ernst] MUTTER (prueft): Und wer sind die alle?
-> Nur ein paar Leute. Hinten.
+> Nur ein paar Leute. Hinten. | luege
 MUTTER (muede): Und warum kommst du nicht nach Hause?
 ? Ich darf erst gehen, wenn es da ist.
   MUTTER (muede): Also gleich. Das kenne ich.

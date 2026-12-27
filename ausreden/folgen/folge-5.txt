@@ -54,7 +54,7 @@
 AUDIOGUIDE: Was bisher geschah: ein Grill, zwanzig Eimer, ein nasser Dino.
 AUDIOGUIDE: Sie haben ihm geschrieben: Ich bin zurzeit nicht da. Er schreibt: Doch.
 MUTTER (froh): Kommst du?
-> Ich bin gleich da, ich muss nur noch fegen!
+> Ich bin gleich da, ich muss nur noch fegen! | luege
 @schuss total
 @licht -.4 2.6 .6 .95
 @musik schleich
@@ -79,7 +79,7 @@ AUDIOGUIDE: Klammer auf. Ausgestorben. Klammer zu.
 AUDIOGUIDE (dino): Seit wann?
 > Schon seit 66 Millionen Jahren.
 AUDIOGUIDE (dino): Das hätte man mir auch mal sagen können.
-> Das ist nicht so wichtig - das steht nur in Klammern.
+> Das ist nicht so wichtig - das steht nur in Klammern. | luege
 @tippt lange
 AUDIOGUIDE (dino): Ich bin ausgestorben, und es ist nicht so wichtig?
 AUDIOGUIDE (dino): Das ist ein Druckfehler. Solange er da steht, stelle ich mich nicht wieder hin.
@@ -204,10 +204,10 @@ SCHACHT (schreck): Das war doch zu Mama! Das gehört in Klammern!
 AUDIOGUIDE: Zu spät. Es hat schon Gänsefüßchen.
 @warte .5
 SCHACHT (prueft): Um neun kommt die Klasse. Steht der Dino denn auf seinem Platz?
-? Ja, er hat nur noch ein bisschen Hunger.
+? Ja, er hat nur noch ein bisschen Hunger. | luege
   SCHACHT (stutzt): Der frisst doch nichts mehr!
   AUDIOGUIDE: Höchstens noch drei Würstchen.
-? Natürlich steht er da (er ist nur ein bisschen weg). | frech merke=bisschen
+? Natürlich steht er da (er ist nur ein bisschen weg). | frech merke=bisschen luege
   SCHACHT (prueft): Habe ich da eine Klammer gehört?
   AUDIOGUIDE: Nur eine kleine.
 @vorhang zu
@@ -244,7 +244,7 @@ BRÖMMEL (streng): Schreiben Sie mit! Wer ist der Zeuge?
 @schuss zwei
 BRÖMMEL (prueft): Klein und still. Sehr verdächtig.
 BRÖMMEL (streng): Haben Sie die Dinos ausgelöscht?
-> Er sagt ganz leise: "Das war ich nicht."
+> Er sagt ganz leise: "Das war ich nicht." | luege
 BRÖMMEL (streng): Lauter!
 @stein faellt
 @warte .5
@@ -252,11 +252,11 @@ BRÖMMEL (streng): Lauter!
 @warte .5
 BRÖMMEL (prueft): Und warum fallen Sie dauernd irgendwo runter?
 @schuss formular
-> Er sagt: "Das war schon immer so." | ohne
+> Er sagt: "Das war schon immer so." | ohne luege
 @schuss zwei
 BRÖMMEL (prueft): Und wer macht jetzt das Loch wieder zu?
 @schuss formular
-> "Dafür bin ich nicht zuständig." | ohne
+> "Dafür bin ich nicht zuständig." | ohne luege
 @schuss zwei
 @warte .5
 KOWALKE (froh): Den stelle ich ein.
@@ -413,7 +413,7 @@ ZAHL (streng): Dinosaurier gibt es nicht mehr!
 @rueck IDA -3.2
 @absteigen
 @warte .5
-> Da! Schauen Sie! Eine Ente!
+> Da! Schauen Sie! Eine Ente! | luege
 @landung
 @warte .8
 IDA (froh): Da sitzt ja noch einer!
@@ -438,10 +438,10 @@ IDA (froh): Ungefähr fünfzig Milliarden.
 @tippt lange
 AUDIOGUIDE (dino): Und keiner hat angerufen?
 @warte 1
-> Hier ist doch immer besetzt!
+> Hier ist doch immer besetzt! | luege
 ZAHL (schreck): Kinder, das kommt nicht in den Test!
 KOWALKE (prueft): Seit wann laufen hier eigentlich Dinos herum?
-> Das war schon immer so.
+> Das war schon immer so. | luege
 KOWALKE (glaubt): Dann war es wirklich ein Druckfehler. Und was kommt jetzt in die Klammer?
 @musik aus
 @stille

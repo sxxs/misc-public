@@ -8,7 +8,8 @@ import { regen } from './ton.js';
 import { dino, dinokopf } from './dino.js';
 import { fremder } from './fremder.js';
 import * as Fl from './flaechen.js';
-import { held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
+import { kind, opa, lehne, kurz } from './figuren11.js';
+import { Figur, held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
 
 const q = new URLSearchParams(location.search), LOW = q.has('low');
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,12 +22,15 @@ const SCHUSS = { // camera shots: position, look-at
   stein: [.9, 1.75, 4.6, .9, 1.72, .6], draussen: [-3, 3, 11.6, -3, 3.1, 0], tuerweit: [-.1, 3, 14.4, -.1, 3.05, 0], abreise: [-2.5, 2.95, 14.3, -2.5, 2.75, 0], mutter: [4.4, 2, 7.6, 4.4, 1.95, .7],
   schildchen: [0, 2.7, 12, 0, 2.5, 0], formular: [0, 2.7, 12, 0, 2.5, 0] // these two are held up in front of the lens, see flaechen.js: the shot behind them stays as it is
 };
-const HART = new Set(['bettfern10', 'fahrt10']); let warHart = false; // these stand somewhere else on the stage: always a cut, on the way there and on the way back
+const HART = new Set(['bettfern10', 'fahrt10', 'stau11', 'kabine11', 'huhn11', 'zettel11', 'knopf11', 'kasten11', 'ruecken11', 'lehne11', 'schild11', 'tafel11', 'schleifen11', 'kurz11', 'winkt11', 'klecks11', 'druck11', 'lampe11', 'nummer11', 'tasche11', 'autos11', 'juckt11', 'weste11', 'dach11', 'loeffel11']); let warHart = false; // these stand somewhere else on the stage: always a cut, on the way there and on the way back
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder, OPA: opa, LEHNE: lehne, KURZ: kurz, 'DRÜBEN': p => new Figur(p, 'DRÜBEN') /* only a voice */ };
+/* Act 2 has a hero of its own: `held` of an episode in folgen.js. fig.HELD is always the one who plays, the other is not on the stage. Without an argument the one from the museum is back */
+const helden = {}; export function heldIst(wer = 'museum') { const neu = helden[wer] ?? helden.museum; if (fig.HELD === neu) return; fig.HELD.g.visible = false; neu.g.visible = false; fig.HELD = neu; }
+export const alleHelden = () => Object.values(helden);
 const horcher = new Set();
 export const schritte = new Set(), raeumer = new Set(), szene = () => S, kamera = () => C; // called 12 times a second; called before every change of place
 export const beimSchuss = new Set(); // called with the name of every new shot (an array may carry one: s.name)
@@ -53,7 +57,7 @@ export function init(canvas) {
   g.putImageData(im, 0, 0); const bt = new T.CanvasTexture(bc); bt.colorSpace = T.SRGBColorSpace;
   const bg = new T.PlaneGeometry(1, 1); bg.translate(.5, 0, 0);
   strahl = new T.Mesh(bg, new T.MeshBasicMaterial({ map: bt, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); strahl.visible = false; S.add(strahl);
-  for (const k in bau) { fig[k] = bau[k](S); fig[k].g.visible = false; }
+  for (const k in bau) { fig[k] = bau[k](S); fig[k].g.visible = false; } helden.museum = fig.HELD; helden.eiswagen = kind(S); helden.eiswagen.g.visible = false;
   Fl.einrichten(C, S); schuss('zwei', true); setzStufe(stufe); addEventListener('resize', groesse); canvas.addEventListener('webglcontextlost', verloren); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(rettung); frei = Infinity; });
   last = performance.now(); requestAnimationFrame(bild);
 }
@@ -90,14 +94,16 @@ export function setzOrt(name, tag = false) { // tag: the same place by day
 export const BALKEN = 3.5; // height at which the beam in the store rests on the hero's head
 export const ortIst = () => ortName;
 export const zielwerte = () => [...ziel].map(x => Math.round(x * 100) / 100);
-export function schuss(name, sofort) { for (const f of beimSchuss) f(name?.name ?? name); Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); const hart = HART.has(name?.name ?? name); if (sofort || s.name === 'blick' || hart || warHart) cam.set(s); warHart = hart; /* that picture hangs in front of the lens: on a flight it would pass through the lamps */ }
+export function schuss(name, sofort) { for (const f of beimSchuss) f(name?.name ?? name); Fl.zeig(name, sofort); if (Fl.offen()) return; const s = Array.isArray(name) ? name : SCHUSS[name] ?? SCHUSS.zwei; ziel.set(s); const hart = HART.has(name?.name ?? name); if (sofort || s.name === 'blick' || hart || warHart) { cam.set(s); lowN = -1; } /* also in the cheap mode the new picture is there at once, before anybody speaks in it */ warHart = hart; /* that picture hangs in front of the lens: on a flight it would pass through the lamps */ }
+/* a camera on wheels, for the length of one picture: called for every frame */
+export const fahre = s => { ziel.set(s); cam.set(s); };
 export function auf(name, x, o = {}) { // bring a character on, sliding in from the wing
   const f = fig[name]; f.frisch?.(); const rein = o.von ?? (x < 0 ? -8 : 8); if (o.sofort) f.sofort({ x }); else { f.P.x = rein; f.setz({ x }); }
   f.g.position.x = f.P.x; // at once: the next step of the figure is up to 1/12 s away, until then it would flash up at its old place
   f.sofort({ y: o.y ?? 0 }); f.g.position.y = f.P.y; f.g.visible = true; f.setz({ ...LAUNE.neutral, lookX: x < 1 ? 1 : -1 }); if (o.z !== undefined) f.g.position.z = o.z; return f;
 }
 export function ab(name, seite = -8) { const f = fig[name]; f.setz({ x: seite }); setTimeout(() => { if (Math.abs(f.Z.x) > 6) f.g.visible = false; }, name === 'DINO' ? 5000 : 1500); } // it walks, everybody else is pushed
-export const laune = (name, l, extra) => fig[name]?.setz({ ...(LAUNE[l] ?? LAUNE.neutral), ...extra });
+export const laune = (name, l, extra) => fig[name]?.setz({ ...(fig[name].launen?.[l] ?? LAUNE[l] ?? LAUNE.neutral), ...extra });
 export const lichtAus = hell => { st.folgt = null; st.dunkel = true; st.hellZ = hell; };
 export function lichtFolgt(name, y, w, hell) { licht(fig[name].g.position.x, y, w, hell); st.folgt = fig[name]; spot.target.position.set(st.spotZ[0], y, 0); st.spotW = w; }
 export function licht(x, y, w = .3, hell = 1) { st.folgt = null; st.dunkel = false; st.spotZ = [x, y]; st.spotWZ = w; st.hellZ = hell; }
@@ -177,17 +183,17 @@ function bild(now) {
     const l = ort.licht, k = 1 - Math.exp(-dt * 6); st.hell += (st.hellZ - st.hell) * k; st.spotW += (st.spotWZ - st.spotW) * k;
     himmel.color.set(l.himmel[0]); himmel.groundColor.set(l.himmel[1]); himmel.intensity = l.himmel[2] * st.hell;
     warm.color.set(l.warm[0]); warm.intensity = l.warm[1] * st.hell * st.warmZ * (ortName === 'keller' ? .85 + Math.sin(t * 9) * .08 + Math.sin(t * 23) * .06 : 1); if (st.alarm) { const r = Math.pow(Math.max(0, Math.sin(t * 9.5)), 1.5); warm.color.set('#ff2a14'); warm.intensity = l.warm[1] * (.25 + 2.2 * r); himmel.intensity *= .55; } // red lamp, 1.5 flashes per second
-    warm.position.set(l.warm[2], l.warm[3], l.warm[4]);
-    kalt.color.set(l.kalt[0]); kalt.intensity = l.kalt[1] * st.hell; kalt.position.set(l.kalt[2], l.kalt[3], l.kalt[4]);
+    const X = ort.lichtX ?? 0; warm.position.set(l.warm[2] + X, l.warm[3], l.warm[4]); // the street is long: its lamps go along with the shot
+    kalt.color.set(l.kalt[0]); kalt.intensity = l.kalt[1] * st.hell; kalt.position.set(l.kalt[2] + X, l.kalt[3], l.kalt[4]);
     spot.color.set(l.spot[0]); spot.intensity = l.spot[1] * (st.spotAus || st.dunkel ? 0 : 1); if (st.folgt) st.spotZ[0] = st.folgt.g.position.x;
-    const T1 = spot.target.position; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;
-    spot.position.set(T1.x * .25 - 1.6, 3.3, 8.6); spot.angle = st.spotW * (1 - st.sus * .42);
+    const T1 = spot.target.position; T1.x -= lichtX; lichtX = X; T1.x += (st.spotZ[0] - T1.x) * k; T1.y += (st.spotZ[1] - T1.y) * k; T1.z = 0;
+    spot.position.set(T1.x * .25 - 1.6 + X, 3.3, 8.6); T1.x += X; spot.angle = st.spotW * (1 - st.sus * .42);
     const b = fig['BRÖMMEL']; strahl.visible = b.g.visible && b.lampe.visible && !st.spotAus && b.P.armR > .7 && ['saal', 'depot'].includes(ortName);
     if (strahl.visible) { const v = new T.Vector3(.62, 0, 0); b.lampe.localToWorld(v.set(.45, .34, .1)); const tief = ortName === 'depot', dx = (tief ? .95 : T1.x) - v.x, dy = (tief ? 1.5 : T1.y) - v.y, len = Math.hypot(dx, dy) + (tief ? .8 : 2.4); strahl.position.copy(v); strahl.position.z = 1.25; strahl.rotation.z = Math.atan2(dy, dx); strahl.scale.set(len, (tief ? .4 : 2.4) + st.spotW * 4 * (1 - st.sus * .5), 1); strahl.material.opacity = .8 + Math.sin(t * 13) * .03; }
   }
   const p = staub.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.03 + (i % 5) * .012); if (y > 6) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .4 + i) * dt * .05); } p.needsUpdate = true;
   if (!LOW || (++lowN % 8 === 0)) R.render(S, C); miss(now, raw);
 }
-let lowN = 0;
+let lowN = 0, lichtX = 0;
 export const zeichne = () => R.render(S, C);
 export const info = () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, ratio: R.getPixelRatio(), stufe, schatten: spot.castShadow });

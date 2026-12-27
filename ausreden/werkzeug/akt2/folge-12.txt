@@ -1,0 +1,471 @@
+# Folge 12: Stille Post
+#
+# Format: siehe folge-1.txt. Zweite Folge des zweiten Akts, sie schließt eine Stunde nach Folge 11 an. Man versteht sie auch ohne: Die Ampel ist rot, alle halten das Kind in der Weste für die Bauleitung, im Gras steht ein Stapel Stühle.
+#
+# Das Problem in einem Satz: Die Technikerin kommt, sobald es weitergeht, und es geht erst weiter, wenn sie kommt.
+# Es ist derselbe Tag, von halb fünf bis zum Abend, warm und orange. Die Uhr der Folge steht im Gras: Jeder Anlauf lässt etwas zurück, das bis zum Schluss bleibt. Erst eine Stuhlreihe, dann ein Glas Kompott, dann Kurz, dann ein ganzes Kino.
+# Stand: Drehbuch, noch nicht freigegeben. Grundlage: plan-12.md. Prüfen mit pruef12.mjs, Lesefassung in Folge-12-Lesefassung.md.
+#
+# Neu zum Tippen: nichts. Aus der Lage kommen dass, ob, sobald, sondern, soll, sollen, ihr, ihnen. „Kurz“ und „kurz“ unterscheidet nur, wer tippt. Der große Satz besteht aus Teilen, die vorher einzeln getippt wurden.
+# Zwei kurze Sätze hört man und gibt sie weiter (luecken): „Aber nur kurz.“ und „Es dauert länger.“ Opa hört schlecht, weil er weit weg ist.
+#
+# SICHERHEIT: wie Folge 11. Alles steht, Motoren aus, niemand auf der Fahrbahn, gegangen wird im Gras, Türen gehen nur zur Wiese hin auf. Opa ist immer in Sicht und in Rufweite.
+#
+# Was hier NIEMAND sagt:
+# Dem Kind kommt jede Panne gelegen, und es gibt sich trotzdem Mühe. Nur einmal rutscht es ihm heraus: „Das mache ich doch gern.“ Und auf Opas Frage nach der Klasse antwortet es mit der Ampel.
+# Die Schule am Telefon ist seine neue Schule. Man sieht kurz vorher den Zettel am Armaturenbrett.
+# Lehne trägt Stuhl dreiundfünfzig ab dem Kino unter dem Arm und setzt sich als Einziger nicht (in Folge 16 wird auf dem Stuhl gesessen).
+# Fliegt das Kind auf, wird gesperrt, und es wird heute Abend abgeholt. Kurz liest nur die erste Hälfte vor.
+# Hinter der Gardine neben der Ampel schaut jemand mit zu (Folge 16 und 17).
+#
+# Doppeldeutig und wiederkehrend, und wo es zündet:
+#   ausrichten            getippt: die Nachricht > sofort Lehne: „Hinten ist ausgerichtet.“ Die Stühle stehen in einer Linie > kino: Er gibt das Wort zurück: „Richten Sie es aus. Ich kann nur Stühle.“
+#   kaputt                Weg fenster: Unterwegs wird Kompott daraus > Weg zettel: Es liegt unter einem Fleck („Dann lassen wir ihn lieber drauf.“) > kasten: „Die ist nicht kaputt. Die wartet nur.“
+#   Kurz                  ausrichten: „Auf Kurz.“ > Alle kommen, aber nur kurz: ein Schritt aus dem Auto und wieder hinein > ihrihr: „Wer kommt?“ „Kurz.“ „Dann stehe ich gar nicht erst auf.“
+#   ihr ihr               getippt > Als Flüstern klingt es die Reihe entlang wie ein Auto, das nicht anspringt
+#   überholen             Kurz überholt nie, auch keine Schnecke > „Die parkt.“
+#   Stehen ja, sitzen nein   licht > kino: „Museum. Da setzt sich wenigstens keiner.“
+#   Gang                  zwischen den Stühlen > Drüben macht ein Wort daraus. Niemand lacht, niemand wiederholt es
+#   Heute: Rot.           die Tafel aus Folge 11 > Lehne liest sie als Programm: „Heute läuft Rot.“
+#   gut ausgehen          Opa fragt nach dem Ende des Films. Frech beantwortet meint es das Licht
+#   warten                kasten: „noch nie gewartet“, „Heute schon.“ > „Die wartet nur.“ Erst warten alle auf die Ampel, dann sie auf das Kind
+#
+# Was für später dasteht: „Bleiben Sie bitte am Gerät.“ (20), „Von Stühlen steht da nichts.“ (14 über die Hochzeit, 20 über das Bett), „Die Bauleitung bleibt, bis es grün ist.“ (bis 16 seine Ausrede, danach hält sie es fest), „gesperrt, nächstes Jahr“ (16), die Frau mit dem Kompott (15), der müde Strauß (13).
+#
+# Berührung mit Akt 1, für Neue ohne Bedeutung: der Anruf der Schule mit der Stimme von Herrn Zahl, ohne Namen. Wer Folge 4 kennt, weiß jetzt, warum die Schule nur siebzehn Stühle hat und der Elternabend im Museum war.
+#
+# Figuren: HELD, OPA, DRÜBEN, LEHNE wie in Folge 11. KURZ zum ersten Mal ganz: sehr klein, Stirnlampe, ein Koffer, der größer ist als sie. SCHULE nur im Telefon, Stimme von ZAHL. HUHN und LEUTE stumm. Eine Schnecke.
+#
+# Neu zu bauen:
+#   @ort strasse spaet|abend       abend: orange, tief stehende Sonne, Rot wird kräftiger als der Himmel
+#   @ruft                          das Telefon am Ohr des Helden. Es klingelt im Hörer und ganz hinten in der Reihe, wo ein Lämpchen aufgeht
+#   @opa los|sitzt|winkt|da|bauchladen|waffel   geht los, zieht vor dem Laster die Mütze, kommt bis zum ersten Auto dahinter | dort drückt ihn die Frau mit dem Kompott auf einen Campingstuhl | er ruft von dort und hebt den Löffel | er steht wieder vorn, mit leerem Glas | er trägt leere Waffeln durch alle Reihen und grüßt auch leere Stühle | er hält eine hin
+#   @lehne buecken|reihe|glas|stuhl53|klopft    er bückt sich nach dem Stapel | die Stühle stehen in einer Linie, mit dem Rücken zur Ampel | er stellt das Glas mit dem Löffel vor die Ampel und dreht es, bis das Schild gerade ist | ein Stuhl unter dem Arm | er klopft zweimal darauf
+#   @post kompott|kurz|ihr|glas|zettel|fleck   die Welle: ein Papierwort hüpft von Fenster zu Fenster und ändert sich, kaputt, kapott, Kompott | „Kurz!“ hüpft hinterher und wird unterwegs klein geschrieben, zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein | „ihr“ hüpft immer schneller, dazu ein Anlasser aus Flüstern | ein Glas Kompott kommt von Hand zu Hand nach vorn | der Zettel wandert nach hinten | jemand stellt ein Glas darauf ab
+#   @leute arme|kasten|sitzen|kino|sessel   ein Arm nach dem andern zeigt zur Ampel | alle dicht um den Kasten, die Lampe leuchtet nur auf Rücken | in ihren Autos | auf den Stühlen, Knie an den Ohren, Blick zur Ampel | dasselbe von vorn, rotes Licht auf allen Gesichtern
+#   @schnecke kriecht|parkt        sie kriecht vor Kurz her | sie zieht sich ins Haus zurück
+#   @kurz arme|kommt|da|blaettert|lampe|auf   sie schaut den Armen nach | sie geht über die Wiese, unendlich langsam | drei Schritte, sie ist da | die Vorschrift, dick wie ein Ziegel | ihre Lampe fährt die Weste ab, von oben bis zu den Knien, alle Köpfe fahren mit | sie macht den Kasten auf
+#   @gang                          die Stuhlreihen rücken auseinander, von hinten nach vorn
+#   @koepfe laster|HELD|ampel|stuehle, @telefon12 lehne|HELD|aus, @uhr12 (Lehnes Uhr, nah: fünf), @zettel12 (groß, drei Zeilen, ein runder Fleck auf der mittleren), @knarrt (alle Stühle auf einmal)
+#   Aus Folge 11: @tafel11 haengt, @funk, @zettel, @gardine, @stimme, @rueck, @ton
+#   Schreibfläche: notiz (mit Fleck). @ton neu: klingeln, anlasser. Vorhanden: funk, tuerreihe, klack
+#   Einstellungen: ampel11, wagen11, stau11, autos11, kasten11, schild11, kabine11, knopf11 wie in Folge 11. Neu: opa12 (Opa beim ersten Auto, Kind und Lehne klein am Rand), koffer12 (Kurz und Schnecke), kino12 (von hinten über alle Lehnen zur Ampel), sessel12 (von vorn, alle Gesichter), notiz (Fläche), kurz12 (Kurz am Steuer)
+# Titel, Kurznamen und Wege für js/folgen.js: { nr: 12, wort: 'Kompott', titel: 'Stille Post', vorgabe: ['fenster'], frage: 'Wer sagt es ihr?', beruf: 'Bauleitung (wird noch gewartet)', stempel: 'AUSGERICHTET', kurz: { ausrichten: 'Kurz', fenster: 'Fenster', zettel: 'Fleck', ihrihr: 'Ihr', licht: 'Schnecke', kino: 'Kino', kasten: 'Weste' }, wege: [['fenster', 'Flüstern geht schnell. Nur kommt hinten etwas anderes an.'], ['zettel', 'Was geschrieben ist, bleibt. Es sei denn, jemand stellt etwas darauf ab.']] }
+
+== ausrichten Sobald es weitergeht
+@ort strasse spaet
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@auf HELD .3 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@auf LEHNE 1.7 sofort z=.6
+@schuss stau11 sofort
+@musik rotphase
+@vorhang auf
+# Vierzehn Autos vor einer roten Ampel, zwischen den Spiegeln hängt Wäsche. Ganz vorn telefoniert ein Kind mit einer viel zu großen Weste. Im selben Moment klingelt es ganz hinten, im allerletzten Auto. Eine kleine Frau hat beide Hände am Lenkrad und rührt sich nicht.
+@ruft
+@warte 1.4
+@schuss ampel11
+> Sie geht nicht mehr ran.
+OPA (froh): Sie sitzt am Steuer. Sehr ordentlich.
+@funk
+DRÜBEN (prueft): Hier ist Drüben. Auf wen warten wir eigentlich? Ende.
+> Auf Kurz. Sie soll die Ampel heil machen.
+DRÜBEN (froh): Und wann kommt sie?
+> Sie kommt, sobald es weitergeht.
+DRÜBEN (prueft): Und wann geht es weiter?
+> Sobald sie kommt.
+DRÜBEN (glaubt): Verstanden. Ein guter Plan. Ende.
+# Alle drei schauen die Reihe entlang, bis ganz nach hinten.
+@warte .6
+> Einer muss ihr sagen, dass sie schon da ist.
+# Das Kind will losgehen, das Funkgerät noch in der Hand. Nach zwei Schritten ist das Kabel zu Ende, und das Kind steht wieder am Tisch.
+DRÜBEN (traurig): Bleiben Sie bitte am Gerät. Sonst warten wir hier ganz allein. Ende.
+OPA (froh): Dann gehe ich.
+# Er geht los. Vor dem Laster zieht er die Mütze. Beim ersten Auto dahinter hält ihm eine Frau ein Glas Kompott hin, und schon sitzt er auf einem Campingstuhl.
+@opa los
+@schuss opa12
+@opa sitzt
+OPA (froh): Ich bin gleich wieder unterwegs!
+@schuss ampel11
+> Können Sie das bitte hinten ausrichten?
+LEHNE (neutral): Mach ich.
+# Er bückt sich nach dem Stapel im Gras. Kurz ist es dunkel. Dann stehen die Stühle in einer Reihe, eine Lehne neben der anderen, wie mit dem Lineal gezogen.
+@lehne buecken
+@musik aus
+@vorhang zu
+@lehne reihe
+@vorhang auf
+@warte .6
+LEHNE (froh): Hinten ist ausgerichtet.
+@opa winkt
+OPA (froh): Vorne auch! Sehr schön!
+> Nein, die Nachricht!
+LEHNE (neutral): Nachrichten kann ich nicht. Nur Stühle.
+? Dann sagen wir es eben weiter. | merke=fenster
+  LEHNE (muede): Von Fenster zu Fenster. Das dauert.
+? Muss man denn hier alles selbst schreiben? | frech merke=zettel
+  LEHNE (neutral): Schreiben kann ich auch nicht. Nur unterschreiben.
+@titel
+[zettel] @geh zettel
+
+== fenster Von Fenster zu Fenster
+@merke fenster
+@ort strasse spaet
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne reihe
+@auf HELD -5.4 sofort z=1
+@auf LEHNE -4.2 sofort z=.6
+@auf OPA -11.6 sofort z=.8
+@opa sitzt
+@schuss stau11 sofort
+@musik stillepost
+@vorhang auf
+# Vor jedem Fenster ein Kopf. Der erste beugt sich schon herüber.
+> Sagt bitte hinten, dass die Ampel kaputt ist.
+> Und sagt, dass Kurz kommen soll.
+# Ein kleiner Zettel hüpft von Fenster zu Fenster nach hinten. Darauf steht „kaputt“. Zwei Fenster weiter steht „kapott“ darauf. Ganz hinten steht „Kompott“. Und von dort kommt ein Glas zurück, von Hand zu Hand, bis zu Lehne.
+@schuss autos11
+@post kompott
+@schuss stau11
+@post glas
+LEHNE (stutzt): Von hinten kommt: Die Ampel isst Kompott.
+> Sie isst kein Kompott!
+@schuss opa12
+OPA (glaubt): Dann probiert sie es heute zum ersten Mal!
+# Lehne stellt das Glas vor die Ampel, mit Löffel, und dreht es, bis das Schild gerade ist.
+@schuss ampel11
+@lehne glas
+# Jetzt kommt der zweite Zettel nach, mit „Kurz!“. Unterwegs wird das K klein. Zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein.
+@schuss stau11
+@post kurz
+@ton tuerreihe
+LEHNE (neutral): Alle waren da. Aber nur kurz.
+@schuss opa12
+OPA (stutzt): Was sagt er?
+> Aber nur kurz. | luecken=1
+OPA (froh): Dann lohnt sich das Hinsetzen nicht!
+@schuss stau11
+> Nicht alle kurz, sondern Kurz alleine!
+LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
+@vorhang zu
+@zwischentitel Zweiter Versuch|Diesmal ohne Obst|1300|ohne
+@geh ihrihr
+
+== zettel Von Hand zu Hand
+@merke zettel
+@ort strasse spaet
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne reihe
+@auf HELD -5.4 sofort z=1
+@auf LEHNE -4.2 sofort z=.6
+@auf OPA -11.6 sofort z=.8
+@opa sitzt
+@schuss notiz sofort
+@musik stillepost
+@vorhang auf
+# Ein Zettel, ganz groß. Der Text bricht in drei Zeilen um: Unsere Ampel | ist kaputt, und Kurz | soll bitte kommen.
+> Unsere Ampel ist kaputt, und Kurz soll bitte kommen. | ohne
+# Der Zettel wandert von Hand zu Hand nach hinten. Eine Frau stellt ein Glas Kompott darauf ab, weil sie den Nächsten vorlässt. Zettel und Glas kommen zusammen zurück, bis zu Opa.
+@schuss stau11
+@post zettel
+@post fleck
+@schuss opa12
+OPA (prueft): „Unsere Ampel soll bitte kommen.“
+@schuss stau11
+LEHNE (neutral): Ampeln kommen nicht. Die stehen.
+# Der Zettel, noch einmal groß: Auf der mittleren Zeile liegt genau ein runder Fleck.
+@zettel12
+> Das ist ein Fleck.
+@schuss opa12
+OPA (stutzt): Und unter dem Fleck?
+> Unter dem Fleck ist sie kaputt.
+OPA (froh): Dann lassen wir ihn lieber drauf.
+@schuss stau11
+LEHNE (prueft): Und wer soll jetzt kommen?
+> Kurz soll kommen.
+# Lehne dreht sich zur Reihe um und gibt es weiter, so laut er kann.
+LEHNE (streng): Kurz kommen! Weitersagen!
+# Zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein.
+@post kurz
+@ton tuerreihe
+LEHNE (neutral): Alle waren da. Aber nur kurz.
+@schuss opa12
+OPA (stutzt): Was sagt er?
+> Aber nur kurz. | luecken=1
+OPA (froh): Dann lohnt sich das Hinsetzen nicht!
+@schuss stau11
+> Nicht alle kurz, sondern Kurz alleine!
+LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
+# Das Glas stellt er vor die Ampel, mit Löffel, und dreht es, bis das Schild gerade ist.
+@schuss ampel11
+@lehne glas
+@vorhang zu
+@zwischentitel Zweiter Versuch|Diesmal ohne Fleck|1300|ohne
+
+== ihrihr Ihr ihr
+@ort strasse spaet
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne reihe
+@lehne glas
+@auf HELD -5.4 sofort z=1
+@auf LEHNE -4.2 sofort z=.6
+@auf OPA -11.6 sofort z=.8
+@opa sitzt
+@schuss stau11 sofort
+@musik stillepost
+@vorhang auf
+# Opa ist beim zweiten Glas. Das Kind zeigt nach ganz hinten.
+> Sagt ihr bitte, dass sie nach vorne kommen soll.
+LEHNE (prueft): Wer sagt ihr das?
+> Das sagt ihr ihr!
+LEHNE (stutzt): Ihr ihr?
+> Ja, ihr ihr.
+# Das Wort läuft von Fenster zu Fenster: ihr, ihr, ihr, ihr. Es wird schneller, dann langsamer. Es klingt genau wie ein Auto, das nicht anspringt. Alle schauen auf ihre Zündschlüssel.
+@musik aus
+@schuss autos11
+@post ihr
+@ton anlasser
+@schuss opa12
+OPA (schreck): Da springt einer nicht an!
+@schuss stau11
+> Nein! Ich meine die Frau im letzten Auto.
+@ton funk
+@musik funk
+DRÜBEN (streng): Hier ist Drüben. Wo bleibt denn Ihre Technik?
+> Ich habe ihnen gesagt, dass sie ihr sagen sollen, dass sie kommen soll, und jetzt war jeder mal kurz da, nur Kurz nicht. | gross=stillepost
+@musik aus
+@warte 1.2
+DRÜBEN (neutral): Verstanden. Kein Wort. Ende.
+> Sagt nichts mehr. Zeigt alle auf die Ampel!
+# Ein Arm nach dem anderen geht hoch, die ganze Reihe entlang, wie umfallende Dominosteine, nur nach oben. Die kleine Frau am Steuer schaut den Armen nach, bis zur Ampel.
+@musik stillepost
+@leute arme
+@schuss kurz12
+@kurz arme
+@stimme KURZ wagen
+KURZ (stutzt): Diese Ampel? Davon hat mir keiner etwas gesagt.
+KURZ (neutral): Hier ist Kurz. Ich komme.
+@schuss opa12
+OPA (prueft): Wer kommt?
+> Kurz.
+OPA (froh): Dann stehe ich gar nicht erst auf.
+@warte .4
+@vorhang zu
+@zwischentitel Eine Viertelstunde später|Sie ist schon fast da
+
+== licht Ich sehe nichts
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne reihe
+@lehne glas
+@auf HELD .3 sofort z=1
+@auf OPA -1.2 sofort z=.8
+@opa da
+@auf LEHNE 1.7 sofort z=.6
+@auf KURZ -6 sofort z=1
+@schnecke kriecht
+@kurz kommt
+@schuss koffer12 sofort
+@musik rotphase
+@vorhang auf
+# Kurz kommt über die Wiese, mit Stirnlampe und einem Koffer, der größer ist als sie. Sie kommt unendlich langsam. Vor ihr kriecht eine Schnecke.
+@warte 1
+@schuss wagen11
+OPA (prueft): Warum geht sie denn nicht schneller?
+> Sie überholt nie. Auch nicht zu Fuß.
+# Die Schnecke hält an und zieht sich in ihr Haus zurück.
+@schuss koffer12
+@schnecke parkt
+@warte .6
+> Die parkt. Sie dürfen.
+KURZ (prueft): Stimmt.
+# Drei Schritte, und sie steht vor dem Kasten. Alle wollen zusehen. Sie stehen so dicht, dass die Stirnlampe nur noch auf Rücken leuchtet.
+@schuss ampel11
+@kurz da
+@leute kasten
+KURZ (neutral): Hier ist Kurz. Ich sehe nichts.
+> Setzt euch bitte alle hin, damit sie Licht hat.
+OPA (streng): Bitte nicht ins Gras. Da ist heute Mittag das Eis hingelaufen.
+# Alle schauen zum Laster. Auf der Seite ist groß ein Stuhl gemalt.
+@koepfe laster
+@warte .5
+> Ich soll fragen, ob die Stühle auch woanders stehen können.
+LEHNE (streng): Stehen ja. Sitzen nein.
+OPA (froh): Nur zur Probe.
+# Lehne schaut zur Ampel. Rot. Er schaut auf die Uhr. Dann macht er den Laster auf.
+@warte .3
+LEHNE (muede): Zur Probe. Aber gerade.
+@musik aus
+@vorhang zu
+@zwischentitel Zweiundfünfzig Stühle später|Alle sitzen nur zur Probe|1700|ohne
+@leute kino
+@lehne stuhl53
+@schuss kino12 sofort
+@musik rotphase
+@vorhang auf
+# Reihe um Reihe, schnurgerade, alle Lehnen zu uns, alle Gesichter zur Ampel. Die Stühle sind für eine erste Klasse: Jeder hat die Knie an den Ohren. Zwei Reihen sind voll, dahinter ist alles leer. Hinter der letzten Reihe steht Kurz mit dem Koffer.
+@warte .6
+KURZ (neutral): Ich brauche einen Weg zum Kasten. Einen Meter zwanzig.
+@ton funk
+DRÜBEN (prueft): Bei Ihnen scharrt es. Sind das Stühle?
+> Ja, das wird ein Gang.
+# Es ist sehr still. Keiner dreht sich um.
+@musik aus
+DRÜBEN (stutzt): Ein Stuhlgang. Verstanden. Ende.
+@warte 1.2
+# Die Reihen rücken auseinander. Kurz geht hindurch und schaut dabei keinen an.
+@gang
+@vorhang zu
+@zwischentitel Etwas später|Die besten Plätze sind schon weg
+
+== kino Heute läuft Rot
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne glas
+@leute kino
+@gang
+@auf HELD .3 sofort z=1
+@auf KURZ 2.9 sofort z=.6
+@auf LEHNE 1.9 sofort z=.5
+@lehne stuhl53
+@auf OPA -2 sofort z=.8
+@opa bauchladen
+@schuss kino12 sofort
+@musik rotphase
+@vorhang auf
+# Opa geht mit einem Bauchladen durch alle Reihen. Darin sind leere Waffeln. Er grüßt auch die leeren Stühle. Dann bleibt er stehen und schaut zur Ampel.
+@warte .8
+OPA (froh): Was läuft denn heute?
+# Lehne liest vor, was auf der Tafel an der Ampel steht.
+LEHNE (neutral): Heute läuft Rot.
+> Heute läuft nur Rot, aber dafür den ganzen Abend.
+@ton funk
+DRÜBEN (prueft): Es ist so ruhig bei Ihnen. Ist etwas passiert?
+> Wir schauen uns gerade die Ampel an.
+DRÜBEN (froh): Wir auch. Bei uns ist sie sehr spannend. Ende.
+@schuss sessel12
+@leute sessel
+OPA (prueft): Und? Geht sie gut aus?
+? Es wird bald grün.
+  LEHNE (streng): Nicht verraten!
+? Nein. Die geht nie aus. | frech
+  OPA (froh): Dann bleiben wir noch.
+# Lehne schaut auf seine Uhr. Es ist fünf.
+@uhr12
+OPA (glaubt): Jetzt sind die Stühle doch schon draußen. Tragen wir sie eben hin.
+LEHNE (streng): Getragen ist nicht geliefert.
+# Kurz leuchtet auf das Schild am Fußweg und blättert.
+@schuss schild11
+KURZ (neutral): Fußgänger frei. Von Stühlen steht da nichts.
+> Dann bleiben sie eben sitzen. Äh, stehen.
+# Ein Telefon klingelt. Alle drehen sich um und schauen streng. Es ist das von Lehne.
+@schuss sessel12
+@musik aus
+@ton klingeln
+@koepfe LEHNE
+OPA (streng): Im Kino macht man das aus.
+LEHNE (muede): Die Schule. Richten Sie es aus. Ich kann nur Stühle.
+# Er hält der Weste das Telefon hin. Im Eiswagen, am Armaturenbrett, klebt der Zettel: „Neue Schule, 8 Uhr“.
+@telefon12 HELD
+@zettel
+@warte .8
+@stimme SCHULE hoerer
+@schuss ampel11
+SCHULE (froh): Guten Abend! Wo bleiben denn unsere Stühle?
+> Die Stühle kommen heute nicht mehr, weil die Ampel rot ist.
+SCHULE (glaubt): Deshalb ist es hier so ruhig. Wie viele fehlen uns denn?
+> Dreiundfünfzig.
+SCHULE (neutral): Dann haben wir noch siebzehn. Oder siebzig.
+> Siebzehn. Die anderen stehen hier auf der Wiese.
+SCHULE (froh): Dann machen wir den Elternabend eben im Museum. Da ist Platz.
+> Dann haben wir ja wieder Zeit.
+@telefon12 aus
+# Lehne klopft zweimal auf den Stuhl unter seinem Arm. Zum ersten Mal lächelt er. Vor ihm sitzen alle.
+@schuss sessel12
+@lehne klopft
+@warte .5
+LEHNE (froh): Museum. Da setzt sich wenigstens keiner.
+@warte .6
+@vorhang zu
+@zwischentitel Das Licht geht aus|Nur eins nicht|1700
+
+== kasten Auf wen sie wartet
+@ort strasse abend
+@kostuem weste
+@stimme DRÜBEN funk
+@tafel11 haengt
+@lehne glas
+@leute kino
+@gang
+@auf HELD .8 sofort z=1
+@auf KURZ 2.5 sofort z=.8
+@auf OPA -.9 sofort z=.8
+@auf LEHNE 4.6 sofort z=.6
+@lehne stuhl53
+@schuss ampel11 sofort
+@musik nachtfunk
+@vorhang auf
+# Kurz macht den riesigen Koffer auf. Darin liegen ein kleiner Schraubenzieher und ein Buch, dick wie ein Ziegelstein. Sie nimmt das Buch.
+@kurz blaettert
+KURZ (neutral): Erst die Vorschrift. „Ist keine Bauleitung da, wird gesperrt. Bis eine kommt.“
+OPA (prueft): Wann kommt denn eine?
+KURZ (neutral): Nächstes Jahr.
+# Es wird sehr still. Alle schauen zur Weste.
+@musik aus
+@koepfe HELD
+@warte .8
+> Bitte umblättern!
+@kurz blaettert
+KURZ (prueft): „Die Bauleitung bleibt, bis es grün ist.“
+> Das mache ich doch gern.
+# Opa sieht das Kind an, einen Moment länger als sonst.
+@warte .7
+KURZ (streng): „Sie trägt eine passende Weste.“
+# Ihre Stirnlampe fährt die Weste ab, von den Schultern bis zu den Knien. Alle Köpfe fahren mit.
+@kurz lampe
+? Das ist Absicht. Da wachse ich noch rein. | luege
+  KURZ (glaubt): Mit Reserve. Sehr vorschriftsmäßig.
+? Nicht die Weste ist zu groß, ich bin nur eingelaufen. | frech luege
+  KURZ (neutral): Dreißig Grad. Steht doch drin.
+@musik nachtfunk
+# Sie blättert um. Und noch einmal um. Und noch einmal.
+@kurz blaettert
+KURZ (muede): Es dauert länger.
+OPA (stutzt): Was sagt sie?
+> Es dauert länger. | luecken=1
+OPA (froh): Sehr gern.
+KURZ (stutzt): Hier steht: Diese Ampel wurde noch nie gewartet.
+OPA (froh): Heute schon. Den ganzen Tag.
+# Er setzt sich neben das Kind auf einen der kleinen Stühle.
+OPA (prueft): Weiß deine neue Klasse eigentlich, dass du kommst?
+> Weiß die Ampel denn, dass wir auf sie warten?
+# Kurz macht den Kasten auf und leuchtet hinein. Lange.
+@schuss kasten11
+@kurz auf
+@musik aus
+@warte 1
+KURZ (stutzt): Die ist nicht kaputt. Die wartet nur.
+> Auf wen wartet sie denn?
+@schuss ampel11
+KURZ (neutral): Auf die Bauleitung.
+# Alle Stühle knarren auf einmal. Zwei Reihen Gesichter, rot beleuchtet, und alle schauen jetzt nicht mehr zur Ampel, sondern zum Kind. Im Haus daneben bewegt sich die Gardine.
+@schuss sessel12
+@knarrt
+@koepfe HELD
+@gardine
+@warte 1.8
+OPA (froh): Möchte die Bauleitung jetzt auch eine Waffel?
+@warte .8
+@schwarz

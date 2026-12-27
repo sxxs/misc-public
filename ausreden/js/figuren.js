@@ -50,7 +50,7 @@ export class Figur {
   /* fest: values a posture holds on to (kneeling, a full bucket in both hands), whatever a mood or a performance asks for. Emptied with every change of place, see regie8.js */
   setz(o) { Object.assign(this.Z, o, this.fest); }
   sofort(o) { Object.assign(this.Z, o, this.fest); Object.assign(this.P, o, this.fest); }
-  impuls(o) { if (this.eis) return; for (const k in o) this.P[k] += o[k]; }
+  impuls(o) { if (this.eis || !this.g.visible) return; /* out of the picture nothing swings back: the jerks would add up until he is seen again */ for (const k in o) this.P[k] += o[k]; }
   tick(n) {
     if (this.eis) return; const P = this.P, Z = this.Z; // eis: frozen in the middle of a movement
     for (const k in P) P[k] += (Z[k] - P[k]) * (SPEED[k] ?? .4);

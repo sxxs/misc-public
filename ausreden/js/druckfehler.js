@@ -13,7 +13,7 @@ const buehne = () => (G ??= gruppe(B.szene()));
 /* a prop in somebody's hand or on the body, gone after the scene */
 const anFigur = (p, m, x, y, z) => { put(p, m, x, y, z); amKoerper.push(m); return m; };
 const weg = m => { if (!m) return; m.removeFromParent(); dispose(m); amKoerper = amKoerper.filter(x => x !== m); };
-B.raeumer.add(() => { if (G) { G.removeFromParent(); dispose(G); G = null; } amKoerper.slice().forEach(weg); zurueck.forEach(z => z()); zurueck = []; Q = {}; schweben.clear(); f('HELD').traegt = false; });
+B.raeumer.add(() => { if (G) { G.removeFromParent(); dispose(G); G = null; } amKoerper.slice().forEach(weg); zurueck.forEach(z => z()); zurueck = []; Q = {}; schweben.clear(); if (f('HELD').traegt === true) f('HELD').traegt = false; /* the hero of act 2 has a function there */ });
 const schweben = new Set(); B.schritte.add(n => { for (const s of [...schweben]) s(n); });
 const flach = (m, x, y, z) => { m.rotation.x = -Math.PI / 2; m.castShadow = false; return put(buehne(), m, x, y, z); };
 const lauf = async (n, g) => { const alt = G; for (let i = 1; i <= n; i++) { g(i / n, i); await warte(TAKT); if (G !== alt && alt) return; } };
@@ -23,7 +23,7 @@ const lauf = async (n, g) => { const alt = G; for (let i = 1; i <= n; i++) { g(i
 export function schildchen(z, zack) {
   const o = B.ortIst(); Fl.schild(z, o); if (z === 'weiss') { Q.karte ??= anFigur(f('HELD').body, Fl.kleinesSchild('weiss', 1.05), 0, 1.02, .62); f('HELD').setz({ armR: -.35, foreR: -.75, armL: .35, foreL: .75 }); if (!zack) fx.papier(); return; }
   weg(Q.schild); weg(Q.wort); Q.schild = Q.wort = null;
-  if (f('HELD').traegt) { f('HELD').traegt = false; f('HELD').setz({ armL: -.12, foreL: .12 }); }
+  if (f('HELD').traegt === true) { f('HELD').traegt = false; f('HELD').setz({ armL: -.12, foreL: .12 }); }
   if (z === 'held') { const h = f('HELD'), m = Q.schild = Fl.kleinesSchild('messing', 1.18), g = anFigur(h.armL.userData.hand, new T.Group(), 0, 0, .3); g.add(m); m.position.set(.12, .1, 0); Q.schild = g; h.traegt = true; h.setz({ armL: -.35, foreL: 1.4, armR: .12, foreR: -.12 }); /* in front of the chest: the word has to be seen above the strip */ const s = () => { g.rotation.z = -(h.P.armL + h.P.foreL) - h.P.lean + .05; }; s(); schweben.add(s); if (!zack) { fx.klatsch(); h.impuls({ sq: -.05 }); } return; }
   const pf = ort().pfosten; if (pf) { pf.visible = true; Q.schild = put(buehne(), Fl.kleinesSchild('messing', 1.55), pf.position.x, 1.24, pf.position.z + .06); Q.schild.rotation.x = -.12; }
   else if (o === 'eingang') { Q.schild = put(buehne(), Fl.kleinesSchild('messing', 1.22), -4.5, 1.46, 1.32); Q.schild.rotation.set(-.2, 0, .02); Q.wort = put(buehne(), card(1.1, .3, k => { k.cut([[-.5, .04], [.5, .05], [.49, .25], [-.5, .24]], '#dda733', { edge: .025 }); k.text('(ausgestorben)', 0, .1, .125, '#4a2f08', 'Atkinson'); }, { px: 260, glow: '#ffffff', glowI: .2 }), -4.42, .93, 1.62); Q.wort.rotation.z = -.05; }

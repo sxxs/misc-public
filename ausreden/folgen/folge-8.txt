@@ -226,7 +226,7 @@ KOWALKE (schreck): Gleich kommt sie hoch!
 @schuss zwei
 @warte .5
 SCHACHT (prueft): Da ist ja ein Loch! Was ist da oben?
-> Über Ihnen ist doch nur noch das Dach.
+> Über Ihnen ist doch nur noch das Dach. | luege
 SCHACHT (streng): Das will ich auch hoffen.
 @hoerer mama
 SCHACHT (streng): Nein, Mama, du sollst dich endlich hinsetzen!
@@ -234,9 +234,9 @@ SCHACHT (streng): Nein, Mama, du sollst dich endlich hinsetzen!
 @hoerer diktat
 @warte .5
 SCHACHT (stutzt): Was war das?
-> Das ist nur das Holz. Holz arbeitet.
+> Das ist nur das Holz. Holz arbeitet. | luege
 SCHACHT (prueft): Um diese Zeit?
-> Es arbeitet nur nachts, weil dann keiner stört.
+> Es arbeitet nur nachts, weil dann keiner stört. | luege
 SCHACHT (streng): Und wer bezahlt das?
 KOWALKE (neutral): Bisher keiner.
 SCHACHT (froh): Tüchtig!
@@ -252,9 +252,9 @@ SCHACHT (streng): Dann steh eben wieder auf und hol dir eine Decke!
 @schuss zwei
 @warte .5
 SCHACHT (prueft): Da läuft doch einer!
-? Das ist nur der Wind, der kommt durch das Dach.
+? Das ist nur der Wind, der kommt durch das Dach. | luege
   SCHACHT (prueft): Seit wann trägt der Wind Stiefel?
-? Zwei Tauben! Die gehen um diese Zeit immer ins Bett. | frech
+? Zwei Tauben! Die gehen um diese Zeit immer ins Bett. | frech luege
   SCHACHT (glaubt): Das sind aber schwere Tauben.
 @schuss decke
 @warte .4
@@ -270,9 +270,9 @@ SCHACHT (prueft): Mama, ich höre dich nicht mehr! Klopf mal an den Hörer!
 @hoerer diktat
 @warte .4
 SCHACHT (schreck): Jetzt klopft es!
-> Im Holz wohnt ein Specht, der kann nicht schlafen.
+> Im Holz wohnt ein Specht, der kann nicht schlafen. | luege
 SCHACHT (prueft): Warum denn nicht?
-> Weil das Holz neben ihm so laut arbeitet.
+> Weil das Holz neben ihm so laut arbeitet. | luege
 SCHACHT (glaubt): Der Arme.
 @hoerer mama
 SCHACHT (streng): Und jetzt leg endlich auf, Mama!
@@ -283,16 +283,16 @@ SCHACHT (streng): Und jetzt leg endlich auf, Mama!
 @schuss zwei
 @hoerer diktat
 SCHACHT (stutzt): Eine Feder?
-> Die ist vom Specht, er deckt sich gerade zu.
+> Die ist vom Specht, er deckt sich gerade zu. | luege
 @ton spuelung
 @warte 1.4
 SCHACHT (schreck): Und was rauscht da?
-> Das Holz träumt bestimmt gerade vom Wald.
+> Das Holz träumt bestimmt gerade vom Wald. | luege
 @musik aus
 SCHACHT (glaubt): Ach. Wie schön.
 @warte 1.1
 SCHACHT (stutzt): Moment. Es schläft bei der Arbeit?
-> Nur ganz kurz, es hat gerade Pause.
+> Nur ganz kurz, es hat gerade Pause. | luege
 SCHACHT (streng): Sie lügen, dass sich die Balken biegen!
 @ton knarz
 @schuss decke
@@ -302,7 +302,7 @@ SCHACHT (streng): Sie lügen, dass sich die Balken biegen!
 @musik schleich
 @warte .5
 SCHACHT (streng): Jetzt sehe ich selbst nach!
-> Gehen Sie nicht hoch, da oben ist doch gar nichts!
+> Gehen Sie nicht hoch, da oben ist doch gar nichts! | luege
 KOWALKE (neutral): Einen dritten Stock gibt es nicht.
 SCHACHT (neutral): Dann bin ich ja gleich wieder da.
 @warte .4
@@ -385,7 +385,7 @@ KOWALKE (schreck): Ausgerechnet heute!
 # Er hält die Hände wie einen Trichter an das Loch und spricht wie eine alte Dame. Das ist der einzige laute Satz.
 @leise aus
 @amloch trichter
-> Siehst du, mein Kind, Mama hat immer recht!
+> Siehst du, mein Kind, Mama hat immer recht! | luege
 @musik schleich
 @schuss blick
 SCHACHT (streng): Nein, Mama! Nein! Auf keinen Fall!
@@ -459,9 +459,9 @@ KOWALKE (neutral): Das war schon immer so.
 @rueck SCHACHT -2.6
 @schuss schirm
 SCHACHT (prueft): Und seit wann haben Schirme Füße?
-? Das ist ein ganz normaler Schirmständer.
+? Das ist ein ganz normaler Schirmständer. | luege
   SCHACHT (glaubt): Praktisch.
-? Moderne Schirme gehen abends von allein nach Hause! | frech
+? Moderne Schirme gehen abends von allein nach Hause! | frech luege
   SCHACHT (glaubt): Meiner ist nie angekommen.
 @schuss dach
 SCHACHT (prueft): Steht der schon lange hier?
@@ -479,7 +479,7 @@ SCHACHT (schreck): Der redet ja!
 [lauschen] SCHACHT (stutzt): Haben Sie vorhin etwa geklopft?
 [lauschen] FAHRGAST (neutral): Sie haben angefangen.
 SCHACHT (streng): Und was machen Sie hier oben?
-> Er prüft hier nur, ob das Dach noch dicht ist.
+> Er prüft hier nur, ob das Dach noch dicht ist. | luege
 SCHACHT (streng): Zwanzig Jahre im Regen? Sie sind doch nicht ganz dicht!
 # Er schaut an seinem Ärmel hinunter.
 @fahrgast tropft

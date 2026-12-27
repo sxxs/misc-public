@@ -190,12 +190,12 @@ MAMA (streng): Nummer eins. Der Kaiser.
 MAMA (glaubt): Er sieht so frisch aus.
 @schuss zwei
 @licht 0 2 .46 1
-? Wir gießen ihn jeden Tag.
+? Wir gießen ihn jeden Tag. | luege
   MAMA (froh): Ordentlich! Das hat früher keiner gemacht.
-? Er isst jetzt jeden Tag 9 Gurken mit Quark. | frech
+? Er isst jetzt jeden Tag 9 Gurken mit Quark. | frech luege
   MAMA (froh): Das sage ich ihm seit Jahren!
 MAMA (prueft): Und was sind das für Blätter?
-> Das ist nur seine neue Frisur.
+> Das ist nur seine neue Frisur. | luege
 MAMA (glaubt): Das trägt man jetzt wohl so.
 @ton stempel
 MAMA (neutral): Nummer eins. Haken dran.
@@ -252,14 +252,14 @@ MAMA (glaubt): Sag ich doch.
 [fund] MAMA (froh): Regal sieben. Sehr ruhige Lage.
 MAMA (streng): Nummer eins. Der Kaiser.
 MAMA (stutzt): Der hat ja wieder eine Nase!
-? Die ist einfach nachgewachsen.
+? Die ist einfach nachgewachsen. | luege
   MAMA (glaubt): Nach fünfhundert Jahren! Geduld lohnt sich.
-? Ohne konnte ich so schlecht riechen. | frech
+? Ohne konnte ich so schlecht riechen. | frech luege
   MAMA (prueft): Das tun Sie immer noch.
 MAMA (prueft): Und seit wann können Sie reden?
-> Seit 500 Jahren. Es hat nur keiner gefragt.
+> Seit 500 Jahren. Es hat nur keiner gefragt. | luege
 MAMA (traurig): Das kenne ich. Wie alt sind Sie jetzt?
-> Ich bin 512, aber ich fühle mich wie 12.
+> Ich bin 512, aber ich fühle mich wie 12. | luege
 MAMA (froh): Ich auch!
 @ton stempel
 MAMA (neutral): Nummer eins. Haken dran.
@@ -282,9 +282,9 @@ MAMA (neutral): Nummer eins. Haken dran.
 @musik polka
 @vorhang auf
 MAMA (prueft): Und wer bist du eigentlich?
-> Ich vertrete hier die Vertretungsdirektorin.
+> Ich vertrete hier die Vertretungsdirektorin. | luege
 MAMA (streng): Kürzer!
-> Vertretungsdirektorinnenvertretung.
+> Vertretungsdirektorinnenvertretung. | luege
 MAMA (froh): Geht doch.
 MAMA (streng): Nummer sieben. Das Nudelsieb.
 @schuss sieb
@@ -305,7 +305,7 @@ MAMA (streng): Nummer neun. Der Dino. Ohne Nase.
 @licht -.3 2 .55 1.15
 [!kaiser] > Er hat jetzt eine. Die vom Kaiser.
 [!kaiser] MAMA (glaubt): Eine mehr, eine weniger. Stimmt genau.
-[kaiser] > Doch. Die ist nachgewachsen, genau wie beim Kaiser.
+[kaiser] > Doch. Die ist nachgewachsen, genau wie beim Kaiser. | luege
 [kaiser] MAMA (glaubt): Das muss an der Luft hier liegen.
 MAMA (streng): Nummer zehn. Das Nichts.
 @schuss leer
@@ -319,7 +319,7 @@ MAMA (froh): Genau! Du hast sehr gute Augen.
 MAMA (streng): Nummer elf. Eine Ente.
 @stille
 @warte 1
-> Quak, quak. | ohne
+> Quak, quak. | ohne luege
 MAMA (froh): Da ist sie ja. Haken dran.
 MAMA (streng): Und Nummer zwölf. Die Statue. Wo ist sie?
 ? Sie ist heute in der Schule.
@@ -392,9 +392,9 @@ SCHACHT (schreck): Das war ich nicht.
 MAMA (streng): Und warum ist hier alles so sauber?
 KOWALKE (schreck): Das war schon immer so.
 MAMA (streng): Und du?
-? Dafür bin ich nicht zuständig. | merke=reflex
+? Dafür bin ich nicht zuständig. | merke=reflex luege
   MAMA (traurig): Schade. Ich wollte mich nur bedanken. Mit Kuchen.
-? Ich war es. Und zwar ganz allein. | frech merke=held
+? Ich war es. Und zwar ganz allein. | frech merke=held luege
   MAMA (froh): Dann danke schön. Der ganze Kuchen ist für dich!
 KOWALKE (traurig): Kuchen? Dann war ich es doch.
 MAMA (froh): Ich bleibe übrigens hier. Aber nur kurz.
@@ -423,7 +423,7 @@ SCHACHT (neutral): {NAME}, Telefon! Für Sie.
 > Nein! Nein! Auf keinen Fall!
 @ton quassel
 @warte 1.5
-> Ich war doch nur kurz weg.
+> Ich war doch nur kurz weg. | luege
 @ton quassel
 @warte 1.2
 > Tschüss, Mama.

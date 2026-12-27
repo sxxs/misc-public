@@ -330,10 +330,10 @@ KOWALKE (neutral): Draußen ist es ja auch nass.
 @warte 2.5
 @schuss alle7
 SCHACHT (prueft): Was steht da?
-? Da steht nur, dass er sich sehr freut.
+? Da steht nur, dass er sich sehr freut. | luege
   @musik traum
   KOWALKE (glaubt): Höflich ist er auch noch.
-? Er findet, dass Sie heute schöne Haare haben. | frech
+? Er findet, dass Sie heute schöne Haare haben. | frech luege
   @musik traum
   SCHACHT (froh): Endlich sieht es mal jemand.
 @warte .4
@@ -368,13 +368,13 @@ SCHACHT (glaubt): Stimmt. Der Nächste!
 @fremder zittert
 SCHACHT (streng): Wenn der Fuß nicht passt, fliegt er raus!
 @schuss formular
-> Fuß 9: auch eine Ente (Größe 46) | ohne
+> Fuß 9: auch eine Ente (Größe 46) | ohne luege
 @schuss alle7
 SCHACHT (stutzt): Sechsundvierzig?
 KOWALKE (neutral): Die wächst noch.
 SCHACHT (prueft): Und warum sagt sie nichts?
 @schuss formular
-> Sie sagt: "Quak." (nur sehr leise) | ohne
+> Sie sagt: "Quak." (nur sehr leise) | ohne luege
 @schuss alle7
 SCHACHT (glaubt): Steht da. Also stimmt es.
 @fremder verbeugt

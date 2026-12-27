@@ -2,6 +2,11 @@
 /* [title, what to look for, scene, first line, last line, { merk, nimm: answers to pick, fehler: typos }] */
 export const STELLEN = [
   ['Folge 6: Das Schild (selbst schreiben)', 'Selbst tippen! Etwas aufs Schild schreiben, was kommt dann? Danach fragt der Dino: „Bin ich das?“. Beliebig oft, nichts wird gespeichert', 'gleich', /^Schreiben Sie auf/, /^Im Angebot!/, { selbst: true, dann: ['dran', /^Wo denn/, /^@schuss alle$/] }],
+  ['Folge 11: Drei Gurte', 'Neue Straße, neuer Held. Es ist rot, und in der Mitte sitzt noch jemand', 'rot', /^@licht aus/, /^Und wir laufen ihr/, { merk: ['eis'] }],
+  ['Folge 11: Bauleitung', 'Die Weste, der Turm aus Stühlen und Opa, der sich beinahe setzt', 'weste', /^@weste/, /^Na, die Bauleitung/, { merk: ['eis'] }],
+  ['Folge 11: Pst, Opa', 'Fünf Durchsagen, alle halten sich daran. Zuletzt eine, die keine sein sollte', 'durchsage', /^@koepfe dach/, /^Wir haben nichts gehört/, { merk: ['durchsage'] }],
+  ['Folge 11: Es wird grün!', 'Alle rennen los. Wo denn?', 'spaeter', /^Dreiundfünfzig Stühle/, /^Ich auch\. Schön/, { merk: ['eis'] }],
+  ['Folge 11: Dreh dich mal um', 'Das Telefon, dann die Fahrt die ganze Reihe entlang bis zum letzten Auto', 'stoerung', /^Ruf du bitte an/, /^@schwarz/, { merk: ['eis'] }],
   ['Folge 10: Zu!', 'Er zieht die Tür zu und strahlt. Dann sieht er den Schlüssel, innen', 'draussen', /^Auch von außen/, /^Aber mein Schlüssel/, { merk: ['draussen'] }],
   ['Folge 10: Bis drei', 'Die Statue im Kinderbett. Nach der Drei hört man nur den Wecker', 'besetzt', /^Leise! Das Kind/, /^Das Schlafen\. Ich war/, { merk: ['draussen'] }],
   ['Folge 10: Einer horcht', 'Der Dino im Halbdunkel, danach ein Glas Wasser und ein freies Bett', 'insbett', /^Eins\. Fertig/, /^@vorhang zu/, { merk: ['dieb'] }],
