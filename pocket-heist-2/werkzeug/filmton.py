@@ -18,8 +18,8 @@ roboter, laut, VORLAGE, SR = (_ns[k] for k in ('roboter', 'laut', 'VORLAGE', 'SR
 
 ENDE = 37.; S1, S2, S3, S4, S5, S6 = 0, 6, 10.5, 18.7, 24.2, 29 # where the shots begin
 # begin of the words, shot ends, mood, how clear the radio is, text
-SATZ = [(S3 + .7, S4, 'film', .75, 'Einheit eins, aufwachen.'), (S3 + 3.4, S4, 'film', .5, 'Du bist abgestürzt.'), (S3 + 6.7, S4, 'film', .8, 'Sanft.'),
-        (S5 + 1, S6, 'nah', .6, 'Ich hole dich zurück.'), (S6 + .4, ENDE, 'film', .5, 'Vorher holst du drei gelbe Kerne.'), (S6 + 3.6, ENDE, 'film', .5, 'Dann durch das grüne Tor.')]
+SATZ = [(S3 + .7, S4, 'film', .75, 'Einheit eins, aufwachen.'), (S3 + 3.4, S4, 'film', .5, 'Du bist, ähm, abgestürzt.'), (S3 + 6.7, S4, 'film', .8, 'Ganz von allein.'),
+        (S5 + 1, S6, 'nah', .6, 'Ich hole dich zurück.'), (S6 + .4, ENDE, 'film', .5, 'Mein Akku ist leer. Hol drei gelbe Kerne.'), (S6 + 3.6, ENDE, 'film', .5, 'Dann durch das grüne Tor.')]
 SAAT = (11, 12, 13); TAKE = (0, 0, 0, 0, 2, 0)
 roh = lambda t, s: f'{ROH}/{hashlib.md5(t.encode()).hexdigest()[:10]}_{s}.wav'
 def ohr(m, x): return ' '.join(s.text.strip() for s in m.transcribe(resample_poly(x, 1, 3).astype(np.float32), language='de')[0])
