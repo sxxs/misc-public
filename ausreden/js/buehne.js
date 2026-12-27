@@ -9,6 +9,7 @@ import { dino, dinokopf } from './dino.js';
 import { fremder } from './fremder.js';
 import * as Fl from './flaechen.js';
 import { kind, opa, lehne, kurz } from './figuren11.js';
+import { braeutigam } from './figuren13.js';
 import { Figur, held, broemmel, schacht, kowalke, guide, statue, ida, zahl, klasse, mama, mutter, eltern, tropfen, LAUNE, mundFuer } from './figuren.js';
 
 const q = new URLSearchParams(location.search), LOW = q.has('low');
@@ -22,12 +23,12 @@ const SCHUSS = { // camera shots: position, look-at
   stein: [.9, 1.75, 4.6, .9, 1.72, .6], draussen: [-3, 3, 11.6, -3, 3.1, 0], tuerweit: [-.1, 3, 14.4, -.1, 3.05, 0], abreise: [-2.5, 2.95, 14.3, -2.5, 2.75, 0], mutter: [4.4, 2, 7.6, 4.4, 1.95, .7],
   schildchen: [0, 2.7, 12, 0, 2.5, 0], formular: [0, 2.7, 12, 0, 2.5, 0] // these two are held up in front of the lens, see flaechen.js: the shot behind them stays as it is
 };
-const HART = new Set(['bettfern10', 'fahrt10', 'stau11', 'kabine11', 'huhn11', 'zettel11', 'knopf11', 'kasten11', 'ruecken11', 'lehne11', 'schild11', 'tafel11', 'schleifen11', 'kurz11', 'winkt11', 'klecks11', 'druck11', 'lampe11', 'nummer11', 'tasche11', 'autos11', 'juckt11', 'weste11', 'dach11', 'loeffel11', 'stau12', 'opa12', 'koffer12', 'kurz12', 'kino12', 'sessel12', 'uhr12', 'fleck12', 'fenster12', 'buch12', 'nah12']); let warHart = false; // these stand somewhere else on the stage: always a cut, on the way there and on the way back
+const HART = new Set(['bettfern10', 'fahrt10', 'stau11', 'kabine11', 'huhn11', 'zettel11', 'knopf11', 'kasten11', 'ruecken11', 'lehne11', 'schild11', 'tafel11', 'schleifen11', 'kurz11', 'winkt11', 'klecks11', 'druck11', 'lampe11', 'nummer11', 'tasche11', 'autos11', 'juckt11', 'weste11', 'dach11', 'loeffel11', 'stau12', 'opa12', 'koffer12', 'kurz12', 'kino12', 'sessel12', 'uhr12', 'fleck12', 'fenster12', 'buch12', 'nah12', 'kreis13', 'paar13', 'socken13', 'schuhe13', 'klappe13', 'bank13', 'decke13', 'wache13', 'kasten13']); let warHart = false; // these stand somewhere else on the stage: always a cut, on the way there and on the way back
 let ortTag = false, R, S, C, spot, warm, kalt, himmel, staub, strahl, ort, ortName, ente, n = 0, acc = 0, last = 0;
 const cam = new Float32Array(6), ziel = new Float32Array(6);
 export const fig = {};
 export const st = { sus: 0, spotZ: [1.5, 1.9], spotW: .3, spotWZ: .3, hell: 1, hellZ: 1, wackel: 0, ort: () => ort, warmZ: 1 };
-const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder, OPA: opa, LEHNE: lehne, KURZ: kurz, 'DRÜBEN': p => new Figur(p, 'DRÜBEN') /* only a voice */, SCHULE: p => new Figur(p, 'SCHULE') };
+const bau = { HELD: held, 'BRÖMMEL': broemmel, SCHACHT: schacht, KOWALKE: kowalke, AUDIOGUIDE: guide, STATUE: statue, IDA: ida, ZAHL: zahl, KLASSE: klasse, MAMA: mama, MUTTER: mutter, ELTERN: eltern, DINO: dino, DINOKOPF: dinokopf, FREMDER: fremder, OPA: opa, LEHNE: lehne, KURZ: kurz, 'BRÄUTIGAM': braeutigam, 'DRÜBEN': p => new Figur(p, 'DRÜBEN') /* only a voice */, SCHULE: p => new Figur(p, 'SCHULE') };
 /* Act 2 has a hero of its own: `held` of an episode in folgen.js. fig.HELD is always the one who plays, the other is not on the stage. Without an argument the one from the museum is back */
 const helden = {}; export function heldIst(wer = 'museum') { const neu = helden[wer] ?? helden.museum; if (fig.HELD === neu) return; fig.HELD.g.visible = false; neu.g.visible = false; fig.HELD = neu; }
 export const alleHelden = () => Object.values(helden);

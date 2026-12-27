@@ -13,7 +13,7 @@ const TINTE = '#4c0f1d';
 
 /* ---------- arms that find their place ---------- */
 /* shoulder x, y, length of the upper arm, all in the measures of the body. The hand of a figure arrives at x, y; right is the right of the picture */
-const ARME = { HELD: [.54, 1.2, .37], OPA: [.44, 2.36, .56], LEHNE: [.56, 3.72, .92], KURZ: [.52, 1.42, .4] };
+const ARME = { HELD: [.54, 1.2, .37], OPA: [.44, 2.36, .56], LEHNE: [.56, 3.72, .92], KURZ: [.52, 1.42, .4], 'BRÄUTIGAM': [.42, 2.0, .52] };
 /* the elbow points outwards when the hand is low, and down when it is high; aussen 1 or -1 decides it by hand */
 export function greift(wer, seite, x, y, aussen) {
   const [sx, sy, len] = ARME[wer], s = seite === 'L' ? -1 : 1, l1 = len - .05, l2 = len + .12, dx = x - s * sx, dy = y - sy, d = klemme(Math.hypot(dx, dy), .2, l1 + l2 - .002);
@@ -54,6 +54,9 @@ function traeger(f, bau, stets = {}) {
 /* turned round in one jerk: narrow, other side, wide again */
 const RUCK = [.55, .12, .12, .6, 1.06, 1];
 function dreher(f, um) { f.dreht = -1; f.hintenAn = false; const zeig = an => { f.hintenAn = an; um(an); }; f.ruecken = (an, zack) => { an = !!an; if (an === (f.dreht >= 0 ? f.dreht2 : f.hintenAn)) { if (zack && f.dreht >= 0) { f.dreht = -1; zeig(an); } return; } f.dreht2 = an; if (zack) { f.dreht = -1; zeig(an); } else f.dreht = 0; }; f.dreheWeiter = () => { if (f.dreht < 0) return; f.body.scale.x *= RUCK[f.dreht]; if (f.dreht === 1) zeig(f.dreht2); if (++f.dreht >= RUCK.length) f.dreht = -1; }; }
+
+/* also for figures of later episodes (figuren13.js) */
+export { gesicht, mienen, bogen, miene, handgruppen, aufrecht, klemme };
 
 /* ---------- the child ---------- */
 const KUPFER = '#c8622a', KUPFER2 = '#9a4319', BRAUE = '#6e2d12', KUPFER3 = '#e48a4c', TUERKIS = '#2a9d9a', TUERKIS2 = '#1f7a7a', BRAUN = '#d99f6e', BRAUN2 = '#c98a5a', NEON = '#e2ee2c', NEON2 = '#b9c51c', SILBER = '#dfe5e6';

@@ -27,7 +27,7 @@ for (const n of ['uhr12', 'fleck12', 'fenster12', 'kurz12']) K.NAH.add(n);
 const kino = () => { const o = r(); return o.kino12 ??= kino12(o.g, o.zeit); }, D = () => { const o = r(); return o.dinge12 ??= dinge12(o.g, o.autos, o.zeit); };
 
 /* ---------- what somebody has in his hands ---------- */
-const haelt = {}; function traegt(n, wo, was, an = true) { const k = `${n}/${was}`; let m = haelt[k]; if (an && !m) { m = haelt[k] = gruppe(wo); m.add(was === 'stuhl' ? TRAGEN.stuhl(stuhl) : TRAGEN[was]()); } if (m) m.visible = !!an; return m; }
+const haelt = {}; export function traegt(n, wo, was, an = true) { const k = `${n}/${was}`; let m = haelt[k]; if (an && !m) { m = haelt[k] = gruppe(wo); m.add(was === 'stuhl' ? TRAGEN.stuhl(stuhl) : TRAGEN[was]()); } if (m) { m.visible = !!an; if (an && m.parent !== wo) wo.add(m); } return m; }
 /* undone whenever the place is cleared */
 function raeume12() { delete K.NUR.autos11; for (const k in haelt) haelt[k].visible = false; const h = f('KURZ')?.gesicht; if (h) h.visible = true; f('LEHNE').strahlt = false; f('KURZ')?.faehrt?.(true); /* she sits at her wheel until a scene puts her on her feet */ klangfarbe('SCHULE', null); R.quelle('SCHULE'); const o = r(); if (o?.kino12) o.kino12.zurueck(); if (o?.dinge12) o.dinge12.zurueck(); }
 B.raeumer.add(raeume12);
@@ -116,7 +116,7 @@ const KURZ = {
 export const befehle12 = {
   ...befehle11,
   ort(a, zack, regie) { befehle11.ort(a, zack, regie); const Q = K.Q, A = r(); kino(); D(); Object.assign(Q, { einstellung: einstellung12, stimmen: stimmen12, schutz: schutz12, tick, mitLeuten: () => Q.schuss === 'autos11' }); A.weste(false); A.stuhl(false); A.topf(false); A.kabine.schluessel(true, true); A.stapel(szene() === 'ausrichten', true); A.kasten.gesperrt(true, true); A.kasten.aufkleber(true, true); raeume12(); K.NUR.autos11 = {}; if (['ausrichten', 'fenster', 'zettel', 'ihrihr'].includes(szene())) K.kurzDa(); },
-  auf(a, zack, regie) { if (a[0] === 'KURZ') { K.Q.figuren = VIER; if (szene() !== 'licht') K.Q.abgestellt = true; const k = f('KURZ'); k.faehrt(false); k.g.scale.set(1, 1, 1); } const g = befehle11.auf(a, zack, regie); if (a[0] === 'LEHNE') r().stapel(szene() === 'ausrichten' && !K.Q.reihe, true); return g; },
+  auf(a, zack, regie) { if (a[0] === 'KURZ') { K.Q.figuren ??= VIER; if (szene() !== 'licht') K.Q.abgestellt = true; const k = f('KURZ'); k.faehrt(false); k.g.scale.set(1, 1, 1); } const g = befehle11.auf(a, zack, regie); if (a[0] === 'LEHNE') r().stapel(szene() === 'ausrichten' && !K.Q.reihe, true); return g; },
   async ruft(a, zack) { const Q = K.Q, h = f('HELD'); Q.telefon = 'kurz'; h.traegt('telefon', 'L'); K.haltungen(true); K.kurzDa(); const p = f('KURZ').g.position; D().handy(!zack, { x: p.x + .62, y: p.y + .1, z: p.z + .35 }); if (zack) return; for (let i = 0; i < 2; i++) { fx.klingeln(-.6); if (!await ruhe(.95)) return; } },
   telefon12(a, zack) { const Q = K.Q, w = a[0] === 'aus' ? null : a[0], l = f('LEHNE'); Q.telefon12 = w; Q.schule = w === 'HELD'; klangfarbe('SCHULE', w === 'HELD' ? { hoch: 520, tief: 3600 } : null); handyBei(false, zack); f('HELD').traegt(w === 'HELD' ? 'telefon' : null, 'R'); Q.gesteHeld = w === 'HELD' ? OHR_R : null; K.haltungen(zack); if (!w) { kino().schaut('hoch', 'zu'); R.quelle('SCHULE'); K.stell(f('HELD'), K.RUHE.HELD, zack); } stimmen12(); if (!zack && w === 'HELD') { l.setz({ lookX: -1 }); return ruhe(.25); } },
   stimme(a, zack, regie) { if (a[0] === 'SCHULE') { K.Q.schule = true; return stimmen12(); } return befehle11.stimme(a, zack, regie); },

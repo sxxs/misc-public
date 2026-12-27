@@ -3,6 +3,6 @@
 export const TITEL = 'Tipp dich raus!';
 export const ZEILEN = ['TIPP DICH', 'RAUS!']; // for the hanging paper letters
 export const SPRUCH = 'Rede dich raus, bevor es peinlich wird.';
-export const SPRUCH_ERWACHSENE = 'Sicher auf der Tastatur, ganz ohne Zehnfingersystem.';
+export const SPRUCH_ERWACHSENE = 'Tippen üben, ganz ohne Zehnfingersystem.';
 export const GATTUNG = 'Ein Papptheater für die Tastatur.';
 export const ADRESSE = 'https://tippdichraus.de/'; // ends with a slash. The move from the old address: umzug.js

@@ -25,6 +25,7 @@ async function rechtzeitig(wer, text) {
 }
 /* how a voice sounds until the next change of place: v its volume, tief a low-pass in Hz (through a pillow), hoch a high-pass (out of a radio). null: as recorded */
 const farbe = {}; export function klangfarbe(wer, o) { if (o) farbe[wer] = { ...farbe[wer], ...o }; else if (wer) delete farbe[wer]; else for (const k in farbe) delete farbe[k]; }
+export const klang = wer => farbe[wer] ?? null; // for the test: how somebody sounds just now
 /* returns null if there is no recording, else { dauer, stand() -> {laut, anteil, fertig} } */
 export async function sprich(wer, text, x = 0) {
   if (!ac) return null; const p = await rechtzeitig(wer, text); if (!p) return null;

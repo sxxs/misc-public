@@ -20,10 +20,10 @@ Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
 
-**[Play](https://tippdichraus.de/)** | v0.21.0 (zwölf Folgen)
+**[Play](https://tippdichraus.de/)** | v0.22.0 (dreizehn Folgen)
 
 - Braucht eine richtige Tastatur
-- Folge 1 „Ich bin nicht hier“, danach elf weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
+- Folge 1 „Ich bin nicht hier“, danach zwölf weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
 - Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
 - Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
 - Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät

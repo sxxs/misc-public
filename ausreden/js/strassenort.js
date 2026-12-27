@@ -30,7 +30,7 @@ const MASTEN = [-34.2, -25.2, -16.2, -7.2, 1.85, 10.9], drahtY = x => { const i 
 
 /* sky, hills, trees and wires of one tile. Everything is drawn in street coordinates, so the seams fit */
 function himmel(k, mitte, Z) {
-  const G = k.g, x = q => q - mitte, l = G.createLinearGradient(0, 9.5, 0, 2.2); l.addColorStop(0, Z.himmel[0]); l.addColorStop(1, Z.himmel[1]); G.fillStyle = l; G.fillRect(-7, 0, 14, 12);
+  const G = k.g, x = q => q - mitte, l = G.createLinearGradient(0, 9.5, 0, 2.2); l.addColorStop(0, Z.himmel[0]); l.addColorStop(1, Z.himmel[1]); G.fillStyle = l; G.fillRect(-7, 0, 14, 12); if (Z.sterne) { reseed(290 + (mitte | 0)); for (let i = 0; i < 46; i++) k.dot(streu(-6.2, 6.2), streu(4.2, 11.6), streu(.018, .04), 'rgba(226,232,255,' + streu(.5, .95).toFixed(2) + ')'); }
   [[-35.5, 7.4, 1.5], [-29.5, 6.1, 1.2], [-24, 7.6, 1.7], [-18.4, 6.7, 1.3], [-13, 7.8, 1.6], [-9.8, 5.2, .95], [-3.8, 7.5, 1.5], [1, 4.75, .8], [4.4, 7.4, 1.4], [9.6, 6.4, 1.2]].forEach(([q, y, a], i) => { reseed(300 + i); wolke(k, x(q), y, a, Z.wolke); });
   huegel(k, x, q => 3.1 + Math.sin(q * .21 + 1) * .5 + Math.sin(q * .47) * .22, Z.fern[0]); huegel(k, x, q => 2.35 + Math.sin(q * .29 + 3.2) * .42 + Math.sin(q * .13) * .3, Z.fern[1]);
   // trees like lollipops in small groups
@@ -88,7 +88,7 @@ export function strassenOrt(zeit) {
   /* one set of painted shadows per hour, drawn when it is needed */
   const saetze = {}, satz = z => { for (const n in saetze) saetze[n].visible = n === z; if (saetze[z]) return; const s = saetze[z] = gruppe(g); for (const m of KX) { const b = klar(boden(s, KACHEL, 1.34, k => wuerfe(k, m, ZEIT[z]), m, VS, .012, { px: 64 })); b.receiveShadow = true; } };
   haus(g, r); const V = voegel(g), rot = ampelbau(g, zeit), W = eiswagen(g, zeit), L = laster(g), A = autos(g, zeit), K = kabine(g, zeit), M = wiese11(g, zeit), KT = tasche(g);
-  Object.assign(r, { ampel: rot.ampel, kasten: rot.kasten, wagen: W, laster: L, autos: A.autos, tueren: A.tueren, fern: A.fern, schleifen: A.schleifen, kurzSitz: A.kurzSitz, kabine: K, funk: M.funk, weste: M.weste, stapel: M.stapel, topf: M.topf, rinnsal: M.rinnsal, gemuetlich: M.gemuetlich, voegel: V.setz, tasche: KT, tafel: tafel11(g, W.g, rot.g), stuhl: M.stuhl }); r.dinge = dinge11(g, A.autos, [-2.95, 5.03]); W.beimTon = klack => r.dinge.note(klack);
+  Object.assign(r, { ampel: rot.ampel, kasten: rot.kasten, schilder: rot.schilder, wagen: W, laster: L, autos: A.autos, tueren: A.tueren, fern: A.fern, schleifen: A.schleifen, kurzSitz: A.kurzSitz, kabine: K, funk: M.funk, weste: M.weste, stapel: M.stapel, topf: M.topf, rinnsal: M.rinnsal, gemuetlich: M.gemuetlich, voegel: V.setz, tasche: KT, tafel: tafel11(g, W.g, rot.g), stuhl: M.stuhl }); r.dinge = dinge11(g, A.autos, [-2.95, 5.03]); W.beimTon = klack => r.dinge.note(klack);
   let vx = 0, zieht = 0; r.gardine = zack => { zieht = zack ? 0 : 22; }; // somebody behind it pushes it aside a little, then it falls back
 
   r.lichter = Object.fromEntries(Object.entries(ZEIT).map(([n, z]) => [n, JSON.parse(JSON.stringify(z.licht))])); r.licht = JSON.parse(JSON.stringify(Z.licht)); r.jetzt = zeit;

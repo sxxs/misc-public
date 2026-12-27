@@ -25,7 +25,8 @@ FIGUREN = {
   'OPA': ("gender: Male. age: 80 years old. pitch: very low bass. speed: calm. texture: gravelly, crackling, weathered, warm, amused. A very old sea bear of a grandfather who sells ice cream, deep growling voice, kind, German children's radio play.", 'Ich sehe Rot. Schön. Dann warten wir so lange. Nach Ihnen, bitte. Wir haben ja Zeit. Und was darf es für Sie sein?'),
   'DRÜBEN': ("gender: Female. age: 12 years old girl. pitch: high, bright, clear. speed: measured, very articulate. A girl imitating an important official on the radio, precise, formal, polite, full sentences with small pauses, German children's radio play.", 'Hier ist Drüben. Verstanden. Bei uns ist auch Rot. Haben Sie noch Zeit? Das ist nett. Nach Ihnen. Ende.'),
   'LEHNE': ("gender: Male. age: 35 years old. pitch: medium male, light. speed: measured. texture: dry, flat, sober, slightly nasal, grumpy, tired. A lanky delivery man, deadpan, unimpressed, German children's radio play.", 'Lehne mein Name. Dreiundfünfzig Stühle. Ich trage nicht. Ich liefere. Und wann geht es hier weiter?'),
-  'KURZ': ("gender: Female. age: 38 years old, adult woman. pitch: medium female pitch. speed: even, steady. texture: matter-of-fact, crisp, calm, like somebody reading out a manual. A technician who repairs traffic lights, dry, correct, German children's radio play.", 'Hier ist Kurz. Nur Kurz. Ich komme, sobald es weitergeht. Ich darf am Steuer nicht. Wo genau stehen Sie denn?')}
+  'KURZ': ("gender: Female. age: 38 years old, adult woman. pitch: medium female pitch. speed: even, steady. texture: matter-of-fact, crisp, calm, like somebody reading out a manual. A technician who repairs traffic lights, dry, correct, German children's radio play.", 'Hier ist Kurz. Nur Kurz. Ich komme, sobald es weitergeht. Ich darf am Steuer nicht. Wo genau stehen Sie denn?'),
+  'BRÄUTIGAM': ("gender: Male. age: 34 years old, grown man. pitch: medium-low male. speed: lively, uneven. texture: soft, round, slightly husky, worried and friendly. A big gentle man who panics politely, German children's radio play.", 'Sagen Sie ihr, nein, sagen Sie ihr nichts. Doch. Alles! Ich heirate morgen um elf! Ich habe einen Strauß für dich. Er wird nur langsam müde.')}
 AUSSPRACHE = {'Beneidenswert.': 'Be-neidens-wert.', # otherwise Ben-eidenswert
   'Zweitausend': 'Zwei Tausend', 'zweitausend': 'zwei tausend', # what the model is told to say; as one word it says Zweit-ausend
   '… ausgestorben': 'Ausgestorben', # she goes on after an interruption; a line must not begin with dots
@@ -73,7 +74,7 @@ def ausgeben():
 if __name__ == '__main__':
     if nur == ['ausgeben']: ausgeben(); sys.exit()
     for w in FIGUREN:
-        v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlagen', w.lower().replace('ö', 'oe').replace('ü', 'ue') + '.flac')
+        v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlagen', w.lower().replace('ö', 'oe').replace('ä', 'ae').replace('ü', 'ue') + '.flac')
         if not os.path.exists(ref(w)) and os.path.exists(v): x, sr = sf.read(v); sf.write(ref(w), x, sr)
     fehlt = [w for w in FIGUREN if not os.path.exists(ref(w))]
     if fehlt:
