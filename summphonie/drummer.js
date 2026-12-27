@@ -1,6 +1,6 @@
-import { drums, steps, empty, ideas, listen, loudness } from './beat.js?v=14'
-import { rate as soundRate, load } from './sounds.js?v=14'
-import { openMic, explain } from './input.js?v=14'
+import { drums, steps, empty, ideas, listen, loudness } from './beat.js?v=18'
+import { rate as soundRate, load } from './sounds.js?v=18'
+import { openMic, explain } from './input.js?v=18'
 
 const names = { kick: 'Bumm', snare: 'Tschak', hat: 'Tss' }
 const intro = 'Tippe auf die Felder oder mach den Beat mit Mund und Händen vor.'
@@ -235,7 +235,7 @@ export function drummer({ audio, complete, closed }) {
     if (dialog.open) exit()
   })
 
-  return async (options) => {
+  const open = async (options) => {
     stop()
     const id = version
     bpm = options.bpm
@@ -257,4 +257,12 @@ export function drummer({ audio, complete, closed }) {
       if (id === version) info.textContent = 'Der Browser konnte die Trommeln nicht starten.'
     }
   }
+  // Throw away what was recorded here.
+  const forget = () => {
+    stop()
+    noises = null
+    own.checked = false
+    show()
+  }
+  return { open, forget }
 }

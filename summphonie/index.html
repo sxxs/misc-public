@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#a9d8c2" />
     <title>Summphonie – Deine Stimme wird Musik</title>
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=14" />
-    <script type="module" src="app.js?v=14"></script>
+    <link rel="stylesheet" href="style.css?v=18" />
+    <script type="module" src="app.js?v=18"></script>
   </head>
   <body>
     <svg
@@ -264,6 +264,11 @@
             </fieldset>
           </details>
         </section>
+        <footer>
+          <p>Deine Stimme bleibt auf deinem Gerät.</p>
+          <a href="datenschutz.html">Datenschutz</a>
+          <a href="impressum.html">Impressum</a>
+        </footer>
     </main>
     <dialog id="help-dialog" aria-labelledby="help-title">
       <button class="icon" id="dismiss" aria-label="Schließen">
@@ -361,6 +366,7 @@
         Deine Aufnahmen bleiben zum Vergleichen im Browser, bis du
         neu anfängst oder die Seite neu lädst. „Ton speichern“ und „Video machen“
         legen das fertige Stück mit deinen Effekten auf deinem Gerät ab. Nichts davon wird hochgeladen.
+        Mehr dazu steht unter <a href="datenschutz.html">Datenschutz</a>.
       </p>
       <button class="primary" id="gotit">Alles klar</button>
     </dialog>
@@ -430,8 +436,14 @@
       </button>
       <p id="film-info" aria-live="polite"></p>
       <div id="film-kinds">
-        <button data-film="birds"><b>Vögel</b><small>Bunt und verspielt</small></button>
-        <button data-film="notes"><b>Notenlicht</b><small>Licht springt über eine schwarze Schallplatte</small></button>
+        <button data-film="birds">
+          <img src="film/birds.webp" width="360" height="640" alt="" loading="lazy" /><b>Vögel</b
+          ><small>Bunt und verspielt</small>
+        </button>
+        <button data-film="notes">
+          <img src="film/notes.webp" width="360" height="640" alt="" loading="lazy" /><b>Notenlicht</b
+          ><small>Licht springt über eine Schallplatte</small>
+        </button>
       </div>
       <canvas id="screen" aria-hidden="true"></canvas>
       <video id="result" controls playsinline hidden></video>
