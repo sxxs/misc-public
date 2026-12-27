@@ -1,6 +1,6 @@
-import { pick, around, minor } from './harmony.js?v=15'
-import { invention } from './ideas.js?v=15'
-import { BLOCK, chordOf, shiftTime, makeTheme, counter, merge, line, harmonise } from './theme.js?v=15'
+import { pick, around, minor } from './harmony.js?v=16'
+import { invention } from './ideas.js?v=16'
+import { BLOCK, chordOf, shiftTime, makeTheme, counter, merge, line, harmonise } from './theme.js?v=16'
 
 // A whole song of about two minutes out of up to three hummed parts: verse,
 // chorus and bridge. What was not hummed is invented. The own voice sings,

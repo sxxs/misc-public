@@ -1,7 +1,7 @@
-import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js?v=15'
-import { interpret } from './interpret.js?v=15'
-import { triad } from './band.js?v=15'
-import { push, riff } from './genres.js?v=15'
+import { pick, around, minor, keyOptions, fitKey, guideKey } from './harmony.js?v=16'
+import { interpret } from './interpret.js?v=16'
+import { triad } from './band.js?v=16'
+import { push, riff } from './genres.js?v=16'
 
 // Compose a small piece on the beat grid. All times here are beats.
 //

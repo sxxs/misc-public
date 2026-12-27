@@ -45,7 +45,7 @@ vec3 c=(mix(wait,done,on)+(tone*.45*uAll+vec3(1.,.88,.68)*lit*(.45+.5*exp(-max(f
 gl_FragColor=vec4(min(c,1.)*far,dot_);}`
 const DISC_V=HEAD+`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
 const LINE=`float line(float x,float hw,float w){float k=max(hw,w*.5);return clamp((k-abs(x))/w+.5,0.,1.)*hw/k;}\n`
-const DISC_F=HEAD+LINE+`varying vec3 vP;uniform sampler2D uCut;uniform vec3 uLight,uSecond,uLamp,uLamp2,uC0,uC1;uniform vec4 uHit[3];uniform vec3 uHot[8];uniform float uT,uHeat,uR0,uEnd,uEdge,uGlow,uGlow2,uAll,uPower,uNow,uPitch;
+const DISC_F=HEAD+LINE+`varying vec3 vP;uniform sampler2D uCut;uniform vec3 uLight,uSecond,uLamp,uLamp2,uC0,uC1;uniform vec4 uHit[3];uniform vec3 uHot[8];uniform float uR0,uEnd,uEdge,uGlow,uGlow2,uAll,uPower,uNow,uPitch;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float brush(vec3 T,vec3 V,vec3 L,float n,float m){vec3 h=normalize(L+V);float t=dot(T,h);return exp(-t*t*n)*pow(max(h.y,0.),m);}
@@ -66,16 +66,17 @@ c+=micro*vec3(.74,.40,.20)*brush(T,V,normalize(uLamp2-vP),mix(200.,110.,uAll),3.
 // the needle light and the second voice: a pool, stretched across the grooves
 c+=uC0*uGlow*micro*(brush(T,V,normalize(ql),50.,1.)/(1.+dl*.045)+.16/(1.+dl*.16));
 if(uGlow2>.01){vec3 qs=uSecond-vP;float ds=dot(qs,qs);c+=uC1*uGlow2*micro*(brush(T,V,normalize(qs),60.,1.)*.5/(1.+ds*.07)+.12/(1.+ds*.2));}
-// a little dust, it catches the light
-{vec2 g=p*1.7,i=floor(g);float n=hash(i);if(n>.885){vec2 o=.2+.6*vec2(hash(i+3.),hash(i+9.));float e=length(g-i-o)/1.7,z=.018+.03*hash(i+5.);
-c+=vec3(.85,.75,.65)*smoothstep(z+w,z-w,e)*min(1.,z/w)*(.05+b1*.55*far+uGlow*.5/(1.+dl*.06))*(1.-uAll);}}
-// the staff: five deeper grooves. In a chorus they are gilded, and they swing where the light is.
+// fine dust: three layers turned against each other, in drifts, seen only where light grazes it
+{float lit=b1*.35*far+uGlow*.55/(1.+dl*.10);if(lit>.004&&uAll<1.){float dust=0.,drift=smoothstep(.45,.85,noise(p*.45+31.));vec2 g=p*2.3;float k=2.3;
+for(int i=0;i<3;i++){vec2 cell=floor(g);float n=hash(cell+float(i)*17.),e=length(fract(g)-vec2(hash(cell+3.7),hash(cell+9.1)))/k,z=.004+.012*pow(hash(cell+5.3),6.);
+dust+=step(1.-.05-.40*drift,n)*(1.-smoothstep(0.,z+w*.9,e))*min(1.,z/w*1.6)*(.3+.7*hash(cell+1.9));g=mat2(.80,.60,-.60,.80)*g*1.37+5.3;k*=1.37;}
+c+=vec3(.85,.76,.66)*dust*lit*(1.-uAll);}}
+// the staff: five deeper grooves. In a chorus they are gilded.
 if(abs(d)<3.){float in5=smoothstep(-7.,-3.,s)*(1.-smoothstep(uEnd-1.,uEnd+10.,s));
 vec3 staff=(vec3(.40,.39,.38)+b1*.3)*far*mix(1.,1.5,uAll)*(s<uNow?.75:1.)+uC0*uGlow*.75/(1.+dl*.02);
 float hot=0.;for(int i=0;i<8;i++)hot=max(hot,uHot[i].z*smoothstep(uHot[i].x-1.,uHot[i].x+2.,s)*(1.-smoothstep(uHot[i].y-2.,uHot[i].y,s)));
-float play=.75+.25*sin(s*.9-uT*5.);staff=mix(staff,uC0*(.62*far+.9/(1.+dl*.012))*play+vec3(.10,.07,.03)*far,hot);c+=uC0*hot*micro*.05*far*smoothstep(3.,2.,abs(d))*in5;
-d+=uHeat*.13*sin(s*2.6-uT*21.)*exp(-dl*.022)*(1.-uAll);
-c+=staff*line(d-clamp(floor(d+.5),-2.,2.),.032+.035*uAll,w)*in5;}
+staff=mix(staff,uC0*(.62*far+.9/(1.+dl*.012))*.8+vec3(.10,.07,.03)*far,hot);c+=uC0*hot*micro*.05*far*smoothstep(3.,2.,abs(d))*in5;
+c+=staff*line(d-clamp(floor(d+.5),-2.,2.),.047+.035*uAll,w)*in5;}
 // what was played runs on inside the groove, both ways
 for(int i=0;i<3;i++){vec4 h=uHit[i];if(h.z<1.4){float x=abs(s-h.x),e=x-h.z*17.,y=d-h.y,g=exp(-e*e*.55-h.z*3.4-y*y*.32)*abs(h.w);c+=(h.w>0.?uC0:uC1)*g*(.08+.26*micro);}}
 c*=smoothstep(0.,.5,uEdge-rho);c+=vec3(.5)*(b1+.12)*line(uEdge-rho-.35,.12,w)*uAll;
@@ -86,7 +87,7 @@ const STAFF_V=HEAD+`attribute vec3 aBand;varying vec3 vP,vB;void main(){vP=posit
 const STAFF_F=HEAD+LINE+`uniform vec3 uSecond,uC1;uniform float uGlow2,uAll,uNow;varying vec3 vP,vB;
 void main(){vec3 q=uSecond-vP;float far=mix(1.-smoothstep(30.,80.,length(cameraPosition-vP))*.9,1.,uAll);
 vec3 c=vec3(.30,.36,.39)*far*(vB.x<uNow?.75:1.)+uC1*uGlow2*.75/(1.+dot(q,q)*.02);
-gl_FragColor=vec4(c*line(vB.y-clamp(floor(vB.y+.5),-2.,2.),.03+.03*uAll,fwidth(vB.y))*vB.z,0.);}`
+gl_FragColor=vec4(c*line(vB.y-clamp(floor(vB.y+.5),-2.,2.),.044+.03*uAll,fwidth(vB.y))*vB.z,0.);}`
 // every piece of a trail is a capsule on the screen: round ends, so no corners show in narrow bends or at the head
 const TRAIL_V=HEAD+`attribute vec3 aTo;attribute vec2 aAt,aCorner;uniform float uT,uMirror,uWide;uniform vec2 uView;uniform vec3 uHead;varying vec2 vL;varying vec4 vS;varying float vLen,vFar;
 float wide(float age,float w){return max(uWide*(.04+.17*exp(-age*1.9))*projectionMatrix[1][1]*uView.y/w,1.6);}
@@ -107,20 +108,24 @@ vec4 e=viewMatrix*vec4(instanceMatrix[3].xyz+vec3(0.,.2,0.),1.);e.xy+=position.x
 const GLOW_F=HEAD+`uniform vec3 uC0,uC1;varying vec2 vQ;varying float vK,vVoice;void main(){float r=dot(vQ,vQ);if(r>1.)discard;float g=exp(-r*5.)*(1.-r);gl_FragColor=vec4(mix(uC0,uC1,vVoice)*g*vK*mix(.55,.34,vVoice),0.);}`
 const ORB_V=HEAD+`uniform vec3 uAt;uniform float uSize;varying vec2 vQ;void main(){vQ=position.xy;vec4 e=viewMatrix*vec4(uAt,1.);e.xy+=position.xy*uSize;gl_Position=projectionMatrix*e;}`
 const ORB_F=HEAD+`uniform vec3 uTone;uniform float uK,uT;varying vec2 vQ;void main(){float r=length(vQ);if(r>1.)discard;float an=atan(vQ.y,vQ.x);r*=1.+smoothstep(.1,.4,r)*(.10*sin(an*3.+uT*3.1)+.07*sin(an*5.-uT*4.3)+.05*sin(an*2.+uT*7.));float f=(1.-r)*(1.-r);
-gl_FragColor=vec4((uTone*(exp(-r*r*26.)*.6+.055/(r+.12)*f)+vec3(1.,.97,.9)*smoothstep(.115,.075,r))*uK,0.);}`
+gl_FragColor=vec4((uTone*(exp(-r*r*26.)*.42+.04/(r+.12)*f)+vec3(1.,.97,.9)*smoothstep(.115,.075,r))*uK,0.);}`
 const PRINT_V=HEAD+`varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
 const PRINT_F=HEAD+`uniform sampler2D uMap;uniform float uK,uPaper;uniform vec3 uLamp;varying vec2 vU;varying vec3 vP;
 void main(){vec4 m=texture2D(uMap,vU);vec3 h=normalize(normalize(uLamp-vP)+normalize(cameraPosition-vP));
 gl_FragColor=vec4(m.rgb*uK*mix(1.,.55+.9*pow(max(h.y,0.),12.),uPaper),m.a*mix(uK,1.,uPaper));}`
 // where a section begins: a thin line across the staff, a double one for a new part
 const CUT_V=HEAD+`attribute vec3 aCut;varying vec3 vC,vP;void main(){vC=aCut;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
-const CUT_F=HEAD+LINE+`uniform vec3 uC0;uniform float uT,uAll;varying vec3 vC,vP;void main(){float age=uT-vC.y,k=age>0.?exp(-age*1.6):0.,x=vC.z>.5?abs(vC.x)-.13:vC.x;
-float far=mix(1.-smoothstep(34.,80.,length(cameraPosition-vP)),1.,uAll);gl_FragColor=vec4((vec3(.50,.47,.43)+uC0*k*1.2)*line(x,.028,fwidth(vC.x))*far,0.);}`
+const CUT_F=HEAD+LINE+`uniform vec3 uC0;uniform float uT,uAll;varying vec3 vC,vP;void main(){float age=uT-vC.y,k=age>0.?exp(-age*1.6):0.,x=vC.z>.5?abs(vC.x)-.15:vC.x;
+float far=mix(1.-smoothstep(34.,80.,length(cameraPosition-vP)),1.,uAll);gl_FragColor=vec4((vec3(.50,.47,.43)+uC0*k*1.2)*line(x,.04,fwidth(vC.x))*far,0.);}`
 // sparks of an impact
 const SPARK_V=HEAD+`attribute vec3 aVel,aBorn;attribute vec2 aCorner;uniform float uT;uniform vec2 uView;varying vec2 vQ;varying vec2 vK;
 void main(){float age=uT-aBorn.x,u=age/aBorn.z;gl_Position=vec4(2.,2.,2.,1.);if(u<=0.||u>=1.)return;float g=(1.-exp(-age*2.2))/2.2;vec3 p=position+aVel*g;p.y=abs(p.y-7.*age*age);
 vec4 c=projectionMatrix*viewMatrix*vec4(p,1.);float px=max(.045*projectionMatrix[1][1]*uView.y/c.w,1.2);vQ=aCorner;vK=vec2((1.-u)*(1.-u)*min(1.,40./c.w),aBorn.y);c.xy+=aCorner*px*2./uView*c.w;gl_Position=c;}`
 const SPARK_F=HEAD+`uniform vec3 uC0,uC1;varying vec2 vQ,vK;void main(){float r=dot(vQ,vQ);if(r>1.)discard;gl_FragColor=vec4((mix(uC0,uC1,vK.y)+vec3(.5,.42,.3)*vK.x)*vK.x*(1.-r),0.);}`
+// film grain: new 24 times a second, lighter and darker, soft and about a pixel and a half wide
+const GRAIN_F=HEAD+`uniform float uT;varying vec2 vU;float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){float k=floor(uT*24.);vec2 p=vU*vec2(480.,853.)+vec2(hash(vec2(k,3.)),hash(vec2(k,8.)))*400.,i=floor(p),f=fract(p);
+float n=mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y)-.5;gl_FragColor=vec4(vec3(1.,.97,.93)*max(n,0.)*.055,max(-n,0.)*.17);}`
 // the end: the picture itself is multiplied until it burns out
 const BURN_F=HEAD+`uniform float uK;varying vec2 vU;void main(){gl_FragColor=vec4(vec3(1.,.93,.82)*uK,1.);}`
 const WHITE_F=HEAD+`uniform float uK;varying vec2 vU;void main(){vec2 q=(vU-.5)*vec2(1.,1.78);gl_FragColor=vec4(vec3(1.,.90,.74)*uK*(uK+exp(-dot(q,q)*3.)),0.);}`
@@ -157,7 +162,7 @@ export async function painter(canvas,data){
 
   // ---- shared uniforms ----
   const U={uT:{value:0},uLight:{value:new Vector3()},uSecond:{value:new Vector3(0,-99,0)},uLamp:{value:new Vector3()},uLamp2:{value:new Vector3()},uC0:{value:LEAD},uC1:{value:SECOND},
-    uAll:{value:0},uGlow:{value:1},uGlow2:{value:0},uPower:{value:0},uNow:{value:0},uHit:{value:[0,1,2].map(()=>new Vector4(-99,0,9,0))},uR0:{value:R0},uEnd:{value:total},uEdge:{value:edge},uPitch:{value:PITCH},uCut:{value:null},uFlare:{value:-9},uHeat:{value:0},uHot:{value:Array.from({length:8},()=>new Vector3(-99,-99,0))},uView:{value:new Vector2(W,H)}}
+    uAll:{value:0},uGlow:{value:1},uGlow2:{value:0},uPower:{value:0},uNow:{value:0},uHit:{value:[0,1,2].map(()=>new Vector4(-99,0,9,0))},uR0:{value:R0},uEnd:{value:total},uEdge:{value:edge},uPitch:{value:PITCH},uCut:{value:null},uFlare:{value:-9},uHot:{value:Array.from({length:8},()=>new Vector3(-99,-99,0))},uView:{value:new Vector2(W,H)}}
   const made=[],keep=o=>(made.push(o),o)
   const material=(v,f,own={},opt={})=>keep(new ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms:{...U,...own},...opt}))
   const ADD={transparent:true,depthWrite:false,blending:CustomBlending,blendSrc:OneFactor,blendDst:OneFactor,blendSrcAlpha:OneFactor,blendDstAlpha:OneFactor}
@@ -195,6 +200,7 @@ export async function painter(canvas,data){
       for(let i=0;i<count;i++){const q=j*31.7+i*2.3,a=chance(q)*TAU,h=(1.2+4*chance(q+1))*(1+.5*hot),k=pos.length/3,life=.35+.7*chance(q+3)
         for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(v.x,v.y,v.z);vel.push(Math.cos(a)*h,(2+5*chance(q+2))*(1+.4*hot),Math.sin(a)*h);born.push(n.at,n.voice,life);corner.push(x,y)}idx.push(k,k+1,k+2,k,k+2,k+3)}})
     if(pos.length){const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('aVel',new Float32BufferAttribute(vel,3));g.setAttribute('aBorn',new Float32BufferAttribute(born,3));g.setAttribute('aCorner',new Float32BufferAttribute(corner,2));g.setIndex(idx);put(g,material(SPARK_V,SPARK_F,{},ADD),6)}}
+  put(new PlaneGeometry(2,2),material(MARK_V,GRAIN_F,{},{...ADD,blendDst:OneMinusSrcAlphaFactor,depthTest:false}),6.5)   // below the lights themselves, they stay clean
   const burn={value:0},white={value:0},veils=[...[0,1,2].map(()=>put(new PlaneGeometry(2,2),material(MARK_V,BURN_F,{uK:burn},{...ADD,blendSrc:DstColorFactor,depthTest:false}),20)),put(new PlaneGeometry(2,2),material(MARK_V,WHITE_F,{uK:white},{...ADD,depthTest:false}),21)]
 
   const rests=[];{let e=0;for(const n of [...both,{at:duration+9,end:duration+9}]){if(n.at-e>3.2)rests.push([e,Math.min(n.at,duration+9)]);e=Math.max(e,n.end)}}
@@ -270,7 +276,7 @@ export async function painter(canvas,data){
     goal.set(0,0,0);aim.lerp(goal,smooth(.25,1,all))
     const c=Math.cos(el)*D;eye.copy(aim).addScaledVector(er,c*Math.cos(yaw)).addScaledVector(et,-c*Math.sin(yaw));eye.y+=Math.sin(el)*D
     camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(aim);camera.rotateZ(.045*wander(t,.21,3)*free);camera.updateMatrixWorld()
-    U.uFlare.value=t>out0+.15?mix(-1,duration+2,clamp((t-out0-.15)/(out1-out0))):-9;U.uHeat.value=hot   // all notes light up once more, from the first to the last
+    U.uFlare.value=t>out0+.15?mix(-1,duration+2,clamp((t-out0-.15)/(out1-out0))):-9   // all notes light up once more, from the first to the last
     const b=smooth(.2,.99,dive);burn.value=b;white.value=b**3*1.05;for(const v of veils)v.visible=b>0
     // lamps of the room, they do not turn with the record
     U.uLamp.value.copy(er).multiplyScalar(-r-60).addScaledVector(et,75);U.uLamp.value.y=62
@@ -280,7 +286,7 @@ export async function painter(canvas,data){
     U.uT.value=t;U.uNow.value=s;U.uAll.value=all;U.uEdge.value=mix(wide,edge,smooth(0,.6,all));U.uPower.value=power*(.8+.5*loud)
     const flicker=(t,p)=>1+.13*Math.sin(t*11.3+p)*Math.sin(t*4.7+p*2)+.09*Math.sin(t*27.1+p)*Math.sin(t*6.1+1)
     U.uGlow.value=(.52+.42*power+.35*loud+.35*hot)*flicker(t,0)*(1-all*.4)*mix(1,.4,duo*(1-solo))/(1+o.y*.04)
-    const air=y=>.42+.5*smooth(.5,1.8,y);orb1.k.value=air(o.y)*flicker(t,0)*(1+.35*hot)*mix(1,.5,duo*(1-solo));orb1.mirror.copy(U.uLight.value);orb1.mirror.y*=-1;orb1.dim.value=.3/(1+o.y*.35)
+    const air=y=>.42+.5*smooth(.5,1.8,y);orb1.k.value=air(o.y)*flicker(t,0)*(1+.1*hot)*mix(1,.5,duo*(1-solo));orb1.mirror.copy(U.uLight.value);orb1.mirror.y*=-1;orb1.dim.value=.3/(1+o.y*.35)
     if(orb2){fly2(t,o2);let k=0;for(const n of second)k=Math.max(k,smooth(n.at-1.1,n.at-.35,t)*(1-smooth(n.end+.1,n.end+.9,t)))
       place(o2.s,o2.d,o2.y,U.uSecond.value);orb2.k.value=k*air(o2.y)*.8*flicker(t,2);U.uGlow2.value=k*.9*flicker(t,2);orb2.mirror.copy(U.uSecond.value);orb2.mirror.y*=-1;orb2.dim.value=k*.25/(1+o2.y*.35);orb2.m.visible=k>.001}
     let i=0;for(let j=hits.length-1;j>=0&&i<3;j--){const n=hits[j],age=t-n.at;if(age>=0&&age<2){U.uHit.value[i++].set(n.s,n.d,age,(n.voice?-.8:n.soft?.6:1)*(.7+.5*power))}}
