@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="only light">
-  <script src="js/umzug.js?v=0.22.0"></script>
+  <script src="js/umzug.js?v=0.22.1"></script>
   <meta http-equiv="Cache-Control" content="no-cache">
   <meta name="theme-color" content="#1d5a5c">
   <title>Für Erwachsene · Tipp dich raus!</title>
@@ -26,12 +26,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="seite.css?v=0.22.0">
+  <link rel="stylesheet" href="seite.css?v=0.22.1">
   <script type="importmap">
   {"imports": {
-    "./js/titel.js": "./js/titel.js?v=0.22.0",
-    "./js/teilen.js": "./js/teilen.js?v=0.22.0",
-    "./js/speicher.js": "./js/speicher.js?v=0.22.0"
+    "./js/titel.js": "./js/titel.js?v=0.22.1",
+    "./js/teilen.js": "./js/teilen.js?v=0.22.1",
+    "./js/speicher.js": "./js/speicher.js?v=0.22.1"
   }}
   </script>
 </head>
@@ -41,29 +41,76 @@
 <h1>Für Erwachsene</h1>
 <p class="druck">Zum Spielen: https://tippdichraus.de/</p>
 <p class="spruch">Tippen üben, ganz ohne Zehnfingersystem.</p>
-<p class="bild"><img src="bilder/folge-1.jpg?v=0.22.0" width="800" height="500" alt="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht."></p>
+<p class="bild"><img src="bilder/folge-1.jpg?v=0.22.1" width="800" height="500" alt="Ein Nachtwächter leuchtet einer verdächtig lebendigen Statue ins Gesicht."></p>
 
 <h2>Was ist das?</h2>
 <p>„Tipp dich raus!“ ist ein Papptheater für die Tastatur. Ein Kind steckt nachts im Museum fest und muss sich herausreden. Was es sagt, tippt der Spieler. Wer zu lange zögert, macht sich verdächtig.</p>
-
-<h2>Für wen?</h2>
-<p>Für Kinder von etwa 9 bis 13, die lesen können und schneller tippen möchten. Eine Folge dauert ungefähr eine Viertelstunde, die späteren etwas länger. Gebraucht wird ein Computer oder Tablet mit richtiger Tastatur und deutscher Belegung.</p>
-
-<h2>Was wird geübt?</h2>
-<p>Ganze deutsche Sätze: häufige Wörter, Groß- und Kleinschreibung, später Ziffern und Zeichen. Zum Weiterüben gibt es das Verhör. Es geht so lange weiter, bis die Lügen auffliegen.</p>
-<p>Ein Zehnfinger-Kurs ist das nicht, und das mit Absicht. Jeder Finger darf mitmachen. Ob Kinder dadurch schneller werden, hat noch niemand gemessen. Manche Sätze hört man danach beim Abendessen.</p>
-<p>Und ja, hier wird gelogen. Jede Ausrede braucht bald eine zweite.</p>
+<p>Geübt werden ganze deutsche Sätze: häufige Wörter, Groß- und Kleinschreibung, später Ziffern und Zeichen. Zum Weiterüben gibt es das Verhör. Es geht so lange weiter, bis die Lügen auffliegen. Manche Sätze hört man danach beim Abendessen.</p>
 <p id="weitersagen"></p>
 
-<h2>Datenschutz</h2>
-<p>Es gibt kein Konto, keine Werbung und kein Tracking. Name, Fortschritt, Tippfehler und eigene Texte (in Folge 6 schreibt man selbst etwas auf ein Schild) bleiben im Speicher dieses Browsers. Wir bekommen davon nichts zu sehen. Wer den Browserspeicher löscht, löscht auch den Spielstand.</p>
-<p>Die Seite liegt auf einem eigenen Server in Deutschland. Er speichert keine IP-Adressen. Alles Weitere steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+<h2>Fragen</h2>
+<ul class="fragen">
+<li><a href="#kosten">Was kostet das Spiel?</a></li>
+<li><a href="#geraete">Läuft es auf dem iPad oder dem Handy?</a></li>
+<li><a href="#alter">Für welches Alter ist es gedacht?</a></li>
+<li><a href="#dauer">Wie lange dauert eine Folge?</a></li>
+<li><a href="#hilfe">Mein Kind kommt nicht weiter. Was tun?</a></li>
+<li><a href="#verdacht">Warum macht sich mein Kind verdächtig?</a></li>
+<li><a href="#spielstand">Was passiert mit dem Spielstand?</a></li>
+<li><a href="#zehnfinger">Lernt mein Kind hier das Zehnfingersystem?</a></li>
+<li><a href="#schneller">Wird mein Kind dadurch schneller?</a></li>
+<li><a href="#luegen">Warum wird hier so viel gelogen?</a></li>
+<li><a href="#daten">Welche Daten verlassen den Computer?</a></li>
+<li><a href="#schule">Darf ich es im Unterricht einsetzen?</a></li>
+<li><a href="#kopieren">Darf ich das Spiel kopieren, ausdrucken oder umbauen?</a></li>
+<li><a href="#regie">Wer führt Regie, und was hat die KI gemacht?</a></li>
+<li><a href="#warum">Warum gibt es dieses Spiel?</a></li>
+</ul>
+
+<h2>Bevor es losgeht</h2>
+<h3 id="kosten">Was kostet das Spiel?</h3>
+<p>Nichts. Es gibt keine Werbung, keine Käufe und kein Konto. Ob spätere Folgen einmal Geld kosten werden, ist nicht entschieden. Was heute hier kostenlos ist, bleibt hier kostenlos.</p>
+<h3 id="geraete">Läuft es auf dem iPad oder dem Handy?</h3>
+<p>Nur mit angeschlossener Tastatur. Dann erscheint zuerst ein Plakat, und ein Druck auf eine Taste startet das Spiel. Am besten geht es am Computer mit deutscher Tastatur und einem aktuellen Browser: Chrome, Edge, Firefox oder Safari ab 16.4. Installiert wird nichts.</p>
+<h3 id="alter">Für welches Alter ist es gedacht?</h3>
+<p>Für Kinder von etwa 9 bis 13, die flüssig lesen. Das ist eine Schätzung und keine amtliche Altersstufe. Für Kinder mit großen Schwierigkeiten beim Lesen oder Rechtschreiben ist das Spiel nicht gemacht und nicht erprobt.</p>
+<h3 id="dauer">Wie lange dauert eine Folge?</h3>
+<p>Geschätzt 15 bis 40 Minuten, je nach Folge und Tempo. Man kann jederzeit aufhören. Das Spiel merkt sich die Stelle.</p>
+
+<h2>Beim Spielen</h2>
+<h3 id="hilfe">Mein Kind kommt nicht weiter. Was tun?</h3>
+<p>Kurz warten: Wenn das Kind zögert, zeigt das Spiel die gesuchte Taste. Reagiert gar nichts, einmal ins Bild klicken oder die Seite neu laden. Einzelne Sätze überspringen kann man nicht, aber nach dem Ende von Folge 1 lassen sich im Spielplan auch andere Folgen öffnen. Hilft das alles nicht, schreiben Sie an die Adresse im <a href="impressum.html">Impressum</a> und nennen Sie Folge, Satz und Browser.</p>
+<h3 id="verdacht">Warum macht sich mein Kind verdächtig?</h3>
+<p>Weil es mitten im Satz lange gestockt oder sich oft vertippt hat. Wie lange „lange“ ist, richtet sich nach dem eigenen Tempo, und Lesen vor der ersten Taste zählt nicht. In der Geschichte kann man trotzdem nicht verlieren: Bei vollem Verdacht tippt das Kind einen kurzen Satz zur Ablenkung, dann geht es weiter. Verlieren kann man nur im Verhör, und das ist freiwillig.</p>
+<h3 id="spielstand">Was passiert mit dem Spielstand?</h3>
+<p>Er liegt nur in dem Browser, in dem gespielt wurde. Auf ein anderes Gerät mitnehmen kann man ihn bisher nicht. Wer die Browserdaten löscht, löscht auch den Spielstand, und manche Browser räumen von selbst auf, wenn man lange nicht da war. Wiederherstellen kann ihn dann niemand, auch das Museum nicht.</p>
+
+<h2>Was es bringt und was nicht</h2>
+<h3 id="zehnfinger">Lernt mein Kind hier das Zehnfingersystem?</h3>
+<p>Nein. Das Spiel zeigt keine Fingerhaltung und erlaubt jeden Finger. Wer das Zehnfingersystem lernen soll, braucht einen Kurs und kann die Folgen nebenher mit zehn Fingern spielen. Ob freies Tippen das Umlernen später schwerer macht, wissen wir nicht.</p>
+<h3 id="schneller">Wird mein Kind dadurch schneller?</h3>
+<p>Das hat niemand gemessen. Das Kind tippt ganze Sätze mit Großschreibung und Satzzeichen, später auch Ziffern und Zeichen wie @. Das Spiel zählt Tempo und Tippfehler mit und berichtet darüber in der „Ausstellung“, die nach Folge 1 im Hauptmenü steht. Ob eine Veränderung am Spiel liegt, verraten die Zahlen nicht.</p>
+<h3 id="luegen">Warum wird hier so viel gelogen?</h3>
+<p>Weil die Hauptfigur nachts im Museum erwischt wird und sich herausreden will. Am meisten gelogen wird in Folge 1, zum Beispiel: „Ich bin nur eine Statue.“ Sie kommt damit durch und wird sogar befördert, und genau das bringt sie in die nächste peinliche Lage. Jede Ausrede braucht bald eine zweite. Wer das nicht möchte, spielt Folge 1 am besten zuerst selbst.</p>
+
+<h2>Daten, Schule, Weitergeben</h2>
+<h3 id="daten">Welche Daten verlassen den Computer?</h3>
+<p>Weder der Name noch der Spielstand noch das, was Ihr Kind tippt. Auch die eigenen Texte aus Folge 6 bleiben im Browser, und im Spiel läuft keine KI. Der Server steht in Deutschland, protokolliert die Aufrufe ohne IP-Adresse und löscht die Protokolle nach 14 Tagen. Genaueres steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+<h3 id="schule">Darf ich es im Unterricht einsetzen?</h3>
+<p>Ja, Schulen dürfen das Spiel benutzen. Eine Klassenverwaltung, Auswertungen oder Noten gibt es nicht. Auf gemeinsam genutzten Rechnern sieht das nächste Kind die Namen und Spielstände: Lassen Sie erfundene Namen nehmen und löschen Sie diese nach der Stunde <a href="#namen">weiter unten</a>. Spielen Sie Folge 6 vorher selbst, denn dort schreiben die Kinder eigene Texte, und der Filter für Beleidigendes übersieht manches.</p>
+<h3 id="kopieren">Darf ich das Spiel kopieren, ausdrucken oder umbauen?</h3>
+<p>Ja, solange kein Geld damit verdient wird. Nennen Sie dabei die Quelle, legen Sie die Lizenz bei und schreiben Sie bei Inhalten dazu, was Sie geändert haben. Wer damit Geld verdienen will, fragt bitte vorher. Verbindlich ist der Wortlaut der <a href="#lizenz">Lizenzen</a>.</p>
+
+<h2>Wer dahintersteckt</h2>
+<h3 id="regie">Wer führt Regie, und was hat die KI gemacht?</h3>
+<p>Idee, Regie und Auswahl: Dominik Herrmann. Drehbücher, Bilder und Programm hat Claude, eine KI von Anthropic, nach seinen Vorgaben entworfen. Er prüft die Dialoge, verwirft und lässt ändern. Die Stimmen sind künstlich erzeugt.</p>
+<h3 id="warum">Warum gibt es dieses Spiel?</h3>
+<p>Dominik Herrmann antwortet: „Ich habe gesehen, wie schwer sich meine Informatikstudierenden auf der Tastatur tun. Viele können weder blind noch flüssig tippen. Dabei wird Tippen gerade zu einer wichtigen Kompetenz: Wer KI nutzt, muss seine Wünsche klar, präzise und schnell aufschreiben können. An den bekannten Zehnfinger-Trainern hatten meine Kinder keinen Spaß. Sie haben angefangen und sie nach kurzer Zeit wieder liegen gelassen. Ich selbst schreibe auch nicht mit zehn Fingern, bin aber sehr schnell und vertippe mich nur selten. Es geht also auch so.“</p>
 
 <h2 id="namen">Namen auf diesem Gerät</h2>
 <div id="liste"><p>Diese Liste braucht JavaScript.</p></div>
 
-<h2>Wer war das?</h2>
-<p>Idee, Regie und Auswahl: Dominik Herrmann. Drehbücher, Bilder und Programm hat Claude, eine KI von Anthropic, nach seinen Vorgaben entworfen. Er prüft die Dialoge, verwirft und lässt ändern. Die Stimmen sind künstlich erzeugt.</p>
+<h2 id="lizenz">Stimmen, Musik, Schriften, Lizenz</h2>
 <ul>
 <li>Stimmen: Qwen3-TTS (Apache 2.0). Es spricht kein echter Mensch.</li>
 <li>Musik: eigene Stücke und eigene Fassungen von Edvard Grieg („In der Halle des Bergkönigs“) und Georges Bizet („Habanera“), eingespielt mit der Klangbibliothek MuseScore General (MIT).</li>
@@ -71,7 +118,25 @@
 <li>Bühne: <a href="lib/three-LICENSE.txt">three.js</a> (MIT).</li>
 <li>Lizenz: Spielen, kopieren, ändern und weitergeben ist erlaubt, solange kein Geld damit verdient wird. Für Drehbücher, Stimmen, Musik und Bilddateien gilt <a href="LICENSE-INHALTE.txt">CC BY-NC 4.0</a>, für das Programm mit den gezeichneten Figuren die <a href="LICENSE-PROGRAMM.txt">PolyForm Noncommercial License 1.0.0</a>, jeweils soweit daran Rechte bestehen. <a href="LICENSE" download="LICENSE.txt">Übersicht der Lizenzen</a></li>
 </ul>
-<p>Version 0.22.0</p>
+
+<h2 id="kinder">Für Kinder, die hier gelandet sind</h2>
+<p>Diese Seite ist für Erwachsene. Die Verwaltung hat trotzdem ein paar Antworten für dich hinterlegt.</p>
+<h3>Welche Finger muss ich nehmen?</h3>
+<p>Deine. Mehr verlangt die Verwaltung nicht.</p>
+<h3>Kann ich verlieren?</h3>
+<p>In der Geschichte nicht. Wenn du auffällst, lenkst du kurz ab, und weiter geht es. Im Verhör kannst du verlieren, aber da gehst du ja freiwillig hin.</p>
+<h3>Wo ist das @?</h3>
+<p>Auf Windows: AltGr festhalten und Q drücken. Auf dem Mac: Option festhalten und L drücken. In Folge 4 zeigt das Spiel es dir auch.</p>
+<h3>Kann jemand lesen, was ich schreibe?</h3>
+<p>Im Internet niemand. Wer nach dir an diesem Computer sitzt, vielleicht schon. Ein erfundener Name reicht dem Museum völlig.</p>
+<h3>Muss ich wirklich jeden Satz bis zum Ende tippen?</h3>
+<p>Ja. Eine halbe Ausrede glaubt dir niemand.</p>
+<h3>Ich habe alle Folgen durch. Und jetzt?</h3>
+<p>Such die Szenen, in denen du noch nicht warst: Bei vielen Antworten geht die Geschichte anders weiter. Oder geh ins Verhör. Die nächste Folge wird noch geschrieben.</p>
+<h3>Muss ich im echten Leben jetzt auch behaupten, eine Statue zu sein?</h3>
+<p>Davon rät die Verwaltung ab. Du müsstest sehr lange still stehen.</p>
+
+<p>Version 0.22.1</p>
 <p class="nav"><a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutzerklärung</a></p>
 </main>
 

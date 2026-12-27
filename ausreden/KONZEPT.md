@@ -168,6 +168,7 @@ Bis 0.13 war im Verhör immer die kurze Antwort die sichere. Man konnte es spiel
 
 - Ab 0.22.0: Drehbücher, Stimmen, Musik und Bilder unter CC BY-NC 4.0, das Programm unter PolyForm Noncommercial 1.0.0. Bis 0.21.0 galt MIT.
 - Kein Versprechen über eine Wirkung: „Tippen üben, ganz ohne Zehnfingersystem.“ Auf der Seite für Erwachsene steht, was die KI entworfen hat und wer prüft.
+- Zusage auf der Seite für Erwachsene: „Was heute hier kostenlos ist, bleibt hier kostenlos.“ Ob spätere Folgen etwas kosten, ist offen. Eine geplante Zahl von Folgen steht dort nicht.
 - Auf Dauer bekommt das Spiel ein eigenes Repository.
 
 ## Ideen
