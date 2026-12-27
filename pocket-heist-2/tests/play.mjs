@@ -12,7 +12,8 @@ globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 const paths=[
   [[1,4],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[14,0]],
-  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]]
+  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
+  [[2,13],[3,1],[8,7],[13,1],[9,14]]
 ]
 function testMission(level,i){
   assert.equal(validate(level),undefined)
@@ -60,7 +61,7 @@ assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
 assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // The briefings: three each, they look at things that exist, and their numbers are right.
-const words=['','','zwei','drei','vier']
+const words=['','','zwei','drei','vier','fünf']
 for(const [i,m] of [...missions,null].entries()){
   const set=briefings.filter(b=>b.id[0]===(m?String(i):'x'))
   assert.equal(set.length,3)
@@ -72,7 +73,7 @@ for(const [i,m] of [...missions,null].entries()){
       const s=m.rows.join('')
       const [what,which]=l.see
       assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
-      const said=/(zwei|drei|vier) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
+      const said=/(zwei|drei|vier|fünf) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(said){
         const n=said[2]==='Wach'?s.match(/[0-7]/g).length:s.split({Schalter:'A',Tore:'D'}[said[2]]||'*').length-1
         assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
@@ -80,7 +81,7 @@ for(const [i,m] of [...missions,null].entries()){
     })
   }
 }
-for(const id of ['s0','s1','s2','s3'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
@@ -94,6 +95,22 @@ for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every t
     go(12,9);for(let i=0;i<40;i++)step(g)
     go(13,5);go(12,4);assert(!g.result,'seen in spite of the lure, start '+phase)
   }
+}
+{ // The fourth mission: straight to the core in the court never works. After the lure it does from the side, not straight on.
+  // And the cores can be fetched in any order: whichever comes first, there is a way without the cloak.
+  const m=missions[3],from=(p,phase,...way)=>{
+    const g=create(m);Object.assign(g.player,{x:p[0],y:p[1]});g.tick=phase
+    for(const [x,y] of way){action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
+    return !g.result
+  }
+  for(let phase=0;phase<1680;phase+=29){
+    assert(from([7,13],phase,[9,12]),'way to the lure, start '+phase)
+    assert(!from([7,13],phase,[8,7],[7,13]),'straight, start '+phase)
+    assert(!from([8,12],phase,[9,12],[8,7]),'straight from the lure, start '+phase)
+    assert(from([8,12],phase,[9,12],[12,8],[8,7],[12,8]),'lure and side, start '+phase)
+  }
+  const cores=[[3,1],[13,1],[8,7],[2,13]]
+  for(const first of cores)assert(solve(m,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
 }
 // The stick: diagonals of the picture are the axes of the grid.
 assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])

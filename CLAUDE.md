@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.22.0)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.4.0)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.5.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -180,7 +180,7 @@ Asymmetric 2-player stealth strategy game.
 
 ### Pocket Heist 2 (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.4.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.5.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -202,6 +202,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The cheering after mission 1 is far too much on purpose, Vera comments on it (`s0` to `s2`): she praises loudest when she does not want questions. Not every mission may be celebrated that way
 - While Vera speaks everything else steps back (`room` in `audio.js`), a fanfare most of all; she must stay clearly louder
 - A lure must be out of sight of the guard it calls, and useful: checked by `tests/play.mjs`
+- A mission has one idea that can be said in a sentence (4: free order, the lure opens the court from the side) and is measured before it is drawn: straight to a guarded core fails at every moment, or it is no puzzle. Try every way in and start times that are no multiple of 42 or 120, otherwise the rhythm of the guards deceives
+- The huge cheering belongs to missions 1 and 3 (`great` in `app.js`)
 
 **Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 

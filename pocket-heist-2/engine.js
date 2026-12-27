@@ -42,6 +42,25 @@ export const missions = [
     '....#..H.0...#..*.',
     '.S..#.N...B..#... ',
     '....#...##...#..  '
+  ]},
+  // Four cores in any order. Whoever flies straight to the one in the court is seen; the lure turns both of its
+  // guards to the south, then the way in from the east is free.
+  {name:'Der Kreuzgang', rows:[
+    '  ..........6..  ',
+    ' ..*....H....*.. ',
+    ' ...B........... ',
+    ' ..#.#.#.#.#B#.. ',
+    ' .......7....... ',
+    ' ..#.........#.. ',
+    ' .........B..... ',
+    ' ..#....*....#.4 ',
+    ' ....H.......... ',
+    ' ..#....7....#.. ',
+    ' ....B........H. ',
+    ' ..#.#.T.T.#.#.. ',
+    ' ........L...... ',
+    ' .*.3........... ',
+    '  .....S.E.....  '
   ]}
 ]
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '

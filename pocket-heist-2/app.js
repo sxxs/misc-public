@@ -8,7 +8,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {film,prepare} from './film.js'
 
-const V='2.4.0'
+const V='2.5.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -165,7 +165,7 @@ function begin(){
 function options(){
   show('missions','Einsatzzentrale','Missionen','<div class="stack">'+missions.map((m,i)=>
     '<button data-id="mission-'+i+'" class="option"><span class="num">'+pad(i+1)+'</span><span class="details">'+m.name+
-    '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen'][i]+'</small></span>'+icon(read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
+    '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge'][i]+'</small></span>'+icon(read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
     btn('load','link','Code laden','Code laden')+btn('editor','pencil-ruler','Level bauen','Level bauen','primary')+btn('film','film','Vorspann ansehen','Vorspann','clean small')+'</div>')
 }
 function listRuns(){
@@ -176,7 +176,7 @@ function listRuns(){
 }
 function help(){
   show('help','Handbuch','So geht der Coup',`
-    <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst den Coup und schickt dir das Replay zurück. Drei fertige Missionen stehen zum Üben bereit.</p>
+    <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst den Coup und schickt dir das Replay zurück. Vier fertige Missionen stehen zum Üben bereit.</p>
     <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
     <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Datenkern lädt sie wieder auf.</p>
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
@@ -238,8 +238,9 @@ function digit(d){
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
 }
 // How large a success is celebrated: the very first mission and hard levels get everything.
-const great=()=>level===missions[0]||g.guards.length>3||g.total>4||g.tick>60*60
-const WORDS=['s0','s1','s2'] // what Vera says after each mission, s3 after a level from somebody else
+// Of the missions only the first and the third: whoever is always praised that way stops listening.
+const great=()=>missions.includes(level)?[0,2].includes(missions.indexOf(level)):g.guards.length>3||g.total>4||g.tick>60*60
+const WORDS=['s0','s1','s2','s4'] // what Vera says after each mission, s3 after a level from somebody else
 function cheer(){
   const size=great()?3:2,k=missions.indexOf(level)
   glory={t:0,size,end:size>2?5.4:3,id:WORDS[k]||'s3'}
