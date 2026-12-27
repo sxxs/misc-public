@@ -15,16 +15,16 @@ const score=gain(.8,veil)
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
 const sounds=['click','setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','notiz','koeder',
-  'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2']
-const loops=['schweben','wache','schacht'],stems=['grund','schlag','alarm'],EDGE=.1
+  'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
+const loops=['schweben','wache','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
 const level={click:.32,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
-  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,fern1:.35,fern2:.35}
+  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22}
 const bank={}
 let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path)
+  const r=await fetch('klang/'+path+'?v=2.2') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -74,8 +74,8 @@ export function enable(v){
   if(!v)hush()
 }
 // ------------------------------------------------------------------ score
-// What sounds in each place: [bed and themes, drums, brightness of the veil]
-const scenes={menu:[.5,0,2600],edit:[.3,0,1100],brief:[.26,0,900],play:[.62,.62,17000],end:[.3,0,700],rest:[.24,0,600]}
+// What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
+const scenes={menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.34,0,1200,0],rest:[.28,0,900,0]}
 let state='',calm=0
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 export function music(scene,alarm=0,cloak=false){
@@ -85,8 +85,9 @@ export function music(scene,alarm=0,cloak=false){
   const danger=scene==='play'&&now<calm
   const next=scene+danger+cloak
   if(next===state)return
-  const [bed,drums,bright]=scenes[scene]
+  const [bed,drums,bright,home]=scenes[scene]
   aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:.5)
+  aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*1.2:drums,danger?.06:.35)
   aim(parts.alarm.gain,danger?.62:0,danger?.05:.55)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
@@ -99,7 +100,6 @@ export function machines(run,speed,near){ // near: up to three drones as {volume
   if(!on||ctx.state!=='running'||!loops.every(ready))return
   if(!hum){
     hum=gain(0,effects);hum.source=loop('schweben',hum)
-    hum.air=gain(0,beds);loop('schacht',hum.air)
     for(let i=0;i<3;i++){
       const g=gain(0,effects),p=ctx.createStereoPanner?.()
       if(p){p.connect(g);loop('wache',p).playbackRate.value=.92+i*.09}else loop('wache',g)
@@ -107,18 +107,43 @@ export function machines(run,speed,near){ // near: up to three drones as {volume
     }
   }
   aim(hum.gain,run?.05+.13*speed:0,.09);aim(hum.source.playbackRate,.86+.34*speed,.08)
-  aim(hum.air.gain,.42,.6)
+  breathe()
   drones.forEach(({g,p},i)=>{
     const n=run&&near[i]
     aim(g.gain,n?n.volume*.12:0,.12)
     if(n&&p)aim(p.pan,Math.max(-.8,Math.min(.8,n.pan)),.12)
   })
 }
-let distant=0
-export function creak(){ // somewhere in the shaft something large settles
+// The air of the station: two layers of the same recording at different speeds, each of
+// them wanders in loudness and colour, so that it never sounds the same for long.
+const winds=[]
+function breathe(){
+  if(!winds.length)for(const speed of [.78,1.13]){
+    const g=gain(0,beds),f=ctx.createBiquadFilter()
+    f.type='lowpass';f.frequency.value=500;f.connect(g)
+    const source=loop('schacht',f);source.playbackRate.value=speed
+    winds.push({g,f,source,speed,next:0})
+  }
+  const now=ctx.currentTime
+  for(const w of winds){
+    if(now<w.next)continue
+    const still=Math.random()<.22,k=1.5+Math.random()*3.5
+    aim(w.g.gain,still?.03:.1+.4*Math.random()**1.4,k)
+    aim(w.f.frequency,220*2**(Math.random()*3.1),k)
+    aim(w.source.playbackRate,w.speed*(.92+.16*Math.random()),k)
+    w.next=now+k+1+Math.random()*7
+  }
+}
+let distant=0,last
+export function creak(){ // somewhere in the station something large settles, blows off or ticks
   if(ctx.currentTime<distant)return
-  if(distant&&ready('fern1'))sound(Math.random()<.5?'fern1':'fern2',{pan:Math.random()*1.4-.7,rate:.8+Math.random()*.3})
-  distant=ctx.currentTime+14+Math.random()*22
+  if(distant){
+    const all=[1,2,3,4,5,6].map(i=>'fern'+i).filter(k=>k!==last&&ready(k))
+    last=all[Math.floor(Math.random()*all.length)]
+    if(last)sound(last,{volume:.5+Math.random()*.6,pan:Math.random()*1.6-.8,rate:.78+Math.random()*.4})
+  }
+  // Sometimes two follow each other, sometimes it is quiet for half a minute.
+  distant=ctx.currentTime+(Math.random()<.25?2+Math.random()*3:9+Math.random()*24)
 }
 // ------------------------------------------------------------------ voice
 export function hush(){

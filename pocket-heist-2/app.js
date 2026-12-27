@@ -7,7 +7,7 @@ import {audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face} from './briefing.js'
 
-const V='2.1.0'
+const V='2.2.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -37,7 +37,7 @@ function hud(){
   const edit=mode==='edit',preview=mode==='preview',r=mode==='replay',num=missions.indexOf(level)+1
   main.className=edit||preview?'':briefing?'briefed':'playbar'
   if(briefing){
-    main.innerHTML='<section class="vera"><canvas width="240" height="240"></canvas><div><div class="overline">Vera</div><p aria-live="polite"></p></div>'+btn('skip','fast-forward','Briefing überspringen','Los')+'</section>'
+    main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+btn('skip','fast-forward','Briefing überspringen','Los')+'</section>'
     return
   }
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
@@ -78,10 +78,11 @@ function status(){
   }
   if($('.timer'))$('.timer').textContent=clock(g.tick)
   if($('#cloak')){
-    $('#cloak').disabled=!!g.cool
+    const empty=!g.charge&&!g.cloak
+    $('#cloak').classList.toggle('empty',empty)
     $('#cloak').classList.toggle('active',!!g.cloak)
-    $('#cloak span').textContent=g.cloak?'Getarnt':g.cool?Math.ceil(g.cool/60)+' s':'Tarnung'
-    $('#cloak b').style.width=100*(g.cloak?g.cloak/144:1-g.cool/540)+'%'
+    $('#cloak span').textContent=g.cloak?'Getarnt':empty?'Leer':'Tarnung'
+    $('#cloak b').style.width=100*(g.cloak?g.cloak/144:g.charge)+'%'
   }
 }
 function hide(){
@@ -143,11 +144,11 @@ function help(){
   show('help','Handbuch','So geht der Coup',`
     <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst den Coup und schickt dir das Replay zurück. Drei fertige Missionen stehen zum Üben bereit.</p>
     <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
-    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Rote Sichtkegel füllen die Alarmanzeige. Wände und Kisten schützen. Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar.</p>
+    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Datenkern lädt sie wieder auf.</p>
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    <small>Version 2.1.0 · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+    <small>Version 2.2.0 · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
   const code=encode(payload)
@@ -216,7 +217,7 @@ function finish(){
   const title=win?'Coup gelungen':g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Datenkerne</p>'+
-    (win?'':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>Nutze Deckung oder aktiviere die Tarnung vor dem Sichtkegel.</p>')+
+    (win?'':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Datenkern lädt sie auf.</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -262,7 +263,7 @@ document.addEventListener('click',async e=>{
     case 'pause':pause();break
     case 'retry':play(true);break
     case 'restart':mode==='replay'?setup('replay'):play(true);break
-    case 'cloak':action(g,'cloak');break
+    case 'cloak':cloak();break
     case 'watch':setup('replay');break
     case 'speed':speed=speed===4?.5:speed*2;hud();break
     case 'shareRun':share({level:record.level,moves:record.moves,ticks:record.ticks,rules:record.rules??1});break
@@ -322,6 +323,11 @@ main.addEventListener('input',e=>{
 // -------------------------------------------------- hands on the picture
 function move(x,y){
   if(action(g,x,y))ride()
+  else if(at(level,x,y)==='D'){
+    const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
+    toast('Verriegelt. '+(all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
+    view.locked=time+6;sound('klemmt')
+  }
   else{toast('Kein freier Weg');sound('nein',{volume:.5})}
 }
 function ride(){ // the camera comes back to the thief
@@ -330,7 +336,7 @@ function ride(){ // the camera comes back to the thief
 function free(){ // or it belongs to the player, who looks around
   if(mode==='play'||mode==='replay')lenses()
 }
-let origin=null,held=null
+let origin=null,held=null,hinted=false
 const input=gestures(canvas,{
   locked:()=>!!modal,
   first:unlock,
@@ -439,11 +445,15 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     if(mode==='preview')return
     if(mode==='play'){
-      if(k===' ')action(g,'cloak')
+      if(k===' ')cloak()
       else{keys.push(k);walk()}
     }
   }
 })
+function cloak(){
+  if(g.charge&&!g.cloak)action(g,'cloak')
+  else if(!g.cloak){toast('Tarnung leer. Der nächste Datenkern lädt sie auf.');sound('nein',{volume:.5})}
+}
 function walk(){
   if(mode!=='play'||g.path.length>1&&!keys.length)return
   // The thumb may point between two directions: a wall is passed along the other one.
@@ -472,12 +482,14 @@ function update(){
   const cloaked=g.cloak
   step(g)
   if(cloaked===1)sound('enttarnt')
+  if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
   surroundings()
   for(const event of g.events){
     report(event)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
     if(event==='lure')toast('Köder aktiv. Schnell in Deckung!')
-    if(event==='open')toast('Schleuse geöffnet')
+    if(event==='open')toast('Tor geöffnet')
+    if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Datenkerne.')
     if(event==='pin'&&!r)askPin()
   }

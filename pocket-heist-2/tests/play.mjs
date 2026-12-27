@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {action,create,step,missions,validate,route,ray,trap} from '../engine.js'
+import {solve} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
 import briefings from '../briefings.js'
@@ -17,26 +18,17 @@ function testMission(level,i){
   assert.equal(validate(level),undefined)
   assert.deepEqual(decode(encode({level})),{level})
   const g=create(level)
-  for(const [x,y] of paths[i]){
-    const path=route(g,x,y)
-    assert(path,level.name+' cannot reach '+[x,y])
-    for(const q of path){
-      if(level.rows[q.y][q.x]==='T'){
-        while(trap(g,q)<88||trap(g,q)>180){
-          step(g)
-          assert(!g.result)
-        }
-      }
-      action(g,q.x,q.y)
-      while(g.path.length&&!g.result){
-        if(g.pinPrompt)action(g,'pin',level.pin)
-        if(!g.cool&&g.alarm>5)action(g,'cloak')
-        step(g)
-        assert(g.tick<10000)
-      }
-    }
-    if(g.result)break
+  // Hard, but fair: every mission can be done without the cloak, 0.4 seconds away from every cone.
+  for(const [x,y] of paths[i])assert(route({...create(level),open:true,unlocked:true},x,y),level.name+' cannot reach '+[x,y])
+  const way=solve(level,paths[i])
+  assert(way,level.name+' needs the cloak')
+  for(const [t,x,y] of way){
+    while(g.tick<t&&!g.result)step(g)
+    action(g,x,y);step(g)
+    if(g.pinPrompt)action(g,'pin',level.pin)
   }
+  while(g.path.length&&!g.result)step(g)
+  assert.equal(g.charge,1)
   console.log(level.name,g.tick,g.result,g.player,g.taken.size)
   assert.equal(g.result,'win')
   const payload={level,moves:g.log,ticks:g.tick,rules:g.rules}
@@ -55,6 +47,12 @@ function testMission(level,i){
   assert.deepEqual(replay,g)
 }
 missions.forEach(testMission)
+{ // One charge, refilled by a core only. In old replays it comes back by itself.
+  const rows=['S..*..E'],g=create({rows}),wait=n=>{for(let i=0;i<n;i++)step(g)}
+  action(g,'cloak');assert.equal(g.cloak,144);wait(900);action(g,'cloak');assert.equal(g.cloak,0)
+  action(g,3,0);wait(60);action(g,'cloak');assert.equal(g.cloak,144)
+  const o=create({rows},2);action(o,'cloak');for(let i=0;i<900;i++)step(o);action(o,'cloak');assert.equal(o.cloak,144)
+}
 // Replays from before 2.1 keep their old way finding, new ones walk around live wires.
 const wire=create({rows:['S.T.*E','......']}),old=create({rows:['S.T.*E','......']},1)
 assert(route(old,4,0).some(p=>p.x===2&&p.y===0))
@@ -72,10 +70,11 @@ for(const [i,m] of [...missions,null].entries()){
       assert(l.at>=0&&(!k||l.at>b.lines[k-1].at)&&b.time>l.at,b.id+' has no times')
       if(!m)return assert('S*E'.includes(l.see))
       const s=m.rows.join('')
-      assert(l.see==='W'?/[0-7]/.test(s):s.includes(l.see),b.id+' '+l.see)
-      const said=/(zwei|drei|vier) (Datenkern|Kern|Drohne|blaue Schalter)/i.exec(l.text)
+      const [what,which]=l.see
+      assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
+      const said=/(zwei|drei|vier) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(said){
-        const n=said[2]==='Drohne'?s.match(/[0-7]/g).length:s.split(said[2]==='blaue Schalter'?'A':'*').length-1
+        const n=said[2]==='Wach'?s.match(/[0-7]/g).length:s.split({Schalter:'A',Tore:'D'}[said[2]]||'*').length-1
         assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
       }
     })

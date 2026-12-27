@@ -2,8 +2,8 @@
 
 Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
 
-- `musik/`: eigene Komposition (`musik.py`), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Bassverdopplung und Sechzehntelpuls sind synthetisch.
-- `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach.
+- `musik/`: eigene Kompositionen (`musik.py` für das Spiel, `menue.py` für Menü und Editor: das Thema der ersten Fassung, ruhiger), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Das tiefe Brummen und der Achtelpuls sind synthetisch.
+- `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach. Vocoder und Funkgerät rechnet `stimme.py`.
 - `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`).
   - SFX Kit von Wyzowl: <https://huggingface.co/datasets/wyzowl/sfx-kit>
   - Clips aus FSD50K, dort einzeln als CC0 gekennzeichnet, Originale unter `https://freesound.org/s/<Nummer>`:

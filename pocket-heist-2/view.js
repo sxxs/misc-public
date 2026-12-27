@@ -2,7 +2,7 @@ import {at, isGuard, ray, spread, trap, solid, dirs} from './engine.js'
 import {Haze} from './haze.js'
 
 const images={}
-export const ready=Promise.all(['block','base','crate','hero',...Array.from({length:16},(_,i)=>'bot'+i)].map(key=>{
+export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...['D','P','E'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
   const img=images[key]=new Image()
   img.src='art/'+key+'.webp'
   return img.decode()
@@ -41,6 +41,59 @@ function flare(x,y,col,k=1){
   glow(x,y,73*k,3*k,col,.55)
   glow(x,y,11*k,9*k,col,.98)
   oval(x,y,2*k,1.3*k,'white')
+}
+// Light strips set into the floor: worn diodes behind scratched covers. No stretch is as
+// bright as the next, one is nearly dead, one has a loose contact, dirt lies on all of them.
+const strips={}
+function strip(shape,r,col,seed){
+  const key=shape+r+col+(seed%6)
+  if(strips[key])return strips[key]
+  const S=3,m=16,w=(r+m)*2*S,h=(r/2+m)*2*S,rng=random((seed%6)*7919+Math.round(r)*31+5),pts=[]
+  const per=shape==='o'?Math.max(28,Math.round(r*3.2)):Math.round(r*2.4/4)*4
+  for(let i=0;i<per;i++){
+    const a=i/per
+    if(shape==='o')pts.push([r*cos(a*tau),r/2*sin(a*tau)])
+    else{const k=a*4,e=Math.floor(k),u=k-e,C=[[-r,0],[0,-r/2],[r,0],[0,r/2],[-r,0]];pts.push([C[e][0]+(C[e+1][0]-C[e][0])*u,C[e][1]+(C[e+1][1]-C[e][1])*u])}
+  }
+  // Slow waves along the strip, single diodes on top.
+  const wave=[1,2,3,5].map(f=>[f,rng()*tau,.5/f**.5]),dead=rng(),loose=(dead+.3+.4*rng())%1
+  const far=(a,b)=>Math.min(Math.abs(a-b),1-Math.abs(a-b))
+  const power=pts.map((_,i)=>{
+    const a=i/per
+    let v=.66+.3*wave.reduce((s,[f,p,k])=>s+k*sin(a*tau*f+p),0)+.3*(rng()-.5)
+    if(shape!=='o')v*=.55+.45*Math.min(1,Math.min(...[0,.25,.5,.75].map(q=>far(a,q)))/.03) // the corners are only joints
+    if(far(a,dead)<.045)v*=.2
+    return Math.max(.07,Math.min(1.1,v))
+  })
+  const layer=part=>{
+    const out=sheet(w,h),x=out.getContext('2d')
+    x.scale(S,S);x.translate(r+m,r/2+m);x.globalCompositeOperation='lighter'
+    pts.forEach((p,i)=>{
+      if(far(i/per,loose)<.055!==part)return
+      const q=pts[(i+1)%per],v=power[i]
+      const cut=(w,a,color)=>{x.globalAlpha=Math.min(1,a);x.lineCap='round';line2(x,...p,...q,color,w)}
+      cut(13,.035*v,col);cut(7,.07*v,col);cut(3.4,.22*v,col);cut(.9+.8*v,.85*v,col)
+      if(v>.62)cut(.7*v,(v-.55)*1.5,'#ffffff')
+      if(rng()<.3){x.globalAlpha=.45*v;x.fillStyle='#ffffff';x.beginPath();x.arc(p[0],p[1],.75,0,7);x.fill()} // a diode shows through
+    })
+    x.globalCompositeOperation='destination-out' // dirt and scratches
+    for(let i=0;i<per*.5;i++){
+      const p=pts[Math.floor(rng()*per)],l=2+rng()*7
+      x.globalAlpha=.2+.5*rng();line2(x,p[0]-l/2,p[1]+rng()*3-1.5,p[0]+l/2,p[1]+rng()*3-1.5,'#000',.4+rng()*1.5)
+    }
+    return out
+  }
+  return strips[key]={steady:layer(false),loose:layer(true),w:w/S,h:h/S}
+}
+function led(shape,x,y,r,col,seed=0,t=0,k=1){
+  const s=strip(shape,r,col,seed),was=c.globalAlpha
+  c.save();c.globalCompositeOperation='lighter'
+  c.globalAlpha=was*k*(.93+.05*sin(t*2.1+seed)+.02*sin(t*31+seed))
+  c.drawImage(s.steady,x-s.w/2,y-s.h/2,s.w,s.h)
+  const n=sin(t*1.3+seed*2.4)+sin(t*3.1+seed) // most of the time the contact holds
+  c.globalAlpha*=n>1.45?(sin(t*47)>.1?.25:.9):.85
+  c.drawImage(s.loose,x-s.w/2,y-s.h/2,s.w,s.h)
+  c.restore()
 }
 function label(t,x,y,size,color){
   c.fillStyle=color;c.font='bold '+size+'px Arial';c.textAlign='center';c.fillText(t,x,y)
@@ -152,12 +205,12 @@ function age(){
   worn.crate=[5,6,7].map(i=>make(images.crate,i*97,49))
   worn.base=[make(images.base,9,40)]
   // Eyes and lenses have to stay clean: the dirt keeps off bright spots.
-  for(const k of ['hero',...Array.from({length:16},(_,i)=>'bot'+i)]){
+  for(const k of Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16)){
     const img=images[k],a=make(img,k.length*31+k.charCodeAt(3)),x=a.getContext('2d'),m=sheet(a.width),y=m.getContext('2d',{willReadFrequently:true})
     y.drawImage(img,0,0)
     const d=y.getImageData(0,0,m.width,m.height),p=d.data
     for(let i=0;i<p.length;i+=4){
-      const lamp=k==='hero'?p[i+2]>200&&p[i+2]-p[i]>22:p[i]>150&&p[i]-p[i+2]>50
+      const lamp=k[0]==='h'?p[i+2]>200&&p[i+2]-p[i]>22:p[i]>150&&p[i]-p[i+2]>50
       if(!lamp)p[i+3]=0
     }
     y.putImageData(d,0,0);x.globalCompositeOperation='source-over';x.drawImage(m,0,0)
@@ -385,7 +438,7 @@ function vision(g,p){
 function core(x,y,t){
   const z=y-39+4*sin(t*2.7+x)
   glow(x,y,96,46,'#ffa311',.42)
-  oval(x,y,20,10,'#602e13a8',gold,1.6)
+  oval(x,y,20,10,'#602e13a8');led('o',x,y,20,gold,Math.round(x/60),t)
   oval(x,y,12,6,'#ffb22768','#ffec93',1)
   glow(x,z,70,73,'#ff9105',.48)
   glow(x,z,25,55,'#ffbb12',.54)
@@ -400,44 +453,41 @@ function core(x,y,t){
   flare(x,z-21,gold,.52)
   for(let j=0;j<5;j++)rect(x+sin(j*3.5+x)*21,z+31-((t*19+j*9)%47),1.6,2,'#fff78e')
 }
-function gate(x,y,t,exit,open){
-  const color=exit?green:t==='P'?violet:'#42beff'
-  glow(x,y,105,66,color,.32)
-  diamond(x,y,51,color+'35',color,2)
-  if(!open||exit){
-    c.save();c.translate(x+(exit?24:0),y-(exit?12:0));c.transform(1,.5,0,1,0,0)
-    rect(-32,-76,64,76,'#09171c')
-    rect(-27,-70,54,70,'#425662')
-    rect(-22,-67,44,67,'#111f28')
-    rect(-19,-64,38,64,color+'35')
-    for(let i=-1;i<=1;i+=2){
-      rect(29*i-5,-76,10,76,'#324656')
-      rect(29*i-2,-73,3,68,'#071318')
-      rect(22*i-1.6,-68,3.2,68,color)
+// A gate stands across its passage: between walls left and right, or before and behind.
+function gate(g,p,x,y,t){
+  const exit=p.t==='E',open=exit?g.taken.size===g.total:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:'#42beff'
+  const wall=(a,b)=>' #BDP'.includes(at(g.level,p.x+a,p.y+b))
+  const side=exit||wall(1,0)+wall(-1,0)>=wall(0,1)+wall(0,-1)?'x':'y'
+  if(exit){x+=24;y-=12}
+  glow(x,y,open?105:92,open?66:54,color,open?.42:.34)
+  c.drawImage(images['tor'+p.t+(open?1:0)+side],x-101.82,y-101.82-26.45,203.64,203.64)
+  if(open)glow(x,y-42,46,62,color,.16+.03*sin(t*2+x))
+  if(p.t==='D'&&!open){ // one lamp for each switch
+    const all=g.objects.filter(o=>o.t==='A').length
+    for(let i=0;i<all;i++){
+      const a=x+(i-(all-1)/2)*17,b=y-113,on=i<g.switches.size
+      oval(a,b,6.5,6.5,'#071318',on?green:'#7f949c',1.8)
+      if(on){oval(a,b,3.4,3.4,green);glow(a,b,20,20,green,.6)}
     }
-    rect(-23,-69,46,3,color)
-    glow(0,-39,49,60,color,.33)
-    if(exit){
-      line([[-7,-51],[5,-40],[-7,-29]],'#bfffea',4)
-      line([[3,-51],[15,-40],[3,-29]],green,4)
-    }else label(t==='P'?'PIN':'×',0,-32,16,'white')
-    c.restore()
-    flare(x+(exit?23:0),y-(exit?80:68),color,.77)
   }
 }
 function pad(g,p,x,y,time){
   const key=p.y*32+p.x
-  if(p.t==='H'){
-    glow(x,y,108,62,'#000611',1,'source-over')
-    diamond(x,y,51,'#020917b8','#4681b5',1.5)
-    oval(x,y,15,7,null,'#91bedc',2)
-    line([[x-12,y+10],[x+12,y-10]],'#91bedc',2.4)
+  const seed=p.x*5+p.y*11
+  if(p.t==='H'){ // no lamp here: a dark corner, marked with worn paint
+    glow(x,y,122,66,'#000308',1,'source-over');glow(x,y,96,50,'#000308',.9,'source-over')
+    c.save();c.translate(x,y);c.transform(1,.5,-1,.5,0,0);c.globalAlpha=.5
+    c.setLineDash([9,3,14,5]);for(const [a,b] of [[1,1],[-1,1],[-1,-1],[1,-1]])line([[a*36,b*20],[a*36,b*36],[a*20,b*36]],'#b9c8c6',2.6);c.setLineDash([])
+    c.restore();c.save();c.translate(x,y);c.scale(1,.62);c.globalAlpha=.6 // a closed eye
+    c.beginPath();c.arc(0,-13,24,.18*Math.PI,.82*Math.PI);stroke('#c3d2cf',3)
+    for(const a of [.24,.37,.5,.63,.76])line([[24*cos(a*Math.PI),-13+24*sin(a*Math.PI)],[33*cos(a*Math.PI),-13+33*sin(a*Math.PI)]],'#c3d2cf',2.6)
+    c.restore()
   }
   if(p.t==='L'){
     const active=g.lure?.until>g.tick&&g.lure.x===p.x&&g.lure.y===p.y
     const col=active?gold:g.lures.has(key)?'#78909a':'#ff8461'
-    diamond(x,y,45,'#161e2c',col,1.7)
-    for(const i of [1,2,3])oval(x,y,i*9,i*4.5,null,col,1.7)
+    diamond(x,y,45,'#161e2c');led('d',x,y,45,col,seed,time)
+    for(const i of [1,2,3])led('o',x,y,i*9,col,seed+i,time,active?1:.75)
     if(active)for(let i=0;i<2;i++){
       const n=(time*1.6+i*.5)%1
       oval(x,y,120*n,60*n,null,col+Math.floor(255*(1-n)).toString(16).padStart(2,'0'),2)
@@ -446,7 +496,7 @@ function pad(g,p,x,y,time){
   if(p.t==='T'){
     const n=trap(g,p),hot=n<88
     const color=hot?red:n>176?gold:'#74949f'
-    diamond(x,y,52,'#17262b',color,1.6)
+    diamond(x,y,52,'#17262b');led('d',x,y,51,color,seed,time,hot?1.2:.8)
     for(let i=-2;i<=2;i++){
       const a=i*10
       line([[x+a-23,y+(a+23)/2],[x+a+23,y+(a-23)/2]],color,hot?3:1.6)
@@ -457,9 +507,9 @@ function pad(g,p,x,y,time){
   if('AN'.includes(p.t)){
     const col=p.t==='N'?violet:g.switches.has(key)?green:'#48acff'
     glow(x,y,75,40,col,.4)
-    diamond(x,y,45,'#0e222f',col,2)
+    diamond(x,y,45,'#0e222f');led('d',x,y,45,col,seed,time)
     if(p.t==='A'){
-      oval(x,y-3,21,11,col+'50',col,3)
+      oval(x,y-3,21,11,col+'38');led('o',x,y-3,21,col,seed+2,time,1.2)
       oval(x,y-4,9,5,col)
     }else{
       rect(x-19,y-38,38,34,'#130d20');rect(x-18,y-37,36,31,col+'70')
@@ -472,12 +522,13 @@ function robot(g,p,x,y,time,hero){
   const z=y-15+sin(time*2.4+p.x)*3.2
   glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
-    oval(x,y,43,21,cyan+'16',cyan,2)
+    oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
     glow(x,y,90,58,cyan,.34)
     if(g.cloak||g.hidden)c.globalAlpha=.55
-    sprite('hero',x,z,1.19)
+    const a=turn-Math.PI/4
+    sprite('hero'+(Math.round(a*16/tau)%16+16)%16,x,z,1.19)
     c.globalAlpha=1
-    glow(x-8,z-25,33,19,cyan,.37)
+    if(cos(a)>-.2)glow(x-24*sin(a),z-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     const h=z-97+sin(time*3)*3
     path([[x-11,h],[x+11,h],[x,h+10]]);fill(cyan)
     glow(x,h,27,19,cyan,.44)
@@ -493,6 +544,18 @@ function robot(g,p,x,y,time,hero){
     if(cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,col,1)
     else glow(x,z-33,16,10,col,.6)
   }
+}
+// The thief looks where it flies: a quick turn, the shorter way round.
+let turn=Math.PI*3/8,from=null
+function steering(g,dt){
+  const p=g.player
+  if(from?.g!==g){from={g,x:p.x,y:p.y};turn=Math.PI*3/8}
+  const next=g.path[0],dx=next?next.x-p.x:p.x-from.x,dy=next?next.y-p.y:p.y-from.y
+  if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
+  from.x=p.x;from.y=p.y
+  if(from.want===undefined)return
+  const d=Math.atan2(sin(from.want-turn),cos(from.want-turn))
+  turn+=d*(1-Math.exp(-dt*13))
 }
 const motes=Array.from({length:150},(_,i)=>[Math.random(),Math.random(),Math.random(),i<17])
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -607,7 +670,7 @@ export class View {
       to={x:inside(x+lx,b.left,b.w,this.width/2/this.scale),y:inside(y+ly-14,b.top,b.h,this.height/2/this.scale),scale:this.want}
     }
     if(!to)return
-    const k=1-Math.exp(-dt*(this.shot?2.6:3.6)),cx=this.width/2,cy=this.height*.51
+    const k=1-Math.exp(-dt*(this.shot?2.6:3.6)),cx=this.width/2,cy=this.height*(this.shot?.4:.51) // Vera's panel covers the lower part
     const fx=(cx-this.x)/this.scale,fy=(cy-this.y)/this.scale
     this.scale*=(to.scale/this.scale)**k
     this.x=cx-(fx+(to.x-fx)*k)*this.scale
@@ -630,7 +693,7 @@ export class View {
   }
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
-    this.steer(dt)
+    this.steer(dt);steering(g,dt)
     c=this.canvas.getContext('2d')
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
@@ -647,7 +710,7 @@ export class View {
     if(g.path.length){
       const pts=[g.player,...g.path].map(p=>iso(p.x,p.y))
       c.setLineDash([6,6]);line(pts,cyan,2.3);c.setLineDash([])
-      diamond(...pts.at(-1),42,cyan+'38',cyan,2)
+      diamond(...pts.at(-1),42,cyan+'22');led('d',...pts.at(-1),42,cyan,1,t)
     }
     const items=g.objects.filter(p=>'#B*EDP'.includes(p.t))
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
@@ -665,7 +728,7 @@ export class View {
           Math.abs(u-x)<70&&y>v&&y-v<68
         if(covered)c.globalAlpha=.42
         if('#B'.includes(p.t))sprite(p.t==='#'?'block':'crate',x,y,1,p.x*7+p.y*13)
-        else gate(x,y,p.t,p.t==='E',!solid(g,p.x,p.y))
+        else gate(g,p,x,y,t)
         c.globalAlpha=1
       }
     }
@@ -689,8 +752,17 @@ export class View {
         glow(x+30*sign,y-39,93,64,'#64ceff',.13+.04*sin(t*2+x))
       }
     }
+    const missing=this.edit||!(g.switches.size||this.locked>t)||g.open?[]:g.objects.filter(p=>p.t==='A'&&!g.switches.has(p.y*32+p.x))
+    for(const p of missing){ // the switch that is still wanted calls
+      const [x,y]=iso(p.x,p.y),f=c.createLinearGradient(0,y,0,y-190)
+      f.addColorStop(0,'#48acff88');f.addColorStop(1,'#48acff00')
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.3*sin(t*3)
+      path([[x-21,y],[x+21,y],[x+27,y-190],[x-27,y-190]]);fill(f)
+      const n=t*.6%1;c.globalAlpha=1-n;oval(x,y,21+50*n,11+25*n,null,'#48acff',2.5);c.restore()
+    }
     c.restore()
     if(!this.edit)this.lens(W,H,mx,my)
+    for(const p of missing)this.pointer(...this.screen(p),t)
     // Dust in three depths. The large flakes are close to the lens and out of focus.
     for(const [u,v,n,big] of motes){
       const k=big?1.5:.6+n*.7,x=((u*W-mx*k*.9+sin(n*9+t*.26)*23)%W+W)%W,y=((v*H-my*k*.9-t*9*(1+n))%H+H)%H
@@ -700,6 +772,16 @@ export class View {
     c.globalAlpha=1
     if(this.stick)this.lever(this.stick)
     this.haze.draw(this,t,dt)
+  }
+  // At the edge of the picture: over there, outside.
+  pointer(x,y,t){
+    const W=this.width,H=this.height,m=46,top=Math.min(120,H*.16),low=H-110
+    if(x>m&&x<W-m&&y>top&&y<low)return
+    const a=clamp(x,m,W-m),b=clamp(y,top,low)
+    c.save();c.translate(a,b)
+    oval(0,0,23,23,'#081a26e0','#48acff',2);oval(0,0,9,9,null,'#8fccff',2.4);oval(0,0,3.6,3.6,'#8fccff')
+    c.rotate(Math.atan2(y-b,x-a));const k=29+3*sin(t*5)
+    path([[k,-9],[k+11,0],[k,9]]);fill('#48acff');c.restore()
   }
   lens(W,H,mx,my){
     const k=clamp(Math.sqrt(W*H)/1050,.5,1.3)

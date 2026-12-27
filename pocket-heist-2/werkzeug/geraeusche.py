@@ -1,11 +1,11 @@
-"""Builds the sound effects of Pocket Heist 2 from recordings: python geraeusche.py <work folder>
+"""Builds the sound effects of Pocket Heist 2 from recordings: python geraeusche.py <work folder> [only these names]
 Needs numpy, scipy, soundfile, ffmpeg. Every source is CC0: SFX Kit by Wyzowl (names) and clips of FSD50K / Freesound (numbers), see ../klang/QUELLEN.md.
 A sound is a stack of layers: a mechanical body, something that rings, sometimes air or bass. All of them stand in the same concrete room.
 """
 import os, subprocess, sys, urllib.request
 import numpy as np, soundfile as sf
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
-W = sys.argv[1]; SR = 44100; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'klang', 'sfx'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(3)
+W = sys.argv[1]; NUR = sys.argv[2:]; SR = 44100; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'klang', 'sfx'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(3)
 HF = 'https://huggingface.co/datasets/'
 KAT = dict(l.split('/')[::-1] for l in open(f'{W}/kit.txt').read().split()) # category/id
 def src(n):
@@ -35,6 +35,7 @@ def save(name, x, room=.18, peak=.8, kbps=96, stereo=True):
     e = np.where(np.abs(y).max(1) > .002 * np.abs(y).max())[0][-1]; y = y[:e]; k = min(len(y), 800); y[-k:] *= np.linspace(1, 0, k)[:, None]
     y = np.tanh(1.1 * y / np.abs(y).max()) ; y *= peak / np.abs(y).max(); write(name, y, kbps)
 def write(name, y, kbps=96):
+    if NUR and name not in NUR: return
     sf.write(f'{W}/_{name}.wav', y, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/_{name}.wav', '-b:a', f'{kbps}k', f'{OUT}/{name}.mp3'], check=True)
     m = y.mean(1); S = np.abs(np.fft.rfft(m, 1 << 18)) ** 2; f = np.fft.rfftfreq(1 << 18, 1 / SR); print(f'{name:9} {len(y) / SR:5.2f}s centre {(S * f).sum() / S.sum():5.0f} Hz  rms {np.sqrt((y ** 2).mean()):.3f}', flush=True)
 def loop(name, x, dur, fade=.6, room=0, peak=.5): # crossfades the end into the beginning
@@ -72,3 +73,7 @@ save('sieg', mix(L('impact-heavy-soft', .7), L('riser-1s-soft', .2), *[L(255654 
 loop('schweben', bp(rate(src(398820), 1.3), 170, 5000), 3); loop('wache', bp(rate(src(417983)[int(1.5 * SR):], .7), 90, 3500), 2.2, .5)
 a = src(362431); a = np.tile(a, int(np.ceil(14 * SR / len(a)))); loop('schacht', bp(a, 35, 1400), 12, 1.5)
 save('fern1', L(340632, 1, 0, .6, 40, 1600)[1][:int(3 * SR)], 1.2, .6, 80); save('fern2', L(406197, 1, 0, .55, 40, 1200)[1][:int(3 * SR)], 1.4, .6, 80)
+save('fern3', L(275443, 1, 0, .5, 140, 2600, dur=2.6, att=.25, tail=1.4)[1], 1.3, .5, 80) # pressure leaves a pipe
+save('fern4', L(398820, 1, 0, .75, 90, 1900, dur=4.2, att=1.7, tail=2)[1], 1, .5, 80) # a fan runs up and gives up again
+save('fern5', mix(*[L(386114, v, at, k, 250, 3200, dec=.12) for v, at, k in ((.5, 0, .7), (.9, .62, .66), (.3, .8, .7), (.6, 1.9, .62))]), 1.5, .45, 80) # metal that cools down
+save('fern6', mix(L('digital-interference', .5, 0, .6, 200, 2200, dur=.9, att=.1, tail=.4), L('mechanical-switch-heavy', .8, .95, .6, 100, 2200)), 1.3, .4, 80) # a relay thinks about it

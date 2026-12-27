@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.21.0)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.1.0)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.2.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -178,15 +178,23 @@ Asymmetric 2-player stealth strategy game.
 
 ### Pocket Heist 2 (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.1.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.2.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
 - The camera rides along by default; moved by hand it stays there until the next order. The editor starts with the hand tool, so nothing is painted by accident
 - The simulation in `engine.js` is deterministic and replays depend on it: a change of rules raises `RULES` and keeps the old behaviour for older numbers
 - The rendered models look clean, the backdrop is hazy: `age` in `view.js` and `haze.js` bring them together. Dirt must not hide the details of the models
-- Music: two themes that answer each other, recorded instruments. Effects are mixed from CC0 recordings. All sounds are rendered by `werkzeug/`, sources in `klang/QUELLEN.md`
+- The place is a station in space. Music: slow and wide like The Expanse, two themes that answer each other (piano climbs in fifths, cello comes down), recorded instruments; the first score was rejected as too much James Bond, its theme lives on in the menu (`menue.py`: slow, no swing, no walking bass). The air of the station must never sound even: `breathe` and `creak` in `audio.js`
+- Vera is a machine that gives orders, no friendly drone: her own dark head with one amber optic, seen through a bad camera, heard through a radio, short exact statements without courtesies
+- Lights in the floor are worn LED strips (`led` in `view.js`), never even vector lines. What does not shine cannot be switched: a dark corner (`H`) is painted, not lit
+- Guards notice within a third of a second, near ones faster; the cloak has one charge and only a data core refills it (asked for: the game was too easy). Every mission must be solvable without the cloak, checked by `tests/play.mjs`
+- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`)
+- A closed gate is a closed shutter across the passage with one lamp per switch; the switches still missing are pointed out
+- Effects are mixed from CC0 recordings. All sounds are rendered by `werkzeug/`, sources in `klang/QUELLEN.md`
 - Vera's briefings: three per mission in `briefings.js`, numbers in them are checked against the level. After changing a text run `werkzeug/stimme.py`
+
+**Idea for later (asked for):** short briefing as the default, at a button Vera explains everything from the very beginning, too long, as a telephone menu (see `README.md`)
 
 **Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 

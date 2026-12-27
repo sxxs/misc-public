@@ -78,7 +78,9 @@ export function validate(l) {
   if(g.objects.some(p=>'*E'.includes(p.t)&&!seen.has(p.y*32+p.x)))return 'Ausgang oder Datenkern unerreichbar. Prüfe Wege und Tore.'
 }
 // Replays store the fields that were tapped, so an old one needs the old way finding (rules 1).
-export const RULES=2
+// 1: first version. 2: routes avoid live wires. 3: guards notice faster the nearer they
+// are, the cloak has one charge and only a data core fills it again.
+export const RULES=3
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
@@ -88,7 +90,7 @@ export function create(level,rules=RULES){
     return {...p,d,dx,dy,length}
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
-    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,rules}
+    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,charge:1,rules}
   positionGuards(g)
   return g
 }
@@ -158,8 +160,12 @@ export function route(g,x,y){
 export function action(g,x,y){
   if(g.result)return
   if(x==='cloak'){
-    if(g.cool)return
-    g.cloak=144;g.cool=540;g.events.push('cloak')
+    if(g.rules>2){
+      if(!g.charge||g.cloak)return
+      g.charge=0
+    }else if(g.cool)return
+    else g.cool=540
+    g.cloak=144;g.events.push('cloak')
   }else if(x==='pin'){
     if(!g.pinPrompt)return
     g.pinPrompt=false
@@ -176,7 +182,7 @@ export function action(g,x,y){
 function arrive(g,p){
   const t=at(g.level,p.x,p.y),k=p.y*32+p.x
   if(t==='*'&&!g.taken.has(k)){
-    g.taken.add(k);g.events.push('collect')
+    g.taken.add(k);g.charge=1;g.events.push('collect')
   }else if(t==='A'&&!g.switches.has(k)){
     g.switches.add(k)
     g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length
@@ -211,12 +217,16 @@ export function step(g){
   const tile={x:Math.round(p.x),y:Math.round(p.y)}
   if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88)g.result='trap'
   g.hidden=at(g.level,tile.x,tile.y)==='H'
-  const exposed=!g.cloak&&g.guards.some(b=>{
+  let near=Infinity // how close the nearest guard is that sees the thief
+  for(const b of g.guards){
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
-    return d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d
-  })
+    if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
+    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)near=Math.min(near,d)
+  }
+  const exposed=near<Infinity
   if(exposed&&!g.alarm)g.events.push('alert')
-  g.alarm=Math.max(0,g.alarm+(exposed?1:-1.6))
+  const fast=near<1.6?5:near<2.6?3:2
+  g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))
   if(g.alarm>=40)g.result='caught'
   if(g.result)g.events.push(g.result)
 }
