@@ -1,0 +1,32 @@
+// Bundle the static game for file:// play, without requiring npm packages.
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+const out=process.argv[2]||'Pocket-Heist-2.html'
+const root=fileURLToPath(new URL('.',import.meta.url))
+const read=path=>readFileSync(root+path,'utf8')
+function data(path){
+  const type=path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':'image/webp'
+  return 'data:'+type+';base64,'+readFileSync(root+path).toString('base64')
+}
+const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
+const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
+const modules=['lib/icons','lib/ZzFX','engine','audio','share','view','editor','app']
+let js='const assets='+JSON.stringify(images)+', modules={}\n'
+for(const file of modules){
+  const src=read(file+'.js')
+  const exports=[...src.matchAll(/^export (?:function|class|const) (\w+)/gm)].map(m=>m[1])
+  const code=src.replace(/^import (.+) from '\.\/(.+)\.js'/gm,(_,ids,path)=>
+    'const '+ids+'=modules["'+path+'"]'+(ids[0]==='{'?'':'.default'))
+    .replace(/^export default /gm,'const defaultExport=')
+    .replace(/^export /gm,'')
+    .replace("'art/'+key+'.webp'",'assets[key]')
+    .replace('src="logo.svg"', 'src="'+data('logo.svg')+'"')
+  if(src.includes('export default '))exports.push('default:defaultExport')
+  js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'
+}
+const licenses=readdirSync(root+'lib').filter(f=>f.endsWith('.LICENSE')).map(f=>f+'\n'+read('lib/'+f)).join('\n')
+const html=read('index.html').replace('href="logo.svg"','href="'+data('logo.svg')+'"')
+  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
+  .replace('<script src="lib/lz-string.min.js"></script>',()=>'<script>'+read('lib/lz-string.min.js')+'</script>')
+  .replace('<script type="module" src="app.js"></script>',()=>'<script type="module">'+js+'</script>\n<!--\n'+licenses+'\n-->')
+writeFileSync(out,html)

@@ -1,0 +1,31 @@
+import {validate} from './engine.js'
+export function store(key,obj){
+  try{localStorage.setItem('heist2.'+key,JSON.stringify(obj));return true}
+  catch{return false}
+}
+export function read(key,fallback){
+  try{return JSON.parse(localStorage.getItem('heist2.'+key))??fallback}
+  catch{return fallback}
+}
+export function encode(payload){
+  return (payload.moves?'PH2R-':'PH2-')+LZString.compressToEncodedURIComponent(JSON.stringify(payload))
+}
+export function decode(value){
+  const code=value.trim().split('#').at(-1)
+  if(!/^PH2R?-[A-Za-z0-9+$-]{1,64000}$/.test(code))throw Error('Kein Pocket-Heist-2-Code.')
+  let obj
+  try{obj=JSON.parse(LZString.decompressFromEncodedURIComponent(code.slice(code.indexOf('-')+1)))}
+  catch{throw Error('Der Code ist beschädigt.')}
+  const problem=validate(obj?.level)
+  if(problem)throw Error(problem)
+  if(code.startsWith('PH2R-')){
+    const valid=n=>Number.isSafeInteger(n)&&n>=0
+    const {moves,ticks}=obj
+    if(!valid(ticks)||ticks>5e6||!Array.isArray(moves)||moves.length>30000||
+       moves.some((m,i)=>!Array.isArray(m)||m.length!==3||!valid(m[0])||m[0]>ticks||i&&m[0]<moves[i-1][0]||
+         !(m[1]==='cloak'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
+           valid(m[1])&&valid(m[2])&&obj.level.rows[m[2]]?.[m[1]])))throw Error('Ungültiges Replay.')
+    return {level:obj.level,moves,ticks}
+  }
+  return {level:obj.level}
+}
