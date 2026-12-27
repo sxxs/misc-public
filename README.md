@@ -4,6 +4,18 @@ Public projects and demos - deployed via GitHub Pages
 
 ## Projects
 
+### [Formidable!](formidable/)
+
+Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine Überraschung.
+
+**[Play](https://sxxs.github.io/misc-public/formidable/)** | v1.3.0
+
+- Kreativ und Tagesauftrag zum Alleinspielen, mit eigener Galerie und PNG-Export
+- Gleichgedacht und Kopfkino für zwei Personen am selben Gerät
+- Wackelwerk mit Bauaufträgen, fünf Sekunden Standprobe und Vorher-Nachher-Vergleich
+- „Papierjazz“ und Holzgeräusche mit getrennten Lautstärkereglern
+- Statische ES-Module, lokal eingebundene Schriften und Matter.js. Tests mit `node formidable/test.mjs` (Node 22.18+)
+
 ### [Tipp dich raus!](ausreden/)
 
 Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
@@ -31,6 +43,12 @@ Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hu
 - Der Graf trägt, was er zurückgeholt hat
 - Sein Pfeifen ist Teil der Musik: Wenn sie abbricht, wird es ernst
 - Die geschaffte Nacht lässt sich als Link verschicken
+
+### [Pocket Heist 2](pocket-heist-2/)
+
+Isometrisches Schleichspiel für zwei: Eine Person baut einen Tresor voller Drohnen und schickt ihn als Code, die andere bricht ein und schickt das Replay zurück. Mit Leveleditor, gesprochenem Briefing und Nebel.
+
+**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.2.0
 
 ### [Pocket Heist](pocket-heist/)
 

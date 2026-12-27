@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fcf8ec">
+  <title>Formidable! – Würfel dir die Welt</title>
+  <meta name="description" content="Sechs Formen, ein Würfel und deine Fantasie. Ein kreatives Legespiel für eine oder zwei Personen.">
+  <link rel="icon" href="dice.svg">
+  <link rel="stylesheet" href="style.css?v=1.3.0">
+</head>
+<body>
+  <header>
+    <button id="home" aria-label="Formidable! Startseite"><img src="dice.svg" alt="">Formidable<span>!</span></button>
+    <nav aria-label="Spielmenü">
+      <button id="gallery" class="pill" aria-label="Galerie"></button>
+      <button id="sound" class="pill" aria-label="Ton"></button>
+      <button id="help" class="pill" aria-label="Spielregeln"></button>
+    </nav>
+  </header>
+  <main></main>
+  <dialog aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status"></div>
+  <script src="lib/matter.min.js" defer></script>
+  <script type="module" src="game.js?v=1.3.0"></script>
+</body>
+</html>

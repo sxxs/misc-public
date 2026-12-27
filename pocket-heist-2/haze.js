@@ -1,0 +1,265 @@
+// The air of the shaft: a volumetric layer on a WebGL canvas above the 2D world.
+// Every pixel marches down its line of sight until it hits what stands there
+// (height map), through drifting fog that the lamps, drones and cores light up
+// (light map) and that hovering robots push aside (wake map). The world below is
+// never read back, so the layer costs one pass and can simply be left out.
+import {at,ray,spread,trap,solid} from './engine.js'
+
+const UNIT=16, PAD=3, LOW=-90, SPAN=220 // light map cells per tile, margin in tiles, heights in the map
+export const tall={'#':66,B:49}
+const VERTEX='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
+const FRAGMENT=`precision highp float;
+uniform sampler2D height,light,wake,noise;
+uniform vec2 size,origin,extent,grid;
+uniform vec3 cam;
+uniform float time,dense,lift;
+vec2 cell(vec2 w){return vec2(w.x/120.+w.y/60.,w.y/60.-w.x/120.);}
+float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// Shafts of daylight fall from the upper right, like those in the backdrop.
+float beam(vec2 g,float z){
+  vec2 q=g+vec2(-.2,1.)*z*.0135;
+  float s=dot(q,vec2(.92,.39));
+  float a=texture2D(noise,vec2(s*.052+time*.0016,.37)).r*.62+texture2D(noise,vec2(s*.17-time*.0023,.71)).r*.38;
+  return smoothstep(.47,.66,a)*(.62+.38*texture2D(noise,q*.045).r);
+}
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
+  vec2 w=(px-cam.xy)/cam.z;
+  vec2 uv=(w-origin)/extent;
+  float ground=${LOW}.;
+  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.)ground=texture2D(height,uv).r*${SPAN}.+(${LOW}.);
+  float base=max(ground,0.);
+  const int N=9;
+  // Beyond the platform the air is thinner, or the shaft behind would vanish.
+  float open_=mix(.36,1.,smoothstep(-90.,-76.,ground));
+  float top=104.,stepz=(top-ground)/float(N);
+  float z=top-stepz*hash(gl_FragCoord.xy);
+  float through=1.;
+  vec3 col=vec3(0.);
+  vec3 air=vec3(.050,.158,.196);
+  for(int i=0;i<N;i++){
+    vec2 g=cell(w+vec2(0.,z));
+    vec2 m=(g+${PAD}.5)/grid;
+    float a=texture2D(noise,g*.043+vec2(time*.0042,-time*.0027)+z*.0011).r;
+    float b=texture2D(noise,g*.127+vec2(-time*.0075,time*.0052)-z*.0024).g;
+    float n=a*.66+b*.34;
+    float bank=smoothstep(.42,.66,n);
+    float up=max(z,0.);
+    float d=(bank*bank*2.7+.10)*exp(-up/24.)+.075+.16*bank*exp(-up/80.);
+    if(z<0.)d=.85+bank*1.2;
+    d*=open_;
+    float on=step(0.,min(min(m.x,m.y),min(1.-m.x,1.-m.y)));
+    vec3 glow=texture2D(light,m).rgb*on;
+    float clear=texture2D(wake,m).r*on;
+    d*=1.-.86*clear*exp(-up/60.);
+    float s=beam(g,z);
+    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)+vec3(.26,.56,.64)*s*1.15;
+    float t=exp(-d*dense*stepz*.0132);
+    col+=through*(1.-t)*lit;
+    through*=t;
+    z-=stepz;
+  }
+  // Light that lands on the floor and lids, and dust that keeps deep blacks grey.
+  float s=ground>-1.?beam(cell(w+vec2(0.,ground)),ground):0.;
+  col+=through*(vec3(.075,.17,.20)*s*.75+vec3(.011,.026,.032)*lift);
+  float alpha=1.-through;
+  vec2 v=px/size-.5;
+  float edge=smoothstep(.30,.98,dot(v,v)*2.);
+  float grain=hash(gl_FragCoord.xy+fract(time*7.)*61.)-.5;
+  col*=1.-.5*edge;
+  alpha=mix(alpha,1.,.42*edge)+grain*.022;
+  col+=max(grain,0.)*.012;
+  gl_FragColor=vec4(col,clamp(alpha,0.,1.));
+}`
+
+const iso=(x,y)=>[(x-y)*60,(x+y)*30]
+const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c}
+// Smooth tiling noise in two channels.
+function clouds(){
+  const s=256,c=sheet(s,s),x=c.getContext('2d'),d=x.createImageData(s,s)
+  let seed=5
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let ch=0;ch<2;ch++){
+    const sum=new Float32Array(s*s)
+    for(let n=4,amp=1;n<=128;n*=2,amp*=.53){
+      const v=Array.from({length:n*n},rnd)
+      for(let j=0;j<s;j++)for(let i=0;i<s;i++){
+        const u=i*n/s,w=j*n/s,a=Math.floor(u),b=Math.floor(w),f=u-a,g=w-b
+        const p=f*f*(3-2*f),q=g*g*(3-2*g),e=(a+1)%n,h=(b+1)%n
+        sum[j*s+i]+=amp*((v[b*n+a]*(1-p)+v[b*n+e]*p)*(1-q)+(v[h*n+a]*(1-p)+v[h*n+e]*p)*q)
+      }
+    }
+    let lo=Infinity,hi=-Infinity
+    for(const v of sum){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+    sum.forEach((v,i)=>d.data[i*4+ch]=255*(v-lo)/(hi-lo))
+  }
+  for(let i=3;i<d.data.length;i+=4)d.data[i]=255
+  x.putImageData(d,0,0)
+  return c
+}
+
+export class Haze{
+  quality=.7
+  slow=0
+  constructor(canvas){
+    this.canvas=canvas
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null})
+    canvas.addEventListener('webglcontextrestored',()=>{this.start();if(this.game)this.load(this.game,this.bounds)})
+    this.start()
+  }
+  start(){
+    const gl=this.gl=this.canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,powerPreference:'low-power'})
+    if(!gl)return
+    const prog=gl.createProgram()
+    for(const [type,src] of [[gl.VERTEX_SHADER,VERTEX],[gl.FRAGMENT_SHADER,FRAGMENT]]){
+      const s=gl.createShader(type)
+      gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(prog,s)
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())console.warn(gl.getShaderInfoLog(s))
+    }
+    gl.linkProgram(prog)
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){this.gl=null;return}
+    gl.useProgram(prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(prog,'p'),2,gl.FLOAT,false,0,0)
+    this.at=Object.fromEntries(['size','origin','extent','grid','cam','time','dense','lift'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+    this.tex={}
+    ;['height','light','wake','noise'].forEach((k,i)=>{
+      this.tex[k]=gl.createTexture()
+      gl.uniform1i(gl.getUniformLocation(prog,k),i)
+      gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.tex[k])
+      const wrap=k==='noise'?gl.REPEAT:gl.CLAMP_TO_EDGE
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    })
+    this.upload('noise',this.clouds??=clouds())
+  }
+  upload(k,source){
+    const gl=this.gl,i=['height','light','wake','noise'].indexOf(k)
+    gl.activeTexture(gl.TEXTURE0+i)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
+  }
+  load(g,bounds){
+    const fresh=this.game?.level!==g.level
+    this.game=g;this.bounds=bounds
+    if(!this.gl)return
+    this.upload('height',this.heights(g,bounds))
+    const cols=g.level.rows[0].length+2*PAD+1,rows=g.level.rows.length+2*PAD+1
+    this.grid=[cols,rows]
+    this.lamps=this.fixed(g,cols,rows)
+    this.light=sheet(cols*UNIT,rows*UNIT)
+    if(fresh||!this.wake||this.wake.width!==cols*8||this.wake.height!==rows*8){
+      this.wake=sheet(cols*8,rows*8)
+      const x=this.wake.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cols*8,rows*8)
+    }
+  }
+  // What the eye meets at each point of the floor plan, as height above the floor.
+  heights(g,{left,top,w,h}){
+    const k=Math.min(.5,2048/Math.max(w,h)),c=sheet(w*k,h*k),x=c.getContext('2d')
+    x.scale(k,k);x.translate(-left,-top)
+    const grey=z=>{const v=Math.round(255*(z-LOW)/SPAN);return 'rgb('+v+','+v+','+v+')'}
+    x.fillStyle=grey(LOW);x.fillRect(left,top,w,h)
+    // An upright face, seen from z0 at its foot to z1 at its upper edge.
+    const face=(a,b,sign,z0,z1)=>{
+      x.save();x.translate(a,b);x.transform(1,sign*.5,0,1,0,0)
+      const f=x.createLinearGradient(0,-z0,0,-z1)
+      f.addColorStop(0,grey(z0));f.addColorStop(1,grey(z1))
+      x.fillStyle=f;x.fillRect(-31,-z1,62,z1-z0);x.restore()
+    }
+    const lid=(a,b,r,z)=>{x.beginPath();x.moveTo(a-r,b-z);x.lineTo(a,b-r/2-z);x.lineTo(a+r,b-z);x.lineTo(a,b+r/2-z);x.fillStyle=grey(z);x.fill()}
+    const list=g.objects.slice().sort((a,b)=>a.x+a.y-b.x-b.y)
+    for(const p of list){
+      const [a,b]=iso(p.x,p.y)
+      face(a+30,b+15,-1,-78,0);face(a-30,b+15,1,-78,0)
+    }
+    for(const p of list)lid(...iso(p.x,p.y),61,0)
+    for(const p of list){
+      const [a,b]=iso(p.x,p.y),z=tall[p.t]
+      if(at(g.level,p.x-1,p.y)===' ')face(a-30,b-15,-1,0,36)
+      if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')face(a+30,b-15,1,0,36)
+      if(z){
+        face(a+30,b+15,-1,0,z);face(a-30,b+15,1,0,z);lid(a,b,60,z)
+      }
+    }
+    return c
+  }
+  spot(x,gx,gy,r,color,a=1){
+    x.save();x.translate((gx+PAD+.5)*UNIT,(gy+PAD+.5)*UNIT);x.scale(r*UNIT,r*UNIT);x.globalAlpha*=a
+    const f=x.createRadialGradient(0,0,0,0,0,1)
+    f.addColorStop(0,color);f.addColorStop(.4,color+'70');f.addColorStop(1,color+'00')
+    x.fillStyle=f;x.fillRect(-1,-1,2,2);x.restore()
+  }
+  fixed(g,cols,rows){
+    const c=sheet(cols*UNIT,rows*UNIT),x=c.getContext('2d')
+    x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='lighter'
+    for(const p of g.objects){
+      if((p.x+p.y)%4===1){
+        if(at(g.level,p.x-1,p.y)===' ')this.spot(x,p.x-.4,p.y,2.1,'#3f8fa6',.8)
+        if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')this.spot(x,p.x,p.y-.4,2.1,'#3f8fa6',.8)
+      }
+      if((p.x+p.y)%3===1){
+        if(at(g.level,p.x+1,p.y)===' ')this.spot(x,p.x+.9,p.y,1.1,'#b4581c',.6)
+        if(at(g.level,p.x,p.y+1)===' ')this.spot(x,p.x,p.y+.9,1.1,'#b4581c',.6)
+      }
+      if(p.t==='E')this.spot(x,p.x,p.y,1.9,'#26a673',.9)
+      if(p.t==='N')this.spot(x,p.x,p.y,1.4,'#7b55c4',.8)
+    }
+    return c
+  }
+  paint(t){
+    const g=this.game,x=this.light.getContext('2d')
+    x.globalCompositeOperation='copy';x.drawImage(this.lamps,0,0)
+    x.globalCompositeOperation='lighter'
+    for(const p of g.objects){
+      const k=p.y*32+p.x
+      if(p.t==='*'&&!g.taken.has(k))this.spot(x,p.x,p.y,1.7,'#d07a14',.85+.1*Math.sin(t*2.7+p.x))
+      if(p.t==='T'&&trap(g,p)<88)this.spot(x,p.x,p.y,1.3,'#d8242c',.7+.3*Math.random())
+      if(p.t==='A')this.spot(x,p.x,p.y,1.2,g.switches.has(k)?'#26a673':'#2c78b8',.7)
+      if((p.t==='D'||p.t==='P')&&solid(g,p.x,p.y))this.spot(x,p.x,p.y,1.4,p.t==='D'?'#2c78b8':'#7b55c4',.7)
+      if(p.t==='L'&&g.lure?.until>g.tick&&g.lure.x===p.x&&g.lure.y===p.y)this.spot(x,p.x,p.y,3,'#d07a14',.8)
+    }
+    for(const b of g.guards){
+      const X=v=>(v+PAD+.5)*UNIT
+      x.save()
+      const f=x.createRadialGradient(X(b.cx),X(b.cy),0,X(b.cx),X(b.cy),b.range*UNIT)
+      f.addColorStop(0,'#ff3a28');f.addColorStop(.5,'#c0201fb0');f.addColorStop(1,'#a0181800')
+      x.fillStyle=f;x.beginPath();x.moveTo(X(b.cx),X(b.cy))
+      for(let i=-16;i<=16;i++){
+        const a=b.angle+i*spread/16,d=ray(g,b,a)
+        x.lineTo(X(b.cx+Math.cos(a)*d),X(b.cy+Math.sin(a)*d))
+      }
+      x.fill();x.restore()
+    }
+    if(g.player.t==='S')this.spot(x,g.player.x,g.player.y,1.5,'#2fa9b8',g.cloak?.35:.75)
+    const w=this.wake.getContext('2d')
+    w.globalCompositeOperation='source-over'
+    if((this.count=(this.count||0)+1)%3===0){w.fillStyle='rgba(0,0,0,.035)';w.fillRect(0,0,this.wake.width,this.wake.height)}
+    const push=(gx,gy,r,a)=>{
+      const cx=(gx+PAD+.5)*8,cy=(gy+PAD+.5)*8,f=w.createRadialGradient(cx,cy,0,cx,cy,r*8)
+      f.addColorStop(0,'rgba(255,255,255,'+a+')');f.addColorStop(1,'rgba(255,255,255,0)')
+      w.fillStyle=f;w.fillRect(cx-r*8,cy-r*8,r*16,r*16)
+    }
+    if(g.player.t==='S')push(g.player.x,g.player.y,1.05,.2)
+    for(const b of g.guards)push(b.cx,b.cy,.8,.12)
+  }
+  draw(view,t,dt){
+    const gl=this.gl
+    if(!gl||!this.light)return
+    // Less resolution first, no fog at all as the last resort.
+    if(dt>.027&&dt<.2)this.slow++
+    else this.slow=Math.max(0,this.slow-.4)
+    if(this.slow>50&&!this.fixedQuality){this.quality*=.72;this.slow=0}
+    if(this.quality<.24){this.canvas.style.display='none';return}
+    const W=Math.round(view.width*this.quality),H=Math.round(view.height*this.quality)
+    if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
+    this.paint(t)
+    this.upload('light',this.light);this.upload('wake',this.wake)
+    const q=W/view.width,u=this.at,b=this.bounds
+    gl.viewport(0,0,W,H)
+    gl.uniform2f(u.size,W,H);gl.uniform2f(u.origin,b.left,b.top);gl.uniform2f(u.extent,b.w,b.h)
+    gl.uniform2f(u.grid,...this.grid);gl.uniform3f(u.cam,view.x*q,view.y*q,view.scale*q)
+    gl.uniform1f(u.time,t%4000);gl.uniform1f(u.dense,view.edit?.42:1);gl.uniform1f(u.lift,1)
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }
+}
