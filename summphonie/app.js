@@ -1,21 +1,21 @@
-import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=17'
-import { inspiration } from './inspiration.js?v=17'
-import { defaults, interpret } from './interpret.js?v=17'
-import { paint } from './artwork.js?v=17'
-import { asWave } from './wave.js?v=17'
-import { drummer } from './drummer.js?v=17'
-import { effects } from './effects.js?v=17'
-import { chain, at as effectAt, print } from './fx.js?v=17'
-import { painter, camera, canFilm } from './show.js?v=17'
-import { examplePCM } from './contour.js?v=17'
-import { guideKey } from './harmony.js?v=17'
-import { instruments, worlds } from './variations.js?v=17'
-import { load } from './sounds.js?v=17'
-import { guideAudio } from './variations.js?v=17'
-import { players } from './band.js?v=17'
-import { roles } from './song.js?v=17'
-import { example as idea, recipes } from './ideas.js?v=17'
-import { cast } from './variations.js?v=17'
+import { openMic, explain, wake, session as audioSession, ticking } from './input.js?v=18'
+import { inspiration } from './inspiration.js?v=18'
+import { defaults, interpret } from './interpret.js?v=18'
+import { paint } from './artwork.js?v=18'
+import { asWave } from './wave.js?v=18'
+import { drummer } from './drummer.js?v=18'
+import { effects } from './effects.js?v=18'
+import { chain, at as effectAt, print } from './fx.js?v=18'
+import { painter, camera, canFilm } from './show.js?v=18'
+import { examplePCM } from './contour.js?v=18'
+import { guideKey } from './harmony.js?v=18'
+import { instruments, worlds } from './variations.js?v=18'
+import { load } from './sounds.js?v=18'
+import { guideAudio } from './variations.js?v=18'
+import { players } from './band.js?v=18'
+import { roles } from './song.js?v=18'
+import { example as idea, recipes } from './ideas.js?v=18'
+import { cast } from './variations.js?v=18'
 
 const $ = (selector) => document.querySelector(selector)
 paint(worlds.map((w) => w.name))
@@ -508,7 +508,10 @@ function reset() {
   before = null
   chosen = 0
   throws = []
-  options = committedOptions = { ...options, rolls: defaults.rolls }
+  // The recorded sounds of a beat go too. Its pattern stays, the band plays it.
+  beatbox.forget()
+  const beat = options.beat?.sounds ? { ...options.beat, sounds: null, id: ++beatNumber } : options.beat
+  options = committedOptions = { ...options, beat, rolls: defaults.rolls }
   cache.clear()
   details = { counts: [], changes: [], keys: [] }
   select(variant, world)
@@ -690,7 +693,7 @@ async function compose(nextParts, isDemo, take, number = variant, scene = world,
     }
     const bank = await load(instruments(scene, options.style, options.beat))
     if (id !== session) return
-    worker = new Worker('./composer.js?v=17', { type: 'module' })
+    worker = new Worker('./composer.js?v=18', { type: 'module' })
     worker.onerror = () => {
       if (id === session) soundError()
     }
@@ -991,7 +994,7 @@ const openInspiration = inspiration({
 })
 const studio = effects({ suggestFor: () => options.style, replay: () => state === 'ready' && replay() })
 let beatNumber = 0
-const openDrummer = drummer({
+const beatbox = drummer({
   audio: async (fresh) => {
     await audio(fresh)
     if (muted) $('#volume').click()
@@ -1012,7 +1015,7 @@ const openDrummer = drummer({
 $('#beat').onclick = () => {
   silence()
   idle()
-  openDrummer(options)
+  beatbox.open(options)
 }
 $('#inspire').onclick = () => {
   silence()
@@ -1091,7 +1094,7 @@ function leaveCinema() {
 // The dark film brings a 3D library along, it is loaded only when wanted.
 const painters = {
   birds: async () => painter,
-  notes: async () => (await import('./lib/notefilm.min.js?v=17')).painter,
+  notes: async () => (await import('./lib/notefilm.min.js?v=18')).painter,
 }
 $('#film').onclick = () => {
   silence()

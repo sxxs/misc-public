@@ -1,15 +1,15 @@
-import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=17'
-import { rate } from './sounds.js?v=17'
-import { Mixer, follow } from './sampler.js?v=17'
-import { compose, remix } from './theme.js?v=17'
-import { song as songOf, split } from './song.js?v=17'
-import { Voice } from './voice.js?v=17'
-import { strike } from './beat.js?v=17'
-import { kits } from './synth.js?v=17'
-import { casts, joins, below, phrase } from './genres.js?v=17'
+import { scoreBand, guideBand, accompany, players, lilt } from './band.js?v=18'
+import { rate } from './sounds.js?v=18'
+import { Mixer, follow } from './sampler.js?v=18'
+import { compose, remix } from './theme.js?v=18'
+import { song as songOf, split } from './song.js?v=18'
+import { Voice } from './voice.js?v=18'
+import { strike } from './beat.js?v=18'
+import { kits } from './synth.js?v=18'
+import { casts, joins, below, phrase } from './genres.js?v=18'
 
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
-import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=17'
+import { pick, around, seconds, mismatch, minor, inferKey, tune, snapPitch } from './harmony.js?v=18'
 function rhythm(notes) {
   const spans = notes
     .slice(1)

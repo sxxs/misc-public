@@ -56,7 +56,7 @@ async function request(echo) {
 const modules = new WeakMap()
 async function connect(ctx, stream, receive) {
   if (ctx.audioWorklet && !modules.has(ctx)) {
-    const loaded = ctx.audioWorklet.addModule('capture.js?v=17').then(
+    const loaded = ctx.audioWorklet.addModule('capture.js?v=18').then(
       () => true,
       () => false,
     )
