@@ -51,7 +51,7 @@ export function ampelbau(g, zeit) {
     klappe: async (o, zack) => { const z = o ? 1 : 0; bald = null; fest = false; if (z === auf && !riegel.visible) return flapp(z); auf = z; if (o) riegel.visible = false; if (zack) return flapp(z); fx.klack(.4); for (const p of o ? [.5, 1.1, 1] : [.4, 0, .1, 0]) { flapp(p); await warte(TAKT); } },
     hand: async (w, zack) => { const von = HAND[hw] ?? [-1.3, -.6], z = HAND[w]; hw = w; if (!z || zack) { hand.visible = !!z; if (z) hand.position.set(z[0], 1.33 + z[1], .3); return; } hand.visible = true; for (const p of w === 3 ? [1] : [.35, .8, 1.04, 1]) { if (hw !== w) return; hand.position.set(von[0] + (z[0] - von[0]) * p, 1.33 + von[1] + (z[1] - von[1]) * p, .3); await warte(TAKT); } },
     /* it springs shut and locks */
-    gesperrt: async (o = true, zack) => { const p = o && kasten.klappe(false, zack); fest = !!o; await p; riegel.visible = !!o; },
+    gesperrt: async (o = true, zack) => { const p = o && kasten.klappe(false, zack); fest = !!o; if (p && !zack) await p; riegel.visible = !!o; },
     druck: async zack => { if (zack) return; fx.tock(.3); for (const s of [.8, .74, .78, 1]) { knopf.scale.set(s, s, 1); knopf.position.y = 1.33 - (1 - s) * .05; await warte(s === .78 ? .2 : TAKT); } },
     /* um: it folds down along its lower edge and stays like that */
     aufkleber: async (um, zack) => { const z = um ? 1 : 0, setz = p => { etikett.rotation.x = p * 2.9; vornE.visible = p < .5; hintenE.visible = p >= .5; }; if (zack || z === eck) { eck = z; return setz(z); } eck = z; fx.papier(.7); if (um) for (const p of [.06, .02, .08, .3, .62, 1.04, .97, 1]) { setz(p); await warte(TAKT); } else setz(0); },

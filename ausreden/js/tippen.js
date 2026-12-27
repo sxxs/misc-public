@@ -29,7 +29,7 @@ let wartend = [];
 const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 const altGr = e => !!e.getModifierState?.('AltGraph') || (MAC ? e.altKey && !e.ctrlKey : e.ctrlKey && e.altKey);
 const KNOPF = 'button, a, [role=button]', auf = (e, w) => e.target?.closest?.(w);
-const wach = () => { if (ersteTaste) { ersteTaste = false; starte(); setTimeout(vorbereiten, 0); } };
+const wach = () => { if (ersteTaste) { ersteTaste = false; starte(); setTimeout(vorbereiten, 0); } else if (!pausiert()) starte(); /* the browser may have stopped the sound by itself: the next key wakes it */ };
 const klemmt = () => $('#klemmt'); // the note that asks for a reload (index.html): from then on the keys belong to its button
 /* Alt + letter opens the menus of the browser on Windows and Linux: no way to choose a word. In lines it stays, the hints for @ need it */
 const alt = e => !MAC && e.altKey && !altGr(e);

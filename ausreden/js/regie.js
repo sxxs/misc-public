@@ -14,7 +14,7 @@ const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document
 /* eile(true): somebody has left a board with Esc. The wait that is running and all that follow are over at once, until eile(false) */
 let eilig = false, warten = null; export const eile = an => { eilig = an; if (an) warten?.(); };
 const wartetAufTaste = ms => new Promise(r => { if (eilig) return r(); const ende = () => { halt(); aufUeberspringen(null); warten = null; status.weiter = false; r(); }, halt = nach(ms, ende); warten = ende; status.weiter = true; aufUeberspringen(ende); });
-const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino', FAHRGAST: 'Der Fahrgast', OPA: 'Opa', 'DRÜBEN': 'Drüben', LEHNE: 'Lehne, Lastwagen', KURZ: 'Kurz' };
+const NAMEN = { 'BRÖMMEL': 'Brömmel, Nachtwache', SCHACHT: 'Dr. von Schacht, Direktorin', KOWALKE: 'Kowalke, Hausmeister', AUDIOGUIDE: 'Audioguide', STATUE: 'Die echte Statue', IDA: 'Ida, sagt die Wahrheit', ZAHL: 'Herr Zahl, Lehrer', MAMA: 'Die echte Direktorin', MUTTER: 'Deine Mutter', DINO: 'Der Dino', FAHRGAST: 'Der Fahrgast', OPA: 'Opa', 'DRÜBEN': 'Drüben', LEHNE: 'Lehne, Lastwagen', KURZ: 'Kurz', SCHULE: 'Die Schule, am Telefon' };
 
 /* where the right arm goes when nothing is performed: the receiver stays at the ear, the nose in the hand, the broom on the floor */
 export const ruheArm = f => f.arm11 ? f.arm11 : f.hoerer.visible ? { armR: .95, foreR: 2.25 } : f.haelt ? { armR: .9, foreR: 1.35 } : f.besen.visible ? { armR: .5, foreR: .55 } : { armR: .12, foreR: -.12 };

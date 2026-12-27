@@ -34,6 +34,9 @@ export const ALLE = [
     wege: [['draussen', 'Eine Tür ist erst richtig zu, wenn man sie auch von außen geprüft hat.'], ['dieb', 'Es fehlt noch ein Geständnis. Die Socke hast du ja schon.']] },
   { nr: 11, akt: 'Zweiter Akt', wort: 'Ampel', datei: 'folge-11.txt', held: 'eiswagen', titel: 'Nach Ihnen', vorgabe: ['eis'], frage: 'Wer hat es hier eigentlich eilig?', beruf: 'Bauleitung (bis zu den Knien)', stempel: 'GELIEHEN', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du warst überall und hast alles gesagt. Rot ist trotzdem noch.',
     kurz: { umbau: 'Umbau', rot: 'Rot', weste: 'Weste', reihe: 'Eilig', eis: 'Suppe', durchsage: 'Lautsprecher', gerecht: 'Knopf', spaeter: 'Topf', stoerung: 'Anruf' },
-    wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] }
+    wege: [['eis', 'Das Eis hält nicht mehr lange. Es müsste nur jemand anfangen.'], ['durchsage', 'Auf dem Dach vom Eiswagen ist ein Lautsprecher. Er war den ganzen Tag still.']] },
+  { nr: 12, wort: 'Kompott', datei: 'folge-12.txt', held: 'eiswagen', titel: 'Stille Post', vorgabe: ['fenster'], frage: 'Wer sagt es ihr?', beruf: 'Bauleitung (wird noch gewartet)', stempel: 'AUSGERICHTET', amt: 'BAUSTELLE AN DER AMPEL · AUSWEIS', lob: 'Du hast alles ausgerichtet. Auch die Stühle.',
+    kurz: { ausrichten: 'Kurz', fenster: 'Fenster', zettel: 'Papier', ihrihr: 'Ihr', licht: 'Schnecke', kino: 'Rot', kasten: 'Weste' },
+    wege: [['fenster', 'Flüstern geht schnell. Nur kommt hinten etwas anderes an.'], ['zettel', 'Was geschrieben ist, bleibt. Es sei denn, jemand stellt etwas darauf ab.']] }
 ];
 export const FOLGEN = ALLE.filter(f => !f.probt || /[?&](vorschau|probe)\b/.test(globalThis.location?.search ?? ''));

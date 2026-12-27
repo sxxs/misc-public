@@ -4,7 +4,6 @@
 #
 # Das Problem in einem Satz: Die Technikerin kommt, sobald es weitergeht, und es geht erst weiter, wenn sie kommt.
 # Es ist derselbe Tag, von halb fünf bis zum Abend, warm und orange. Die Uhr der Folge steht im Gras: Jeder Anlauf lässt etwas zurück, das bis zum Schluss bleibt. Erst eine Stuhlreihe, dann ein Glas Kompott, dann Kurz, dann ein ganzes Kino.
-# Stand: Drehbuch, noch nicht freigegeben. Grundlage: plan-12.md. Prüfen mit pruef12.mjs, Lesefassung in Folge-12-Lesefassung.md.
 #
 # Neu zum Tippen: nichts. Aus der Lage kommen dass, ob, sobald, sondern, soll, sollen, ihr, ihnen. „Kurz“ und „kurz“ unterscheidet nur, wer tippt. Der große Satz besteht aus Teilen, die vorher einzeln getippt wurden.
 # Zwei kurze Sätze hört man und gibt sie weiter (luecken): „Aber nur kurz.“ und „Es dauert länger.“ Opa hört schlecht, weil er weit weg ist.
@@ -36,21 +35,20 @@
 #
 # Figuren: HELD, OPA, DRÜBEN, LEHNE wie in Folge 11. KURZ zum ersten Mal ganz: sehr klein, Stirnlampe, ein Koffer, der größer ist als sie. SCHULE nur im Telefon, Stimme von ZAHL. HUHN und LEUTE stumm. Eine Schnecke.
 #
-# Neu zu bauen:
+# Befehle dieser Folge (js/regie12.js, dazu kino12.js und dinge12.js):
 #   @ort strasse spaet|abend       abend: orange, tief stehende Sonne, Rot wird kräftiger als der Himmel
 #   @ruft                          das Telefon am Ohr des Helden. Es klingelt im Hörer und ganz hinten in der Reihe, wo ein Lämpchen aufgeht
-#   @opa los|sitzt|winkt|da|bauchladen|waffel   geht los, zieht vor dem Laster die Mütze, kommt bis zum ersten Auto dahinter | dort drückt ihn die Frau mit dem Kompott auf einen Campingstuhl | er ruft von dort und hebt den Löffel | er steht wieder vorn, mit leerem Glas | er trägt leere Waffeln durch alle Reihen und grüßt auch leere Stühle | er hält eine hin
+#   @opa los|sitzt|winkt|da|bauchladen|setzt|waffel   geht los, zieht vor dem Laster die Mütze, kommt bis zum ersten Auto dahinter | dort drückt ihn die Frau mit dem Kompott auf einen Campingstuhl | er ruft von dort und hebt den Löffel | er steht wieder vorn, mit leerem Glas | er trägt leere Waffeln durch alle Reihen und grüßt auch leere Stühle | er hält eine hin
 #   @lehne buecken|reihe|glas|stuhl53|klopft    er bückt sich nach dem Stapel | die Stühle stehen in einer Linie, mit dem Rücken zur Ampel | er stellt das Glas mit dem Löffel vor die Ampel und dreht es, bis das Schild gerade ist | ein Stuhl unter dem Arm | er klopft zweimal darauf
-#   @post kompott|kurz|ihr|glas|zettel|fleck   die Welle: ein Papierwort hüpft von Fenster zu Fenster und ändert sich, kaputt, kapott, Kompott | „Kurz!“ hüpft hinterher und wird unterwegs klein geschrieben, zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein | „ihr“ hüpft immer schneller, dazu ein Anlasser aus Flüstern | ein Glas Kompott kommt von Hand zu Hand nach vorn | der Zettel wandert nach hinten | jemand stellt ein Glas darauf ab
-#   @leute arme|kasten|sitzen|kino|sessel   ein Arm nach dem andern zeigt zur Ampel | alle dicht um den Kasten, die Lampe leuchtet nur auf Rücken | in ihren Autos | auf den Stühlen, Knie an den Ohren, Blick zur Ampel | dasselbe von vorn, rotes Licht auf allen Gesichtern
+#   @post kompott|kurz|tueren|ihr|glas|zettel|fleck   die Welle: ein Papierwort hüpft von Fenster zu Fenster und ändert sich, kaputt, kapott, Kompott | „Kurz!“ hüpft hinterher und wird unterwegs klein geschrieben, zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein | „ihr“ hüpft immer schneller, dazu ein Anlasser aus Flüstern | ein Glas Kompott kommt von Hand zu Hand nach vorn | der Zettel wandert nach hinten | jemand stellt ein Glas darauf ab
+#   @leute arme|kasten|kino|sessel   ein Arm nach dem andern zeigt zur Ampel | alle dicht um den Kasten, die Lampe leuchtet nur auf Rücken | auf den Stühlen, Knie an den Ohren, Blick zur Ampel | dasselbe von vorn, rotes Licht auf allen Gesichtern
 #   @schnecke kriecht|parkt        sie kriecht vor Kurz her | sie zieht sich ins Haus zurück
 #   @kurz arme|kommt|da|blaettert|lampe|auf   sie schaut den Armen nach | sie geht über die Wiese, unendlich langsam | drei Schritte, sie ist da | die Vorschrift, dick wie ein Ziegel | ihre Lampe fährt die Weste ab, von oben bis zu den Knien, alle Köpfe fahren mit | sie macht den Kasten auf
 #   @gang                          die Stuhlreihen rücken auseinander, von hinten nach vorn
-#   @koepfe laster|HELD|ampel|stuehle, @telefon12 lehne|HELD|aus, @uhr12 (Lehnes Uhr, nah: fünf), @zettel12 (groß, drei Zeilen, ein runder Fleck auf der mittleren), @knarrt (alle Stühle auf einmal)
+#   @koepfe laster|HELD|LEHNE, @hinten (Kurz steht hinter der letzten Reihe), @telefon12 lehne|HELD|aus, @uhr12 (Lehnes Uhr, nah: fünf), @zettel12 (groß, drei Zeilen, ein runder Fleck auf der mittleren), @knarrt (alle Stühle auf einmal)
 #   Aus Folge 11: @tafel11 haengt, @funk, @zettel, @gardine, @stimme, @rueck, @ton
-#   Schreibfläche: notiz (mit Fleck). @ton neu: klingeln, anlasser. Vorhanden: funk, tuerreihe, klack
-#   Einstellungen: ampel11, wagen11, stau11, autos11, kasten11, schild11, kabine11, knopf11 wie in Folge 11. Neu: opa12 (Opa beim ersten Auto, Kind und Lehne klein am Rand), koffer12 (Kurz und Schnecke), kino12 (von hinten über alle Lehnen zur Ampel), sessel12 (von vorn, alle Gesichter), notiz (Fläche), kurz12 (Kurz am Steuer)
-# Titel, Kurznamen und Wege für js/folgen.js: { nr: 12, wort: 'Kompott', titel: 'Stille Post', vorgabe: ['fenster'], frage: 'Wer sagt es ihr?', beruf: 'Bauleitung (wird noch gewartet)', stempel: 'AUSGERICHTET', kurz: { ausrichten: 'Kurz', fenster: 'Fenster', zettel: 'Fleck', ihrihr: 'Ihr', licht: 'Schnecke', kino: 'Kino', kasten: 'Weste' }, wege: [['fenster', 'Flüstern geht schnell. Nur kommt hinten etwas anderes an.'], ['zettel', 'Was geschrieben ist, bleibt. Es sei denn, jemand stellt etwas darauf ab.']] }
+#   Schreibfläche: notiz (mit Fleck). Töne: klingeln, anlasser, scharren
+#   Einstellungen: ampel11, wagen11, stau11, autos11, kasten11, schild11, kabine11, knopf11 wie in Folge 11. Neu: stau12 (das Kind und Lehne an der Spitze der Reihe), opa12 (Opa beim ersten Auto, Kind und Lehne klein am Rand), koffer12 (Kurz und Schnecke), kino12 (von hinten über alle Lehnen zur Ampel), sessel12 (von vorn, alle Gesichter), notiz (Fläche), kurz12 (Kurz am Steuer), uhr12, fleck12 (ganz nah), fenster12 (die Gardine im Haus), buch12 (Kurz liest), nah12 (Opa und das Kind)
 
 == ausrichten Sobald es weitergeht
 @ort strasse spaet
@@ -59,16 +57,16 @@
 @tafel11 haengt
 @auf HELD .3 sofort z=1
 @auf OPA -1.2 sofort z=.8
-@auf LEHNE 1.7 sofort z=.6
-@schuss stau11 sofort
+@auf LEHNE 4.5 sofort z=.6
+@schuss kurz12 sofort
 @musik rotphase
 @vorhang auf
 # Vierzehn Autos vor einer roten Ampel, zwischen den Spiegeln hängt Wäsche. Ganz vorn telefoniert ein Kind mit einer viel zu großen Weste. Im selben Moment klingelt es ganz hinten, im allerletzten Auto. Eine kleine Frau hat beide Hände am Lenkrad und rührt sich nicht.
 @ruft
-@warte 1.4
 @schuss ampel11
 > Sie geht nicht mehr ran.
 OPA (froh): Sie sitzt am Steuer. Sehr ordentlich.
+@telefon12 aus
 @funk
 DRÜBEN (prueft): Hier ist Drüben. Auf wen warten wir eigentlich? Ende.
 > Auf Kurz. Sie soll die Ampel heil machen.
@@ -118,10 +116,10 @@ LEHNE (neutral): Nachrichten kann ich nicht. Nur Stühle.
 @tafel11 haengt
 @lehne reihe
 @auf HELD -5.4 sofort z=1
-@auf LEHNE -4.2 sofort z=.6
+@auf LEHNE -3.1 sofort z=.6
 @auf OPA -11.6 sofort z=.8
 @opa sitzt
-@schuss stau11 sofort
+@schuss stau12 sofort
 @musik stillepost
 @vorhang auf
 # Vor jedem Fenster ein Kopf. Der erste beugt sich schon herüber.
@@ -130,7 +128,7 @@ LEHNE (neutral): Nachrichten kann ich nicht. Nur Stühle.
 # Ein kleiner Zettel hüpft von Fenster zu Fenster nach hinten. Darauf steht „kaputt“. Zwei Fenster weiter steht „kapott“ darauf. Ganz hinten steht „Kompott“. Und von dort kommt ein Glas zurück, von Hand zu Hand, bis zu Lehne.
 @schuss autos11
 @post kompott
-@schuss stau11
+@schuss stau12
 @post glas
 LEHNE (stutzt): Von hinten kommt: Die Ampel isst Kompott.
 > Sie isst kein Kompott!
@@ -140,15 +138,15 @@ OPA (glaubt): Dann probiert sie es heute zum ersten Mal!
 @schuss ampel11
 @lehne glas
 # Jetzt kommt der zweite Zettel nach, mit „Kurz!“. Unterwegs wird das K klein. Zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein.
-@schuss stau11
+@schuss autos11
 @post kurz
-@ton tuerreihe
+@schuss stau12
 LEHNE (neutral): Alle waren da. Aber nur kurz.
 @schuss opa12
 OPA (stutzt): Was sagt er?
 > Aber nur kurz. | luecken=1
 OPA (froh): Dann lohnt sich das Hinsetzen nicht!
-@schuss stau11
+@schuss stau12
 > Nicht alle kurz, sondern Kurz alleine!
 LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
 @vorhang zu
@@ -163,7 +161,7 @@ LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
 @tafel11 haengt
 @lehne reihe
 @auf HELD -5.4 sofort z=1
-@auf LEHNE -4.2 sofort z=.6
+@auf LEHNE -3.1 sofort z=.6
 @auf OPA -11.6 sofort z=.8
 @opa sitzt
 @schuss notiz sofort
@@ -172,12 +170,12 @@ LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
 # Ein Zettel, ganz groß. Der Text bricht in drei Zeilen um: Unsere Ampel | ist kaputt, und Kurz | soll bitte kommen.
 > Unsere Ampel ist kaputt, und Kurz soll bitte kommen. | ohne
 # Der Zettel wandert von Hand zu Hand nach hinten. Eine Frau stellt ein Glas Kompott darauf ab, weil sie den Nächsten vorlässt. Zettel und Glas kommen zusammen zurück, bis zu Opa.
-@schuss stau11
+@schuss stau12
 @post zettel
 @post fleck
 @schuss opa12
 OPA (prueft): „Unsere Ampel soll bitte kommen.“
-@schuss stau11
+@schuss stau12
 LEHNE (neutral): Ampeln kommen nicht. Die stehen.
 # Der Zettel, noch einmal groß: Auf der mittleren Zeile liegt genau ein runder Fleck.
 @zettel12
@@ -186,20 +184,21 @@ LEHNE (neutral): Ampeln kommen nicht. Die stehen.
 OPA (stutzt): Und unter dem Fleck?
 > Unter dem Fleck ist sie kaputt.
 OPA (froh): Dann lassen wir ihn lieber drauf.
-@schuss stau11
+@schuss stau12
 LEHNE (prueft): Und wer soll jetzt kommen?
 > Kurz soll kommen.
 # Lehne dreht sich zur Reihe um und gibt es weiter, so laut er kann.
 LEHNE (streng): Kurz kommen! Weitersagen!
 # Zehn Türen gehen auf, zehn Leute machen einen Schritt heraus, nicken und steigen wieder ein.
-@post kurz
-@ton tuerreihe
+@schuss autos11
+@post tueren
+@schuss stau12
 LEHNE (neutral): Alle waren da. Aber nur kurz.
 @schuss opa12
 OPA (stutzt): Was sagt er?
 > Aber nur kurz. | luecken=1
 OPA (froh): Dann lohnt sich das Hinsetzen nicht!
-@schuss stau11
+@schuss stau12
 > Nicht alle kurz, sondern Kurz alleine!
 LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
 # Das Glas stellt er vor die Ampel, mit Löffel, und dreht es, bis das Schild gerade ist.
@@ -216,10 +215,10 @@ LEHNE (muede): Alleine geht hier keiner. Dafür sind die zu höflich.
 @lehne reihe
 @lehne glas
 @auf HELD -5.4 sofort z=1
-@auf LEHNE -4.2 sofort z=.6
+@auf LEHNE -3.1 sofort z=.6
 @auf OPA -11.6 sofort z=.8
 @opa sitzt
-@schuss stau11 sofort
+@schuss stau12 sofort
 @musik stillepost
 @vorhang auf
 # Opa ist beim zweiten Glas. Das Kind zeigt nach ganz hinten.
@@ -232,10 +231,9 @@ LEHNE (stutzt): Ihr ihr?
 @musik aus
 @schuss autos11
 @post ihr
-@ton anlasser
 @schuss opa12
 OPA (schreck): Da springt einer nicht an!
-@schuss stau11
+@schuss stau12
 > Nein! Ich meine die Frau im letzten Auto.
 @ton funk
 @musik funk
@@ -247,6 +245,7 @@ DRÜBEN (neutral): Verstanden. Kein Wort. Ende.
 > Sagt nichts mehr. Zeigt alle auf die Ampel!
 # Ein Arm nach dem anderen geht hoch, die ganze Reihe entlang, wie umfallende Dominosteine, nur nach oben. Die kleine Frau am Steuer schaut den Armen nach, bis zur Ampel.
 @musik stillepost
+@schuss autos11
 @leute arme
 @schuss kurz12
 @kurz arme
@@ -310,6 +309,7 @@ LEHNE (muede): Zur Probe. Aber gerade.
 @zwischentitel Zweiundfünfzig Stühle später|Alle sitzen nur zur Probe|1700|ohne
 @leute kino
 @lehne stuhl53
+@hinten
 @schuss kino12 sofort
 @musik rotphase
 @vorhang auf
@@ -317,7 +317,7 @@ LEHNE (muede): Zur Probe. Aber gerade.
 @warte .6
 KURZ (neutral): Ich brauche einen Weg zum Kasten. Einen Meter zwanzig.
 @ton funk
-DRÜBEN (prueft): Bei Ihnen scharrt es. Sind das Stühle?
+DRÜBEN (prueft): Bei Ihnen klappert es. Sind das Stühle?
 > Ja, das wird ein Gang.
 # Es ist sehr still. Keiner dreht sich um.
 @musik aus
@@ -336,11 +336,11 @@ DRÜBEN (stutzt): Ein Stuhlgang. Verstanden. Ende.
 @lehne glas
 @leute kino
 @gang
-@auf HELD .3 sofort z=1
+@auf HELD -.9 sofort z=1
 @auf KURZ 2.9 sofort z=.6
-@auf LEHNE 1.9 sofort z=.5
+@auf LEHNE 1.2 sofort z=.5
 @lehne stuhl53
-@auf OPA -2 sofort z=.8
+@auf OPA -2.5 sofort z=.8
 @opa bauchladen
 @schuss kino12 sofort
 @musik rotphase
@@ -375,6 +375,7 @@ KURZ (neutral): Fußgänger frei. Von Stühlen steht da nichts.
 @musik aus
 @ton klingeln
 @koepfe LEHNE
+@warte .5
 OPA (streng): Im Kino macht man das aus.
 LEHNE (muede): Die Schule. Richten Sie es aus. Ich kann nur Stühle.
 # Er hält der Weste das Telefon hin. Im Eiswagen, am Armaturenbrett, klebt der Zettel: „Neue Schule, 8 Uhr“.
@@ -397,7 +398,7 @@ SCHULE (froh): Dann machen wir den Elternabend eben im Museum. Da ist Platz.
 @lehne klopft
 @warte .5
 LEHNE (froh): Museum. Da setzt sich wenigstens keiner.
-@warte .6
+@warte 1.2
 @vorhang zu
 @zwischentitel Das Licht geht aus|Nur eins nicht|1700
 
@@ -409,10 +410,10 @@ LEHNE (froh): Museum. Da setzt sich wenigstens keiner.
 @lehne glas
 @leute kino
 @gang
-@auf HELD .8 sofort z=1
-@auf KURZ 2.5 sofort z=.8
+@auf HELD 1 sofort z=1
+@auf KURZ 2.6 sofort z=.8
 @auf OPA -.9 sofort z=.8
-@auf LEHNE 4.6 sofort z=.6
+@auf LEHNE 5.35 sofort z=.6
 @lehne stuhl53
 @schuss ampel11 sofort
 @musik nachtfunk
@@ -446,9 +447,14 @@ KURZ (muede): Es dauert länger.
 OPA (stutzt): Was sagt sie?
 > Es dauert länger. | luecken=1
 OPA (froh): Sehr gern.
+@schuss buch12
 KURZ (stutzt): Hier steht: Diese Ampel wurde noch nie gewartet.
+@schuss ampel11
 OPA (froh): Heute schon. Den ganzen Tag.
 # Er setzt sich neben das Kind auf einen der kleinen Stühle.
+@opa setzt
+@schuss nah12
+@warte .5
 OPA (prueft): Weiß deine neue Klasse eigentlich, dass du kommst?
 > Weiß die Ampel denn, dass wir auf sie warten?
 # Kurz macht den Kasten auf und leuchtet hinein. Lange.
@@ -464,8 +470,13 @@ KURZ (neutral): Auf die Bauleitung.
 @schuss sessel12
 @knarrt
 @koepfe HELD
+@warte 1.3
+@schuss fenster12
 @gardine
-@warte 1.8
+@warte 1.3
+@schuss ampel11
+@warte .3
+@opa waffel
 OPA (froh): Möchte die Bauleitung jetzt auch eine Waffel?
 @warte .8
 @schwarz

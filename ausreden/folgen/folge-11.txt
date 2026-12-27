@@ -193,6 +193,7 @@ OPA (froh): Dein Bett ist schon in der neuen Wohnung. Wir kommen in Ruhe nach.
 @warte .7
 @opa muetze
 OPA (neutral): Verzeihung. Wir drei.
+@musik funk
 @warte .4
 OPA (prueft): In drei Tagen ist deine neue Schule. Freust du dich?
 > Die Schule läuft uns ja nicht weg. | milde
@@ -344,6 +345,7 @@ OPA (glaubt): Eilig, aber höflich.
 OPA (schreck): Das ist unsere Zitrone! Die Kühlung läuft nur, wenn wir fahren.
 # In zehn Fenstern schnuppern zehn Nasen. Zur Wiese hin geht eine Tür nach der anderen auf. Alle stellen sich neben ihr Auto und schnuppern weiter.
 @leute verstreut
+@musik stillepost
 OPA (prueft): Da steigen Leute aus. Was machen wir jetzt?
 ? Wir verteilen das Eis. | merke=eis
   OPA (froh): Sehr gern. Alle zuerst.
@@ -575,11 +577,11 @@ DRÜBEN (froh): Gleichzeitig. Verstanden. Eins. Zwei. Drei.
 @schuss kasten11
 OPA (prueft): „Beide Seiten gedrückt. Zur Sicherheit: Rot. Knopf gesperrt. Bitte warten.“
 OPA (froh): Das hat jemand gut durchdacht.
+@musik funk
 > Davon hat mir keiner etwas gesagt.
 LEHNE (neutral): Steht doch da. Ganz klein.
 OPA (froh): Und noch kleiner steht da: „Leihampel“. Bis wann, ist abgerissen. Bestimmt lange.
 @schuss ampel11
-@musik funk
 DRÜBEN (prueft): Hier ist immer noch Rot. Und bei Ihnen?
 > Auch Rot. Gerechter wird es nicht.
 DRÜBEN (froh): Dann ist ja alles in Ordnung. Ende.

@@ -9,7 +9,10 @@ export const ZEIT = {
   nachmittag: { himmel: ['#64b1d8', '#f3edcf'], wolke: '#fffaf0', fern: ['#b3cdb8', '#9bbd85', '#80a95a'], gras: ['#86b84e', '#97c658', '#6f9f41'], weg: '#cabfa8', dx: -.55, schatten: 'rgba(40,46,44,.3)',
     licht: { himmel: ['#fffcf4', '#f4e8cc', 2.88], warm: ['#ffe3a0', 13, 4.4, 4.4, 4.2], kalt: ['#e6f2ff', 6, -3.8, 5, 3.6], spot: ['#ffedc0', 30], bg: '#0d1a22' } },
   spaet: { himmel: ['#74b8dc', '#fdeccb'], wolke: '#fff6e4', fern: ['#b9d0b4', '#a3c088', '#86ad5e'], gras: ['#86b84f', '#9ac75a', '#6f9f45'], weg: '#cfc0a4', dx: -1.05, schatten: 'rgba(52,44,46,.3)',
-    licht: { himmel: ['#fff8ea', '#f4e2c4', 2.8], warm: ['#ffdca0', 15, 4.8, 3.8, 4.2], kalt: ['#dcecff', 5, -3.8, 5, 3.6], spot: ['#ffe4aa', 30], bg: '#0d1a22' } }
+    licht: { himmel: ['#fff8ea', '#f4e2c4', 2.8], warm: ['#ffdca0', 15, 4.8, 3.8, 4.2], kalt: ['#dcecff', 5, -3.8, 5, 3.6], spot: ['#ffe4aa', 30], bg: '#0d1a22' } },
+  // episode 12: the sun is low, orange from the side. The red lamp is stronger than the sky
+  abend: { himmel: ['#6f8fc0', '#ffc78a'], wolke: '#ffe1c4', fern: ['#c9a99a', '#a99a7c', '#86915a'], gras: ['#8fa24a', '#a5ad54', '#728540'], weg: '#cdb193', dx: -1.6, schatten: 'rgba(66,40,56,.34)',
+    licht: { himmel: ['#ffe9d2', '#e2b48c', 2.35], warm: ['#ffb066', 24, 5, 3.2, 4.2], kalt: ['#c4c8f0', 6, -3.8, 5, 3.6], spot: ['#ffcf90', 28], bg: '#0d1a22' } }
 };
 
 /* a rectangle with round corners, cut with scissors. r: one radius or [bottom left, bottom right, top right, top left] */

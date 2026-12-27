@@ -313,6 +313,7 @@ SCHACHT (streng): {NAME}! Erklären Sie das. Und zwar in einem Satz.
 @stille
 [!ehrlich] SCHACHT (traurig): Das war der schönste Satz, den ich je gehört habe.
 [!ehrlich] BRÖMMEL (traurig): Darf ich den abschreiben?
+[!ehrlich] @musik schleich
 [ehrlich] @warte 1.2
 [ehrlich] BRÖMMEL (schreck): Das hat hier noch nie jemand gesagt.
 [ehrlich] SCHACHT (prueft): So eine schlechte Ausrede habe ich ja noch nie gehört.

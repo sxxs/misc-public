@@ -222,7 +222,7 @@ export function lehne(parent) {
   gesicht(f, G => {
     put(G, card(1.4, 1.5, k => { for (const s of [-1, 1]) k.ell(s * .42, .55, .08, .16, FAHL2, { edge: .03 }); k.cut([[-.3, -.02], [.3, -.02], [.39, .1], [.4, 1], [-.4, 1], [-.39, .1]], FAHL); k.cut([[-.41, .84], [-.42, 1.16], [.42, 1.16], [.41, .84], [.34, .98], [-.34, .98]], '#4b4a50', { edge: .035 }); for (let i = 0; i < 26; i++) { const x = -.32 + (i * .137 % .64), y = .03 + (i * .071 % .2); k.dot(x, y, .011, '#a07c60'); } for (const s of [-1, 1]) k.line([[s * .28, .24], [s * .27, .4]], '#bb8f6c', .02); }), 0, 0, 0);
     auge11(f, -.185, .7, .15, FAHL2); auge11(f, .185, .7, .15, FAHL2); f.braue(-.19, .85, .29, '#4b4a50', .075); f.braue(.19, .85, .29, '#4b4a50', .075);
-    f.muender(0, .17, .62, .09); f.m.zu.removeFromParent(); f.m.zu = strich(f, .17, .09, .3, [[-.5, 0], [.5, 0]], .042); f.sagMund('zu');
+    f.muender(0, .17, .62, .09); f.m.zu.removeFromParent(); f.m.zu = strich(f, .17, .09, .3, [[-.5, 0], [.5, 0]], .042); f.lachen = strich(f, .17, .09, .3, [[-.62, .42], [-.36, .02], [0, -.12], [.36, .02], [.62, .42]], .05); f.lachen.visible = false; f.sagMund('zu');
     put(G, card(.4, .7, k => { k.cut([[-.06, .5], [.06, .5], [.1, .1], [.05, .04], [-.06, .04], [-.1, .1]], FAHL2, { edge: .025 }); }), 0, .24, .12);
   });
   handgruppen(f); f.loeffelK = put(f.handR, loeffelKarte(), 0, 0, .04); f.loeffelK.visible = false; f.loeffel = an => { f.loeffelK.visible = !!an; };
@@ -238,13 +238,13 @@ export function lehne(parent) {
   f.vogel = art => { v.art = art; v.n = 0; v.visible = art !== 'aus'; v.k.forEach((m, i) => { m.visible = i === (art === 'starr' ? 3 : 0); }); }; f.vogel('aus');
   f.extra = n => {
     const P = f.P, G = f.gesicht; f.head.position.y = f.headY + P.nod; f.head.rotation.z = P.tilt * .3; /* hardly anything moves in this face: the lids and one eyebrow */
-    B.rotation.z = P.lean; const lid = Math.max(.42, P.lid); if (P.lid < 1.4) f.eyes.forEach(e => { if (f.blink >= 1.5) { e.lid.visible = true; e.lid.scale.y = .35 + lid * .75; e.lid.position.y = -e.r * 1.5 * e.lid.scale.y + e.r * (1 - lid); } }); const [a, b] = f.brows; a.rotation.z = 0; a.position.y = a.userData.y; b.rotation.z = klemme(-P.browA * .5, -.22, .22); b.position.y = b.userData.y + klemme(P.browY, -.04, .2) * .75;
+    B.rotation.z = P.lean; const lid = Math.max(.42, P.lid); if (P.lid < 1.4) f.eyes.forEach(e => { if (f.blink >= 1.5) { e.lid.visible = true; e.lid.scale.y = .35 + lid * .75; e.lid.position.y = -e.r * 1.5 * e.lid.scale.y + e.r * (1 - lid); } }); const [a, b] = f.brows; a.rotation.z = 0; a.position.y = a.userData.y; b.rotation.z = klemme(-P.browA * .5, -.22, .22); b.position.y = b.userData.y + klemme(P.browY, -.04, .2) * .75; f.lachen.visible = !!f.strahlt && f.mund === 'zu'; if (f.lachen.visible) { f.m.zu.visible = false; a.position.y += .07; b.position.y += .07; b.rotation.z = 0; if (f.blink >= 1.5) f.eyes.forEach(e => { e.lid.visible = false; }); } /* once in a while there is a museum */
     if (f.fussZeit >= 0) { const t = f.fussZeit++, w = [0, -.04, .14, .3, .3, .16, 0][t] ?? 0; f.schuh.position.x = w * f.fussWeit; f.schuh.position.y = t > 0 && t < 6 ? .05 : 0; if (t > 6) f.fussZeit = -1; }
     if (f.stapelG.visible) { f.stapelG.rotation.z = Math.sin(n * .23) * .012 - P.lean * .4; }
     if (v.art === 'kratzt') { v.n++; const an = Math.floor(v.n / 3) % 2; v.k[0].visible = false; v.k[1].visible = !an; v.k[2].visible = !!an; }
     aufrecht(f);
   };
-  f.leer = () => { f.stapel(false, true); f.fest = null; f.loeffel(false); f.vogel('aus'); f.fussZeit = -1; f.schuh.position.set(0, 0, .02); f.sofort({ lean: 0, tilt: 0, nod: 0, sq: 0, y: 0, ...POSE11.LEHNE.ruhe }); };
+  f.leer = () => { f.stapel(false, true); f.fest = null; if (f.strahlt) { f.strahlt = false; f.sagMund('zu'); } f.loeffel(false); f.vogel('aus'); f.fussZeit = -1; f.schuh.position.set(0, 0, .02); f.sofort({ lean: 0, tilt: 0, nod: 0, sq: 0, y: 0, ...POSE11.LEHNE.ruhe }); };
   f.sofort(POSE11.LEHNE.ruhe); return f;
 }
 /* 0 sits, 1 and 2 scratch with one foot, 3 was about to fly away */
