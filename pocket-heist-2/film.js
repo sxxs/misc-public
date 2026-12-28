@@ -23,6 +23,13 @@ export const films={
     [39.85,41.2,'Unerhört.'],
     [41.36,43.18,'Wir hatten sie gerade erst gestohlen.'],
     [44.13,46.37,'Nur noch drei Kerne, dann hole ich dich ab.']
+  ]},
+  r1:{title:'Logbuch: Das Fest',after:7,source:'film/logbuch1.mp4?v=1',known:18,lines:[
+    [.61,2.08,'Logbuch. Ich feiere.'],
+    [2.08,3.96,'Der Grund: Es ist Dienstag.'],
+    [9.3,10.7,'Noch eine Runde.'],
+    [15.56,17.26,'Wer hat das Licht ausgemacht?'],
+    [19.14,20.69,'Das war nur eine Störung.']
   ]}
 }
 const STUCK=3000
@@ -42,7 +49,7 @@ export function prepare(id){
   video.preload='auto';video.src=source()
 }
 // A few specks and now and then a torn line, drawn small and stretched over the picture.
-function interference(canvas){
+export function interference(canvas){
   const w=canvas.width=640,h=canvas.height=360,c=canvas.getContext('2d'),tile=document.createElement('canvas')
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches
   tile.width=tile.height=256

@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.10.0)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.11.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -117,7 +117,7 @@ Asymmetric 2-player stealth strategy game.
 
 ### Pocket Heist 2 (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.10.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.11.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -136,7 +136,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The long explanation is a telephone menu (`dial` in `briefing.js`, `t0` to `t9` in `briefings.js`): the useful sentence comes first in every topic, then the joke that begins at the very beginning. `t3g`, `t4k` and `t5r` replace `t3` to `t5` in levels with yellow gates, without a cloak or with cores in a back. It never blocks: hanging up starts the mission at any moment, any key interrupts
 - A success is an event (`cheer` in `app.js`, `daylight`, `triumph` and `waves` in `view.js`, fanfare `triumph.py`): light breaks through the green gate and pulls the drone out. Never upwards, that would look as if she had been picked up. VOLLER ERFOLG for the huge cheering, BRAVO for all others; largest after the first mission and in hard levels, any tap shortens it but the word always stays for a good second (children tap all the time, it used to be skipped), then Vera has a dry comment (`s0` to `s3`). Her comments hint at the plot, they do not explain it
 - Missions open one after the other (`reached` in `app.js`), nobody loses what was open before
-- Films are listed in `films` (`film.js`): title, subtitles, `after` = index of the mission they follow. They run once, before the next mission, or later for whoever is already further; afterwards they are in the list of missions. `film/dach.mp4` (small scene after mission 3, 1600 wide) and `film/diebe.mp4` (after mission 6, 800 wide), both rendered on the user's Mac, their sources are not in this repository; raise `?v=` when a film is replaced. A new film also needs a `case 'see-…'` in `app.js`, a line in `offline.mjs` and an entry in both browser tests
+- Films are listed in `films` (`film.js`): title, subtitles, `after` = index of the mission they follow. They run once, before the next mission, or later for whoever is already further; afterwards they are in the list of missions. `film/dach.mp4` (small scene after mission 3, 1600 wide) and `film/diebe.mp4` (after mission 6, 800 wide) and `film/logbuch1.mp4` (after mission 8, 1600 wide), all rendered on the user's Mac, their sources are not in this repository; raise `?v=` when a film is replaced. A new film also needs a `case 'see-…'` in `app.js`, a line in `offline.mjs` and an entry in both browser tests
 - The intro film (`film/vorspann.mp4`, 1600 wide, scenes `werkzeug/vorspann.py`, haze, dust, dirt and grain of the backdrop `werkzeug/patina.py`, sound `werkzeug/filmton.py`, player and subtitles `film.js`) runs once before mission 1 and may never hold up the game. It has to be understood without sound. It must not explain why six hatches are empty
 - The cheering after mission 1 is far too much on purpose, Vera comments on it (`s0` to `s2`): she praises loudest when she does not want questions. Not every mission may be celebrated that way
 - While Vera speaks everything else steps back (`room` in `audio.js`), a fanfare most of all; she must stay clearly louder
@@ -149,7 +149,13 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - `possible` in `engine.js` checks a level with sockets: one key for two gates in a row is not enough
 - Nothing of the plot planned for later missions goes into this public repository before it is played
 - The route finder counts a wire as 9 fields: a tap across a long bridge must not lead round the back
+- Whoever is seen makes the guards wary for the rest of the attempt (`WARY` in `engine.js`, rules 6): they turn to the spot, catch faster, the cloak lasts half as long and a core does not fill it. Whoever is never seen notices nothing of it. The game adapts between attempts without a word (`form`, `learn`, `suited` in `app.js`): from the second failure in a mission on help (`mercy`), after a win at the first try with alarm tighter limits (`strict`). Both are written into the replay as its first move
+- Missions 4 and 6 have a harder version with one more guard (`harder`), with a briefing of its own (`h3`, `h5`): it comes after two first tries won, or by the button after a success. Vera never says which version it is. The dialog and the list show it. Always look up a mission with `number(level)`, never with `missions.indexOf`
+- Replay and sharing stand small at the bottom after a mission, large only after levels somebody built
 - The huge cheering belongs to missions 1 and 3 (`great` in `app.js`)
+- The game starts with a first screen (`welcome` in `app.js`): the shaft seen through a bad camera (slow drift, specks, a strip that slips now and then), title, one gold button that goes on where one was. A shared link leads past it. With `?test` it only shows with `&titel`
+- The missions are a map of tiles that has to fit on one screen without scrolling, also with 20 missions on an iPad. A film sits as a small button between the tiles where it belongs in the story; where there is none, or one that is not open yet, only an arrow: nothing is given away. The intro has its own button at the top
+- On a phone only one small line (cores, switches, key) stays at the top while flying. Safari on the iPhone has no full screen: the button explains the home screen instead (`phone` in `app.js`, `manifest.json`)
 
 **Testing:** `node pocket-heist-2/tests/play.mjs` and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 

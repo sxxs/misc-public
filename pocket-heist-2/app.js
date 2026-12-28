@@ -1,14 +1,14 @@
 import icons from './lib/icons.js'
-import {create,missions,action,step,at,validate,dirs,solid,trap} from './engine.js'
+import {create,missions,harder,number,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
 import {tone,speak,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
-import {film,films,prepare} from './film.js'
+import {interference,film,films,prepare} from './film.js'
 
-const V='2.10.0'
+const V='2.11.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -34,16 +34,19 @@ function toast(s){
   $('#toast').textContent=s
   notice=setTimeout(()=>$('#toast').textContent='',2900)
 }
+// Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
+const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
 function top(){
-  $('header').innerHTML='<button data-id="home" class="brand" aria-label="Pocket Heist 2"><img alt="" src="logo.svg">POCKET HEIST <b>2</b></button>'+
+  $('header').innerHTML='<button data-id="title" class="brand" aria-label="Pocket Heist 2, zum Startbildschirm"><img alt="" src="logo.svg">POCKET HEIST <b>2</b></button>'+
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Editor'],['replays','clapperboard','Replays']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
-    (document.fullscreenEnabled?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
+    (document.fullscreenEnabled||phone?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
 }
 function hud(){
   top()
-  const edit=mode==='edit',preview=mode==='preview',r=mode==='replay',num=missions.indexOf(level)+1
+  const edit=mode==='edit',preview=mode==='preview',r=mode==='replay',num=number(level)+1
   main.className=edit||preview?'':briefing?'briefed':'playbar'
+  document.body.classList.toggle('flying',main.className==='playbar') // on a phone everything that is not needed goes
   if(briefing){
     main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+
       (briefing.call?btn('skip','fast-forward','Auflegen und losfliegen','Auflegen'):
@@ -54,7 +57,7 @@ function hud(){
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
   const brief='<section class="brief"><div class="overline">'+title+'</div><h1>'+esc(level.name)+'</h1>'+
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
-    '<div class="objective">'+icon('log-out')+'Ausgang erreichen</div>'+
+    '<div class="objective exit">'+icon('log-out')+'Ausgang erreichen</div>'+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
@@ -108,7 +111,7 @@ function status(){
     $('#cloak').classList.toggle('empty',empty)
     $('#cloak').classList.toggle('active',!!g.cloak)
     $('#cloak span').textContent=level.cloak===false?'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
-    $('#cloak b').style.width=100*(g.cloak?g.cloak/144:g.charge)+'%'
+    $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
   }
 }
 function hide(){
@@ -128,6 +131,7 @@ dialog.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()
 })
 function setup(next,mission=level,brief=false){
+  welcome(false)
   if(glory)uncheer()
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
@@ -135,13 +139,52 @@ function setup(next,mission=level,brief=false){
   if(next!=='play'&&next!=='replay')testing=false
   if(next!=='edit')view.marked=null
   view.stick=null
+  if(next==='play')level=mission=suited(level)
   g=create(level,next==='replay'?record.rules??1:undefined)
+  if(next==='play'&&number(level)>=0&&!testing){
+    const n=Math.min(3,failed(number(level))-1),{seen}=form()
+    if(n>0)action(g,'mercy',n);else if(seen)action(g,'strict',seen)
+  }
   const run=next==='play'||next==='replay'
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   if(brief)briefing=new Briefing(level,view)
   else if(run)view.follow(view.natural)
   hud()
   if(run&&!brief)sound('start')
+}
+// The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
+let noise,slip=0
+function disturb(now){
+  noise??=interference($('#noise'));noise(now)
+  if(now<slip||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  const i=$('#back i'),on=slip&&!i.style.opacity // on for a moment, then a pause
+  slip=now+(on?60+Math.random()*110:Math.random()<.35?90:3500+Math.random()*6000)
+  if(on){
+    const y=Math.random()*88,h=1.5+Math.random()*8
+    i.style.cssText='opacity:1;clip-path:inset('+y+'% 0 '+(100-y-h)+'% 0);transform:translateX('+(Math.random()<.5?-1:1)*(.6+Math.random()*1.6)+'%)'
+  }else i.style.cssText=''
+}
+// The first screen: only the shaft, the drone in its light and what to do next.
+function welcome(on){
+  const box=$('#title'),n=reached(),fresh=!read('won0',false)
+  document.body.classList.toggle('welcome',on);box.hidden=!on
+  if(!on){box.innerHTML='';return}
+  if(g.objects.length){g=create({name:'',rows:['     ','     ','     ']});view.load(g)} // no station in the haze
+  box.innerHTML='<img src="art/hero0.webp" alt=""><h1>POCKET HEIST <b>2</b></h1>'+
+    '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
+    '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Editor','Editor','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
+    '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(document.fullscreenEnabled||phone?btn('full','maximize','Vollbild','','clean'):'')+'</div>'
+}
+// The game adapts without a word. form: how it went lately, first tries in a row (even) and how often the guards had
+// noticed somebody in them (seen). From the second failure in a mission on everything goes back and every further one helps a little.
+const form=()=>read('form',{even:0,seen:0}),failed=n=>read('fehl'+n,0)
+let wish=-1 // the mission whose harder version was asked for
+const suited=l=>{const n=number(l);return harder[n]&&!testing?wish===n||form().even>1&&failed(n)<2?harder[n]:missions[n]:l}
+function learn(n,win){
+  const f=form(),fails=failed(n)
+  if(!win){store('fehl'+n,fails+1);if(fails)store('form',{even:0,seen:0});return}
+  store('fehl'+n,0)
+  if(!fails)store('form',{even:Math.min(9,f.even+1),seen:g.wary>0?Math.min(2,f.seen+1):f.seen})
 }
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.
 const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,missions.length-1):n,0)
@@ -160,7 +203,7 @@ function cinema(id,next){
 // The first film that belongs before this mission and was not seen: all earlier ones come first.
 const due=k=>k<0?undefined:Object.keys(films).find(id=>k>(films[id].after??-1)&&!read(id,false)&&!offered.has(id)&&(films[id].after!==undefined||k===0))
 function opening(next){
-  const id=due(missions.indexOf(level))
+  const id=due(number(level))
   if(!id)return false
   offered.add(id)
   return cinema(id,next)
@@ -181,19 +224,26 @@ function begin(){
   briefing?.stop();briefing=null
   view.follow(view.natural)
   hud();sound('start')
-  fetchVoice(WORDS[missions.indexOf(level)]||'s3') // what she says at the end is there before it is needed
+  fetchVoice(WORDS[number(level)]||'s3') // what she says at the end is there before it is needed
   if(!read('intro2',false)){
     toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
     clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
     store('intro2',true)
   }
 }
-function options(){
+const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille']
+function options(){ // everything on one screen: a tile per mission, between them the films at their place in the story
   const last=reached()
-  show('missions','Einsatzzentrale','Missionen','<div class="stack">'+missions.map((m,i)=>
-    '<button data-id="mission-'+i+'" class="option"'+(i>last?' disabled':'')+'><span class="num">'+pad(i+1)+'</span><span class="details">'+m.name+
-    '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille'][i]+'</small></span>'+icon(i>last?'lock-keyhole':read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
-    btn('load','link','Code laden','Code laden')+btn('editor','pencil-ruler','Level bauen','Level bauen','primary')+Object.entries(films).filter(([,f])=>f.after===undefined||read('won'+f.after,false)).map(([id,f])=>btn('see-'+id,'film',f.title+' ansehen',f.title,'clean small')).join('')+'</div>')
+  // A film that is not open yet looks like no film at all.
+  const link=k=>{
+    const list=Object.entries(films).filter(([,f])=>f.after===k&&read('won'+k,false))
+    return '<span class="link">'+(list.map(([id,f])=>btn('see-'+id,'film',f.title+' ansehen','','reel')).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
+  }
+  show('missions','Einsatzzentrale','Missionen','<div class="first">'+btn('see-film','film','Vorspann ansehen','Vorspann','reel')+'</div><div class="map">'+missions.map((m,i)=>{
+    const shut=i>last,hard=read('schwer'+i,false),won=read('won'+i,false)
+    return '<div><button data-id="mission-'+i+'" class="tile'+(i===last&&!won?' next':won?' won':'')+'"'+(shut?' disabled':'')+' title="'+esc(shut?'Noch verschlossen':m.name+': '+idea[i]+(hard?', schwere Fassung geschafft':''))+'"><b>'+pad(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):m.name.replace(/(?<=\w)schl/,'\u00adschl'))+'</span>'+
+      (won?'<em>'+icon('check')+(hard?icon('check'):'')+'</em>':'')+(hard?'<small>schwer</small>':'')+'</button>'+(i<missions.length-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
+  }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 function listRuns(){
   show('replays','Archiv','Replays','<div class="stack">'+(replays.length?replays.map((r,i)=>
@@ -205,7 +255,7 @@ function help(){
   show('help','Handbuch','So geht es',`
     <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
     <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
-    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p>
+    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p><p>Hat dich eine Wache bemerkt, passen bis zum Ende des Versuchs alle besser auf: Sie erkennen dich schneller, die Tarnung hält nur halb so lang, und der nächste Kern füllt sie nicht. Wer ungesehen bleibt, merkt davon nichts.</p>
     <h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
@@ -268,11 +318,11 @@ function digit(d){
 }
 // How large a success is celebrated: the very first mission and hard levels get everything.
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
-const great=()=>missions.includes(level)?[0,2].includes(missions.indexOf(level)):g.guards.length>3||g.total>4||g.tick>60*60
+const great=()=>number(level)>=0?[0,2].includes(number(level)):g.guards.length>3||g.total>4||g.tick>60*60
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10'] // what Vera says after each mission, s3 after a level from somebody else
 function cheer(){
-  const size=great()?3:2,k=missions.indexOf(level)
+  const size=great()?3:2,k=number(level)
   glory={t:0,size,end:size>2?5.4:3,id:WORDS[k]||'s3'}
   said=''
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
@@ -302,7 +352,7 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
 function finish(){
-  const win=g.result==='win',r=mode==='replay',num=missions.indexOf(level)
+  const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
     g.stored=true
     record={level,moves:g.log,ticks:g.tick,rules:g.rules}
@@ -310,32 +360,36 @@ function finish(){
       replays=[{...record,won:win,date:Date.now()},...replays].slice(0,12)
       store('runs',replays)
       if(win&&num>=0)store('won'+num,true)
+      if(win&&harder[num]===level)store('schwer'+num,true)
+      if(num>=0)learn(num,win)
     }
   }
   if(win&&!g.cheered){g.cheered=true;cheer();return}
   if(win)comment(WORDS[num]||'s3')
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
-    '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne</p>'+
+    '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. '+(level.rows.join('').includes('G')?'Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'Hinter einer Wache bist du sicher, bis sie sich dreht.')+'</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Kern lädt sie auf.</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
-      btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+
-      btn('home','arrow-left','Übersicht','Zur Übersicht')+'</div>',false)
+      (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):'')+
+      (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
+        btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
 }
 function pause(){
   show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,'<div class="stack">'+btn('close','play','Weiter','Weiter','primary')+
-    btn('restart','rotate-ccw','Neustart','Neustart')+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'</div>')
+    btn('restart','rotate-ccw','Neustart','Neustart')+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id)return
   unlock()
   if(!/^(start|skip|dial-.|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
-  if(id.startsWith('mission-')){
-    setup('preview',missions[+id.slice(8)])
-    if(level!==missions[0])opening(()=>{}) // a film between two missions comes at once, the opening with the first start
+  if(/^(mission|hard)-/.test(id)){
+    const n=+id.split('-')[1];wish=id[0]==='h'?n:-1
+    setup('preview',suited(missions[n]))
+    if(number(level))opening(()=>{}) // a film between two missions comes at once, the opening with the first start
     return
   }
   if(id.startsWith('digit-'))return digit(id.slice(6))
@@ -345,15 +399,21 @@ document.addEventListener('click',async e=>{
     panel();return
   }
   switch(id){
-    case 'sound':enable(!audioEnabled());store('sound',audioEnabled());top();break
+    case 'sound':case 'mute':enable(!audioEnabled());store('sound',audioEnabled());top();if(id==='mute')pause();if(!$('#title').hidden)welcome(true);break
     case 'full':
+      if(phone){
+        show('home','Vollbild','Ohne Safari-Leisten','<p>Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten. Vom Home-Bildschirm aus startet das Spiel ohne Leisten:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Pocket Heist 2 dort.</p><p>Dort beginnt ein eigener Spielstand bei Mission 1.</p>')
+        break
+      }
       try{await (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())}
       catch{toast('Vollbild ist hier nicht verfügbar.')}
       break
     case 'help':help();break
     case 'missions':options();break
-    case 'see-film':case 'see-dach':case 'see-film1':if(!cinema(id.slice(4),options))options();break
+    case 'see-film':case 'see-dach':case 'see-film1':case 'see-r1':if(!cinema(id.slice(4),options))options();break
     case 'replays':listRuns();break
+    case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
+    case 'go':setup('preview',suited(missions[reached()]));play();break
     case 'home':setup('preview',mode==='edit'?missions[0]:level);break
     case 'leave':setup('preview',validate(level)?missions[0]:structuredClone(level));break
     case 'close':hide();break
@@ -611,6 +671,8 @@ function update(){
     if(event==='plug')toast('Eingesteckt. Gelbes Tor offen.')
     if(event==='pull')toast('Herausgezogen. Gelbes Tor zu.')
     if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
+    if(event==='wary'&&g.wary===1)toast('Sie haben dich bemerkt. Jetzt passen alle besser auf.')
+    if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
@@ -619,7 +681,7 @@ function update(){
   g.events=[]
   if(g.result){status();finish()}
 }
-const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',alert:'alarm',caught:'erwischt',trap:'kurz',win:'sieg'}
+const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
@@ -669,6 +731,7 @@ function frame(now){
   if(modal)music(modal==='end'?'end':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt
+    if(!$('#title').hidden)disturb(now)
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
     if(glory)celebrate(dt)
   }
@@ -698,7 +761,7 @@ function frame(now){
 }
 await ready
 enable(read('sound',true))
-setup('preview',missions[reached()])
+setup('preview',suited(missions[reached()]))
 function fromLink(){
   if(location.hash){
     movie?.()
@@ -709,12 +772,14 @@ function fromLink(){
 }
 const linked=!!location.hash
 fromLink()
+if(!linked&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
 if(!linked&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
-if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
+if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
   camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
+if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)
   Object.assign(g.player,g.objects.find(o=>o.t==='E'),{t:'S'});g.path=[];g.result='win';finish()

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {action,create,step,missions,validate,route,ray,trap} from '../engine.js'
+import {action,create,step,missions,harder,number,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -55,11 +55,37 @@ function testMission(level,i){
   assert.deepEqual(replay,g)
 }
 missions.forEach(testMission)
+for(const i in harder){testMission(harder[i],i);assert.equal(number(harder[i]),+i);assert.equal(create(harder[i]).guards.length,create(missions[i]).guards.length+1)}
 { // One charge, refilled by a core only. In old replays it comes back by itself.
   const rows=['S..*..E'],g=create({rows}),wait=n=>{for(let i=0;i<n;i++)step(g)}
   action(g,'cloak');assert.equal(g.cloak,144);wait(900);action(g,'cloak');assert.equal(g.cloak,0)
   action(g,3,0);wait(60);action(g,'cloak');assert.equal(g.cloak,144)
   const o=create({rows},2);action(o,'cloak');for(let i=0;i<900;i++)step(o);action(o,'cloak');assert.equal(o.cloak,144)
+}
+{ // Whoever is seen makes the guards wary: they turn to the spot, catch faster, the cloak gets shorter, a core does not fill it.
+  const rows=['S......*..E','...........','...........','...6.......'],fresh=(...first)=>{const g=create({rows});if(first.length)action(g,...first);return g}
+  const show=g=>{const b=g.guards[0];while(!g.alarm){Object.assign(g.player,{x:b.cx,y:b.cy-2.9});step(g)}while(g.alarm&&g.alarm<14)step(g);Object.assign(g.player,{x:0,y:0});g.path=[];return g}
+  const g=show(fresh());assert.equal(g.wary,1);assert(g.events.includes('wary'))
+  assert.equal(limit(g),40,'the limit does not drop while somebody is being seen')
+  for(let i=0;i<60;i++)step(g)
+  assert.deepEqual([limit(g),cloakTime(g)],[24,72])
+  const b=g.guards[0],to=Math.atan2(g.spot.y-b.cy,g.spot.x-b.cx);assert(Math.cos(b.angle-to)>.98,'looks at the spot')
+  g.guards.length=0;action(g,'cloak');assert.equal(g.cloak,72);for(let i=0;i<80;i++)step(g)
+  action(g,7,0);while(g.path.length)step(g);assert.equal(g.charge,0);assert(g.events.includes('dry'))
+  // Nobody was seen: everything as before. Help forgives the first time, a warning makes it tighter.
+  assert.deepEqual([limit(fresh()),cloakTime(fresh())],[40,144])
+  const kind=show(fresh('mercy',2));assert.equal(kind.wary,0);assert.deepEqual([limit(kind),cloakTime(kind)],[52,144]);assert(!kind.noticed)
+  assert.deepEqual([limit(fresh('strict',2)),cloakTime(fresh('strict',2))],[24,72])
+  const late=fresh();step(late);action(late,'mercy',3);assert.equal(late.mercy,0,'only before the first step')
+  for(const first of [['mercy',2],['strict',1]]){
+    const a=fresh(...first);step(a);action(a,'cloak');for(let i=0;i<200;i++)step(a)
+    const r=decode(encode({level:{name:'x',rows},moves:a.log,ticks:a.tick,rules:a.rules})),again=create(r.level,r.rules)
+    for(let i=0;again.tick<r.ticks;step(again))for(;r.moves[i]?.[0]===again.tick;i++)action(again,...r.moves[i].slice(1))
+    assert.deepEqual([again.mercy,again.strict,again.guards],[a.mercy,a.strict,a.guards])
+  }
+  for(const m of [[0,'mercy',4],[0,'strict',3],[0,'mercy',0],[5,'mercy',1]])assert.throws(()=>decode(encode({level:missions[0],moves:[m],ticks:9,rules:6})),/Ungültiges Replay/)
+  // Older replays know nothing of it.
+  const o=create({rows},5);show(o);assert.deepEqual([o.wary,limit(o),cloakTime(o)],[0,40,144])
 }
 // Replays from before 2.1 keep their old way finding, new ones walk around live wires.
 const wire=create({rows:['S.T.*E','......']}),old=create({rows:['S.T.*E','......']},1)
@@ -69,9 +95,10 @@ assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // The briefings: three each, they look at things that exist, and their numbers are right.
 const words=['','','zwei','drei','vier','fünf','sechs','sieben']
-for(const [i,m] of [...missions,null].entries()){
-  const set=briefings.filter(b=>b.id[0]===(m?String(i):'x'))
-  assert.equal(set.length,3)
+const said=[...missions.map((m,i)=>[m,b=>b.id[0]===String(i),3]),[null,b=>b.id[0]==='x',3],...Object.entries(harder).map(([i,m])=>[m,b=>b.id==='h'+i,1])]
+for(const [m,mine,many] of said){
+  const set=briefings.filter(mine)
+  assert.equal(set.length,many)
   const total=m&&create(m).total,guards=m&&create(m).guards
   for(const b of set){
     assert(existsSync(new URL('../klang/stimme/'+b.id+'.mp3',import.meta.url)),b.id)
@@ -81,11 +108,11 @@ for(const [i,m] of [...missions,null].entries()){
       const s=m.rows.join('')
       const [what,which]=l.see
       assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
-      const said=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
-      if(said){ // while she looks at a guard with an open back she means the cores in it
+      const count=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
+      if(count){ // while she looks at a guard with an open back she means the cores in it
         const back=what==='W'&&which!==undefined&&guards[which].back
-        const n=said[2]==='Wach'?guards.length:said[2]!=='Kern'?s.split(said[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
-        assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
+        const n=count[2]==='Wach'?guards.length-/hinter Toren/.test(l.text):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
+        assert.equal(words[n],count[1].toLowerCase(),b.id+': '+l.text)
       }
     })
     if(m?.backs)assert(/von hinten/i.test(b.lines.map(l=>l.text).join(' ')),b.id+' does not say from where')
@@ -121,7 +148,7 @@ for(const i of [...'0123456789','3g','4k','5r']){ // the telephone: every key ha
     assert(from([8,12],phase,[9,12],[12,8],[8,7],[12,8]),'lure and side, start '+phase)
   }
   const cores=[[3,1],[13,1],[8,7],[2,13]]
-  for(const first of cores)assert(solve(m,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
+  for(const l of [m,harder[3]])for(const first of cores)assert(solve(l,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
 }
 { // The ninth: the first guard gives its cores without danger, straight to the second one never works, whichever way.
   const m=missions[8],start=phase=>{const g=create(m);g.tick=phase;return g},fly=(g,x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g);return g}

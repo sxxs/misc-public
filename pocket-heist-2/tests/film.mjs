@@ -53,6 +53,16 @@ const tests={
     await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     await t.enter();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-dach]'));assert.deepEqual(t.errors,[])
   },
+  async log(){ // the first page of the logbook: after mission 8, once
+    const t=await open({store:{...upto(7),film1:true}}),{page}=t
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 8')
+    await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
+    await page.waitForSelector('dialog[open] [data-id=mission-8]',{timeout:60000});await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-8]');await t.running()
+    await t.video(v=>{v.currentTime=9.6});await page.waitForFunction(()=>/Noch eine Runde/.test(document.querySelector('#film p').textContent));await t.picture('logbuch')
+    await t.video(v=>{v.currentTime=18.2});await page.waitForFunction(()=>localStorage.getItem('heist2.r1')==='true')
+    await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-r1]'));assert.deepEqual(t.errors,[])
+  },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))

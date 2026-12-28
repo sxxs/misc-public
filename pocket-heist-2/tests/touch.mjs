@@ -8,7 +8,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(n=>{for(const k of ['film','dach','film1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
+  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -159,6 +159,51 @@ async function cheer(){ // whoever taps during the cheering still gets BRAVO and
   await page.waitForFunction(()=>window.heard>5,null,{timeout:9000})
   assert(await page.evaluate(()=>window.word)>900,'BRAVO can be read');assert.deepEqual(errors,[]);console.log('cheer ok')
 }
+async function adapt(){ // seen: a sign and a word. Two first tries won: one more guard. Two failures: back again, and a little help
+  const {page,see,until,errors,picture}=await open(1180,820,3),game=f=>page.evaluate(f)
+  const go=async()=>{await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')}
+  const lose=async()=>{await game(()=>{const g=window.heist.game();g.wary=2;g.alarm=99});await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:20000})}
+  assert.equal((await see()).guards,5);await page.tap('[data-id=start]');await go()
+  await game(()=>{const g=window.heist.game();g.alarm=11;g.spot=undefined;const t=setInterval(()=>{if(g.wary)return clearInterval(t);g.alarm=11},5)})
+  await page.waitForFunction(()=>window.heist.game().wary>0);assert.match(await page.textContent('#toast'),/bemerkt/)
+  await page.waitForTimeout(900);await picture('wachsam')
+  await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-4]',{timeout:30000})
+  assert.deepEqual(await game(()=>JSON.parse(localStorage.getItem('heist2.form'))),{even:1,seen:1})
+  // After the easy version the hard one can be chosen; afterwards the dialog says which one it was.
+  await page.waitForTimeout(500);await picture('leicht-geschafft');assert(!await page.$('dialog .hard'));await page.tap('dialog [data-id=hard-3]')
+  await until(s=>s.guards===6,'chosen');await page.tap('[data-id=start]');await go()
+  await lose();await page.waitForTimeout(400);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'again');await lose();await page.waitForTimeout(400);await page.tap('dialog [data-id=retry]')
+  await until(s=>s.tick>0&&s.guards===6,'what was chosen stays')
+  await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-4]',{timeout:30000});assert.match(await page.textContent('dialog'),/Schwere Fassung/);assert(!await page.$('dialog [data-id=hard-3]'))
+  await page.waitForTimeout(500);await picture('schwer-geschafft');await page.tap('dialog [data-id=home]');await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=mission-3]')
+  assert.match(await page.textContent('dialog [data-id=mission-3]'),/schwer/);await page.tap('dialog [data-id=mission-3]');await until(s=>s.guards===5,'the list decides anew')
+  await game(()=>localStorage.setItem('heist2.form','{"even":2,"seen":1}'))
+  await page.waitForTimeout(500);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-3]')
+  await until(s=>s.guards===6,'one more guard');await page.waitForTimeout(900);await picture('eine-mehr')
+  await page.tap('[data-id=start]');await until(s=>/sehr schnell/.test(s.text),'her own briefing');await go()
+  assert.equal(await game(()=>window.heist.game().strict),1)
+  await lose();await page.waitForTimeout(500);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'second');assert.equal((await see()).guards,6)
+  await lose();await page.waitForTimeout(500);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'third')
+  assert.deepEqual(await game(()=>{const g=window.heist.game();return [g.guards.length,g.strict,g.mercy,g.wary]}),[5,0,1,-1])
+  assert.deepEqual(errors,[]);console.log('adapt ok')
+}
+async function title(){ // the first screen goes on where one was; all missions and films fit on one screen; on a phone little stands in the way
+  for(const [w,h] of [[1180,820],[844,390],[390,844]]){
+    const {page,until,errors,picture}=await open(w,h,8);await page.goto(address+'?test&titel');await page.waitForSelector('#title h1')
+    assert.match(await page.textContent('#title'),/Weiter\s*Mission 09/);await page.waitForTimeout(600);await picture('titel'+w)
+    await page.tap('#title [data-id=missions]');await page.waitForSelector('dialog .map')
+    const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.innerText)]})
+    assert(all<=high+1,'scrolls at '+w+': '+all+' > '+high);assert.deepEqual(cut,[],'cut off at '+w);await picture('karte'+w)
+    assert.deepEqual(await page.$$eval('.map .reel',l=>l.map(b=>b.dataset.id)),['see-dach','see-film1','see-r1'])
+    await page.tap('dialog [data-id=close]');await page.waitForTimeout(300)
+    await page.tap('#title [data-id=go]');await until(s=>s.briefing,'straight to the briefing');assert(await page.isHidden('#title'))
+    await page.waitForTimeout(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    if(w<1000)assert(await page.evaluate(()=>document.querySelector('.brief').getBoundingClientRect().height)<30,'one small line')
+    await page.waitForTimeout(300);await picture('flug'+w);await page.tap('[data-id=pause]');await page.tap('dialog [data-id=mute]');assert.match(await page.textContent('dialog'),/Ton einschalten/)
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('title ok')
+}
 async function load(){
   for(const [w,h] of [[390,844],[1180,820]]){
     const {page,see,until,errors,picture}=await open(w,h)
@@ -171,5 +216,5 @@ async function load(){
   }
   console.log('load ok')
 }
-await Promise.all([play,edit,key,back,cheer,load].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,edit,key,back,cheer,adapt,title,load].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

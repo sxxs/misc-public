@@ -163,6 +163,11 @@ export const missions = [
     '           ######## '
   ]}
 ]
+// For players who fly through everything at the first try: the same mission with one more guard. Measured so that a
+// hasty flight fails twice as often, a patient one hardly more; the briefing h3 or h5 belongs to it.
+const plus=(m,x,y,t)=>({...m,rows:m.rows.map((r,i)=>i===y?r.slice(0,x)+t+r.slice(x+1):r)})
+export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1')}
+export const number=l=>missions.findIndex((m,i)=>m===l||harder[i]===l) // -1: a level somebody built
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
 export function cells(l){
   return l.rows.flatMap((row,y)=>Array.from(row,(t,x)=>({x,y,t}))).filter(p=>p.t!==' ')
@@ -253,7 +258,14 @@ function cables(objects){
 // 1: first version. 2: routes avoid live wires. 3: guards notice faster the nearer they
 // are, the cloak has one charge and only a data core fills it again. 4: a lure takes a moment to
 // turn heads, so there is time to leave, and holds them longer. 5: cores in the back of a guard.
-export const RULES=5
+// 6: whoever is seen makes the guards wary for the rest of the attempt, whoever is not never notices any of it.
+export const RULES=6
+// By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
+export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
+const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
+// What a sighting adds counts from the next one on: the limit must not drop while somebody is being seen.
+export const limit=g=>g.rules<6?40:Math.round(by(WARY.limit,g,g.wary-(g.marked?1:0))*(1-.2*g.strict))+g.mercy*(g.level.cloak===false?0:6)
+export const cloakTime=g=>g.rules<6?144:by(WARY.cloak,g)*(1-.25*g.strict)
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
@@ -264,6 +276,7 @@ export function create(level,rules=RULES){
     return {...p,d,dx,dy,length,...back?{back,asleep:0}:{}}
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
+    wary:0,mercy:0,strict:0,
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   positionGuards(g)
@@ -282,6 +295,13 @@ export function positionGuards(g){
     p.angle=p.d*Math.PI/2+(p.length? (Math.floor(phase)+Math.max(0,(u-cycle+52)/52))*Math.PI:
       Math.sin(phase*Math.PI*.72)*1.23)
     p.range=p.length?3.5:3.85
+    if(g.spot&&g.tick<g.spot.until){ // everybody near turns to where the thief was seen
+      const dx=g.spot.x-p.cx,dy=g.spot.y-p.cy,d=Math.hypot(dx,dy)
+      if(d<6&&d>.6){
+        const diff=Math.atan2(dy,dx)-p.angle
+        p.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,(g.spot.until-g.tick)/24,Math.max(0,g.tick-g.spot.start-20)/40)
+      }
+    }
     if(g.lure&&g.tick<g.lure.until){
       const dx=g.lure.x-p.cx,dy=g.lure.y-p.cy
       if(Math.hypot(dx,dy)<6){
@@ -340,7 +360,13 @@ export function route(g,x,y){
 }
 export function action(g,x,y){
   if(g.result)return
-  if(x==='use'){ // fly to a socket and put the key core in, or take it out again
+  if(x==='mercy'){ // help after failed attempts, only before the first step: the first sighting is forgiven, later ones cost less
+    if(g.tick||g.log.length||g.rules<6)return
+    g.mercy=y;g.wary=-1
+  }else if(x==='strict'){ // the guards were warned: somebody was seen in the mission before and got away with it
+    if(g.tick||g.log.length||g.rules<6)return
+    g.strict=y
+  }else if(x==='use'){ // fly to a socket and put the key core in, or take it out again
     const path=route(g,y%32,y>>5)
     if(!path||at(g.level,y%32,y>>5)!=='F')return false
     g.path=g.path.length?[g.path[0],...path]:path
@@ -352,7 +378,7 @@ export function action(g,x,y){
       g.charge=0
     }else if(g.cool)return
     else g.cool=540
-    g.cloak=144;g.events.push('cloak')
+    g.cloak=cloakTime(g);g.events.push('cloak')
   }else if(x==='pin'){
     if(!g.pinPrompt)return
     g.pinPrompt=false
@@ -379,13 +405,18 @@ function drain(g,b){ // everything in its back jumps out, and the guard sleeps f
   // Whoever tapped the guard itself stops behind it: its face must not be hidden while it falls asleep.
   const [q]=g.path,z=g.path.at(-1),p=g.player,on=q=>Math.hypot(q.x-b.cx,q.y-b.cy)<.6
   if(z&&on(z)&&!'*kF'.includes(at(g.level,z.x,z.y)))g.path=[on(q)?{x:q.x-Math.sign(q.x-p.x),y:q.y-Math.sign(q.y-p.y)}:q]
-  for(const [i,t] of [...b.back].entries())if(t==='k')g.keys++;else{g.taken.add(slot(b,i));g.charge=g.level.cloak===false?0:1}
+  for(const [i,t] of [...b.back].entries())if(t==='k')g.keys++;else{g.taken.add(slot(b,i));refill(g)}
   g.events.push('drain')
+}
+// A core fills the cloak, but not for somebody the guards have noticed since the last one.
+function refill(g){
+  if(g.level.cloak!==false){if(!g.noticed)g.charge=1;else if(!g.charge)g.events.push('dry')}
+  g.noticed=false
 }
 function arrive(g,p){
   const t=at(g.level,p.x,p.y),k=p.y*32+p.x
   if(t==='*'&&!g.taken.has(k)){
-    g.taken.add(k);g.charge=g.level.cloak===false?0:1;g.events.push('collect')
+    g.taken.add(k);refill(g);g.events.push('collect')
   }else if(t==='k'&&!g.found.has(k)){
     g.found.add(k);g.keys++;g.events.push('key')
   }else if(t==='A'&&!g.switches.has(k)){
@@ -437,7 +468,13 @@ export function step(g){
   if(exposed&&!g.alarm)g.events.push('alert')
   const fast=near<1.6?5:near<2.6?3:2
   g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))
-  if(g.alarm>=40)g.result='caught'
+  if(!g.alarm)g.marked=false
+  else if(g.rules>5&&!g.marked&&g.alarm>=WARY.from){ // more than a glimpse
+    g.marked=true;g.wary++
+    g.spot={x:tile.x,y:tile.y,start:g.tick,until:g.tick+WARY.look}
+    if(g.wary>0){g.noticed=true;g.events.push('wary')}
+  }
+  if(g.alarm>=limit(g))g.result='caught'
   if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E')g.result='win' // the last cores came to the exit
   if(g.result)g.events.push(g.result)
 }

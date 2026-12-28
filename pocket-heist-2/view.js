@@ -1,4 +1,4 @@
-import {at, isGuard, ray, spread, trap, solid, dirs} from './engine.js'
+import {at, isGuard, ray, spread, trap, solid, dirs, limit} from './engine.js'
 import {Haze} from './haze.js'
 
 const images={}
@@ -452,6 +452,7 @@ function vision(g,p){
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=last
   path([[x,y],...pts]);fill(shade);stroke('#ff402850',1.2)
   line(pts,'#ff392a88',1.5)
+  if(g.wary>0)for(const w of [6,2])line(pts,w>2?'#ff5a2c40':'#ffb08ae0',w*(1+.25*Math.sin(g.tick/9))) // they know somebody is here: a hard bright edge
   const beam=c.createLinearGradient(x,y-40,x,y+55)
   beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
   path([[x,y-39],...pts]);fill(beam)
@@ -623,7 +624,7 @@ function robot(g,p,x,y,time,hero){
     for(let i=0;i<g.keys;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,.85) // what she carries with her
     if(g.alarm){
       rect(x-28,h-13,56,5,'#0d161c')
-      rect(x-28,h-13,Math.min(56,g.alarm*1.4),5,red)
+      rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
   }else if(p.asleep)sleeper(g,p,x,y,time)
   else{
@@ -635,7 +636,8 @@ function robot(g,p,x,y,time,hero){
     if(p.back)rear(x,z,a,p.back,time)
     if(cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,col,1)
     else glow(x,z-33,16,10,col,.6)
-    if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
+    if(g.spot&&g.tick<g.spot.until&&Math.hypot(g.spot.x-p.cx,g.spot.y-p.cy)<6){glow(x,z-88,26,22,red,.55);label('?',x,z-82,32,'#ffd9cf')}
+    else if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
   }
 }
 // ---- guards with cores in the back. a: heading, 0 looks into the camera, so -cos(a) is how much of the back is seen.
@@ -866,7 +868,7 @@ export class View {
   get natural(){return clamp(Math.sqrt(this.width*this.height)/1050,.56,1.25)}
   load(g,edit=false,keep=false,quick=false){
     this.game=g;this.edit=edit
-    const pts=edit?[iso(0,0),iso(g.level.rows[0].length-1,0),iso(0,g.level.rows.length-1),iso(g.level.rows[0].length-1,g.level.rows.length-1)]:g.objects.map(p=>iso(p.x,p.y))
+    const pts=edit?[iso(0,0),iso(g.level.rows[0].length-1,0),iso(0,g.level.rows.length-1),iso(g.level.rows[0].length-1,g.level.rows.length-1)]:g.objects.length?g.objects.map(p=>iso(p.x,p.y)):[[0,0]]
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}

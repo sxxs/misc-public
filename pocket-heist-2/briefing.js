@@ -1,5 +1,5 @@
 import texts from './briefings.js'
-import {missions,isGuard} from './engine.js'
+import {number,harder,isGuard} from './engine.js'
 import {speak,hush,fetchVoice,voiceLevel} from './audio.js'
 import {read,store} from './share.js'
 
@@ -8,7 +8,7 @@ export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join
 export class Briefing{
   constructor(level,view){
     this.level=level;this.view=view
-    const k=missions.indexOf(level),key=k<0?'x':String(k),set=texts.filter(b=>b.id[0]===key)
+    const k=number(level),key=k<0?'x':String(k),set=texts.filter(b=>harder[k]===level?b.id==='h'+k:b.id[0]===key)
     const wish=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
     const turn=wish<0?read('funk'+key,0)%set.length:wish
     if(wish<0)store('funk'+key,turn+1)

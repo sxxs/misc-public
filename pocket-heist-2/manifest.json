@@ -1,0 +1,14 @@
+{
+  "name": "Pocket Heist 2",
+  "short_name": "Pocket Heist 2",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#070e15",
+  "theme_color": "#070e15",
+  "icons": [
+    {"src": "art/icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "art/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
