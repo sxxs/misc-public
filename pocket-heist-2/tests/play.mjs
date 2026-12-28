@@ -12,7 +12,10 @@ globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 const paths=[
   [[1,4],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[14,0]],
-  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]]
+  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
+  [[2,13],[3,1],[8,7],[13,1],[9,14]],
+  [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
+  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]]
 ]
 function testMission(level,i){
   assert.equal(validate(level),undefined)
@@ -60,7 +63,7 @@ assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
 assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // The briefings: three each, they look at things that exist, and their numbers are right.
-const words=['','','zwei','drei','vier']
+const words=['','','zwei','drei','vier','fünf']
 for(const [i,m] of [...missions,null].entries()){
   const set=briefings.filter(b=>b.id[0]===(m?String(i):'x'))
   assert.equal(set.length,3)
@@ -72,13 +75,72 @@ for(const [i,m] of [...missions,null].entries()){
       const s=m.rows.join('')
       const [what,which]=l.see
       assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
-      const said=/(zwei|drei|vier) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
+      const said=/(zwei|drei|vier|fünf) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(said){
         const n=said[2]==='Wach'?s.match(/[0-7]/g).length:s.split({Schalter:'A',Tore:'D'}[said[2]]||'*').length-1
         assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
       }
     })
   }
+}
+for(const id of ['s0','s1','s2','s3','s4','s5','s6'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every topic the useful part comes first
+  const b=briefings.find(b=>b.id==='t'+i)
+  assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
+  if(i>0&&i<5)assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
+}
+{ // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
+  for(let phase=0;phase<600;phase+=7){
+    const g=create(missions[1]),go=(x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
+    Object.assign(g.player,{x:13,y:8});g.open=true;g.tick=phase
+    for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
+    go(12,9);for(let i=0;i<40;i++)step(g)
+    go(13,5);go(12,4);assert(!g.result,'seen in spite of the lure, start '+phase)
+  }
+}
+{ // The fourth mission: straight to the core in the court never works. After the lure it does from the side, not straight on.
+  // And the cores can be fetched in any order: whichever comes first, there is a way without the cloak.
+  const m=missions[3],from=(p,phase,...way)=>{
+    const g=create(m);Object.assign(g.player,{x:p[0],y:p[1]});g.tick=phase
+    for(const [x,y] of way){action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
+    return !g.result
+  }
+  for(let phase=0;phase<1680;phase+=29){
+    assert(from([7,13],phase,[9,12]),'way to the lure, start '+phase)
+    assert(!from([7,13],phase,[8,7],[7,13]),'straight, start '+phase)
+    assert(!from([8,12],phase,[9,12],[8,7]),'straight from the lure, start '+phase)
+    assert(from([8,12],phase,[9,12],[12,8],[8,7],[12,8]),'lure and side, start '+phase)
+  }
+  const cores=[[3,1],[13,1],[8,7],[2,13]]
+  for(const first of cores)assert(solve(m,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
+}
+// Flights without waiting, started at many moments: how many of a hundred arrive.
+function arrive(m,open,...way){
+  let ok=0
+  for(let i=0;i<334;i++){
+    const g=create(m);g.tick=1000+i*3;[g.player.x,g.player.y]=way[0]
+    if(open){g.open=true;for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)}
+    for(const [x,y] of way.slice(1)){action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
+    if(!g.result||g.result==='win')ok++
+  }
+  return ok/3.34
+}
+const about=(v,a,b,what)=>assert(v>=a&&v<=b,what+' '+v.toFixed())
+{ // The fifth mission: behind the wave every second start works, against it none. A tap never leads back over the long bridge.
+  const m=missions[4],wires=(open,a,b)=>{const g=create(m);g.open=open;[g.player.x,g.player.y]=a;return route(g,...b).filter(p=>m.rows[p.y][p.x]==='T').length}
+  about(arrive(m,false,[14,2],[4,2]),38,57,'with the wave')
+  assert.equal(arrive(m,false,[4,2],[14,2]),0)
+  about(arrive(m,false,[17,7],[17,3]),33,52,'first bridge')
+  assert.equal(wires(false,[14,2],[4,2]),9)
+  for(const p of [[4,2],[1,12],[9,6]])assert.equal(wires(true,p,[15,9]),2)
+}
+{ // The sixth: safe outside while the gates are closed, watched as soon as they are open, never hopeless.
+  const m=missions[5]
+  for(const [a,b] of [[[2,7],[8,2]],[[8,2],[12,7]],[[12,7],[8,11]],[[8,11],[13,2]],[[13,2],[4,0]]])assert.equal(arrive(m,false,a,b),100)
+  assert.equal(route(create(m),9,7),null)
+  for(const way of [[[4,0],[9,7]],[[13,2],[9,7]],[[9,7],[12,13]],[[13,2],[12,7],[13,2]],[[12,13],[8,11],[12,13]],[[4,0],[8,2],[4,0]]])about(arrive(m,true,...way),18,65,way.join(' > '))
+  assert.equal(arrive(m,true,[9,8],[9,7],[9,8]),100)
+  assert(solve(m,[[4,0],[13,2],[8,2],[12,7],[8,11],[9,7],[12,13]]),'too early must not mean lost')
 }
 // The stick: diagonals of the picture are the axes of the grid.
 assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])

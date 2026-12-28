@@ -21,11 +21,11 @@ export const missions = [
     ' ..##..5.#...*.',
     ' ...*....D..T..',
     '..B...##.###D##',
-    '...##..T.#L....',
+    '...##..T.#.....',
     '..3..H...#..2..',
     '.B..B..#.#.##..',
     '.....#...D...*.',
-    '.S.#...#.#.B.. ',
+    '.S.#...#.#.BL. ',
     '...#..A..#.... '
   ]},
   {name:'Das Zahlenschloss', pin:'417', rows:[
@@ -42,6 +42,62 @@ export const missions = [
     '....#..H.0...#..*.',
     '.S..#.N...B..#... ',
     '....#...##...#..  '
+  ]},
+  // Four cores in any order. Whoever flies straight to the one in the court is seen; the lure turns both of its
+  // guards to the south, then the way in from the east is free.
+  {name:'Der Kreuzgang', rows:[
+    '  ..........6..  ',
+    ' ..*....H....*.. ',
+    ' ...B........... ',
+    ' ..#.#.#.#.#B#.. ',
+    ' .......7....... ',
+    ' ..#.........#.. ',
+    ' .........B..... ',
+    ' ..#....*....#.4 ',
+    ' ....H.......... ',
+    ' ..#....7....#.. ',
+    ' ....B........H. ',
+    ' ..#.#.T.T.#.#.. ',
+    ' ........L...... ',
+    ' .*.3........... ',
+    '  .....S.E.....  '
+  ]},
+  // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
+  // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
+  {name:'Mit dem Strom', rows:[
+    ' ...            ... ',
+    '.....          .....',
+    '....ATTTTTTTTT......',
+    ' ...            .*. ',
+    ' ...             T  ',
+    ' ...             T  ',
+    ' .......7*       T  ',
+    '...0.......     ... ',
+    '...........    .....',
+    '....   ....    E..S.',
+    '...H   0..*    .... ',
+    '....   H...    T    ',
+    '.*.........    T    ',
+    '...0.......    .    ',
+    ' .....*...D.....    '
+  ]},
+  // Closed gates block the sight of the guards too. The last switch opens all of them at once.
+  {name:'Freie Sicht', rows:[
+    '   .A...         ',
+    '   .....         ',
+    '   .....*....A   ',
+    '   ...........   ',
+    '   ..##DDD##..   ',
+    ' ....#..7..#.... ',
+    ' ....#....4D.... ',
+    ' .S..#7..*.D*... ',
+    ' ....#.....D.... ',
+    ' ....#.5...#.... ',
+    '   ..##DDD##..   ',
+    '   .....*.....   ',
+    '   ...........   ',
+    '         ...E.   ',
+    '         .....   '
   ]}
 ]
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
@@ -79,8 +135,9 @@ export function validate(l) {
 }
 // Replays store the fields that were tapped, so an old one needs the old way finding (rules 1).
 // 1: first version. 2: routes avoid live wires. 3: guards notice faster the nearer they
-// are, the cloak has one charge and only a data core fills it again.
-export const RULES=3
+// are, the cloak has one charge and only a data core fills it again. 4: a lure takes a moment to
+// turn heads, so there is time to leave, and holds them longer.
+export const RULES=4
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
@@ -110,7 +167,7 @@ export function positionGuards(g){
       const dx=g.lure.x-p.cx,dy=g.lure.y-p.cy
       if(Math.hypot(dx,dy)<6){
         const diff=Math.atan2(dy,dx)-p.angle
-        const turn=Math.min(1,(g.lure.until-g.tick)/24,(g.tick-g.lure.start)/24)
+        const turn=Math.min(1,(g.lure.until-g.tick)/24,g.rules>3?Math.max(0,g.tick-g.lure.start-30)/40:(g.tick-g.lure.start)/24)
         p.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*turn
       }
     }
@@ -189,7 +246,7 @@ function arrive(g,p){
     g.events.push(g.open?'open':'switch')
   }else if(t==='L'&&!g.lures.has(k)){
     g.lures.add(k)
-    g.lure={x:p.x,y:p.y,start:g.tick,until:g.tick+255}
+    g.lure={x:p.x,y:p.y,start:g.tick,until:g.tick+(g.rules>3?360:255)}
     g.events.push('lure')
   }else if(t==='N'){g.note=true;g.events.push('note')}
   else if(t==='E'){

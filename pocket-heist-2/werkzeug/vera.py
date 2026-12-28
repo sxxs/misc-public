@@ -1,14 +1,15 @@
-"""Vera's picture: python vera.py <work folder> [frames] [samples]
+"""Vera's picture: python vera.py <work folder> [frames] [samples] [posen]
 Needs bpy (Blender as a Python package), numpy, Pillow. A few minutes on a CPU.
 
 She is no drone but the machine that sends them: a dark, heavy camera head on a neck of cables, one large amber optic,
 two small sensors beside it, a slot of lights that speaks. A loop of slow head movements is rendered as one strip,
-art/vera.webp. Where optic and slot are in each frame is printed, briefing.js needs it. The bad picture is made there.
+art/vera.webp; with 'posen' (always 24 frames) the moods, art/vera2.webp: tired 0-7, looking past the camera 8-13, alarmed 14-17,
+moved 18-23. For these she has a lid of steel in front of the optic. Where optic and slot are in each frame is printed, briefing.js needs it. The bad picture is made there.
 """
 import bpy, math, os, random, sys
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view as wtc
-W = sys.argv[1]; N = int((sys.argv + ['', '16'])[2] or 16) if len(sys.argv) > 2 else 16; SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 48; SIZE = 288
+W = sys.argv[1]; N = int((sys.argv + ['', '16'])[2] or 16) if len(sys.argv) > 2 else 16; SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 48; SIZE = 288; POSEN = 'posen' in sys.argv
 os.makedirs(W, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; r = random.Random(4)
 
 def mat(name, col, metal=.6, rough=.5, glow=0, wear=0):
@@ -79,13 +80,28 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; next(n for n in 
 cam = bpy.data.cameras.new('cam'); cam.lens = 55; cam.dof.use_dof = True; cam.dof.focus_distance = 5.0; cam.dof.aperture_fstop = 1.2; co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co
 co.location = (.5, -5.6, .55); co.rotation_euler = (Vector((0, 0, .02)) - co.location).to_track_quat('-Z', 'Y').to_euler() # slightly from above, as cameras hang
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = .5
+def lid(h, tilt=0, below=False): # a steel plate that covers the optic down to the height h; tilted it looks sad or cross
+    R = .35; e = math.asin(max(-1, min(1, h / R))); k = 30; P = [(R * math.cos(e + (math.pi - 2 * e) * i / k), R * math.sin(e + (math.pi - 2 * e) * i / k)) for i in range(k + 1)]
+    if below: P = [(x, -z) for x, z in P][::-1]
+    n = len(P); m = bpy.data.meshes.new('lid'); m.from_pydata([(x, 0, z) for x, z in P] + [(x, -.05, z) for x, z in P], [], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)])
+    o = bpy.data.objects.new('lid', m); sc.collection.objects.link(o); put(o, DARK, .008); o.location = OPT + Vector((0, -.24, 0)); o.rotation_euler = (0, tilt, 0); o.hide_render = True; return o
+def pose(i): # pitch, roll, yaw, forward, sink, lids
+    if not POSEN: a = i / N * 2 * math.pi; return .05 * math.sin(a * 2 + 1), .045 * math.sin(a + .6), .27 * math.sin(a) + .06 * math.sin(a * 3), 0, .02 * math.sin(a * 2), []
+    if i < 8: a = i / 8 * 2 * math.pi; return .2 + .07 * math.sin(a), .13 + .02 * math.sin(a + 1), .1 * math.sin(a), 0, -.1 - .03 * math.sin(a), ['tief' if i in (2, 3) else 'halb'] # nods off
+    if i < 14: a = (i - 8) / 6 * 2 * math.pi; return -.06 + .03 * math.sin(a), -.07 + .03 * math.sin(a), .62 + .1 * math.sin(a), .05, 0, ['oben', 'unten'] # who is that?
+    if i < 18: return (-.16, -.1, -.2, .02)[i - 14], (.05, -.07, .02, .08)[i - 14], (-.42, .1, .42, -.12)[i - 14], .1, .04, []
+    a = (i - 18) / 6 * 2 * math.pi; return .1 + .02 * math.sin(a), .15 + .03 * math.sin(a), .1 + .05 * math.sin(a + 1), .5 + .06 * math.sin(a), -.02, ['traurig'] # closer to the camera than she has to be
+LIDS = dict(halb=lid(.06), tief=lid(-.12), oben=lid(.13, -.12), unten=lid(.14, 0, True), traurig=lid(.15, .3)) if POSEN else {}
+if POSEN: N = 24
 orte = []
-for i in range(N):
-    a = i / N * 2 * math.pi; head.rotation_euler = (.05 * math.sin(a * 2 + 1), .045 * math.sin(a + .6), .27 * math.sin(a) + .06 * math.sin(a * 3)); head.location.z = .02 * math.sin(a * 2)
+for i in map(int, os.environ.get('NUR', '').split() or range(N)):
+    x, y, z, vor, tief, zu = pose(i); head.rotation_euler = (x, y, z); head.location = (0, -vor, tief)
+    for k, o in LIDS.items(): o.hide_render = k not in zu
     bpy.context.view_layer.update(); f = lambda p: [round(v, 3) for v in (lambda q: (q.x, 1 - q.y))(wtc(sc, co, head.matrix_world @ Vector(p)))]
     orte.append([*f(OPT + Vector((0, -.22, 0))), *f(SL[0]), *f(SL[-1])]); sc.render.filepath = f'{W}/v{i:02}.png'; bpy.ops.render.render(write_still=True)
+if 'NUR' in os.environ: sys.exit() # a look at single frames
 from PIL import Image
 streifen = Image.new('RGB', (SIZE * N, SIZE))
 for i in range(N): streifen.paste(Image.open(f'{W}/v{i:02}.png').convert('RGB'), (i * SIZE, 0))
-if N > 4: streifen.save(os.path.dirname(os.path.abspath(__file__)) + '/../art/vera.webp', quality=82, method=6)
+if N > 4: streifen.save(os.path.dirname(os.path.abspath(__file__)) + '/../art/vera' + ('2' if POSEN else '') + '.webp', quality=82, method=6)
 print('ORTE', str(orte).replace(' ', ''))

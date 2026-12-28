@@ -8,9 +8,9 @@ const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return
 const limiter=ctx.createDynamicsCompressor()
 limiter.threshold.value=-9;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18
 limiter.connect(ctx.destination)
-const master=gain(1,limiter),effects=gain(.9,master),speech=gain(1.15,master),beds=gain(1,master)
+const master=gain(1,limiter),room=gain(1,master),effects=gain(.9,room),speech=gain(1.7,master),beds=gain(1,room) // all but her voice is in the room
 const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or somebody speaks
-veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(master)
+veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(room)
 const score=gain(.8,veil)
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
@@ -18,13 +18,13 @@ const sounds=['click','setzen','weg','drehen','taste','nein','start','kern1','ke
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const loops=['schweben','wache','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
 const level={click:.32,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
-  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22}
+  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22}
 const bank={}
 let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.2') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.4') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -40,7 +40,7 @@ function loop(key,to,when=ctx.currentTime){
 }
 export const load=()=>pending??=(async()=>{
   await Promise.all([...sounds,...loops].map(k=>fetchSound(k,'sfx/'+k+'.mp3')))
-  await Promise.all(stems.map(k=>fetchSound(k,'musik/'+k+'.mp3')))
+  await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(k,'musik/'+k+'.mp3')))
   if(stems.every(ready)){
     const when=ctx.currentTime+.08
     parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(k,g,when);return [k,g]}))
@@ -60,12 +60,21 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
   if(!ready(k)){if(k==='click')load();return}
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
-  s.playbackRate.value=rate*(/^kern|sieg|notiz|koeder/.test(k)?1:.97+Math.random()*.06)
+  s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder/.test(k)?1:.97+Math.random()*.06)
   const g=gain(volume*(level[k]??.6),effects)
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
   }else s.connect(g)
-  s.start()
+  s.start(0,/^triumph/.test(k)?EDGE:0)
+}
+// The keys of a telephone: two pure tones each.
+export function tone(key){
+  if(!on||ctx.state!=='running')return
+  const k='123456789*0#'.indexOf(key),now=ctx.currentTime,g=gain(0,effects)
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.008);g.gain.setValueAtTime(.07,now+.13);g.gain.linearRampToValueAtTime(0,now+.16)
+  for(const f of [[697,770,852,941][Math.floor(k/3)],[1209,1336,1477][k%3]]){
+    const o=ctx.createOscillator();o.frequency.value=f;o.connect(g);o.start(now);o.stop(now+.2)
+  }
 }
 export const audioEnabled=()=>on
 export function enable(v){
@@ -75,7 +84,7 @@ export function enable(v){
 }
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
-const scenes={menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.34,0,1200,0],rest:[.28,0,900,0]}
+const scenes={menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.34,0,1200,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
 let state='',calm=0
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 export function music(scene,alarm=0,cloak=false){
@@ -86,7 +95,7 @@ export function music(scene,alarm=0,cloak=false){
   const next=scene+danger+cloak
   if(next===state)return
   const [bed,drums,bright,home]=scenes[scene]
-  aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:.5)
+  aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:scene==='glory'?.12:.5)
   aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*1.2:drums,danger?.06:.35)
   aim(parts.alarm.gain,danger?.62:0,danger?.05:.55)
@@ -150,6 +159,7 @@ export function hush(){
   if(playing){
     const {source,g}=playing
     playing=null
+    aim(room.gain,1,.5)
     aim(g.gain,0,.03)
     try{source.stop(ctx.currentTime+.2)}catch{}
   }
@@ -162,7 +172,9 @@ export function speak(id,from=0){
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
   source.buffer=b;source.connect(g);source.start(0,from)
-  playing={source,g}
+  const mine=playing={source,g}
+  aim(room.gain,id[0]==='s'?.26:.5,.12) // everything steps back while she speaks, a fanfare most of all
+  source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }
 const bins=new Uint8Array(listen.frequencyBinCount)
