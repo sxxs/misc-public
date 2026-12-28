@@ -8,7 +8,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(n=>{for(const k of ['film','film1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
+  await context.addInitScript(n=>{for(const k of ['film','dach','film1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -139,6 +139,26 @@ async function back(){
   console.log('back ok')
 }
 // The editor gives a guard three cores and takes them back.
+async function cheer(){ // whoever taps during the cheering still gets BRAVO and hears Vera, also on a slow line
+  const {page,until,errors,picture}=await open(1180,820,1)
+  await page.route('**/stimme/s1.mp3*',async r=>{await new Promise(f=>setTimeout(f,4000));await r.continue()})
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(700)
+  await page.tap('[data-id=skip]');await until(s=>s.tick>0,'mission runs')
+  await page.evaluate(()=>{
+    let from;window.word=0;window.heard=0
+    const look=()=>{
+      if(document.querySelector('#glory h2')){from??=performance.now();window.word=performance.now()-from}
+      if(window.heist().voice>.02)window.heard++
+      requestAnimationFrame(look)
+    }
+    look();window.heist.win()
+  })
+  await until(s=>s.glory>1,'cheering');await page.touchscreen.tap(500,400);await page.touchscreen.tap(520,410)
+  await page.waitForSelector('#glory h2',{timeout:9000});await page.waitForTimeout(500);await picture('bravo')
+  await page.waitForSelector('dialog[open] [data-id=mission-2]',{timeout:20000})
+  await page.waitForFunction(()=>window.heard>5,null,{timeout:9000})
+  assert(await page.evaluate(()=>window.word)>900,'BRAVO can be read');assert.deepEqual(errors,[]);console.log('cheer ok')
+}
 async function load(){
   for(const [w,h] of [[390,844],[1180,820]]){
     const {page,see,until,errors,picture}=await open(w,h)
@@ -151,5 +171,5 @@ async function load(){
   }
   console.log('load ok')
 }
-await Promise.all([play,edit,key,back,load].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,edit,key,back,cheer,load].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

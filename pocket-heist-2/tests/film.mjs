@@ -10,7 +10,7 @@ async function ranged(r){
   return r.fulfill({status:206,contentType:'video/mp4',body:all.subarray(from),
     headers:{'Accept-Ranges':'bytes','Content-Range':'bytes '+from+'-'+(all.length-1)+'/'+all.length}})
 }
-const [address='http://localhost:8123/pocket-heist-2/',folder]=process.argv.slice(2)
+const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv.slice(2)
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 async function open({route,store={},hash='',width=1180,height=820}={}){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
@@ -27,22 +27,34 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
     gone:()=>page.waitForFunction(()=>!document.querySelector('#film'),null,{timeout:9000}),
     menu:()=>page.waitForSelector('dialog[open] [data-id=mission-0]',{timeout:9000})}
 }
-const upto=n=>Object.fromEntries([['film',true],...Array.from({length:n},(_,i)=>['won'+i,true])])
+const upto=n=>Object.fromEntries([['film',true],['dach',true],...Array.from({length:n},(_,i)=>['won'+i,true])])
 const tests={
   async thieves(){ // the first film between missions: after mission 6, at once, only once
     const t=await open({store:upto(5)}),{page}=t,seen=()=>page.evaluate(()=>localStorage.getItem('heist2.film1'))
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 6')
     await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
     await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
-    await page.waitForSelector('dialog[open] [data-id=mission-6]',{timeout:20000});assert.match(await page.textContent('dialog'),/Bravo/)
+    await page.waitForSelector('dialog[open] [data-id=mission-6]',{timeout:60000});assert.match(await page.textContent('dialog'),/Bravo/)
     await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-6]');await t.running()
     await t.video(v=>{v.currentTime=5.6});await page.waitForFunction(()=>/Drei Felder voll/.test(document.querySelector('#film p').textContent));await t.picture('diebe')
     await t.video(v=>{v.currentTime=46.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film1')==='true')
     await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     assert.equal(await seen(),'true');assert.deepEqual(t.errors,[])
   },
+  async roof(){ // the small scene after mission 3
+    const t=await open({store:{film:true,won0:true,won1:true}}),{page}=t
+    await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('dialog [data-id=see-dach]'),'not announced')
+    await page.tap('dialog [data-id=mission-2]');await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 3')
+    await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
+    await page.waitForSelector('dialog[open] [data-id=mission-3]',{timeout:60000});await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-3]');await t.running()
+    await t.video(v=>{v.currentTime=8});await page.waitForFunction(()=>/Da oben ist Weltall/.test(document.querySelector('#film p').textContent));await t.picture('dach')
+    await t.video(v=>{v.currentTime=11.3});await page.waitForFunction(()=>localStorage.getItem('heist2.dach')==='true')
+    await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+    await t.enter();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-dach]'));assert.deepEqual(t.errors,[])
+  },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
-    const t=await open({store:{film:true,won7:true}}),{page}=t
+    const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))
     await page.tap('dialog [data-id=mission-7]');await t.running();await page.waitForTimeout(500);await page.tap('#film button');await t.gone()
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
@@ -131,5 +143,5 @@ const tests={
     assert.deepEqual(t.errors,[])
   }
 }
-await Promise.all(Object.entries(tests).map(async([name,f])=>{await f();console.log(name+' ok')}))
+await Promise.all(Object.entries(tests).filter(([n])=>!only||n===only).map(async([name,f])=>{await f();console.log(name+' ok')}))
 await browser.close()

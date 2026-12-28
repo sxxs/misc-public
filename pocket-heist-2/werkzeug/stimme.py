@@ -5,6 +5,7 @@ render: Qwen3-TTS (Apache 2.0) clones vera.flac for every new line of ../briefin
         Qwen3-TTS-12Hz-1.7B-VoiceDesign from the description below, so she stays the same person.
 finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound held in short steps) and sends her through a radio. Writes ../klang/stimme/<id>.mp3 and the times into briefings.js. The mood of a briefing decides pitch, speed and pauses, its 'do' what else is heard in her room.
 check:  a speech recogniser writes down what it hears.
+NUR='s5 s7' limits finish to these briefings.
 """
 import hashlib, json, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -92,9 +93,9 @@ def fein(x, sr, art=''):
     return y / np.sqrt((y[np.abs(y) > .02 * np.abs(y).max()] ** 2).mean()) * .1
 def zeile(ta): return fein(*sf.read(roh(ta[0])), ta[1])
 if 'finish' in was:
-    rng = np.random.default_rng(1)
-    with ProcessPoolExecutor(4) as pool: PAAR = [(l['text'], b.get('mood', '')) for b in B for l in b['lines']]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
-    for b in B:
+    rng = np.random.default_rng(1); NUR = os.environ.get('NUR', '').split(); C = [b for b in B if not NUR or b['id'] in NUR]
+    with ProcessPoolExecutor(4) as pool: PAAR = [(l['text'], b.get('mood', '')) for b in C for l in b['lines']]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
+    for b in C:
         teile, p = [], .3
         for l in b['lines']:
             x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)

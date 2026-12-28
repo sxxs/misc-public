@@ -4,13 +4,17 @@
 // source: raise the number when a film was rendered again. lines: subtitles in seconds of the film [from, to, text],
 // in step with the voice. known: from this second on the story is told and the film counts as seen.
 export const films={
-  film:{title:'Vorspann',source:'film/vorspann.mp4?v=1',known:29,lines:[
+  film:{title:'Vorspann',source:'film/vorspann.mp4?v=2',known:29,lines:[
     [11.2,13.74,'Einheit eins, aufwachen.'],
     [13.9,16.35,'Du bist, ähm, abgestürzt.'],
     [17.2,18.7,'Ganz von allein.'],
     [25.2,26.85,'Ich hole dich zurück.'],
     [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
     [32.6,35.36,'Dann durch das grüne Tor.']
+  ]},
+  dach:{title:'Auf dem Dach',after:2,source:'film/dach.mp4?v=1',known:11,lines:[
+    [7.21,9.74,'Da oben ist Weltall. Da kannst du nicht fliegen.'],
+    [10.37,13,'Drei Kerne in den Kasten. Dann ziehe ich dich hoch.']
   ]},
   film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=2',known:46,lines:[
     [5.3,7.39,'Drei Felder voll. Ich hole dich ab.'],

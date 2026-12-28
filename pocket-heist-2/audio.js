@@ -24,7 +24,7 @@ let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.9') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.10') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -156,6 +156,7 @@ export function creak(){ // somewhere in the station something large settles, bl
 }
 // ------------------------------------------------------------------ voice
 export function hush(){
+  due=null
   if(playing){
     const {source,g}=playing
     playing=null
@@ -166,9 +167,12 @@ export function hush(){
 }
 export const fetchVoice=id=>fetchSound('v'+id,'stimme/'+id+'.mp3')
 // Starts the recording from a given second. False: play on with subtitles only.
-export function speak(id,from=0){
+let due=null
+// wait: a voice that is still on its way speaks as soon as it has arrived.
+export function speak(id,from=0,wait=false){
   hush()
   const b=ready('v'+id)
+  if(!b&&wait&&on){due=id;Promise.resolve(fetchVoice(id)).then(()=>{if(due===id)speak(id)})}
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
   source.buffer=b;source.connect(g);source.start(0,from)

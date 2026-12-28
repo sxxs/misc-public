@@ -3,12 +3,12 @@ import {create,missions,action,step,at,validate,dirs,solid,trap} from './engine.
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
-import {tone,speak,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {tone,speak,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {film,films,prepare} from './film.js'
 
-const V='2.9.0'
+const V='2.10.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -181,6 +181,7 @@ function begin(){
   briefing?.stop();briefing=null
   view.follow(view.natural)
   hud();sound('start')
+  fetchVoice(WORDS[missions.indexOf(level)]||'s3') // what she says at the end is there before it is needed
   if(!read('intro2',false)){
     toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
     clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
@@ -288,16 +289,17 @@ function celebrate(dt){
   if(glory.t>glory.end+1.4)comment(glory.id)
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
-function comment(id){if(!said){said=briefingText(id);speak(id)}} // once, also for those who tap the cheering away
+function comment(id){if(!said){said=briefingText(id);speak(id,0,true)}} // once, also for those who tap the cheering away
 function uncheer(){
   glory=null;view.cheer(null)
   $('#glory').innerHTML='';document.body.classList.remove('cheering')
 }
-// A tap or a key shortens it. The dialog comes a moment later, so that the same tap does not press a button there.
+// A tap or a key shortens it: first straight to the word, which always gets its time, then on to the dialog. The dialog comes a moment later, so that the same tap does not press a button there.
 for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(!glory)return
   e.stopPropagation();e.preventDefault()
-  if(glory.t>.9)glory.t=Math.max(glory.t,glory.end+2.7)
+  if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
+  else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=missions.indexOf(level)
@@ -350,7 +352,7 @@ document.addEventListener('click',async e=>{
       break
     case 'help':help();break
     case 'missions':options();break
-    case 'see-film':case 'see-film1':if(!cinema(id.slice(4),options))options();break
+    case 'see-film':case 'see-dach':case 'see-film1':if(!cinema(id.slice(4),options))options();break
     case 'replays':listRuns();break
     case 'home':setup('preview',mode==='edit'?missions[0]:level);break
     case 'leave':setup('preview',validate(level)?missions[0]:structuredClone(level));break
@@ -712,7 +714,7 @@ window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
-  camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,result:g.result,where:(x,y)=>view.screen({x,y})})
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)
   Object.assign(g.player,g.objects.find(o=>o.t==='E'),{t:'S'});g.path=[];g.result='win';finish()
