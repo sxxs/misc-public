@@ -12,7 +12,7 @@ export const films={
     [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
     [32.6,35.36,'Dann durch das grüne Tor.']
   ]},
-  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=1',known:46,lines:[
+  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=2',known:46,lines:[
     [5.3,7.39,'Drei Felder voll. Ich hole dich ab.'],
     [13.13,14.81,'Halt. Erst wird gefeiert.'],
     [37.84,39.73,'Jemand hat unsere Kerne gestohlen.'],
