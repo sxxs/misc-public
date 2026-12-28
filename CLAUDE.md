@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.11.1)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.12.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -115,9 +115,11 @@ Asymmetric 2-player stealth strategy game.
 - Drag to paint walls (architect mode)
 - No panning (auto-scale to fit screen)
 
-### Pocket Heist 2 (folder `pocket-heist-2`)
+### Einheit Eins (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.11.1). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne".
+
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.12.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)

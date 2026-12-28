@@ -1,4 +1,4 @@
-"""Builds the sound effects of Pocket Heist 2 from recordings: python geraeusche.py <work folder> [only these names]
+"""Builds the sound effects of Einheit Eins from recordings: python geraeusche.py <work folder> [only these names]
 Needs numpy, scipy, soundfile, ffmpeg. Every source is CC0: SFX Kit by Wyzowl (names) and clips of FSD50K / Freesound (numbers), see ../klang/QUELLEN.md.
 A sound is a stack of layers: a mechanical body, something that rings, sometimes air or bass. All of them stand in the same concrete room.
 """

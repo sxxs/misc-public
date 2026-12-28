@@ -1,7 +1,7 @@
 // Bundle the static game for file:// play, without requiring npm packages.
 import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-const out=process.argv[2]||'Pocket-Heist-2.html'
+const out=process.argv[2]||'Einheit-Eins.html'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const read=path=>readFileSync(root+path,'utf8')
 function data(path){

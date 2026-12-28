@@ -8,7 +8,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 
-const V='2.11.1'
+const V='2.12.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -41,7 +41,7 @@ const tablet=!navigator.standalone&&(/iPad/.test(navigator.userAgent)||/Macintos
 const wide=!navigator.standalone&&(document.fullscreenEnabled||phone)
 let leaving=false
 function top(){
-  $('header').innerHTML='<button data-id="title" class="brand" aria-label="Pocket Heist 2, zum Startbildschirm"><img alt="" src="logo.svg">POCKET HEIST <b>2</b></button>'+
+  $('header').innerHTML='<button data-id="title" class="brand" aria-label="Einheit Eins, zum Startbildschirm"><img alt="" src="logo.svg">EINHEIT <b>EINS</b></button>'+
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Editor'],['replays','clapperboard','Replays']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
     (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
@@ -177,7 +177,7 @@ function welcome(on){
   if(g.objects.length){g=create({name:'',rows:['     ','     ','     ']});view.load(g)} // no station in the haze
   // No browser plays sound before the first touch: that touch opens the screen, and the music is there with it.
   box.classList.toggle('asleep',audioEnabled()&&!awake())
-  box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANNS</div><h1>POCKET HEIST <b>2</b></h1><button class="tap" data-id="wake">Tippen zum Starten</button>'+
+  box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Editor','Editor','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
     '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
@@ -258,7 +258,7 @@ function listRuns(){
     '<p>Hier erscheinen deine letzten zwölf abgeschlossenen Läufe. Du kannst auch den Replay-Code der anderen Person laden.</p>')+
     btn('load','link','Code laden','Code laden')+'</div>')
 }
-const built='Idee und Spielleitung: Dominik Herrmann. Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a>')
+const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a>')
 function help(){
   show('help','Handbuch','So geht es',`<div class="manual">
     <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
@@ -269,7 +269,7 @@ function help(){
     </section><section><h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     </section><section><h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
     </section><section><h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    </section></div><p class="credits">${built}</p><small>Version ${V} · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+    </section></div><p class="credits">Idee und Spielleitung: Dominik Herrmann. ${built}</p><small>Version ${V} · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
   const code=encode(payload)
@@ -278,7 +278,7 @@ function share(payload){
     return
   }
   show('share',payload.moves?'Lauf zurückschicken':'Zu zweit spielen',payload.moves?'Replay teilen':'Level teilen',
-    '<p>Schicke den Code an die andere Person. Sie öffnet „Code laden“ in Pocket Heist 2. Der Link funktioniert bei Zugriff auf diese Spieladresse.</p><div class="stack"><textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>'+
+    '<p>Schicke den Code an die andere Person. Sie öffnet „Code laden“ in Einheit Eins. Der Link funktioniert bei Zugriff auf diese Spieladresse.</p><div class="stack"><textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>'+
     btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p>')
 }
 function load(){
@@ -294,7 +294,7 @@ function adopt(code){
   for(const k of list)store(k,true)
 }
 function install(){
-  show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Pocket Heist 2 dort.</p>'+
+  show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Einheit Eins dort.</p>'+
     (standing()==='STAND.'?'':'<p>Dort beginnt ein eigener Spielstand. Mit diesem Code nimmst du deinen mit:</p><div class="stack"><textarea id="code" readonly hidden aria-label="Spielstand">'+standing()+'</textarea>'+btn('stand','copy','Spielstand kopieren','Spielstand kopieren')+'<small id="feedback"></small></div>'))
 }
 function openPayload(obj){
@@ -477,7 +477,7 @@ document.addEventListener('click',async e=>{
       const code=$('#code').value
       const url=location.href.split('#')[0]+'#'+code
       if(id==='send'){
-        try{await navigator.share({title:'Pocket Heist 2',text:code})}catch{}
+        try{await navigator.share({title:'Einheit Eins',text:code})}catch{}
         break
       }
       try{await navigator.clipboard.writeText(id==='copy'?code:url);$('#feedback').textContent='Kopiert!'}

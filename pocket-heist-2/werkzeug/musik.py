@@ -1,4 +1,4 @@
-"""Composes and renders the score of Pocket Heist 2: python musik.py <work folder>
+"""Composes and renders the score of Einheit Eins: python musik.py <work folder>
 Instruments, room and mix: orchester.py. Needs mido, numpy, scipy, fluidsynth, ffmpeg and the sound library MuseScore General (MIT, package musescore-general-soundfont).
 
 Far out in space: slow, wide, open fifths, nothing chromatic, no swing, no plucked bass. (The first score sounded like James Bond.)

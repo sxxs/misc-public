@@ -1,4 +1,6 @@
-# Pocket Heist 2
+# Einheit Eins
+
+Unterzeile: Nur noch drei Kerne. Hieß bis 2.11 „Pocket Heist 2“. Ordner, Adresse, Speicherschlüssel (`heist2.`) und Codes (`PH2-`) behalten den alten Namen, damit Links und Spielstände gültig bleiben.
 
 Eigenständiges, statisches Browserspiel für zwei Personen. Öffne das Verzeichnis über HTTP, etwa mit `python3 -m http.server 8000`. Alternativ erzeugt `node offline.mjs` eine HTML-Datei zum Öffnen per Doppelklick. Node 22.12+ genügt, npm-Pakete sind nicht erforderlich.
 
