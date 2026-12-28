@@ -13,7 +13,7 @@ const FRESH = () => ({ done: {}, deaths: 0, hat: '', own: [], day: {}, tower: 0,
 const save = Object.assign(FRESH(), read(KEY) || {}); save.akte = Object.assign(AK.blank(), save.akte);
 if (!save.akte.v) { save.akte.v = 2; save.akte.k = save.akte.z = save.akte.f = 0; }   // before 3.3.3 these three were counted wrongly
 let alt = false, voll = false;                       // alt: another tab has written this save, so this one must not write any more
-const store = () => { if (alt) return false; try { TApp.set(KEY, JSON.stringify(save)); if (leute.list.length > 1 || leute.list[0].n) TApp.set(LEUTE, JSON.stringify(leute)); return true; } catch (e) { if (!voll && G.mode !== 'editor') { voll = true; say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } return false; } };
+const store = () => { if (alt) return false; try { TApp.set(KEY, JSON.stringify(save)); if (leute.list.length > 1 || leute.list[0].n) TApp.set(LEUTE, JSON.stringify(leute)); dispatchEvent(new Event('spielstand')); /* for the app, on the web nobody listens */ return true; } catch (e) { if (!voll && G.mode !== 'editor') { voll = true; say('Speicher voll. Ich merke mir jetzt nichts mehr.', 1); } return false; } };
 // The tab in front takes over what the other one has achieved and goes on writing; a tab in the back stops and reloads when it is looked at.
 function dazu(q) {
   for (const [i, d] of Object.entries(q.done)) { const m = save.done[i]; if (!m) save.done[i] = d; else { m.m |= d.m; m.d = Math.min(m.d, d.d); if (d.t < m.t) { m.t = d.t; m.g = d.g; m.h = d.h; } } }
@@ -199,7 +199,7 @@ function transEnd() {
 }
 const hatNow = () => { const h = HATS.find(x => x[0] === save.hat); return h && hatOk(h) ? save.hat : ''; };
 // ---- bug reports: level data + key presses. The simulation is deterministic, so tools/replay.js repeats the run exactly. ----
-const VERSION = '3.9.1', errs = [];
+const VERSION = '3.9.2', errs = [];
 addEventListener('error', e => { if (errs.length < 5) errs.push(String(e.message).slice(0, 200) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (errs.length < 5) errs.push('promise: ' + String(e.reason).slice(0, 200)); });
 const rle = a => { const o = []; for (let i = 0, j; i < a.length; i = j) { j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i] + '*' + (j - i)); } return o.join(' '); };
@@ -257,7 +257,7 @@ function stopDemo() { if (G.film) return filmEnd(); if (G.parts) { G.parts = nul
 let worker = null;
 function solve(level, onP) {
   if (worker) worker.terminate();
-  return new Promise(res => { try { worker = new Worker('solver.js?v=3.9.1'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
+  return new Promise(res => { try { worker = new Worker('solver.js?v=3.9.2'); } catch (e) { return res({ ok: false, err: 1 }); } const w = worker; let strict = false, found = null; const send = () => w.postMessage({ level: JSON.parse(JSON.stringify(level)), clumsy: !strict, ms: strict ? 20000 : 25000 });
     w.onmessage = e => { if (e.data.progress) { onP && onP(e.data.progress); return; } const r = e.data;
       if (r.ok) { const s = new Sim(level, { loud: false }); for (const i of fromProof(r.inputs.join(''))) s.step(i); r.valid = s.won; r.tight = strict && !found; if (!s.won && !strict) { found = r; strict = true; return send(); } w.terminate(); return res(r); }
       if (!strict) { strict = true; return send(); } w.terminate(); res(found || r); };

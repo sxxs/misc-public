@@ -18,7 +18,7 @@ misc-public/
 ├── hashcards-pwa/             # Spaced repetition flashcards (v1.0.0)
 ├── was-gibts/                 # Family meal decider PWA (v1.10.1)
 ├── trollchen/                 # Troll platformer, version 1 (uses the voice clips in trollchen2/speech)
-├── trollchen2/                # Troll platformer with solver and editor (v3.9.1)
+├── trollchen2/                # Troll platformer with solver and editor (v3.9.2)
 ├── beach/                     # Sandcastle & tide simulation game (v1.0.2)
 ├── wiai25-enhance/            # Static demo
 ├── uni-bamberg-wrapper/       # University website wrapper with CORS proxy
@@ -330,7 +330,7 @@ Family meal decider PWA (v1.10.1). Static, no server, no accounts.
 
 ### Kein Pony (`trollchen2/`, until 3.6 "Trollchen 2"; Trollchen is the hero)
 
-Troll platformer (v3.9.1), vanilla JS without a build step. Deterministic simulation shared by game,
+Troll platformer (v3.9.2), vanilla JS without a build step. Deterministic simulation shared by game,
 editor, solver and ghost. Read `trollchen2/CLAUDE.md` before changing levels or physics.
 
 **Do not change `trollchen2/` here.** It is a published copy, a script brings new versions from a repository of its own and
