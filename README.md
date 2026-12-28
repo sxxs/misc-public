@@ -16,20 +16,11 @@ Ein Würfel, sechs Formen und 192 Bauaufträge. Die nächste Form ist immer eine
 - „Papierjazz“ und Holzgeräusche mit getrennten Lautstärkereglern
 - Statische ES-Module, lokal eingebundene Schriften und Matter.js. Tests mit `node formidable/test.mjs` (Node 22.18+)
 
-### [Tipp dich raus!](ausreden/)
+### [Tipp dich raus!](https://tippdichraus.de/)
 
-Ein Papptheater für die Tastatur (früher „Ausreden“). Du bist nachts im Museum gelandet und redest dich mit immer neuen Ausreden heraus. Getippt werden ganze deutsche Sätze aus häufigen Wörtern.
+Ein Papptheater für die Tastatur: Du redest dich mit immer neuen Ausreden heraus und tippst dabei ganze deutsche Sätze. Hat ein [eigenes Repository](https://github.com/sxxs/tipp-dich-raus), hier liegen nur noch Weiterleitungen von der alten Adresse.
 
-**[Play](https://tippdichraus.de/)** | v0.22.1 (dreizehn Folgen)
-
-- Braucht eine richtige Tastatur
-- Folge 1 „Ich bin nicht hier“, danach zwölf weitere Folgen und das „Verhör“, das so lange weitergeht, bis die Lügen auffliegen
-- Verdacht steigt nur bei Pausen mitten im Satz, gemessen am eigenen Tempo
-- Gesprochene Figuren (vorab mit Qwen3-TTS erzeugt), vier Musikstücke zur Wahl, Lautstärken im Pausenmenü (Esc)
-- Fortschritt wird bei jedem Satz gespeichert, für jede Folge und jedes Kind getrennt, nur auf dem Gerät
-- Verzweigte Geschichte mit geheimen Szenen und zwei Enden
-- Eine Ausstellung über das eigene Tippen (Woche, Monat, Jahr) und 15 Bilder, die man sich verdient
-- [Seite für Erwachsene](https://tippdichraus.de/erwachsene.html): was geübt wird, Datenschutz, Namen löschen
+**[Play](https://tippdichraus.de/)**
 
 ### [Graf Langfinger](langfinger/)
 
