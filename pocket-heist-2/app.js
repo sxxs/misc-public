@@ -8,7 +8,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {film,films,prepare} from './film.js'
 
-const V='2.8.0'
+const V='2.9.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -18,6 +18,10 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
+if(!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
+  for(const k of '01234567x')if(read('funk'+k,0))store('funk'+k,0)
+  store('saetze',1)
+}
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
@@ -49,9 +53,9 @@ function hud(){
   }
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
   const brief='<section class="brief"><div class="overline">'+title+'</div><h1>'+esc(level.name)+'</h1>'+
-    '<div class="objective" id="cores">'+gem+' Datenkerne <strong></strong></div>'+
+    '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
     '<div class="objective">'+icon('log-out')+'Ausgang erreichen</div>'+
-    (level.rows.join('').includes('k')?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
+    (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
@@ -187,7 +191,7 @@ function options(){
   const last=reached()
   show('missions','Einsatzzentrale','Missionen','<div class="stack">'+missions.map((m,i)=>
     '<button data-id="mission-'+i+'" class="option"'+(i>last?' disabled':'')+'><span class="num">'+pad(i+1)+'</span><span class="details">'+m.name+
-    '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück'][i]+'</small></span>'+icon(i>last?'lock-keyhole':read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
+    '<small>'+['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille'][i]+'</small></span>'+icon(i>last?'lock-keyhole':read('won'+i,false)?'check':'chevron-right')+'</button>').join('')+
     btn('load','link','Code laden','Code laden')+btn('editor','pencil-ruler','Level bauen','Level bauen','primary')+Object.entries(films).filter(([,f])=>f.after===undefined||read('won'+f.after,false)).map(([id,f])=>btn('see-'+id,'film',f.title+' ansehen',f.title,'clean small')).join('')+'</div>')
 }
 function listRuns(){
@@ -198,13 +202,14 @@ function listRuns(){
 }
 function help(){
   show('help','Handbuch','So geht es',`
-    <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Acht fertige Missionen stehen zum Üben bereit.</p>
+    <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
     <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
-    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Datenkern lädt sie wieder auf.</p>
+    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p>
+    <h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
     <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     <h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
-    <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
+    <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
     <small>Version '+V+' · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
@@ -264,7 +269,7 @@ function digit(d){
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
 const great=()=>missions.includes(level)?[0,2].includes(missions.indexOf(level)):g.guards.length>3||g.total>4||g.tick>60*60
 const praise=()=>great()?'Voller Erfolg':'Bravo'
-const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8'] // what Vera says after each mission, s3 after a level from somebody else
+const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10'] // what Vera says after each mission, s3 after a level from somebody else
 function cheer(){
   const size=great()?3:2,k=missions.indexOf(level)
   glory={t:0,size,end:size>2?5.4:3,id:WORDS[k]||'s3'}
@@ -309,8 +314,8 @@ function finish(){
   if(win)comment(WORDS[num]||'s3')
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
-    '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Datenkerne</p>'+
-    (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Datenkern lädt sie auf.</p>')+
+    '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne</p>'+
+    (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. '+(level.rows.join('').includes('G')?'Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'Hinter einer Wache bist du sicher, bis sie sich dreht.')+'</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Kern lädt sie auf.</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -358,6 +363,7 @@ document.addEventListener('click',async e=>{
     case 'skip':begin();break
     case 'dial-#':case 'dial-*':case 'dial-0':case 'dial-1':case 'dial-2':case 'dial-3':case 'dial-4':case 'dial-5':case 'dial-6':case 'dial-7':case 'dial-8':case 'dial-9':call(id[5]);break
     case 'turn':edited(editor.turn(),'drehen');break
+    case 'fill':edited(editor.fill(),editor.loaded?'setzen':'weg');break
     case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
     case 'retry':play(true);break
@@ -557,7 +563,7 @@ window.addEventListener('keydown',e=>{
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
   else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
-  else if(!g.cloak){toast('Tarnung leer. Der nächste Datenkern lädt sie auf.');sound('nein',{volume:.5})}
+  else if(!g.cloak){toast('Tarnung leer. Der nächste Kern lädt sie auf.');sound('nein',{volume:.5})}
 }
 function walk(){
   if(mode!=='play'||g.path.length>1&&!keys.length)return
@@ -565,6 +571,7 @@ function walk(){
   const p=g.path[0]||g.player
   for(const d of keys.length?[controls[keys.at(-1)]]:push){
     const x=p.x+dirs[d][0],y=p.y+dirs[d][1]
+    if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return // it is just falling asleep: watch
     if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);ride();return}
   }
 }
@@ -588,18 +595,23 @@ function update(){
   step(g)
   if(cloaked===1)sound('enttarnt')
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
+  if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
+      Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
+    store('ruecken',true);toast('Der Rücken dieser Wache ist offen. Komm von hinten.')
+  }
   surroundings()
   for(const event of g.events){
     report(event)
+    if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
     if(event==='lure')toast('Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
-    if(event==='key')toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
+    if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
     if(event==='plug')toast('Eingesteckt. Gelbes Tor offen.')
     if(event==='pull')toast('Herausgezogen. Gelbes Tor zu.')
     if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
-    if(event==='locked')toast('Sammle zuerst alle Datenkerne.')
+    if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='pin'&&!r)askPin()
   }
   g.events=[]
@@ -609,6 +621,7 @@ const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koe
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
+  else if(event==='drain')sound('schalter',{rate:1.3,volume:.8})
   else if(event==='plug'){sound('schalter');sound('tor')}
   else if(event==='pull'){sound('schalter',{rate:.75});sound('tor',{rate:.72,volume:.8})}
   else if(event==='empty')sound('klemmt')
@@ -626,15 +639,22 @@ function surroundings(){
     if(n===0)sound('strom',heard(p,6))
     else if(n===177)sound('laden',heard(p,5))
   }
+  for(const b of g.guards)if(b.asleep){ // the moment of draining, see sleeper() and leaps() in view.js
+    const n=g.tick-b.asleep,j=(n-25)/10,p=heard({x:b.cx,y:b.cy},9)
+    if(b.back[j])sound(b.back[j]==='k'?'kern1':'kern'+(j+1),b.back[j]==='k'?{rate:.8}:{volume:.8})
+    if(n===22)sound('enttarnt',{rate:.62,...p})
+    if(n===87||n===186)sound('taste',{rate:1.9,volume:p.volume*.6,pan:p.pan})
+    if(n===240)sound('enttarnt',{rate:.42,volume:p.volume*.5,pan:p.pan})
+  }
   for(const b of g.guards){ // a patrol is heard when it begins to turn
-    if(b.length&&g.tick%(120+b.length*42)===68+b.length*42)sound(b.x%2?'dreh1':'dreh2',heard({x:b.cx,y:b.cy},7))
+    if(b.length&&!b.asleep&&g.tick%(120+b.length*42)===68+b.length*42)sound(b.x%2?'dreh1':'dreh2',heard({x:b.cx,y:b.cy},7))
   }
 }
 let was={x:0,y:0},pace=0
 function ambience(running,dt){
   const p=g.player,v=Math.min(1,Math.hypot(p.x-was.x,p.y-was.y)/Math.max(dt,.001)/3.7)
   was={x:p.x,y:p.y};pace+=(v-pace)*Math.min(1,dt*9)
-  const near=g.guards.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
+  const near=g.guards.filter(b=>!b.asleep).map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   machines(running,pace,near)
   creak()
 }
@@ -668,6 +688,7 @@ function frame(now){
       while(acc>=1&&!modal){update();acc--}
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
+    view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
     view.draw(time,dt)
   }else ambience(false,dt)
@@ -690,9 +711,9 @@ if(!linked&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
-if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],following:view.following,
+if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
   camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
-  for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x)
+  for(let i=0;i<g.total;i++)g.taken.add(2048+i)
   Object.assign(g.player,g.objects.find(o=>o.t==='E'),{t:'S'});g.path=[];g.result='win';finish()
 }

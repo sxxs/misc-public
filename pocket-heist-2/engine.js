@@ -127,6 +127,40 @@ export const missions = [
     '  ...         .Sk.',
     '              ... ',
     '               E  '
+  ]},
+  // From the front she sees you, from behind her cores are yours. Two guards walk in step: whoever passes the first
+  // at the right moment comes at the wrong one for the second, so a pause in the corner between them is needed.
+  {name:'Von hinten', cloak:false, backs:[[1,1,'***'],[11,4,'***']], rows:[
+    ' .     .....    ',
+    '.7.    .....    ',
+    ' ...  .#...     ',
+    '  .......2......',
+    '  ...  ....3..E.',
+    ' .S.   ..B......',
+    ' ...   .....    '
+  ]},
+  // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its
+  // corridor, measured with real alarm. No cloak for the same reason as in the eighth, it could even get you stuck.
+  {name:'Tür zu, die zweite', cloak:false, backs:[[4,12,'**k'],[16,14,'***']], rows:[
+    '     ######         ',
+    '     #*...#         ',
+    '     #..H.#         ',
+    '     #...*#######   ',
+    '     #0...#5.5.5#   ',
+    '     ##GGGGGGGGG##  ',
+    '  ................. ',
+    '.....1....       ...',
+    '.........F       .S.',
+    '......           .E.',
+    '......              ',
+    '......           .F.',
+    '....0...............',
+    '     #GGGGGGGGGGGG# ',
+    '     #7.7.7#1...1.# ',
+    '     #######......# ',
+    '           #......# ',
+    '           #......# ',
+    '           ######## '
   ]}
 ]
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
@@ -135,25 +169,30 @@ export function cells(l){
 }
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export const isGuard=t=>/^[0-7]$/.test(t)
+// Cores in the back of a guard: [x, y of the guard, one to three of * (loot) and k (key core)].
+const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)&&b.length===3&&
+  Number.isInteger(b[0])&&Number.isInteger(b[1])&&isGuard(at(l,b[0],b[1]))&&typeof b[2]==='string'&&/^[*k]{1,3}$/.test(b[2])&&
+  !backs.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFG]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
-  const tiles=l.rows.join('')
+  const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   if(tiles.split('S').length!==2||tiles.split('E').length!==2)return 'Platziere einen Start und einen Ausgang.'
-  if(!tiles.includes('*'))return 'Platziere mindestens einen Datenkern.'
+  if(!tiles.includes('*'))return 'Platziere mindestens einen Kern.'
   if(tiles.includes('D')&&!tiles.includes('A'))return 'Ein Tor braucht einen Schalter.'
   if(tiles.includes('P')&&(!tiles.includes('N')||!l.pin))return 'Das PIN-Tor braucht einen Hinweis und eine dreistellige PIN.'
   if(tiles.includes('G')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Ein gelbes Tor braucht eine Fassung und einen Schlüsselkern.'
   if(tiles.split('F').length>7)return 'Maximal sechs Fassungen pro Level.'
   if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Drohnen pro Level.'
-  if(!possible(create(l)))return 'Ausgang oder Datenkern unerreichbar. Prüfe Wege und Tore.'
+  if(!possible(create(l)))return 'Ausgang oder Kern unerreichbar. Prüfe Wege und Tore.'
 }
 // Can everything be reached, leaving guards and current aside? What lies in reach is always taken. The sockets are the
 // only thing that can be undone, so every way of filling them is tried.
 function possible(g){
   const todo=[{from:g.player,plugged:[],got:[]}],known=new Set(),count=t=>g.objects.filter(o=>o.t===t).length
+  const full=g.guards.filter(b=>b.back),reach=new Map(full.map(b=>[b,rear(g,b)]))
   while(todo.length){
     const {from,plugged,got}=todo.pop(),have=new Set(got),field=new Set()
     g.plugged=new Set(plugged)
@@ -170,13 +209,14 @@ function possible(g){
         if('*EANk'.includes(at(g.level,x,y)))have.add(key)
         for(const [dx,dy] of dirs)q.push({x:x+dx,y:y+dy})
       }
+      for(const b of full)if(reach.get(b).some(k=>field.has(k)))have.add(slot(b,0))
     }
-    if(g.objects.every(o=>!'*E'.includes(o.t)||have.has(o.y*32+o.x))&&g.objects.some(o=>o.t==='E'&&field.has(o.y*32+o.x)))return true
+    if(g.objects.every(o=>!'*E'.includes(o.t)||have.has(o.y*32+o.x))&&full.every(b=>!b.back.includes('*')||have.has(slot(b,0)))&&g.objects.some(o=>o.t==='E'&&field.has(o.y*32+o.x)))return true
     const name=[...g.plugged].sort()+'|'+Math.min(...field)+'|'+[...have].sort()
     if(known.has(name))continue
     known.add(name)
     if(known.size>4000)return false
-    const keys=g.objects.filter(o=>o.t==='k'&&have.has(o.y*32+o.x)).length-g.plugged.size
+    const keys=g.objects.filter(o=>o.t==='k'&&have.has(o.y*32+o.x)).length+full.reduce((n,b)=>n+(have.has(slot(b,0))?b.back.split('k').length-1:0),0)-g.plugged.size
     for(const o of g.objects){
       const k=o.y*32+o.x
       if(o.t!=='F'||!field.has(k))continue
@@ -186,6 +226,17 @@ function possible(g){
   }
   return false
 }
+// The fields from which the back of a guard comes within reach at some moment of its round.
+function rear(g,b){
+  const keys=new Set(),open={...g,open:true,unlocked:true,plugged:new Set(g.cables.values())}
+  for(open.tick=0;open.tick<700;open.tick+=2){
+    positionGuards(open)
+    for(let y=Math.round(b.cy)-2;y<b.cy+2;y++)for(let x=Math.round(b.cx)-2;x<b.cx+2;x++)if(!solid(open,x,y)&&behind(open,b,{x,y}))keys.add(y*32+x)
+  }
+  return [...keys]
+}
+// Cores from a back are counted in `taken` like all others, with numbers beyond those of the fields.
+const slot=(b,i)=>1024+(b.y*32+b.x)*4+i
 // Every yellow gate hangs on the socket nearest to it. Fields next to each other are one gate.
 function cables(objects){
   const to=new Map(),left=new Set(objects.filter(o=>o.t==='G')),sockets=objects.filter(o=>o.t==='F')
@@ -201,24 +252,26 @@ function cables(objects){
 // Replays store the fields that were tapped, so an old one needs the old way finding (rules 1).
 // 1: first version. 2: routes avoid live wires. 3: guards notice faster the nearer they
 // are, the cloak has one charge and only a data core fills it again. 4: a lure takes a moment to
-// turn heads, so there is time to leave, and holds them longer.
-export const RULES=4
+// turn heads, so there is time to leave, and holds them longer. 5: cores in the back of a guard.
+export const RULES=5
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
     const d=p.t%4,[dx,dy]=dirs[d]
     let length=0
     if(+p.t<4)while(length<3 && '.*TSHLkF'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
-    return {...p,d,dx,dy,length}
+    const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
+    return {...p,d,dx,dy,length,...back?{back,asleep:0}:{}}
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects),use:null,
-    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
+    total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   positionGuards(g)
   return g
 }
 export function positionGuards(g){
   for(const p of g.guards){
+    if(p.asleep)continue // stays where it was
     const cycle=120+p.length*42
     const phase=g.tick/cycle
     const u=(phase%1)*cycle
@@ -256,6 +309,11 @@ export function ray(g,p,a,max=p.range){
   return max
 }
 export const spread=.52
+// Is somebody one field behind this guard, with nothing in between?
+export function behind(g,b,p){
+  const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
+  return d>=.52&&d<=1.3&&Math.cos(a-b.angle)<-.5&&ray(g,b,a,d)>=d
+}
 export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   const start=g.path[0]||g.player
@@ -316,6 +374,14 @@ function plug(g){
   else if(g.keys){g.keys--;g.plugged.add(k);g.events.push('plug')}
   else g.events.push('empty')
 }
+function drain(g,b){ // everything in its back jumps out, and the guard sleeps for good
+  b.asleep=g.tick;b.from=Math.atan2(g.player.y-b.cy,g.player.x-b.cx)
+  // Whoever tapped the guard itself stops behind it: its face must not be hidden while it falls asleep.
+  const [q]=g.path,z=g.path.at(-1),p=g.player,on=q=>Math.hypot(q.x-b.cx,q.y-b.cy)<.6
+  if(z&&on(z)&&!'*kF'.includes(at(g.level,z.x,z.y)))g.path=[on(q)?{x:q.x-Math.sign(q.x-p.x),y:q.y-Math.sign(q.y-p.y)}:q]
+  for(const [i,t] of [...b.back].entries())if(t==='k')g.keys++;else{g.taken.add(slot(b,i));g.charge=g.level.cloak===false?0:1}
+  g.events.push('drain')
+}
 function arrive(g,p){
   const t=at(g.level,p.x,p.y),k=p.y*32+p.x
   if(t==='*'&&!g.taken.has(k)){
@@ -343,7 +409,9 @@ export function step(g){
   if(g.cloak)g.cloak--
   if(g.cool)g.cool--
   const p=g.player,q=g.path[0]
-  if(q){
+  // Sent straight at a guard with cores in its back, the thief waits one field before it until the back turns up.
+  const wait=q&&p.x%1===0&&p.y%1===0&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(q.x-b.cx,q.y-b.cy)<.6)
+  if(q&&!wait){
     if(solid(g,q.x,q.y)){g.pinPrompt=true;g.events.push('pin');return}
     const d=dist(q,p),speed=1/16
     if(d<=speed){
@@ -359,6 +427,8 @@ export function step(g){
   g.hidden=at(g.level,tile.x,tile.y)==='H'
   let near=Infinity // how close the nearest guard is that sees the thief
   for(const b of g.guards){
+    if(b.asleep)continue
+    if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
     if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)near=Math.min(near,d)
@@ -368,5 +438,6 @@ export function step(g){
   const fast=near<1.6?5:near<2.6?3:2
   g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))
   if(g.alarm>=40)g.result='caught'
+  if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E')g.result='win' // the last cores came to the exit
   if(g.result)g.events.push(g.result)
 }

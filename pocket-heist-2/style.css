@@ -115,7 +115,8 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 .vera .overline{color:#ffb45e}
 .vera p{font-size:clamp(17px,2vw,21px);line-height:1.4;color:#eef8fb;margin:7px 0 0;min-height:2.8em}
 .call{color:var(--accent);border-color:#ffae3280}
-.tools .chosen{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px}
+.tools .chosen{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px;flex-wrap:wrap;position:sticky;bottom:-13px;background:#0b141e;padding-bottom:10px;margin-bottom:0}
+.tools .chosen button{white-space:nowrap}
 @media(max-width:590px){.vera{gap:10px;padding:10px;flex-wrap:wrap}.vera canvas{width:112px;height:84px}.vera p{font-size:16px;margin-top:3px;min-height:4.2em}.vera button{width:100%}}
 @media(max-height:740px){:root{--head:62px}.brief{top:calc(var(--head) + 15px)}h1{font-size:36px;margin-bottom:9px}.objective{margin:6px 0;font-size:14px}.start button{height:54px}.left,.center,.right{bottom:16px}}
 @media(max-width:980px){
@@ -142,6 +143,7 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .tools{inset:auto 10px calc(74px + env(safe-area-inset-bottom));width:auto;padding:7px;overflow:visible}
   .tools .heading{width:43%;margin:0}
   .tools .row{position:absolute;right:6px;top:7px;width:52%}
+  .tools .chosen{position:static;width:auto;margin:6px 0 0;padding:6px 0 0;background:none}
   .tools .palette{display:flex;overflow:auto;scrollbar-width:thin;margin-top:6px}
   .palette button{min-width:max-content}
   .tools p{font-size:12px;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

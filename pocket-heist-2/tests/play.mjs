@@ -17,7 +17,9 @@ const paths=[
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
   [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]],
   [[7,7],[1,6,1],[2,1],[1,6,1],[11,6,1],[9,0],[15,1],[14,2],[14,7]],
-  [[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]]
+  [[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]],
+  [[1,1],[11,4],[14,4]],
+  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[18,9]]
 ]
 function testMission(level,i){
   assert.equal(validate(level),undefined)
@@ -66,10 +68,11 @@ assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
 assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // The briefings: three each, they look at things that exist, and their numbers are right.
-const words=['','','zwei','drei','vier','fünf']
+const words=['','','zwei','drei','vier','fünf','sechs','sieben']
 for(const [i,m] of [...missions,null].entries()){
   const set=briefings.filter(b=>b.id[0]===(m?String(i):'x'))
   assert.equal(set.length,3)
+  const total=m&&create(m).total,guards=m&&create(m).guards
   for(const b of set){
     assert(existsSync(new URL('../klang/stimme/'+b.id+'.mp3',import.meta.url)),b.id)
     b.lines.forEach((l,k)=>{
@@ -78,19 +81,22 @@ for(const [i,m] of [...missions,null].entries()){
       const s=m.rows.join('')
       const [what,which]=l.see
       assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
-      const said=/(zwei|drei|vier|fünf) (Datenkern|Kern|Wach|Schalter|Tore)/i.exec(l.text)
-      if(said){
-        const n=said[2]==='Wach'?s.match(/[0-7]/g).length:s.split({Schalter:'A',Tore:'D'}[said[2]]||'*').length-1
+      const said=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
+      if(said){ // while she looks at a guard with an open back she means the cores in it
+        const back=what==='W'&&which!==undefined&&guards[which].back
+        const n=said[2]==='Wach'?guards.length:said[2]!=='Kern'?s.split(said[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
         assert.equal(words[n],said[1].toLowerCase(),b.id+': '+l.text)
       }
     })
+    if(m?.backs)assert(/von hinten/i.test(b.lines.map(l=>l.text).join(' ')),b.id+' does not say from where')
   }
 }
-for(const id of ['s0','s1','s2','s3','s4','s5','s6'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
-for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every topic the useful part comes first
+assert(!JSON.stringify(briefings).includes('Datenkern'))
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const i of [...'0123456789','3g','4k','5r']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
-  if(i>0&&i<5)assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
+  if('1234'.includes(i[0])||i==='5r')assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
 }
 { // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
   for(let phase=0;phase<600;phase+=7){
@@ -116,6 +122,82 @@ for(let i=0;i<10;i++){ // the telephone: every key has an answer, and in every t
   }
   const cores=[[3,1],[13,1],[8,7],[2,13]]
   for(const first of cores)assert(solve(m,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
+}
+{ // The ninth: the first guard gives its cores without danger, straight to the second one never works, whichever way.
+  const m=missions[8],start=phase=>{const g=create(m);g.tick=phase;return g},fly=(g,x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g);return g}
+  const rear=[[11,4],[10,2],[10,3],[10,4],[10,5],[11,0],[11,1],[11,2],[11,3],[11,5],[11,6],[12,3],[12,4]].filter(([x,y])=>!'#B '.includes(m.rows[y][x]))
+  for(let phase=1000;phase<3100;phase+=29){
+    const g=fly(start(phase),1,2);for(let i=0;i<90;i++)step(g) // it may look aside for a moment
+    assert(g.guards[0].asleep&&g.taken.size===3&&!g.result,'first guard, start '+phase)
+    for(const p of rear){const g=start(phase);g.guards[0].asleep=1;Object.assign(g.player,{x:3,y:3});assert(!fly(g,...p).guards.at(-1).asleep||g.result,'straight to '+p+', start '+phase)}
+  }
+  assert.equal(create(m).total,6)
+  // Whoever taps the guard itself stops behind it, and it knows where not to turn its face.
+  for(let phase=1000;phase<3100;phase+=3){
+    const g=fly(start(phase),1,1),b=g.guards[0];for(let i=0;i<150&&!b.asleep;i++)step(g)
+    assert(b.asleep,'start '+phase);assert.deepEqual([g.player.x,g.player.y],[1,2],'start '+phase)
+    assert(b.from>Math.PI/4,'start '+phase)
+  }
+}
+{ // The tenth: whichever gate is open, nobody passes its corridor at any moment, in neither direction. Closed, everybody
+  // does. The two patrols of the room on the left sleep here, they have nothing to do with it.
+  const m=missions[9],upper=8*32+9,lower=11*32+18
+  const pass=(open,phase,[x,y],to,halt=0)=>{
+    const g=create(m);g.tick=phase;g.guards.forEach(b=>{if(b.x<6&&b.length)b.asleep=1});if(open)g.plugged.add(open);Object.assign(g.player,{x,y})
+    const fly=(...to)=>{action(g,...to);step(g);while(g.path.length&&!g.result)step(g)}
+    if(halt){fly(halt,y);for(let i=0;i<phase%200;i++)step(g)}
+    fly(...to)
+    return !g.result
+  }
+  for(let phase=1000;phase<5000;phase+=phase%2?16:13)for(const [open,a,b] of [[upper,[4,6],[17,6]],[lower,[4,12],[18,12]]])for(const [from,to] of [[a,b],[b,a]]){
+    assert(!pass(open,phase,from,to),'open, from '+from+', start '+phase)
+    assert(pass(0,phase,from,to),'closed, from '+from+', start '+phase)
+  }
+  // Not even with a stop on the way.
+  for(let phase=1000;phase<3000;phase+=37)for(let halt=5;halt<17;halt+=2){
+    assert(!pass(upper,phase,[17,6],[4,6],halt)&&!pass(lower,phase,[4,12],[18,12],halt),'with a stop, start '+phase)
+  }
+  // Nobody gets stuck: from every way of leaving things behind there is still a way to the exit.
+  const mid=(plugged,got,at,tick)=>{
+    const g=create(m);g.tick=tick;[g.player.x,g.player.y]=at
+    for(const b of g.guards)if(got.includes(b.x*32+b.y))b.asleep=1
+    if(plugged)g.plugged.add(plugged);else g.keys=1
+    return g
+  }
+  const key=4*32+12,last=16*32+14,home=[18,9],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
+  for(const tick of [1000,1111,1333]){
+    assert(solve(m,[...down.slice(1),...top,home],24,mid(lower,[key],[18,11],tick)),'lower gate first')
+    assert(solve(m,[...top.slice(1),...down,home],24,mid(upper,[key],[9,8],tick)),'upper gate first')
+    assert(solve(m,[[18,11,1],home],24,mid(lower,[key,last],[17,15],tick)),'in the lower room, key in the socket')
+    assert(solve(m,[[9,8,1],...down,home],24,mid(upper,[key],[6,1],tick)),'in the upper room, key in the socket')
+    assert(solve(m,[...top,home],24,mid(0,[key,last],[18,11],tick)),'only the upper room left')
+  }
+}
+{ // Cores in the back of a guard: they count, fill the cloak, open the exit, and the guard is no danger any more.
+  const l={name:'x',backs:[[3,0,'*k*']],rows:['...4..','..S..E']},go=(g,x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g);return g}
+  assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)
+  const g=create(l);assert.equal(g.total,2);action(g,'cloak');assert.equal(g.charge,0)
+  go(g,2,0);for(let i=0;i<300;i++)step(g)
+  const b=g.guards[0];assert(b.asleep);assert.deepEqual([g.taken.size,g.keys,g.charge],[2,1,1]);assert.equal(g.events.filter(e=>e==='drain').length,1)
+  const still=[b.cx,b.cy,b.angle];go(g,3,0);go(g,4,0);for(let i=0;i<200;i++)step(g)
+  assert.deepEqual([b.cx,b.cy,b.angle],still);assert(!g.result&&!g.alarm);assert.equal(go(g,5,1).result,'win')
+  const r=decode(encode({level:l,moves:g.log,ticks:g.tick,rules:g.rules})),again=create(r.level,r.rules)
+  for(let i=0;again.tick<r.ticks;step(again))for(;r.moves[i]?.[0]===again.tick;i++)action(again,...r.moves[i].slice(1))
+  assert.deepEqual([again.result,again.taken,again.keys],['win',g.taken,1])
+  // The last cores may come to somebody who waits at the exit.
+  const w=create({name:'x',backs:[[1,1,'*']],rows:['S.  ','.1  ',' .  ','E.  ',' .  ']});Object.assign(w.player,{x:0,y:3})
+  let won=false;for(let phase=0;phase<600&&!won;phase+=7){w.tick=phase;w.result=null;w.alarm=0;for(let i=0;i<20;i++)step(w);won=w.result==='win'}
+  assert(won)
+  assert.equal(create(l,4).total,0,'older rules know nothing of it')
+  for(const backs of [null,{},'*',[[3,0]],[[3,0,'']],[[3,0,'****']],[[3,0,'x']],[[3,0,7]],[[3.5,0,'*']],[['3',0,'*']],[[2,0,'*']],[[3,9,'*']],[[3,0,'*'],[3,0,'k']],[null]])
+    assert.throws(()=>decode(encode({level:{...l,backs}})),/Ungültiges Level/,JSON.stringify(backs))
+  assert(validate({name:'x',backs:[[4,0,'*']],rows:['S.E#4#']}),'behind walls');assert(validate({name:'x',backs:[[2,0,'k']],rows:['S.6E']}),'no loot')
+  assert(validate({name:'x',backs:[[3,0,'*']],rows:['S.E6']}),'only its face can be reached')
+  assert.equal(validate({name:'x',backs:[[2,0,'k']],rows:['S.4FG*E']}),undefined,'the key in the back opens the gate')
+  // The editor keeps them with their guard.
+  const e=new Editor(l);e.shift({x:3,y:0},{x:0,y:0});assert.deepEqual(e.level.backs,[[0,0,'*k*']]);e.turn();assert.deepEqual(e.level.backs,[[0,0,'*k*']])
+  e.configure(5,5,'417',false);assert.equal(e.level.backs.length,1);e.marked={x:0,y:0};e.remove();assert.equal(e.level.backs,undefined);e.undo(true);assert.equal(e.level.backs.length,1)
+  e.tool='#';e.paint({x:0,y:0},true);assert.equal(e.level.backs,undefined)
 }
 // Flights without waiting, started at many moments: how many of a hundred arrive.
 function arrive(m,open,...way){

@@ -221,6 +221,8 @@ export class Haze{
       if(p.t==='L'&&g.lure?.until>g.tick&&g.lure.x===p.x&&g.lure.y===p.y)this.spot(x,p.x,p.y,3,'#d07a14',.8)
     }
     for(const b of g.guards){
+      if(b.back&&!b.asleep)this.spot(x,b.cx-.45*Math.cos(b.angle),b.cy-.45*Math.sin(b.angle),.8,'#d07a14',.55)
+      if(b.asleep)continue
       const X=v=>(v+PAD+.5)*UNIT
       x.save()
       const f=x.createRadialGradient(X(b.cx),X(b.cy),0,X(b.cx),X(b.cy),b.range*UNIT)

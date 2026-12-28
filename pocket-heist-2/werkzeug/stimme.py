@@ -100,7 +100,7 @@ if 'finish' in was:
             x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
-        b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); s *= .85 / np.abs(s).max()
+        b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); r = int(.25 * SR); s = np.clip(s * .85 / np.abs(s[r:-r]).max(), -.85, .85) # her voice sets the level, not the click of the radio
         sf.write(f'{W}/_{b["id"]}.wav', s, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/_{b["id"]}.wav', '-b:a', '80k', f'{ZIEL}/{b["id"]}.mp3'], check=True); print(b['id'], b['time'], flush=True)
     eins = lambda b: ' ' + json.dumps(b, ensure_ascii=False)
     open(DATEI, 'w').write(kopf + 'export default [\n' + ',\n'.join(eins(b) for b in B) + '\n]\n')

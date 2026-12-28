@@ -1,13 +1,13 @@
 import {at,isGuard} from './engine.js'
 const brushes=[
-  ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen.'],
+  ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen. Wachen tragen auf Wunsch drei Kerne im Rücken.'],
   ['#','box','Wand','Blockiert Wege und Sicht. Ziehen malt mehrere Felder.'],
   ['B','toy-brick','Kiste','Niedrige Deckung gegen die Sicht der Drohnen.'],
   ['.','eraser','Radierer','Setzt ein Feld auf leeren Boden zurück.'],
   [' ','square-dashed','Abgrund','Entfernt ein Stück der Plattform.'],
   ['S','bot','Start','Versetzt die Spieldrohne.'],
   ['E','log-out','Ausgang','Erst mit allen Kernen nutzbar.'],
-  ['*','diamond','Kern','Alle Datenkerne müssen eingesammelt werden.'],
+  ['*','diamond','Kern','Alle Kerne müssen eingesammelt werden.'],
   ['T','zap','Impuls','Rot ist tödlich. Gelb kündigt den nächsten Stromstoß an.'],
   ['0','route','Patrouille','Fliegt bis zu drei Felder. Nochmal tippen dreht die Route.'],
   ['4','radar','Scanner','Schwenkt am Platz. Nochmal tippen dreht den Blick.'],
@@ -36,14 +36,24 @@ export class Editor{
     const t=at(this.level,x,y)
     return isGuard(t)||'SE*ADNPLTkFG'.includes(t)&&t!==' '
   }
-  put(x,y,t){const l=this.level;l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)}
+  put(x,y,t){
+    const l=this.level
+    l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
+    if(!isGuard(t))this.load(x,y)
+  }
+  load(x,y,back){ // the cores in the back of the guard there, none without `back`
+    const l=this.level,rest=(l.backs||[]).filter(b=>b[0]!==x||b[1]!==y)
+    if(back)rest.push([x,y,back])
+    if(rest.length)l.backs=rest;else delete l.backs
+  }
   shift(from,to){
     const l=this.level
     if(!to||!l.rows[to.y]?.[to.x]||from.x===to.x&&from.y===to.y)return false
-    const target=at(l,to.x,to.y)
+    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2]
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
     this.put(from.x,from.y,'SE'.includes(target)?target:'.') // start and exit are never lost, they swap
+    this.load(to.x,to.y,back)
     this.marked=to
     return true
   }
@@ -51,6 +61,12 @@ export class Editor{
     const {x,y}=this.marked,t=+at(this.level,x,y)
     this.checkpoint()
     this.put(x,y,String((t&4)+(t+1)%4))
+    return true
+  }
+  get loaded(){return this.level.backs?.find(b=>b[0]===this.marked.x&&b[1]===this.marked.y)?.[2]}
+  fill(){ // three cores into the back of the marked guard, or out again
+    const {x,y}=this.marked
+    this.checkpoint();this.load(x,y,this.loaded?undefined:'***')
     return true
   }
   remove(){
@@ -84,7 +100,7 @@ export class Editor{
     if(t===old||!first&&!'#B. TH'.includes(t))return false
     if(first)this.checkpoint()
     if(t==='S'||t==='E')l.rows=l.rows.map(r=>r.replace(t,'.'))
-    l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
+    this.put(x,y,t)
     return true
   }
   panel(button,esc){
@@ -92,19 +108,19 @@ export class Editor{
       '<div class="heading"><input id="name" maxlength="32" aria-label="Levelname" value="'+esc(this.level.name)+'">'+button('config','grid-3x3','Größe und PIN')+'</div>'+
       '<div class="row">'+button('new','file-plus-2','Neu')+button('undo','undo-2','Rückgängig')+button('redo','redo-2','Wiederholen')+button('save','save','Entwurf sichern')+'</div>'+
       '<div class="palette">'+brushes.map(([id,icon,label,help])=>button('brush-'+id,icon,help,label,this.tool===id?'active':'')).join('')+'</div>'+
-      (this.marked?'<div class="row chosen">'+(isGuard(at(this.level,this.marked.x,this.marked.y))?button('turn','rotate-ccw','Drohne drehen','Drehen'):'')+
+      (this.marked?'<div class="row chosen">'+(isGuard(at(this.level,this.marked.x,this.marked.y))?button('turn','rotate-ccw','Drohne drehen','Drehen')+button('fill','diamond',this.loaded?'Kerne aus dem Rücken nehmen':'Drei Kerne in den Rücken',this.loaded?'Kerne raus':'3 Kerne'):'')+
         ('SE'.includes(at(this.level,this.marked.x,this.marked.y))?'<small>Zum Verschieben ziehen.</small>':button('delete','trash-2','Löschen','Löschen'))+'</div>':'')+
       '<p>'+brushes.find(b=>b[0]===this.tool)[3]+'</p></aside>'
   }
   configure(w,h,pin,fresh){
     this.checkpoint()
-    const prev=this.level.rows
+    const prev=this.level.rows,backs=!fresh&&this.level.backs?.filter(b=>b[0]<w&&b[1]<h)
     const rows=Array.from({length:h},(_,i)=>(fresh?'':prev[i]||'').slice(0,w).padEnd(w,'.'))
     if(fresh){
       rows[1]='.'.repeat(w-2)+'E.'
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{})}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{})}
   }
 }

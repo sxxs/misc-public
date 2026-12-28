@@ -1,5 +1,5 @@
 // Real touch events in a browser: node tests/touch.mjs <address> [folder for pictures]
-// Needs Playwright. About half a minute.
+// Needs Playwright. About a minute; a name as third argument runs one part.
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
@@ -17,17 +17,18 @@ async function open(width=1180,height=820,won=0){
   const touch=(type,...p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([x,y],id)=>({x,y,id}))})
   const see=()=>page.evaluate(()=>window.heist())
   const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await see()))}
-  return {page,touch,see,until,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
+  const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
+  return {page,touch,see,until,still,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
 }
 async function play(){
-  const {page,touch,see,until,errors,picture}=await open()
+  const {page,touch,see,until,still,errors,picture}=await open()
   await page.tap('[data-id=start]')
   let s=await until(s=>s.briefing&&s.text,'briefing speaks')
   assert.equal(s.tick,0)
   await page.waitForTimeout(1500);await picture('briefing')
   await page.tap('[data-id=skip]')
   s=await until(s=>s.tick>0&&s.following,'mission runs')
-  await page.waitForTimeout(2500)
+  await still()
   const a=await see()
   // Two fingers: the camera is free, the thief stays.
   await touch('touchStart',[500,400]);await touch('touchStart',[500,400],[600,400])
@@ -98,11 +99,10 @@ async function edit(){
 }
 // The seventh mission: a tap on a socket puts the key in, the button takes it out, flying past does nothing.
 async function key(){
-  const {page,touch,see,until,errors,picture}=await open(390,844,6)
+  const {page,touch,see,until,still,errors,picture}=await open(390,844,6)
   await page.tap('[data-id=missions]');await page.tap('[data-id=mission-6]');await page.tap('[data-id=start]')
   await until(s=>s.briefing&&s.text,'briefing speaks');await page.tap('[data-id=skip]')
   await until(s=>s.tick>0,'mission runs')
-  const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
   const tap=async(x,y)=>{await still();const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
   await tap(5,7);await tap(7,7);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
@@ -116,5 +116,40 @@ async function key(){
   assert.equal(await word(),'dabei','flying past changes nothing')
   assert.deepEqual(errors,[]);console.log('key ok')
 }
-await Promise.all([play,edit,key].filter(f=>!only||f.name===only).map(f=>f()))
+// The ninth mission on a phone and on a tablet: from behind the first guard gives up three cores at once and falls asleep.
+async function back(){
+  for(const [w,h] of [[390,844],[1180,820]]){
+    const {page,see,until,errors,picture}=await open(w,h,9),name=n=>picture(n+w)
+    const apart=async()=>{ // no two buttons share a place
+      const all=await page.$$eval('main button',l=>l.map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>[r.left,r.top,r.right,r.bottom]))
+      all.forEach((a,i)=>{assert(a[0]>=0&&a[2]<=w&&a[3]<=h,'button outside');all.slice(i+1).forEach(b=>assert(a[2]<=b[0]+1||b[2]<=a[0]+1||a[3]<=b[1]+1||b[3]<=a[1]+1,'buttons overlap '+a+' '+b))})
+    }
+    await page.tap('[data-id=missions]');await page.tap('[data-id=mission-9]');await page.waitForTimeout(700);await name('zehn');await apart()
+    await page.tap('[data-id=missions]');await page.tap('[data-id=mission-8]');await page.waitForTimeout(500);await name('neun');await apart()
+    await page.tap('[data-id=start]');await until(s=>s.briefing&&s.text,'briefing speaks');await page.tap('[data-id=skip]');await until(s=>s.tick>60,'mission runs')
+    assert.equal(await page.textContent('#cores strong'),'0 / 6');await page.waitForTimeout(700);await apart();await name('anfang')
+    const [x,y]=await page.evaluate(()=>window.heist().where(1,1)); // the guard itself
+    await page.touchscreen.tap(x,y)
+    await until(s=>s.taken===3,'the guard is emptied');for(const n of [1,2,3,4,5]){await name('leeren'+n+'-');await page.waitForTimeout(250)}
+    await page.waitForTimeout(200);assert.equal(await page.textContent('#cores strong'),'3 / 6')
+    assert.deepEqual((await see()).player,[1,2],'stays behind it')
+    const [a,b]=await page.evaluate(()=>window.heist().where(2,4));await page.touchscreen.tap(a,b);await until(s=>s.player[1]===4,'flies on');await page.waitForTimeout(2500);await name('schlaeft')
+    assert.equal((await see()).result,undefined);assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('back ok')
+}
+// The editor gives a guard three cores and takes them back.
+async function load(){
+  for(const [w,h] of [[390,844],[1180,820]]){
+    const {page,see,until,errors,picture}=await open(w,h)
+    await page.tap('[data-id=editor]');await until(s=>s.mode==='edit','editor');await page.waitForTimeout(300)
+    const [x,y]=await page.evaluate(()=>window.heist().where(4,4));await page.touchscreen.tap(x,y);await page.tap('[data-id=fill]')
+    assert.deepEqual((await see()).backs,[[4,4,'***']]);await page.waitForTimeout(400);await picture('fuellen'+w)
+    await page.tap('[data-id=fill]');assert.equal((await see()).backs,undefined)
+    await page.tap('[data-id=undo]');assert.deepEqual((await see()).backs,[[4,4,'***']])
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('load ok')
+}
+await Promise.all([play,edit,key,back,load].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
