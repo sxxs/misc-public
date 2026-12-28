@@ -16,7 +16,7 @@ export const films={
     [7.21,9.74,'Da oben ist Weltall. Da kannst du nicht fliegen.'],
     [10.37,13,'Drei Kerne in den Kasten. Dann ziehe ich dich hoch.']
   ]},
-  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=2',known:46,lines:[
+  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=3',known:46,lines:[
     [5.3,7.39,'Drei Felder voll. Ich hole dich ab.'],
     [13.13,14.81,'Halt. Erst wird gefeiert.'],
     [37.84,39.73,'Jemand hat unsere Kerne gestohlen.'],
