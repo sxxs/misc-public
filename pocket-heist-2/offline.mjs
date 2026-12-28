@@ -12,8 +12,8 @@ const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.w
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
 const modules=['lib/icons','engine','share','haze','view','audio','input','briefings','briefing','film','editor','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
-const movie='film/vorspann.mp4'
-let js='globalThis.KLANG='+JSON.stringify(sounds)+'\n'+(existsSync(root+movie)?'globalThis.FILM="'+readFileSync(root+movie).toString('base64')+'"\n':'')+'const assets='+JSON.stringify(images)+', modules={}\n'
+const movies=Object.fromEntries([['film','film/vorspann.mp4'],['film1','film/diebe.mp4']].filter(([,f])=>existsSync(root+f)).map(([id,f])=>[id,readFileSync(root+f).toString('base64')]))
+let js='globalThis.KLANG='+JSON.stringify(sounds)+'\n'+'globalThis.FILM='+JSON.stringify(movies)+'\n'+'const assets='+JSON.stringify(images)+', modules={}\n'
 for(const file of modules){
   const src=read(file+'.js')
   const exports=[...src.matchAll(/^export (?:function|class|const) (\w+)/gm)].map(m=>m[1])

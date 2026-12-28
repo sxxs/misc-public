@@ -16,7 +16,7 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.stack))
   let asked=0
-  await context.route('**/vorspann.mp4*',r=>{asked++;return (route||ranged)(r)})
+  await context.route('**/film/*.mp4*',r=>{asked++;return (route||ranged)(r)})
   await context.addInitScript(o=>{for(const k in o)localStorage.getItem('heist2.'+k)??localStorage.setItem('heist2.'+k,JSON.stringify(o[k]))},store)
   const enter=async()=>{await page.goto(address+'?test'+hash);await page.waitForFunction(()=>window.heist)}
   await enter()
@@ -27,12 +27,32 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
     gone:()=>page.waitForFunction(()=>!document.querySelector('#film'),null,{timeout:9000}),
     menu:()=>page.waitForSelector('dialog[open] [data-id=mission-0]',{timeout:9000})}
 }
+const upto=n=>Object.fromEntries([['film',true],...Array.from({length:n},(_,i)=>['won'+i,true])])
 const tests={
+  async thieves(){ // the first film between missions: after mission 6, at once, only once
+    const t=await open({store:upto(5)}),{page}=t,seen=()=>page.evaluate(()=>localStorage.getItem('heist2.film1'))
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 6')
+    await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
+    await page.waitForSelector('dialog[open] [data-id=mission-6]',{timeout:20000});assert.match(await page.textContent('dialog'),/Bravo/)
+    await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-6]');await t.running()
+    await t.video(v=>{v.currentTime=5.6});await page.waitForFunction(()=>/Drei Felder voll/.test(document.querySelector('#film p').textContent));await t.picture('diebe')
+    await t.video(v=>{v.currentTime=46.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film1')==='true')
+    await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+    assert.equal(await seen(),'true');assert.deepEqual(t.errors,[])
+  },
+  async old(){ // who was further before the film existed gets it now, and keeps every mission
+    const t=await open({store:{film:true,won7:true}}),{page}=t
+    await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))
+    await page.tap('dialog [data-id=mission-7]');await t.running();await page.waitForTimeout(500);await page.tap('#film button');await t.gone()
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+    assert.deepEqual(t.errors,[])
+  },
   async once(){
     const t=await open(),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('#film'),'the list opens at once')
-    await page.tap('dialog [data-id=mission-1]');await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing)
-    assert(!await page.$('#film'),'it belongs to the first mission alone')
+    assert(await page.isDisabled('dialog [data-id=mission-1]')&&!await page.isDisabled('dialog [data-id=mission-0]'),'missions open one after the other')
+    assert(!await page.$('dialog [data-id=see-film1]'),'a later film is not announced')
     await t.enter()
     await page.tap('[data-id=start]');await t.running()
     assert(await t.video(v=>v.playsInline&&!v.muted),'inside the page and with sound')
@@ -49,7 +69,7 @@ const tests={
     await t.enter();await page.tap('[data-id=missions]');await t.menu();await t.picture('film-auswahl')
     assert.equal(t.asked(),before,'not even loaded')
     // The button brings it back; it ends by itself in the list.
-    await page.tap('dialog [data-id=film]');await t.running()
+    await page.tap('dialog [data-id=see-film]');await t.running()
     await t.video(v=>{v.currentTime=v.duration-.3});await t.menu();await t.gone()
     assert.deepEqual(t.errors,[])
   },
@@ -71,7 +91,7 @@ const tests={
     const t=await open({route:r=>r.fulfill({status:404,body:''})})
     await t.page.tap('[data-id=start]');await t.page.waitForFunction(()=>window.heist().briefing);await t.gone()
     await t.enter();await t.page.tap('[data-id=missions]');await t.menu()
-    await t.page.tap('dialog [data-id=film]');await t.menu();await t.gone()
+    await t.page.tap('dialog [data-id=see-film]');await t.menu();await t.gone()
     assert.deepEqual(t.errors,[])
   },
   async stuck(){

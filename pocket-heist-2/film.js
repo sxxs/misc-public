@@ -1,25 +1,37 @@
-// The opening film: once before the first mission, afterwards from the list of missions.
-// It must never hold up the game: missing, blocked or stuck for three seconds means it is over.
-const address='film/vorspann.mp4?v=1' // raise it when the film was rendered again
-// Subtitles in seconds of the film: [from, to, text]. Keep them in step with the voice.
-export const lines=[
-  [11.2,13.74,'Einheit eins, aufwachen.'],
-  [13.9,16.35,'Du bist, ähm, abgestürzt.'],
-  [17.2,18.7,'Ganz von allein.'],
-  [25.2,26.85,'Ich hole dich zurück.'],
-  [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
-  [32.6,35.36,'Dann durch das grüne Tor.']
-]
-const STUCK=3000,KNOWN=29 // from this second on the story is told: the film counts as seen
-let video
+// The films of the story: the opening before the first mission, the others between missions,
+// each once by itself and afterwards from the list of missions.
+// A film must never hold up the game: missing, blocked or stuck for three seconds means it is over.
+// source: raise the number when a film was rendered again. lines: subtitles in seconds of the film [from, to, text],
+// in step with the voice. known: from this second on the story is told and the film counts as seen.
+export const films={
+  film:{title:'Vorspann',source:'film/vorspann.mp4?v=1',known:29,lines:[
+    [11.2,13.74,'Einheit eins, aufwachen.'],
+    [13.9,16.35,'Du bist, ähm, abgestürzt.'],
+    [17.2,18.7,'Ganz von allein.'],
+    [25.2,26.85,'Ich hole dich zurück.'],
+    [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
+    [32.6,35.36,'Dann durch das grüne Tor.']
+  ]},
+  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=1',known:46,lines:[
+    [5.3,7.39,'Drei Felder voll. Ich hole dich ab.'],
+    [13.13,14.81,'Halt. Erst wird gefeiert.'],
+    [37.84,39.73,'Jemand hat unsere Kerne gestohlen.'],
+    [39.85,41.2,'Unerhört.'],
+    [41.36,43.18,'Wir hatten sie gerade erst gestohlen.'],
+    [44.13,46.37,'Nur noch drei Kerne, dann hole ich dich ab.']
+  ]}
+}
+const STUCK=3000
+let video,which
 function source(){
-  const inside=globalThis.FILM // the single-file edition carries it along
-  if(!inside)return address
+  const inside=globalThis.FILM?.[which] // the single-file edition carries them along
+  if(!inside)return films[which].source
   return URL.createObjectURL(new Blob([Uint8Array.from(atob(inside),c=>c.charCodeAt(0))],{type:'video/mp4'}))
 }
 // Loads in advance, so that it can start at the first tap.
-export function prepare(){
-  if(video&&!video.error)return
+export function prepare(id){
+  if(video&&!video.error&&which===id)return
+  which=id
   video=document.createElement('video')
   video.playsInline=true;video.setAttribute('playsinline','')
   video.disablePictureInPicture=true;video.disableRemotePlayback=true
@@ -50,11 +62,11 @@ function interference(canvas){
 }
 // Call it directly in the gesture, otherwise iPads refuse the sound. Returns a function
 // that ends the film without calling done, or null when there is nothing to play.
-export function film({sound,known,done}){
-  if(video?.error){video=null;return null}
-  prepare()
-  const v=video,box=document.createElement('div')
-  box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label','Vorspann')
+export function film(id,{sound,known,done}){
+  if(video?.error&&which===id){video=null;return null}
+  prepare(id)
+  const {title,lines,known:KNOWN}=films[id],v=video,box=document.createElement('div')
+  box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
   box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><button>Überspringen</button>'
   const picture=box.firstChild,text=box.querySelector('p'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
   picture.prepend(v);document.body.append(box)

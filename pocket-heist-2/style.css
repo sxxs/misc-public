@@ -72,7 +72,7 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 #glory.big h2{font-size:clamp(68px,15.5vw,210px)}
 #glory span{display:block}#glory span:last-child{color:#ffc24d}
 #glory i{display:inline-block;animation:slam .42s cubic-bezier(.15,.9,.25,1) both}
-#glory span:first-child i:nth-child(1){animation-delay:0.000s}#glory span:first-child i:nth-child(2){animation-delay:0.045s}#glory span:first-child i:nth-child(3){animation-delay:0.090s}#glory span:first-child i:nth-child(4){animation-delay:0.135s}
+#glory span:first-child i:nth-child(1){animation-delay:0.000s}#glory span:first-child i:nth-child(2){animation-delay:0.045s}#glory span:first-child i:nth-child(3){animation-delay:0.090s}#glory span:first-child i:nth-child(4){animation-delay:0.135s}#glory span:first-child i:nth-child(5){animation-delay:0.18s}#glory span:first-child i:nth-child(6){animation-delay:0.225s}
 #glory span:last-child i:nth-child(1){animation-delay:0.240s}#glory span:last-child i:nth-child(2){animation-delay:0.285s}#glory span:last-child i:nth-child(3){animation-delay:0.330s}#glory span:last-child i:nth-child(4){animation-delay:0.375s}#glory span:last-child i:nth-child(5){animation-delay:0.420s}#glory span:last-child i:nth-child(6){animation-delay:0.465s}#glory span:last-child i:nth-child(7){animation-delay:0.510s}#glory span:last-child i:nth-child(8){animation-delay:0.555s}
 @keyframes slam{from{opacity:0;transform:scale(4.2) rotate(-7deg)}60%{opacity:1;transform:scale(.93)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#glory i{animation-duration:.01s}}

@@ -105,6 +105,6 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Coup':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{})}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{})}
   }
 }

@@ -520,7 +520,7 @@ function wires(g,t){
 }
 // A gate stands across its passage: between walls left and right, or before and behind.
 function gate(g,p,x,y,t){
-  const exit=p.t==='E',open=exit?g.taken.size===g.total:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:p.t==='G'?yellow:'#42beff'
+  const exit=p.t==='E',open=exit?g.taken.size===g.total&&!pull.shut:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:p.t==='G'?yellow:'#42beff'
   const wall=(a,b)=>' #BDPG'.includes(at(g.level,p.x+a,p.y+b))
   const side=exit||wall(1,0)+wall(-1,0)>=wall(0,1)+wall(0,-1)?'x':'y'
   if(exit){x+=24;y-=12}
@@ -585,13 +585,14 @@ function pad(g,p,x,y,time){
 function robot(g,p,x,y,time,hero){
   const col=hero?cyan:red
   const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
+  if(hero&&pull.k<=0)return // gone through the gate
   glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
     oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
     glow(x,y,90,58,cyan,.34)
     if(g.cloak||g.hidden)c.globalAlpha=.55
     const a=turn-Math.PI/4
-    sprite('hero'+(Math.round(a*16/tau)%16+16)%16,x,z,1.19)
+    sprite('hero'+(Math.round(a*16/tau)%16+16)%16,x,z-26*(1-pull.k),1.19*pull.k)
     c.globalAlpha=1
     if(cos(a)>-.2)glow(x-24*sin(a),z-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     const h=z-97+sin(time*3)*3
@@ -612,11 +613,35 @@ function robot(g,p,x,y,time,hero){
     if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
   }
 }
-// ---- the moment of success: the cores circle the thief in the beam of the ferry, the floor
-// answers in waves, and then it is gone. t: seconds, end: when the last chord falls, size 2 or 3.
-let lift=0
+// ---- the moment of success: light breaks through the green gate and pulls. The thief spins against
+// it, the cores go first, the floor answers in waves, and with the last chord it is through.
+// It leaves by the gate and never upwards: nobody has picked it up yet (that is what the films tell).
+// t: seconds, end: when the last chord falls, size 2 or 3.
+let lift=0,pull={k:1,back:0,x:0,shut:false} // k: size, back: fields away from the gate, x: sideways into the opening
 const since=(t,a,d)=>clamp((t-a)/d,0,1),soft=u=>u*u*(3-2*u)
-const shake=({t,end,size})=>size*(5*Math.max(0,1-Math.abs(t-.6)*2.4)*(t>.6)+7*Math.max(0,1-(t-end)*1.3)*(t>end))
+const blows=({end,size})=>size>2?[.6,1.8,3,4.2,end]:[.6,1.8,end]
+const kick=(glory,fall)=>Math.max(0,...blows(glory).map(s=>glory.t<s?0:1-(glory.t-s)*fall))
+const shake=glory=>{const {t,end,size}=glory;return size*(t<end?4*kick(glory,2.6)+1.5*since(t,end-1,1):8*Math.max(0,1-(t-end)*1.2))}
+const opening=(x,y)=>[x+13,y-47] // the middle of the exit in the picture
+function daylight(x,y,glory){
+  const {t,end,size}=glory,[u,v]=opening(x,y),on=since(t,.55,.12)*(1-since(t,end+.35,.5))
+  if(!on)return
+  const grow=since(t,.6,end-.6),hit=kick(glory,1.7),after=Math.max(0,t-end),power=.45+.4*grow+.5*hit
+  c.save();c.globalCompositeOperation='lighter'
+  // Over the floor, away from the gate.
+  const far=(1.4+2.2*grow+1.1*hit)*(1+after),f=c.createLinearGradient(x-11,y-5,x-11-60*far,y-5+30*far)
+  f.addColorStop(0,'#d8fff0');f.addColorStop(.3,'#4affba88');f.addColorStop(.75,'#4affba12');f.addColorStop(1,'#4affba00')
+  for(const w of [6,14,23,33]){c.globalAlpha=on*Math.min(1,power)*.3;path([[x-11,y-28],[x+36,y-6],[x+36-60*far+w*far,y-6+30*far+w*far/2],[x-11-60*far-w*far,y-28+30*far-w*far/2]]);fill(f)}
+  // Rays into the air, slowly turning.
+  for(let i=0;i<14;i++){
+    const a=i*tau/14+chance(i+3)*.3+t*(i%2?.16:-.11),w=.05+.09*chance(i+31),r=(150+(size>2?560:330)*grow+190*hit)*(.55+.6*chance(i+70))*(1+after*1.5)
+    const q=c.createRadialGradient(u,v,8,u,v,r);q.addColorStop(0,'#eafff6');q.addColorStop(.25,i%3?'#4affba88':'#ffd98a88');q.addColorStop(1,'#4affba00')
+    for(const k of [.25,.5,.75,1,1.3]){c.globalAlpha=on*power*(.045+.05*chance(i+11));path([[u,v],[u+cos(a-w*k)*r,v+sin(a-w*k)*r],[u+cos(a+w*k)*r,v+sin(a+w*k)*r]]);fill(q)} // soft edges
+  }
+  c.globalAlpha=on;path([[x-35,y-77],[x+12,y-54],[x+12,y+5],[x-35,y-17]]);fill('#eafff6')
+  glow(u-22,v,90+70*hit+50*grow,110+60*hit+50*grow,green,.7);glow(u-22,v,(300+500*hit)*(1+after),16+20*hit,'#c8ffe9',.75)
+  c.restore()
+}
 function waves(g,{t,end,size}){
   const starts=[[.6,cyan],...(size>2?[[1.8,green],[3,cyan],[4.2,green]]:[[1.8,green]]),[end,gold],[end+.25,'#fff3cf'],...(size>2?[[end+.6,gold],[end+1,green]]:[])]
   c.save();c.globalCompositeOperation='lighter'
@@ -641,31 +666,31 @@ function burst(x,y,t,n,speed,seed,colors){
   }
 }
 function triumph(g,{t,end,size},view){
-  const [x,y]=iso(g.player.x,g.player.y),up=soft(since(t,1.1,end-1.2)),gone=Math.max(0,t-end)
-  lift=up*(size>2?120:85)+gone*gone*3400
+  const [x,y]=iso(g.player.x,g.player.y),[u,v]=opening(x,y),up=soft(since(t,.7,end-1.9)),zip=since(t,end-.12,.24)**2,tense=since(t,end-1.3,1.2)
+  pull={k:zip<1?1-.72*zip:0,back:Math.max(.0001,(1.35*soft(since(t,.8,end-1.8))-.3*tense*tense+.05*tense*sin(t*47))*(1-zip)),x:13*zip,shut:t>end+.75}
+  lift=((size>2?58:42)*up+4*tense*sin(t*61))*(1-zip)+.001
   c.save();c.globalCompositeOperation='lighter'
-  const wide=(26+44*soft(since(t,.6,.5))+10*sin(t*9)*.3+120*since(t,end,.12))*(1-soft(since(t,end+.3,.7))),k=since(t,.55,.25)*(1-since(t,end+.5,.6))
-  if(k>0){
-    for(const [w,a] of [[1,.3],[.55,.24],[.2,.3]]){
-      const f=c.createLinearGradient(x-wide*w,0,x+wide*w,0);f.addColorStop(0,'#4affba00');f.addColorStop(.5,w<.3?'#ffffff':'#7dffd8');f.addColorStop(1,'#4affba00')
-      c.globalAlpha=k*a;path([[x-wide*w,y+10],[x+wide*w,y+10],[x+wide*w*1.5,y-1500],[x-wide*w*1.5,y-1500]]);fill(f)
-    }
-    c.globalAlpha=k;glow(x,y,150+wide,80+wide*.4,green,.6)
-    for(let i=0;i<26;i++){ // dust that rises in the light
-      const u=(t*(.35+.3*chance(i+9))+chance(i+50))%1
-      c.globalAlpha=k*(1-u)*.9;rect(x+(chance(i+99)-.5)*wide*1.7,y-u*430,2.4,5+7*u,'#d5fff0')
-    }
+  const px0=x-60*pull.back,py0=y+30*pull.back-41-lift
+  // Dust and sparks from everywhere are drawn in, faster and faster.
+  if(t>.6&&t<end+.1)for(let i=0;i<(size>2?64:40);i++){
+    const n=t*(.34+.5*up+.3*chance(i+5))+chance(i+40),k=n%1,a=chance(i*7+Math.floor(n)*3)*tau,r=(170+430*chance(i+90))*(1-k)**1.6,l=.05+.11*k
+    c.globalAlpha=Math.min(1,k*3)*(.25+.65*up);line([[u+cos(a)*r,v+sin(a)*r*.7],[u+cos(a)*r*(1+l),v+sin(a)*r*.7*(1+l)]],i%4?'#9dffdc':gold,1.4+1.8*k)
   }
-  const n=Math.max(g.total,3),h=y-52-lift
-  if(t>.7&&!gone)for(let i=0;i<n;i++){ // every core that was taken
-    const born=since(t,.7+i*.22,.5),a=t*(2.1+up*4)+i*tau/n,r=74-24*up
-    if(!born)continue
-    c.globalAlpha=born;const px=x+cos(a)*r,py=h+sin(a)*r*.42-(1-born)*-60
-    glow(px,py,44,34,gold,.8);diamond(px,py,9,'#ffd98a',"#fff",1.5)
+  const n=Math.max(g.total,3)
+  for(let i=0;i<n;i++){ // every core that was taken; they are the first to go
+    const born=since(t,.7+i*.22,.5),a=t*(2.1+up*4)+i*tau/n,r=74+10*up,go=since(t,end-(size>2?1.35:.8)+i*(size>2?.95:.5)/n,.34)**2
+    if(!born||go>=1)continue
+    const px=(px0+cos(a)*r)*(1-go)+u*go,py=(py0+sin(a)*r*.42+(1-born)*60)*(1-go)+v*go
+    if(go){c.globalAlpha=.8;line([[px,py],[px+(px0-u)*.5*(1-go),py+(py0-v)*.5*(1-go)]],gold,5)}
+    c.globalAlpha=born;glow(px,py,44,34,gold,.8);diamond(px,py,9,'#ffd98a',"#fff",1.5)
+  }
+  if(zip>0&&t<end+.35){ // the streak it leaves
+    c.globalAlpha=1-since(t,end+.05,.3);const a=x-62,b=y-41-(size>2?28:15)
+    line([[a,b],[u,v]],'#5ee6ff66',46);line([[a,b],[u,v]],'#d5f8ff',14)
   }
   c.globalAlpha=1
-  burst(x,y-40,t-.6,size*22,430,7,['#d5fff0',cyan,green])
-  burst(x,y-60-Math.min(lift,130),t-end,size*52,900,300,[gold,'#fff3cf',green,cyan])
+  burst(u,v,t-.6,size*22,430,7,['#d5fff0',cyan,green])
+  burst(u,v,t-end,size*60,1150,300,[gold,'#fff3cf',green,cyan])
   if(size>2)for(let i=0;i<7;i++){ // all over the station
     const p=g.objects[Math.floor(chance(i*17+3)*g.objects.length)],[a,b]=iso(p.x,p.y),s=t-end-.25-i*.24
     if(s>0&&s<.4)glow(a,b-210,240,170,i%2?gold:cyan,.8*(1-s/.4))
@@ -684,7 +709,7 @@ function steering(g,dt){
   if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
   from.x=p.x;from.y=p.y
   if(from.want===undefined)return
-  if(lift){turn+=dt*(2+lift*.05);return} // carried up it spins
+  if(lift){turn+=dt*(2+lift*.17);return} // in the pull it spins
   const d=Math.atan2(sin(from.want-turn),cos(from.want-turn))
   turn+=d*(1-Math.exp(-dt*13))
 }
@@ -773,8 +798,8 @@ export class View {
   }
   cheer(glory){ // close to the thief first, then the whole station
     this.glory=glory
-    if(!glory){lift=0;return}
-    if(glory.t<glory.end-.05){this.look(this.game.player,this.natural*1.5);this.shot.y-=lift*.7}
+    if(!glory){lift=0;pull={k:1,back:0,x:0,shut:false};return}
+    if(glory.t<glory.end-.05){this.look(this.game.player,this.natural*1.5);this.shot.x+=lift*.2;this.shot.y-=lift*.3}
     else{const {left,top,w,h}=this.bounds;this.following=false;this.shot={x:left+w/2,y:top+h/2-30,scale:clamp(this.base*.95,...this.range)}}
   }
   zoom(k,x=this.width/2,y=this.height/2,ride=true){
@@ -854,7 +879,7 @@ export class View {
     }
     const items=g.objects.filter(p=>'#B*EDPGFk'.includes(p.t))
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
-    if(g.player.t==='S')items.push(g.player)
+    if(g.player.t==='S')items.push(pull.back?{...g.player,y:g.player.y+pull.back}:g.player)
     items.sort((a,b)=>a.x+a.y-b.x-b.y)
     for(const p of items){
       const [x,y]=iso(p.x,p.y)
@@ -863,7 +888,7 @@ export class View {
       }else if(p.t==='k'){
         if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
       }else if(p.t==='F')socket(g,p,x,y,t)
-      else if(p.t==='S'||isGuard(p.t))robot(g,p,x,y,t,p.t==='S')
+      else if(p.t==='S'||isGuard(p.t))robot(g,p,x+(p.t==='S'?pull.x:0),y,t,p.t==='S')
       else{
         const [u,v]=iso(g.player.x,g.player.y)
         const covered=this.edit?this.hover&&Math.abs(iso(this.hover.x,this.hover.y)[0]-x)<64&&
@@ -872,6 +897,7 @@ export class View {
         if(covered)c.globalAlpha=.42
         if('#B'.includes(p.t))sprite(p.t==='#'?'block':'crate',x,y,1,p.x*7+p.y*13)
         else gate(g,p,x,y,t)
+        if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1
       }
     }

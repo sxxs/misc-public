@@ -6,9 +6,9 @@ import {execSync} from 'node:child_process'
 const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')
 const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv.slice(2)
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
-async function open(width=1180,height=820){
+async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(()=>localStorage.setItem('heist2.film','true')) // the opening film has a test of its own
+  await context.addInitScript(n=>{for(const k of ['film','film1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -98,7 +98,7 @@ async function edit(){
 }
 // The seventh mission: a tap on a socket puts the key in, the button takes it out, flying past does nothing.
 async function key(){
-  const {page,touch,see,until,errors,picture}=await open(390,844)
+  const {page,touch,see,until,errors,picture}=await open(390,844,6)
   await page.tap('[data-id=missions]');await page.tap('[data-id=mission-6]');await page.tap('[data-id=start]')
   await until(s=>s.briefing&&s.text,'briefing speaks');await page.tap('[data-id=skip]')
   await until(s=>s.tick>0,'mission runs')
