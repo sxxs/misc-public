@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # "Tipp dich raus!": paper theatre typing game (v0.22.0)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.6.0)
+├── pocket-heist-2/            # "Pocket Heist 2": isometric stealth game with level editor and replays (v2.7.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -180,7 +180,7 @@ Asymmetric 2-player stealth strategy game.
 
 ### Pocket Heist 2 (folder `pocket-heist-2`)
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.6.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.7.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -203,6 +203,10 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - While Vera speaks everything else steps back (`room` in `audio.js`), a fanfare most of all; she must stay clearly louder
 - A lure must be out of sight of the guard it calls, and useful: checked by `tests/play.mjs`
 - A mission has one idea that can be said in a sentence (4: free order, the lure opens the court from the side; 5: fly behind the wave of current, never against it; 6: closed gates blind the guards too, so press the last switch last) and is measured before it is drawn: straight to a guarded core fails at every moment, or it is no puzzle. Try every way in and start times in steps of 3 or 29 (patrols repeat after 120+42n ticks, wires after 210, standing scanners after 333.3 = 9 x 37), otherwise the rhythm of the guards deceives
+- The key core (`k`, grey ring) opens yellow gates (`G`) while it stands in a socket (`F`). It is no loot and may stay behind. Only a tap on the socket (`use`) moves it, flying past changes nothing. A gate hangs on the nearest socket, `cables` in `engine.js`, the cable on the floor shows it. Only the first pick-up of a core fills the cloak
+- `cloak:false` in a level: the cloak is out of order there (mission 8, it would get past the open gate). 7: one key, two gates, the guard does not come before the key is understood. 8: close the gate behind you, with the gate open nobody gets home at any moment (`tests/play.mjs`)
+- `possible` in `engine.js` checks a level with sockets: one key for two gates in a row is not enough
+- Nothing of the plot planned for later missions goes into this public repository before it is played
 - The route finder counts a wire as 9 fields: a tap across a long bridge must not lead round the back
 - The huge cheering belongs to missions 1 and 3 (`great` in `app.js`)
 

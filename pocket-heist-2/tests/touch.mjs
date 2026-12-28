@@ -96,5 +96,22 @@ async function edit(){
   await page.waitForTimeout(400);await picture('hand')
   assert.deepEqual(errors,[]);console.log('edit ok')
 }
-await Promise.all([play,edit].filter(f=>!only||f.name===only).map(f=>f()))
+// The seventh mission: a tap on a socket puts the key in, the button takes it out, flying past does nothing.
+async function key(){
+  const {page,touch,see,until,errors,picture}=await open(390,844)
+  await page.tap('[data-id=missions]');await page.tap('[data-id=mission-6]');await page.tap('[data-id=start]')
+  await until(s=>s.briefing&&s.text,'briefing speaks');await page.tap('[data-id=skip]')
+  await until(s=>s.tick>0,'mission runs')
+  const tap=async(x,y)=>{await page.waitForTimeout(700);const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
+  const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
+  await tap(5,7);await tap(7,7);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
+  await tap(4,6);await tap(1,6);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
+  await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
+  await tap(1,7);assert(!await button())
+  await touch('touchStart',[200,500]);await touch('touchMove',[215,492]);await touch('touchMove',[250,475]) // the stick: up right, over the socket
+  await until(s=>s.player[1]<=5,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
+  assert.equal(await word(),'dabei','flying past changes nothing')
+  assert.deepEqual(errors,[]);console.log('key ok')
+}
+await Promise.all([play,edit,key].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

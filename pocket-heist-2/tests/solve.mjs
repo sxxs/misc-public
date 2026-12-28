@@ -22,7 +22,7 @@ export function solve(level,targets,spare=24){
   }
   let t=0,{x,y}=g.player
   const moves=[]
-  for(const [tx,ty] of targets){
+  for(const [tx,ty,use] of targets){ // a third entry: put the key core into the socket there, or take it out
     let now=new Map([[y*32+x,[x,y]]]),found=null
     cache.clear()
     const later=new Map(),end=t+3600
@@ -47,6 +47,7 @@ export function solve(level,targets,spare=24){
     t-=grid;x=tx;y=ty
     const leg=[]
     for(let p=found;p[2];p=p[2])leg.unshift([p[3],p[0],p[1]])
+    if(use){const k=ty*32+tx;if(leg.length)leg.at(-1).splice(1,2,'use',k);else leg.push([t,'use',k]);if(!g.plugged.delete(k))g.plugged.add(k)}
     moves.push(...leg)
     if(at(level,x,y)==='A'){g.switches.add(y*32+x);g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length}
   }

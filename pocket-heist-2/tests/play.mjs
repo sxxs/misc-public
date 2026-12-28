@@ -15,14 +15,17 @@ const paths=[
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
   [[2,13],[3,1],[8,7],[13,1],[9,14]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
-  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]]
+  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]],
+  [[7,7],[1,6,1],[2,1],[1,6,1],[11,6,1],[9,0],[15,1],[14,2],[14,7]],
+  [[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]]
 ]
 function testMission(level,i){
   assert.equal(validate(level),undefined)
   assert.deepEqual(decode(encode({level})),{level})
   const g=create(level)
   // Hard, but fair: every mission can be done without the cloak, 0.4 seconds away from every cone.
-  for(const [x,y] of paths[i])assert(route({...create(level),open:true,unlocked:true},x,y),level.name+' cannot reach '+[x,y])
+  const free={...create(level),open:true,unlocked:true};for(const o of free.objects)if(o.t==='F')free.plugged.add(o.y*32+o.x)
+  for(const [x,y] of paths[i])assert(route(free,x,y),level.name+' cannot reach '+[x,y])
   const way=solve(level,paths[i])
   assert(way,level.name+' needs the cloak')
   for(const [t,x,y] of way){
@@ -31,7 +34,7 @@ function testMission(level,i){
     if(g.pinPrompt)action(g,'pin',level.pin)
   }
   while(g.path.length&&!g.result)step(g)
-  assert.equal(g.charge,1)
+  assert.equal(g.charge,level.cloak===false?0:1)
   console.log(level.name,g.tick,g.result,g.player,g.taken.size)
   assert.equal(g.result,'win')
   const payload={level,moves:g.log,ticks:g.tick,rules:g.rules}
@@ -169,3 +172,26 @@ f.shift({x:1,y:0},{x:1,y:1});assert.deepEqual(f.level.rows,['S.*E','.1..'])
 f.remove();assert.deepEqual(f.level.rows,['S.*E','....'])
 f.shift({x:0,y:0},{x:3,y:0});assert.equal(f.level.rows[0],'E.*S')
 f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0],'S0*E')
+{ // The seventh: the key core changes sides, nobody gets stuck, straight at the guarded cores never works.
+  const m=missions[6],go=(g,...way)=>{for(const w of way){action(g,...w);step(g);while(g.path.length&&!g.result)step(g)}return g}
+  const g=go(create(m),[7,7],['use',6*32+1]);assert.deepEqual([g.keys,g.plugged.size],[0,1])
+  assert(route(g,2,1)&&!route(g,9,0),'the left socket opens the left gate only')
+  go(g,['use',6*32+1]);assert.deepEqual([g.keys,g.plugged.size],[1,0]);assert(!route(g,2,1))
+  go(g,[0,6],[2,6]);assert.equal(g.plugged.size,0,'flying past a socket changes nothing')
+  go(g,['use',6*32+11]);assert(route(g,9,0)&&!route(g,14,2))
+  assert.equal(action(create(m),'use',2*32+3),false)
+  const inside=phase=>{const g=create(m);g.open=true;g.tick=phase;g.plugged.add(6*32+11);Object.assign(g.player,{x:9,y:2});go(g,[14,2],[15,1],[9,2]);return !g.result}
+  for(let phase=1000;phase<3100;phase+=29)assert(!inside(phase),'straight through, start '+phase)
+}
+{ // The eighth: with the gate open nobody gets home, with the gate closed always. And there is no cloak.
+  const m=missions[7],home=(open,phase)=>{const g=create(m);g.tick=phase;if(open)g.plugged.add(8*32+3);Object.assign(g.player,{x:3,y:8});action(g,16,9);step(g);while(g.path.length&&!g.result)step(g);return !g.result}
+  for(let phase=1000;phase<3100;phase+=7){assert(!home(true,phase),'open, start '+phase);assert(home(false,phase),'closed, start '+phase)}
+  const g=create(m);action(g,'cloak');assert.equal(g.cloak,0);assert.equal(decode(encode({level:m})).level.cloak,false)
+}
+{ // What the check of a level knows about sockets: one key for two gates in a row is not enough, two are.
+  assert(validate({name:'x',rows:['S.FG*E']}),'no key')
+  assert.equal(validate({name:'x',rows:['SkFG*E']}),undefined)
+  assert(validate({name:'x',rows:['SkFG*GFE']}),'the key is needed twice')
+  assert.equal(validate({name:'x',rows:['SkFGkFG*E']}),undefined)
+  assert(validate({name:'x',rows:['SkG*E']}),'a gate without a socket')
+}

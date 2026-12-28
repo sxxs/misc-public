@@ -13,6 +13,9 @@ const brushes=[
   ['4','radar','Scanner','Schwenkt am Platz. Nochmal tippen dreht den Blick.'],
   ['A','toggle-left','Schalter','Alle Schalter zusammen öffnen alle blauen Tore.'],
   ['D','door-closed','Tor','Bleibt zu, bis alle Schalter aktiviert sind.'],
+  ['k','key-round','Schlüssel','Kern mit grauem Ring. Er passt in jede Fassung und zählt nicht als Beute.'],
+  ['F','plug','Fassung','Steckt ein Schlüssel darin, ist das gelbe Tor offen, zu dem ihr Kabel führt.'],
+  ['G','door-open','Gelbes Tor','Offen, solange der Schlüssel steckt. Es hängt immer an der nächsten Fassung.'],
   ['N','file-digit','Hinweis','Zeigt die drei Ziffern für das PIN-Rätsel.'],
   ['P','lock-keyhole','PIN-Tor','Öffnet mit den Ziffern des Hinweises in umgekehrter Reihenfolge.'],
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
@@ -31,7 +34,7 @@ export class Editor{
   get paints(){return this.tool!=='pan'&&'#B. TH'.includes(this.tool)}
   movable({x,y}){
     const t=at(this.level,x,y)
-    return isGuard(t)||'SE*ADNPLT'.includes(t)&&t!==' '
+    return isGuard(t)||'SE*ADNPLTkFG'.includes(t)&&t!==' '
   }
   put(x,y,t){const l=this.level;l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)}
   shift(from,to){
@@ -102,6 +105,6 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Coup':this.level.name,rows,pin}
+    this.level={name:fresh?'Mein Coup':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{})}
   }
 }

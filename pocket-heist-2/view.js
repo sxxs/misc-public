@@ -2,13 +2,13 @@ import {at, isGuard, ray, spread, trap, solid, dirs} from './engine.js'
 import {Haze} from './haze.js'
 
 const images={}
-export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...['D','P','E'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
+export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
   const img=images[key]=new Image()
   img.src='art/'+key+'.webp'
   return img.decode()
 })).then(age)
 const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
-const cyan='#46ecff',gold='#ffb126',green='#4affba',red='#ff3039',violet='#bf92ff'
+const cyan='#46ecff',gold='#ffb126',green='#4affba',red='#ff3039',violet='#bf92ff',yellow='#ffd23c'
 const iso=(x,y)=>[(x-y)*60,(x+y)*30]
 let c
 function path(pts,close=true){
@@ -404,7 +404,7 @@ function puddles(g,{left,top,w,h},list,lights){
   x.save();x.scale(3.1,1.55);x.fillStyle=x.createPattern(spill[3],'repeat');x.fillRect(left/3.1-2,top/1.55-2,w/3.1+4,h/1.55+4);x.restore()
   x.globalCompositeOperation='destination-in';x.beginPath()
   for(const p of list){
-    if('#BETDP*'.includes(p.t))continue
+    if('#BETDPGFk*'.includes(p.t))continue
     const [a,b]=iso(p.x,p.y)
     x.moveTo(a-60.5,b);x.lineTo(a,b-30.5);x.lineTo(a+60.5,b);x.lineTo(a,b+30.5);x.closePath()
   }
@@ -453,10 +453,75 @@ function core(x,y,t){
   flare(x,z-21,gold,.52)
   for(let j=0;j<5;j++)rect(x+sin(j*3.5+x)*21,z+31-((t*19+j*9)%47),1.6,2,'#fff78e')
 }
+// The key core: the same crystal, held by a thick grey ring. It opens yellow gates and is no loot.
+function ring(x,y,r,back){
+  c.beginPath();c.ellipse(x,y,r,r*.44,0,back?Math.PI:0,back?tau:Math.PI)
+  stroke('#1a242a',8);stroke('#8d9ba3',5.6);c.save();c.translate(0,-1.4);stroke('#d9e3e6',1.4);c.restore()
+}
+function keycore(x,y,t,k=1){
+  c.save();c.translate(x,y);c.scale(k,k)
+  glow(0,0,64,60,yellow,.55)
+  ring(0,1,24,true)
+  path([[0,-21],[13,-2],[3,2]]);fill('#ffe27a')
+  path([[0,-21],[-13,-2],[3,2]]);fill('#fffbe0')
+  path([[-13,-2],[3,2],[0,18]]);fill('#ffd23c')
+  path([[13,-2],[3,2],[0,18]]);fill('#e89c14')
+  path([[0,-21],[13,-2],[0,18],[-13,-2]]);stroke('#fff7cf',1.2)
+  ring(0,1,24,false)
+  for(const a of [.25,.75])oval(24*cos(a*Math.PI),1+10.6*sin(a*Math.PI),2.6,2.6,'#2b363c')
+  c.restore()
+}
+// The socket: a low stand with a ring of steel. Empty it is a dark hole, filled the core stands in it.
+function socket(g,p,x,y,t){
+  const full=g.plugged.has(p.y*32+p.x),ask=!full&&g.keys>0
+  glow(x,y,80,42,'#000308',.8,'source-over')
+  oval(x,y+5,44,22,'#0a1317');oval(x,y,44,22,'#26353d','#5c6d75',2)
+  for(let i=0;i<8;i++)oval(x+37*cos(i*tau/8+.2),y+18.4*sin(i*tau/8+.2),1.9,1.3,'#0b1418')
+  oval(x,y-3,27,13.5,'#3a4a52','#97a6ad',4);oval(x,y-2,21,10,'#04090c')
+  if(full||ask)led('o',x,y,36,yellow,p.x+p.y,t,full?1.2:.55+.45*sin(t*4))
+  if(full){glow(x,y,110,60,yellow,.4);keycore(x,y-24,t,1.15)}
+}
+// A cable on the floor joins every socket with its gate. With the core in it, light runs along.
+const lanes=new WeakMap()
+function lane(g){ // the shortest way over the floor, fields only
+  if(lanes.has(g.level))return lanes.get(g.level)
+  const out=[],done=new Set()
+  for(const p of g.objects){
+    const from=p.t==='G'&&g.cables.get(p.y*32+p.x)
+    if(from===false||from===undefined||done.has(p.y*32+p.x))continue
+    const gate=[p]
+    for(const a of gate)for(const b of g.objects)if(b.t==='G'&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&!gate.includes(b))gate.push(b)
+    for(const a of gate)done.add(a.y*32+a.x)
+    const seen=new Set([from]),todo=[[{x:from%32,y:from>>5}]]
+    for(const way of todo){
+      const a=way.at(-1)
+      if(gate.some(b=>b.x===a.x&&b.y===a.y)){out.push({from,way:way.map(q=>iso(q.x,q.y))});break}
+      for(const [dx,dy] of dirs){
+        const x=a.x+dx,y=a.y+dy,k=y*32+x
+        if(seen.has(k)||' #B'.includes(at(g.level,x,y)))continue
+        seen.add(k);todo.push([...way,{x,y}])
+      }
+    }
+  }
+  lanes.set(g.level,out)
+  return out
+}
+function wires(g,t){
+  for(const {from,way} of lane(g)){
+    const on=g.plugged.has(from),pts=way.map(([x,y])=>[x,y+6])
+    c.save();c.lineJoin='round';c.lineCap='round'
+    line(pts.map(([x,y])=>[x,y+3]),'#00000090',9);line(pts,'#10191d',8);line(pts,on?'#6d5a22':'#3c4a50',4.4);line(pts.map(([x,y])=>[x,y-1.4]),'#8fa0a640',1.2)
+    if(on){
+      c.globalCompositeOperation='lighter';c.globalAlpha=.55;line(pts,yellow,2.4);c.globalAlpha=1
+      c.setLineDash([10,56]);c.lineDashOffset=-t*95;line(pts,'#fff3b8',3.4)
+    }
+    c.restore()
+  }
+}
 // A gate stands across its passage: between walls left and right, or before and behind.
 function gate(g,p,x,y,t){
-  const exit=p.t==='E',open=exit?g.taken.size===g.total:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:'#42beff'
-  const wall=(a,b)=>' #BDP'.includes(at(g.level,p.x+a,p.y+b))
+  const exit=p.t==='E',open=exit?g.taken.size===g.total:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:p.t==='G'?yellow:'#42beff'
+  const wall=(a,b)=>' #BDPG'.includes(at(g.level,p.x+a,p.y+b))
   const side=exit||wall(1,0)+wall(-1,0)>=wall(0,1)+wall(0,-1)?'x':'y'
   if(exit){x+=24;y-=12}
   glow(x,y,open?105:92,open?66:54,color,open?.42:.34)
@@ -532,6 +597,7 @@ function robot(g,p,x,y,time,hero){
     const h=z-97+sin(time*3)*3
     path([[x-11,h],[x+11,h],[x,h+10]]);fill(cyan)
     glow(x,h,27,19,cyan,.44)
+    for(let i=0;i<g.keys;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,.85) // what she carries with her
     if(g.alarm){
       rect(x-28,h-13,56,5,'#0d161c')
       rect(x-28,h-13,Math.min(56,g.alarm*1.4),5,red)
@@ -755,10 +821,10 @@ export class View {
   target(x,y){
     const g=this.game
     for(const p of g.objects){
-      if(!'*ENPD'.includes(p.t)||p.t==='*'&&g.taken.has(p.y*32+p.x))continue
+      if(!'*ENPDGk'.includes(p.t)||p.t==='*'&&g.taken.has(p.y*32+p.x)||p.t==='k'&&g.found.has(p.y*32+p.x))continue
       const [a,b]=iso(p.x,p.y)
       const dx=(x-this.x)/this.scale-a-(p.t==='E'?23:0),dy=(y-this.y)/this.scale-b
-      if(Math.abs(dx)<(p.t==='*'?19:31)&&dy<0&&dy>-(p.t==='*'?64:79))return p
+      if(Math.abs(dx)<('*k'.includes(p.t)?19:31)&&dy<0&&dy>-('*k'.includes(p.t)?64:79))return p
     }
     return this.pick(x,y)
   }
@@ -775,6 +841,7 @@ export class View {
     c.save();const jolt=this.glory?shake(this.glory):0
     c.translate(this.x+jolt*sin(t*71),this.y+jolt*cos(t*59));c.scale(this.scale,this.scale)
     c.drawImage(this.floor,left,top,w,h)
+    wires(g,t)
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
@@ -785,7 +852,7 @@ export class View {
       c.setLineDash([6,6]);line(pts,cyan,2.3);c.setLineDash([])
       diamond(...pts.at(-1),42,cyan+'22');led('d',...pts.at(-1),42,cyan,1,t)
     }
-    const items=g.objects.filter(p=>'#B*EDP'.includes(p.t))
+    const items=g.objects.filter(p=>'#B*EDPGFk'.includes(p.t))
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
     if(g.player.t==='S')items.push(g.player)
     items.sort((a,b)=>a.x+a.y-b.x-b.y)
@@ -793,7 +860,10 @@ export class View {
       const [x,y]=iso(p.x,p.y)
       if(p.t==='*'){
         if(!g.taken.has(p.y*32+p.x))core(x,y,t)
-      }else if(p.t==='S'||isGuard(p.t))robot(g,p,x,y,t,p.t==='S')
+      }else if(p.t==='k'){
+        if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
+      }else if(p.t==='F')socket(g,p,x,y,t)
+      else if(p.t==='S'||isGuard(p.t))robot(g,p,x,y,t,p.t==='S')
       else{
         const [u,v]=iso(g.player.x,g.player.y)
         const covered=this.edit?this.hover&&Math.abs(iso(this.hover.x,this.hover.y)[0]-x)<64&&

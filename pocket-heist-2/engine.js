@@ -98,6 +98,35 @@ export const missions = [
     '   ...........   ',
     '         ...E.   ',
     '         .....   '
+  ]},
+  // One key core for two yellow gates: the left one leads to the switch, then the core moves to the right socket.
+  {name:'Ein Kern, zwei Tore', rows:[
+    ' ...  ...*#.... ',
+    ' .A.  ....#.H..*',
+    ' ...  ....D.2.*.',
+    ' ...  ....#.....',
+    ' #G#  ##G##.... ',
+    '..... .....     ',
+    '.F.........F... ',
+    '...S...k......E ',
+    ' ...............',
+    '  ...   ...     '
+  ]},
+  // One wide gate for the loot and for three guards. Whoever leaves it open does not get home: measured with real
+  // alarm, no way at any moment. The guards sit directly behind it for that reason. No cloak, it would get past them.
+  {name:'Tür zu', cloak:false, rows:[
+    '########          ',
+    '#.....*#          ',
+    '#.....*#          ',
+    '#...*..#          ',
+    '#......########   ',
+    '#.....3#5.5.5.#   ',
+    '####GGGGGGGGGG####',
+    '  ..............  ',
+    '  .F.         ... ',
+    '  ...         .Sk.',
+    '              ... ',
+    '               E  '
   ]}
 ]
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
@@ -108,30 +137,66 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export const isGuard=t=>/^[0-7]$/.test(t)
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
-      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHL]/.test(s))||
+      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFG]/.test(s))||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=l.rows.join('')
   if(tiles.split('S').length!==2||tiles.split('E').length!==2)return 'Platziere einen Start und einen Ausgang.'
   if(!tiles.includes('*'))return 'Platziere mindestens einen Datenkern.'
   if(tiles.includes('D')&&!tiles.includes('A'))return 'Ein Tor braucht einen Schalter.'
   if(tiles.includes('P')&&(!tiles.includes('N')||!l.pin))return 'Das PIN-Tor braucht einen Hinweis und eine dreistellige PIN.'
+  if(tiles.includes('G')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Ein gelbes Tor braucht eine Fassung und einen Schlüsselkern.'
+  if(tiles.split('F').length>7)return 'Maximal sechs Fassungen pro Level.'
   if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Drohnen pro Level.'
-  const g=create(l)
-  // Flood fill to a fixed point: keys must be reachable before their doors.
-  let seen
-  for(let i=0;i<3;i++){
-    seen=new Set()
-    const q=[g.player]
-    while(q.length){
-      const {x,y}=q.pop(),key=y*32+x
-      if(seen.has(key)||solid(g,x,y))continue
-      seen.add(key)
-      for(const [dx,dy] of dirs)q.push({x:x+dx,y:y+dy})
+  if(!possible(create(l)))return 'Ausgang oder Datenkern unerreichbar. Prüfe Wege und Tore.'
+}
+// Can everything be reached, leaving guards and current aside? What lies in reach is always taken. The sockets are the
+// only thing that can be undone, so every way of filling them is tried.
+function possible(g){
+  const todo=[{from:g.player,plugged:[],got:[]}],known=new Set(),count=t=>g.objects.filter(o=>o.t===t).length
+  while(todo.length){
+    const {from,plugged,got}=todo.pop(),have=new Set(got),field=new Set()
+    g.plugged=new Set(plugged)
+    for(let before=-1;before!==have.size;){ // again after every new thing: a switch may open more
+      before=have.size
+      const all=t=>g.objects.every(o=>o.t!==t||have.has(o.y*32+o.x))
+      g.open=all('A');g.unlocked=count('N')>0&&g.objects.some(o=>o.t==='N'&&have.has(o.y*32+o.x))
+      field.clear()
+      const q=[from]
+      while(q.length){
+        const {x,y}=q.pop(),key=y*32+x
+        if(field.has(key)||solid(g,x,y)&&!(x===from.x&&y===from.y))continue
+        field.add(key)
+        if('*EANk'.includes(at(g.level,x,y)))have.add(key)
+        for(const [dx,dy] of dirs)q.push({x:x+dx,y:y+dy})
+      }
     }
-    if(g.objects.filter(o=>o.t==='A').every(p=>seen.has(p.y*32+p.x)))g.open=true
-    if(g.objects.some(o=>o.t==='N'&&seen.has(o.y*32+o.x)))g.unlocked=true
+    if(g.objects.every(o=>!'*E'.includes(o.t)||have.has(o.y*32+o.x))&&g.objects.some(o=>o.t==='E'&&field.has(o.y*32+o.x)))return true
+    const name=[...g.plugged].sort()+'|'+Math.min(...field)+'|'+[...have].sort()
+    if(known.has(name))continue
+    known.add(name)
+    if(known.size>4000)return false
+    const keys=g.objects.filter(o=>o.t==='k'&&have.has(o.y*32+o.x)).length-g.plugged.size
+    for(const o of g.objects){
+      const k=o.y*32+o.x
+      if(o.t!=='F'||!field.has(k))continue
+      if(g.plugged.has(k))todo.push({from:o,plugged:[...g.plugged].filter(p=>p!==k),got:[...have]})
+      else if(keys)todo.push({from:o,plugged:[...g.plugged,k],got:[...have]})
+    }
   }
-  if(g.objects.some(p=>'*E'.includes(p.t)&&!seen.has(p.y*32+p.x)))return 'Ausgang oder Datenkern unerreichbar. Prüfe Wege und Tore.'
+  return false
+}
+// Every yellow gate hangs on the socket nearest to it. Fields next to each other are one gate.
+function cables(objects){
+  const to=new Map(),left=new Set(objects.filter(o=>o.t==='G')),sockets=objects.filter(o=>o.t==='F')
+  for(const first of left){
+    const gate=[first];left.delete(first)
+    for(const a of gate)for(const b of left)if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){gate.push(b);left.delete(b)}
+    let best,far=Infinity
+    for(const s of sockets)for(const p of gate)if(dist(s,p)<far){far=dist(s,p);best=s}
+    if(best)for(const p of gate)to.set(p.y*32+p.x,best.y*32+best.x)
+  }
+  return to
 }
 // Replays store the fields that were tapped, so an old one needs the old way finding (rules 1).
 // 1: first version. 2: routes avoid live wires. 3: guards notice faster the nearer they
@@ -143,11 +208,12 @@ export function create(level,rules=RULES){
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
     const d=p.t%4,[dx,dy]=dirs[d]
     let length=0
-    if(+p.t<4)while(length<3 && '.*TSHL'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
+    if(+p.t<4)while(length<3 && '.*TSHLkF'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
     return {...p,d,dx,dy,length}
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
-    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,charge:1,rules}
+    keys:0,found:new Set(),plugged:new Set(),cables:cables(objects),use:null,
+    total:objects.filter(o=>o.t==='*').length,alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   positionGuards(g)
   return g
 }
@@ -175,7 +241,7 @@ export function positionGuards(g){
 }
 export function solid(g,x,y){
   const t=at(g.level,x,y)
-  return ' #B'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked
+  return ' #B'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!g.plugged.has(g.cables.get(y*32+x))
 }
 // Grid traversal shared by the rendered vision fan and the simulation.
 export function ray(g,p,a,max=p.range){
@@ -216,7 +282,13 @@ export function route(g,x,y){
 }
 export function action(g,x,y){
   if(g.result)return
-  if(x==='cloak'){
+  if(x==='use'){ // fly to a socket and put the key core in, or take it out again
+    const path=route(g,y%32,y>>5)
+    if(!path||at(g.level,y%32,y>>5)!=='F')return false
+    g.path=g.path.length?[g.path[0],...path]:path
+    g.use=y
+    if(!g.path.length)plug(g)
+  }else if(x==='cloak'){
     if(g.rules>2){
       if(!g.charge||g.cloak)return
       g.charge=0
@@ -232,14 +304,24 @@ export function action(g,x,y){
     const path=route(g,x,y)
     if(!path)return false
     g.path=g.path.length?[g.path[0],...path]:path
+    g.use=null
   }
   g.log.push([g.tick,x,y??null])
   return true
 }
+function plug(g){
+  const k=g.use
+  g.use=null
+  if(g.plugged.delete(k)){g.keys++;g.events.push('pull')}
+  else if(g.keys){g.keys--;g.plugged.add(k);g.events.push('plug')}
+  else g.events.push('empty')
+}
 function arrive(g,p){
   const t=at(g.level,p.x,p.y),k=p.y*32+p.x
   if(t==='*'&&!g.taken.has(k)){
-    g.taken.add(k);g.charge=1;g.events.push('collect')
+    g.taken.add(k);g.charge=g.level.cloak===false?0:1;g.events.push('collect')
+  }else if(t==='k'&&!g.found.has(k)){
+    g.found.add(k);g.keys++;g.events.push('key')
   }else if(t==='A'&&!g.switches.has(k)){
     g.switches.add(k)
     g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length
@@ -267,6 +349,7 @@ export function step(g){
     if(d<=speed){
       Object.assign(p,g.path.shift())
       arrive(g,p)
+      if(g.use===p.y*32+p.x&&!g.path.length)plug(g)
     }else{
       p.x+=(q.x-p.x)*speed/d;p.y+=(q.y-p.y)*speed/d
     }

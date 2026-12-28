@@ -224,3 +224,4 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 .keys b{font:22px/1 Mono,monospace;color:#ffc98a}.keys small{font-size:11.5px;line-height:1.1;color:#b9cdd3}
 @media(max-width:590px),(max-height:560px){.keys{right:50%;top:74px;transform:translateX(50%);grid-template-columns:repeat(6,1fr);width:min(420px,calc(100vw - 24px));padding:8px;gap:5px}.keys button{height:48px;min-width:0}.keys small{font-size:10px}}
 @media(max-width:590px){.vera>.ways{display:flex;flex:1 0 100%}.ways button{flex:1;width:auto!important}}
+[hidden]{display:none!important}

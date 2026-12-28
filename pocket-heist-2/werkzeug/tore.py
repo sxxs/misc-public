@@ -1,11 +1,11 @@
-"""The gates: python tore.py <work folder> [samples]
-Needs bpy (Blender as a Python package), numpy, Pillow. Renders ../art/tor<D|P|E><0 closed|1 open><x|y the way it spans>.webp with the
+"""The gates: python tore.py <work folder> [samples] [which, e.g. G]
+Needs bpy (Blender as a Python package), numpy, Pillow. Renders ../art/tor<D|P|E|G><0 closed|1 open><x|y the way it spans>.webp with the
 camera of the other models: a field is one unit, seen from 30 degrees, 384 pixels are 2.4 units.
 """
 import bpy, math, os, sys
 from mathutils import Vector
-W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); ART = os.path.dirname(os.path.abspath(__file__)) + '/../art/'; os.makedirs(W, exist_ok=True)
-FARBE = {'D': (.0, .2, 1), 'P': (.26, .04, 1), 'E': (.0, .8, .2)}
+W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); ARTEN = sys.argv[3] if len(sys.argv) > 3 else 'DPEG'; ART = os.path.dirname(os.path.abspath(__file__)) + '/../art/'; os.makedirs(W, exist_ok=True)
+FARBE = {'D': (.0, .2, 1), 'P': (.26, .04, 1), 'E': (.0, .8, .2), 'G': (1, .5, .01)}
 def szene(art, offen, quer):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = bpy.data.objects.new('r', None); sc.collection.objects.link(root)
     def mat(col, metal=.6, rough=.45, glow=0, wear=0):
@@ -53,4 +53,4 @@ def szene(art, offen, quer):
     sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 384; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Filmic'; sc.view_settings.look = 'Medium High Contrast'; sc.view_settings.exposure = .35
     n = f'tor{art}{int(offen)}{"y" if quer else "x"}'; sc.render.filepath = f'{W}/{n}.png'; bpy.ops.render.render(write_still=True); return n
 from PIL import Image
-for n in [szene(a, o, q) for a in 'DPE' for o in (False, True) for q in (False, True)]: Image.open(f'{W}/{n}.png').convert('RGBA').save(f'{ART}{n}.webp', quality=88, method=6)
+for n in [szene(a, o, q) for a in ARTEN for o in (False, True) for q in (False, True)]: Image.open(f'{W}/{n}.png').convert('RGBA').save(f'{ART}{n}.webp', quality=88, method=6)

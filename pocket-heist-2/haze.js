@@ -214,6 +214,8 @@ export class Haze{
       const k=p.y*32+p.x
       if(p.t==='*'&&!g.taken.has(k))this.spot(x,p.x,p.y,1.7,'#d07a14',.85+.1*Math.sin(t*2.7+p.x))
       if(p.t==='T'&&trap(g,p)<88)this.spot(x,p.x,p.y,1.3,'#d8242c',.7+.3*Math.random())
+      if(p.t==='k'&&!g.found.has(k)||p.t==='F'&&g.plugged.has(k))this.spot(x,p.x,p.y,1.5,'#d0a03a',.8)
+      if(p.t==='G')this.spot(x,p.x,p.y,solid(g,p.x,p.y)?1.2:1.9,'#c08a1c',solid(g,p.x,p.y)?.4:.75)
       if(p.t==='A')this.spot(x,p.x,p.y,1.2,g.switches.has(k)?'#26a673':'#2c78b8',.7)
       if((p.t==='D'||p.t==='P')&&solid(g,p.x,p.y))this.spot(x,p.x,p.y,1.4,p.t==='D'?'#2c78b8':'#7b55c4',.7)
       if(p.t==='L'&&g.lure?.until>g.tick&&g.lure.x===p.x&&g.lure.y===p.y)this.spot(x,p.x,p.y,3,'#d07a14',.8)

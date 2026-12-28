@@ -80,5 +80,7 @@ export default {
  "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" />  <path d=\"M12 9v4\" />  <path d=\"M12 17h.01\" />",
  "keyboard": "<path d=\"M10 8h.01\" />  <path d=\"M12 12h.01\" />  <path d=\"M14 8h.01\" />  <path d=\"M16 12h.01\" />  <path d=\"M18 8h.01\" />  <path d=\"M6 8h.01\" />  <path d=\"M7 16h10\" />  <path d=\"M8 12h.01\" />  <rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" />",
  "mouse": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"7\" />  <path d=\"M12 6v4\" />",
- "loader": "<path d=\"M12 2v4\" />  <path d=\"m16.2 7.8 2.9-2.9\" />  <path d=\"M18 12h4\" />  <path d=\"m16.2 16.2 2.9 2.9\" />  <path d=\"M12 18v4\" />  <path d=\"m4.9 19.1 2.9-2.9\" />  <path d=\"M2 12h4\" />  <path d=\"m4.9 4.9 2.9 2.9\" />"
+ "loader": "<path d=\"M12 2v4\" />  <path d=\"m16.2 7.8 2.9-2.9\" />  <path d=\"M18 12h4\" />  <path d=\"m16.2 16.2 2.9 2.9\" />  <path d=\"M12 18v4\" />  <path d=\"m4.9 19.1 2.9-2.9\" />  <path d=\"M2 12h4\" />  <path d=\"m4.9 4.9 2.9 2.9\" />",
+ "plug": "<path d=\"M12 22v-5\" />  <path d=\"M9 8V2\" />  <path d=\"M15 8V2\" />  <path d=\"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z\" />",
+ "door-open": "<path d=\"M13 4h3a2 2 0 0 1 2 2v14\" />  <path d=\"M2 20h3\" />  <path d=\"M13 20h9\" />  <path d=\"M10 12v.01\" />  <path d=\"M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z\" />"
 }

@@ -13,6 +13,7 @@ Eigenständiges, statisches Browserspiel für zwei Personen. Öffne das Verzeich
 
 - **Finger:** Tippen schickt die Drohne auf ein Feld, sie meidet dabei Stromfelder. Ein Finger, irgendwo aufgesetzt und gezogen, lenkt sie direkt, beim Loslassen hält sie am nächsten Feld. Zwei Finger verschieben und zoomen die Kamera.
 - **Maus und Tasten:** Klicken oder WASD und Pfeiltasten entlang der Rasterachsen. Ziehen schwenkt, das Mausrad zoomt. Leertaste tarnt (eine Ladung, jeder Datenkern lädt sie auf), Esc pausiert, R startet neu.
+- **Schlüssel:** Eine Fassung antippen steckt den Kern mit dem grauen Ring hinein, noch einmal antippen zieht ihn heraus (auch mit dem Knopf oder Taste E).
 - **Kamera:** fliegt von selbst mit. Nach dem Umsehen bleibt sie, wo man sie hingeschoben hat, bis zum nächsten Befehl oder Tipp auf das Fadenkreuz.
 - **Telefon:** „Genauer, bitte“ im Briefing ruft Vera an. Tasten 1 bis 5 erklären Drohnen, Felder, Türen, Tarnung und Datenkerne: zuerst das Nützliche, dann alles ab Adam und Eva. Auflegen geht jederzeit.
 - **Editor:** Zwei Finger bewegen immer die Ansicht, ein Finger benutzt das Werkzeug. Das Werkzeug Hand verschiebt, dreht und löscht Dinge. Wer mit einem Stift zeichnet, schiebt die Ansicht mit einem Finger.
@@ -26,6 +27,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `engine.js` simuliert bei 60 festen Schritten pro Sekunde. Eingaben werden mit dem aktuellen Schritt gespeichert. Sichtprüfung und Lichtkegel nutzen dieselbe Rasterabtastung.
 - `view.js` kombiniert in Blender vorgerenderte Modelle, eine generierte Schachtkulisse, prozedurale Metalloberflächen und animierte Canvas-Lichtschichten. Der Boden liegt in einem eigenen Puffer.
 - `haze.js` legt die Luft als eigene WebGL-Ebene darüber. Jeder Bildpunkt läuft seine Sichtlinie durch ein Nebelfeld ab, bis er auf die Kulisse trifft (Höhenkarte). Lampen, Kerne und Sichtkegel beleuchten den Nebel (Lichtkarte), schwebende Drohnen schieben ihn weg (Spurkarte). Auf langsamen Geräten sinkt erst die Auflösung, dann fällt die Ebene weg.
+- Schlüsselkern (`k`), Fassung (`F`) und gelbes Tor (`G`): Das Tor ist offen, solange der Schlüssel in der nächstgelegenen Fassung steckt. Im Replay steht das Umstecken als `[Schritt,'use',y*32+x]`. `cloak:false` in einem Level schaltet die Tarnung ab.
 - `view.js` lässt die gerenderten Modelle beim Laden altern (`age`): Staub, Rost, Kratzer.
 - `input.js` unterscheidet Tippen, Ziehen und Zwei-Finger-Gesten. Ein zweiter Finger macht rückgängig, was der erste begonnen hat.
 - `briefings.js` enthält Veras Texte mit Zeitmarken, `briefing.js` spielt sie ab.
@@ -35,7 +37,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - Wachen brauchen je nach Entfernung 0,13 bis 0,33 Sekunden, bis sie den Dieb erkannt haben. Alle Missionen sind ohne Tarnung lösbar, auch wenn man jedem Sichtkegel 0,4 Sekunden Abstand lässt.
 - Replays tragen seit 2.1 die Nummer ihrer Regeln (`RULES` in `engine.js`), damit alte Codes weiter genau so ablaufen wie früher. Wer Bewegung, Wegsuche oder Sicht ändert, erhöht sie und behält das alte Verhalten für ältere Nummern.
 - `lib/` enthält außerdem LZ-String (MIT), Lucide-Symbole (ISC/MIT), Barlow und IBM Plex Mono (OFL) samt Lizenzen.
-- `node tests/play.mjs` löst alle sechs Missionen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
+- `node tests/play.mjs` löst alle acht Missionen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
 - `node tests/film.mjs <Adresse> [Bilderordner]` prüft den Vorspann im Browser: einmal, überspringbar, nie im Weg.
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.
