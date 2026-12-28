@@ -102,10 +102,13 @@ async function key(){
   await page.tap('[data-id=missions]');await page.tap('[data-id=mission-6]');await page.tap('[data-id=start]')
   await until(s=>s.briefing&&s.text,'briefing speaks');await page.tap('[data-id=skip]')
   await until(s=>s.tick>0,'mission runs')
-  const tap=async(x,y)=>{await page.waitForTimeout(700);const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
+  const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
+  const tap=async(x,y)=>{await still();const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
   await tap(5,7);await tap(7,7);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
   await tap(4,6);await tap(1,6);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
+  const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','restart','pause'].map(k=>box('[data-id='+k+']')))
+  all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'buttons overlap')))
   await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
   await tap(1,7);assert(!await button())
   await touch('touchStart',[200,500]);await touch('touchMove',[215,492]);await touch('touchMove',[250,475]) // the stick: up right, over the socket
