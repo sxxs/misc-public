@@ -23,12 +23,12 @@ for(const file of modules){
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')
     .replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
-    .replace('src="logo.svg"', 'src="'+data('logo.svg')+'"')
+    .replace('src="logo.svg?v=2"', 'src="'+data('logo.svg')+'"')
   if(src.includes('export default '))exports.push('default:defaultExport')
   js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'
 }
 const licenses=readdirSync(root+'lib').filter(f=>f.endsWith('.LICENSE')).map(f=>f+'\n'+read('lib/'+f)).join('\n')
-const html=read('index.html').replace('href="logo.svg"','href="'+data('logo.svg')+'"')
+const html=read('index.html').replace(/href="logo\.svg[^"]*"/,'href="'+data('logo.svg')+'"')
   .replace(/<link rel="stylesheet" href="style.css[^"]*">/,()=>'<style>'+css+'</style>')
   .replace('<script src="lib/lz-string.min.js"></script>',()=>'<script>'+read('lib/lz-string.min.js')+'</script>')
   .replace(/<script type="importmap">.*?<\/script>\n/s,'')

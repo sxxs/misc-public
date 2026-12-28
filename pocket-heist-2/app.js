@@ -8,7 +8,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 
-const V='2.12.0'
+const V='2.12.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -41,7 +41,7 @@ const tablet=!navigator.standalone&&(/iPad/.test(navigator.userAgent)||/Macintos
 const wide=!navigator.standalone&&(document.fullscreenEnabled||phone)
 let leaving=false
 function top(){
-  $('header').innerHTML='<button data-id="title" class="brand" aria-label="Einheit Eins, zum Startbildschirm"><img alt="" src="logo.svg">EINHEIT <b>EINS</b></button>'+
+  $('header').innerHTML='<button data-id="title" class="brand" aria-label="Einheit Eins, zum Startbildschirm"><img alt="" src="logo.svg?v=2">EINHEIT <b>EINS</b></button>'+
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Editor'],['replays','clapperboard','Replays']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
     (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
@@ -258,7 +258,7 @@ function listRuns(){
     '<p>Hier erscheinen deine letzten zwölf abgeschlossenen Läufe. Du kannst auch den Replay-Code der anderen Person laden.</p>')+
     btn('load','link','Code laden','Code laden')+'</div>')
 }
-const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a>')
+const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a> <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>')
 function help(){
   show('help','Handbuch','So geht es',`<div class="manual">
     <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
