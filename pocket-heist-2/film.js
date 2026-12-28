@@ -31,6 +31,14 @@ export const films={
     [15.56,17.26,'Wer hat das Licht ausgemacht?'],
     [19.14,20.69,'Das war nur eine Störung.']
   ]},
+  r2:{title:'Logbuch: Kein Strom',after:9,source:'film/logbuch2.mp4?v=1',known:19,lines:[
+    [1.04,3.98,'Logbuch. Das Schiff hat keinen Strom mehr.'],
+    [4.88,6.79,'Ich habe zu viel gefeiert.'],
+    [7.53,8.67,'Das streiche ich wieder.'],
+    [8.67,10.44,'Vera macht keine Fehler.'],
+    [13.49,16.24,'Da unten leuchtet etwas. Energiekerne!'],
+    [16.83,19.57,'Ich brauche sie. Sonst gehe ich aus.']
+  ]},
   film2:{title:'Film 2: Die Lampen',after:10,source:'film/lampen.mp4?v=1',known:44,lines:[
     [7.28,9.35,'Vera an Einheit eins. Bitte winken.'],
     [9.99,11.34,'Ist da noch jemand?'],

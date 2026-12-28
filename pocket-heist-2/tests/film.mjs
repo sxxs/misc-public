@@ -63,8 +63,18 @@ const tests={
     await t.video(v=>{v.currentTime=18.2});await page.waitForFunction(()=>localStorage.getItem('heist2.r1')==='true')
     await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-r1]'));assert.deepEqual(t.errors,[])
   },
+  async power(){ // the second page of the logbook: after mission 10, once
+    const t=await open({store:{...upto(9),film1:true,r1:true}}),{page}=t
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 10')
+    await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
+    await page.waitForSelector('dialog[open] [data-id=mission-10]',{timeout:60000});await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-10]');await t.running()
+    await t.video(v=>{v.currentTime=9});await page.waitForFunction(()=>/Vera macht keine Fehler/.test(document.querySelector('#film p').textContent));await t.picture('strom')
+    await t.video(v=>{v.currentTime=19.2});await page.waitForFunction(()=>localStorage.getItem('heist2.r2')==='true')
+    await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-r2]'));assert.deepEqual(t.errors,[])
+  },
   async lamps(){ // after mission 11, the last one so far: a button leads to it, afterwards the list opens
-    const t=await open({store:{...upto(10),film1:true,r1:true}}),{page}=t
+    const t=await open({store:{...upto(10),film1:true,r1:true,r2:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('dialog [data-id=see-film2]'),'not announced');await page.tap('dialog [data-id=mission-10]')
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
