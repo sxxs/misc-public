@@ -283,5 +283,21 @@ async function load(){
   }
   console.log('load ok')
 }
-await Promise.all([play,edit,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+async function save(){ // how far somebody is goes from one device to another, typed or as a link, and only ever adds
+  for(const [w,h] of [[390,844],[844,390],[1180,820]]){
+    const a=await open(w,h,5);await a.page.tap('[data-id=missions]');await a.page.tap('dialog [data-id=saving]');await a.page.waitForTimeout(300);await a.picture('stand'+w)
+    const code=await a.page.inputValue('#code');assert.match(code,/^STAND(-\w{1,4})+$/)
+    assert(await a.page.evaluate(()=>{const c=document.querySelector('#code'),d=document.querySelector('dialog');return c.scrollWidth<=c.clientWidth&&d.scrollWidth<=d.clientWidth}),'fits '+w)
+    const b=await open(w,h);await b.page.evaluate(()=>localStorage.setItem('heist2.won7','true'))
+    await b.page.tap('[data-id=missions]');await b.page.tap('dialog [data-id=saving]')
+    await b.page.fill('#other',code.slice(0,-1)+(code.endsWith('7')?'8':'7'));await b.page.tap('[data-id=adopt]');assert.match(await b.page.textContent('dialog .error'),/Tippfehler/)
+    await b.page.fill('#other',code.toLowerCase().replaceAll('-',' '));await b.page.tap('[data-id=adopt]');await b.page.waitForSelector('#title [data-id=go]')
+    const won=()=>b.page.evaluate(()=>Object.keys(localStorage).filter(k=>/won/.test(k)).sort().join());assert.equal(await won(),[0,1,2,3,4,7].map(i=>'heist2.won'+i).join())
+    const c=await open(w,h);await c.page.evaluate(h=>location.hash=h,code);await c.page.waitForSelector('#title [data-id=go]')
+    assert(await c.page.evaluate(()=>localStorage.getItem('heist2.won4')==='true'&&!location.hash))
+    for(const t of [a,b,c]){assert.deepEqual(t.errors,[]);await t.page.context().close()}
+  }
+  console.log('save ok')
+}
+await Promise.all([play,edit,save,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

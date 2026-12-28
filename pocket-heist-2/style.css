@@ -85,6 +85,7 @@ h3{font-size:17px;margin-bottom:6px}
 p{color:#b4c6d3;line-height:1.5;margin:12px 0}
 input,textarea,select{background:#060d16;border:1px solid var(--edge);border-radius:6px;padding:11px;width:100%;min-width:0}
 textarea{resize:none;font:13px Mono;height:96px;user-select:text}
+input.save{font:500 clamp(17px,5.2vw,24px) 'IBM Plex Mono',monospace;letter-spacing:.03em;text-align:center;text-transform:uppercase}dialog .stack+h3{margin-top:22px}
 input:focus,textarea:focus{outline:1px solid var(--accent)}
 .stack{display:grid;gap:10px}
 .stack+.stack,.stack+.row,.row+.stack{margin-top:16px}

@@ -3,6 +3,7 @@ import {NEED,create,missions,harder,number,cloakTime,action,step,at,validate,dir
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
+import {pack,unpack,isSave} from './save.js'
 import {awake,tone,speak,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
@@ -260,7 +261,7 @@ function options(){ // everything on one screen: a tile per mission, between the
     const shut=i>last,hard=read('schwer'+i,false),won=read('won'+i,false)
     return '<div><button data-id="mission-'+i+'" class="tile'+(i===last&&!won?' next':won?' won':'')+'"'+(shut?' disabled':'')+' title="'+esc(shut?'Noch verschlossen':m.name+': '+idea[i]+(hard?', schwere Fassung geschafft':''))+'"><b>'+pad(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):m.name.replace(/(?<=\w)schl/,'\u00adschl'))+'</span>'+
       (won?'<em>'+icon('check')+(hard?icon('check'):'')+'</em>':'')+(hard?'<small>schwer</small>':'')+'</button>'+(i<missions.length-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
-  }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
+  }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 function listRuns(){
   show('replays','Archiv','Replays','<div class="stack">'+(replays.length?replays.map((r,i)=>
@@ -280,6 +281,7 @@ function help(){
     </section><section><h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     </section><section><h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
     </section><section><h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
+    </section><section><h3>Spielstand</h3><p>Dein Spielstand liegt nur in diesem Browser. Unter „Missionen“, „Spielstand“ bekommst du einen kurzen Code dafür. Auf einem anderen Gerät gibst du ihn an derselben Stelle ein und spielst dort weiter.</p>
     </section></div><p class="credits">Idee und Spielleitung: Dominik Herrmann. ${built}</p><small>Version ${V} · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
@@ -296,17 +298,21 @@ function load(){
   show('load','Transfer','Code laden','<div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Level, Replay, Spielstand oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
   $('#code').focus()
 }
-// The home screen app has a storage of its own: how far somebody is goes there as a code.
-const kept=/^(film|dach|film1|r1|film2|ruecken|funk|intro2|(won|schwer)\d+)$/
-function standing(){return 'STAND.'+Object.keys(localStorage).map(k=>k.replace(/^heist2\./,'')).filter(k=>kept.test(k)&&read(k,false)===true).join('.')}
-function adopt(code){
-  const list=code.slice(6).split('.')
-  if(!list.every(k=>kept.test(k)))throw Error('Ungültiger Spielstand.')
-  for(const k of list)store(k,true)
+// The home screen app and every other device have a storage of their own: how far somebody is goes there as a code.
+const standing=()=>pack(k=>read(k,false)===true)
+function adopt(code){ // only adds, nothing that was won here is lost
+  for(const k of unpack(code))store(k,true)
+  setup('preview',suited(missions[reached()]));welcome(true);toast('Spielstand übernommen.')
+}
+function saving(){
+  const code=standing()
+  show('save','Transfer','Spielstand mitnehmen',(code?'<p>Mit diesem Code spielst du auf einem anderen Gerät weiter. Du kannst ihn kopieren oder abtippen.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
+    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Hier gibt es noch keinen Spielstand zum Mitnehmen.</p>')+
+    '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Eigene Level und Replays reisen nicht mit, dafür gibt es eigene Codes.</small></div>')
 }
 function install(){
   show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Einheit Eins dort.</p>'+
-    (standing()==='STAND.'?'':'<p>Dort beginnt ein eigener Spielstand. Mit diesem Code nimmst du deinen mit:</p><div class="stack"><textarea id="code" readonly hidden aria-label="Spielstand">'+standing()+'</textarea>'+btn('stand','copy','Spielstand kopieren','Spielstand kopieren')+'<small id="feedback"></small></div>'))
+    (!standing()?'':'<p>Dort beginnt ein eigener Spielstand. Mit diesem Code nimmst du deinen mit:</p><div class="stack"><textarea id="code" readonly hidden aria-label="Spielstand">'+standing()+'</textarea>'+btn('stand','copy','Spielstand kopieren','Spielstand kopieren')+'<small id="feedback"></small></div>'))
 }
 function openPayload(obj){
   if(obj.moves){testing=false;record=obj;setup('replay',obj.level)}
@@ -497,10 +503,15 @@ document.addEventListener('click',async e=>{
       break
     }
     case 'load':load();break
+    case 'saving':saving();break
+    case 'adopt':
+      try{adopt($('#other').value.trim())}
+      catch(err){$('.error').textContent=err.message}
+      break
     case 'import':{
       try{
         const code=$('#code').value.trim()
-        if(code.startsWith('STAND.')){adopt(code);setup('preview',suited(missions[reached()]));welcome(true);toast('Spielstand übernommen.')}
+        if(isSave(code))adopt(code)
         else openPayload(decode(code))
       }
       catch(err){$('.error').textContent=err.message}
@@ -840,7 +851,7 @@ setup('preview',suited(missions[reached()]))
 function fromLink(){
   if(location.hash){
     movie?.()
-    try{openPayload(decode(location.hash))}
+    try{isSave(location.hash)?adopt(location.hash):openPayload(decode(location.hash))}
     catch(err){toast(err.message)}
     history.replaceState(null,'',location.pathname+location.search)
   }

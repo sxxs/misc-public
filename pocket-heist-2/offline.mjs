@@ -10,7 +10,7 @@ function data(path){
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','engine','share','haze','view','audio','input','briefings','briefing','film','editor','app']
+const modules=['lib/icons','engine','share','save','haze','view','audio','input','briefings','briefing','film','editor','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
 const movies=Object.fromEntries([['film','film/vorspann.mp4'],['dach','film/dach.mp4'],['film1','film/diebe.mp4'],['r1','film/logbuch1.mp4'],['film2','film/lampen.mp4']].filter(([,f])=>existsSync(root+f)).map(([id,f])=>[id,readFileSync(root+f).toString('base64')]))
 let js='globalThis.KLANG='+JSON.stringify(sounds)+'\n'+'globalThis.FILM='+JSON.stringify(movies)+'\n'+'const assets='+JSON.stringify(images)+', modules={}\n'
