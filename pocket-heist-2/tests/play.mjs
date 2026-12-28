@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {action,create,step,missions,harder,number,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {DUCK,action,create,step,missions,harder,number,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -54,7 +54,7 @@ function testMission(level,i){
   }
   assert.deepEqual(replay,g)
 }
-missions.forEach(testMission)
+missions.slice(0,10).forEach(testMission)
 for(const i in harder){testMission(harder[i],i);assert.equal(number(harder[i]),+i);assert.equal(create(harder[i]).guards.length,create(missions[i]).guards.length+1)}
 { // One charge, refilled by a core only. In old replays it comes back by itself.
   const rows=['S..*..E'],g=create({rows}),wait=n=>{for(let i=0;i<n;i++)step(g)}
@@ -95,7 +95,7 @@ assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // The briefings: three each, they look at things that exist, and their numbers are right.
 const words=['','','zwei','drei','vier','fünf','sechs','sieben']
-const said=[...missions.map((m,i)=>[m,b=>b.id[0]===String(i),3]),[null,b=>b.id[0]==='x',3],...Object.entries(harder).map(([i,m])=>[m,b=>b.id==='h'+i,1])]
+const said=[...missions.map((m,i)=>[m,b=>b.id.slice(0,-1)===String(i),3]),[null,b=>b.id[0]==='x',3],...Object.entries(harder).map(([i,m])=>[m,b=>b.id==='h'+i,1])]
 for(const [m,mine,many] of said){
   const set=briefings.filter(mine)
   assert.equal(set.length,many)
@@ -106,11 +106,11 @@ for(const [m,mine,many] of said){
       assert(l.at>=0&&(!k||l.at>b.lines[k-1].at)&&b.time>l.at,b.id+' has no times')
       if(!m)return assert('S*E'.includes(l.see))
       const s=m.rows.join('')
-      const [what,which]=l.see
-      assert(what==='W'?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
+      const [seen,which]=l.see,what=seen==='Q'?'W':seen,guard=seen==='W'
+      assert(guard?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
       const count=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(count){ // while she looks at a guard with an open back she means the cores in it
-        const back=what==='W'&&which!==undefined&&guards[which].back
+        const back=guard&&which!==undefined&&guards[which].back
         const n=count[2]==='Wach'?guards.length-/hinter Toren/.test(l.text):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
         assert.equal(words[n],count[1].toLowerCase(),b.id+': '+l.text)
       }
@@ -119,8 +119,8 @@ for(const [m,mine,many] of said){
   }
 }
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
-for(const i of [...'0123456789','3g','4k','5r']){ // the telephone: every key has an answer, and in every topic the useful part comes first
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const i of [...'0123456789','1w','3g','4k','5r']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
   if('1234'.includes(i[0])||i==='5r')assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
@@ -303,4 +303,40 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   assert(validate({name:'x',rows:['SkFG*GFE']}),'the key is needed twice')
   assert.equal(validate({name:'x',rows:['SkFGkFG*E']}),undefined)
   assert(validate({name:'x',rows:['SkG*E']}),'a gate without a socket')
+}
+{ // The eleventh: three cores wake the empty guard, then two drones fly in turns, and both have to leave.
+  const m=missions[10],E=[14,1]
+  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(create(m).total,5)
+  const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result)step(g);return ok}
+  // Nobody passes it, and with less than three cores nothing happens.
+  const g=create(m);assert.equal(route(g,16,8),null);assert.equal(action(g,...E),false);assert.equal(action(g,11,8),false)
+  fly(g,'wake');assert.deepEqual([g.player.x,g.player.y],[10,8]);assert(g.events.includes('few')&&!g.other);action(g,'swap');assert(!g.other)
+  // The whole mission with the way of a player: solve() finds the unseen ways of the one that flies, the other waits out of sight.
+  const go=(...targets)=>{
+    const s={...create(m),guards:structuredClone(g.guards),awake:g.awake,tick:g.tick,taken:g.taken};Object.assign(s.player,{x:g.player.x,y:g.player.y})
+    const way=solve(m,targets,24,s);assert(way,'no way to '+targets)
+    for(const [t,...a] of way){while(g.tick<t&&!g.result)step(g);action(g,...a)}
+    while(g.path.length&&!g.result)step(g)
+    run(g,8);assert(!g.result||g.result==='win',g.result)
+  }
+  go([3,4],[10,8]);assert.equal(g.taken.size,3);fly(g,'wake');assert(g.other&&g.events.includes('wake'));assert.deepEqual([g.other.drone.x,g.other.drone.y],[11,8])
+  go([4,2],[17,13],[10,8]);assert.equal(g.taken.size,5);assert(g.other.ducked)
+  go([16,8],[16,5],E);assert(!g.result,'one alone does not win');assert(g.events.includes('apart'))
+  const first=g.player;action(g,'swap');assert.equal(g.other.drone,first);assert.deepEqual([g.player.x,g.player.y],[11,8])
+  go([16,8],[16,5],E);assert.equal(g.result,'win')
+  const p=decode(encode({level:m,moves:g.log,ticks:g.tick,rules:g.rules})),again=create(p.level,p.rules)
+  for(let i=0;again.tick<p.ticks;step(again))for(;p.moves[i]?.[0]===again.tick;i++)action(again,...p.moves[i].slice(1))
+  assert.deepEqual([again.result,again.player,again.other.drone,again.taken],['win',g.player,g.other.drone,g.taken]);console.log(m.name,g.tick,g.result)
+  assert.throws(()=>decode(encode({level:missions[0],moves:[[0,'swap',null]],ticks:9,rules:6})),/Ungültiges Replay/)
+  // Waking first and fetching the rest later works too, with either drone; whoever switches in flight reaches the next field.
+  const h=create(m);for(let i=0;i<3;i++)h.taken.add(2000+i);Object.assign(h.player,{x:10,y:8});fly(h,'wake');action(h,16,8);run(h,20);action(h,'swap');run(h,40)
+  assert(Number.isInteger(h.other.drone.x)&&h.other.drone.y===8&&!h.other.path.length&&h.other.drone.x<14)
+  // The core at the bottom right is never fetched there and back without a stop, the room at the exit is easy: there one learns to switch.
+  const straight=(from,awake,...way)=>{let n=0;for(let i=0;i<300;i++){const g=create(m);g.tick=1000+i*7;g.awake=awake;Object.assign(g.player,{x:from[0],y:from[1]});for(const to of way)fly(g,...to);if(!g.result||g.result==='win')n++}return n/3}
+  for(let y=0;y<14;y++)for(let x=0;x<8;x++)if('.S'.includes(m.rows[y][x])&&route(create(m),x,y)&&y>8){const n=straight([x,y],0,[17,13],[x,y]);assert(!n,'straight from '+[x,y]+' '+n)}
+  about(straight([16,8],1,E),45,85,'room at the exit')
+  // A waiting drone is found when it stands in the light, but not when it had the time to duck.
+  const w=still=>{let n=0;for(let i=0;i<60;i++){const g=create(m);g.awake=1;g.tick=1000+i*11;g.other={drone:{x:16,y:4,t:'S'},path:[],still,ducked:still>0};run(g,400);if(g.result==='caught')n++}return n}
+  assert(w(0)>30);assert.equal(w(DUCK),0)
+  assert(validate({name:'x',rows:['S**W*E']}),'the third core lies behind it');assert.equal(validate({name:'x',rows:['S***W*E']}),undefined);assert(validate({name:'x',rows:['S***WW*E']}))
 }

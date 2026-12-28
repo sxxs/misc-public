@@ -30,6 +30,15 @@ export const films={
     [9.3,10.7,'Noch eine Runde.'],
     [15.56,17.26,'Wer hat das Licht ausgemacht?'],
     [19.14,20.69,'Das war nur eine Störung.']
+  ]},
+  film2:{title:'Film 2: Die Lampen',after:10,source:'film/lampen.mp4?v=1',known:44,lines:[
+    [7.28,9.35,'Vera an Einheit eins. Bitte winken.'],
+    [9.99,11.34,'Ist da noch jemand?'],
+    [11.44,14.23,'Einheit eins sagt nichts. Also ist da niemand.'],
+    [15.95,17.89,'Ein Kern. Sensationell!'],
+    [40.55,43.5,'Der Stecker war lose. Repariert. Gern geschehen.'],
+    [49.22,50.56,'War das alles?'],
+    [51.69,53.93,'Nur noch drei Kerne, dann hole ich dich ab.']
   ]}
 }
 const STUCK=3000

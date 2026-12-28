@@ -1,5 +1,5 @@
 import icons from './lib/icons.js'
-import {create,missions,harder,number,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
+import {NEED,create,missions,harder,number,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
@@ -8,7 +8,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 
-const V='2.12.1'
+const V='2.13.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -72,7 +72,7 @@ function hud(){
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
-    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(level.rows.join('').includes('F')?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')
+    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(level.rows.join('').includes('F')?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(level.rows.join('').includes('W')?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'):'')
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
   lenses();status()
 }
@@ -91,6 +91,15 @@ function use(k){
   if(action(g,'use',k)===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
   ride()
 }
+function swap(){
+  if(!g.other)return
+  push=[];action(g,'swap');ride();status()
+}
+let asked=0 // when the empty guard was last touched without enough cores
+function wake(){
+  if(action(g,'wake')===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
+  asked=time;ride()
+}
 function status(){
   if(mode==='edit'){
     $('[data-id=undo]').disabled=!editor.past.length
@@ -104,6 +113,7 @@ function status(){
     $('#switches').classList.toggle('done',!!g.open)
   }
   if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.plugged.size?'steckt':'suchen'
+  if($('[data-id=swap]'))$('[data-id=swap]').hidden=!g.other
   if($('[data-id=use]')){ // only while the drone hovers over a socket
     const k=here(),full=g.plugged.has(k),text=full?'Herausziehen':'Einstecken'
     $('[data-id=use]').hidden=k<0||!full&&!g.keys
@@ -238,7 +248,7 @@ function begin(){
     store('intro2',true)
   }
 }
-const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille']
+const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen']
 function options(){ // everything on one screen: a tile per mission, between them the films at their place in the story
   const last=reached()
   // A film that is not open yet looks like no film at all.
@@ -261,10 +271,11 @@ function listRuns(){
 const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a> <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>')
 function help(){
   show('help','Handbuch','So geht es',`<div class="manual">
-    <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
+    <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Elf fertige Missionen stehen zum Üben bereit.</p>
     </section><section><h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder wische irgendwo auf dem Bild: Die Drohne fliegt ein Feld in diese Richtung. Bleibt der Finger liegen, fliegt sie weiter, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p></section><section><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
     </section><section><h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p><p>Hat dich eine Wache bemerkt, passen bis zum Ende des Versuchs alle besser auf: Sie erkennen dich schneller, die Tarnung hält nur halb so lang, und der nächste Kern füllt sie nicht. Wer ungesehen bleibt, merkt davon nichts.</p>
     </section><section><h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
+    </section><section><h3>Zwei Drohnen</h3><p>Eine leere Wache am Haken versperrt den Weg. Tippe sie an, wenn du drei Kerne hast. Dann wacht sie auf und fliegt mit. Mit „Umschalten“ (Taste Tab) oder einem Tipp auf die andere Drohne wechselst du. Die Kerne zählen für beide, und beide müssen zum Ausgang. Wer zwei Sekunden ungesehen wartet, duckt sich und wird nur noch aus nächster Nähe entdeckt.</p>
     </section><section><h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
     </section><section><h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
     </section><section><h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
@@ -286,7 +297,7 @@ function load(){
   $('#code').focus()
 }
 // The home screen app has a storage of its own: how far somebody is goes there as a code.
-const kept=/^(film|dach|film1|r1|ruecken|funk|intro2|(won|schwer)\d+)$/
+const kept=/^(film|dach|film1|r1|film2|ruecken|funk|intro2|(won|schwer)\d+)$/
 function standing(){return 'STAND.'+Object.keys(localStorage).map(k=>k.replace(/^heist2\./,'')).filter(k=>kept.test(k)&&read(k,false)===true).join('.')}
 function adopt(code){
   const list=code.slice(6).split('.')
@@ -340,7 +351,7 @@ function digit(d){
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
 const great=()=>number(level)>=0?[0,2].includes(number(level)):g.guards.length>3||g.total>4||g.tick>60*60
 const praise=()=>great()?'Voller Erfolg':'Bravo'
-const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10'] // what Vera says after each mission, s3 after a level from somebody else
+const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11'] // what Vera says after each mission, s3 after a level from somebody else
 function cheer(){
   const size=great()?3:2,k=number(level)
   glory={t:0,size,end:size>2?5.4:3,id:WORDS[k]||'s3'}
@@ -391,7 +402,7 @@ function finish(){
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. '+(level.rows.join('').includes('G')?'Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'Hinter einer Wache bist du sicher, bis sie sich dreht.')+'</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Kern lädt sie auf.</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
-      win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):'')+
+      win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):'')+
       (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
@@ -419,6 +430,7 @@ document.addEventListener('click',async e=>{
     editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
     panel();return
   }
+  if(id.startsWith('see-')){if(!cinema(id.slice(4),options))options();return}
   switch(id){
     case 'sound':case 'mute':enable(!audioEnabled());store('sound',audioEnabled());top();if(id==='mute')pause();if(!$('#title').hidden)welcome(true);break
     case 'full':
@@ -441,7 +453,6 @@ document.addEventListener('click',async e=>{
       break
     case 'help':help();break
     case 'missions':options();break
-    case 'see-film':case 'see-dach':case 'see-film1':case 'see-r1':if(!cinema(id.slice(4),options))options();break
     case 'replays':listRuns();break
     case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
     case 'wake':$('#title').classList.remove('asleep');break
@@ -464,6 +475,7 @@ document.addEventListener('click',async e=>{
     case 'restart':mode==='replay'?setup('replay'):play(true);break
     case 'cloak':cloak();break
     case 'use':if(here()>=0)use(here());break
+    case 'swap':swap();break
     case 'watch':setup('replay');break
     case 'speed':speed=speed===4?.5:speed*2;hud();break
     case 'shareRun':share({level:record.level,moves:record.moves,ticks:record.ticks,rules:record.rules??1});break
@@ -526,7 +538,10 @@ main.addEventListener('input',e=>{
 })
 // -------------------------------------------------- hands on the picture
 function move(x,y){
-  if(at(level,x,y)==='F')use(y*32+x)
+  const o=g.other?.drone
+  if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
+  else if(at(level,x,y)==='W'&&!g.awake)wake()
+  else if(at(level,x,y)==='F')use(y*32+x)
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
     const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
@@ -534,7 +549,7 @@ function move(x,y){
     view.locked=time+6;sound('klemmt')
   }
   else if(at(level,x,y)==='G'){toast('Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
-  else{toast('Kein freier Weg');sound('nein',{volume:.5})}
+  else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
 }
 function ride(){ // the camera comes back to the thief
   if(!view.following){view.follow();lenses()}
@@ -650,6 +665,7 @@ window.addEventListener('keydown',e=>{
   if(k==='r'&&mode==='play')play(true)
   if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
+  if((k==='tab'||k==='q')&&mode==='play'&&g.other){e.preventDefault();swap()}
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
   if(k===' '||controls[k]!=null){
     e.preventDefault()
@@ -674,6 +690,7 @@ function walk(){
   for(const d of keys.length?[controls[keys.at(-1)]]:push){
     const x=p.x+dirs[d][0],y=p.y+dirs[d][1]
     if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return // it is just falling asleep: watch
+    if(at(level,x,y)==='W'&&!g.awake&&time-asked>3){wake();return}
     if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);ride();return}
   }
 }
@@ -705,6 +722,9 @@ function update(){
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
     store('ruecken',true);toast('Der Rücken dieser Wache ist offen. Komm von hinten.')
   }
+  if(!r&&g.empty&&!g.awake&&!g.hailed&&g.taken.size>=NEED&&Math.hypot(g.empty.x-g.player.x,g.empty.y-g.player.y)<1.6){
+    g.hailed=true;speak('f11',0,true);toast('Vera: „'+briefingText('f11')+'“')
+  }
   surroundings()
   for(const event of g.events){
     report(event)
@@ -720,12 +740,15 @@ function update(){
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
+    if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
+    if(event==='wake')toast(r?'':'Sie wacht auf! Mit „Umschalten“ fliegst du sie.')
+    if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
     if(event==='pin'&&!r)askPin()
   }
   g.events=[]
   if(g.result){status();finish()}
 }
-const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg'}
+const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
@@ -753,6 +776,14 @@ function surroundings(){
     if(n===22)sound('enttarnt',{rate:.62,...p})
     if(n===87||n===186)sound('taste',{rate:1.9,volume:p.volume*.6,pan:p.pan})
     if(n===240)sound('enttarnt',{rate:.42,volume:p.volume*.5,pan:p.pan})
+  }
+  if(g.other&&g.tick-g.awake<240){ // the moment of waking, see gifts() and hook() in view.js
+    const n=g.tick-g.awake
+    if(n===20||n===32||n===44)sound('kern'+((n-20)/12+1),{volume:.8})
+    if(n===73)sound('taste',{rate:1.9,volume:.6})
+    if(n===82)sound('enttarnt',{rate:1.3,volume:.8})
+    if(n===97)sound('schalter',{rate:.8})
+    if(n===106)sound('dreh1',{rate:1.3,volume:.7})
   }
   for(const b of g.guards){ // a patrol is heard when it begins to turn
     if(b.length&&!b.asleep&&g.tick%(120+b.length*42)===68+b.length*42)sound(b.x%2?'dreh1':'dreh2',heard({x:b.cx,y:b.cy},7))
@@ -826,5 +857,8 @@ if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.le
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)
-  Object.assign(g.player,g.objects.find(o=>o.t==='E'),{t:'S'});g.path=[];g.result='win';finish()
+  const {x,y}=g.objects.find(o=>o.t==='E')
+  Object.assign(g.player,{x,y});g.path=[]
+  if(g.empty&&!g.other){g.awake=1;g.giver={x,y};g.other={drone:{x,y,t:'S',second:true},path:[],still:0}}
+  g.result='win';finish()
 }

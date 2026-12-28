@@ -8,7 +8,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0 Safari/537.36',isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
+  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1','film2'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -211,6 +211,30 @@ async function title(){ // the first screen goes on where one was; all missions 
   }
   console.log('title ok')
 }
+async function pair(){ // mission 11: wake the empty guard with a tap, switch, both to the exit
+  for(const [w,h] of [[1180,820],[390,844],[844,390]]){
+    const {page,until,errors,picture,still}=await open(w,h,10)
+    await page.tap('[data-id=start]');await until(s=>s.briefing&&s.text,'briefing');assert(await page.isHidden('[data-id=swap]').catch(()=>true))
+    await page.waitForTimeout(300);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    const game=f=>page.evaluate(f),tap=async(x,y)=>{await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p)}
+    await game(()=>{const g=window.heist.game();g.guards=[];Object.assign(g.player,{x:8,y:8});g.path=[]});await page.waitForTimeout(900)
+    assert(await page.isHidden('[data-id=swap]'))
+    await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
+    await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
+    await tap(11,8);await page.waitForFunction(()=>window.heist.game().other);assert.match(await page.textContent('#toast'),/Umschalten/)
+    const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
+    await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
+    await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
+    await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
+    // One alone at the exit, then both.
+    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
+    await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:15,y:1})});await page.tap('[data-id=swap]');await tap(14,1)
+    await page.waitForFunction(()=>window.heist().glory>.6,null,{timeout:30000});await picture('jubel'+w)
+    await page.waitForFunction(()=>window.heist().glory>1);await page.touchscreen.tap(w/2,h/2);await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});await page.waitForTimeout(400);await picture('ende'+w)
+    assert(await game(()=>localStorage.getItem('heist2.won10')==='true'));assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('pair ok')
+}
 async function swipe(){ // a quick swipe is one field, a resting finger flies on; Safari on the iPad drops the full screen: pause, one tap back
   const {page,until,errors,picture}=await open(1180,820,3);await page.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5}));await page.reload();await page.waitForFunction(()=>window.heist);const cdp=await page.context().newCDPSession(page)
   const touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1]}]:[]})
@@ -259,5 +283,5 @@ async function load(){
   }
   console.log('load ok')
 }
-await Promise.all([play,edit,key,back,cheer,adapt,title,swipe,load].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,edit,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

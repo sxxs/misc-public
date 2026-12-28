@@ -161,6 +161,24 @@ export const missions = [
     '           #......# ',
     '           #......# ',
     '           ######## '
+  ]},
+  // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
+  // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
+  {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
+    '    .....    ####  ',
+    '   .......   #E..  ',
+    '  ..*.....   ###.  ',
+    '  ....B...   #...  ',
+    '  .0......   #...  ',
+    '  ........   4..H  ',
+    '  ...#....   #...  ',
+    '  ...###.#####...  ',
+    '  .S.......W.....  ',
+    '  ...############  ',
+    '  ....##5###5##### ',
+    '   ......B....B... ',
+    '    ...B.......B.. ',
+    '     ...B..H.B...* '
   ]}
 ]
 // For players who fly through everything at the first try: the same mission with one more guard. Measured so that a
@@ -180,7 +198,7 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
   !backs.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
-      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFG]/.test(s))||
+      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGW]/.test(s))||
       (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
@@ -189,6 +207,7 @@ export function validate(l) {
   if(tiles.includes('D')&&!tiles.includes('A'))return 'Ein Tor braucht einen Schalter.'
   if(tiles.includes('P')&&(!tiles.includes('N')||!l.pin))return 'Das PIN-Tor braucht einen Hinweis und eine dreistellige PIN.'
   if(tiles.includes('G')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Ein gelbes Tor braucht eine Fassung und einen Schlüsselkern.'
+  if(tiles.split('W').length>2)return 'Maximal eine leere Wache pro Level.'
   if(tiles.split('F').length>7)return 'Maximal sechs Fassungen pro Level.'
   if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Drohnen pro Level.'
   if(!possible(create(l)))return 'Ausgang oder Kern unerreichbar. Prüfe Wege und Tore.'
@@ -204,7 +223,7 @@ function possible(g){
     for(let before=-1;before!==have.size;){ // again after every new thing: a switch may open more
       before=have.size
       const all=t=>g.objects.every(o=>o.t!==t||have.has(o.y*32+o.x))
-      g.open=all('A');g.unlocked=count('N')>0&&g.objects.some(o=>o.t==='N'&&have.has(o.y*32+o.x))
+      g.awake=!g.empty||have.size&&(g.objects.filter(o=>o.t==='*'&&have.has(o.y*32+o.x)).length+full.reduce((n,b)=>n+(have.has(slot(b,0))?b.back.split('*').length-1:0),0))>=NEED;g.open=all('A');g.unlocked=count('N')>0&&g.objects.some(o=>o.t==='N'&&have.has(o.y*32+o.x))
       field.clear()
       const q=[from]
       while(q.length){
@@ -233,7 +252,7 @@ function possible(g){
 }
 // The fields from which the back of a guard comes within reach at some moment of its round.
 function rear(g,b){
-  const keys=new Set(),open={...g,open:true,unlocked:true,plugged:new Set(g.cables.values())}
+  const keys=new Set(),open={...g,open:true,awake:true,unlocked:true,plugged:new Set(g.cables.values())}
   for(open.tick=0;open.tick<700;open.tick+=2){
     positionGuards(open)
     for(let y=Math.round(b.cy)-2;y<b.cy+2;y++)for(let x=Math.round(b.cx)-2;x<b.cx+2;x++)if(!solid(open,x,y)&&behind(open,b,{x,y}))keys.add(y*32+x)
@@ -241,6 +260,7 @@ function rear(g,b){
   return [...keys]
 }
 // Cores from a back are counted in `taken` like all others, with numbers beyond those of the fields.
+export const NEED=3 // cores that wake an empty guard
 const slot=(b,i)=>1024+(b.y*32+b.x)*4+i
 // Every yellow gate hangs on the socket nearest to it. Fields next to each other are one gate.
 function cables(objects){
@@ -277,6 +297,7 @@ export function create(level,rules=RULES){
   })
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
     wary:0,mercy:0,strict:0,
+    empty:objects.find(o=>o.t==='W')||null,awake:0,other:null,wake:false,
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   positionGuards(g)
@@ -314,7 +335,7 @@ export function positionGuards(g){
 }
 export function solid(g,x,y){
   const t=at(g.level,x,y)
-  return ' #B'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!g.plugged.has(g.cables.get(y*32+x))
+  return ' #B'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!g.plugged.has(g.cables.get(y*32+x))||t==='W'&&!g.awake
 }
 // Grid traversal shared by the rendered vision fan and the simulation.
 export function ray(g,p,a,max=p.range){
@@ -324,7 +345,7 @@ export function ray(g,p,a,max=p.range){
   while(Math.min(tx,ty)<max){
     const t=Math.min(tx,ty)
     if(tx<ty){x+=sx;tx+=Math.abs(1/dx)}else{y+=sy;ty+=Math.abs(1/dy)}
-    if(solid(g,x,y))return t
+    if(solid(g,x,y)&&at(g.level,x,y)!=='W')return t // it hangs on a hook, light passes
   }
   return max
 }
@@ -352,7 +373,7 @@ export function route(g,x,y){
     if(cur.x===x&&cur.y===y)return cur.path
     for(const [dx,dy] of dirs){
       const a=cur.x+dx,b=cur.y+dy
-      if(!solid(g,a,b)||a===x&&b===y&&at(g.level,a,b)==='P')
+      if(!solid(g,a,b)||a===x&&b===y&&'PW'.includes(at(g.level,a,b)))
         queue.push({x:a,y:b,path:[...cur.path,{x:a,y:b}],far:cur.far+cost(a,b)})
     }
   }
@@ -370,8 +391,21 @@ export function action(g,x,y){
     const path=route(g,y%32,y>>5)
     if(!path||at(g.level,y%32,y>>5)!=='F')return false
     g.path=g.path.length?[g.path[0],...path]:path
-    g.use=y
+    g.use=y;g.wake=false
     if(!g.path.length)plug(g)
+  }else if(x==='wake'){ // fly to the empty guard and give it cores
+    const e=g.empty,path=e&&!g.awake&&route(g,e.x,e.y)
+    if(!path)return false
+    path.pop()
+    g.path=g.path.length?[g.path[0],...path]:path
+    g.use=null;g.wake=true
+    if(!g.path.length)feed(g)
+  }else if(x==='swap'){ // the other drone is flown now, this one still reaches the next field and waits there
+    if(!g.other)return
+    const p=g.player,path=g.path
+    g.path=g.other.path;g.player=g.other.drone
+    g.other={drone:p,path:path.slice(0,1),still:0}
+    g.use=null;g.events.push('swap')
   }else if(x==='cloak'){
     if(g.rules>2){
       if(!g.charge||g.cloak)return
@@ -385,10 +419,10 @@ export function action(g,x,y){
     if(y===g.level.pin){g.unlocked=true;g.events.push('open')}
     else g.path=[]
   }else{
-    const path=route(g,x,y)
+    const path=at(g.level,x,y)==='W'&&!g.awake?null:route(g,x,y)
     if(!path)return false
     g.path=g.path.length?[g.path[0],...path]:path
-    g.use=null
+    g.use=null;g.wake=false
   }
   g.log.push([g.tick,x,y??null])
   return true
@@ -400,6 +434,17 @@ function plug(g){
   else if(g.keys){g.keys--;g.plugged.add(k);g.events.push('plug')}
   else g.events.push('empty')
 }
+function feed(g){
+  g.wake=false
+  if(g.taken.size<NEED)return g.events.push('few')
+  // The cores stay loot, she carries them out in her back.
+  g.awake=g.tick||1;g.giver={x:g.player.x,y:g.player.y}
+  g.other={drone:{x:g.empty.x,y:g.empty.y,t:'S',second:true},path:[],still:-180} // time to be looked at
+  g.events.push('wake')
+}
+// Waiting for two seconds unseen, a drone ducks: then it is only found from close by, as in a dark corner.
+export const DUCK=120
+export const together=g=>!g.empty||!!g.other&&at(g.level,g.other.drone.x,g.other.drone.y)==='E'
 function drain(g,b){ // everything in its back jumps out, and the guard sleeps for good
   b.asleep=g.tick;b.from=Math.atan2(g.player.y-b.cy,g.player.x-b.cx)
   // Whoever tapped the guard itself stops behind it: its face must not be hidden while it falls asleep.
@@ -429,8 +474,8 @@ function arrive(g,p){
     g.events.push('lure')
   }else if(t==='N'){g.note=true;g.events.push('note')}
   else if(t==='E'){
-    if(g.taken.size===g.total)g.result='win'
-    else g.events.push('locked')
+    if(g.taken.size===g.total&&together(g)&&at(g.level,g.player.x,g.player.y)==='E')g.result='win'
+    else g.events.push(g.taken.size===g.total?'apart':'locked')
   }
 }
 export function step(g){
@@ -449,9 +494,20 @@ export function step(g){
       Object.assign(p,g.path.shift())
       arrive(g,p)
       if(g.use===p.y*32+p.x&&!g.path.length)plug(g)
+      if(g.wake&&!g.path.length)feed(g)
     }else{
       p.x+=(q.x-p.x)*speed/d;p.y+=(q.y-p.y)*speed/d
     }
+  }
+  const o=g.other
+  if(o){
+    const q=o.path[0],w=o.drone
+    if(q){
+      const d=dist(q,w)
+      if(d<=1/16){Object.assign(w,q);o.path=[];arrive(g,w)}
+      else{w.x+=(q.x-w.x)/16/d;w.y+=(q.y-w.y)/16/d}
+      o.still=0
+    }else o.still++
   }
   const tile={x:Math.round(p.x),y:Math.round(p.y)}
   if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88)g.result='trap'
@@ -464,6 +520,19 @@ export function step(g){
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
     if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)near=Math.min(near,d)
   }
+  let where=tile
+  if(o&&!g.result){ // the waiting one can be found too
+    const w=o.drone,x=Math.round(w.x),y=Math.round(w.y),dark=at(g.level,x,y)==='H'
+    if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88)g.result='trap'
+    let found=Infinity
+    for(const b of g.guards){
+      if(b.asleep)continue
+      const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
+      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)found=Math.min(found,d)
+    }
+    if(found<near){near=found;where={x,y}}
+    o.ducked=o.still>=DUCK&&(o.ducked||found===Infinity)
+  }
   const exposed=near<Infinity
   if(exposed&&!g.alarm)g.events.push('alert')
   const fast=near<1.6?5:near<2.6?3:2
@@ -471,10 +540,10 @@ export function step(g){
   if(!g.alarm)g.marked=false
   else if(g.rules>5&&!g.marked&&g.alarm>=WARY.from){ // more than a glimpse
     g.marked=true;g.wary++
-    g.spot={x:tile.x,y:tile.y,start:g.tick,until:g.tick+WARY.look}
+    g.spot={x:where.x,y:where.y,start:g.tick,until:g.tick+WARY.look}
     if(g.wary>0){g.noticed=true;g.events.push('wary')}
   }
   if(g.alarm>=limit(g))g.result='caught'
-  if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E')g.result='win' // the last cores came to the exit
+  if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E'&&together(g))g.result='win' // the last cores came to the exit
   if(g.result)g.events.push(g.result)
 }

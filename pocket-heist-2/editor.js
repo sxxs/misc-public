@@ -16,6 +16,7 @@ const brushes=[
   ['k','key-round','Schlüssel','Kern mit grauem Ring. Er passt in jede Fassung und zählt nicht als Beute.'],
   ['F','plug','Fassung','Steckt ein Schlüssel darin, ist das gelbe Tor offen, zu dem ihr Kabel führt.'],
   ['G','door-open','Gelbes Tor','Offen, solange der Schlüssel steckt. Es hängt immer an der nächsten Fassung.'],
+  ['W','bot','Leere Wache','Hängt im Weg. Drei Kerne wecken sie, danach fliegen zwei Drohnen. Höchstens eine.'],
   ['N','file-digit','Hinweis','Zeigt die drei Ziffern für das PIN-Rätsel.'],
   ['P','lock-keyhole','PIN-Tor','Öffnet mit den Ziffern des Hinweises in umgekehrter Reihenfolge.'],
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
@@ -99,7 +100,7 @@ export class Editor{
     }
     if(t===old||!first&&!'#B. TH'.includes(t))return false
     if(first)this.checkpoint()
-    if(t==='S'||t==='E')l.rows=l.rows.map(r=>r.replace(t,'.'))
+    if('SEW'.includes(t))l.rows=l.rows.map(r=>r.replace(t,'.'))
     this.put(x,y,t)
     return true
   }

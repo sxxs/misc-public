@@ -23,7 +23,7 @@ export function decode(value){
     const {moves,ticks}=obj
     if(!valid(ticks)||ticks>5e6||!Array.isArray(moves)||moves.length>30000||
        moves.some((m,i)=>!Array.isArray(m)||m.length!==3||!valid(m[0])||m[0]>ticks||i&&m[0]<moves[i-1][0]||
-         !(m[1]==='cloak'||/^(mercy|strict)$/.test(m[1])&&!i&&!m[0]&&[1,2,3].includes(m[2])&&m[1]+m[2]!=='strict3'||m[1]==='use'&&valid(m[2])&&obj.level.rows[m[2]>>5]?.[m[2]%32]==='F'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
+         !(m[1]==='cloak'||/^(wake|swap)$/.test(m[1])&&obj.level.rows.some(r=>r.includes('W'))||/^(mercy|strict)$/.test(m[1])&&!i&&!m[0]&&[1,2,3].includes(m[2])&&m[1]+m[2]!=='strict3'||m[1]==='use'&&valid(m[2])&&obj.level.rows[m[2]>>5]?.[m[2]%32]==='F'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
            valid(m[1])&&valid(m[2])&&obj.level.rows[m[2]]?.[m[1]])))throw Error('Ungültiges Replay.')
     const rules=obj.rules??1
     if(!Number.isInteger(rules)||rules<1)throw Error('Ungültiges Replay.')

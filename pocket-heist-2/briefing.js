@@ -8,7 +8,7 @@ export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join
 export class Briefing{
   constructor(level,view){
     this.level=level;this.view=view
-    const k=number(level),key=k<0?'x':String(k),set=texts.filter(b=>harder[k]===level?b.id==='h'+k:b.id[0]===key)
+    const k=number(level),key=k<0?'x':String(k),set=texts.filter(b=>harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)
     const wish=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
     const turn=wish<0?read('funk'+key,0)%set.length:wish
     if(wish<0)store('funk'+key,turn+1)
@@ -19,7 +19,7 @@ export class Briefing{
   }
   spot(see){
     const all=this.level.rows.flatMap((row,y)=>[...row].map((t,x)=>({x,y,t})))
-    const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):see==='R'?this.level.backs?.some(b=>b[0]===p.x&&b[1]===p.y):p.t===see[0])
+    const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):see==='Q'?p.t==='W':see==='R'?this.level.backs?.some(b=>b[0]===p.x&&b[1]===p.y):p.t===see[0])
     return hits[see[1]??Math.floor(hits.length/2)]||this.call&&this.place||all.find(p=>p.t==='S')
   }
   // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
@@ -27,14 +27,14 @@ export class Briefing{
   dial(key){
     this.call=true;this.asked=false
     const has=t=>this.level.rows.some(r=>r.includes(t))
-    const own=key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
+    const own=key==='1'&&has('W')?'w':key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
     this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:'t9')
   }
   say(id){
     hush()
     this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
     fetchVoice(id)
-    for(const next of ['t1','t2','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
+    for(const next of ['t1','t1w','t2','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
   }
   step(dt){
     this.t+=dt
