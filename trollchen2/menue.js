@@ -129,7 +129,8 @@ function spieler() {
   const m = auf('spieler', 'seite'); kopf(m, 'Spieler'); const L = T.leute, w = kasten(m, 'Wer bist du?', 'Jeder hat einen eigenen Spielstand. Er liegt nur auf diesem Gerät.'), r = row();
   L.list.forEach((p, i) => { const b = btn(T.nameOf(i), () => { if (i !== L.cur) T.wechsel(i); }); b.setAttribute('aria-pressed', i === L.cur); r.append(b); }); if (L.list.length < 8) r.append(btn('+ Neuer Spieler', T.neuer)); w.append(r);
   const a = kasten(m, 'Unfallakte', (save.deaths === 1 ? '1 Sturz.' : save.deaths.toLocaleString('de-DE') + ' Stürze.') + ' Horst führt Buch.'), n = T.dares(), so = T.pairs(); a.append(row(btn('Aufschlagen', T.akte))); if (n || so) a.append(el('p', 'leer', [n ? n + ' von ' + T.DARES.length + ' Mutproben' : '', so ? so + ' von ' + T.DEEP.length + ' Sockenpaaren' : ''].filter(Boolean).join(' · ')));
-  const s = kasten(m, 'Spielstand', 'Der Browser räumt manchmal auf. Eine Datei nicht.'); s.append(row(btn('Sichern', T.sichern), btn('Laden', () => $('stand').click()), btn('Umbenennen', T.umbenennen))); if (L.list.length > 1) s.append(row(btn('„' + T.me() + '“ löschen', T.weg)));
+  const s = kasten(m, 'Spielstand', TApp.nativ ? 'Geräte gehen verloren. Eine Datei bleibt.' : 'Der Browser räumt manchmal auf. Eine Datei nicht.'); s.append(row(btn('Sichern', T.sichern), btn('Laden', () => $('stand').click()), btn('Umbenennen', T.umbenennen))); if (L.list.length > 1) s.append(row(btn('„' + T.me() + '“ löschen', T.weg)));
+  dispatchEvent(new CustomEvent('spielerseite', { detail: { kasten: (h, p) => kasten(m, h, p), row, btn } }));    // the app adds a section here
 }
 
 // Esc and the back button of the phone. False: there is nothing left to go back to.

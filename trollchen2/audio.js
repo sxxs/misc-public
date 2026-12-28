@@ -149,7 +149,7 @@ const A = {
   filter(f, tc) { if (!this.ctx) return; const p = this.lp.frequency; p.cancelScheduledValues(this.now()); p.setTargetAtTime(f, this.now(), tc); },
   died() { if (!this.ctx) return; const t = this.now(); this.filter(350, .012); this.leadMute = t + 2.5; this.drum.gain.setTargetAtTime(0, t, .01); this.fxDeath(t); },
   respawn() { if (!this.ctx) return; this.filter(18000, .09); this.drum.gain.cancelScheduledValues(this.now()); this.drum.gain.setTargetAtTime(1, this.now(), .02); },
-  pause(p) { if (!this.ctx) return; this.filter(p ? 400 : 18000, .06); this.duck.gain.setTargetAtTime(p ? .5 : 1, this.now(), .08); },
+  pause(p) { this.ruhe = p; if (!this.ctx) return; this.filter(p ? 400 : 18000, .06); this.duck.gain.setTargetAtTime(p ? .5 : 1, this.now(), .08); },
   troll() {                                       // the band stops for one beat
     if (!this.ctx) return; const t = this.now(); if (t < (this.lastTroll || 0) + 4) return; this.lastTroll = t;
     this.nz(t, .09, 'bandpass', 3000, 3, .5, this.fx, 300); const b = this.dur() * 4;
@@ -180,8 +180,8 @@ const A = {
   // ---- commentator ----
   deck(cat) { let d = this.decks[cat]; if (!d || !d.length) { d = this.decks[cat] = Array.from({ length: CLIPS[cat] }, (_, i) => cat + '-' + String(i + 1).padStart(2, '0')).sort(() => Math.random() - .5); if (d.length > 2 && d[d.length - 1] === this.last[cat]) d.unshift(d.pop()); } return d; },
   load(cat) { if (this.ctx && this.voice) { const d = this.deck(cat); this.clip(d[d.length - 1]); } },          // only the one that comes next
-  // decoded clips are large: the 60 used last stay in memory
-  clip(k, dir = VOICE_DIR) { const b = this.bufs[k]; if (b) { delete this.bufs[k]; return this.bufs[k] = b; } const n = Object.keys(this.bufs); if (n.length > 60) delete this.bufs[n[0]]; return this.bufs[k] = fetch(dir + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
+  // decoded clips are large: the 60 used last stay in memory. Status 0: the iOS app answers for sound files without an HTTP status
+  clip(k, dir = VOICE_DIR) { const b = this.bufs[k]; if (b) { delete this.bufs[k]; return this.bufs[k] = b; } const n = Object.keys(this.bufs); if (n.length > 60) delete this.bufs[n[0]]; return this.bufs[k] = fetch(dir + k + '.mp3').then(r => { if (!r.ok && r.status) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, n) => this.ctx.decodeAudioData(b, y, n))).catch(() => { delete this.bufs[k]; return null; }); },
   busy() { return this.ctx ? this.talking > this.now() : false; },
   speak(cat) {
     if (!this.ctx || !this.voice || !CLIPS[cat] || this.busy()) return false;
@@ -211,6 +211,23 @@ const A = {
   ahem() { this.f('sawtooth', 130, 105, .09, .07); this.f('sawtooth', 120, 95, .12, .07, .13); },
   set(k, v) { this[k] = v; if (!this.ctx) return; const n = { music: [this.mus, .62], sfx: [this.fx, 1], voice: [this.vb, 1] }[k]; n[0].gain.setTargetAtTime(v ? n[1] : 0, this.now(), .02); if (k === 'voice' && !v && this.src) try { this.src.stop(); } catch (e) {} },
 };
-document.addEventListener('visibilitychange', () => { if (A.ctx) document.hidden ? A.ctx.suspend() : A.ctx.resume().catch(() => {}); });
+// Coming back. iOS may leave a context that calls itself running but is dead, or one that resume() no longer wakes.
+// neu: a fresh context. Decoded clips stay; everything that counts in the time of the old context starts at 0 again.
+A.neu = function () {
+  const c = this.ctx; if (!c) return; clearInterval(this.timer); this.ctx = this.src = this.rolling = null; this.on = false; this.turn++;
+  this.talking = this.hush = this.leadMute = this.lastTroll = this.coinT = 0; c.close().catch(() => {}); this.init(); if (this.ruhe) this.pause(true);
+};
+// wakes the context and looks a moment later whether its clock really runs. darf: a new one may start now (the app, or on the web the first touch after coming back)
+A.wecken = function (darf) {
+  const c = this.ctx; if (!c || document.hidden) return; if (c.state !== 'running') { this.wach = performance.now(); c.resume().catch(() => {}); }
+  if (this.schaut || !darf) return; const t = c.currentTime;
+  this.schaut = setTimeout(() => { this.schaut = 0; if (c === this.ctx && !document.hidden && !(c.state === 'running' && c.currentTime > t)) this.neu(); }, 400);
+};
+// In the app the sound has to wait for 'tonda' (PonyBridgeViewController.swift): the page is visible before iOS hands out the audio session.
+let weg = false, da = true; const app = !!(window.TApp && TApp.nativ);
+const zurueck = tipp => { if (!A.ctx || document.hidden || app && !da) return; const lang = weg; if (app || tipp) weg = false; app && lang ? A.neu() : A.wecken(app || tipp && lang); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return zurueck(); weg = true; da = false; if (A.ctx) A.ctx.suspend().catch(() => {}); });
+addEventListener('tonda', () => { da = true; zurueck(); });
+for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => { da = true; zurueck(true); }, { capture: true, passive: true });
 window.TAudio = A;
 })();
