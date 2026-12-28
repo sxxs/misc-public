@@ -3,12 +3,12 @@ import {create,missions,harder,number,cloakTime,action,step,at,validate,dirs,sol
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store,read,encode,decode} from './share.js'
-import {tone,speak,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {awake,tone,speak,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 
-const V='2.11.0'
+const V='2.11.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -36,11 +36,15 @@ function toast(s){
 }
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
 const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
+// Safari on the iPad ends the full screen at every quick swipe down, and no page can prevent it. From the home screen nothing does.
+const tablet=!navigator.standalone&&(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
+const wide=!navigator.standalone&&(document.fullscreenEnabled||phone)
+let leaving=false
 function top(){
   $('header').innerHTML='<button data-id="title" class="brand" aria-label="Pocket Heist 2, zum Startbildschirm"><img alt="" src="logo.svg">POCKET HEIST <b>2</b></button>'+
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Editor'],['replays','clapperboard','Replays']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
-    (document.fullscreenEnabled||phone?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
+    (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
 }
 function hud(){
   top()
@@ -168,12 +172,15 @@ function disturb(now){
 function welcome(on){
   const box=$('#title'),n=reached(),fresh=!read('won0',false)
   document.body.classList.toggle('welcome',on);box.hidden=!on
+  if(on&&audioEnabled())firstPiece()
   if(!on){box.innerHTML='';return}
   if(g.objects.length){g=create({name:'',rows:['     ','     ','     ']});view.load(g)} // no station in the haze
-  box.innerHTML='<img src="art/hero0.webp" alt=""><h1>POCKET HEIST <b>2</b></h1>'+
+  // No browser plays sound before the first touch: that touch opens the screen, and the music is there with it.
+  box.classList.toggle('asleep',audioEnabled()&&!awake())
+  box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANNS</div><h1>POCKET HEIST <b>2</b></h1><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Editor','Editor','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
-    '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(document.fullscreenEnabled||phone?btn('full','maximize','Vollbild','','clean'):'')+'</div>'
+    '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
 }
 // The game adapts without a word. form: how it went lately, first tries in a row (even) and how often the guards had
 // noticed somebody in them (seen). From the second failure in a mission on everything goes back and every further one helps a little.
@@ -251,17 +258,18 @@ function listRuns(){
     '<p>Hier erscheinen deine letzten zwölf abgeschlossenen Läufe. Du kannst auch den Replay-Code der anderen Person laden.</p>')+
     btn('load','link','Code laden','Code laden')+'</div>')
 }
+const built='Idee und Spielleitung: Dominik Herrmann. Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a>')
 function help(){
-  show('help','Handbuch','So geht es',`
-    <h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
-    <h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder ziehe mit einem Finger irgendwo auf dem Bild: Die Drohne fliegt in diese Richtung, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
-    <h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p><p>Hat dich eine Wache bemerkt, passen bis zum Ende des Versuchs alle besser auf: Sie erkennen dich schneller, die Tarnung hält nur halb so lang, und der nächste Kern füllt sie nicht. Wer ungesehen bleibt, merkt davon nichts.</p>
-    <h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
-    <h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
-    <h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
-    <h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
-    <h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    <small>Version '+V+' · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+  show('help','Handbuch','So geht es',`<div class="manual">
+    <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Zehn fertige Missionen stehen zum Üben bereit.</p>
+    </section><section><h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder wische irgendwo auf dem Bild: Die Drohne fliegt ein Feld in diese Richtung. Bleibt der Finger liegen, fliegt sie weiter, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p></section><section><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
+    </section><section><h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p><p>Hat dich eine Wache bemerkt, passen bis zum Ende des Versuchs alle besser auf: Sie erkennen dich schneller, die Tarnung hält nur halb so lang, und der nächste Kern füllt sie nicht. Wer ungesehen bleibt, merkt davon nichts.</p>
+    </section><section><h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
+    </section><section><h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell.</p>
+    </section><section><h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
+    </section><section><h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
+    </section><section><h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
+    </section></div><p class="credits">${built}</p><small>Version ${V} · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
 }
 function share(payload){
   const code=encode(payload)
@@ -274,8 +282,20 @@ function share(payload){
     btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p>')
 }
 function load(){
-  show('load','Transfer','Code laden','<div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Level-Code, Replay-Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
+  show('load','Transfer','Code laden','<div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Level, Replay, Spielstand oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
   $('#code').focus()
+}
+// The home screen app has a storage of its own: how far somebody is goes there as a code.
+const kept=/^(film|dach|film1|r1|ruecken|funk|intro2|(won|schwer)\d+)$/
+function standing(){return 'STAND.'+Object.keys(localStorage).map(k=>k.replace(/^heist2\./,'')).filter(k=>kept.test(k)&&read(k,false)===true).join('.')}
+function adopt(code){
+  const list=code.slice(6).split('.')
+  if(!list.every(k=>kept.test(k)))throw Error('Ungültiger Spielstand.')
+  for(const k of list)store(k,true)
+}
+function install(){
+  show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Pocket Heist 2 dort.</p>'+
+    (standing()==='STAND.'?'':'<p>Dort beginnt ein eigener Spielstand. Mit diesem Code nimmst du deinen mit:</p><div class="stack"><textarea id="code" readonly hidden aria-label="Spielstand">'+standing()+'</textarea>'+btn('stand','copy','Spielstand kopieren','Spielstand kopieren')+'<small id="feedback"></small></div>'))
 }
 function openPayload(obj){
   if(obj.moves){testing=false;record=obj;setup('replay',obj.level)}
@@ -377,8 +397,9 @@ function finish(){
       (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
 }
-function pause(){
-  show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,'<div class="stack">'+btn('close','play','Weiter','Weiter','primary')+
+function pause(fell=false){
+  show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack">'+
+    (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
     btn('restart','rotate-ccw','Neustart','Neustart')+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 document.addEventListener('click',async e=>{
@@ -402,17 +423,28 @@ document.addEventListener('click',async e=>{
     case 'sound':case 'mute':enable(!audioEnabled());store('sound',audioEnabled());top();if(id==='mute')pause();if(!$('#title').hidden)welcome(true);break
     case 'full':
       if(phone){
-        show('home','Vollbild','Ohne Safari-Leisten','<p>Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten. Vom Home-Bildschirm aus startet das Spiel ohne Leisten:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Pocket Heist 2 dort.</p><p>Dort beginnt ein eigener Spielstand bei Mission 1.</p>')
+        install()
         break
       }
+      leaving=!!document.fullscreenElement
       try{await (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())}
       catch{toast('Vollbild ist hier nicht verfügbar.')}
+      break
+    case 'install':install();break
+    case 'stand':
+      try{await navigator.clipboard.writeText(standing());$('#feedback').textContent='Kopiert! Füge ihn dort unter „Code laden“ ein.'}
+      catch{$('#code').hidden=false;$('#code').select();$('#feedback').textContent='Kopiere den markierten Code.'}
+      break
+    case 'again':
+      hide()
+      try{await document.documentElement.requestFullscreen()}catch{}
       break
     case 'help':help();break
     case 'missions':options();break
     case 'see-film':case 'see-dach':case 'see-film1':case 'see-r1':if(!cinema(id.slice(4),options))options();break
     case 'replays':listRuns();break
     case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
+    case 'wake':$('#title').classList.remove('asleep');break
     case 'go':setup('preview',suited(missions[reached()]));play();break
     case 'home':setup('preview',mode==='edit'?missions[0]:level);break
     case 'leave':setup('preview',validate(level)?missions[0]:structuredClone(level));break
@@ -454,7 +486,11 @@ document.addEventListener('click',async e=>{
     }
     case 'load':load();break
     case 'import':{
-      try{openPayload(decode($('#code').value))}
+      try{
+        const code=$('#code').value.trim()
+        if(code.startsWith('STAND.')){adopt(code);setup('preview',suited(missions[reached()]));welcome(true);toast('Spielstand übernommen.')}
+        else openPayload(decode(code))
+      }
       catch(err){$('.error').textContent=err.message}
       break
     }
@@ -506,7 +542,7 @@ function ride(){ // the camera comes back to the thief
 function free(){ // or it belongs to the player, who looks around
   if(mode==='play'||mode==='replay')lenses()
 }
-let origin=null,held=null,hinted=false
+let origin=null,held=null,hinted=false,since=0,rest=0
 const input=gestures(canvas,{
   locked:()=>!!modal,
   first:unlock,
@@ -542,9 +578,11 @@ const input=gestures(canvas,{
     if(origin){
       const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy)
       if(d>62){origin.x+=dx*(1-62/d);origin.y+=dy*(1-62/d)} // the stick follows a long thumb
+      const begins=!push.length
       push=d>17?headings(dx,dy):[]
+      rest=0
       view.stick={...origin,dir:push[0]??-1}
-      ride();walk()
+      if(begins&&push.length){since=performance.now();ride();walk()}
       return
     }
     view.hover=view.pick(x,y)
@@ -627,8 +665,10 @@ function cloak(){
   else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
   else if(!g.cloak){toast('Tarnung leer. Der nächste Kern lädt sie auf.');sound('nein',{volume:.5})}
 }
+// A quick swipe is one field. Only a finger that stays, or rests, flies on.
+function holding(){return performance.now()-since>210||rest>4}
 function walk(){
-  if(mode!=='play'||g.path.length>1&&!keys.length)return
+  if(mode!=='play'||g.path.length>1&&!keys.length&&!push.length)return
   // The thumb may point between two directions: a wall is passed along the other one.
   const p=g.path[0]||g.player
   for(const d of keys.length?[controls[keys.at(-1)]]:push){
@@ -643,7 +683,11 @@ document.onvisibilitychange=()=>{
   if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>view.resize()
-document.onfullscreenchange=top
+document.onfullscreenchange=()=>{
+  top()
+  if(!document.fullscreenElement&&!leaving&&tablet&&mode==='play'&&!modal&&!movie&&!briefing)pause(true)
+  leaving=false
+}
 function update(){
   const r=mode==='replay'
   if(r){
@@ -652,7 +696,7 @@ function update(){
       action(g,x,y)
     }
     if(g.tick>=record.ticks||g.pinPrompt){finish();return}
-  }else if(!g.path.length)walk()
+  }else if(!g.path.length&&(!push.length||keys.length||holding()))walk()
   const cloaked=g.cloak
   step(g)
   if(cloaked===1)sound('enttarnt')
@@ -728,16 +772,16 @@ function frame(now){
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
-  if(modal)music(modal==='end'?'end':mode==='preview'||mode==='edit'?'menu':'rest')
+  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
-    time+=dt
+    time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
     if(glory)celebrate(dt)
   }
   if(!modal){
     const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
-    music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':'menu',g.alarm,!!g.cloak)
+    music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }

@@ -46,6 +46,17 @@ export const load=()=>pending??=(async()=>{
     parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(k,g,when);return [k,g]}))
   }
 })()
+export const awake=()=>ctx.state==='running'
+// The first screen has its own piece. It is fetched at once and does not wait for the rest; every time it begins at its beginning.
+let opening=null
+export const firstPiece=()=>fetchSound('titel','musik/titel.mp3')
+function title(yes){
+  if(yes&&!opening&&ready('titel')&&awake()&&on){
+    const g=gain(.85,room),s=loop('titel',g,ctx.currentTime+.03);opening={g,s}
+  }else if(!yes&&opening){
+    aim(opening.g.gain,0,.45);opening.s.stop(ctx.currentTime+3);opening=null
+  }
+}
 export function unlock(){
   if(!on||document.hidden)return
   if(ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -84,10 +95,11 @@ export function enable(v){
 }
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
-const scenes={menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.34,0,1200,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
+const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.34,0,1200,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
 let state='',calm=0
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 export function music(scene,alarm=0,cloak=false){
+  title(scene==='title')
   if(!parts)return
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light

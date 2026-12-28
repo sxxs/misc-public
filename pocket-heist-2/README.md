@@ -33,6 +33,8 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `input.js` unterscheidet Tippen, Ziehen und Zwei-Finger-Gesten. Ein zweiter Finger macht rückgängig, was der erste begonnen hat.
 - `briefings.js` enthält Veras Texte mit Zeitmarken, `briefing.js` spielt sie ab.
 - Das Spiel beginnt mit einem Startbildschirm: der Schacht durch eine schlechte Kamera gesehen, ein Knopf macht dort weiter, wo man war (`welcome` in `app.js`; mit `?test` nur zusammen mit `&titel`). Geteilte Links führen daran vorbei.
+- Vor der ersten Berührung erlaubt kein Browser Ton. Deshalb beginnt der Startbildschirm mit „Tippen zum Starten“ und hat ein eigenes Musikstück (`werkzeug/titel.py`).
+- Ein schnelles Wischen ist genau ein Feld, ein liegender Finger fliegt weiter. Safari auf dem iPad beendet das Vollbild bei schnellem Wischen nach unten, das lässt sich nicht verhindern: Das Spiel hält dann an und bietet den Weg zurück oder den Home-Bildschirm an. Der Spielstand wandert als Code dorthin.
 - Die Missionen sind Kacheln auf einem Bildschirm. Zwischen ihnen sitzen die Filme als kleine Knöpfe an ihrer Stelle in der Geschichte, sonst ein Pfeil. Ein noch nicht freigespielter Film sieht aus wie keiner.
 - Auf dem Telefon bleibt beim Fliegen oben nur eine kleine Zeile. Safari auf dem iPhone kennt kein Vollbild für Webseiten; dort hilft „Zum Home-Bildschirm“ (`manifest.json`), der Vollbildknopf erklärt es.
 - Missionen öffnen sich nacheinander. Wer in einer älteren Fassung schon weiter war, behält alles (`reached` in `app.js`).

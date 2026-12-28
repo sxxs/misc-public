@@ -7,7 +7,7 @@ const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('
 const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv.slice(2)
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0 Safari/537.36',isMobile:true}),page=await context.newPage(),errors=[]
   await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
@@ -188,9 +188,16 @@ async function adapt(){ // seen: a sign and a word. Two first tries won: one mor
   assert.deepEqual(errors,[]);console.log('adapt ok')
 }
 async function title(){ // the first screen goes on where one was; all missions and films fit on one screen; on a phone little stands in the way
-  for(const [w,h] of [[1180,820],[844,390],[390,844]]){
-    const {page,until,errors,picture}=await open(w,h,8);await page.goto(address+'?test&titel');await page.waitForSelector('#title h1')
+  // Silent until the first touch, like Safari.
+  for(const [w,h] of [[1180,820],[844,390],[390,844],[820,1180]]){
+    const {page,until,errors,picture}=await open(w,h,8);await page.addInitScript(()=>{const A=window.AudioContext;window.AudioContext=class extends A{constructor(...x){super(...x);this.suspend()}get state(){return this.woken?super.state:'suspended'}resume(){this.woken=true;return super.resume()}};window.S=[];const o=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){S.push(this.buffer.duration);return o.apply(this,a)}});await page.goto(address+'?test&titel');await page.waitForSelector('#title h1')
+    assert(await page.isVisible('#title.asleep .tap')&&!await page.isVisible('#title [data-id=go]'));await picture('tippen'+w)
+    await page.touchscreen.tap(30,h/2);await page.waitForSelector('#title [data-id=go]') // anywhere on the screen
     assert.match(await page.textContent('#title'),/Weiter\s*Mission 09/);await page.waitForTimeout(600);await picture('titel'+w)
+    await page.waitForFunction(()=>window.S.some(d=>Math.abs(d-45.9)<.1)) // its own music, at once
+    const under=await page.evaluate(()=>{const f=document.querySelector('#title footer').getBoundingClientRect();return [...document.querySelectorAll('#title .aside button')].some(b=>b.getBoundingClientRect().bottom>f.top)});assert(!under,'the last line is free at '+w)
+    assert.equal(await page.getAttribute('#title footer a','href'),'impressum.html')
+    await page.tap('#title [data-id=help]');await page.waitForTimeout(300);assert.match(await page.textContent('dialog'),/Version \d+\.\d+\.\d+ /);await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await page.waitForTimeout(200)
     await page.tap('#title [data-id=missions]');await page.waitForSelector('dialog .map')
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.innerText)]})
     assert(all<=high+1,'scrolls at '+w+': '+all+' > '+high);assert.deepEqual(cut,[],'cut off at '+w);await picture('karte'+w)
@@ -198,11 +205,47 @@ async function title(){ // the first screen goes on where one was; all missions 
     await page.tap('dialog [data-id=close]');await page.waitForTimeout(300)
     await page.tap('#title [data-id=go]');await until(s=>s.briefing,'straight to the briefing');assert(await page.isHidden('#title'))
     await page.waitForTimeout(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
-    if(w<1000)assert(await page.evaluate(()=>document.querySelector('.brief').getBoundingClientRect().height)<30,'one small line')
+    if(Math.min(w,h)<500)assert(await page.evaluate(()=>document.querySelector('.brief').getBoundingClientRect().height)<30,'one small line')
     await page.waitForTimeout(300);await picture('flug'+w);await page.tap('[data-id=pause]');await page.tap('dialog [data-id=mute]');assert.match(await page.textContent('dialog'),/Ton einschalten/)
     assert.deepEqual(errors,[]);await page.context().close()
   }
   console.log('title ok')
+}
+async function swipe(){ // a quick swipe is one field, a resting finger flies on; Safari on the iPad drops the full screen: pause, one tap back
+  const {page,until,errors,picture}=await open(1180,820,3);await page.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5}));await page.reload();await page.waitForFunction(()=>window.heist);const cdp=await page.context().newCDPSession(page)
+  const touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1]}]:[]})
+  const see=()=>page.evaluate(()=>window.heist()),wait=n=>page.waitForTimeout(n)
+  await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-0]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await wait(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await wait(300)
+  const far=async(ms,sx,sy)=>{
+    // Inside the page, a slow test machine would stretch the swipe.
+    const [took,a]=await page.evaluate(([ms,sx,sy])=>new Promise(done=>{
+      const el=document.querySelector('#world'),fire=(t,k)=>el.dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'touch',bubbles:true,clientX:600+k*72*sx,clientY:500+k*36*sy}))
+      const a=window.heist().player,t0=performance.now();fire('pointerdown',0)
+      const go=()=>{const k=Math.min(1,(performance.now()-t0)/ms);fire('pointermove',k);if(k<1)return setTimeout(go,8);const took=performance.now()-t0;fire('pointerup',1);done([took,a])}
+      go()
+    }),[ms,sx,sy])
+    let b;for(let last;;last=b){await wait(400);b=(await see()).player;if(b.every(v=>v%1===0)&&last&&last[0]===b[0]&&last[1]===b[1])break}
+    if(took>190)return 1 // too slow to be a swipe
+    return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])
+  }
+  for(const ms of [40,90,140])for(const s of [-1,1])assert.equal(await far(ms,1,s),1,'one field after '+ms+' ms')
+  await page.tap('[data-id=retry]');await until(s=>s.tick>0&&s.tick<200,'again');await wait(300)
+  let most=0 // whichever way is free
+  for(const [x,y] of [[640,480],[560,480],[560,520],[640,520]]){
+    const a=(await see()).player;await touch('touchStart',[600,500]);await touch('touchMove',[x,y]);await wait(800);await touch('touchEnd');await wait(500)
+    const b=(await see()).player;most=Math.max(most,Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))
+  }
+  assert(most>=2,'a resting finger flies on '+most)
+  await page.tap('[data-id=full]');await page.waitForFunction(()=>document.fullscreenElement);await wait(400)
+  await page.evaluate(()=>document.exitFullscreen());await page.waitForSelector('dialog [data-id=again]');await wait(300);await picture('gefallen')
+  const t=(await see()).tick;await wait(400);assert.equal((await see()).tick,t,'waits')
+  await page.tap('dialog [data-id=again]');await page.waitForFunction(()=>document.fullscreenElement);await until(s=>s.tick>t,'goes on')
+  await page.tap('[data-id=full]');await wait(500);assert(!await page.$('dialog[open]'),'left on purpose: no question')
+  await page.tap('[data-id=full]');await wait(500);await page.evaluate(()=>document.exitFullscreen());await page.tap('dialog [data-id=install]');await wait(300);await picture('mitnehmen')
+  const code=await page.$eval('#code',c=>c.value);assert.match(code,/won0/)
+  const other=await open(1180,820);await other.page.tap('[data-id=load]');await other.page.fill('#code',code);await other.page.tap('dialog [data-id=import]');await other.page.waitForSelector('#title h1')
+  assert.match(await other.page.textContent('#title'),/Mission 04/);assert.deepEqual([...errors,...other.errors],[])
+  console.log('swipe ok')
 }
 async function load(){
   for(const [w,h] of [[390,844],[1180,820]]){
@@ -216,5 +259,5 @@ async function load(){
   }
   console.log('load ok')
 }
-await Promise.all([play,edit,key,back,cheer,adapt,title,load].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,edit,key,back,cheer,adapt,title,swipe,load].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
