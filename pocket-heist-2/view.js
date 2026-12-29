@@ -1,5 +1,5 @@
 import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder} from './engine.js'
-import {Haze} from './haze.js'
+import {Haze, lamp} from './haze.js'
 
 const images={}
 export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...Array.from({length:16},(_,i)=>'zwei'+i),'leer14','werk','werkteil0','werkteil1','werkarm','decke',...Array.from({length:11},(_,i)=>'rueck'+(i+3)),...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
@@ -375,7 +375,7 @@ function buildFloor(g,bounds,edit,quick){
     }
     for(const sign of [-1,1]){
       if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' ')continue
-      const lit=(p.x+p.y)%4===1
+      const lit=lamp(p)
       glow(x+sign*30,y-12,96,39,'#010913',.85,'source-over')
       if(lit)lights.push([x+sign*24,y-6])
     }
@@ -409,8 +409,8 @@ function buildFloor(g,bounds,edit,quick){
   if(!quick)puddles(g,bounds,list,lights)
   for(const p of list){
     const [x,y]=iso(p.x,p.y)
-    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,(p.x+p.y)%4===1)
-    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,(p.x+p.y)%4===1)
+    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,lamp(p))
+    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,lamp(p))
   }
   if(edit){
     for(let y=0;y<g.level.rows.length;y++)for(let x=0;x<g.level.rows[y].length;x++)
@@ -645,7 +645,7 @@ function pad(g,p,x,y,time){
     }
   }
 }
-function robot(g,p,x,y,time,hero,far){
+function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
   if(hero&&pull.k<=0)return // gone through the gate
@@ -654,17 +654,14 @@ function robot(g,p,x,y,time,hero,far){
     const other=p.drone!==g.player,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
     if(other)oval(x,y,34,17,null,cyan+'55',1.6)
     else{
-      oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
-      glow(x,y,90,58,cyan,.34)
-      // While cloaked, drain six lights along the near edge of the selection ring.
-      if(g.cloak){
+      oval(x,y,43,21,cyan+'12');glow(x,y,90,58,cyan,.34)
+      if(g.cloak){ // the ring falls into six pieces that go out one after the other
         const left=Math.ceil(6*g.cloak/cloakTime(g))
-        for(let j=0;j<6;j++){
-          const a=Math.PI*(j+.5)/6,u=x+48*cos(a),v=y+24*sin(a)
-          oval(u,v,6,4,'#06212b')
-          if(j<left)oval(u,v,4.5,3,'#ecffff')
-        }
-      }
+        led('o',x,y,43,cyan,3,time,.16)
+        c.save();c.beginPath()
+        for(let j=6-left;j<6;j++){const a=(j/6-.25)*tau+.09;c.moveTo(x,y);c.ellipse(x,y,86,43,0,a,a+tau/6-.18);c.closePath()}
+        c.clip();led('o',x,y,43,cyan,3,time,1.1);led('o',x,y,43,cyan,3,time,.7);c.restore()
+      }else led('o',x,y,43,cyan,3,time,1.1)
     }
     if(other)c.globalAlpha=g.other.ducked?.7:1
     else if(g.cloak||g.hidden)c.globalAlpha=.55
@@ -681,7 +678,7 @@ function robot(g,p,x,y,time,hero,far){
       path([[x-11,h],[x+11,h],[x,h+10]]);fill(cyan)
       glow(x,h,27,19,cyan,.44)
     }
-    if(g.alarm&&g.watched===p.drone){
+    if(g.alarm&&g.watched===p.drone&&!(other&&edge)){
       rect(x-28,h-13,56,5,'#0d161c')
       rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
@@ -1183,7 +1180,7 @@ export class View {
         if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
       }else if(p.t==='F')socket(g,p,x,y,t)
       else if(p.t==='W')hanging(g,x,y,t)
-      else if(p.t==='S'||isGuard(p.t))robot(g,p,x+(p.t==='S'?pull.x:0),y,t,p.t==='S',!this.following)
+      else if(p.t==='S'||isGuard(p.t))robot(g,p,x+(p.t==='S'?pull.x:0),y,t,p.t==='S',!this.following,!!this.badge)
       else{
         const covered=this.edit?this.hover&&Math.abs(iso(this.hover.x,this.hover.y)[0]-x)<64&&
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
@@ -1223,7 +1220,7 @@ export class View {
     // Light suspended in the haze over the rear wall.
     const lit=[...g.player.t==='S'?[g.player]:[],...o?[o]:[],...g.guards.filter(b=>b.asleep).map(b=>({x:b.cx,y:b.cy}))].map(p=>iso(p.x,p.y))
     for(const p of g.objects){
-      if((p.x+p.y)%4!==1)continue
+      if(!lamp(p))continue
       const [x,y]=iso(p.x,p.y)
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
