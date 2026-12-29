@@ -1250,15 +1250,20 @@ export class View {
     this.x=clamp(this.x,this.width*.3-(left+w)*s,this.width*.7-left*s)
     this.y=clamp(this.y,this.height*.3-(top+h)*s,this.height*.7-top*s)
   }
+  // The picture runs ahead of the drone, so that one sees what is coming. It gains with every field flown, never by leaps, and
+  // does not swing back when she stops: there one waits and looks. Steered like a drone, it leans where she looks.
+  ahead(p,x,y){
+    const l=this.lead,far=!l||l.p!==p||l.g!==this.game||Math.hypot(x-l.x,y-l.y)>150,nose=this.noses?.get(p)
+    let [u,v]=far?[0,0]:[l.u+(x-l.x)*.8,l.v+(y-l.y)*.8]
+    if(nose!==undefined){const [a,b]=iso(...[[1,0],[0,1],[-1,0],[0,-1]][nose]);u=a*3;v=b*3}
+    const k=Math.max(1,Math.abs(u)*this.scale/(this.width*.17),Math.abs(v)*this.scale/(this.height*.14));u/=k;v/=k
+    this.lead={p,g:this.game,x,y,u,v}
+    return [u,v]
+  }
   steer(dt){
     let to=this.hold?this.hold.to:this.shot
     if(this.following&&!this.hold){
-      const g=this.game,[x,y]=iso(g.player.x,g.player.y),end=g.path.at(-1)
-      let lx=0,ly=0
-      if(end){
-        const [a,b]=iso(end.x,end.y),d=Math.hypot(a-x,b-y),k=d?Math.min(1,95/d):0
-        lx=(a-x)*k;ly=(b-y)*k
-      }
+      const g=this.game,[x,y]=iso(g.player.x,g.player.y),[lx,ly]=this.ahead(g.player,x,y)
       // Near an edge the picture stays with the level instead of showing the void.
       const b=this.bounds,inside=(v,lo,size,half)=>{
         const a=lo+half*.66,z=lo+size-half*.66
