@@ -462,6 +462,8 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   assert.equal(m.cloak,false);assert.equal(harder[6].cloak,false)
 }
 // A socket lies flat on the floor: nothing high may stand right in front of it, and before a switch no crate.
+// Nor before a lever: the light that falls on it has to be seen (nine of the first eighteen flights ended at one that looked dark).
+for(const {level:m} of proben)m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='h'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lever '+[x,y])))
 for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>{const f=m.rows[y+1]?.[x+1]||' ';assert(t!=='F'||!'#BGD'.includes(f),m.name+': socket '+[x,y]);assert(t!=='A'||f!=='B',m.name+': switch '+[x,y])}))
 { // The harder seventh is pure logic: a key that is locked in keeps working.
   assert.deepEqual(knot(harder[6]),{least:6,states:15,stuck:0})
