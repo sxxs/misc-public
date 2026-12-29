@@ -250,14 +250,17 @@ async function cheer(){ // whoever taps during the cheering still gets BRAVO and
   }
   assert.deepEqual(hard.errors,[]);console.log('cheer ok')
 }
-async function between(){ // the box after mission 1, the search after mission 2: seen once by whoever watches, never in the way of a tapping finger
+async function between(){ // the box after mission 1, the search after 2, the core too many after 4, her list after 7, two faces after 9: seen once by whoever watches, never in the way of a tapping finger
   const box=t=>t.page.evaluate(()=>document.querySelector('#moment:not(.over)')?.className),kept=(t,k)=>t.page.evaluate(k=>localStorage.getItem('heist2.'+k),k)
   const won=async t=>{await t.page.evaluate(()=>window.heist.win());await t.page.waitForSelector('dialog[open] .primary',{timeout:30000})}
-  for(const [n,name,words] of [[1,'kasten',['Drei Kerne reichen. Morgen hole ich dich ab.','Sie sind weg. Merkwürdig.']],[2,'suche',['Nur noch drei Kerne, dann hole ich dich ab.']]]){
+  for(const [n,name,words] of [[1,'kasten',['Drei Kerne reichen. Morgen hole ich dich ab.','Sie sind weg. Merkwürdig.']],[2,'suche',['Nur noch drei Kerne, dann hole ich dich ab.']],
+    [4,'fest',['Morgen hole ich dich ab. Wenn die Kerne dann noch da sind.','Bis jetzt waren sie immer weg.']],[7,'liste',['Ab jetzt zähle ich alles. Wegen des Diebs.','Bis jetzt komme ich auf null.']],[9,'gesichter',['Sie schnarchen nicht. Meine Drohnen auch nicht.','Zufall.']]]){
     // Who watches.
-    const a=await open(1180,820,n-1);await won(a);assert(!/reichen|weg/.test(await a.page.textContent('dialog')),'only the joke in the dialog')
+    const a=await open(1180,820,n-1);await won(a);const said=await a.page.textContent('dialog .said');assert(!words.some(w=>said.includes(w)),'only the joke in the dialog: '+said)
+    if(n>2)assert.match(said,{4:/Das wird länger gefeiert\.“$/,7:/Das ergibt sechs\.“$/,9:/Zwei Wachen schlafen jetzt\.“$/}[n])
     await a.page.evaluate(()=>{window.lines=[];const look=()=>{const t=document.querySelector('#moment p')?.textContent;if(t&&!window.lines.includes(t))window.lines.push(t);requestAnimationFrame(look)};look()})
     await a.page.tap('dialog .primary');await a.until(s=>s.between,'moment '+name);assert.equal(await box(a),name)
+    if(n===7)await a.page.waitForFunction(()=>[...document.querySelectorAll('.screen strong')].map(b=>b.textContent).join()==='7,1,0',null,{timeout:30000})
     await a.page.setViewportSize({width:820,height:1180}) // turned in the middle of it
     await a.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});assert.deepEqual(await a.page.evaluate(()=>window.lines),words)
     assert.equal(await kept(a,name),'true');assert.equal(await a.page.evaluate(()=>document.body.className.includes('searching')||!!window.heist.view.search),false)
@@ -276,6 +279,33 @@ async function between(){ // the box after mission 1, the search after mission 2
     // Who is further, or plays the mission again, does not see it.
     const c=await open(1180,820,n+1);await c.page.tap('[data-id=missions]');await c.page.tap('dialog [data-id=mission-'+n+']');await c.page.waitForTimeout(500);assert(!(await c.see()).between);await c.page.context().close()
   }
+  // In the list of missions: only what is behind somebody, once more and back to the list. On the first screen, during a mission's preview and in the editor.
+  const spots=t=>t.page.$$eval('.map .glance',l=>l.map(b=>+b.dataset.id.slice(8)))
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+    for(const [won,all] of [[0,[]],[1,[1]],[4,[1,2,4]],[6,[1,2,4]]].slice(w===390?0:3)){const t=await open(w,h,won);await t.page.tap('[data-id=missions]');assert.deepEqual(await spots(t),all,'after '+won);await t.page.context().close()}
+    const t=await open(w,h,12);await t.page.tap('[data-id=missions]');assert.deepEqual(await spots(t),[1,2,4,7,9])
+    const [all,high,small]=await t.page.evaluate(()=>{const d=document.querySelector('dialog'),hit=(b,x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.link .reel')].filter(b=>{const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return ![[-21.5,0],[21.5,0],[0,-21.5],[0,21.5]].every(([p,q])=>hit(b,x+p,y+q))}).map(b=>b.dataset.id)]})
+    assert(all<=high+1,'scrolls at '+w);assert.deepEqual(small,[],'44 pixels for a finger at '+w);await t.picture('liste'+w)
+    // With twenty missions it still fits.
+    const long=await t.page.evaluate(()=>{const m=document.querySelector('.map'),old=[...m.children];for(let i=0;i<7;i++)m.append(old[i+3].cloneNode(true));const d=document.querySelector('dialog');return d.scrollHeight-d.clientHeight})
+    if(Math.min(w,h)>500)assert(long<=1,'twenty at '+w+': '+long)
+    await t.picture('liste20-'+w);assert.deepEqual(t.errors,[]);await t.page.context().close()
+  }
+  const e=await open(1180,820,12);await e.page.tap('[data-id=missions]')
+  for(const n of [1,2,4,7,9]){
+    const was=(await e.see()).camera;await e.page.tap('[data-id=glimpse-'+n+']');await e.until(s=>s.between,'again '+n)
+    if(n===2)await e.page.waitForFunction(()=>window.heist.view.search?.found===window.heist.view.search?.cores?.length,null,{timeout:30000})
+    if(n%2)await e.page.touchscreen.tap(600,400);await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map')
+    assert.deepEqual((await e.see()).camera,was);assert.equal((await e.see()).mode,'preview');assert.equal(await e.page.evaluate(()=>document.body.className),'');await e.page.waitForTimeout(500);assert(await e.page.isVisible('dialog .map'),'the tap pressed nothing')
+  }
+  // From the first screen and from the editor the search still finds its own map, and what was there comes back.
+  for(const [id,cls,mode] of [['title','welcome','preview'],['editor','','edit']]){
+    await e.page.tap('dialog [data-id=close]');await e.page.tap(id==='title'?'header [data-id=title]':'#title [data-id=editor]');await e.page.waitForTimeout(500)
+    await e.page.tap(id==='title'?'#title [data-id=missions]':'nav [data-id=missions]');await e.page.waitForTimeout(700);await e.page.tap('[data-id=glimpse-2]')
+    await e.page.waitForFunction(()=>window.heist.view.search?.cores?.length>2&&window.heist.view.search.found===window.heist.view.search.cores.length,null,{timeout:30000});await e.picture('suche-'+id)
+    await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map');assert.equal(await e.page.evaluate(()=>document.body.className),cls);assert.equal((await e.see()).mode,mode);await e.page.waitForTimeout(700)
+  }
+  assert.deepEqual(e.errors,[]);await e.page.context().close()
   // The buttons beside the way on wait for a moment, after a failure nothing waits.
   const d=await open(390,844,0);await d.page.evaluate(()=>{window.heist.win();const t=setInterval(()=>{const b=document.querySelector('dialog[open] [data-id=retry]');if(!b)return;clearInterval(t);b.click();window.early=document.querySelector('dialog').open},10)})
   await d.page.waitForFunction(()=>window.early!==undefined,null,{timeout:30000});assert.equal(await d.page.evaluate(()=>window.early),true,'the dialog stays');await d.page.waitForTimeout(900);await d.page.tap('dialog [data-id=retry]');await d.until(s=>s.mode==='play','then it reacts')
@@ -451,7 +481,7 @@ async function title(){ // the first screen goes on where one was; all missions 
     await page.tap('#title [data-id=missions]');await page.waitForSelector('dialog .map')
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.innerText)]})
     assert(all<=high+1,'scrolls at '+w+': '+all+' > '+high);assert.deepEqual(cut,[],'cut off at '+w);await picture('karte'+w)
-    assert.deepEqual(await page.$$eval('.map .reel',l=>l.map(b=>b.dataset.id)),['see-dach','see-film1','see-r1'])
+    assert.deepEqual(await page.$$eval('.map .reel:not(.glance)',l=>l.map(b=>b.dataset.id)),['see-dach','see-film1','see-r1'])
     await page.tap('dialog [data-id=close]');await page.waitForTimeout(300)
     await page.tap('#title [data-id=go]');await until(s=>s.briefing,'straight to the briefing');assert(await page.isHidden('#title'))
     await page.waitForTimeout(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')

@@ -9,7 +9,7 @@ import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enab
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
-import {moments,moment,prepareMoment} from './interlude.js'
+import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
 import {guide} from './help.js'
@@ -364,6 +364,16 @@ function pass(n,next){
   between=moment(n,view,{begun:()=>store(moments[n],true),done(){between=null;next()}})
   return true
 }
+// A moment once more, from the list of missions and back to it. The search needs its map, whatever is on the screen.
+function glimpse(n){
+  if(between)return
+  const {game,edit,x,y,scale,base,want,following,shot}=view
+  hide();input.stop();document.body.classList.add('glimpse')
+  if(n===2)view.load(create(suited(missions[n])))
+  const clear=()=>{document.body.classList.remove('glimpse');if(n===2){view.load(game,edit,true);Object.assign(view,{x,y,scale,base,want,following,shot})}}
+  const m=moment(n,view,{begun:()=>store(moments[n],true),done(){between=null;clear();deaf=performance.now()+600;options()}})
+  between={step:m.step,stop(){m.stop();clear()}}
+}
 // Only the first start of a mission comes with a briefing, a second try does not.
 function play(again=false){
   if(!again&&mode==='preview'&&opening(()=>play()))return
@@ -413,11 +423,13 @@ function options(){ // everything on one screen: a tile per mission, between the
     const missed=read('skipped.'+id,false)
     return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
   }
+  // Where no film has its place there may be a short moment, open as soon as the mission after it is.
   // A film that is not open yet looks like no film at all. In an old save a mission in between may never have been won:
   // there the film that was seen on the way counts.
   const link=k=>{
     const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
-    return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
+    const short=!list.length&&moments[k+1]&&k<last&&!Object.values(films).some(f=>f.after===k)?btn('glimpse-'+(k+1),'image',titled(k+1)+' ansehen','','reel glance'):''
+    return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||short||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
   show('missions','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{
     const shut=i>last,won=read('won'+i,false),two=harder[i]&&!shut,look='tile'+(i===last&&!won?' next':won?' won':'')
@@ -667,6 +679,7 @@ document.addEventListener('click',async e=>{
     editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
     panel();return
   }
+  if(id.startsWith('glimpse-'))return glimpse(+id.slice(8))
   if(id.startsWith('see-')){if(!cinema(id.slice(4),options))options();return}
   switch(id){
     case 'sound':case 'mute':enable(!audioEnabled());store('sound',audioEnabled());top();if(id==='mute')pause();if(!$('#title').hidden)welcome(true);break
@@ -1082,7 +1095,7 @@ function frame(now){
   }
   if(!modal){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
-    const running=(mode==='play'||mode==='replay')&&!briefing&&!glory&&!view.hold
+    const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
@@ -1105,7 +1118,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    view.draw(view.hold?.at??time,dt)
+    if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)
 }

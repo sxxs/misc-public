@@ -318,6 +318,9 @@ dialog:has(.map){width:min(900px,96vw);max-width:none;max-height:96dvh}
 .reel.missed{position:relative}
 .reel.missed::after{content:'';position:absolute;top:0;right:3px;width:7px;height:10px;background:#88efff;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 .reel svg{width:19px;height:19px}
+/* A short moment between two missions: like a film, but quieter. A finger may miss both by a little. */
+.link .reel{position:relative;z-index:1}.link .reel::before{content:'';position:absolute;inset:-1px;min-width:46px;left:50%;transform:translateX(-50%)}
+.reel.glance{border-color:transparent;background:none;box-shadow:none;color:#9fc3cf}.reel.glance svg{box-sizing:content-box;width:14px;height:14px;padding:5px;border:1px solid #6f95a566;border-radius:7px}
 @media(max-width:590px){
   .map{grid-template-columns:repeat(3,1fr);gap:5px 0}
   .tile{min-height:58px;padding:6px 7px}.tile b{font-size:19px}.tile span{font-size:11.5px}.tile em{right:5px;top:5px}.two{padding:0}.two .go{min-height:48px;padding:4px 7px}.two .strip{height:36px;padding:0 4px;gap:4px;font-size:11.5px}.strip i{width:22px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(8px)}.strip svg{width:12px;height:12px}
@@ -432,15 +435,29 @@ a{color:#7fdcff}
 /* The short moments between two missions (interlude.js). */
 #moment{position:fixed;inset:0;z-index:20;display:grid;place-items:center;touch-action:none;cursor:pointer}
 #moment.over{opacity:0}
-#moment.kasten{background:#000}
-#moment>div{position:relative;aspect-ratio:3/2;width:min(100vw,150vh);width:min(100vw,150dvh)}
+#moment:not(.suche){background:#000}
+#moment .still{position:relative;overflow:hidden;aspect-ratio:3/2;width:min(100vw,150vh);width:min(100vw,150dvh)}
 #moment img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#moment img+img,#moment.empty img:first-child{visibility:hidden}#moment.empty img+img{visibility:visible}
+#moment.gesichter img{animation:sleeps 3.4s ease-in-out infinite alternate}
+@keyframes sleeps{from{transform:scale(1.02)}to{transform:scale(1.02) translateY(1%)}}
 #moment p{position:absolute;left:50%;bottom:calc(7% + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:5px 14px;border-radius:6px;background:#04090fb0;color:#fff;font-weight:600;font-size:clamp(18px,2.6vw,30px);line-height:1.3;text-align:center;text-wrap:balance}
 #moment p:empty{display:none}
 #moment b{position:absolute;top:calc(9% + env(safe-area-inset-top));left:0;right:0;padding:0 12px;text-align:center;font:500 clamp(18px,3vw,32px) Mono,monospace;letter-spacing:.16em;color:#bff3ea;text-shadow:0 0 18px #44ffd080;transition:opacity .4s}
 #moment.light b{opacity:0}
-@media(orientation:portrait){#moment.kasten p{bottom:auto;top:calc(50% + 33.4vw + 14px)}}
+/* Confetti that falls over the party, and is gone with it. */
+.paper{position:absolute;inset:0;overflow:hidden;container-type:inline-size}
+.paper i{position:absolute;top:-9%;aspect-ratio:1.5;animation:falls linear infinite}
+.morning .paper{display:none}
+@keyframes falls{to{transform:translate(var(--x),76cqw) rotate3d(1,.6,.3,calc(var(--a) + 900deg))}from{transform:rotate3d(1,.6,.3,var(--a))}}
+/* Vera's list: on her own monitor, one sign for everything she has counted. */
+.screen{position:relative;width:min(94vw,860px,150dvh);aspect-ratio:3/2;padding:0 6.5%;border-radius:18px;overflow:hidden;display:grid;grid-template-rows:23% repeat(3,1fr) 5%;container-type:inline-size;color:#bff3ea;background:radial-gradient(ellipse at 50% 42%,#0d3436,#051517 78%);border:12px solid #2b3a45;box-shadow:0 0 0 2px #050b10,0 0 90px #1c6d6a40;font-family:Mono,monospace}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.screen>div{display:grid;grid-template-columns:28% 1fr 10%;align-items:center;font-size:clamp(14px,4.7cqw,38px);opacity:0}.screen>div.on{opacity:1}
+.screen i{display:flex;gap:1.6%}.screen svg{width:12.6%;height:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;visibility:hidden}.screen svg.on{visibility:visible}.screen .full{stroke-width:3.2}
+.screen strong{font-size:1.45em;text-align:right;color:#ffc05a}.screen .told strong{text-shadow:0 0 18px #ffae3280}
+#moment .screen b{position:static;align-self:center;font-size:clamp(17px,4.4cqw,34px)}
+@media(prefers-reduced-motion:reduce){.paper i,#moment.gesichter img{animation:none}}
+@media(orientation:portrait){#moment:not(.suche) p{bottom:auto;top:calc(50% + 33.4vw + 14px)}}
 header,main{transition:opacity .5s}
 .searching header,.searching main,.searching #toast{opacity:0;pointer-events:none}.searching #air{opacity:0}
 /* Passing on: the link comes first, the code is for the case that it does not work. */
@@ -454,3 +471,4 @@ dialog:has(.card){width:min(620px,94vw)}
   dialog:has(.card){width:min(800px,96vw);padding:16px 20px;max-height:98dvh}dialog:has(.card) h2{font-size:28px;margin-bottom:10px}
   .card{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}.card p{font-size:14px;line-height:1.35;margin:0 0 9px}
 }
+.glimpse :is(header,main,#title,#noise,#toast){visibility:hidden}.glimpse #world{visibility:visible}
