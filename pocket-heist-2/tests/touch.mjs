@@ -279,6 +279,9 @@ async function between(){ // the box after mission 1, the search after 2, the co
     // Who is further, or plays the mission again, does not see it.
     const c=await open(1180,820,n+1);await c.page.tap('[data-id=missions]');await c.page.tap('dialog [data-id=mission-'+n+']');await c.page.waitForTimeout(500);assert(!(await c.see()).between);await c.page.context().close()
   }
+  console.log('between ok')
+}
+async function glances(){ // the same moments in the list of missions, and what a finger can do right after a mission
   // In the list of missions: only what is behind somebody, once more and back to the list. On the first screen, during a mission's preview and in the editor.
   const spots=t=>t.page.$$eval('.map .glance',l=>l.map(b=>+b.dataset.id.slice(8)))
   for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
@@ -313,7 +316,7 @@ async function between(){ // the box after mission 1, the search after 2, the co
   await d.page.waitForTimeout(400);if((await d.see()).briefing)await d.page.tap('[data-id=skip]');await d.until(s=>s.tick>0,'runs');await d.page.tap('[data-id=pause]');await d.page.waitForSelector('dialog[open]')
   await d.page.setViewportSize({width:844,height:390});await d.page.waitForTimeout(400);await d.picture('gedreht')
   const seen=await d.page.evaluate(()=>{const c=document.querySelector('#world'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<p.length;i+=4)n+=p[i]>0;return n/(p.length/4)})
-  assert(seen>.05,'map is there '+seen);assert.deepEqual(d.errors,[]);console.log('between ok')
+  assert(seen>.05,'map is there '+seen);assert.deepEqual(d.errors,[]);console.log('glances ok')
 }
 async function adapt(){ // seen: a sign and a word. Two of three first tries won: the harder version. Failures never change what can be seen
   const {page,see,until,errors,picture}=await open(1180,820,3),game=f=>page.evaluate(f),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k)
@@ -837,5 +840,5 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
