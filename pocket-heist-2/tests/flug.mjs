@@ -46,7 +46,7 @@ try{
   const ticks=(page,n)=>page.waitForFunction(n=>window.heist().tick>n,n,{timeout:60000})
   await Promise.all([[390,844],[320,568],[844,390],[1180,820]].map(async([w,h])=>{
     const {page,errors,picture}=await open(w,h,to)
-    assert.match(await page.textContent('#title .beta'),/BETAVERSION: Spielverläufe werden anonym/);assert.equal(await page.getAttribute('#title .beta','href'),'datenschutz.html#spielverlaeufe');await picture('beta')
+    assert.match(await page.textContent('#title .beta'),/BETAVERSION\s*Spielverläufe werden anonym/);assert.equal(await page.getAttribute('#title .beta a','href'),'datenschutz.html#spielverlaeufe');await picture('beta')
     const over=await page.evaluate(()=>{const f=document.querySelector('#title footer').getBoundingClientRect();return [...document.querySelectorAll('#title button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().bottom>f.top+1).map(b=>b.dataset.id)});assert.deepEqual(over,[],'covered at '+w)
     await page.tap('#title [data-id=settings]');await page.waitForTimeout(300);await picture('senden')
     if(h>600)assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'settings scroll at '+w)

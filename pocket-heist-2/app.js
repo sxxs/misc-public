@@ -202,7 +202,7 @@ dialog.addEventListener('click',e=>{
 // Flights go to the author unless somebody switched that off, see flug.js. Levels of the editor and replays never do.
 const sending=()=>read('senden',true)!==false
 function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,pilot?'drohne':'stelle')}
-const beta=()=>where()?'<a class="beta" href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">BETAVERSION: '+(sending()?'Spielverläufe werden anonym ausgewertet':'Du sendest keine Spielverläufe')+'</a>':''
+const beta=()=>where()?'<div class="beta"><b>BETAVERSION</b><span>'+(sending()?'Spielverläufe werden anonym ausgewertet.':'Du sendest keine Spielverläufe.')+'</span> <a href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">Datenschutzinformation</a></div>':''
 function setup(next,mission=level,brief=false){
   flown()
   welcome(false)
@@ -459,7 +459,7 @@ function listRuns(){
     '<p>Hier kannst du dir deine letzten zwölf Flüge noch einmal ansehen. Noch ist keiner da.</p>')+
     '<p>Hat dir jemand ein Level oder einen Flug geschickt?</p>'+btn('load','link','Code laden','Code laden')+'</div>')
 }
-const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a> <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>')
+const built='<span>Gebaut von Claude, einer KI von Anthropic.</span>'+(location.protocol==='file:'?'':' <span><a href="impressum.html" target="_blank" rel="noopener">Impressum</a> <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></span>')
 // What somebody has met: in the missions that were won, and in the level that is on the screen now. The help shows nothing else.
 function met(){
   const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
