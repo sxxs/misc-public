@@ -30,7 +30,7 @@ export function optics(game){
 }
 
 // The cold hull, range marks and grain are fixed on the glass. Paint once.
-function glass(game,{scale,place}){
+function glass(game,{scale,place},floor){
   const plate=document.createElement('canvas')
   plate.width=960;plate.height=500
   const c=plate.getContext('2d')
@@ -38,7 +38,7 @@ function glass(game,{scale,place}){
   c.save()
   c.translate(...place(0,0))
   c.transform(scale,scale/2,-scale,scale/2,0,0)
-  for(const {x,y,t} of game.objects){
+  if(floor)for(const {x,y,t} of game.objects){
     const wall='#B'.includes(t)
     c.fillStyle=wall?'#0c232e':'#143540'
     c.fillRect(x-.5,y-.5,1.01,1.01)
@@ -76,22 +76,49 @@ function glass(game,{scale,place}){
 }
 
 export function scope(canvas,game){
-  const ctx=canvas.getContext('2d'),lens=optics(game),plate=glass(game,lens)
+  const ctx=canvas.getContext('2d'),lens=optics(game)
+  const dark=glass(game,lens,false),plate=glass(game,lens,true)
+  const rough=document.createElement('canvas')
+  rough.width=96;rough.height=50
+  rough.getContext('2d').drawImage(plate,0,0,96,50)
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches
   // Change the direction of focus travel on each look, never the positions.
   const angle=Math.random()*Math.PI*2
   const dots=lens.points.map(([x,y])=>[x,y,((x-480)*Math.cos(angle)+(y-250)*Math.sin(angle))/480])
-  ctx.drawImage(plate,0,0)
-  let done=false
+  const title=message()
+  let done=false,found=false
   return progress=>{
     if(done)return
-    if(!canvas.hasAttribute('aria-label'))canvas.setAttribute('aria-label',game.total+' gelbe Kerne')
-    if(still)progress=1
-    done=progress===1
-    ctx.drawImage(plate,0,0)
+    if(progress<0){
+      canvas.setAttribute('aria-label','Suche neue Kerne')
+      ctx.drawImage(dark,0,0)
+      const tear=!still&&(progress<-.83||progress>-.48&&progress<-.41)
+      ctx.drawImage(title,0,0)
+      if(tear){
+        const y=progress<-.83?156:296
+        ctx.drawImage(dark,0,y,960,14,0,y,960,14)
+        ctx.drawImage(title,0,y,960,14,progress<-.83?14:-9,y,960,14)
+      }
+      return
+    }
+    if(!found){canvas.setAttribute('aria-label',game.total+' gelbe Kerne');found=true}
+    done=progress>=1
+    // First heat, then coarse blocks of hull, then the actual floor.
+    ctx.drawImage(dark,0,0)
+    if(progress>=.55){
+      ctx.globalAlpha=still?1:Math.min(1,(progress-.55)*5)
+      ctx.imageSmoothingEnabled=false
+      ctx.drawImage(rough,0,0,960,500)
+      ctx.imageSmoothingEnabled=true
+      if(progress>=.76){
+        ctx.globalAlpha=still?1:Math.min(1,(progress-.76)*5)
+        ctx.drawImage(plate,0,0)
+      }
+    }
+    const focus=still?1:Math.min(1,progress*.86+(progress>.24?.1:0)+(progress>.52?.1:0))
     // Alpha blending keeps adjacent cargo distinct even while the halos overlap.
     for(const [x,y,depth] of dots){
-      const t=Math.min(1,progress/(.81+.18*depth)),blur=1-t*t*(3-2*t)
+      const t=Math.min(1,focus/(.81+.18*depth)),blur=1-t*t*(3-2*t)
       const r=11+blur*44
       const light=ctx.createRadialGradient(x,y,0,x,y,r*3.4)
       light.addColorStop(0,'#fff18f')
@@ -104,4 +131,38 @@ export function scope(canvas,game){
     }
     ctx.globalAlpha=1
   }
+}
+
+// Five by seven diodes per glyph. The pattern is fixed, only two short bands
+// lose sync, and neither crosses the subtitle below the glass.
+function message(){
+  const font={
+    S:[15,16,16,14,1,1,30],U:[17,17,17,17,17,17,14],C:[14,17,16,16,16,17,14],
+    H:[17,17,17,31,17,17,17],E:[31,16,16,30,16,16,31],N:[17,25,25,21,19,19,17],
+    K:[17,18,20,24,20,18,17],R:[30,17,17,30,20,18,17]
+  }
+  const screen=document.createElement('canvas')
+  screen.width=960;screen.height=500
+  const c=screen.getContext('2d')
+  for(const [text,y] of [['SUCHE',142],['NEUE KERNE',275]]){
+    const x=480-(text.length*6-1)*6
+    for(let i=0;i<text.length;i++){
+      const rows=font[text[i]]
+      if(!rows)continue
+      rows.forEach((mask,j)=>{
+        for(let k=0;k<5;k++)if(mask&(16>>k)){
+          c.globalAlpha=.72+.28*Math.random()
+          c.fillStyle='#b9ffdf';c.fillRect(x+72*i+12*k,y+12*j,10,10)
+        }
+      })
+    }
+  }
+  c.globalAlpha=.68;c.shadowColor='#44ffc0';c.shadowBlur=16
+  c.drawImage(screen,0,0)
+  c.shadowBlur=0;c.fillStyle='#001d1e'
+  for(let i=0;i<1700;i++){
+    c.globalAlpha=Math.random()*.55
+    c.fillRect(Math.random()*960,134+Math.random()*230,2,2)
+  }
+  return screen
 }

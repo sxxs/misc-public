@@ -307,11 +307,22 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
 
 /* Only the instrument and the spoken line. Keep the glass still as the subtitle changes. */
 dialog.locator{width:min(600px,94vw);max-height:100dvh;padding:8px;border:0;box-shadow:none;background:none;overflow:visible}
-.locator::backdrop{background:radial-gradient(ellipse at center,#0c212bee,#02060cfb 78%)}
+body:has(.locator[open]) :is(#world,header,main,#toast){visibility:hidden}
+@media(orientation:portrait){
+  body:has(.locator[open]) #back{background-position:9% center}
+}
+.locator::backdrop{backdrop-filter:none;background:radial-gradient(ellipse at center,#01070eb5,#02091052 67%,#02070dd1)}
+.locator .delivery{display:grid;place-items:center;aspect-ratio:1.84}
+.delivery canvas{width:90%;filter:drop-shadow(0 10px 12px #000b)}
+@media(prefers-reduced-motion:no-preference){
+  .locator .scope{animation:raise-scope .3s ease-out}
+}
+@keyframes raise-scope{from{opacity:0;transform:translateY(12px)}}
 .locator p{font-size:clamp(19px,4.6vw,24px);line-height:1.28;min-height:3.84em;margin:clamp(16px,3.8vh,30px) 0 0;
-  color:#fff1dc;text-align:center;text-wrap:balance;text-shadow:0 2px 6px #000}
+  color:#fff1dc;text-align:center;text-wrap:balance;text-shadow:0 1px 5px #000,0 0 16px #000}
 .locator button{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));color:#a1b4be}
-.locator .scope{position:relative;width:min(100%,170dvh - 180px);margin:0 auto;border-radius:8% / 15%;
+.locator :is(.scope,.delivery){position:relative;width:min(100%,170dvh - 180px);margin:0 auto}
+.locator .scope{border-radius:8% / 15%;
   aspect-ratio:1.84;display:grid;place-items:center;
   background:linear-gradient(165deg,#596871,#25333b 16%,#39454b 40%,#1a242b 78%,#30393d);
   box-shadow:inset 0 2px 2px #cddfe452,inset 0 -3px 4px #000b,0 3px 6px #0009,0 0 0 2px #020508}

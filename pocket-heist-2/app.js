@@ -400,8 +400,8 @@ function locate(n){
   const cue=signal(n)
   if(!cue||Object.values(films).some(f=>f.after===n-1))return
   dialog.classList.add('locator')
-  present('scan','<div class="scope"><canvas width="960" height="500" role="img"></canvas></div>'+
-    '<p role="status"></p><button class="clean icon" data-id="close" aria-label="Überspringen">'+icon('fast-forward')+'</button>','Veras Wärmesucher')
+  present('scan','<div class="delivery"><canvas width="960" height="500" role="img"></canvas></div>'+
+    '<p role="status"></p><button class="clean icon" data-id="close" aria-label="Überspringen">'+icon('fast-forward')+'</button>','Vera · Funk')
   search=scan(dialog,g,cue)
   search.step(0)
 }
