@@ -317,7 +317,7 @@ export function validate(l) {
   if(tiles.split('W').length>2)return 'Maximal eine leere Wache pro Level.'
   if(tiles.split('Z').length>2||/Z/.test(tiles)&&/W/.test(tiles))return 'Maximal eine zweite Drohne pro Level.'
   if(tiles.split('F').length>7)return 'Maximal sechs Fassungen pro Level.'
-  if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Drohnen pro Level.'
+  if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Wachen pro Level.'
   if(!possible(create(l)))return 'Ausgang oder Kern unerreichbar. Prüfe Wege und Tore.'
 }
 // Can everything be reached, leaving guards and current aside? What lies in reach is always taken. The sockets are the

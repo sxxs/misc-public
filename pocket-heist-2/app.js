@@ -370,7 +370,7 @@ function begin(){
   }
   greet()
 }
-const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt']
+const idea=['Wachen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt']
 const called=i=>version(i).name.replace(/(?<=\w)schl/,'\u00adschl')
 const about=i=>version(i).name+(chosen(i)?', schwere Fassung':': '+idea[i])+(read(chosen(i)?'schwer'+i:'won'+i,false)&&(chosen(i)||!read('nurschwer'+i,false))?', geschafft':'')
 function toggle(i){ // the switch on a tile: only the choice changes, and the tile shows it
