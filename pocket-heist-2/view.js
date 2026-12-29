@@ -948,6 +948,15 @@ export class View {
     const [x,y]=iso(p.x,p.y)
     this.following=false;this.shot={x,y:y-20,scale:clamp(scale,...this.range)}
   }
+  showCores(top,bottom){ // fit the whole find between the header and the radio
+    const points=this.game.objects.filter(p=>p.t==='*').map(p=>iso(p.x,p.y))
+    if(!points.length||bottom<=top)return
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+    const left=Math.min(...xs),right=Math.max(...xs),low=Math.max(...ys),high=Math.min(...ys)
+    const scale=Math.min(this.natural,(this.width-40)/(right-left+120),(bottom-top)/(low-high+150))
+    this.following=false
+    this.shot={x:(left+right)/2,y:(high+low)/2-25+(this.height*.4-(top+bottom)/2)/scale,scale}
+  }
   // A person moves the picture: from now on it belongs to them.
   pan(dx,dy){
     this.following=false;this.shot=null

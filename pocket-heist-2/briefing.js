@@ -14,6 +14,12 @@ export class Briefing{
     if(wish<0)store('funk'+key,turn+1)
     this.set=set[turn]
     this.t=-.55;this.line=-1
+    // The search after 2 finds four. Let Vera enjoy the extra one before
+    // explaining the lock. s4 has a pause before “Das wird länger gefeiert”.
+    if(this.set.id==='2a'){
+      this.set={id:'s4',follow:this.set,mood:'jubel',time:2.36,lines:[{at:.3,see:'*',text:'Vier Kerne. Einer mehr als nötig.'}]}
+      fetchVoice('s4')
+    }
     fetchVoice(set[turn].id)
     fetchVoice(set[(turn+1)%set.length].id) // the next one is there before it is needed
   }
@@ -38,15 +44,24 @@ export class Briefing{
   }
   step(dt){
     this.t+=dt
+    if(this.set.follow&&this.t>=this.set.time){
+      this.t-=this.set.time
+      this.set=this.set.follow;this.line=-1;this.spoken=false
+    }
     const {lines,time,id}=this.set
     if(!this.spoken&&this.t>=0){
       // On a slow line the subtitles go ahead and the voice joins at the next chance.
-      if(speak(id,this.t))this.spoken=true
+      if(speak(id,this.t,false,this.set.follow?time:undefined))this.spoken=true
       else if(this.t>(this.call?2.5:1.2))this.spoken=true
     }
     let n=-1
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){this.line=n;this.place=this.spot(lines[n].see)}
+    if(this.set.follow){
+      this.view.showCores(document.querySelector('header').getBoundingClientRect().bottom,
+        document.querySelector('.vera').getBoundingClientRect().top)
+      return false
+    }
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
     if(!this.call)return this.t>=time+.25

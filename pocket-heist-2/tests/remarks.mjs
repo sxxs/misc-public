@@ -13,7 +13,7 @@ try{
     await page.addInitScript(n=>{
       for(const k of ['film','dach','film1','r1','r2','film2'])localStorage.setItem('heist2.'+k,'true')
       for(let i=0;i<n-1;i++)localStorage.setItem('heist2.won'+i,'true')
-      localStorage.setItem('heist2.sound',JSON.stringify(n===1))
+      localStorage.setItem('heist2.sound',JSON.stringify(n<=2))
     },n)
     await page.goto(process.argv[2]+'?test')
     await page.tap('[data-id=start]');await page.tap('[data-id=skip]')
@@ -72,6 +72,22 @@ try{
       await page.tap('[data-id=start]')
       await page.waitForFunction(()=>window.heist().text?.includes('Kleine Planänderung'))
       assert.match(await page.textContent('.vera p'),/noch drei Kerne/)
+    }
+    if(n===2){
+      await page.tap('[data-id=start]')
+      await page.waitForFunction(()=>window.heist().text==='Vier Kerne. Einer mehr als nötig.'&&window.heist().voice>.02)
+      assert.equal(await page.evaluate(()=>window.heist().tick),0)
+      await page.waitForFunction(()=>{
+        const top=document.querySelector('header').getBoundingClientRect().bottom,bottom=document.querySelector('.vera').getBoundingClientRect().top
+        const cores=window.heist.game().objects.filter(p=>p.t==='*')
+        return cores.length===4&&cores.every(p=>{
+          const [x,y]=window.heist().where(p.x,p.y)
+          return x>0&&x<innerWidth&&y>top+8&&y<bottom
+        })
+      },null,{timeout:2100})
+      if(process.argv[3])await page.screenshot({path:process.argv[3]+'/3-briefing.png'})
+      await page.waitForFunction(()=>window.heist().text?.includes('Violettes Tor')&&window.heist().voice>.02)
+      assert.equal(await page.evaluate(()=>window.heist().tick),0)
     }
     assert.deepEqual(errors,[])
     console.log('transition ok',n)
