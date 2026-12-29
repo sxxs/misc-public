@@ -321,8 +321,13 @@ async function swipe(){ // a quick swipe is one field, a resting finger flies on
     if(took>190)return 1 // too slow to be a swipe
     return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])
   }
-  for(const ms of [40,90,140])for(const s of [-1,1])assert.equal(await far(ms,1,s),1,'one field after '+ms+' ms')
-  await page.tap('[data-id=retry]');await until(s=>s.tick>0&&s.tick<200,'again');await wait(300)
+  // A guard may have caught the drone already: then the button is in the dialog.
+  const again=async()=>{await wait(300);if(!await page.$('dialog[open]'))await page.tap('[data-id=pause]');await page.waitForSelector('dialog[open]');await wait(300)
+    await page.tap('dialog [data-id=retry],dialog [data-id=restart]');await until(s=>s.tick>0&&s.tick<200,'again');await wait(300)}
+  for(const ms of [40,90,140]){
+    for(const s of [-1,1])assert.equal(await far(ms,1,s),1,'one field after '+ms+' ms')
+    await again() // before the guard comes
+  }
   let most=0 // whichever way is free
   for(const [x,y] of [[640,480],[560,480],[560,520],[640,520]]){
     const a=(await see()).player;await touch('touchStart',[600,500]);await touch('touchMove',[x,y]);await wait(800);await touch('touchEnd');await wait(500)
@@ -335,7 +340,7 @@ async function swipe(){ // a quick swipe is one field, a resting finger flies on
   await page.tap('dialog [data-id=again]');await page.waitForFunction(()=>document.fullscreenElement);await until(s=>s.tick>t,'goes on')
   await page.tap('[data-id=full]');await wait(500);assert(!await page.$('dialog[open]'),'left on purpose: no question')
   await page.tap('[data-id=full]');await wait(500);await page.evaluate(()=>document.exitFullscreen());await page.tap('dialog [data-id=install]');await wait(300);await picture('mitnehmen')
-  const code=await page.$eval('#code',c=>c.value);assert.match(code,/won0/)
+  const code=await page.$eval('#code',c=>c.value);assert.match(code,/^STAND-/)
   const other=await open(1180,820);await other.page.tap('[data-id=load]');await other.page.fill('#code',code);await other.page.tap('dialog [data-id=import]');await other.page.waitForSelector('#title h1')
   assert.match(await other.page.textContent('#title'),/Mission 04/);assert.deepEqual([...errors,...other.errors],[])
   console.log('swipe ok')
