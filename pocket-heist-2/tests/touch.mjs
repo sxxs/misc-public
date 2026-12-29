@@ -47,19 +47,44 @@ async function play(){
   await page.tap('[data-id=ride]')
   assert((await see()).following)
   await page.waitForTimeout(1500)
-  // Drag with one finger: the thief flies up right until the finger is lifted.
+  // Drag with one finger: the thief flies down right until the finger is lifted.
   const start=await see()
-  await touch('touchStart',[600,500]);await touch('touchMove',[620,490]);await touch('touchMove',[650,475])
-  s=await until(s=>s.player[1]<=start.player[1]-1.4,'stick moves the thief')
+  await touch('touchStart',[600,500]);await touch('touchMove',[620,510]);await touch('touchMove',[650,525])
+  s=await until(s=>s.player[0]>=start.player[0]+1.4,'stick moves the thief')
   await picture('stick')
   assert(s.following)
   await touch('touchEnd')
   await page.waitForTimeout(700);const c=await see();await page.waitForTimeout(400);assert.deepEqual((await see()).player,c.player,'stops after the finger is gone')
-  // A tap on a field: back to following, and there.
-  const [x,y]=await page.evaluate(()=>window.heist().where(1,5))
+  // A tap on the first core, on the crystal itself: around the crate, and it is taken.
+  await page.tap('[data-id=fit]');await still();const [x,y]=await page.evaluate(()=>{const v=window.heist().where(0,5);return [v[0],v[1]-40*window.heist.view.scale]})
   await page.touchscreen.tap(x,y)
-  await until(s=>s.player[0]===1&&s.player[1]===5,'tap flies there')
+  s=await until(s=>s.taken===1,'tap flies there');assert(s.following);assert.deepEqual(s.player,[0,5])
   assert.deepEqual(errors,[]);console.log('play ok')
+}
+async function signal(){
+  const {page,until,errors,picture}=await open(390,844)
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing')
+  await page.tap('[data-id=skip]');await until(s=>s.tick>0,'playing')
+  await page.tap('#cloak');await page.waitForSelector('#cloak.active')
+  await picture('tarnung')
+  await page.evaluate(()=>{const g=window.heist.game();g.noticed=true;g.cloak=0})
+  await page.tap('#cloak')
+  assert.match(await page.textContent('#toast'),/lädt der nächste Kern sie nicht auf/)
+  await page.evaluate(()=>{
+    const g=window.heist.game(),b=g.guards[0]
+    g.other={drone:{t:'S',second:true,x:b.cx,y:b.cy},path:[],still:0}
+    g.giver={...g.player};g.awake=g.tick-300;g.alarm=39
+  })
+  await page.waitForSelector('dialog[open] [data-id=retry]')
+  assert.match(await page.textContent('dialog'),/zu nah an die wartende Drohne/);await page.waitForTimeout(300);await picture('wartende')
+  await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
+  await page.evaluate(()=>{ // seen from afar while a gate is open: the gate is only the second thing to check
+    const g=window.heist.game();g.other={drone:{t:'S',second:true,...g.player},path:[],still:0};g.giver={...g.player};g.awake=g.tick-300
+    g.plugged.add(1);g.watched=g.other.drone;g.contact=false;g.alarm=999
+  })
+  await page.waitForSelector('dialog[open] [data-id=retry]')
+  assert.match(await page.textContent('dialog'),/wartende Drohne stand im Licht. Bring sie in Deckung.* Und sieh nach, welches Tor/)
+  assert.deepEqual(errors,[]);console.log('signal ok')
 }
 async function edit(){
   const {page,touch,see,until,errors,picture}=await open()
@@ -208,7 +233,7 @@ async function other(){ // a harder version with a map of its own gives way to t
 }
 async function hint(){ // 90 seconds of flying without anything new, over all tries: a hint on the radio, another one later, both again in the pause menu
   for(const [w,h] of [[1180,820],[390,844],[844,390]]){
-    const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast')
+    const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast .radio')
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     await page.tap('[data-id=pause]');assert(!await page.$('dialog [data-id=tip]'),'none yet');await page.tap('dialog .stack [data-id=close]')
     await late(60);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>60&&t<70);await page.waitForTimeout(700)
@@ -216,10 +241,11 @@ async function hint(){ // 90 seconds of flying without anything new, over all tr
     await late(89.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
     await page.waitForFunction(()=>/Vera:.*blaue/i.test(document.querySelector('#toast').textContent),null,{timeout:20000});await page.waitForTimeout(700);await picture('tipp'+w)
     const a=(await see()).tick;await page.waitForTimeout(300);assert((await see()).tick>a,'the game goes on')
+    await page.evaluate(()=>{window.heist.game().charge=0});await page.tap('#cloak');await page.waitForTimeout(200);assert.match(await page.textContent('#toast .hint'),/^Tarnung leer/);assert.match(await said(),/^Vera/,'both can be read');await picture('zweizeilig'+w)
     const [box,...bars]=await page.evaluate(()=>['#toast','[data-id=pause]','[data-id=retry]','[data-id=restart]','[data-id=cloak]'].map(q=>document.querySelector(q)?.getBoundingClientRect()).filter(r=>r?.width).map(r=>[r.left,r.top,r.right,r.bottom]))
     assert(box[0]>=0&&box[2]<=w&&box[3]<=h,'the hint is on the screen');for(const b of bars)assert(box[2]<=b[0]||b[2]<=box[0]||box[3]<=b[1]||b[3]<=box[1],'covers a button at '+w)
     const first=await said();await page.waitForFunction(()=>!document.querySelector('#toast').textContent,null,{timeout:25000})
-    await late(89.9);await page.waitForFunction(()=>/^Vera/.test(document.querySelector('#toast').textContent),null,{timeout:20000});assert.notEqual(await said(),first)
+    await late(89.9);await page.waitForSelector('#toast .radio',{timeout:20000});assert.notEqual(await said(),first)
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=tip]');await page.waitForTimeout(300);assert.equal(await page.textContent('#tip'),await said());await picture('tipp-pause'+w)
     assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1||d.scrollHeight<=innerHeight}),'fits '+w)
     await page.tap('dialog [data-id=tip]');assert.equal(await page.textContent('#tip'),first);await page.tap('dialog .stack [data-id=close]')
@@ -290,16 +316,20 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     assert(await page.isHidden('[data-id=swap]'))
     await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
     await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
-    await tap(11,8);await page.waitForFunction(()=>window.heist.game().other);assert.match(await page.textContent('#toast'),/Umschalten/)
+    // When already adjacent the tap wakes her immediately. The hint and the
+    // switch appear on the next game update. Neither should erase Vera's words.
+    await tap(11,8);await page.waitForFunction(()=>/Umschalten/.test(document.querySelector('#toast .hint')?.textContent)&&/Warum hältst du an/.test(document.querySelector('#toast .radio')?.textContent))
+    assert(await page.isVisible('[data-id=swap]'))
+    await picture('funk'+w)
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
     // One alone at the exit, then both.
-    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
+    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/fehlt noch die andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
     await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:15,y:1})});await page.tap('[data-id=swap]');await tap(14,1)
-    await page.waitForFunction(()=>window.heist().glory>.6,null,{timeout:30000});await picture('jubel'+w)
-    await page.waitForFunction(()=>window.heist().glory>1);await page.touchscreen.tap(w/2,h/2);await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});await page.waitForTimeout(400);await picture('ende'+w)
+    const past=t=>page.waitForFunction(t=>window.heist().glory>t||document.querySelector('dialog[open] [data-id=retry]'),t,{timeout:60000}) // a slow machine may miss the cheering, then the tap must not hit the dialog
+    await past(.6);await picture('jubel'+w);await past(1);await page.touchscreen.tap(w/2,6);await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});await page.waitForTimeout(400);await picture('ende'+w)
     assert(await game(()=>localStorage.getItem('heist2.won10')==='true'));assert.deepEqual(errors,[]);await page.context().close()
   }
   console.log('pair ok')
@@ -373,5 +403,5 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,edit,save,key,back,cheer,adapt,other,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,signal,edit,save,key,back,cheer,adapt,other,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

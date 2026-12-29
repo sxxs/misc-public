@@ -29,21 +29,23 @@ let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index
 let glory=null,said=''
 let movie=null // the film while it runs
 const offered=new Set() // films that were tried since the page was loaded
-let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
+let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
-let hinting=false // what she says is a hint: that has to be read to the end
-let later=null // a small message that waits until Vera's hint is over, for those who read it
-function toast(s,ms=2900,hint=false){
-  if(!hint&&s&&time<talk&&hinting){later={s,ms,at:time};return}
-  later=null
-  clearTimeout(notice)
-  $('#toast').textContent=s
-  notice=setTimeout(()=>$('#toast').textContent='',ms)
+// Two lines that never erase each other: what Vera says over the radio, and below it a word about the controls. A new
+// message only replaces the one on its own line, and every line goes by its own time.
+function toast(s,ms=Math.max(2900,1200+s.length*48),line='hint'){ // a long one stays longer
+  const box=$('#toast')
+  if(!s){box.replaceChildren();return}
+  box.querySelector('.'+line)?.remove()
+  const text=document.createElement('span')
+  text.className=line;text.textContent=s
+  line==='radio'?box.prepend(text):box.append(text)
+  setTimeout(()=>text.remove(),ms)
 }
 let talk=0 // until when Vera speaks during a mission
 function radio(id,place){ // she says something without stopping the game, and what she means is marked
   const text=briefingText(id),long=Math.max(texts.find(b=>b.id===id).time,2.5+text.length*.055)
-  speak(id,0,true);hinting=/^h?p\d/.test(id);toast('Vera: „'+text+'“',long*1000+900,true)
+  speak(id,0,true);toast('Vera: „'+text+'“',long*1000+900,'radio')
   talk=time+long;if(place)view.hint={...place,from:time,until:time+long+4}
 }
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
@@ -272,7 +274,13 @@ function cinema(id,next){
   if(movie)return true
   const loud=audioEnabled()
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
-  const close=film(id,{sound:loud,known:()=>store(id,true),done(){back();next()}})
+  // A skip still counts for progression. A local bookmark is only for the first
+  // viewing. Skipping a replay must never mark a familiar film as unfinished.
+  const known=skipped=>{
+    if(skipped?!read(id,false):read('skipped.'+id,false))store('skipped.'+id,skipped)
+    store(id,true)
+  }
+  const close=film(id,{sound:loud,known,done(){back();next()}})
   if(!close)return false
   movie=()=>{close();back()}
   hide();input.stop()
@@ -309,8 +317,7 @@ function begin(){
   hud();sound('start')
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
-    clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
     store('intro2',true)
   }
   greet()
@@ -318,12 +325,17 @@ function begin(){
 const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt']
 function options(){ // everything on one screen: a tile per mission, between them the films at their place in the story
   const last=reached()
-  // A film that is not open yet looks like no film at all.
-  const link=k=>{
-    const list=Object.entries(films).filter(([,f])=>f.after===k&&read('won'+k,false))
-    return '<span class="link">'+(list.map(([id,f])=>btn('see-'+id,'film',f.title+' ansehen','','reel')).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
+  const reel=(id,label='')=>{
+    const missed=read('skipped.'+id,false)
+    return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
   }
-  show('missions','Einsatzzentrale','Missionen','<div class="first">'+btn('see-film','film','Vorspann ansehen','Vorspann','reel')+'</div><div class="map">'+missions.map((m,i)=>{
+  // A film that is not open yet looks like no film at all. In an old save a mission in between may never have been won:
+  // there the film that was seen on the way counts.
+  const link=k=>{
+    const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
+    return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
+  }
+  show('missions','Einsatzzentrale','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{
     const shut=i>last,hard=read('schwer'+i,false),won=read('won'+i,false),rest=won&&read('pause'+i,false)
     return '<div><button data-id="mission-'+i+'" class="tile'+(i===last&&!won?' next':won?' won':'')+'"'+(shut?' disabled':'')+' title="'+esc(shut?'Noch verschlossen':m.name+': '+idea[i]+(hard?', schwere Fassung geschafft':rest?', mit Pause geschafft':''))+'"><b>'+pad(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):m.name.replace(/(?<=\w)schl/,'\u00adschl'))+'</span>'+
       (won?'<em>'+icon('check')+(hard?icon('check'):'')+'</em>':'')+(hard?'<small>schwer</small>':rest?'<small class="rest">mit Pause</small>':'')+'</button>'+(i<missions.length-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
@@ -457,6 +469,14 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
+// What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
+function caughtHint(){
+  const gate=g.plugged.size>0?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
+  if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
+    'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'+gate
+  if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
+  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate||(level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':''))
+}
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
@@ -479,7 +499,7 @@ function finish(){
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+(rested(g.log)?' · mit Pause':'')+'</p>'+
-    (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. '+(level.rows.join('').includes('G')?'Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'Hinter einer Wache bist du sicher, bis sie sich dreht.')+'</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Kern lädt sie auf.</p>')+
+    (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -778,7 +798,11 @@ window.addEventListener('keydown',e=>{
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
   else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
-  else if(!g.cloak){toast('Tarnung leer. Der nächste Kern lädt sie auf.');sound('nein',{volume:.5})}
+  else if(!g.cloak){
+    toast('Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
+      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
+    sound('nein',{volume:.5})
+  }
 }
 // A quick swipe is one field. Only a finger that stays, or rests, flies on.
 function holding(){return performance.now()-since>210||rest>4}
@@ -835,13 +859,13 @@ function update(){
     if(event==='plug')toast('Eingesteckt. '+(several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
     if(event==='pull')toast('Herausgezogen. '+(several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
     if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
-    if(event==='wary'&&g.wary===1)toast('Sie haben dich bemerkt. Jetzt passen alle besser auf.')
+    if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
-    if(event==='wake')toast(r?'':'Sie wacht auf! Mit „Umschalten“ fliegst du sie.')
+    if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
     if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
     if(event==='pin'&&!r)askPin()
   }
@@ -913,7 +937,6 @@ function frame(now){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
-    if(later&&time>=talk+.3){const {s,ms,at}=later;later=null;if(time-at<6)toast(s,ms)}
     if(glory)celebrate(dt)
   }
   if(!modal){

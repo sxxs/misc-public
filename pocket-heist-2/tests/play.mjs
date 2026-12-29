@@ -10,7 +10,7 @@ import {createRequire} from 'node:module'
 globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 
 const paths=[
-  [[1,4],[6,1],[8,8],[10,2]],
+  [[0,5],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[14,0]],
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
   [[2,13],[3,1],[8,7],[13,1],[9,14]],
@@ -64,6 +64,18 @@ function replayed(g){
     step(replay)
   }
   assert.deepEqual(replay,g)
+}
+// Sektor Null: tap the first core at any tick in the first ten seconds.
+// Leave a second to look around after collecting it, without spending the cloak.
+for(let tick=0;tick<600;tick++){
+  const g=create(missions[0])
+  g.tick=tick
+  assert(action(g,...paths[0][0]))
+  assert(g.path.length>1)
+  while(g.path.length&&!g.result)step(g)
+  assert.equal(g.taken.size,1)
+  for(let i=0;i<60&&!g.result;i++)step(g)
+  assert(!g.result&&!g.wary&&g.charge,'unsafe first pickup at tick '+tick)
 }
 paths.forEach((way,i)=>testMission(missions[i],way))
 for(const i in harder){
@@ -388,6 +400,22 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   const w=still=>{let n=0;for(let i=0;i<60;i++){const g=create(m);g.awake=1;g.tick=1000+i*11;g.other={drone:{x:16,y:4,t:'S'},path:[],still,ducked:still>0};run(g,400);if(g.result==='caught')n++}return n}
   assert(w(0)>30);assert.equal(w(DUCK),0)
   assert(validate({name:'x',rows:['S**W*E']}),'the third core lies behind it');assert.equal(validate({name:'x',rows:['S***W*E']}),undefined);assert(validate({name:'x',rows:['S***WW*E']}))
+}
+{ // Only the waiting drone is in sight. Switching must not move the alarm to its partner.
+  const g=create({rows:['4...S.E']})
+  const w={x:1,y:0,t:'S',second:true}
+  g.other={drone:w,path:[],still:0}
+  step(g)
+  assert.equal(g.watched,w)
+  assert.equal(g.contact,false)
+  action(g,'swap')
+  assert.equal(g.watched,g.player)
+  w.x=0;action(g,'cloak');step(g)
+  assert(g.contact&&g.cloak)
+  w.x=5;step(g)
+  assert(g.alarm&&g.watched===w)
+  for(let i=0;i<20;i++)step(g)
+  assert(!g.alarm&&!g.watched&&!g.contact)
 }
 // Two drones from the start (Z): switching at once, every one has her own key cores, a lure calls again and again.
 {

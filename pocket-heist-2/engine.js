@@ -2,15 +2,17 @@
 // (0–3) or a stationary scanner (4–7), starting at the corresponding heading.
 export const dirs = [[1,0],[0,1],[-1,0],[0,-1]]
 export const missions = [
+  // The left core teaches tapping and flying around a crate before the first timed crossing. The scanner never reaches it.
+  // The crate stands one field away from it, directly behind a crate it seemed to lie on top.
   {name:'Sektor Null', rows:[
     '   .....   ',
     '  ....*..B.',
     ' ...##....E',
     '.......##..',
-    '.*..5......',
-    '...#......T',
-    '.B.#...0...',
-    '.....##..B.',
+    '....5......',
+    '*..#......T',
+    '...#...0...',
+    '.B...##..B.',
     '..B.....*..',
     '.S........ ',
     '   ....    '
@@ -659,7 +661,7 @@ export function step(g){
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
     if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)near=Math.min(near,d)
   }
-  let where=tile
+  let where=tile,watched=p
   if(o&&!g.result){ // the waiting one can be found too
     const w=o.drone,x=Math.round(w.x),y=Math.round(w.y),dark=at(g.level,x,y)==='H'
     if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88)g.result='trap'
@@ -669,14 +671,17 @@ export function step(g){
       const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
       if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)found=Math.min(found,d)
     }
-    if(found<near){near=found;where={x,y}}
+    if(found<near){near=found;where={x,y};watched=w}
     o.ducked=o.still>=DUCK&&(o.ducked||found===Infinity)
   }
   const exposed=near<Infinity
+  // Display only. Keep the meter on the last drone seen while the shared alarm decays,
+  // even if the player switches. On a tie use the same drone as the guards do.
+  if(exposed){g.watched=watched;g.contact=near<.52}
   if(exposed&&!g.alarm)g.events.push('alert')
   const fast=near<1.6?5:near<2.6?3:2
   g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))
-  if(!g.alarm)g.marked=false
+  if(!g.alarm){g.marked=false;g.watched=null;g.contact=false}
   else if(g.rules>5&&!g.marked&&g.alarm>=WARY.from){ // more than a glimpse
     g.marked=true;g.wary++
     g.spot={x:where.x,y:where.y,start:g.tick,until:g.tick+WARY.look}

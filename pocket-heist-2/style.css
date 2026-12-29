@@ -65,6 +65,9 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 #cloak.empty{color:#7d959c;border-color:#7d959c44}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:115px;padding:11px 18px;font-weight:600;border:1px solid var(--edge);border-radius:8px;background:#08121af5;text-align:center;pointer-events:none;max-width:min(90vw,600px);width:max-content;text-wrap:balance;box-shadow:0 5px 28px #0006}
 #toast:empty{display:none}
+#toast span{display:block}
+#toast .radio{color:var(--accent)}
+#toast span+span{margin-top:5px}
 #air{transition:opacity .7s}.cheering #air{opacity:.25}
 .cheering main,.cheering header,.cheering #toast{opacity:0;pointer-events:none;transition:opacity .3s}
 #glory{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:6}
@@ -244,7 +247,7 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .flying .objective strong{font-size:12px;margin:0}.flying .objective svg{width:14px;height:14px}
   .flying #cores.done~.exit{font-size:12px}
 }
-@media(max-height:530px) and (orientation:landscape){.flying{--head:0px}.flying header{display:none}}
+@media(max-height:530px) and (orientation:landscape){.flying{--head:0px}.flying header{display:none}.flying #toast{bottom:62px}}
 /* The overview of all missions. */
 dialog:has(.map){width:min(900px,96vw)}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px 0}
@@ -259,6 +262,8 @@ dialog:has(.map){width:min(900px,96vw)}
 .link{flex:0 0 44px;display:grid;place-items:center;gap:4px}
 .link i{display:grid;opacity:.35}.link i svg{width:18px;height:18px}
 .reel{width:38px!important;min-height:44px!important;padding:0!important;border-radius:9px;color:var(--accent);border-color:#ffac3266}
+.reel.missed{position:relative}
+.reel.missed::after{content:'';position:absolute;top:0;right:3px;width:7px;height:10px;background:#88efff;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 .reel svg{width:19px;height:19px}
 @media(max-width:590px){
   .map{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px 0}
