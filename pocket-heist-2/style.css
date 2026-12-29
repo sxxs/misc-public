@@ -65,6 +65,9 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 #cloak.empty{color:#7d959c;border-color:#7d959c44}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:115px;padding:11px 18px;font-weight:600;border:1px solid var(--edge);border-radius:8px;background:#08121af5;text-align:center;pointer-events:none;max-width:90vw;width:max-content;box-shadow:0 5px 28px #0006}
 #toast:empty{display:none}
+#toast span{display:block}
+#toast .radio{color:var(--accent)}
+#toast span+span{margin-top:5px}
 #air{transition:opacity .7s}.cheering #air{opacity:.25}
 .cheering main,.cheering header,.cheering #toast{opacity:0;pointer-events:none;transition:opacity .3s}
 #glory{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:6}

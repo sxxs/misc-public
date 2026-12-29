@@ -28,12 +28,19 @@ let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index
 let glory=null,said=''
 let movie=null // the film while it runs
 const offered=new Set() // films that were tried since the page was loaded
-let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
+let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
-function toast(s){
-  clearTimeout(notice)
-  $('#toast').textContent=s
-  notice=setTimeout(()=>$('#toast').textContent='',2900)
+// A radio caption and a control hint can overlap. Replace only the previous
+// message on the same line. A timer belongs to its node, never to its successor.
+function toast(s,ms=2900,channel='hint'){
+  const box=$('#toast')
+  if(!s){box.replaceChildren();return}
+  box.querySelector('.'+channel)?.remove()
+  const line=document.createElement('span')
+  line.className=channel;line.textContent=s
+  if(channel==='radio')box.prepend(line)
+  else box.append(line)
+  setTimeout(()=>line.remove(),ms)
 }
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
 const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
@@ -244,8 +251,7 @@ function begin(){
   hud();sound('start')
   fetchVoice(WORDS[number(level)]||'s3') // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
-    clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
     store('intro2',true)
   }
 }
@@ -734,7 +740,7 @@ function update(){
     store('ruecken',true);toast('Der Rücken dieser Wache ist offen. Komm von hinten.')
   }
   if(!r&&g.empty&&!g.awake&&!g.hailed&&g.taken.size>=NEED&&Math.hypot(g.empty.x-g.player.x,g.empty.y-g.player.y)<1.6){
-    g.hailed=true;speak('f11',0,true);toast('Vera: „'+briefingText('f11')+'“')
+    g.hailed=true;speak('f11',0,true);toast('Vera: „'+briefingText('f11')+'“',2900,'radio')
   }
   surroundings()
   for(const event of g.events){
@@ -752,7 +758,7 @@ function update(){
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
-    if(event==='wake')toast(r?'':'Sie wacht auf! Mit „Umschalten“ fliegst du sie.')
+    if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
     if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
     if(event==='pin'&&!r)askPin()
   }
