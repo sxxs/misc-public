@@ -13,8 +13,9 @@ import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
 import {guide} from './help.js'
+import {send,where} from './flug.js'
 
-const V='2.18.1'
+const V='2.19.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -26,7 +27,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
-const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
+const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -94,7 +95,7 @@ function hud(){
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
     '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>'+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
-    (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>':'')+'</section>'
+    (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>'+beta():'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
@@ -198,7 +199,12 @@ dialog.addEventListener('click',e=>{
   const r=dialog.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
 })
+// Flights go to the author unless somebody switched that off, see flug.js. Levels of the editor and replays never do.
+const sending=()=>read('senden',true)!==false
+function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,pilot?'drohne':'stelle')}
+const beta=()=>where()?'<a class="beta" href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">BETAVERSION: '+(sending()?'Spielverläufe werden anonym ausgewertet':'Du sendest keine Spielverläufe')+'</a>':''
 function setup(next,mission=level,brief=false){
+  flown()
   welcome(false)
   between?.stop();between=null
   if(glory)uncheer()
@@ -260,7 +266,7 @@ function welcome(on){
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Meine Flüge','Meine Flüge','clean')+'</div>'+
-    '<div class="corner">'+btn('settings','settings','Einstellungen','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
+    '<div class="corner">'+btn('settings','settings','Einstellungen','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+beta()+built+'</footer>'
 }
 // The game adapts. last: how the last three missions went that were new, 1 for a win at the first try (`even` in saves up to
 // 2.13); with two of them the next mission comes in its harder version. seen: how often the guards had noticed somebody in such
@@ -615,6 +621,7 @@ let ended=0 // when the dialog at the end appeared
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
+    flown()
     g.stored=true
     record={level,moves:g.log,ticks:g.tick,rules:g.rules}
     if(!testing&&probe()<0){
@@ -658,6 +665,7 @@ function pause(fell=false){
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
 let paused=false,came=null,quiet=0
 const ton=(id,cls)=>btn(id,audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten',cls)
+const tell=()=>btn('senden','share-2','Spielverläufe anonym senden','Spielverläufe senden: '+(sending()?'an':'aus'),'clean small')
 function settings(again=false){
   if(!again)came=modal==='pause'?()=>pause(paused):null
   hush();fetchVoice('0a')
@@ -667,7 +675,7 @@ function settings(again=false){
     '<div><h3 id="steuerung">Steuerung</h3><div role="radiogroup" aria-labelledby="steuerung">'+
     tile('stelle','crosshair','Zur Stelle fliegen','Tippe auf ein Feld. Oder wische dorthin, wohin sie fliegen soll.',!pilot)+
     tile('drohne','navigation','Wie eine Drohne','Hoch wischen: vorwärts. Zur Seite: Sie dreht sich. Runter: rückwärts. Tippen geht auch.',pilot)+'</div>'+
-    btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div>')
+    '<div class="aside">'+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
 }
 function hearing(yes){ // sound on or off
   enable(yes);store('sound',yes)
@@ -726,6 +734,7 @@ document.addEventListener('click',async e=>{
     case 'sound':case 'mute':hearing(!audioEnabled());if(id==='mute')pause(paused);break
     case 'settings':settings();break
     case 'stelle':case 'drohne':fly(id);break
+    case 'senden':store('senden',!sending());$('dialog [data-id=senden]').outerHTML=tell();if($('#title .beta'))$('#title .beta').outerHTML=beta();break
     case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);fly('stelle');settings(true);break
     case 'full':
       if(phone){
@@ -1051,6 +1060,7 @@ function walk(){
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
 window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
+  if(document.hidden)flown()
   if(document.hidden&&!modal&&!movie&&!hold&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>{

@@ -16,12 +16,24 @@ main{max-width:640px;margin:auto;padding:32px 22px 60px}h1{font:700 40px Cond}h2
 <p><a href="./">Zurück zum Spiel</a></p>
 <h1>Datenschutzerklärung</h1>
 <h2>Kurz gesagt</h2>
-<p>„Einheit Eins“ hat keine Konten, keine Werbung, kein Tracking, keine Cookies und keine Analyse-Werkzeuge. Spielstand und Einstellungen bleiben in deinem Browser auf deinem Gerät. Die Seite liegt bei GitHub Pages. GitHub speichert beim Aufruf deine IP-Adresse.</p>
+<p>„Einheit Eins“ hat keine Konten, keine Werbung, keine Cookies und keine Analyse-Werkzeuge von Dritten. Spielstand und Einstellungen bleiben in deinem Browser auf deinem Gerät. Während der Betaversion sendet das Spiel <a href="#spielverlaeufe">Spielverläufe</a> ohne Namen an meinen Server. Du kannst das abschalten. Die Seite liegt bei GitHub Pages. GitHub speichert beim Aufruf deine IP-Adresse.</p>
 <h2>Verantwortlich</h2>
 <p>Dominik Herrmann<br>
 St.-Peter-Str. 19<br>
 86529 Schrobenhausen<br>
 E-Mail: <a href="mailto:herdom-games@mailbox.org">herdom-games@mailbox.org</a></p>
+<h2 id="spielverlaeufe">Spielverläufe in der Betaversion</h2>
+<p>Ich möchte sehen, an welchen Stellen eine Mission zu schwer, zu leicht oder unverständlich ist. Deshalb sendet das Spiel einen Spielverlauf an meinen Server, wenn du eine Mission schaffst, scheiterst oder abbrichst, und auch, wenn du die Seite mitten in einer Mission verlässt. Er enthält:</p>
+<ul>
+<li>die Mission, ihre Fassung und die Version des Spiels,</li>
+<li>wohin du in dieser Mission wann geflogen bist und was du dort benutzt hast,</li>
+<li>wie schwer das Spiel diesen Versuch eingestellt hat und ob Vera dafür eine Wache angerufen hat; beides hängt von deinen Versuchen davor ab,</li>
+<li>ob du es geschafft hast, wie lange der Flug gedauert hat und welche Steuerung du gewählt hast,</li>
+<li>eine Zufallszahl und eine laufende Nummer. Damit erkenne ich, welche Versuche zusammengehören. Die Zahl wird nicht auf deinem Gerät gespeichert. Schließt du die Seite oder lädst du sie neu, entsteht eine neue.</li>
+</ul>
+<p>Der Server ergänzt den Tag, aber keine Uhrzeit. Namen, Spielstand, Gerät und Browser werden nicht mitgeschickt oder gespeichert. Levels aus dem Editor werden nie gesendet. Ich sehe also nicht, wer gespielt hat, und kann einen einzelnen Spielverlauf auch keiner Person zuordnen, die danach fragt. Wenn ich weiß, wer an einem Tag gespielt hat, könnte ich es im Einzelfall aber erraten.</p>
+<p>Der Server ist ein eigener virtueller Server bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, in einem Rechenzentrum in Deutschland. Hetzner betreibt die Technik als Auftragsverarbeiter (Art. 28 DSGVO). Um die Nachricht zu empfangen, verarbeitet der Server kurz deine IP-Adresse. Er speichert sie nicht. In seinem Protokoll stehen nur Datum und Uhrzeit, die aufgerufene Adresse, der Statuscode und die Datenmenge; es wird nach 14 Tagen gelöscht. Spielverläufe werden nach 180 Tagen gelöscht.</p>
+<p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist, das Spiel zu verbessern. <strong>Abschalten:</strong> Öffne im Spiel die Einstellungen (Zahnrad) und tippe auf „Spielverläufe senden“. Ab dann wird nichts mehr gesendet. Die Einstellung gilt für diesen Browser. Das Spiel funktioniert ohne das Senden genauso.</p>
 <h2>Was in deinem Browser gespeichert wird</h2>
 <p>Damit du weiterspielen kannst, legt das Spiel im lokalen Speicher deines Browsers (localStorage) ab:</p>
 <ul>
@@ -30,20 +42,21 @@ E-Mail: <a href="mailto:herdom-games@mailbox.org">herdom-games@mailbox.org</a></
 <li>welche Fassung einer Mission du zuletzt gespielt hast, welche Fassungen du geschafft hast, ob Vera dir einen Anruf angeboten hat, wann sie eine Wache angerufen hat und welche Tipps du schon gehört hast,</li>
 <li>deinen letzten Entwurf im Editor und deine letzten Replays,</li>
 <li>nach welchen Filmen dir das Spiel schon eine Spielstandkarte angeboten hat,</li>
-<li>ob der Ton an ist, wie laut Musik, Vera und Geräusche sind und welche Steuerung du gewählt hast.</li>
+<li>ob der Ton an ist, wie laut Musik, Vera und Geräusche sind und welche Steuerung du gewählt hast,</li>
+<li>ob du das Senden der Spielverläufe abgeschaltet hast.</li>
 </ul>
 <p>Manche Browser löschen solche Daten nach einiger Zeit von selbst. Deshalb bittet das Spiel den Browser nach einem Erfolg, sie dauerhaft zu behalten. Außerdem steht dein Fortschritt als kurzer Code in der Adresse, hinter dem Zeichen #. Diesen Teil sendet der Browser nicht an den Server. Er bleibt aber in Verlauf und Lesezeichen, und wer die Adresse von dir bekommt, kann deinen Spielstand übernehmen. Schaltet dein Browser den Verlauf mit anderen Geräten gleich, gilt dafür der Datenschutz des Browsers.</p>
 <p>Die Spielstandkarte ist ein Bild mit diesem Code, dem Datum und einem QR-Code. Es entsteht auf deinem Gerät und verlässt es nur, wenn du es selbst weitergibst.</p>
-<p>Einen Namen fragt das Spiel nicht ab. Diese Daten werden nicht an mich oder an Dritte übertragen; ich habe keinen Zugriff darauf. Du löschst sie, indem du in deinem Browser die Websitedaten löschst. Das Speichern ist für das Spiel, das du aufrufst, unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG); deshalb fragt das Spiel nicht nach einer Einwilligung.</p>
+<p>Einen Namen fragt das Spiel nicht ab. Diese gespeicherten Daten werden nicht an mich oder an Dritte übertragen; was ein Spielverlauf enthält, steht <a href="#spielverlaeufe">oben</a>. Du löschst sie, indem du in deinem Browser die Websitedaten löschst. Das Speichern ist für das Spiel, das du aufrufst, unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG); deshalb fragt das Spiel nicht nach einer Einwilligung.</p>
 <h2>Hosting</h2>
 <p>Die Website liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Wenn du die Seite aufrufst, sendet dein Browser Anfragen an die Server von GitHub. Dabei wird deine IP-Adresse verarbeitet. GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">speichert sie nach eigenen Angaben aus Sicherheitsgründen</a>, auch wenn du dort kein Konto hast. Ich bekomme diese Protokolle nicht zu sehen. Wie lange GitHub sie aufbewahrt, ist mir nicht bekannt; Näheres steht in der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
 <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist, das Spiel sicher und zuverlässig anzubieten. Die Daten können in die USA übertragen werden. GitHub ist nach dem EU-U.S. Data Privacy Framework <a href="https://www.dataprivacyframework.gov/participant/6174">zertifiziert</a>; dafür gibt es einen Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO).</p>
 <h2>Keine weiteren Verbindungen</h2>
-<p>Alle Dateien des Spiels (Programm, Bilder, Schriften, Töne und Filme) kommen von dieser Website. Es werden keine Schriften von Google und keine Skripte von Dritten geladen.</p>
+<p>Alle Dateien des Spiels (Programm, Bilder, Schriften, Töne und Filme) kommen von dieser Website. Die einzige weitere Verbindung ist das Senden der <a href="#spielverlaeufe">Spielverläufe</a>. Es werden keine Schriften von Google und keine Skripte von Dritten geladen.</p>
 <h2>Levels und Replays verschicken</h2>
 <p>Wenn du ein Level oder ein Replay verschickst, steckt es ganz im Code oder im Link hinter dem Zeichen #. Dieser Teil erreicht keinen Server dieser Website. Im Code steht auch der Name, den du dem Level gegeben hast. Verschickt wird er über das Programm, das du dafür auswählst; dort gilt der Datenschutz des jeweiligen Anbieters.</p>
 <h2>Kinder</h2>
-<p>Das Spiel richtet sich auch an Kinder. Es fragt weder nach Namen noch nach Alter. Beim Laden der Website fallen wie bei allen anderen die unter „Hosting“ beschriebenen Daten an.</p>
+<p>Das Spiel richtet sich auch an Kinder. Es fragt weder nach Namen noch nach Alter. Beim Laden der Website fallen wie bei allen anderen die unter „Hosting“ beschriebenen Daten an, in der Betaversion auch die <a href="#spielverlaeufe">Spielverläufe</a>.</p>
 <h2>Deine Rechte</h2>
 <p>Soweit ich personenbezogene Daten von dir verarbeite, hast du das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Schreib dazu an <a href="mailto:herdom-games@mailbox.org">herdom-games@mailbox.org</a>. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Bayerischen Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach.</p>
 <h2>Kontakt</h2>

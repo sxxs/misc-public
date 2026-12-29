@@ -1,0 +1,161 @@
+# The target state of the service that takes in flights, see SPIELVERLAEUFE.md. Run by hand, never by a push; running it again changes nothing.
+# Built like tresor.yml of "Tipp dich raus!", on the same server.
+#   ansible-playbook -i 'SERVER,' pocket-heist-2/werkzeug/server/einheit-eins.yml --check --diff     shows what would change
+#   ansible-playbook -i 'SERVER,' pocket-heist-2/werkzeug/server/einheit-eins.yml --diff             does it
+# SERVER is a host from ~/.ssh/config with root access. Its name does not belong into this repository.
+- name: Flights of Einheit Eins
+  hosts: all
+  gather_facts: false
+  vars:
+    program_dir: /usr/local/lib/einheit-eins
+    address: http://127.0.0.1:8418/flug
+    vhost: /etc/apache2/sites-available/nurnochdreikerne.de-le-ssl.conf
+    # LogLevel: otherwise Apache writes the IP address of whoever stops sending into the error log, and datenschutz.html promises the opposite
+    proxy_lines: |2
+        ProxyRequests Off
+        ProxyPass /flug {{ address }} connectiontimeout=3 timeout=20 disablereuse=on retry=0
+        LogLevel warn proxy:crit proxy_http:crit
+    # Only the virtual host of nurnochdreikerne.de itself for port 443 gets the lines, behind its ErrorLog. Lines that are there already go first.
+    our_lines: '(?m)^[ \t]*(?:ProxyRequests |ProxyPass /flug |LogLevel ).*\n'
+    our_vhost: '(?s)(<VirtualHost \*:443>\s+ServerName nurnochdreikerne\.de\n(?:(?!</VirtualHost>).)*?\n[ \t]*CustomLog [^\n]* ohneip\n[ \t]*ErrorLogFormat "\[%t\] \[%l\] %M"\n[ \t]*ErrorLog [^\n]*\n)'
+    vhost_old: "{{ vhost_file.content | b64decode }}"
+    vhost_bare: "{{ vhost_old | regex_replace(our_lines, '') }}"
+    vhost_new: "{{ vhost_bare | regex_replace(our_vhost, '\\g<1>' ~ proxy_lines) }}"
+
+  tasks:
+    - name: Look at the Python version
+      ansible.builtin.command: /usr/bin/python3 -c "import sys; print(sys.version_info >= (3, 9))"
+      register: python
+      changed_when: false
+      check_mode: false
+
+    - name: Read the virtual host
+      ansible.builtin.slurp:
+        src: "{{ vhost }}"
+      register: vhost_file
+
+    - name: Stop before the first change if the server is not as expected
+      ansible.builtin.assert:
+        that:
+          - python.stdout == 'True'
+          - vhost_bare | regex_findall(our_vhost) | length == 1
+        fail_msg: Python is older than 3.9, or the virtual host of nurnochdreikerne.de is missing, looks different or logs IP addresses. Nothing has been changed.
+
+    - name: User of the service
+      ansible.builtin.user:
+        name: einheit-eins
+        system: true
+        create_home: false
+        shell: /usr/sbin/nologin
+
+    - name: Folder of the program
+      ansible.builtin.file:
+        path: "{{ program_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Program
+      ansible.builtin.copy:
+        src: flug.py
+        dest: "{{ program_dir }}/flug.py"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart the service
+
+    - name: Service (systemd creates the folder of the database)
+      ansible.builtin.copy:
+        src: einheit-eins.service
+        dest: /etc/systemd/system/einheit-eins.service
+        owner: root
+        group: root
+        mode: "0644"
+      register: unit
+      notify: Restart the service
+
+    - name: Service runs, also after a reboot
+      ansible.builtin.systemd_service:
+        name: einheit-eins
+        enabled: true
+        state: started
+        daemon_reload: true
+      when: not (ansible_check_mode and unit is changed)  # with --check on a new server there is no service yet
+
+    - name: Restart now, if program or service are new
+      ansible.builtin.meta: flush_handlers
+
+    - name: The service answers
+      ansible.builtin.uri:
+        url: "{{ address }}"
+        return_content: true
+      register: answer
+      until: "answer.json is defined and answer.json == {'flug': 1}"
+      retries: 10
+      delay: 1
+      when: not ansible_check_mode
+
+    - name: Apache modules (there since the Tresor)
+      ansible.builtin.command:
+        cmd: a2enmod proxy proxy_http
+        creates: /etc/apache2/mods-enabled/proxy_http.load
+      notify: Restart Apache
+
+    - name: Apache passes /flug on
+      block:
+        - name: Proxy lines in the virtual host
+          ansible.builtin.copy:
+            content: "{{ vhost_new }}"
+            dest: "{{ vhost }}"
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Reload Apache
+
+        - name: Apache accepts its configuration
+          ansible.builtin.command: apache2ctl configtest
+          changed_when: false
+      rescue:
+        - name: Put the old virtual host back
+          ansible.builtin.copy:
+            content: "{{ vhost_old }}"
+            dest: "{{ vhost }}"
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Stop
+          ansible.builtin.fail:
+            msg: Apache does not accept the configuration. The old virtual host is back, Apache was not reloaded.
+
+    - name: Reload now, if the virtual host is new
+      ansible.builtin.meta: flush_handlers
+
+    - name: It answers from outside
+      ansible.builtin.uri:
+        url: https://nurnochdreikerne.de/flug
+        return_content: true
+      register: outside
+      until: "outside.json is defined and outside.json == {'flug': 1}"
+      retries: 5
+      delay: 1
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Restart the service
+      ansible.builtin.systemd_service:
+        name: einheit-eins
+        state: restarted
+        daemon_reload: true
+      when: not ansible_check_mode
+
+    - name: Restart Apache
+      ansible.builtin.systemd_service:
+        name: apache2
+        state: restarted
+
+    - name: Reload Apache
+      ansible.builtin.systemd_service:
+        name: apache2
+        state: reloaded

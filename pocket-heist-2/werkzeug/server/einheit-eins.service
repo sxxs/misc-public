@@ -1,0 +1,34 @@
+[Unit]
+Description=Einheit Eins: takes in the flights of the beta
+After=network.target
+
+[Service]
+User=einheit-eins
+StateDirectory=einheit-eins
+StateDirectoryMode=0700
+Environment="FLUG_FROM=https://sxxs.github.io https://nurnochdreikerne.de"
+ExecStart=/usr/bin/python3 -I /usr/local/lib/einheit-eins/flug.py serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+MemoryMax=256M
+TasksMax=128
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

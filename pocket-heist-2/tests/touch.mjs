@@ -479,7 +479,7 @@ async function title(){ // the first screen goes on where one was; all missions 
     assert.match(await page.textContent('#title'),/Weiter\s*Mission 09/);await page.waitForTimeout(600);await picture('titel'+w)
     await page.waitForFunction(()=>window.S.some(d=>Math.abs(d-45.9)<.1)) // its own music, at once
     const under=await page.evaluate(()=>{const f=document.querySelector('#title footer').getBoundingClientRect();return [...document.querySelectorAll('#title .aside button')].some(b=>b.getBoundingClientRect().bottom>f.top)});assert(!under,'the last line is free at '+w)
-    assert.equal(await page.getAttribute('#title footer a','href'),'impressum.html')
+    assert.equal(await page.getAttribute('#title footer a:not(.beta)','href'),'impressum.html')
     await page.tap('#title [data-id=help]');await page.waitForTimeout(300);assert.match(await page.textContent('dialog'),/Version \d+\.\d+\.\d+/);await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await page.waitForTimeout(200)
     await page.tap('#title [data-id=missions]');await page.waitForSelector('dialog .map')
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.innerText)]})

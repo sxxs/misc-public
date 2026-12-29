@@ -24,7 +24,7 @@ Eigenständiges, statisches Browserspiel. Die Missionen spielt man allein; wer m
 
 Vor jeder Mission erklärt Vera den Auftrag, reihum in drei Fassungen (für eigene Level gibt es drei allgemeine). „Los“ überspringt sie, ein zweiter Versuch beginnt ohne Briefing.
 
-Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Keine Anmeldung, kein Serverzustand. Die Codes enthalten das Level einschließlich Rätsellösung und sind nicht als manipulationssicher gedacht. Die erste Spielversion hat ein eigenes Format.
+Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Keine Anmeldung, kein Serverzustand. In der Betaversion schickt `flug.js` Spielverläufe ohne Namen an einen eigenen Server (`werkzeug/server/SPIELVERLAEUFE.md`, Test `tests/flug.mjs`). Die Codes enthalten das Level einschließlich Rätsellösung und sind nicht als manipulationssicher gedacht. Die erste Spielversion hat ein eigenes Format.
 
 ## Technik
 

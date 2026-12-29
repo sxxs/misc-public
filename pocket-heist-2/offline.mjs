@@ -11,7 +11,7 @@ function data(path){
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','engine','share','save','qr','karte','stand','haze','audio','briefings','film','interlude','view','input','briefing','editor','proben','help','app']
+const modules=['lib/icons','engine','share','save','qr','karte','stand','haze','audio','briefings','film','interlude','view','input','briefing','editor','proben','flug','help','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
 const movies=Object.fromEntries(Object.entries(films)
   .map(([id,f])=>[id,f.source.split('?')[0]])
