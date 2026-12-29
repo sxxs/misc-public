@@ -1,0 +1,181 @@
+"""Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke]
+werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with a guard on the bench, werkteil0 and werkteil1 the
+red part without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
+decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
+Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
+"""
+import bpy, math, os, random, sys
+from mathutils import Vector
+W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); WAS = sys.argv[3:] or ['werk', 'decke']
+ART = os.path.dirname(os.path.abspath(__file__)) + '/../art/'; os.makedirs(W, exist_ok=True)
+def neu():
+    global sc
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs[0].default_value = (.05, .09, .11, 1)
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.film_transparent = True
+    sc.view_settings.view_transform = 'Filmic'; sc.view_settings.look = 'High Contrast'; sc.view_settings.exposure = .3
+def mat(col, metal=0, rough=.5, glow=0, fleck=None, scale=6, rau=0): # fleck: a second colour in cloudy patches, rau: how rough the surface feels
+    m = bpy.data.materials.new('m'); m.use_nodes = True; T = m.node_tree; b = next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rough
+    if glow: b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = glow
+    if fleck or rau:
+        o = T.nodes.new('ShaderNodeTexCoord'); n = T.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 9; T.links.new(o.outputs['Object'], n.inputs['Vector'])
+        if fleck:
+            r = T.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .44; r.color_ramp.elements[1].position = .62; r.color_ramp.elements[0].color = (*col, 1); r.color_ramp.elements[1].color = (*fleck, 1)
+            T.links.new(n.outputs['Fac'], r.inputs[0]); T.links.new(r.outputs[0], b.inputs['Base Color'])
+        if rau: u = T.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = rau; u.inputs['Distance'].default_value = .02; T.links.new(n.outputs['Fac'], u.inputs['Height']); T.links.new(u.outputs[0], b.inputs['Normal'])
+    return m
+def put(o, m, to=None):
+    o.data.materials.append(m); o.parent = to; return o
+def kasten(p, s, m, rot=(0, 0, 0), r=.014, to=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=p, rotation=rot); o = bpy.context.object; o.scale = s; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    b = o.modifiers.new('b', 'BEVEL'); b.width = min(r, min(s) * .45); b.segments = 3; return put(o, m, to)
+def rund(p, r, m, e=.72, rot=(0, 0, 0), to=None):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=1); o = bpy.context.object; f = lambda v: math.copysign(abs(v) ** e, v)
+    for v in o.data.vertices: v.co = Vector((f(v.co.x) * r[0], f(v.co.y) * r[1], f(v.co.z) * r[2]))
+    for q in o.data.polygons: q.use_smooth = True
+    o.location = p; o.rotation_euler = rot; return put(o, m, to)
+def rohr(a, b, r, m, to=None, r2=None, seg=32):
+    a = Vector(a); b = Vector(b); d = b - a
+    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=r if r2 is None else r2, depth=d.length, location=(a + b) / 2, rotation=d.to_track_quat('Z', 'Y').to_euler()); o = bpy.context.object
+    for q in o.data.polygons: q.use_smooth = len(q.vertices) == 4
+    return put(o, m, to)
+def ring(p, r, d, m, rot=(0, 0, 0), to=None):
+    bpy.ops.mesh.primitive_torus_add(location=p, major_radius=r, minor_radius=d, major_segments=48, minor_segments=12, rotation=rot); o = bpy.context.object
+    for q in o.data.polygons: q.use_smooth = True
+    return put(o, m, to)
+def leer(p, rot=(0, 0, 0), to=None):
+    o = bpy.data.objects.new('r', None); sc.collection.objects.link(o); o.location = p; o.rotation_euler = rot; o.parent = to; return o
+def licht(p, e, size, col, ziel=(0, 0, .4), art='AREA'):
+    l = bpy.data.lights.new('l', art); l.energy = e; l.color = col
+    if art == 'AREA': l.size = size
+    else: l.shadow_soft_size = size
+    o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(ziel) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); return o
+def draussen(): licht((-1.5, 1, 4.5), 150, 1.6, (.85, .95, 1)); licht((4, -1, 2.4), 70, 1.6, (.8, .92, 1)); licht((1, -4, 2.4), 80, 1.6, (1, .95, .9))
+def kamera(breite, ziel): # width in fields, what is in the middle of the picture
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = breite; o = bpy.data.objects.new('c', cam); sc.collection.objects.link(o); sc.camera = o; e = math.radians(30); ziel = Vector(ziel)
+    o.location = ziel + 9 * Vector((math.cos(e) * .7071, -math.cos(e) * .7071, math.sin(e))); o.rotation_euler = (ziel - o.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.resolution_x = sc.render.resolution_y = round(breite * 160)
+def bild(name, nur=None, weich=0): # nur: only these can be seen
+    for o in sc.objects:
+        if o.type in ('MESH', 'CURVE'): o.hide_render = nur is not None and o not in nur or nur is None and o in EXTRA
+    sc.render.filepath = f'{W}/{name}.png'; bpy.ops.render.render(write_still=True)
+    from PIL import Image, ImageFilter
+    b = Image.open(f'{W}/{name}.png').convert('RGBA')
+    if weich: b = b.filter(ImageFilter.GaussianBlur(weich))
+    b.save(f'{ART}{name}.webp', quality=88, method=6)
+EXTRA = set()
+def alle(o): return [o, *o.children_recursive]
+def werk():
+    # 0,0,0 is the middle of the front, on the floor. The room is 2 fields wide and .85 deep, the pane looks along -y.
+    neu(); B = 1.0; T = .85; H = 1.92; U, O = .44, 1.70 # half width, depth, height, lower and upper edge of the pane
+    INNEN = mat((.20, .175, .13), .1, .7, fleck=(.115, .10, .08), scale=4, rau=.3); WAND = mat((.045, .07, .085), .5, .5, fleck=(.09, .085, .07), scale=3.2, rau=.25); AUSSEN = mat((.06, .095, .118), .55, .42, fleck=(.035, .05, .06), scale=4, rau=.15); RAND = mat((.17, .22, .25), .7, .38); DUNKEL = mat((.012, .017, .02), .4, .5)
+    HOLZ = mat((.17, .085, .035), 0, .7, fleck=(.10, .05, .022), scale=9, rau=.3); STAHL = mat((.45, .50, .53), .8, .34); OCKER = mat((.62, .26, .03), 0, .5); ROST = mat((.36, .11, .025), .3, .65, fleck=(.17, .06, .02), scale=11)
+    WEISS = mat((.62, .66, .69), .05, .34); SCHWARZ = mat((.006, .01, .014), .1, .22); GRAU = mat((.05, .065, .075), .5, .4)
+    # shell
+    kasten((0, T + .03, H / 2), (2 * B - .06, .06, H), INNEN); kasten((-B + .03, T / 2, H / 2), (.06, T, H), INNEN); kasten((B - .04, T / 2 + .02, H / 2), (.06, T + .06, H), AUSSEN, r=.004)
+    for y, z, h in ((.13, 1.38, .8), (.62, 1.38, .8)): kasten((B + .005, y + .05, z), (.02, .42, h), WAND); [rund((B + .02, y + .05 + a * .17, z + b * .34), (.01, .014, .014), STAHL, 1) for a in (-1, 1) for b in (-1, 1)]
+    for i in range(3): kasten((0, T, .75 + i * .4), (2 * B - .1, .012, .012), DUNKEL); kasten((-B + .06, T / 2, .75 + i * .4), (.012, T, .012), DUNKEL); kasten((0, T / 2, .035), (2 * B - .1, T - .02, .06), DUNKEL)
+    kasten((0, T / 2, H + .03), (2 * B + .06, T + .1, .07), AUSSEN); kasten((0, T / 2, H + .075), (1.5, .5, .04), DUNKEL)
+    for i in range(6): kasten((-.6 + i * .24, T / 2, H + .10), (.10, .46, .02), GRAU, r=.006)
+    kasten((0, -.02, U / 2), (2 * B - .08, .08, U), AUSSEN); kasten((0, -.02, (O + H) / 2), (2 * B - .08, .08, H - O), AUSSEN)
+    for s in (-1, 1): kasten((s * (B - .05), -.02, H / 2), (.10, .09, H), AUSSEN, r=.008)
+    kasten((0, -.05, U - .02), (2 * B, .10, .05), RAND); kasten((0, -.05, O + .015), (2 * B - .1, .07, .04), RAND) # sill, lintel
+    for s in (-1, 1): kasten((s * (B - .1), -.05, (U + O) / 2), (.035, .06, O - U), RAND)
+    for i in range(5): kasten((-.72 + i * .36, -.065, .20), (.25, .015, .19), WAND); [rund((-.72 + i * .36 + k * .1, -.078, .27), (.011, .008, .011), STAHL, 1) for k in (-1, 1)]
+    for i in range(9): kasten((-.88 + i * .22, -.066, H - .08), (.085, .008, .035), OCKER, rot=(0, .5, 0), r=.003) # worn warning stripes
+    # inside: bench, lamp, hooks with red parts, tools
+    kasten((.02, .42, .40), (1.72, .62, .06), HOLZ); [kasten((x, y, .2), (.06, .06, .36), GRAU) for x in (-.78, .8) for y in (.2, .66)]
+    ROT = mat((.20, .006, .009), .1, .3, .05); ROTHELL = mat((1, .045, .035), 0, .4, 3.2)
+    def teil(p, rot, an=False, to=None): # what the guards wear on their faces: a dark tube with the red eye
+        e = leer(p, rot, to); rohr((0, .03, 0), (0, -.075, 0), .128, SCHWARZ, e, seg=48); ring((0, -.075, 0), .112, .018, GRAU, (math.pi / 2, 0, 0), e); rohr((0, -.07, 0), (0, -.092, 0), .088, ROTHELL if an else ROT, e, seg=48); ring((0, -.094, 0), .056, .006, ROT if an else SCHWARZ, (math.pi / 2, 0, 0), e)
+        for k in (-1, 1): kasten((k * .15, .0, 0), (.09, .05, .05), GRAU, to=e)
+        return e
+    def haken(p, d): # a hook on the wall, d points into the room
+        d = Vector(d); p = Vector(p); rohr(p, p + d * .12, .012, STAHL); rohr(p + d * .12, p + d * .12 + Vector((0, 0, .05)), .012, STAHL)
+    for y, z in ((.18, 1.18), (.55, 1.30)): haken((-B + .06, y, z + .10), (1, 0, 0)); teil((-B + .15, y, z), (0, 0, math.pi / 2 - .25))
+    for x, z in ((-.62, 1.02), (.52, .92)): haken((x, T, z + .10), (0, -1, 0)); teil((x, T - .09, z), (0, 0, .3))
+    kasten((-.12, T - .02, .84), (.52, .03, .035), GRAU)
+    for i, l in enumerate((.17, .23, .14, .20)): rohr((-.30 + i * .12, T - .05, .84), (-.30 + i * .12, T - .05, .84 - l), .012, STAHL); kasten((-.30 + i * .12, T - .05, .84 - l), (.045, .02, .05), ROST if i % 2 else OCKER)
+    rohr((.30, .30, O + .2), (.30, .30, 1.60), .008, DUNKEL); rohr((.30, .30, 1.62), (.30, .30, 1.52), .05, ROST, r2=.15)
+    BIRNE = mat((1, .62, .24), 0, .5, 9); rund((.30, .30, 1.50), (.045, .045, .04), BIRNE, 1); licht((.30, .28, 1.44), 15, .10, (1, .66, .34), art='POINT'); licht((-.2, .12, 1.66), 16, .6, (1, .74, .44), (-.25, .6, .6))
+    # things on the bench
+    kasten((-.70, .30, .46), (.20, .14, .07), ROST, (0, 0, .3)); rohr((-.72, .52, .43), (-.72, .52, .53), .05, STAHL); rohr((.72, .20, .445), (.52, .13, .445), .014, STAHL); rohr((.60, .62, .43), (.60, .62, .56), .06, GRAU)
+    for i in range(5): rund((.55 + .06 * i, .22 + .03 * (i % 3), .438), (.013, .013, .009), STAHL, 1)
+    # the guard: leans back on a block, its face up to the pane. Its eyes are drawn by view.js
+    kasten((-.08, .64, .52), (.5, .16, .2), GRAU, (-.35, 0, 0)); g = leer(GUARD, (-.42, 0, .50)); K = leer((0, 0, -.455), to=g)
+    rund((0, 0, .455), (.315, .285, .265), WEISS, to=K); rund((0, -.205, .425), (.275, .115, .185), SCHWARZ, .62, (.1, 0, 0), K); kasten((0, .02, .722), (.17, .13, .012), DUNKEL, to=K)
+    rund((0, 0, .20), (.2, .19, .07), SCHWARZ, .75, to=K)
+    for s in (-1, 1): rund((s * .43, 0, .40), (.08, .10, .125), WEISS, to=K); kasten((s * .43, -.10, .40), (.07, .02, .035), DUNKEL, to=K); kasten((s * .33, .02, .42), (.09, .07, .07), GRAU, to=K)
+    draussen(); kamera(3.2, MITTE)
+    # what moves: the part, turned as it will sit on the face, and the dark arm that holds it
+    bpy.context.view_layer.update(); M = K.matrix_world; ort = M @ Vector(LINSE); dreh = M.to_euler()
+    a, b = teil(ort, dreh), teil(ort, dreh, True); SCHATTEN = mat((.004, .005, .006), 0, .95, rau=.6, scale=5); arm = leer(ort)
+    EXTRA.update(alle(a) + alle(b))
+    def glied(p, q, r, r2): rohr(p, q, r, SCHATTEN, arm, r2); rund(q, (r2,) * 3, SCHATTEN, 1, to=arm)
+    h = Vector((.20, .06, .13)); rund(h, (.15, .12, .14), SCHATTEN, .95, (0, .5, .3), arm) # hand in a thick glove
+    for i in range(3): p = h + Vector((-.04, -.07, .09 - i * .075)); glied(p, p + Vector((-.14, -.10, .015)), .050, .046); glied(p + Vector((-.14, -.10, .015)), p + Vector((-.21, -.03, .0)), .046, .038)
+    glied(h + Vector((.0, -.06, -.09)), h + Vector((-.08, -.12, -.21)), .055, .045)
+    ring(h + Vector((.10, .08, .09)), .125, .045, SCHATTEN, (.75, .8, 0), arm); glied(h + Vector((.10, .08, .09)), h + Vector((.45, .36, .36)), .16, .215); glied(h + Vector((.45, .36, .36)), h + Vector((1.0, .62, .66)), .215, .28)
+    for i, (u, d) in enumerate(((.16, .02), (.23, .024), (.31, .02), (.40, .03))): ring(h + Vector((u * 1.0, u * .8, u * .8)), .165 + i * .015, d, SCHATTEN, (.75, .8 + .1 * (i % 2), 0), arm) # folds of the sleeve
+    glied(h + Vector((1.0, .62, .66)), h + Vector((1.9, 1.0, .5)), .33, .5)
+    EXTRA.update(alle(arm)); bild('werk'); bild('werkteil0', alle(a)); bild('werkteil1', alle(b)); bild('werkarm', alle(arm), 2)
+    print('places (game x, y, z from the middle of the front):', [tuple(round(v, 3) for v in (p.x, -p.y, p.z)) for p in (ort, *(M @ Vector((s * .092, -.33, .432)) for s in (-1, 1)))])
+def tuch(b, l, n, m, form, dicke=.012): # a piece of cloth, form(u, v) gives where it starts
+    me = bpy.data.meshes.new('t'); q = round(n * l / b); P = [form(i / n - .5, j / q - .5) for j in range(q + 1) for i in range(n + 1)]
+    me.from_pydata(P, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(q) for i in range(n)])
+    uv = me.uv_layers.new(); [setattr(uv.data[k], 'uv', ((v % (n + 1)) / n, (v // (n + 1)) / q)) for k, v in enumerate(x.vertex_index for x in me.loops)]
+    o = bpy.data.objects.new('t', me); sc.collection.objects.link(o); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); put(o, m); c = o.modifiers.new('c', 'CLOTH'); s = c.settings
+    s.quality = 5; s.mass = .25; s.tension_stiffness = s.compression_stiffness = 12; s.shear_stiffness = 5; s.bending_stiffness = .25; s.tension_damping = 8; s.air_damping = 2
+    k = c.collision_settings; k.distance_min = .008; k.use_self_collision = True; k.self_distance_min = .008; k.collision_quality = 2
+    d = o.modifiers.new('d', 'SOLIDIFY'); d.thickness = dicke; u = o.modifiers.new('u', 'SUBSURF'); u.levels = u.render_levels = 2; return o, s
+def hart(o): bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_add(type='COLLISION'); o.collision.thickness_outer = .008; o.collision.cloth_friction = 18; return o
+def laufen(bis):
+    import time; t = time.time()
+    for i in range(1, bis + 1): sc.frame_set(i)
+    print('cloth', bis, round(time.time() - t, 1), flush=True)
+def wolle(col, streifen, wo, abgetragen, quer=1, kariert=False): # stripes across, wo: their places in 0..1 and half widths, kariert: both ways
+    m = mat(col, 0, .95, fleck=abgetragen, scale=5, rau=0); T = m.node_tree; b = next(n for n in T.nodes if n.type == 'BSDF_PRINCIPLED'); N = T.nodes.new; L = T.links.new
+    uv = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); L(uv.outputs['UV'], sx.inputs[0]); alt = next(n for n in T.nodes if n.type == 'VALTORGB').outputs[0]
+    for p, w, quer in [(*q, quer) for q in wo] + ([(*q, 1 - quer) for q in wo] if kariert else []):
+        a = N('ShaderNodeMath'); a.operation = 'COMPARE'; L(sx.outputs[quer], a.inputs[0]); a.inputs[1].default_value = p; a.inputs[2].default_value = w; x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(a.outputs[0], x.inputs[0]); L(alt, x.inputs[6]); x.inputs[7].default_value = (*streifen, 1); alt = x.outputs[2]
+    fus = N('ShaderNodeTexNoise'); fus.inputs['Scale'].default_value = 90; fus.inputs['Detail'].default_value = 6; L(uv.outputs['Object'], fus.inputs['Vector']); y = N('ShaderNodeMix'); y.data_type = 'RGBA'; y.blend_type = 'MULTIPLY'; y.inputs[0].default_value = .7; L(alt, y.inputs[6]); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .32; r.color_ramp.elements[1].position = .62; r.color_ramp.elements[0].color = (.42, .40, .38, 1); L(fus.outputs['Fac'], r.inputs[0]); L(r.outputs[0], y.inputs[7]); L(y.outputs[2], b.inputs['Base Color'])
+    u = N('ShaderNodeBump'); u.inputs['Strength'].default_value = .8; u.inputs['Distance'].default_value = .012; L(fus.outputs['Fac'], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .5; return m
+def decke():
+    # 0,0,0 is the floor in the middle. Lies along x, the pillow at the far end. Everything stays below .3, nobody has to fly round it.
+    neu(); random.seed(5); sc.gravity = (0, 0, -9.81); sc.frame_end = 200
+    ROT = wolle((.42, .022, .016), (.72, .36, .05), tuple((.09 + .205 * i, .017) for i in range(5)), (.30, .018, .014), kariert=True); GRAUGRUEN = wolle((.20, .15, .085), (.40, .32, .19), ((.06, .014), (.94, .014)), (.14, .10, .06)); LEINEN = wolle((.90, .74, .50), (.62, .20, .08), ((.14, .012), (.19, .012), (.81, .012), (.86, .012)), (.78, .62, .40), 0)
+    BLECH = mat((.36, .38, .37), .55, .42, fleck=(.17, .12, .08), scale=9, rau=.12); DUNKEL = mat((.02, .012, .008), 0, .3)
+    boden = kasten((0, 0, -.05), (6, 6, .1), BLECH); hart(boden)
+    hart(kasten((.02, 0, .035), (1.34, .66, .07), GRAUGRUEN, r=.03)).hide_render = True # an old mat under the lower blanket
+    huegel = [hart(rund(p, q, BLECH, 1)) for p, q in (((-.34, .02, .06), (.26, .20, .10)), ((-.14, -.12, .06), (.10, .16, .11)))]
+    unten, _ = tuch(1.5, .82, 40, GRAUGRUEN, lambda u, v: (1.5 * u + .02, .82 * v, .11 + .012 * math.sin(19 * u + 5 * v) * math.cos(9 * v)))
+    # the pillow: thin at the seams, drawn in between the corners, with the dent of a head and folds that run into the corners
+    n = 44; P = []; F = []; pr = lambda t: math.copysign(abs(t) ** .8, t)
+    for lage in (1, -1):
+        for j in range(n + 1):
+            for i in range(n + 1):
+                u, v = pr(2 * i / n - 1), pr(2 * j / n - 1); d = max(0, (1 - u ** 4) * (1 - v ** 4)); h = d ** .55
+                x = .215 * u * (1 - .10 * (1 - v * v)); y = .32 * v * (1 - .07 * (1 - u * u)); f = .010 * math.sin(9 * math.atan2(v, u) + 4 * u) * min(1, d * 3) * (u * u + v * v)
+                z = h * (.105 if lage > 0 else .035) + f - (.045 * math.exp(-((u + .05) / .5) ** 2 - ((v - .08) / .45) ** 2) + .012 * math.sin(7 * u + 3 * v) * d if lage > 0 else 0); w = .22
+                P.append((.43 + x * math.cos(w) - y * math.sin(w), .02 + x * math.sin(w) + y * math.cos(w), .125 + lage * z))
+        o = 0 if lage > 0 else (n + 1) ** 2; F += [tuple(o + j * (n + 1) + i + k for k in (0, 1, n + 2, n + 1)[::lage]) for j in range(n) for i in range(n)]
+    me = bpy.data.meshes.new('k'); me.from_pydata(P, [], F); uv = me.uv_layers.new(); [setattr(uv.data[k], 'uv', ((v % (n + 1)) / n, (v // (n + 1) % (n + 1)) / n)) for k, v in enumerate(x.vertex_index for x in me.loops)]
+    kissen = bpy.data.objects.new('kissen', me); sc.collection.objects.link(kissen); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); put(kissen, LEINEN)
+    laufen(45); grob = [hart(o) for o in fest([unten])]; hart(kissen)
+    sc.frame_set(1); wurf = lambda u, v: (-.24 + .74 * u + .10 * v, -.03 + .95 * v * (1 - .25 * u), .40 + .05 * math.sin(17 * u + 3 * v) + .045 * math.sin(13 * v - 7 * u) + (.20 * max(0, u - .2) / .3)) # thrown back by somebody who got up
+    oben, _ = tuch(.80, 1.0, 46, ROT, wurf); laufen(70); fest([oben])
+    boden.hide_render = True; EXTRA.update(huegel + [boden]); EXTRA.update(o for o in sc.objects if o.name.startswith('Cube') and o.hide_render)
+    # the mug: tin, dented, half full
+    b = leer((.40, -.49, 0), (0, 0, .5)); rohr((0, 0, .002), (0, 0, .135), .062, BLECH, b, .068, 48); rohr((0, 0, .118), (0, 0, .1362), .058, DUNKEL, b, seg=48); ring((0, 0, .136), .067, .0055, BLECH, to=b); ring((.082, 0, .07), .036, .008, BLECH, (math.pi / 2, 0, 0), b)
+    draussen(); licht((.2, -1.6, 1.4), 9, 1, (1, .72, .45), (0, 0, .1)); kamera(2.4, (0, 0, .15)); bild('decke')
+def fest(oo): # what the simulation has reached becomes the shape. Gives plain copies back for others to fall on
+    grob = []
+    for o in oo:
+        for m in o.modifiers: m.show_viewport = m.type == 'CLOTH'
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.remove(o.modifiers['c']); o.data = me
+        for m in o.modifiers: m.show_viewport = True
+        k = bpy.data.objects.new('grob', me.copy()); sc.collection.objects.link(k); EXTRA.add(k); grob.append(k)
+    return grob
+MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.335, .435)
+for w in WAS: globals()[w]()

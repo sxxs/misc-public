@@ -72,7 +72,7 @@ void main(){
   gl_FragColor=vec4(col,clamp(alpha,0.,1.));
 }`
 
-const iso=(x,y)=>[(x-y)*60,(x+y)*30]
+const iso=(x,y)=>[(x-y)*60,(x+y)*30],clampTo=(v,n)=>Math.max(0,Math.min(n-1,v))
 const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c}
 // Smooth tiling noise in two channels.
 function clouds(){
@@ -104,7 +104,7 @@ export class Haze{
   constructor(canvas){
     this.canvas=canvas
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null})
-    canvas.addEventListener('webglcontextrestored',()=>{this.start();if(this.game)this.load(this.game,this.bounds)})
+    canvas.addEventListener('webglcontextrestored',()=>{this.start();if(this.game)this.load(this.game,this.bounds,this.props)})
     this.start()
   }
   start(){
@@ -139,7 +139,8 @@ export class Haze{
     gl.activeTexture(gl.TEXTURE0+i)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
   }
-  load(g,bounds){
+  load(g,bounds,props={}){
+    this.props=props
     const fresh=this.game?.level!==g.level
     this.game=g;this.bounds=bounds
     if(!this.gl)return
@@ -171,6 +172,13 @@ export class Haze{
     for(const p of list){
       const [a,b]=iso(p.x,p.y)
       face(a+30,b+15,-1,-78,0);face(a-30,b+15,1,-78,0)
+    }
+    if(this.props.shop){ // the room behind the pane stands beside the floor
+      const [u,v]=this.props.shop
+      x.beginPath();for(const [i,j,z] of [[-1,0,-20],[-1,0,141],[-1,-.85,141],[1,-.85,141],[1,-.85,-20],[1,0,-20]]){const [a,b]=iso(u+i,v+j);x.lineTo(a,b-z)}
+      x.fillStyle=grey(141);x.fill()
+      for(const i of [-.5,.5])face(...iso(u+i,v),1,0,141)
+      face(...iso(u+1,v-.42),-1,0,141)
     }
     for(const p of list)lid(...iso(p.x,p.y),61,0)
     for(const p of list){
@@ -204,7 +212,14 @@ export class Haze{
       if(p.t==='E')this.spot(x,p.x,p.y,1.9,'#26a673',.9)
       if(p.t==='N')this.spot(x,p.x,p.y,1.4,'#7b55c4',.8)
     }
+    if(this.props.shop)this.spot(x,this.props.shop[0],this.props.shop[1]+.5,1.9,'#a8702c',.55)
+    x.globalCompositeOperation='darken';x.fillStyle='rgb(190,130,140)';x.fillRect(0,0,c.width,c.height) // three lamps in a corner are not three times as bright
+    this.there={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}
     return c
+  }
+  shine(x,p,r,a){ // the light of a drone: less of it where the lamps are bright already, or she would drown in it
+    const {w,h,d}=this.there,i=Math.round((p.x+PAD+.5)*UNIT),j=Math.round((p.y+PAD+.5)*UNIT)
+    this.spot(x,p.x,p.y,r,'#2fa9b8',a*(1-.85*(d[(clampTo(j,h)*w+clampTo(i,w))*4+2]||0)/140))
   }
   paint(t){
     const g=this.game,x=this.light.getContext('2d')
@@ -234,7 +249,8 @@ export class Haze{
       }
       x.fill();x.restore()
     }
-    if(g.player.t==='S')this.spot(x,g.player.x,g.player.y,1.5,'#2fa9b8',g.cloak?.35:.75)
+    if(g.player.t==='S')this.shine(x,g.player,1.5,g.cloak?.35:.75)
+    if(g.other)this.shine(x,g.other.drone,1.2,.45)
     const w=this.wake.getContext('2d')
     w.globalCompositeOperation='source-over'
     if((this.count=(this.count||0)+1)%3===0){w.fillStyle='rgba(0,0,0,.035)';w.fillRect(0,0,this.wake.width,this.wake.height)}
@@ -244,6 +260,7 @@ export class Haze{
       w.fillStyle=f;w.fillRect(cx-r*8,cy-r*8,r*16,r*16)
     }
     if(g.player.t==='S')push(g.player.x,g.player.y,1.05,.2)
+    if(g.other)push(g.other.drone.x,g.other.drone.y,.8,.12)
     for(const b of g.guards)push(b.cx,b.cy,.8,.12)
   }
   draw(view,t,dt){

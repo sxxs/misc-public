@@ -98,7 +98,7 @@ if 'finish' in was:
     for b in C:
         teile, p = [], .3
         for l in b['lines']:
-            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
+            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + l.get('wait', 0) + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
         b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); r = int(.25 * SR); s = np.clip(s * .85 / np.abs(s[r:-r]).max(), -.85, .85) # her voice sets the level, not the click of the radio

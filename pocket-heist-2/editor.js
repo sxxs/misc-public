@@ -1,4 +1,4 @@
-import {at,isGuard} from './engine.js'
+import {at,dirs,isGuard} from './engine.js'
 const brushes=[
   ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen. Wachen tragen auf Wunsch drei Kerne im Rücken.'],
   ['#','box','Wand','Blockiert Wege und Sicht. Ziehen malt mehrere Felder.'],
@@ -17,10 +17,11 @@ const brushes=[
   ['F','plug','Fassung','Steckt ein Schlüssel darin, ist das gelbe Tor offen, zu dem ihr Kabel führt.'],
   ['G','door-open','Gelbes Tor','Offen, solange der Schlüssel steckt. Es hängt immer an der nächsten Fassung.'],
   ['W','bot','Leere Wache','Hängt im Weg. Drei Kerne wecken sie, danach fliegen zwei Drohnen. Höchstens eine.'],
+  ['Z','bot','Zweite Drohne','Fliegt von Anfang an mit, zum Umschalten. Beide müssen zum Ausgang. Höchstens eine.'],
   ['N','file-digit','Hinweis','Zeigt die drei Ziffern für das PIN-Rätsel.'],
   ['P','lock-keyhole','PIN-Tor','Öffnet mit den Ziffern des Hinweises in umgekehrter Reihenfolge.'],
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
-  ['L','volume-2','Köder','Lenkt den Blick naher Drohnen vier Sekunden auf dieses Feld. Einmalig.']
+  ['L','volume-2','Köder','Lenkt den Blick naher Drohnen vier Sekunden auf dieses Feld. Einmalig, mit der zweiten Drohne immer wieder.']
 ]
 export class Editor{
   tool='pan' // starts with the hand, so nobody paints by accident
@@ -35,12 +36,22 @@ export class Editor{
   get paints(){return this.tool!=='pan'&&'#B. TH'.includes(this.tool)}
   movable({x,y}){
     const t=at(this.level,x,y)
-    return isGuard(t)||'SE*ADNPLTkFG'.includes(t)&&t!==' '
+    return isGuard(t)||'SE*ADNPLTkFGZ'.includes(t)&&t!==' '
   }
   put(x,y,t){
-    const l=this.level
+    const l=this.level,old=at(l,x,y)
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
+    if(t!==old&&'FG'.includes(old))this.wire(c=>{
+      if(c[2]===x&&c[3]===y)return null
+      if(c[0]!==x||c[1]!==y)return c
+      const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)==='G') // the rest of the gate keeps its cable
+      return next&&[...next,c[2],c[3]]
+    })
+  }
+  wire(change){ // the cables of the level, one by one; without a result a cable is gone
+    const l=this.level,links=(l.links||[]).map(change).filter(Boolean)
+    if(links.length)l.links=links;else delete l.links
   }
   load(x,y,back){ // the cores in the back of the guard there, none without `back`
     const l=this.level,rest=(l.backs||[]).filter(b=>b[0]!==x||b[1]!==y)
@@ -50,11 +61,16 @@ export class Editor{
   shift(from,to){
     const l=this.level
     if(!to||!l.rows[to.y]?.[to.x]||from.x===to.x&&from.y===to.y)return false
-    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2]
+    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
     this.put(from.x,from.y,'SE'.includes(target)?target:'.') // start and exit are never lost, they swap
     this.load(to.x,to.y,back)
+    if(links){ // a cable goes along with its socket or gate
+      const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
+      this.level.links=links
+      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return at(this.level,d[0],d[1])==='G'&&at(this.level,d[2],d[3])==='F'&&d})
+    }
     this.marked=to
     return true
   }
@@ -100,7 +116,7 @@ export class Editor{
     }
     if(t===old||!first&&!'#B. TH'.includes(t))return false
     if(first)this.checkpoint()
-    if('SEW'.includes(t))l.rows=l.rows.map(r=>r.replace(t,'.'))
+    if('SEWZ'.includes(t))l.rows=l.rows.map(r=>r.replace('WZ'.includes(t)?/[WZ]/:t,'.')) // one second drone, hanging or awake
     this.put(x,y,t)
     return true
   }
@@ -116,12 +132,13 @@ export class Editor{
   configure(w,h,pin,fresh){
     this.checkpoint()
     const prev=this.level.rows,backs=!fresh&&this.level.backs?.filter(b=>b[0]<w&&b[1]<h)
+    const links=!fresh&&this.level.links?.filter(c=>c[0]<w&&c[1]<h&&c[2]<w&&c[3]<h)
     const rows=Array.from({length:h},(_,i)=>(fresh?'':prev[i]||'').slice(0,w).padEnd(w,'.'))
     if(fresh){
       rows[1]='.'.repeat(w-2)+'E.'
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{})}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(links?.length?{links}:{})}
   }
 }

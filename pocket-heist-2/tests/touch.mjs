@@ -8,7 +8,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0 Safari/537.36',isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1','r2','film2'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
+  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1','r2','film2','zwei'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -16,7 +16,7 @@ async function open(width=1180,height=820,won=0){
   const cdp=await context.newCDPSession(page)
   const touch=(type,...p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([x,y],id)=>({x,y,id}))})
   const see=()=>page.evaluate(()=>window.heist())
-  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await see()))}
+  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await see())+errors.join())}
   const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
   return {page,touch,see,until,still,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
 }
@@ -105,14 +105,14 @@ async function key(){
   await until(s=>s.tick>0,'mission runs')
   const tap=async(x,y)=>{await still();const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
-  await tap(5,7);await tap(7,7);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
-  await tap(4,6);await tap(1,6);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
+  await tap(9,2);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
+  await tap(9,3);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
   const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','restart','pause'].map(k=>box('[data-id='+k+']')))
   all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'buttons overlap')))
   await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
-  await tap(1,7);assert(!await button())
-  await touch('touchStart',[200,500]);await touch('touchMove',[215,492]);await touch('touchMove',[250,475]) // the stick: up right, over the socket
-  await until(s=>s.player[1]<=5,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
+  await tap(8,3);assert(!await button())
+  await touch('touchStart',[200,500]);await touch('touchMove',[215,507]);await touch('touchMove',[250,525]) // the stick: down right, over the socket
+  await until(s=>s.player[0]>=11,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
   assert.equal(await word(),'dabei','flying past changes nothing')
   assert.deepEqual(errors,[]);console.log('key ok')
 }
@@ -159,33 +159,102 @@ async function cheer(){ // whoever taps during the cheering still gets BRAVO and
   await page.waitForFunction(()=>window.heard>5,null,{timeout:9000})
   assert(await page.evaluate(()=>window.word)>900,'BRAVO can be read');assert.deepEqual(errors,[]);console.log('cheer ok')
 }
-async function adapt(){ // seen: a sign and a word. Two first tries won: one more guard. Two failures: back again, and a little help
-  const {page,see,until,errors,picture}=await open(1180,820,3),game=f=>page.evaluate(f)
+async function adapt(){ // seen: a sign and a word. Two of three first tries won: the harder version. Three failures: somebody takes a break
+  const {page,see,until,errors,picture}=await open(1180,820,3),game=f=>page.evaluate(f),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k)
   const go=async()=>{await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')}
-  const lose=async()=>{await game(()=>{const g=window.heist.game();g.wary=2;g.alarm=99});await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:20000})}
+  const lose=async()=>{await game(()=>{const g=window.heist.game();g.wary=2;g.alarm=99});await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:20000});await page.waitForTimeout(400)}
+  const again=async()=>{await lose();await page.tap('dialog [data-id=retry]')},resting=()=>game(()=>window.heist.game().guards.filter(b=>b.asleep).length)
   assert.equal((await see()).guards,5);await page.tap('[data-id=start]');await go()
   await game(()=>{const g=window.heist.game();g.alarm=11;g.spot=undefined;const t=setInterval(()=>{if(g.wary)return clearInterval(t);g.alarm=11},5)})
   await page.waitForFunction(()=>window.heist.game().wary>0);assert.match(await page.textContent('#toast'),/bemerkt/)
   await page.waitForTimeout(900);await picture('wachsam')
   await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-4]',{timeout:30000})
-  assert.deepEqual(await game(()=>JSON.parse(localStorage.getItem('heist2.form'))),{even:1,seen:1})
-  // After the easy version the hard one can be chosen; afterwards the dialog says which one it was.
+  assert.deepEqual(await kept('form'),{last:[1],seen:1})
+  // After the easy version the hard one can be chosen, and the other way round; the dialog says which one it was.
   await page.waitForTimeout(500);await picture('leicht-geschafft');assert(!await page.$('dialog .hard'));await page.tap('dialog [data-id=hard-3]')
   await until(s=>s.guards===6,'chosen');await page.tap('[data-id=start]');await go()
-  await lose();await page.waitForTimeout(400);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'again');await lose();await page.waitForTimeout(400);await page.tap('dialog [data-id=retry]')
-  await until(s=>s.tick>0&&s.guards===6,'what was chosen stays')
-  await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-4]',{timeout:30000});assert.match(await page.textContent('dialog'),/Schwere Fassung/);assert(!await page.$('dialog [data-id=hard-3]'))
+  await again();await until(s=>s.tick>0,'again');await again();await until(s=>s.tick>0&&s.guards===6,'what was chosen stays')
+  assert.deepEqual(await game(()=>{const g=window.heist.game();return [g.mercy,g.wary]}),[1,-1],'a little help without a word')
+  await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=norm-3]',{timeout:30000});assert.match(await page.textContent('dialog'),/Schwere Fassung/);assert(!await page.$('dialog [data-id=hard-3]'))
+  assert.deepEqual((await kept('form')).last,[1],'only a mission that is new counts')
   await page.waitForTimeout(500);await picture('schwer-geschafft');await page.tap('dialog [data-id=home]');await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=mission-3]')
-  assert.match(await page.textContent('dialog [data-id=mission-3]'),/schwer/);await page.tap('dialog [data-id=mission-3]');await until(s=>s.guards===5,'the list decides anew')
-  await game(()=>localStorage.setItem('heist2.form','{"even":2,"seen":1}'))
-  await page.waitForTimeout(500);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-3]')
-  await until(s=>s.guards===6,'one more guard');await page.waitForTimeout(900);await picture('eine-mehr')
-  await page.tap('[data-id=start]');await until(s=>/sehr schnell/.test(s.text),'her own briefing');await go()
-  assert.equal(await game(()=>window.heist.game().strict),1)
-  await lose();await page.waitForTimeout(500);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'second');assert.equal((await see()).guards,6)
-  await lose();await page.waitForTimeout(500);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'third')
-  assert.deepEqual(await game(()=>{const g=window.heist.game();return [g.guards.length,g.strict,g.mercy,g.wary]}),[5,0,1,-1])
+  assert.match(await page.textContent('dialog [data-id=mission-3]'),/schwer/);await page.tap('dialog [data-id=mission-3]');await until(s=>s.guards===6,'the version from last time')
+  // Two of the last three: mission 6 comes with one more guard. A save from before 2.14 is understood.
+  for(const [form,n] of [[{even:1,seen:0},4],[{last:[1,0,1],seen:1},5],[{even:2,seen:1},5]]){
+    await game(()=>localStorage.setItem('heist2.won4','true'));await page.evaluate(f=>localStorage.setItem('heist2.form',JSON.stringify(f)),form)
+    await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-5]');await until(s=>s.guards===n,'guards '+JSON.stringify(form)+' '+n);await page.waitForTimeout(300)
+  }
+  await page.tap('[data-id=start]');await go();assert.equal(await game(()=>window.heist.game().strict),1);await picture('eine-mehr')
+  await again();await until(s=>s.tick>0,'second');assert.deepEqual((await kept('form')).last,[1,1,0]);await again();await until(s=>s.tick>0,'third');assert.equal((await see()).guards,5);assert.equal(await resting(),0)
+  // The third failure: the guard that came on top sleeps where it stands. Vera says so once, with the camera on it.
+  await again();await until(s=>s.briefing&&s.tick===0&&/Pause/.test(s.text),'she says so');await page.waitForTimeout(1200);await picture('pause')
+  assert.equal(await resting(),1);await page.tap('[data-id=skip]');await until(s=>s.tick>60,'runs');await page.tap('main [data-id=restart]');await page.waitForTimeout(500);assert(!(await see()).briefing,'only once')
+  await again();await until(s=>s.tick>0,'fifth');assert.equal(await resting(),1);await again();await until(s=>s.tick>0,'sixth');await again()
+  await until(s=>s.briefing,'one more');assert.equal(await resting(),2);await page.waitForTimeout(500);await page.tap('[data-id=skip]');await until(s=>s.tick>60,'runs')
+  assert.equal(await game(()=>window.heist.game().log.filter(m=>m[1]==='rest').length),2)
+  await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-6]',{timeout:30000});assert.match(await page.textContent('dialog'),/mit Pause/);await page.waitForTimeout(500);await picture('mit-pause')
+  await page.tap('dialog [data-id=home]');await page.tap('[data-id=missions]');assert.match(await page.textContent('dialog [data-id=mission-5]'),/mit Pause/);await page.waitForTimeout(300);await picture('karte-pause')
   assert.deepEqual(errors,[]);console.log('adapt ok')
+}
+async function other(){ // a harder version with a map of its own gives way to the normal one, with a word and its briefing
+  const {page,see,until,errors,picture}=await open(1180,820,6);await page.evaluate(()=>{localStorage.setItem('heist2.fassung6','1');localStorage.setItem('heist2.fehl6','2')})
+  await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-6]');await page.waitForTimeout(400);const rows=(await see()).rows.join()
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+  await page.evaluate(()=>{const g=window.heist.game();g.wary=2;g.alarm=99});await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:20000});await page.waitForTimeout(400);await page.tap('dialog [data-id=retry]')
+  await until(s=>s.briefing&&/Korrektur/.test(s.text),'she corrects the plan');assert.notEqual((await see()).rows.join(),rows);await page.waitForTimeout(500);await picture('korrektur');await page.tap('[data-id=skip]')
+  await until(s=>s.briefing&&!/Korrektur/.test(s.text)&&s.text,'the briefing of the normal map');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+  assert.equal(await page.evaluate(()=>window.heist.game().guards.filter(b=>b.asleep).length),0)
+  assert.deepEqual(errors,[]);console.log('other ok')
+}
+async function hint(){ // 90 seconds of flying without anything new, over all tries: a hint on the radio, another one later, both again in the pause menu
+  for(const [w,h] of [[1180,820],[390,844],[844,390]]){
+    const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast')
+    await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    await page.tap('[data-id=pause]');assert(!await page.$('dialog [data-id=tip]'),'none yet');await page.tap('dialog .stack [data-id=close]')
+    await late(60);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>60&&t<70);await page.waitForTimeout(700)
+    await page.evaluate(()=>window.heist.game().taken.add(9999));await page.waitForTimeout(300);assert(await page.evaluate(()=>window.heist.stuck().t<5),'something new sets it back');await page.evaluate(()=>window.heist.game().taken.delete(9999))
+    await late(89.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
+    await page.waitForFunction(()=>/Vera:.*blaue/i.test(document.querySelector('#toast').textContent),null,{timeout:20000});await page.waitForTimeout(700);await picture('tipp'+w)
+    const a=(await see()).tick;await page.waitForTimeout(300);assert((await see()).tick>a,'the game goes on')
+    const [box,...bars]=await page.evaluate(()=>['#toast','[data-id=pause]','[data-id=retry]','[data-id=restart]','[data-id=cloak]'].map(q=>document.querySelector(q)?.getBoundingClientRect()).filter(r=>r?.width).map(r=>[r.left,r.top,r.right,r.bottom]))
+    assert(box[0]>=0&&box[2]<=w&&box[3]<=h,'the hint is on the screen');for(const b of bars)assert(box[2]<=b[0]||b[2]<=box[0]||box[3]<=b[1]||b[3]<=box[1],'covers a button at '+w)
+    const first=await said();await page.waitForFunction(()=>!document.querySelector('#toast').textContent,null,{timeout:25000})
+    await late(89.9);await page.waitForFunction(()=>/^Vera/.test(document.querySelector('#toast').textContent),null,{timeout:20000});assert.notEqual(await said(),first)
+    await page.tap('[data-id=pause]');await page.tap('dialog [data-id=tip]');await page.waitForTimeout(300);assert.equal(await page.textContent('#tip'),await said());await picture('tipp-pause'+w)
+    assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1||d.scrollHeight<=innerHeight}),'fits '+w)
+    await page.tap('dialog [data-id=tip]');assert.equal(await page.textContent('#tip'),first);await page.tap('dialog .stack [data-id=close]')
+    assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.tipp1')),'2');assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('hint ok')
+}
+async function twelve(){ // two from the start: the way over by button, by the drone itself and by its face at the edge; a plug opens the gate of the other
+  for(const [w,h] of [[1180,820],[390,844],[844,390]]){
+    const {page,see,until,errors,picture,still}=await open(w,h,11),game=f=>page.evaluate(f);await page.evaluate(()=>localStorage.removeItem('heist2.zwei'))
+    const tap=async(x,y)=>{await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
+    await page.waitForTimeout(500);await picture('zwoelf'+w)
+    await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    assert.match(await page.textContent('#toast'),/Umschalten/);assert(await page.isVisible('[data-id=swap].new'));await still();await picture('zwoelf-anfang'+w)
+    const first=(await see()).player;await page.tap('[data-id=swap]');await still();assert.notDeepEqual((await see()).player,first);assert(!await page.$('[data-id=swap].new'))
+    await tap(0,6);await tap(1,4);assert.equal((await see()).taken,1);await tap(2,6)
+    assert(await game(()=>window.heist.game().plugged.size===1));assert.match(await page.textContent('#toast'),/Eingesteckt/);await page.waitForTimeout(400);await picture('zwoelf-steckt'+w)
+    // Her gate is open. Flown far off, the other one shows at the edge.
+    await tap(5,4);assert.equal(await page.textContent('#key strong'),'steckt')
+    await game(()=>{window.heist.game().guards=[];Object.assign(window.heist.game().player,{x:16,y:4});window.heist.game().path=[]});await still();await page.waitForTimeout(500)
+    const badge=await game(()=>window.heist.view.badge);await picture('zwoelf-rand'+w)
+    if(badge){await page.touchscreen.tap(...badge);await page.waitForTimeout(300);assert.deepEqual((await see()).player,first,'the face at the edge switches')}else assert(w>1000,'a face at the edge')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('twelve ok')
+}
+async function lure(){ // mission 13: the lure calls, falls silent and calls again, for whoever stands on it
+  const {page,until,errors,picture,still}=await open(1180,820,12),game=f=>page.evaluate(f)
+  await page.waitForTimeout(500);await picture('dreizehn');await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+  await game(()=>{const g=window.heist.game();g.guards=[];Object.assign(g.player,{x:9,y:3});g.path=[]});await page.waitForTimeout(400)
+  const tap=async()=>{await still();const p=await game(()=>window.heist().where(10,3));await page.touchscreen.tap(...p)}
+  await tap();await page.waitForFunction(()=>window.heist.game().lure);assert.match(await page.textContent('#toast'),/Köder ruft/);await page.waitForTimeout(1200);await picture('koeder-ruft')
+  const start=await game(()=>window.heist.game().lure.start);await page.waitForFunction(()=>window.heist.game().tick>window.heist.game().lure.until,null,{timeout:30000});await page.waitForTimeout(250);await picture('koeder-bereit')
+  await tap();await page.waitForFunction(s=>window.heist.game().lure?.start>s,start,{timeout:15000})
+  assert.deepEqual(errors,[]);console.log('lure ok')
 }
 async function title(){ // the first screen goes on where one was; all missions and films fit on one screen; on a phone little stands in the way
   // Silent until the first touch, like Safari.
@@ -299,5 +368,5 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,edit,save,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,edit,save,key,back,cheer,adapt,other,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

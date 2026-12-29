@@ -5,6 +5,7 @@ import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
 const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')
 // python3 -m http.server knows no ranges, without them nobody can jump in a film.
+let over=false // a film that is still being fetched when everything is done is no failure
 async function ranged(r){
   const all=await (await r.fetch({headers:{}})).body(),from=+/bytes=(\d+)/.exec(r.request().headers().range||'')?.[1]||0
   return r.fulfill({status:206,contentType:'video/mp4',body:all.subarray(from),
@@ -16,7 +17,7 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.stack))
   let asked=0
-  await context.route('**/film/*.mp4*',r=>{asked++;return (route||ranged)(r)})
+  await context.route('**/film/*.mp4*',r=>{asked++;return (async()=>(route||ranged)(r))().catch(e=>{if(!over)throw e})})
   await context.addInitScript(o=>{for(const k in o)localStorage.getItem('heist2.'+k)??localStorage.setItem('heist2.'+k,JSON.stringify(o[k]))},store)
   const enter=async()=>{await page.goto(address+'?test'+hash);await page.waitForFunction(()=>window.heist)}
   await enter()
@@ -73,16 +74,16 @@ const tests={
     await t.video(v=>{v.currentTime=19.2});await page.waitForFunction(()=>localStorage.getItem('heist2.r2')==='true')
     await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-r2]'));assert.deepEqual(t.errors,[])
   },
-  async lamps(){ // after mission 11, the last one so far: a button leads to it, afterwards the list opens
+  async lamps(){ // after mission 11, before the twelfth
     const t=await open({store:{...upto(10),film1:true,r1:true,r2:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('dialog [data-id=see-film2]'),'not announced');await page.tap('dialog [data-id=mission-10]')
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
     await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
-    await page.waitForSelector('dialog[open] [data-id=see-film2]',{timeout:60000});await page.waitForTimeout(600);await t.picture('ende11');await page.tap('dialog [data-id=see-film2]');await t.running()
+    await page.waitForSelector('dialog[open] [data-id=mission-11]',{timeout:60000});await page.waitForTimeout(600);await t.picture('ende11');await page.tap('dialog [data-id=mission-11]');await t.running()
     await t.video(v=>{v.currentTime=11.6});await page.waitForFunction(()=>/Also ist da niemand/.test(document.querySelector('#film p').textContent));await t.picture('lampen')
     await t.video(v=>{v.currentTime=52});await page.waitForFunction(()=>/Nur noch drei Kerne/.test(document.querySelector('#film p').textContent)&&localStorage.getItem('heist2.film2')==='true')
-    await t.video(v=>{v.currentTime=v.duration-.3});await t.menu();await t.gone();assert(await page.$('dialog [data-id=see-film2]'));assert.deepEqual(t.errors,[])
+    await t.video(v=>{v.currentTime=v.duration-.3});await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film2]'));assert.deepEqual(t.errors,[])
   },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
@@ -175,4 +176,4 @@ const tests={
   }
 }
 await Promise.all(Object.entries(tests).filter(([n])=>!only||n===only).map(async([name,f])=>{await f();console.log(name+' ok')}))
-await browser.close()
+over=true;await browser.close()

@@ -1,4 +1,4 @@
-import {validate,RULES} from './engine.js'
+import {validate,create,RULES} from './engine.js'
 export function store(key,obj){
   try{localStorage.setItem('heist2.'+key,JSON.stringify(obj));return true}
   catch{return false}
@@ -21,9 +21,11 @@ export function decode(value){
   if(code.startsWith('PH2R-')){
     const valid=n=>Number.isSafeInteger(n)&&n>=0
     const {moves,ticks}=obj
+    const before=i=>!moves[i][0]&&moves.slice(0,i).every(m=>/^(mercy|strict|rest)$/.test(m[1])) // what is settled before the first step
+    const tired=n=>valid(n)&&moves.filter(m=>m?.[1]==='rest'&&m[2]===n).length===1&&(b=>b&&!b.back)(create(obj.level).guards[n])
     if(!valid(ticks)||ticks>5e6||!Array.isArray(moves)||moves.length>30000||
        moves.some((m,i)=>!Array.isArray(m)||m.length!==3||!valid(m[0])||m[0]>ticks||i&&m[0]<moves[i-1][0]||
-         !(m[1]==='cloak'||/^(wake|swap)$/.test(m[1])&&obj.level.rows.some(r=>r.includes('W'))||/^(mercy|strict)$/.test(m[1])&&!i&&!m[0]&&[1,2,3].includes(m[2])&&m[1]+m[2]!=='strict3'||m[1]==='use'&&valid(m[2])&&obj.level.rows[m[2]>>5]?.[m[2]%32]==='F'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
+         !(m[1]==='cloak'||/^(wake|swap)$/.test(m[1])&&obj.level.rows.some(r=>/[WZ]/.test(r))||/^(mercy|strict)$/.test(m[1])&&!i&&!m[0]&&[1,2,3].includes(m[2])&&m[1]+m[2]!=='strict3'||m[1]==='rest'&&before(i)&&tired(m[2])||m[1]==='use'&&valid(m[2])&&obj.level.rows[m[2]>>5]?.[m[2]%32]==='F'||m[1]==='pin'&&typeof m[2]==='string'&&m[2].length<=3||
            valid(m[1])&&valid(m[2])&&obj.level.rows[m[2]]?.[m[1]])))throw Error('Ungültiges Replay.')
     const rules=obj.rules??1
     if(!Number.isInteger(rules)||rules<1)throw Error('Ungültiges Replay.')
