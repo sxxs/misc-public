@@ -68,7 +68,7 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 #toast span{display:block}
 #toast .radio{color:var(--accent)}
 #toast span+span{margin-top:5px}
-#air{transition:opacity .7s}.cheering #air{opacity:.25}
+#air{transition:opacity .7s}.cheering #air{opacity:.25}.caught #air{opacity:.6;transition-duration:.15s}
 .cheering main,.cheering header,.cheering #toast{opacity:0;pointer-events:none;transition:opacity .3s}
 #glory{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:6}
 #glory h2{margin:0;font:italic 800 clamp(58px,12vw,150px)/.88 Cond,sans-serif;color:#fff;text-align:center;letter-spacing:.01em;text-shadow:0 0 26px #ffb126,0 0 80px #ff8a1ecc,0 5px 0 #a85800}

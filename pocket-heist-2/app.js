@@ -12,7 +12,7 @@ import {moments,moment,prepareMoment} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
 
-const V='2.14.0'
+const V='2.15.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -32,6 +32,7 @@ if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever 
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
+let hold=null,deaf=0 // the moment of being caught, and until when no tap reaches a button afterwards
 let movie=null // the film while it runs
 let between=null // the short moment between two missions, interlude.js
 const offered=new Set() // films that were tried since the page was loaded
@@ -182,6 +183,7 @@ function setup(next,mission=level,brief=false){
   welcome(false)
   between?.stop();between=null
   if(glory)uncheer()
+  hold=null;view.freeze(null);document.body.classList.remove('caught')
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
@@ -490,7 +492,8 @@ function digit(d){
 }
 // How large a success is celebrated: the very first mission and hard levels get everything.
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
-const great=()=>number(level)>=0?[0,2].includes(number(level)):g.guards.length>3||g.total>4||g.tick>60*60
+// Two harder versions get it as well, at the first win. Decided once per attempt, before the win is stored.
+const great=()=>g.great??=(n=>n<0?g.guards.length>3||g.total>4||g.tick>60*60:[0,2].includes(n)||[3,9].includes(n)&&harder[n]===level&&!read('schwer'+n,false))(number(level))
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>fitting(WORDS[number(level)]||'s3',level)
@@ -529,6 +532,23 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
+// The moment of being caught: the picture stands, one sees which guard it was and which drone. No time runs in the
+// simulation. A tap or a key shortens it, and R or the button for a restart goes on at once.
+function stand(){
+  const trap=g.result==='trap'
+  keys=[];push=[];input.stop();release()
+  hold={t:0,from:last,at:time,trap,drone:(trap?g.struck:g.watched)||g.player,guard:trap?null:g.seer}
+  view.freeze(hold);hold.end=hold.to?.9:.7
+  document.body.classList.add('caught')
+}
+function reveal(){hold=null;deaf=performance.now()+350;finish()}
+for(const kind of ['pointerdown','keydown','click'])window.addEventListener(kind,e=>{
+  if(!hold&&(kind!=='click'||performance.now()>deaf)||e.ctrlKey||e.metaKey||e.altKey)return
+  e.stopPropagation();e.preventDefault()
+  if(kind==='click'||e.repeat)return // the tap that shortened it must not press what appears under the finger
+  if(mode==='play'&&(e.key?.toLowerCase()==='r'||e.target.closest?.('[data-id=restart]'))){reveal();play(true)}
+  else hold.end=Math.min(hold.end,Math.max(.35,hold.t+.08)) // whoever taps all the time still sees it
+},true)
 // What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
 function caughtHint(){
   const gate=g.plugged.size>0?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
@@ -548,6 +568,7 @@ function finish(){
       store('runs',replays)
       if(num>=0)learn(num,win)
       if(win&&num>=0){
+        great()
         const hard=harder[num]===level
         if(hard?!read('won'+num,false):read('nurschwer'+num,false))store('nurschwer'+num,hard) // the normal version has a mark of its own
         store('won'+num,true)
@@ -746,7 +767,7 @@ function free(){ // or it belongs to the player, who looks around
 }
 let origin=null,held=null,hinted=false,since=0,rest=0
 const input=gestures(canvas,{
-  locked:()=>!!modal,
+  locked:()=>!!modal||!!hold,
   first:unlock,
   tap(x,y,p){
     if(briefing)return briefing.call||briefing.offer||begin()
@@ -891,7 +912,7 @@ function walk(){
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
 window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
-  if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
+  if(document.hidden&&!modal&&!movie&&!hold&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>{
   measure();view.resize()
@@ -899,7 +920,7 @@ window.onresize=()=>{
 }
 document.onfullscreenchange=()=>{
   top()
-  if(!document.fullscreenElement&&!leaving&&tablet&&mode==='play'&&!modal&&!movie&&!briefing)pause(true)
+  if(!document.fullscreenElement&&!leaving&&tablet&&mode==='play'&&!modal&&!movie&&!briefing&&!hold)pause(true)
   leaving=false
 }
 function update(){
@@ -946,7 +967,7 @@ function update(){
     if(event==='pin'&&!r)askPin()
   }
   g.events=[]
-  if(g.result){status();finish()}
+  if(g.result){status();g.result==='win'?finish():stand()}
 }
 let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
@@ -1019,8 +1040,9 @@ function frame(now){
     if(glory)celebrate(dt)
   }
   if(!modal){
-    const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
-    music(glory?'glory':briefing||between?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
+    if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
+    const running=(mode==='play'||mode==='replay')&&!briefing&&!glory&&!view.hold
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
@@ -1037,12 +1059,12 @@ function frame(now){
     }
     if(running){
       acc+=dt*60*speed
-      while(acc>=1&&!modal){update();acc--}
+      while(acc>=1&&!modal&&!hold){update();acc--}
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    view.draw(time,dt)
+    view.draw(view.hold?.at??time,dt)
   }else ambience(false,dt)
   requestAnimationFrame(frame)
 }
@@ -1066,7 +1088,7 @@ window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
-  camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view
 if(window.heist)window.heist.stuck=()=>stuck
