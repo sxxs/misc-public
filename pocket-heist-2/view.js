@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime} from './engine.js'
 import {Haze} from './haze.js'
 
 const images={}
@@ -616,6 +616,15 @@ function robot(g,p,x,y,time,hero){
     else{
       oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
       glow(x,y,90,58,cyan,.34)
+      // While cloaked, drain six lights along the near edge of the selection ring.
+      if(g.cloak){
+        const left=Math.ceil(6*g.cloak/cloakTime(g))
+        for(let j=0;j<6;j++){
+          const a=Math.PI*(j+.5)/6,u=x+48*cos(a),v=y+24*sin(a)
+          oval(u,v,6,4,'#06212b')
+          if(j<left)oval(u,v,4.5,3,'#ecffff')
+        }
+      }
     }
     if(other)c.globalAlpha=g.other.ducked?.7:1
     else if(g.cloak||g.hidden)c.globalAlpha=.55
@@ -625,15 +634,15 @@ function robot(g,p,x,y,time,hero){
     c.globalAlpha=1
     if(cos(a)>-.2&&bright)glow(x-24*sin(a),z+hop-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     if(s<2.6)hook(x,z,since(s,1.6,.9),Math.min(3,Math.floor(Math.max(0,s-.25)/.2)),time)
+    const h=z-97+sin(time*3)*3
     if(!other){
-      const h=z-97+sin(time*3)*3
       path([[x-11,h],[x+11,h],[x,h+10]]);fill(cyan)
       glow(x,h,27,19,cyan,.44)
       for(let i=0;i<g.keys;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,.85) // what she carries with her
-      if(g.alarm){
-        rect(x-28,h-13,56,5,'#0d161c')
-        rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
-      }
+    }
+    if(g.alarm&&g.watched===p.drone){
+      rect(x-28,h-13,56,5,'#0d161c')
+      rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
   }else if(p.asleep)sleeper(g,p,x,y,time)
   else{

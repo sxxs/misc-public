@@ -61,6 +61,25 @@ async function play(){
   await until(s=>s.player[0]===1&&s.player[1]===5,'tap flies there')
   assert.deepEqual(errors,[]);console.log('play ok')
 }
+async function signal(){
+  const {page,until,errors,picture}=await open(390,844)
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing')
+  await page.tap('[data-id=skip]');await until(s=>s.tick>0,'playing')
+  await page.tap('#cloak');await page.waitForSelector('#cloak.active')
+  await picture('tarnung')
+  await page.evaluate(()=>{const g=window.heist.game();g.noticed=true;g.cloak=0})
+  await page.tap('#cloak')
+  assert.match(await page.textContent('#toast'),/lädt die Tarnung nicht auf/)
+  await page.evaluate(()=>{
+    const g=window.heist.game(),b=g.guards[0]
+    g.other={drone:{t:'S',second:true,x:b.cx,y:b.cy},path:[],still:0}
+    g.giver={...g.player};g.awake=g.tick-300;g.alarm=39
+  })
+  await page.waitForSelector('dialog[open] [data-id=retry]')
+  assert.match(await page.textContent('dialog'),/andere Drohne war zu nah/)
+  await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
+  assert.deepEqual(errors,[]);console.log('signal ok')
+}
 async function edit(){
   const {page,touch,see,until,errors,picture}=await open()
   await page.tap('[data-id=editor]')
@@ -299,5 +318,5 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,edit,save,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,signal,edit,save,key,back,cheer,adapt,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

@@ -388,6 +388,17 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
+function caughtHint(){
+  if(g.result!=='caught')return '' // a replay can stop before the mission ends
+  const waiting=g.other&&g.watched===g.other.drone
+  if(g.contact)return waiting?'Die andere Drohne war zu nah an einer Wache.':
+    g.cloak?'So nah erkennt dich die Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
+  if(waiting)return 'Die andere Drohne war im Licht. Bring sie vor dem Wechsel in Deckung.'
+  if(g.other)return 'Du bist ins Licht geraten. Warte in Deckung, bis der Kegel vorbei ist.'
+  if(level.rows.some(row=>row.includes('G')))return 'Wachen sehen durch offene Tore. Du kannst sie wieder schließen.'
+  if(level.cloak!==false&&g.charge)return 'Warte in Deckung oder tarne dich vor dem nächsten Sichtkegel.'
+  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'
+}
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
@@ -406,7 +417,7 @@ function finish(){
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':level.cloak===false?'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. '+(level.rows.join('').includes('G')?'Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'Hinter einer Wache bist du sicher, bis sie sich dreht.')+'</p>':'<p>Nutze Deckung und warte, bis der Sichtkegel vorbei ist. Die Tarnung hat nur eine Ladung, jeder Kern lädt sie auf.</p>')+
+    (win?'<p class="said">Vera: „'+(said||briefingText(WORDS[num]||'s3'))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>'+caughtHint()+'</p>')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -690,7 +701,12 @@ window.addEventListener('keydown',e=>{
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
   else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
-  else if(!g.cloak){toast('Tarnung leer. Der nächste Kern lädt sie auf.');sound('nein',{volume:.5})}
+  else if(!g.cloak){
+    if(g.taken.size===g.total)toast('Tarnung leer. Kein Kern mehr übrig.')
+    else if(g.noticed)toast('Du wurdest gesehen. Der nächste Kern lädt die Tarnung nicht auf.')
+    else toast('Bleib ungesehen. Dann lädt der nächste Kern die Tarnung auf.')
+    sound('nein',{volume:.5})
+  }
 }
 // A quick swipe is one field. Only a finger that stays, or rests, flies on.
 function holding(){return performance.now()-since>210||rest>4}
