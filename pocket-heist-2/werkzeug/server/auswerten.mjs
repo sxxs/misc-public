@@ -20,7 +20,7 @@ function fly(f){ // null: the map or the rules are not the same any more, or it 
   const g=create(level,f.rules);let i=0
   for(;;){
     while(f.moves[i]?.[0]===g.tick){const [,x,y]=f.moves[i++];action(g,x,y)}
-    if(g.tick>=f.ticks||g.result)break
+    if(g.tick>=f.ticks||g.result||g.pinPrompt)break // at a lock without a PIN the time stands still
     step(g)
   }
   return g.tick===f.ticks&&(g.result||'quit')===f.end?g:null

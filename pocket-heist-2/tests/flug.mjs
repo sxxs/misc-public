@@ -73,5 +73,12 @@ try{
   writeFileSync(dir+'/fluege.jsonl',rows().map(r=>JSON.stringify(r)).join('\n'))
   const all=execFileSync('node',[here('auswerten.mjs'),dir+'/fluege.jsonl','1']).toString();console.log(all.replace(/#PH2R-\S+/g,'#PH2R-…'))
   assert.match(all,/3 Flüge in 2 Sitzungen/);assert.match(all,/#PH2R-/);assert.match(all,/2 Flüge nicht nachgeflogen/) // the invented one and the win without a flight
+  { // invented: waits at the lock for ever, the evaluation must not wait with it
+    const l=missions[2],g=create(l)
+    for(const [t,x,y] of solve(l,[[15,6]],2)){while(g.tick<t&&!g.result)step(g);action(g,x,y)}
+    while(!g.pinPrompt&&!g.result)step(g)
+    assert(g.pinPrompt);writeFileSync(dir+'/schloss.jsonl',JSON.stringify({...one,day:'2026-01-01',mission:'3',map:mark(l),end:'quit',ticks:g.tick+500,moves:g.log}))
+    assert.match(execFileSync('node',[here('auswerten.mjs'),dir+'/schloss.jsonl','3'],{timeout:20000}).toString(),/1 Flüge nicht nachgeflogen/)
+  }
   assert.equal(said,'');console.log('flug ok')
 }finally{await browser?.close();server.kill()}
