@@ -499,7 +499,7 @@ async function swipe(){ // a quick swipe is one field, a resting finger flies on
   const again=async()=>{await wait(300);if(!await page.$('dialog[open]'))await page.tap('[data-id=pause]');await page.waitForSelector('dialog[open]');await wait(300)
     await page.tap('dialog [data-id=retry],dialog [data-id=restart]');await until(s=>s.tick>0&&s.tick<200,'again');await wait(300)}
   for(const ms of [40,90,140]){
-    for(const s of [-1,1])assert.equal(await far(ms,1,s),1,'one field after '+ms+' ms')
+    for(const s of [1,-1])assert.equal(await far(ms,s,s),1,'one field after '+ms+' ms') // to the right and back, a crate stands in the other corner
     await again() // before the guard comes
   }
   let most=0 // whichever way is free
