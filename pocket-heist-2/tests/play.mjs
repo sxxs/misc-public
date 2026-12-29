@@ -697,7 +697,7 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
 // The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
 {
   const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
-  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,1,1,2,0])
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0])
   for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
     assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
     const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])

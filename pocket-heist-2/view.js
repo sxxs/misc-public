@@ -1107,7 +1107,7 @@ function bedding([a,b]){
   c.drawImage(images.decke,x-r,y-11-r,2*r,2*r)
   glow(x+8,y-20,96,54,'#ffa860',.2)
 }
-// A room behind a pane (werkzeug/spuren.py). A guard lies on the bench with pale eyes, an arm comes out of the dark, puts the red
+// A room behind a pane (werkzeug/spuren.py). A guard sleeps on the bench, an arm comes out of the dark, puts the red
 // part on its face, and the eyes are red. s: seconds since it began, below 0 nothing happens. After a while the lamp fails, and
 // when it burns again everything lies there as before.
 const SHOP={on:3.1,out:13.5,again:25,end:27}
@@ -1120,10 +1120,11 @@ function workshop([a0,b0],s,t){
   const pane=[P(-.885,.06,.47),P(.885,.06,.47),P(.885,.06,1.675),P(-.885,.06,1.675)],[lx,ly]=P(.01,-.159,1.062)
   c.save();path(pane);c.clip()
   const near=soft(since(s,0,2.1)),press=soft(since(s,2.6,.45)),gone=soft(since(s,3.7,1.7)) // it comes, puts it on, goes
-  const shut=Math.min(1,Math.abs((t%4.7)-.2)/.12),open=.72*(shut<1?Math.max(.08,shut):1)
+  const breath=.6+.4*sin(t*1.3)
   const on=s>=2.9&&!fresh
-  if(!on)for(const [a,b,z] of [[-.032,-.043,.844],[.13,-.131,.844]]){ // pale: awake, but nobody is at home
-    const [u,v]=P(a,b,z);glow(u,v,15,15,'#cfe9e4',.4*open);oval(u,v,5.2,6.6*open,'#dcefe9')
+  if(!on)for(const [a,b,z] of [[-.032,-.043,.844],[.13,-.131,.844]]){ // asleep like every guard that ran out: two closed arcs, breathing
+    const [u,v]=P(a,b,z);glow(u,v,13,8,'#8fc9d4',.05*breath)
+    c.beginPath();c.ellipse(u,v-1.5,5.6,4.4,0,.12*Math.PI,.88*Math.PI);c.globalAlpha=.55+.4*breath;stroke('#c4f0f6',2.1);c.globalAlpha=1
   }
   if(s>=0&&s<5.6){
     const way=wrap(1.5*(1-near)+.12*(1-press),-.9*(1-near)-.10*(1-press),.7*(1-near)+.07*(1-press)+.05*sin(t*2.3)*(1-near)),back=wrap(1.5*gone,-.9*gone,.55*gone)

@@ -220,7 +220,7 @@ const plus=(m,x,y,t)=>({...m,rows:m.rows.map((r,i)=>i===y?r.slice(0,x)+t+r.slice
 export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
   // A key that is locked in keeps working: the gate on the right hangs on the socket in the small room, so one key stays
   // there behind the closed door. Six times in or out, 15 states, none without a way.
-  6:{name:'Zwei Schlüssel, drei Tore', cloak:false, kind:[[15,2]], links:[[10,2,2,1]], rows:[
+  6:{name:'Zwei Schlüssel, drei Tore', cloak:false, links:[[10,2,2,1]], rows:[
     ' ...  ...*#H...*',
     ' .F.  ..k.#...B.',
     ' ...  ....G..B.6',
