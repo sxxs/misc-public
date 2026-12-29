@@ -309,7 +309,12 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     assert(await page.isHidden('[data-id=swap]'))
     await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
     await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
-    await tap(11,8);await page.waitForFunction(()=>window.heist.game().other);assert.match(await page.textContent('#toast'),/Umschalten/)
+    // When already adjacent the tap wakes her immediately. The hint and the
+    // switch appear on the next game update. Neither should erase Vera's words.
+    await tap(11,8);await page.waitForSelector('[data-id=swap]:visible')
+    assert.match(await page.textContent('#toast .hint'),/Umschalten/)
+    assert.match(await page.textContent('#toast .radio'),/Warum hältst du an/)
+    await picture('funk'+w)
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)

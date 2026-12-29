@@ -29,21 +29,23 @@ let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index
 let glory=null,said=''
 let movie=null // the film while it runs
 const offered=new Set() // films that were tried since the page was loaded
-let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
+let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
-let hinting=false // what she says is a hint: that has to be read to the end
-let later=null // a small message that waits until Vera's hint is over, for those who read it
-function toast(s,ms=2900,hint=false){
-  if(!hint&&s&&time<talk&&hinting){later={s,ms,at:time};return}
-  later=null
-  clearTimeout(notice)
-  $('#toast').textContent=s
-  notice=setTimeout(()=>$('#toast').textContent='',ms)
+// Two lines that never erase each other: what Vera says over the radio, and below it a word about the controls. A new
+// message only replaces the one on its own line, and every line goes by its own time.
+function toast(s,ms=2900,line='hint'){
+  const box=$('#toast')
+  if(!s){box.replaceChildren();return}
+  box.querySelector('.'+line)?.remove()
+  const text=document.createElement('span')
+  text.className=line;text.textContent=s
+  line==='radio'?box.prepend(text):box.append(text)
+  setTimeout(()=>text.remove(),ms)
 }
 let talk=0 // until when Vera speaks during a mission
 function radio(id,place){ // she says something without stopping the game, and what she means is marked
   const text=briefingText(id),long=Math.max(texts.find(b=>b.id===id).time,2.5+text.length*.055)
-  speak(id,0,true);hinting=/^h?p\d/.test(id);toast('Vera: „'+text+'“',long*1000+900,true)
+  speak(id,0,true);toast('Vera: „'+text+'“',long*1000+900,'radio')
   talk=time+long;if(place)view.hint={...place,from:time,until:time+long+4}
 }
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
@@ -315,8 +317,7 @@ function begin(){
   hud();sound('start')
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.')
-    clearTimeout(notice);notice=setTimeout(()=>$('#toast').textContent='',5200)
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
     store('intro2',true)
   }
   greet()
@@ -865,7 +866,7 @@ function update(){
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
-    if(event==='wake')toast(r?'':'Sie wacht auf! Mit „Umschalten“ fliegst du sie.')
+    if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
     if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
     if(event==='pin'&&!r)askPin()
   }
@@ -937,7 +938,6 @@ function frame(now){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
-    if(later&&time>=talk+.3){const {s,ms,at}=later;later=null;if(time-at<6)toast(s,ms)}
     if(glory)celebrate(dt)
   }
   if(!modal){
