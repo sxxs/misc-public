@@ -33,7 +33,7 @@ let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
 // Two lines that never erase each other: what Vera says over the radio, and below it a word about the controls. A new
 // message only replaces the one on its own line, and every line goes by its own time.
-function toast(s,ms=2900,line='hint'){
+function toast(s,ms=Math.max(2900,1200+s.length*48),line='hint'){ // a long one stays longer
   const box=$('#toast')
   if(!s){box.replaceChildren();return}
   box.querySelector('.'+line)?.remove()
@@ -471,12 +471,11 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
 },true)
 // What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
 function caughtHint(){
-  const gate=g.plugged.size>0
+  const gate=g.plugged.size>0?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
   if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
-    gate?'Die wartende Drohne stand im Licht. Wachen sehen auch durch offene Tore.':'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'
+    'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'+gate
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
-  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':
-    level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':'')
+  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate||(level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':''))
 }
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
