@@ -73,10 +73,13 @@ function hud(){
   main.className=edit||preview?'':briefing?'briefed':'playbar'
   document.body.classList.toggle('flying',main.className==='playbar') // on a phone everything that is not needed goes
   if(briefing){
-    main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+
-      (briefing.offer?'<div class="ways">'+btn('dial-#','phone','Das Telefon öffnen','Telefon')+btn('skip','fast-forward','Ohne Anruf losfliegen','Los')+'</div>':
-      briefing.call||briefing.short?btn('skip','fast-forward',briefing.call?'Auflegen und losfliegen':'Weiterfliegen',briefing.call?'Auflegen':'Los'):
-      '<div class="ways">'+btn('dial-#','phone','Ausführliche Erklärung anrufen','Genauer, bitte')+btn('skip','fast-forward','Briefing überspringen','Los')+'</div>')+'</section>'+
+    const actions=briefing.offer?btn('dial-#','phone','Telefon öffnen','Telefon')+btn('skip','fast-forward','Los ohne Anruf','Los'):
+      briefing.call?btn('skip','phone','Auflegen und losfliegen','Auflegen'):
+      (briefing.short?'':btn('dial-#','phone','Genauer, bitte – Vera anrufen','Genauer, bitte'))+
+      btn('skip','fast-forward',briefing.short?'Los – weiterfliegen':'Los – Briefing überspringen','Los','launch')
+    main.innerHTML='<section class="vera" aria-label="Funkspruch von Vera">'+
+      '<div class="monitor" aria-hidden="true"><canvas width="528" height="396"></canvas></div>'+
+      '<p aria-live="polite" aria-atomic="true"></p><div class="ways">'+actions+'</div></section>'+
       (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6',listening()===undefined?undefined:'Wache'],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"'+(k==='6'&&briefing.hot?' class="new"':'')+'><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
     return
   }
