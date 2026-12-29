@@ -593,7 +593,7 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
   // Straight to the last card, without having seen the others: from the editor, and from the first card.
   await page.tap('[data-id=editor]');await page.evaluate(()=>document.querySelector('[data-id=draft],[data-id=current]')?.click());await page.waitForSelector('.tools');await page.tap('[data-id=help]');await arrives(page,8)
   assert.equal(await page.evaluate(()=>window.heist.guide().topic),'bauen');const {n}=await state(page);await wait(page,400);assert((await state(page)).n!==n,'the picture moves');await page.tap('dialog [data-id=close]')
-  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,7)
+  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,8)
   // The small scenes obey the rules: nobody is caught in them, and what they show does happen.
   const ends=await page.evaluate(async()=>{
     const {scenes}=await import('./help.js'),{create,step,positionGuards}=await import('./engine.js'),out={}
