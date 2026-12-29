@@ -325,3 +325,17 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
 #title .by{font:700 clamp(13px,min(2.5vw,4vh),25px)/1 Cond;letter-spacing:.26em;margin:0 0 .5em .26em;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .sub{font:700 clamp(19px,min(4.6vw,6.4vh),44px)/1 Cond;letter-spacing:.08em;margin:.35em 0 0;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .tap:active{filter:none} /* a filter would shrink the area under the finger, and the tap is lost */
+/* The short moments between two missions (interlude.js). */
+#moment{position:fixed;inset:0;z-index:20;display:grid;place-items:center;touch-action:none;cursor:pointer}
+#moment.over{opacity:0}
+#moment.kasten{background:#000}
+#moment>div{position:relative;aspect-ratio:3/2;width:min(100vw,150vh);width:min(100vw,150dvh)}
+#moment img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#moment img+img,#moment.empty img:first-child{visibility:hidden}#moment.empty img+img{visibility:visible}
+#moment p{position:absolute;left:50%;bottom:calc(7% + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:5px 14px;border-radius:6px;background:#04090fb0;color:#fff;font-weight:600;font-size:clamp(18px,2.6vw,30px);line-height:1.3;text-align:center;text-wrap:balance}
+#moment p:empty{display:none}
+#moment b{position:absolute;top:calc(9% + env(safe-area-inset-top));left:0;right:0;padding:0 12px;text-align:center;font:500 clamp(18px,3vw,32px) Mono,monospace;letter-spacing:.16em;color:#bff3ea;text-shadow:0 0 18px #44ffd080;transition:opacity .4s}
+#moment.light b{opacity:0}
+@media(orientation:portrait){#moment.kasten p{bottom:auto;top:calc(50% + 33.4vw + 14px)}}
+header,main{transition:opacity .5s}
+.searching header,.searching main,.searching #toast{opacity:0;pointer-events:none}.searching #air{opacity:0}

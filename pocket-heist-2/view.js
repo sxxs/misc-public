@@ -1,5 +1,6 @@
 import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder} from './engine.js'
 import {Haze, lamp} from './haze.js'
+import {LIGHT} from './interlude.js'
 
 const images={}
 export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...Array.from({length:16},(_,i)=>'zwei'+i),'leer14','haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...Array.from({length:11},(_,i)=>'rueck'+(i+3)),...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
@@ -1287,8 +1288,30 @@ export class View {
       else{c.globalAlpha=.24+.2*sin(t*1.6+u*50);oval(x,y,n*1.4+.3,n*1.4+.3,u>.83?'#ffc36d':'#bbebff')}
     }
     c.globalAlpha=1
+    if(this.search)this.seek(this.search,t)
     if(this.stick)this.lever(this.stick)
     this.haze.draw(this,t,dt)
+  }
+  // Vera looks for cores: the map lies in the dark, every core is a blurred warm spot that becomes sharp, the last one a good
+  // moment after the others. Then the light goes on. Works with every map, also with cores in the back of a guard.
+  seek(s,t){
+    const g=this.game,W=this.width,H=this.height,still=matchMedia('(prefers-reduced-motion:reduce)').matches
+    s.cores??=[...g.objects.filter(p=>p.t==='*').map(p=>[...iso(p.x,p.y),-39]),...g.guards.flatMap(b=>[...b.back||''].filter(k=>k==='*').map((_,i,all)=>{const [x,y]=iso(b.cx,b.cy);return [x+(i-(all.length-1)/2)*35,y,-104]}))].sort((a,b)=>a[0]-b[0])
+    const n=s.cores.length,dark=.94*(1-soft(since(s.t,LIGHT,.8))),size=Math.max(this.scale,.42)
+    rect(0,0,W,H,'rgba(2,9,14,'+dark+')')
+    s.found=0
+    for(const [i,[a,b,h]] of s.cores.entries()){
+      const from=.5+(i<n-1?.7*i/Math.max(1,n-2):1.75),x=a*this.scale+this.x,y=(b+h)*this.scale+this.y,near=since(s.t,from-.4,.6)
+      const u=since(s.t,from,1.35),k=still?+(u>.5):soft(u),r=1-k
+      if(!near)continue
+      if(k>.9)s.found++
+      c.globalAlpha=near*(dark/.94)
+      const p=x+r*26*sin(t*1.3+i*2)*!still,q=y+r*14*cos(t*1.7+i)*!still
+      glow(p,q,(46+96*r)*size,(42+84*r)*size,'#ff8a1e',.62-.2*r);glow(p,q,(22+66*r)*size,(24+54*r)*size,'#ffc247',.8-.35*r)
+      c.globalAlpha*=k*k;small(p,q,'*',1,1.75*Math.max(this.scale,.36))
+      if(u<1&&k>.6)oval(x,y,(90-52*k)*size,(90-52*k)*size,null,'#ffd98a',1.6) // got it
+      c.globalAlpha=1
+    }
   }
   // The other drone is outside the picture: her face at the edge, a tap there switches to her.
   friend(o,t){
