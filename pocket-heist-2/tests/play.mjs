@@ -10,7 +10,7 @@ import {createRequire} from 'node:module'
 globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 
 const paths=[
-  [[1,4],[6,1],[8,8],[10,2]],
+  [[0,5],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[14,0]],
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
   [[2,13],[3,1],[8,7],[13,1],[9,14]],
@@ -64,6 +64,18 @@ function replayed(g){
     step(replay)
   }
   assert.deepEqual(replay,g)
+}
+// Sektor Null: tap the first core at any tick in the first ten seconds.
+// Leave a second to look around after collecting it, without spending the cloak.
+for(let tick=0;tick<600;tick++){
+  const g=create(missions[0])
+  g.tick=tick
+  assert(action(g,...paths[0][0]))
+  assert(g.path.length>1)
+  while(g.path.length&&!g.result)step(g)
+  assert.equal(g.taken.size,1)
+  for(let i=0;i<60&&!g.result;i++)step(g)
+  assert(!g.result&&!g.wary&&g.charge,'unsafe first pickup at tick '+tick)
 }
 paths.forEach((way,i)=>testMission(missions[i],way))
 for(const i in harder){

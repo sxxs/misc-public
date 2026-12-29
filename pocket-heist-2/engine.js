@@ -2,13 +2,14 @@
 // (0–3) or a stationary scanner (4–7), starting at the corresponding heading.
 export const dirs = [[1,0],[0,1],[-1,0],[0,-1]]
 export const missions = [
+  // The left core teaches tapping and routing around a crate before the first timed crossing.
   {name:'Sektor Null', rows:[
     '   .....   ',
     '  ....*..B.',
     ' ...##....E',
     '.......##..',
-    '.*..5......',
-    '...#......T',
+    '....5......',
+    '*..#......T',
     '.B.#...0...',
     '.....##..B.',
     '..B.....*..',
