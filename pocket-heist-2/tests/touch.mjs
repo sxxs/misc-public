@@ -47,18 +47,18 @@ async function play(){
   await page.tap('[data-id=ride]')
   assert((await see()).following)
   await page.waitForTimeout(1500)
-  // Drag with one finger: the thief flies up right until the finger is lifted.
+  // Drag with one finger: the thief flies down right until the finger is lifted.
   const start=await see()
-  await touch('touchStart',[600,500]);await touch('touchMove',[620,490]);await touch('touchMove',[650,475])
-  s=await until(s=>s.player[1]<=start.player[1]-1.4,'stick moves the thief')
+  await touch('touchStart',[600,500]);await touch('touchMove',[620,510]);await touch('touchMove',[650,525])
+  s=await until(s=>s.player[0]>=start.player[0]+1.4,'stick moves the thief')
   await picture('stick')
   assert(s.following)
   await touch('touchEnd')
   await page.waitForTimeout(700);const c=await see();await page.waitForTimeout(400);assert.deepEqual((await see()).player,c.player,'stops after the finger is gone')
-  // A tap on a field: back to following, and there.
-  const [x,y]=await page.evaluate(()=>window.heist().where(1,5))
+  // A tap on the first core, on the crystal itself: around the crate, and it is taken.
+  await page.tap('[data-id=fit]');await still();const [x,y]=await page.evaluate(()=>{const v=window.heist().where(0,5);return [v[0],v[1]-40*window.heist.view.scale]})
   await page.touchscreen.tap(x,y)
-  await until(s=>s.player[0]===1&&s.player[1]===5,'tap flies there')
+  s=await until(s=>s.taken===1,'tap flies there');assert(s.following);assert.deepEqual(s.player,[0,5])
   assert.deepEqual(errors,[]);console.log('play ok')
 }
 async function edit(){

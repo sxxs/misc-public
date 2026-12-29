@@ -54,11 +54,5 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `node tests/play.mjs` löst alle dreizehn Missionen und die schwereren Fassungen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
 - `node tests/film.mjs <Adresse> [Bilderordner]` prüft die Filme und die Reihenfolge der Missionen im Browser: einmal, überspringbar, nie im Weg.
+- `node tests/story.mjs` prüft ohne Browser die Liste der Filme (Reihenfolge, Platz im Spielstand-Code, Datei, Untertitelzeiten) und ob es zu jedem Funkspruch eine Aufnahme gibt. Es druckt, was man Mission für Mission zu lesen und zu hören bekommt.
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.
-
-### Vor einer neuen Mission
-
-- Was lernt man beim ersten eigenen Versuch? Was sieht man auch dann, wenn man Veras Erklärung überspringt? Ein Beispiel ist die leere Wache. Die drei Felder am Haken verraten, was hineinpasst. Vera darf davon abraten. Die Bedienung muss trotzdem stimmen.
-- `node tests/story.mjs` prüft Filmreihenfolge, Spielstand, Dateien und Untertitelzeiten. Die Liste zeigt je Mission die drei regulären Funksprüche getrennt, mit Wortzahl, längster Einblendung und Dauer. Niemand muss alle drei lesen. Ein Film gilt auch dann als erledigt, wenn man ihn überspringt.
-- `node tests/opening.mjs <Adresse>` misst mit Playwright auf 390 × 844 die Vorschau, den ersten Funkspruch, den Flug und den ersten Tipp auf einen Kern. Gezählt werden am Mittelpunkt erreichbare Schaltflächen und durch Leerraum getrennte Wörter im gerenderten HTML, einschließlich Zahlen. Beschriftungen im Bild fehlen. Der Vorspann gilt als gesehen. Die Ticks zählen nur die Simulation, keine Ladezeiten.
-- Bei Änderungen dieselbe Strecke vorher und nachher vergleichen. Warten auf eine Patrouille gehört zum Spielen. Warten auf einen Knopf, der schon da ist und noch nicht reagiert, gesondert untersuchen.
