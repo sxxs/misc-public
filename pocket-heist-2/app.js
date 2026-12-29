@@ -5,7 +5,7 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -14,7 +14,7 @@ import texts from './briefings.js'
 import proben from './proben.js'
 import {guide} from './help.js'
 
-const V='2.17.1'
+const V='2.18.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -26,7 +26,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
-const store=(k,v)=>{if(probe()>=0&&k!=='sound')return false;const done=keep(k,v);noted(k);return done}
+const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -66,7 +66,7 @@ let leaving=false
 function top(){
   $('header').innerHTML='<button data-id="title" class="brand" aria-label="Einheit Eins, zum Startbildschirm"><img alt="" src="logo.svg?v=2">EINHEIT <b>EINS</b></button>'+
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Level bauen'],['replays','clapperboard','Meine Flüge']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
-    '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
+    '<div class="settings">'+btn('settings','settings','Einstellungen','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
     (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
   $('nav button.active').setAttribute('aria-current','true')
 }
@@ -182,14 +182,19 @@ function show(id,title,html,close=true){
 }
 function dismiss(){ // another version may have been chosen in the list of missions: then its map is the one to be seen
   const list=modal==='missions',next=modal==='card'&&then
+  if(modal==='settings'){hush();if(briefing)briefing.spoken=false} // she goes on where she was
+  const back=modal==='settings'&&came
   hide()
+  if(back)return back()
   if(next)next()
   if(list&&mode==='preview'&&$('#title').hidden&&suited(level)!==level)setup('preview',suited(level))
 }
 const firm=()=>modal==='end'||modal==='found' // these want an answer
 dialog.addEventListener('cancel',e=>{e.preventDefault();if(!firm())dismiss()})
+let pressed=null // a mouse that let go of a slider outside did not tap beside the dialog
+dialog.addEventListener('pointerdown',e=>pressed=e.target)
 dialog.addEventListener('click',e=>{
-  if(e.target!==dialog||firm()||modal==='card'&&then)return // the offered card comes only once: a stray tap beside it does not take it away
+  if(e.target!==dialog||pressed!==dialog||firm()||modal==='card'&&then)return // the offered card comes only once: a stray tap beside it does not take it away
   const r=dialog.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
 })
@@ -221,6 +226,7 @@ function setup(next,mission=level,brief=false){
   }
   const run=next==='play'||next==='replay'
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
+  front()
   if(brief)queue.push(()=>briefing=new Briefing(level,view))
   if(own)queue.push(offer)
   if(!following()&&run)view.follow(view.natural)
@@ -254,7 +260,7 @@ function welcome(on){
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Meine Flüge','Meine Flüge','clean')+'</div>'+
-    '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
+    '<div class="corner">'+btn('settings','settings','Einstellungen','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
 }
 // The game adapts. last: how the last three missions went that were new, 1 for a win at the first try (`even` in saves up to
 // 2.13); with two of them the next mission comes in its harder version. seen: how often the guards had noticed somebody in such
@@ -393,7 +399,8 @@ function begin(){
   hud();sound('start')
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. '+(pilot?'Hoch wischen: vorwärts. Zur Seite: drehen.':'Finger ziehen: lenken.')+' Zwei Finger: umsehen.':
+      (pilot?'Klicken: hinfliegen. Pfeil hoch: vorwärts. Links und rechts: drehen.':'Klicken oder Pfeiltasten: fliegen.')+' Mit der Maus ziehen: umsehen.',5200)
     store('intro2',true)
   }
   greet()
@@ -439,7 +446,7 @@ const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='f
 function met(){
   const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
   const has=t=>known.some(m=>m.rows.join('').includes(t))
-  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,next:last+1,
+  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,pilot,next:last+1,
     call:read('angerufen',false)||missions.some((m,i)=>failed(i)||read('angebot'+i,false)),hard:+(Object.keys(harder).filter(i=>i<=last).at(-1)??-1)+1}
 }
 function subject(){ // during a mission the help opens at what the drone stands in front of
@@ -627,13 +634,47 @@ function finish(){
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
 }
 function pause(fell=false){
+  paused=fell
   const flies=mode==='play'&&!testing,own=flies&&harder[number(level)]===level&&(tips().given>1||stuck.all>180) // whoever is stuck there may have the other one
   show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
     (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
-    btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
+    btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
 }
+// ---- settings. How loud things are, and one of two ways to fly. Closed, they lead back to where one was, also into the pause.
+const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
+let paused=false,came=null,quiet=0
+const ton=(id,cls)=>btn(id,audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten',cls)
+function settings(again=false){
+  if(!again)came=modal==='pause'?()=>pause(paused):null
+  hush();fetchVoice('0a')
+  const slider=(k,label)=>'<label>'+label+'<input type="range" min="0" max="100" data-laut="'+k+'" value="'+laut[k]+'" style="--v:'+laut[k]/100+'"></label>'
+  const tile=(id,k,name,text,on)=>'<button data-id="'+id+'" class="pick" role="radio" aria-checked="'+on+'">'+icon(k)+'<b>'+name+'</b><small>'+text+'</small></button>'
+  show('settings','Einstellungen','<div class="wishes"><div>'+slider('musik','Musik')+slider('vera','Vera')+slider('klang','Geräusche')+ton('sound')+'</div>'+
+    '<div><h3 id="steuerung">Steuerung</h3><div role="radiogroup" aria-labelledby="steuerung">'+
+    tile('stelle','crosshair','Zur Stelle fliegen','Tippe auf ein Feld. Oder wische dorthin, wohin sie fliegen soll.',!pilot)+
+    tile('drohne','navigation','Wie eine Drohne','Hoch wischen: vorwärts. Zur Seite: Sie dreht sich. Runter: rückwärts. Tippen geht auch.',pilot)+'</div>'+
+    btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div>')
+}
+function hearing(yes){ // sound on or off
+  enable(yes);store('sound',yes)
+  if(yes){unlock();if(!$('#title').hidden)firstPiece()}
+  if(modal==='settings')$('dialog [data-id=sound]').outerHTML=ton('sound')
+}
+function fly(how){
+  pilot=how==='drohne';store('steuerung',how);front()
+  for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-checked',b.dataset.id===how)
+}
+dialog.addEventListener('input',e=>{
+  const k=e.target.dataset.laut
+  if(!k)return
+  laut[k]=+e.target.value;e.target.style.setProperty('--v',laut[k]/100)
+  store('laut',laut);loudness(laut)
+  if(!audioEnabled())hearing(true) // whoever moves it wants to hear something
+  if(k==='vera'&&!speaking())speak('0a',.25,true,2.5)
+  if(k==='klang'&&performance.now()>quiet){quiet=performance.now()+450;sound('schalter')}
+})
 // The hints that were given can be heard again, the last one first.
 let turn=0
 function tip(){
@@ -669,7 +710,10 @@ document.addEventListener('click',async e=>{
   }
   if(id.startsWith('see-')){if(!cinema(id.slice(4),options))options();return}
   switch(id){
-    case 'sound':case 'mute':enable(!audioEnabled());store('sound',audioEnabled());top();if(id==='mute')pause();if(!$('#title').hidden)welcome(true);break
+    case 'sound':case 'mute':hearing(!audioEnabled());if(id==='mute')pause(paused);break
+    case 'settings':settings();break
+    case 'stelle':case 'drohne':fly(id);break
+    case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);fly('stelle');settings(true);break
     case 'full':
       if(phone){
         install()
@@ -839,7 +883,8 @@ const input=gestures(canvas,{
     if(mode==='play'&&p.touch){origin={x,y};view.stick={x,y,dir:-1};return true}
     return false
   },
-  move(x,y){
+  move(x,y,when){
+    if(origin&&pilot)return steer(x,y,when)
     if(origin){
       const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy)
       if(d>62){origin.x+=dx*(1-62/d);origin.y+=dy*(1-62/d)} // the stick follows a long thumb
@@ -861,12 +906,50 @@ const input=gestures(canvas,{
   },
   cancel(){ // a second finger came down: what the first one did was not meant
     if(held?.changed){editor.undo(true);editor.future=[];refresh()}
+    if(origin?.side&&performance.now()-origin.at<300)veer(-origin.side)
     release()
   },
   hover(x,y){view.hover=x==null||mode==='replay'||briefing?null:mode==='edit'?view.pick(x,y):view.target(x,y)},
   pan(dx,dy){if(!briefing){view.pan(dx,dy);view.hover=null;free()}},
   pinch(k,x,y,wheel){if(!briefing){view.zoom(k,x,y,wheel);free()}}
 })
+// ---- „Wie eine Drohne“: she has a front, one of the four directions of the grid. Only the picture and the hand know it: a turn
+// costs no time in the simulation and is not in the replay. After a tap she looks where she flew last.
+let pilot=read('steuerung','')==='drohne'
+const noses=new WeakMap(),steered=new WeakSet() // drone -> direction; fields she was steered to do not turn her, so she can fly backwards
+const toward=(p,q)=>Math.round(Math.atan2(q.y-p.y,q.x-p.x)*2/Math.PI)&3
+function nose(p=g.player){ // in the beginning away from the camera, then left is left
+  if(!noses.has(p))noses.set(p,p.second&&g.giver?toward(p,g.giver):[3,2,0,1].find(d=>!solid(g,p.x+dirs[d][0],p.y+dirs[d][1]))??3)
+  return noses.get(p)
+}
+function look(){
+  for(const [p,path] of [[g.player,g.path],...(g.other&&(g.two||g.tick-g.awake>125)?[[g.other.drone,g.other.path]]:[])]){
+    const q=path[0];nose(p)
+    if(q&&!steered.has(q)&&Math.hypot(q.x-p.x,q.y-p.y)>.01)noses.set(p,toward(p,q))
+  }
+}
+function front(){view.noses=pilot&&mode==='play'?noses:null;if(view.noses)look()}
+function veer(side){ // 1: to her right
+  if(mode!=='play'||g.result)return
+  const q=g.path[0]
+  if(q&&!steered.has(q)){action(g,q.x,q.y);steered.add(q)} // on the way to a field that was tapped: she stops at the next one
+  noses.set(g.player,nose()+side&3);ride();sound('drehen',{volume:.6})
+}
+// The thumb: up and down fly, a move to the side is one turn, however long. The stick begins anew where the finger is then:
+// from there up flies on, and after a short rest further to the side turns her once more.
+function steer(x,y,now){ // now: when the finger moved, a slow picture must not look like a rest
+  if(origin.side&&(x-origin.x)*origin.side>=Math.abs(y-origin.y)&&now-origin.at<220)Object.assign(origin,{x,y,at:now})
+  const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy),was=push[0]
+  push=[];rest=0
+  if(Math.abs(dx)>Math.abs(dy)*(was?1.3:1)){
+    if(d>20){veer(Math.sign(dx));Object.assign(origin,{x,y,side:Math.sign(dx),at:now})}
+  }else if(d>17){
+    push=[dy<0?3:1];origin.side=0
+    if(d>40){origin.x+=dx*(1-40/d);origin.y+=dy*(1-40/d)}
+  }
+  view.stick={x:origin.x,y:origin.y,dir:push.length?3-push[0]:origin.side?2-origin.side:-1}
+  if(push.length&&push[0]!==was){since=performance.now();ride();walk()}
+}
 function release(){
   origin=null;held=null;push=[];view.stick=null
   view.marked=editor&&mode==='edit'?editor.marked:null
@@ -924,6 +1007,7 @@ window.addEventListener('keydown',e=>{
     if(mode==='preview')return
     if(mode==='play'){
       if(k===' ')cloak()
+      else if(pilot&&controls[k]%2===0)veer(controls[k]?-1:1)
       else{keys.push(k);walk()}
     }
   }
@@ -943,11 +1027,12 @@ function walk(){
   if(mode!=='play'||g.path.length>1&&!keys.length&&!push.length)return
   // The thumb may point between two directions: a wall is passed along the other one.
   const p=g.path[0]||g.player
-  for(const d of keys.length?[controls[keys.at(-1)]]:push){
+  for(let d of keys.length?[controls[keys.at(-1)]]:push){
+    if(pilot)d=nose()+(d===1?2:0)&3 // forwards or back
     const x=p.x+dirs[d][0],y=p.y+dirs[d][1]
     if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return // it is just falling asleep: watch
     if(at(level,x,y)==='W'&&!g.awake&&time-asked>3){wake();return}
-    if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);ride();return}
+    if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);if(pilot&&g.path.length)steered.add(g.path.at(-1));ride();return}
   }
 }
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
@@ -974,7 +1059,7 @@ function update(){
     if(g.tick>=record.ticks||g.pinPrompt){finish();return}
   }else if(!g.path.length&&(!push.length||keys.length||holding()))walk()
   const cloaked=g.cloak
-  step(g)
+  step(g);look()
   if(cloaked===1)sound('enttarnt')
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
   if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
@@ -1073,7 +1158,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(between)between.step(dt)
-  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
+  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':modal!=='settings'?'rest':briefing?'brief':'play') // in the settings the music is heard as it is in flight
   if(!modal){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
@@ -1110,7 +1195,7 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 await ready
-enable(read('sound',true))
+enable(read('sound',true));loudness(laut)
 setup('preview',suited(missions[reached()]))
 function fromLink(){ // true: there is something to see or to answer
   const hash=location.hash
@@ -1136,7 +1221,7 @@ if(!linked&&!trial&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
-if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
+if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],nose:pilot?nose():undefined,rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
   camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view

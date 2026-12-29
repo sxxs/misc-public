@@ -47,7 +47,7 @@ export function gestures(el,on){
     }
     p.x=x;p.y=y
     if(single.stage==='pan')on.pan(dx,dy)
-    else on.move(x,y,single)
+    else on.move(x,y,e.timeStamp)
   })
   const up=e=>{
     if(!down.delete(e.pointerId))return

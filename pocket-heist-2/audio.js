@@ -4,13 +4,23 @@ const AC=window.AudioContext||window.webkitAudioContext
 // Without this iPads mute the game together with the ringer.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const ctx=new AC({latencyHint:'interactive'})
+const MUSIC=.75,SPEECH=1.7
 const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return g}
-const limiter=ctx.createDynamicsCompressor()
-limiter.threshold.value=-9;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18
-limiter.connect(ctx.destination)
-const master=gain(1,limiter),room=gain(1,master),effects=gain(.9,room),speech=gain(1.7,master),beds=gain(1,room) // all but her voice is in the room
+const limit=(threshold,ratio,release,to)=>{const l=ctx.createDynamicsCompressor();l.threshold.value=threshold;l.ratio.value=ratio;l.attack.value=.002;l.release.value=release;l.connect(to);return l}
+// Rounds off what goes beyond `from`, so that nothing is louder than `top`. Below that it changes nothing.
+function round(from,top,to){
+  const w=ctx.createWaveShaper(),k=top-from
+  w.curve=Float32Array.from({length:2049},(_,i)=>{const x=i/512-2,m=Math.abs(x);return Math.sign(x)*(m<from?m:from+k*Math.tanh((m-from)/k))})
+  w.connect(to)
+  return gain(.5,w) // the curve goes from -2 to 2
+}
+// Two ways to the loudspeaker: her voice, and the room with everything else, each with a limiter of its own. In one limiter
+// she only pressed the music down and never got louder herself.
+const master=gain(1,round(.86,.98,ctx.destination))
+const room=gain(1,master),mix=limit(-9,8,.18,room),tunes=gain(MUSIC,mix),noises=gain(1,mix),effects=gain(.9,noises),beds=gain(1,noises) // room: steps back while she speaks
+const her=gain(1,master),speech=gain(SPEECH,limit(-20,12,.12,round(.5,.74,her))) // rounded: the single hard consonants that her limiter lets through
 const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or somebody speaks
-veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(room)
+veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(tunes)
 const score=gain(.8,veil)
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
@@ -52,7 +62,7 @@ let opening=null
 export const firstPiece=()=>fetchSound('titel','musik/titel.mp3')
 function title(yes){
   if(yes&&!opening&&ready('titel')&&awake()&&on){
-    const g=gain(.85,room),s=loop('titel',g,ctx.currentTime+.03);opening={g,s}
+    const g=gain(.85,tunes),s=loop('titel',g,ctx.currentTime+.03);opening={g,s}
   }else if(!yes&&opening){
     aim(opening.g.gain,0,.45);opening.s.stop(ctx.currentTime+3);opening=null
   }
@@ -72,7 +82,7 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
   s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder/.test(k)?1:.97+Math.random()*.06)
-  const g=gain(volume*(level[k]??.6),effects)
+  const g=gain(volume*(level[k]??.6),/^triumph/.test(k)?tunes:effects)
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
   }else s.connect(g)
@@ -88,6 +98,17 @@ export function tone(key){
   }
 }
 export const audioEnabled=()=>on
+// The three sliders of the settings, 0 to 100, 75 is how it was mixed. Her voice gets louder in front of her limiter, so
+// that it never cracks, and quieter behind it; the camera picture in between always sees the full voice (voiceLevel).
+let silent=false // she is turned down all the way: nobody has to step back for her
+export function loudness({musik,vera,klang}){
+  const k=v=>(v/75)**2
+  aim(tunes.gain,MUSIC*k(musik),.03);aim(noises.gain,k(klang),.03)
+  aim(speech.gain,SPEECH*Math.max(1,k(vera)),.03);aim(her.gain,Math.min(1,k(vera)),.03)
+  silent=!vera
+  if(silent)aim(room.gain,1,.1)
+}
+export const speaking=()=>!!playing
 export function enable(v){
   on=v
   master.gain.setTargetAtTime(v?1:0,ctx.currentTime,.03)
@@ -194,7 +215,7 @@ export function speak(id,from=0,wait=false,until){
     g.gain.setValueAtTime(1,end-.05);g.gain.linearRampToValueAtTime(0,end-.01);source.stop(end)
   }
   const mine=playing={source,g}
-  aim(room.gain,id[0]==='s'?.26:.5,.12) // everything steps back while she speaks, a fanfare most of all
+  if(!silent)aim(room.gain,id[0]==='s'?.15:.32,.07) // everything steps back while she speaks, a fanfare most of all
   source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }

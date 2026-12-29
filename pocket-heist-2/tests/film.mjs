@@ -171,7 +171,7 @@ const tests={
     const u=await open();await u.page.tap('[data-id=start]');await u.running();await u.page.waitForTimeout(300)
     await u.page.keyboard.press(' ');await u.page.waitForFunction(()=>window.heist().briefing)
     assert.equal((await u.page.evaluate(()=>window.heist().tick)),0,'the key did not skip the briefing as well')
-    assert(await u.page.$('[data-id=sound][title="Ton ausschalten"]'),'the sound is on again')
+    await u.page.tap('[data-id=settings]');assert(await u.page.$('dialog [data-id=sound][title="Ton ausschalten"]'),'the sound is on again');await u.page.tap('dialog .close')
     assert.deepEqual([...t.errors,...u.errors],[])
   },
   async missing(){

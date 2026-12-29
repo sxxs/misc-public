@@ -593,7 +593,7 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
   // Straight to the last card, without having seen the others: from the editor, and from the first card.
   await page.tap('[data-id=editor]');await page.evaluate(()=>document.querySelector('[data-id=draft],[data-id=current]')?.click());await page.waitForSelector('.tools');await page.tap('[data-id=help]');await arrives(page,8)
   assert.equal(await page.evaluate(()=>window.heist.guide().topic),'bauen');const {n}=await state(page);await wait(page,400);assert((await state(page)).n!==n,'the picture moves');await page.tap('dialog [data-id=close]')
-  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,7)
+  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,8) // the reload knows the second drone again
   // The small scenes obey the rules: nobody is caught in them, and what they show does happen.
   const ends=await page.evaluate(async()=>{
     const {scenes}=await import('./help.js'),{create,step,positionGuards}=await import('./engine.js'),out={}
@@ -689,6 +689,88 @@ async function stand(){
   }
   for(const t of [a,b,c])assert.deepEqual(t.errors,[]);console.log('stand ok')
 }
+async function settings(){ // everything on one screen, kept, silent with two taps, and back to where one was
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+    const {page,see,until,touch,errors,picture}=await open(w,h,2),wait=n=>page.waitForTimeout(n),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k)
+    const fits=what=>page.evaluate(()=>{const d=document.querySelector('dialog'),r=d.getBoundingClientRect(),all=[...d.querySelectorAll('button,input')].map(b=>b.getBoundingClientRect());return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight&&all.every(a=>a.height>=44&&a.left>=0&&a.right<=innerWidth)}).then(ok=>assert(ok,what+' fits at '+w))
+    // From the first screen and back to it.
+    await page.goto(address+'?test&titel');await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
+    await page.tap('#title [data-id=settings]');await wait(300);await fits('settings');await picture('einst-titel'+w)
+    await page.tap('dialog [data-id=sound]');assert.equal(await kept('sound'),false,'silent after two taps');assert(await page.$('dialog [data-id=sound][title="Ton einschalten"]'))
+    // The finger on the handle.
+    const drag=async(k,to)=>{const b=await page.locator('[data-laut='+k+']').boundingBox(),y=b.y+b.height/2,at=v=>b.x+22+(b.width-44)*v/100,from=await page.$eval('[data-laut='+k+']',e=>+e.value)
+      await touch('touchStart',[at(from),y]);for(let i=1;i<=8;i++){await touch('touchMove',[at(from+(to-from)*i/8),y]);await wait(40)}await touch('touchEnd')}
+    await drag('musik',30);await drag('klang',100);assert.equal(await kept('sound'),true,'moving a slider turns the sound on')
+    const hears=()=>page.evaluate(()=>{window.heard=0;setInterval(()=>{if(window.heist().voice>.02)window.heard++},30)});await hears()
+    await drag('vera',50);await page.waitForFunction(()=>window.heard>3,null,{timeout:9000})
+    let v=await kept('laut');assert(Math.abs(v.musik-30)<6&&Math.abs(v.vera-50)<6&&v.klang>94,JSON.stringify(v))
+    await page.tap('dialog [data-id=drohne]');assert.equal(await page.getAttribute('[data-id=drohne]','aria-checked'),'true');assert.equal(await page.getAttribute('[data-id=stelle]','aria-checked'),'false');await picture('einst-drohne'+w)
+    await page.tap('dialog .close');assert(await page.isVisible('#title [data-id=go]'),'back on the first screen')
+    await page.reload();await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
+    await page.tap('#title [data-id=settings]');assert.deepEqual(await page.$$eval('[data-laut]',l=>l.map(e=>+e.value)),[v.musik,v.vera,v.klang]);assert.equal(await page.getAttribute('[data-id=drohne]','aria-checked'),'true')
+    await page.tap('dialog [data-id=usual]');assert.deepEqual(await kept('laut'),{musik:75,vera:75,klang:75});assert.equal(await kept('steuerung'),'stelle');assert.equal(await page.getAttribute('[data-id=stelle]','aria-checked'),'true')
+    await page.keyboard.press('Escape');await wait(100);assert(!await page.$('dialog[open]'))
+    // Over the briefing, in flight and in the pause.
+    await page.tap('#title [data-id=go]');await until(s=>s.briefing&&s.text,'briefing')
+    if(await page.isVisible('header [data-id=settings]')){await page.tap('header [data-id=settings]');await wait(300);await page.tap('dialog .close');await hears();await page.waitForFunction(()=>window.heard>3,null,{timeout:9000});assert((await see()).briefing,'she goes on')}
+    await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    if(await page.isVisible('header [data-id=settings]')){await page.tap('header [data-id=settings]');const t=(await see()).tick;await wait(300);assert.equal((await see()).tick,t,'stands still');await page.tap('dialog .close');await until(s=>s.tick>t,'flies on')}
+    await page.tap('[data-id=pause]');await wait(200);await fits('pause');await picture('pause'+w);await page.tap('dialog [data-id=settings]');await wait(200);await fits('settings');await picture('einst-pause'+w)
+    const t=(await see()).tick;await page.tap('dialog .close');assert.equal(await page.textContent('dialog h2'),'Pause');await wait(200);assert.equal((await see()).tick,t);await page.tap('dialog [data-id=close]');await until(s=>s.tick>t,'flies on')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('settings ok')
+}
+async function pilot(){ // the control like a drone: up is forwards, the side turns her, in mission 12 each of the two has her own front
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+    const {page,see,until,touch,errors,picture}=await open(w,h,12),wait=n=>page.waitForTimeout(n)
+    await page.evaluate(()=>{localStorage.setItem('heist2.steuerung','"drohne"');localStorage.setItem('heist2.fassung11','0')});await page.reload();await page.waitForFunction(()=>window.heist)
+    await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-11]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await wait(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    // An empty floor, so that nothing is in the way of what is tested.
+    const clear=(x,y,d)=>page.evaluate(([x,y,d])=>{const g=window.heist.game();g.guards=[];g.level={...g.level,rows:g.level.rows.map((r,j)=>[...r].map((t,i)=>/[EF]/.test(t)?t:'.').join(''))};g.path=[];Object.assign(g.player,{x,y})},[x,y,d])
+    await clear(5,4);await wait(200)
+    const X=w*.55,Y=h*.55,DIR=[[1,0],[0,1],[-1,0],[0,-1]],start=(await see()).nose
+    const swipe=async(...way)=>{await touch('touchStart',[X,Y]);let [x,y]=[X,Y];for(const [dx,dy,stay=0] of way){for(let i=1;i<=5;i++)await touch('touchMove',[x+dx*i/5,y+dy*i/5]);x+=dx;y+=dy;if(stay)await wait(stay)}await touch('touchEnd')}
+    const rest=async()=>{let a,b;do{a=(await see()).player;await wait(250);b=(await see()).player}while(a+''!==b+'');return see()}
+    // The side: she turns on the spot, a long swipe is one turn as well.
+    const a=await see();await swipe([-45,0]);await until(s=>s.nose===(start+3)%4,'left is her left');let b=await rest();assert.deepEqual(b.player,a.player,'on the spot')
+    await page.evaluate(([X,Y])=>{ // inside the page, a slow test machine would make a rest of every step
+      const fire=(t,k)=>document.querySelector('#world').dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'touch',bubbles:true,clientX:X+k*110,clientY:Y+k*12}))
+      fire('pointerdown',0);for(let i=1;i<=12;i++)fire('pointermove',i/12);fire('pointerup',1)
+    },[X,Y]);await until(s=>s.nose===start,'and right');await wait(500);b=await rest();assert.equal(b.nose,start,'one turn, however long');assert.deepEqual(b.player,a.player)
+    await wait(200);const pose=await page.evaluate(()=>window.heist.view.noses.get(window.heist.game().player));assert.equal(pose,start)
+    // Up: forwards in the direction she looks, and on as long as the finger stays.
+    const along=(p,q,d)=>(q[0]-p[0])*DIR[d][0]+(q[1]-p[1])*DIR[d][1]
+    for(const d of [2,1,0,3]){
+      await clear(5,4);while((await see()).nose!==d){const n=(await see()).nose;await swipe([45,0]);await until(s=>s.nose===(n+1)%4,'turns')}
+      const p=(await see()).player;await swipe([0,-45,900]);let q=await rest(),n=along(p,q.player,d);assert(n>=2,'flies on '+n+' towards '+d);assert.equal(q.nose,d)
+      const r=q.player;await swipe([0,45]);q=await rest();n=along(r,q.player,d);assert(n<=-1,'backwards '+n);assert.equal(q.nose,d,'without a turn') // a slow machine may make a held finger of it
+    }
+    // One finger without lifting it: turn first, then up.
+    await clear(5,4);const p=await see();await swipe([-30,0,350],[0,-50,700]);b=await rest();assert.equal(b.nose,(p.nose+3)%4);assert(along(p.player,b.player,b.nose)>=1,'turned, then forwards')
+    await touch('touchStart',[X,Y]);await touch('touchMove',[X,Y-20]);await touch('touchMove',[X,Y-45]);await wait(300);await picture('pilot'+w);await touch('touchEnd');await rest()
+    // Two fingers are the camera.
+    const c=await see();await touch('touchStart',[X,Y]);await touch('touchStart',[X,Y],[X+90,Y]);for(let i=1;i<=6;i++)await touch('touchMove',[X-i*15,Y],[X+90-i*15,Y]);await touch('touchEnd');b=await see();assert(!b.following);assert.deepEqual([b.player,b.nose],[c.player,c.nose])
+    // A tap flies as ever, and she looks along the last step.
+    await clear(5,4);await page.evaluate(()=>document.querySelector('[data-id=ride]').click());await wait(900);const at=await page.evaluate(()=>window.heist().where(6,4));await page.touchscreen.tap(...at);b=await until(s=>s.player+''==='6,4','tap');assert.equal((await rest()).nose,0)
+    // The other drone has a front of her own.
+    const mine=(await see()).nose;await page.tap('[data-id=swap]');await wait(200);await page.evaluate(()=>Object.assign(window.heist.game().player,{x:2,y:4}));const other=(await see()).nose;await swipe([45,0]);await until(s=>s.nose===(other+1)%4,'the other turns');await wait(400);await picture('pilot-zwei'+w)
+    await page.tap('[data-id=swap]');await wait(150);assert.equal((await see()).nose,mine,'the first one still looks where she looked');await page.tap('[data-id=swap]');await wait(150);assert.equal((await see()).nose,(other+1)%4);await page.tap('[data-id=swap]')
+    // Keys.
+    await clear(5,4);await wait(100);const k=await see();await page.keyboard.press('ArrowRight');await wait(100);b=await see();assert.equal(b.nose,(k.nose+1)%4);assert.deepEqual(b.player,k.player)
+    await page.keyboard.down('w');await wait(700);await page.keyboard.up('w');let q=await rest();assert(along(k.player,q.player,b.nose)>=1);const z=q.player;await page.keyboard.press('s');q=await rest();assert(along(z,q.player,b.nose)<=-1);assert.equal(q.nose,b.nose)
+    // The replay knows nothing of turns, and the help speaks of this control.
+    assert(await page.evaluate(()=>window.heist.game().log.every(m=>m.length===3&&(typeof m[1]==='number'||/^(swap|mercy|strict|rest)$/.test(m[1])))))
+    await page.tap('[data-id=pause]');await page.tap('dialog [data-id=settings]');await page.tap('dialog [data-id=stelle]');assert.equal(await page.evaluate(()=>window.heist.view.noses),null);await page.tap('dialog [data-id=drohne]');await page.tap('dialog .close');await page.tap('dialog [data-id=close]')
+    if(!await page.isVisible('header [data-id=help]')){await page.tap('[data-id=pause]');await page.tap('dialog [data-id=home]')}
+    await page.tap('header [data-id=help]');await page.tap('.tabs [data-id=karte-1]');await wait(900);assert.equal((await page.evaluate(()=>window.heist.guide())).topic,'lenken')
+    assert.match(await page.textContent('.cards section:nth-child(2)'),/Sie dreht sich/);assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'help fits at '+w);await wait(5200);await picture('hilfe-pilot'+w)
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  // The usual control has no front: a finger goes by the grid as ever.
+  const {page,see}=await open(1180,820,1);await page.tap('[data-id=start]');await page.waitForTimeout(700);await page.tap('[data-id=skip]');assert.equal((await see()).nose,undefined);assert.equal(await page.evaluate(()=>window.heist.view.noses),null)
+  console.log('pilot ok')
+}
 async function headings(){
   const {page,errors}=await open(1080,720,11)
   await page.waitForSelector('.brief h1')
@@ -725,5 +807,5 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

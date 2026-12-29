@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.17.1)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.18.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.17.1). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.18.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -180,6 +180,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The game starts with a first screen (`welcome` in `app.js`): the shaft seen through a bad camera (slow drift, specks, a strip that slips now and then), title, one gold button that goes on where one was. A shared link leads past it. With `?test` it only shows with `&titel`
 - No browser plays sound before the first touch, so the first screen begins with "Tippen zum Starten" (the whole screen is the button) and has its own piece, `titel.py`, which is full from the first beat (asked for: the menu loop begins too quietly)
 - A quick swipe is exactly one field, a finger that stays flies on (`holding` in `app.js`)
+- The settings (`settings` in `app.js`): three volumes, sound off with two taps from anywhere, the control. Her voice has a limiter of its own (`audio.js`); whoever wants her louder turns the room down, her peaks are at the limit
+- The control "Wie eine Drohne" (`veer`, `steer`, `nose` in `app.js`) is only hand and picture: turning never reaches `engine.js` or a replay. The other control stays the default. Texts that explain swiping have to be true in both (`fliegen` and `lenken` in `help.js`, the first toast)
 - Safari on the iPad ends the full screen at every quick swipe down and no page can prevent it: the game pauses and offers the way back and the home screen. The save goes there as a code, see `save.js`
 - The save as a code (`save.js`, asked for): "Missionen", "Spielstand" shows it, copies it, makes a link and takes one in. Short enough to be typed (`STAND-7K3M-…`, with a check sign), it only ever adds. One bit per name in `kept`: only append, never reorder, a new film fills a free place in `early`. Old codes (`STAND.…`) still work
 - The save must survive Safari emptying `localStorage` (`stand.js`, asked for): the browser is asked to keep it, the address carries it (`#STAND-…`, not in trial levels, not in the single file), and a card (`karte.js`, own QR code in `qr.js`) can be kept as a picture. A save in the address is never added silently: nobody can know whether it is the own one or a friend's, so whoever has less is asked, whoever has the same or more notices nothing. The card is offered unasked only after the films of missions 3, 6 and 11, once each (`karten`), never more

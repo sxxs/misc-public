@@ -22,7 +22,7 @@ const drag=(n,at,p,v,stay=10,pace=9)=>{ // touches, moves on by v and stays
 const field=(s,x,y)=>s.view.screen({x,y})
 const middle=(s,q)=>{const e=s.box.querySelector(q)?.getBoundingClientRect(),b=s.box.getBoundingClientRect();return e?[e.x-b.x+e.width/2,e.y-b.y+e.height*.62]:[0,0]}
 const lit=(s,q,on)=>s.box.querySelector(q)?.classList.toggle('on',!!on)
-const go=(x,y)=>g=>action(g,x,y)
+const go=(x,y)=>g=>action(g,x,y),gaze=d=>(g,s)=>s?.view.noses.set(g.player,d)
 // ---- two devices next to each other, for what goes from one to the other
 const soft=u=>(u=Math.max(0,Math.min(1,u)))*u*(3-2*u)
 const upright=(W,H)=>H>W*.7 // a phone held upright: one above the other, a little to the side, so that both are larger
@@ -55,7 +55,7 @@ const flight=[[25,go(1,1)],[95,go(5,1)]]
 export const scenes={
   ziel:{room:room('......E..','*...5...*','.........','S........','......B..'),from:0,do:[[20,go(0,1)],[62,go(0,0)],[78,go(8,0)],[206,go(8,1)],[232,go(8,0)],[248,go(6,0)]],end:350,pose:30,
     text:'Sammle alle goldenen Kerne. Flieg dann durch das grüne Tor. Pass auf die Wachen auf: Ihr rotes Licht darf dich nicht treffen.'},
-  fliegen:{room:room('.......','...B...','.S.....','.......','.......'),end:640,pose:62,
+  fliegen:{met:m=>!m.pilot,room:room('.......','...B...','.S.....','.......','.......'),end:640,pose:62,
     do:[[60,go(5,1)],[210,go(5,2)],[322,go(4,2)],[336,go(3,2)],[352,go(2,2)],[368,go(1,2)]],
     hand(s,n){
       if(mouse){lit(s,'.taste',n>205&&n<222||n>318&&n<382);s.words('.taste kbd',n>300?'←':'↓');return [press(n,60,field(s,5,1)),n>440&&n<600?drag(n,470,[s.W*.6,s.H*.6],[-s.W*.16,-s.H*.1],70,40):null]}
@@ -69,6 +69,22 @@ export const scenes={
       ['Tippen: Die Drohne fliegt dorthin.','Wischen: ein Feld weit.','Finger liegen lassen: Sie fliegt weiter.','Zwei Finger: umsehen und zoomen.'],
     prop:mouse?()=>'<div class="taste"><kbd>↓</kbd></div>':null,
     text:mouse?'Ein Klick auf die Drohne hält sie an. Esc macht Pause, R startet neu.':'Ein Tipp auf die Drohne hält sie an.'},
+  // The other way to fly, for whoever has chosen it in the settings: her front counts.
+  lenken:{met:m=>m.pilot,room:room('......','......','.S....','......','...B..'),end:760,pose:70,
+    do:[[60,go(4,2)],[210,gaze(3)],[312,go(4,1)],[328,go(4,0)],[442,go(4,1)]],
+    hand(s,n){
+      if(mouse){lit(s,'.taste',n>205&&n<222||n>308&&n<352||n>438&&n<456);s.words('.taste kbd',n<290?'←':n<420?'↑':'↓');return [press(n,60,field(s,4,2)),n>540&&n<720?drag(n,580,[s.W*.6,s.H*.6],[-s.W*.16,-s.H*.1],70,40):null]}
+      const p=[s.W*.7,s.H*.68]
+      return n<170?[press(n,60,field(s,4,2))]:n<290?[drag(n,205,p,[-52,0],13)]:n<420?[drag(n,306,p,[0,-52],46)]:n<540?[drag(n,436,p,[0,52],13)]:
+        [drag(n,580,[s.W*.42,s.H*.6],[-s.W*.16,s.H*.04],80,55),drag(n,580,[s.W*.56,s.H*.5],[s.W*.1,-s.H*.08],80,55)]
+    },
+    each(s){s.view.noses??=new WeakMap()},
+    camera:n=>1+.42*soft((n-583)/55)*(1-soft((n-690)/40)),
+    step:n=>n<170?0:n<290?1:n<420?2:n<540?3:4,
+    steps:mouse?['Klicken: Die Drohne fliegt dorthin.','Pfeil links oder rechts: Sie dreht sich.','Pfeil hoch: vorwärts. Halten: weiter.','Pfeil runter: ein Feld rückwärts.','Mit der Maus ziehen: umsehen. Mausrad: zoomen.']:
+      ['Tippen: Die Drohne fliegt dorthin.','Zur Seite wischen: Sie dreht sich.','Hoch wischen: vorwärts. Liegen lassen: weiter.','Runter wischen: ein Feld rückwärts.','Zwei Finger: umsehen und zoomen.'],
+    prop:mouse?()=>'<div class="taste"><kbd>↑</kbd></div>':null,
+    text:'Der helle Keil am Boden zeigt, wo vorn ist.'},
   kiste:{name:'Kiste',room:room('........','S......*','..B.B...','........','...7....'),do:[[30,go(2,1)],[215,go(4,1)],[285,go(7,1)]],end:390,pose:158,
     text:'Hinter Kisten und Wänden sieht dich keine Wache. Warte dort, bis das rote Licht weg ist. Dann flieg weiter.'},
   ecke:{name:'Dunkle Ecke',met:m=>m.has('H'),room:room('.......','S..H..*','.......','.......','...7...'),do:[[30,go(3,1)],[215,go(6,1)]],end:330,pose:160,
@@ -146,7 +162,7 @@ export const scenes={
 }
 export const cards=[
   ['ziel','Ziel','Darum geht es',['ziel']],
-  ['fliegen','Fliegen','So fliegst du',['fliegen']],
+  ['fliegen','Fliegen','So fliegst du',['fliegen','lenken']],
   ['verstecken','Verstecken','Versteck dich',['kiste','ecke','entdeckt']],
   ['tarnung','Tarnung','Kurz unsichtbar',['tarnung']],
   ['raum','Im Raum','Dinge im Raum',['strom','schalter','koeder','pin','schluessel','ruecken','zwei']],
