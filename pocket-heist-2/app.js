@@ -395,11 +395,11 @@ function locate(n){
   const cue=signal(n)
   if(!cue||Object.values(films).some(f=>f.after===n-1))return
   dialog.classList.add('locator')
-  show('scan','Kernortung · Mission '+pad(n+1),level.name,
-    '<canvas width="840" height="420" aria-hidden="true"></canvas>'+
+  show('scan','Veras Wärmesucher','Mission '+pad(n+1)+' · '+level.name,
+    '<div class="scope"><canvas width="960" height="500" role="img" aria-label="'+g.total+' gelbe Kerne"></canvas></div>'+
     '<div class="overline">Vera · Funk'+(n===2?' · Kasten leer':n===9?' · Zwei Wachen':'')+'</div><p role="status"></p>'+
     btn('close','fast-forward','Ortung überspringen','Überspringen','clean small'),false)
-  search=scan(dialog,level,cue)
+  search=scan(dialog,g,cue)
   search.step(0)
 }
 function uncheer(){
@@ -842,7 +842,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(search&&search.step(dt))hide()
-  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
+  if(modal)music(search?'brief':modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)

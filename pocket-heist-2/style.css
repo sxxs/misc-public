@@ -305,17 +305,25 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
 #title .sub{font:700 clamp(19px,min(4.6vw,6.4vh),44px)/1 Cond;letter-spacing:.08em;margin:.35em 0 0;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .tap:active{filter:none} /* a filter would shrink the area under the finger, and the tap is lost */
 
-dialog.locator{width:min(540px,94vw);padding:clamp(16px,4vw,28px)}
-.locator::backdrop{background:#020910ee}
-.locator h2{margin:6px 0 14px;font-size:clamp(27px,6vw,36px)}
-.locator canvas{display:block;width:100%;height:auto;margin:0 auto 18px;background:#06151e;border:1px solid #264655;border-radius:6px}
-.locator .overline:first-child{color:#8ce3d6}
+dialog.locator{width:min(552px,94vw);padding:clamp(16px,4vw,27px);background:linear-gradient(145deg,#192b35,#08121c 75%)}
+.locator::backdrop{background:#020910ed}
+.locator h2{margin:6px 0 16px;font-size:clamp(23px,6.1vw,32px)}
+.locator .overline:first-child{color:#9ed7d3}
 .locator p{font-size:clamp(19px,4vw,23px);line-height:1.26;min-height:3.8em;margin:8px 0;color:#ffeed6;text-wrap:pretty}
-.locator button{margin-left:auto}
+.locator button{display:flex;margin-left:auto}
+.locator .scope{position:relative;padding:3.8% 5%;margin:0 auto 20px;width:100%;border-radius:8% / 15%;
+  background:linear-gradient(165deg,#596871,#25333b 16%,#39454b 40%,#1a242b 78%,#30393d);
+  box-shadow:inset 0 2px 2px #cddfe452,inset 0 -3px 4px #000b,0 3px 6px #0009,0 0 0 2px #020508}
+.scope canvas{display:block;width:100%;height:auto;border-radius:16% / 30%;background:#03090b;
+  box-shadow:0 0 0 4px #05090b,0 -2px 3px 6px #0f191f,0 2px 1px 5px #93a4a956}
+.scope:before,.scope:after{content:'';position:absolute;inset:5% auto 5% 3%;width:2.5%;
+  --screw:radial-gradient(circle,#11191c 16%,#687478 19%,#455157 45%,#111a20 50%,transparent 68%);
+  background:var(--screw) top / 100% 5% no-repeat,var(--screw) bottom / 100% 5% no-repeat}
+.scope:after{inset:5% 3% 5% auto}
 @media(max-height:520px) and (orientation:landscape){
-  dialog.locator{width:min(820px,96vw);display:grid;grid-template-columns:46% 1fr;column-gap:18px;padding:14px}
-  .locator canvas{grid-column:1;grid-row:3/6;margin:0;align-self:center}
+  dialog.locator{width:min(820px,96vw);display:grid;grid-template-columns:46% 1fr;column-gap:20px;padding:18px}
+  .locator .scope{grid-column:1;grid-row:3/6;margin:0;align-self:center}
   .locator h2,.locator .overline:first-child{grid-column:1/3}
-  .locator h2{font-size:26px;margin:4px 0 10px}
+  .locator h2{font-size:26px;margin:4px 0 14px}
   .locator p{font-size:18px}
 }
