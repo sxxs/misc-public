@@ -14,6 +14,7 @@ export const ready=Promise.all(['block','base','crate',...turns('hero'),...turns
 // Guards without power are needed late, the game does not wait for them. An old one stops the way it stands, one of four.
 ready.then(()=>Promise.allSettled([...['kette','rund'].flatMap(k=>[2,6,10,14].map(i=>k+'aus'+i)),...turns('modulaus'),...turns('modulleer',3,13)].map(load)),()=>{})
 const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
+let nosed=false // is it shown where her front is?
 let zoomed=1 // how large a pixel of the level is on the screen
 const cyan='#46ecff',gold='#ffb126',green='#4affba',red='#ff3039',violet='#bf92ff',yellow='#ffd23c'
 const iso=(x,y)=>[(x-y)*60,(x+y)*30]
@@ -644,6 +645,16 @@ function charging(g,dt){
   const ready=!g.cloak&&(g.level.cloak===false||(g.rules>2?g.charge:!g.cool))
   ring6=ready?Math.min(1,ring6+dt/.4):-.5
 }
+// A wedge on the floor in front of her: coming towards the camera her left is on the right. In front of her body it is drawn
+// after everything else, so that no gate hides it.
+function nose(p,alpha,last){
+  const [x,y]=iso(p.x,p.y),a=poses.get(p)?.turn
+  if(a===undefined||cos(a)+sin(a)>.1!==last)return
+  const at=(r,w)=>{const u=r*cos(a)-w*sin(a),v=r*sin(a)+w*cos(a);return [x+(u-v)*60,y+(u+v)*30]}
+  c.save();c.globalAlpha=alpha
+  path([at(.98,0),at(.64,.26),at(.72,0),at(.64,-.26)]);stroke('#041018',6);path([at(.98,0),at(.64,.26),at(.72,0),at(.64,-.26)]);fill('#a9f4ff')
+  c.restore()
+}
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const which=hero?'':sort(p),box=which==='kette'
@@ -665,6 +676,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
         c.clip();led('o',x,y,43,cyan,3,time,1.1);led('o',x,y,43,cyan,3,time,.7);c.restore()
       }else led('o',x,y,43,cyan,3,time,1.1)
     }
+    if(nosed&&s>=2)nose(p.drone,other?.6:1,false)
     if(other)c.globalAlpha=g.other.ducked?.7:1
     else if(g.cloak||g.hidden)c.globalAlpha=.55
     const a=(poses.get(p.drone)?.turn??0)-Math.PI/4,i=(Math.round(a*16/tau)%16+16)%16,bright=s>1.36||s>1.2&&s<1.27
@@ -1094,11 +1106,12 @@ function triumph(g,{t,end,size},view){
 }
 // The thief looks where it flies: a quick turn, the shorter way round.
 const poses=new WeakMap() // drone -> where it was, where it wants to look, where it looks
-function steering(g,dt){
+function steering(g,dt,noses){ // noses: with the control „like a drone“ the player decides where she looks, app.js
   for(const [p,path] of [[g.player,g.path],...(g.other?[[g.other.drone,g.other.path]]:[])]){
     if(!poses.has(p))poses.set(p,{x:p.x,y:p.y,turn:p.second?g.two?Math.PI/8:0:Math.PI*3/8})
     const from=poses.get(p),next=path[0],dx=next?next.x-p.x:p.x-from.x,dy=next?next.y-p.y:p.y-from.y
-    if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
+    if(noses?.has(p))from.want=noses.get(p)*Math.PI/2
+    else if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
     else if(p.second&&from.want===undefined&&g.giver&&g.tick-g.awake>125)from.want=Math.atan2(g.giver.y-p.y,g.giver.x-p.x) // who woke her?
     from.x=p.x;from.y=p.y
     if(from.want===undefined)continue
@@ -1289,8 +1302,8 @@ export class View {
   }
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
-    this.steer(dt);steering(g,dt);charging(g,dt)
-    c=this.canvas.getContext('2d');zoomed=this.scale
+    this.steer(dt);steering(g,dt,this.noses);charging(g,dt)
+    c=this.canvas.getContext('2d');zoomed=this.scale;nosed=!!this.noses
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
     const {left,top,w,h}=this.bounds
@@ -1353,6 +1366,7 @@ export class View {
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
+    if(nosed&&!this.glory){nose(g.player,1,true);if(o&&(g.two||g.tick-g.awake>120))nose(o,.6,true)}
     leaps(g);hops(g,dt);gifts(g)
     if(g.beeps&&!this.edit&&!this.glory){errands(g,this.hover,t,.3);whispers(g,t)}
     if(this.edit||this.tell)for(const b of g.guards){ // what a guard carries, its back may be turned away
@@ -1466,14 +1480,18 @@ export class View {
     c.drawImage(near[1],W-520*k-clamp(mx*.35,-260,60)+30,H-270*k-clamp(my*.35,-240,60)+70*k,700*k,405*k)
     c.globalAlpha=1
   }
-  // The stick under the thumb. Its arms are the four directions of the grid.
+  // The stick under the thumb. Its arms are the four directions of the grid, or forwards, right, back and left as she sees it.
   lever({x,y,dir}){
     c.save();c.translate(x,y)
     oval(0,0,58,58,'#07141a90','#8fd9e960',1.5)
     dirs.forEach(([dx,dy],i)=>{
-      const a=Math.atan2((dx+dy)*30,(dx-dy)*60)
+      const a=this.noses?(i-1)*Math.PI/2:Math.atan2((dx+dy)*30,(dx-dy)*60),col=i===dir?cyan:'#8fd9e960'
       c.save();c.rotate(a)
-      path([[34,-9],[48,0],[34,9]]);fill(i===dir?cyan:'#8fd9e960');c.restore()
+      if(this.noses&&i%2){ // a turn, not a way
+        const m=i===1?1:-1
+        c.beginPath();c.arc(20,0,20,-m*1.35,m*.1,m<0);stroke(col,4);path([[31,m*3],[49,m*3],[40,m*16]]);fill(col)
+      }else{path([[34,-9],[48,0],[34,9]]);fill(col)}
+      c.restore()
     })
     c.restore()
   }
