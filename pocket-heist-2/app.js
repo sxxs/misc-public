@@ -6,6 +6,7 @@ import {store,read,encode,decode} from './share.js'
 import {pack,unpack,isSave} from './save.js'
 import {awake,tone,speak,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
+import {scan,signal} from './scan.js'
 import remarks from './briefings.js'
 import {hush} from './audio.js'
 import {Briefing,face,briefingText} from './briefing.js'
@@ -27,7 +28,7 @@ if(!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard
 }
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
-let glory=null,said='',speech=null
+let glory=null,said='',search=null
 let movie=null // the film while it runs
 const offered=new Set() // films that were tried since the page was loaded
 let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
@@ -131,26 +132,17 @@ function status(){
     $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
   }
 }
-// The two observations use the ends of existing recordings. Selection is by
-// event in the authored mission, never by layout or by name in a shared level.
-let callout=null,waitingForEyes=0,delivered=null
+// The player must have taken control. Leave the rescue and the first call
+// alone until the new drone is awake and both can be seen in safety.
+let callout=null
 const heardHere=new Set()
 function observation(){
-  const k=number(level)
-  if(k!==7&&k!==8)return
-  if(k===7){
-    if(!g.events.includes('pull')||g.taken.size!==g.total)return
-  }else{
-    // Plural in s9. Both must be asleep. Hold the image when the eyes appear.
-    if(g.events.includes('drain')&&g.guards.filter(b=>b.asleep).length===2)waitingForEyes=g.tick+108
-    if(!waitingForEyes||g.tick<waitingForEyes)return
-    waitingForEyes=0
-  }
+  if(!g.player.second||number(level)!==10||g.tick-g.awake<180)return
   if(g.alarm||modal||g.result||document.hidden)return
-  const id=k===7?'s8':'s9',key='radio.'+id
-  if(heardHere.has(id)||read(key,false))return
-  const take=remarks.find(b=>b.id===id),first=clue[id],from=take.lines[first].at
-  heardHere.add(id);store(key,true)
+  const key='radio.second'
+  if(heardHere.has(key)||read(key,false))return
+  const take=remarks.find(b=>b.id==='t1w'),first=3,from=take.lines[first].at-.1
+  heardHere.add(key);store(key,true)
   callout={take,first,from,t:from,spoken:false}
   release();toast('');status()
   dialog.classList.add('transmission')
@@ -164,7 +156,7 @@ function transmit(dt){
   if(document.hidden)return
   c.t+=dt
   if(c.t>=duration+.32){
-    delivered=c;hide();return
+    hide();return
   }
   if(!c.spoken&&audioEnabled()&&c.t<duration)c.spoken=speak(id,c.t)
   let i=c.first
@@ -178,6 +170,7 @@ function hide(){
     hush();callout=null
     dialog.classList.remove('transmission','above')
   }
+  if(search){search.pause();search=null;dialog.classList.remove('locator')}
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
   dialog.close();modal='';keys=[];push=[]
 }
@@ -196,10 +189,9 @@ dialog.addEventListener('click',e=>{
 function setup(next,mission=level,brief=false){
   welcome(false)
   if(glory)uncheer()
-  if(speech||said){hush();speech=null;said=''}
+  if(said){hush();said=''}
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
-  waitingForEyes=0;delivered=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
   if(next!=='edit')view.marked=null
@@ -216,7 +208,7 @@ function setup(next,mission=level,brief=false){
   else if(run)view.follow(view.natural)
   hud()
   if(run&&!brief)sound('start')
-  if(next==='play'&&!testing&&[7,8].includes(number(level)))fetchVoice(WORDS[number(level)])
+  if(next==='play'&&!testing&&number(level)===10)fetchVoice('t1w')
 }
 // The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
 let noise,slip=0
@@ -260,7 +252,7 @@ const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,miss
 // Shows a film and goes on with next. False: there is none, go on at once.
 function cinema(id,next){
   if(movie)return true
-  if(speech){hush();speech=null}
+  if(said)hush()
   const loud=audioEnabled()
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
   const close=film(id,{sound:loud,known:()=>store(id,true),done(){back();next()}})
@@ -406,8 +398,8 @@ function digit(d){
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
 }
 // How large a success is celebrated: the very first mission and hard levels get everything.
-// Of the missions only the first and the third: whoever is always praised that way stops listening.
-const great=()=>number(level)>=0?[0,2].includes(number(level)):g.guards.length>3||g.total>4||g.tick>60*60
+// Keep the authored set pieces and reward both optional hard variants.
+const great=()=>number(level)>=0?[0,2].includes(number(level))||harder[number(level)]===level:g.guards.length>3||g.total>4||g.tick>60*60
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11'] // what Vera says after each mission, s3 after a level from somebody else
 function cheer(){
@@ -417,6 +409,7 @@ function cheer(){
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
   if(due(k+1))prepare(due(k+1))
+  else if(signal(k+1))fetchVoice(signal(k+1).take.id)
   fetchVoice(glory.id);view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
 }
 function celebrate(dt){
@@ -425,54 +418,27 @@ function celebrate(dt){
   const box=$('#glory')
   if(glory.t>=glory.end&&!box.querySelector('h2'))
     box.insertAdjacentHTML('afterbegin','<h2 aria-label="'+praise()+'">'+praise().toUpperCase().split(' ').map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>')
-  if(glory.t>.35&&!said){
-    comment(glory.id)
-    box.append(document.createElement('p'))
-  }
+  if(glory.t>glory.end+1.4)comment(glory.id)
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
-// The first sentence belongs to the win. The celebration can be fast-forwarded
-// without moving the voice clock. Late audio joins at the current subtitle.
+// Let the joke land. Cut in the pause before Vera returns to work.
+const joke={s0:3,s2:2,s4:1,s5:1,s7:2,s8:2,s9:1,s10:1}
 function comment(id){
   if(said)return
-  said=briefingText(id)
-  speech={take:remarks.find(b=>b.id===id),start:performance.now(),spoken:false}
+  const {lines}=remarks.find(b=>b.id===id),end=joke[id]
+  said=lines.slice(0,end).map(l=>l.text).join(' ')
+  speak(id,0,true,end?lines[end].at:undefined)
 }
-// Emphasize one observation, still in its original place in the transcript.
-const clue={s0:3,s2:2,s4:0,s5:1,s7:2,s8:2,s9:1,s10:1,s11:1}
-function subtitles(now){
-  if(!speech)return
-  const {id,lines,time}=speech.take,t=Math.max(0,(now-speech.start)/1000)
-  // If the whole radio call played on this run, end the spoken report
-  // in the pause before that excerpt. Keep the written transcript complete.
-  const cut=delivered?.take.id===id?delivered.from-.06:time
-  if(t>=cut){
-    if(cut<time)hush()
-    $('#glory p')?.remove()
-    dialog.querySelector('.speaking')?.classList.remove('speaking')
-    speech=null;return
-  }
-  if(!speech.spoken&&audioEnabled())speech.spoken=speak(id,t)
-  let i=0
-  while(lines[i+1]?.at<=t)i++
-  const caption=$('#glory p')
-  if(caption&&caption.textContent!==lines[i].text)caption.textContent=lines[i].text
-  if(modal==='end'&&speech.last!==i){
-    speech.last=i
-    const parts=dialog.querySelectorAll('.said span')
-    parts.forEach((p,j)=>p.classList.toggle('speaking',i===j))
-  }
-}
-function transcript(id){
-  const {lines}=remarks.find(b=>b.id===id)
-  const box=dialog.querySelector('.said')
-  box.textContent='Vera: „'
-  lines.forEach((l,i)=>{
-    const part=document.createElement('span')
-    if(i===clue[id])part.className='clue'
-    part.textContent=l.text
-    box.append(part,i===lines.length-1?'“':' ')
-  })
+function locate(n){
+  const cue=signal(n)
+  if(!cue||Object.values(films).some(f=>f.after===n-1))return
+  dialog.classList.add('locator')
+  show('scan','Kernortung · Mission '+pad(n+1),level.name,
+    '<canvas width="840" height="420" aria-hidden="true"></canvas>'+
+    '<div class="overline">Vera · Funk'+(n===2?' · Kasten leer':n===9?' · Zwei Wachen':'')+'</div><p role="status"></p>'+
+    btn('close','fast-forward','Ortung überspringen','Überspringen','clean small'),false)
+  search=scan(dialog,level,cue)
+  search.step(0)
 }
 function uncheer(){
   glory=null;view.cheer(null)
@@ -510,7 +476,6 @@ function finish(){
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):'')+
       (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
-  if(win)transcript(WORDS[num]||'s3')
 }
 function pause(fell=false){
   show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack">'+
@@ -524,8 +489,9 @@ document.addEventListener('click',async e=>{
   if(!/^(start|skip|dial-.|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(/^(mission|hard)-/.test(id)){
     const n=+id.split('-')[1];wish=id[0]==='h'?n:-1
+    const onward=modal==='end'&&mode==='play'&&!testing&&g.result==='win'&&n===number(level)+1
     setup('preview',suited(missions[n]))
-    if(number(level))opening(()=>{}) // a film between two missions comes at once, the opening with the first start
+    if(n&&!opening(()=>{})&&onward)locate(n)
     return
   }
   if(id.startsWith('digit-'))return digit(id.slice(6))
@@ -807,6 +773,7 @@ window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
 window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden&&callout){hush();callout.spoken=false}
+  if(document.hidden)search?.pause()
   if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>view.resize()
@@ -915,6 +882,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(callout)transmit(dt)
+  if(search&&search.step(dt))hide()
   if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt;rest++
@@ -922,7 +890,6 @@ function frame(now){
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
     if(glory)celebrate(dt)
   }
-  subtitles(now)
   if(!modal){
     const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
     music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)

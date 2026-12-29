@@ -225,6 +225,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
+    await page.tap('dialog.transmission button')
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
     // One alone at the exit, then both.
     await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)

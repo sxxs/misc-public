@@ -305,18 +305,19 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
 #title .sub{font:700 clamp(19px,min(4.6vw,6.4vh),44px)/1 Cond;letter-spacing:.08em;margin:.35em 0 0;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .tap:active{filter:none} /* a filter would shrink the area under the finger, and the tap is lost */
 
-/* Vera speaks over the celebration. Reserve the middle for the big word. */
-#glory p{position:absolute;bottom:max(5vh,env(safe-area-inset-bottom));margin:0;
-  width:max-content;max-width:min(91vw,36em);padding:10px 16px;border-radius:8px;
-  color:#ffe2ae;background:#071219ef;text-align:center;font-size:clamp(16px,2.4vw,23px);
-  font-weight:600;line-height:1.28;text-wrap:balance}
-#glory p:empty{display:none}
-.said .clue{font-weight:700;color:#fff4d6}
-.said .speaking{text-decoration:underline;text-underline-offset:.18em;text-decoration-color:#ffb126}
-@media(max-height:500px){
-  #glory.big h2{font-size:min(14vw,24vh)}
-  #glory h2{transform:translateY(-8vh)}
-  #glory p{bottom:3vh;font-size:16px;padding:6px 12px}
+dialog.locator{width:min(540px,94vw);padding:clamp(16px,4vw,28px)}
+.locator::backdrop{background:#020910ee}
+.locator h2{margin:6px 0 14px;font-size:clamp(27px,6vw,36px)}
+.locator canvas{display:block;width:100%;height:auto;margin:0 auto 18px;background:#06151e;border:1px solid #264655;border-radius:6px}
+.locator .overline:first-child{color:#8ce3d6}
+.locator p{font-size:clamp(19px,4vw,23px);line-height:1.26;min-height:3.8em;margin:8px 0;color:#ffeed6;text-wrap:pretty}
+.locator button{margin-left:auto}
+@media(max-height:520px) and (orientation:landscape){
+  dialog.locator{width:min(820px,96vw);display:grid;grid-template-columns:46% 1fr;column-gap:18px;padding:14px}
+  .locator canvas{grid-column:1;grid-row:3/6;margin:0;align-self:center}
+  .locator h2,.locator .overline:first-child{grid-column:1/3}
+  .locator h2{font-size:26px;margin:4px 0 10px}
+  .locator p{font-size:18px}
 }
 
 /* Put the radio on the opposite edge of the frozen playfield. */
