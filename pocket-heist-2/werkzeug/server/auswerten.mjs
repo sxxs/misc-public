@@ -9,7 +9,7 @@ import {encode,decode} from '../../share.js'
 import {called,mark} from '../../flug.js'
 globalThis.LZString=createRequire(import.meta.url)('../../lib/lz-string.min.js')
 const [file,only]=process.argv.slice(2),place='https://sxxs.github.io/misc-public/pocket-heist-2/#'
-const flights=readFileSync(file,'utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l))
+const flights=readFileSync(file,'utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(f=>f.run) // the export ends with a line that is no flight
 const middle=l=>l.length?[...l].sort((a,b)=>a-b)[l.length>>1]:undefined
 const clock=t=>t===undefined?'-':Math.floor(t/3600)+':'+String(Math.floor(t/60)%60).padStart(2,'0')
 const ends={win:'geschafft',caught:'entdeckt',trap:'Kurzschluss',quit:'abgebrochen'}

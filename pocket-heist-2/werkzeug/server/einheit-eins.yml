@@ -2,6 +2,7 @@
 # Built like tresor.yml of "Tipp dich raus!", on the same server.
 #   ansible-playbook -i 'SERVER,' pocket-heist-2/werkzeug/server/einheit-eins.yml --check --diff     shows what would change
 #   ansible-playbook -i 'SERVER,' pocket-heist-2/werkzeug/server/einheit-eins.yml --diff             does it
+# With -e token_hash=... (64 signs, SHA-256) whoever knows the token may fetch the flights from /flug/export. Without it the hash on the server stays as it is.
 # SERVER is a host from ~/.ssh/config with root access. Its name does not belong into this repository.
 - name: Flights of Einheit Eins
   hosts: all
@@ -39,7 +40,8 @@
         that:
           - python.stdout == 'True'
           - vhost_bare | regex_findall(our_vhost) | length == 1
-        fail_msg: Python is older than 3.9, or the virtual host of nurnochdreikerne.de is missing, looks different or logs IP addresses. Nothing has been changed.
+          - token_hash is not defined or token_hash is match('^[0-9a-f]{64}$')
+        fail_msg: Python is older than 3.9, or the virtual host of nurnochdreikerne.de is missing, looks different or logs IP addresses, or token_hash is no SHA-256. Nothing has been changed.
 
     - name: User of the service
       ansible.builtin.user:
@@ -55,6 +57,23 @@
         owner: root
         group: root
         mode: "0755"
+
+    - name: Folder for the hash of the token
+      ansible.builtin.file:
+        path: /etc/einheit-eins
+        state: directory
+        owner: root
+        group: einheit-eins
+        mode: "0750"
+
+    - name: Hash of the token (read anew by every request, no restart)
+      ansible.builtin.copy:
+        content: "{{ token_hash }}\n"
+        dest: /etc/einheit-eins/token.sha256
+        owner: root
+        group: einheit-eins
+        mode: "0640"
+      when: token_hash is defined
 
     - name: Program
       ansible.builtin.copy:

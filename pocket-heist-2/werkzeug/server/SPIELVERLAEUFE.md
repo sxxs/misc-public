@@ -53,7 +53,18 @@ journalctl -u einheit-eins -n 20 --no-pager                    # keine Fehler, k
 
 Dann Dominik melden, dass `https://nurnochdreikerne.de/flug` antwortet. Erst danach kommt die Spielversion, die sendet (ab 2.19.0), auf `main`.
 
-## 4. Auswerten (auf dem Mac, im Ordner `pocket-heist-2`, Node 21 oder neuer)
+## 4. Auswerten (im Ordner `pocket-heist-2`, Node 21 oder neuer)
+
+Ohne SSH, auch in der Cloud: Das Token liegt im privaten Repository `sxxs/pocket-heist-2-film`, Ordner `fluege/`. Dort holt `holen.sh` die Flüge.
+
+```sh
+sh …/pocket-heist-2-film/fluege/holen.sh p4,p5 > /tmp/fluege.jsonl    # Mission 4 heißt 4, ihre schwere Fassung h4, die Probemission 4 p4; ohne Angabe alle
+node werkzeug/server/auswerten.mjs /tmp/fluege.jsonl p4
+```
+
+Dahinter steht `GET https://nurnochdreikerne.de/flug/export?mission=p4,p5` mit dem Kopf `Authorization: Bearer TOKEN`. Die Antwort hat je Flug eine Zeile JSON, die letzte Zeile ist `{"end":true}`; fehlt sie, ist die Antwort unvollständig. Ohne richtiges Token kommt 401. Token und Spielverläufe kommen nie in dieses Repository, und das Token nie in eine Adresse, sie stünde im Protokoll. Der Server kennt nur den SHA-256-Wert. Neues Token: `fluege/token` ersetzen, dann das Playbook mit `-e token_hash=$(tr -d '\n' < …/fluege/token | shasum -a 256 | cut -d' ' -f1)`.
+
+Mit SSH-Zugang, auf dem Mac:
 
 ```sh
 ssh SERVER 'runuser -u einheit-eins -- python3 -I /usr/local/lib/einheit-eins/flug.py export' > ~/fluege.jsonl

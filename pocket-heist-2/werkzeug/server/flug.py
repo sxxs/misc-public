@@ -2,14 +2,15 @@
 """Takes in the flights that the beta of Einheit Eins sends (flug.js) and keeps them in SQLite. Only the standard library.
 
   flug.py serve     listens on 127.0.0.1 only, Apache passes /flug on (SPIELVERLAEUFE.md)
-  flug.py export    all flights as lines of JSON, for auswerten.mjs
+  flug.py export    all flights as lines of JSON, for auswerten.mjs; /flug/export gives the same to whoever knows the token
   flug.py stand     how many there are
 
 Installed by hand, never replaced by an automatic update. Nothing about the sender is kept: no address, no browser, no time of day.
 There is no limit per address on purpose, that would mean remembering addresses: whoever floods it only spoils the day (PER_DAY).
 """
-import json, os, re, sqlite3, sys, threading, time
+import hashlib, hmac, json, os, re, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 DB = os.environ.get('FLUG_DB', '/var/lib/einheit-eins/flug.db')
 PORT = int(os.environ.get('FLUG_PORT', '8418'))
@@ -18,6 +19,7 @@ KEEP = int(os.environ.get('FLUG_DAYS', '180'))                        # days unt
 LONGEST, PER_DAY, MOST = 64_000, 5_000, 200_000                        # bytes of a message, new flights a day, flights altogether
 WITHIN, TOGETHER = 15, 50                                             # seconds for a message to arrive, messages at the same time
 PATH = '/flug'
+TOKEN = os.environ.get('FLUG_TOKEN', '/etc/einheit-eins/token.sha256')  # only the hash of the token; no file: nobody gets anything
 
 TEXT = {'run': r'[0-9a-z]{12}', 'version': r'\d{1,3}\.\d{1,3}\.\d{1,3}', 'mission': r'[hp]?[1-9]\d?', 'map': r'[0-9a-z]{1,8}',
         'end': r'win|caught|trap|quit', 'steering': r'stelle|drohne'}
@@ -47,6 +49,26 @@ def opened(path=DB):
       steering text not null, moves text not null, unique(run, flight))''')
     db.commit()
     return db
+
+def reading():
+    return sqlite3.connect('file:' + DB + '?mode=ro', uri=True, timeout=10)
+
+def flights(db, missions=()):
+    """Lines of JSON, all or only those of some missions."""
+    db.row_factory = sqlite3.Row
+    where = ' where mission in (%s)' % ','.join('?' * len(missions)) if missions else ''
+    for row in db.execute('select * from flug' + where + ' order by id', missions):
+        yield json.dumps({**dict(row), 'moves': json.loads(row['moves'])}, separators=(',', ':')) + '\n'
+
+def known(header):
+    """Read anew every time: a new token needs no restart."""
+    try:
+        with open(TOKEN, encoding='ascii') as f:
+            right = f.read().strip()
+    except (OSError, ValueError):
+        return False
+    kind, _, token = (header or '').partition(' ')
+    return kind == 'Bearer' and len(right) == 64 and hmac.compare_digest(hashlib.sha256(token.strip().encode()).hexdigest(), right)
 
 class Store:
     def __init__(self):
@@ -113,8 +135,45 @@ class Handler(BaseHTTPRequestHandler):
             left -= len(part)
         return b''.join(parts)
 
-    def do_GET(self):  # only to see that it runs
-        self.answer(200, b'{"flug": 1}') if self.path == PATH else self.answer(404)
+    def do_GET(self):
+        path, _, query = self.path.partition('?')
+        if path == PATH + '/export':
+            return self.export(query)
+        self.answer(200, b'{"flug": 1}') if self.path == PATH else self.answer(404)  # only to see that it runs
+
+    def export(self, query):
+        """/flug/export?mission=6,h6,p4 with the token in the header, never in the address: that one stands in the log."""
+        if not known(self.headers.get('Authorization')):
+            return self.answer(401)
+        try:
+            asked = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=1) if query else {}
+        except ValueError:
+            return self.answer(400)
+        missions = asked['mission'][0].split(',') if 'mission' in asked else []
+        if set(asked) - {'mission'} or len(missions) > 100 or not all(re.fullmatch(TEXT['mission'], m, re.ASCII) for m in missions):
+            return self.answer(400)
+        db = None
+        try:
+            db = reading()
+            lines = flights(db, missions)
+            line = next(lines, '')
+        except sqlite3.Error as e:
+            print('database:', type(e).__name__, file=sys.stderr, flush=True)
+            return self.answer(503)
+        else:
+            self.send_response_only(200)
+            self.send_header('Content-Type', 'application/x-ndjson')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            self.close_connection = True
+            while line:  # one after the other, all of them together may be too much for the memory
+                self.wfile.write(line.encode())
+                line = next(lines, '')
+            self.wfile.write(b'{"end":true}\n')  # without this line something is missing
+        finally:
+            if db:
+                db.close()
 
     def do_POST(self):
         length = self.headers.get('Content-Length', '')
@@ -183,13 +242,11 @@ def main():
         threading.Thread(target=daily, args=(Handler.store,), daemon=True).start()
         Server(('127.0.0.1', PORT), Handler).serve_forever()
     elif what in ('export', 'stand'):
-        db = sqlite3.connect('file:' + DB + '?mode=ro', uri=True)
+        db = reading()
         if what == 'stand':
             print('%d Flüge, %d Sitzungen, %s bis %s' % db.execute("select count(*), count(distinct run), coalesce(min(day), '-'), coalesce(max(day), '-') from flug").fetchone())
         else:
-            db.row_factory = sqlite3.Row
-            for row in db.execute('select * from flug order by id'):
-                print(json.dumps({**dict(row), 'moves': json.loads(row['moves'])}, separators=(',', ':')))
+            sys.stdout.writelines(flights(db))
     else:
         sys.exit(__doc__)
 

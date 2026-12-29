@@ -1,6 +1,7 @@
 // The flights of the beta: from the browser through the real server into the evaluation. node tests/flug.mjs <address> [folder for pictures]
 import assert from 'node:assert/strict'
 import {spawn,execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {mkdtempSync,writeFileSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
@@ -10,7 +11,7 @@ import {mark,named,called} from '../flug.js'
 import {solve} from './solve.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||'playwright')
 const [address,folder]=process.argv.slice(2),origin=new URL(address).origin,here=p=>fileURLToPath(new URL('../werkzeug/server/'+p,import.meta.url))
-const dir=mkdtempSync(tmpdir()+'/flug-'),port=8700+Math.floor(Math.random()*90),env={...process.env,FLUG_DB:dir+'/flug.db',FLUG_PORT:port,FLUG_FROM:origin}
+const dir=mkdtempSync(tmpdir()+'/flug-'),port=8700+Math.floor(Math.random()*90),env={...process.env,FLUG_DB:dir+'/flug.db',FLUG_PORT:port,FLUG_FROM:origin,FLUG_TOKEN:dir+'/token.sha256'}
 const server=spawn('python3',['-I',here('flug.py'),'serve'],{env,stdio:['ignore','inherit','pipe']}),to='http://127.0.0.1:'+port+'/flug'
 let said='';server.stderr.on('data',d=>said+=d)
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),rows=()=>execFileSync('python3',['-I',here('flug.py'),'export'],{env}).toString().split('\n').filter(Boolean).map(JSON.parse)
@@ -33,6 +34,14 @@ try{
   for(const bad of [{...one,name:'x'},{...one,run:'<b>'},{...one,moves:[[0,'x',1]]},{...one,ticks:-1},{...one,flight:true},{...one,mission:'1\n'},[],'{','['.repeat(50000)])assert.equal(await post(bad),400,JSON.stringify(bad).slice(0,60))
   assert.equal(await post(one,'https://example.org'),403);assert.equal(await post(one,''),403);assert.equal(await post('x'.repeat(64001)),413)
   assert.equal(rows().length,2);assert.deepEqual(Object.keys(rows()[0]).sort(),['day','end','flight','id','map','mission','moves','rules','run','steering','ticks','version'])
+  // Fetching the flights: only with the token, and never without a hash on the server.
+  const get=async(query='',token='secret')=>{const r=await fetch(to+'/export'+query,{headers:token?{authorization:'Bearer '+token}:{}});return [r.status,await r.text()]}
+  assert.equal((await get())[0],401,'no hash, no flights');writeFileSync(dir+'/token.sha256','\n');assert.equal((await get('',''))[0],401);assert.equal((await get())[0],401)
+  writeFileSync(dir+'/token.sha256',createHash('sha256').update('secret').digest('hex')+'\n')
+  assert.equal((await get('',''))[0],401);assert.equal((await get('','wrong'))[0],401);assert.equal((await get('?token=secret',''))[0],401)
+  const end='{"end":true}\n'
+  assert.deepEqual(await get(),[200,rows().map(r=>JSON.stringify(r)+'\n').join('')+end]);assert.deepEqual(await get('?mission=1,h6'),await get());assert.deepEqual(await get('?mission=p4'),[200,end])
+  for(const q of ['?mission=','?mission=1;2','?mission=1%27','?mission=1&mission=2','?other=1','?x'])assert.equal((await get(q))[0],400,q)
   // The game.
   browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const open=async(w,h,flug)=>{
