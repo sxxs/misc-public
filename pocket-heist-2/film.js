@@ -116,7 +116,7 @@ export function film(id,{sound,known,done}){
   }
   const end=()=>{if(close())done()}
   // The tap that started the film, or its twin, must not end it as well.
-  const leave=()=>{if(performance.now()-begun>400&&!over){known();end()}}
+  const leave=()=>{if(performance.now()-begun>400&&!over){known(v.currentTime<KNOWN);end()}}
   function key(e){
     e.stopPropagation() // the game behind it hears nothing
     if(!['Escape',' ','Enter'].includes(e.key))return
@@ -140,7 +140,7 @@ export function film(id,{sound,known,done}){
     if(over)return
     if(v.currentTime!==seen){
       seen=v.currentTime;alive=performance.now()
-      if(seen>KNOWN&&!told){told=true;known()}
+      if(seen>KNOWN&&!told){told=true;known(false)}
     }
     const line=lines.find(([a,b])=>seen>=a&&seen<b)?.[2]||''
     if(text.textContent!==line)text.textContent=line
