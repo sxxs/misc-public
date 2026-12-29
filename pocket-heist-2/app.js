@@ -274,8 +274,8 @@ function cinema(id,next){
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
   // A skip still counts for progression. A local bookmark is only for the first
   // viewing. Skipping a replay must never mark a familiar film as unfinished.
-  function known(skipped){
-    if(!read(id,false)||!skipped)store('skipped.'+id,skipped)
+  const known=skipped=>{
+    if(skipped?!read(id,false):read('skipped.'+id,false))store('skipped.'+id,skipped)
     store(id,true)
   }
   const close=film(id,{sound:loud,known,done(){back();next()}})
@@ -328,9 +328,10 @@ function options(){ // everything on one screen: a tile per mission, between the
     const missed=read('skipped.'+id,false)
     return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
   }
-  // A film that is not open yet looks like no film at all.
+  // A film that is not open yet looks like no film at all. In an old save a mission in between may never have been won:
+  // there the film that was seen on the way counts.
   const link=k=>{
-    const list=Object.entries(films).filter(([,f])=>f.after===k&&read('won'+k,false))
+    const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
     return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
   show('missions','Einsatzzentrale','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{

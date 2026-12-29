@@ -89,6 +89,8 @@ const tests={
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))
     await page.tap('dialog [data-id=mission-7]');await t.running();await page.waitForTimeout(500);await page.tap('#film button');await t.gone()
+    // Skipped: marked in the list, though mission 6 was never won in this save. What was seen before the bookmark existed is not.
+    await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film1].missed'));assert.equal(await page.$$eval('dialog .missed',l=>l.length),1);await t.picture('film-lesezeichen');await page.tap('dialog [data-id=close]')
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     assert.deepEqual(t.errors,[])
   },
@@ -118,7 +120,7 @@ const tests={
     // The button brings it back; it ends by itself in the list.
     await page.tap('dialog [data-id=see-film]');await t.running()
     await t.video(v=>{v.currentTime=v.duration-.3});await t.menu();await t.gone()
-    assert(!await intro.evaluate(b=>b.classList.contains('missed')))
+    assert(!await intro.evaluate(b=>b.classList.contains('missed')),'watched')
     await intro.tap();await t.running();await page.waitForTimeout(500)
     await page.tap('#film button');await t.menu();await t.gone()
     assert(!await intro.evaluate(b=>b.classList.contains('missed')),'skipping a replay')
