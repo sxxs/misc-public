@@ -401,6 +401,22 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert(w(0)>30);assert.equal(w(DUCK),0)
   assert(validate({name:'x',rows:['S**W*E']}),'the third core lies behind it');assert.equal(validate({name:'x',rows:['S***W*E']}),undefined);assert(validate({name:'x',rows:['S***WW*E']}))
 }
+{ // Only the waiting drone is in sight. Switching must not move the alarm to its partner.
+  const g=create({rows:['4...S.E']})
+  const w={x:1,y:0,t:'S',second:true}
+  g.other={drone:w,path:[],still:0}
+  step(g)
+  assert.equal(g.watched,w)
+  assert.equal(g.contact,false)
+  action(g,'swap')
+  assert.equal(g.watched,g.player)
+  w.x=0;action(g,'cloak');step(g)
+  assert(g.contact&&g.cloak)
+  w.x=5;step(g)
+  assert(g.alarm&&g.watched===w)
+  for(let i=0;i<20;i++)step(g)
+  assert(!g.alarm&&!g.watched&&!g.contact)
+}
 // Two drones from the start (Z): switching at once, every one has her own key cores, a lure calls again and again.
 {
   const l={name:'x',cloak:false,links:[[4,0,2,2]],rows:['S.kFG*','.....E','Z.F...']},g=create(l)
