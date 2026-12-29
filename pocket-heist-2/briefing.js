@@ -8,7 +8,7 @@ export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join
 // A harder version with a map of its own has its own words for some things: hp6a for p6a, hs7 for s7.
 export const fitting=(id,level)=>harder[number(level)]===level&&texts.some(b=>b.id==='h'+id)?'h'+id:id
 export class Briefing{
-  // one: only this piece instead of a briefing, for example r1. guard: index of the guard that takes a break in it (z).
+  // one: only this piece instead of a briefing, for example r1. guard: index of the guard on the telephone (z).
   constructor(level,view,one,guard){
     this.level=level;this.view=view;this.guard=guard
     if(one){this.set=texts.find(b=>b.id===one);this.t=-.55;this.line=-1;fetchVoice(one);return}
@@ -36,7 +36,7 @@ export class Briefing{
     this.call=true;this.asked=false
     const has=t=>this.level.rows.some(r=>r.includes(t))
     const own=key==='1'&&has('W')?'w':key==='2'&&number(this.level)===12?'z':key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
-    this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:'t9')
+    this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:key==='c'?'c3':'t9')
   }
   say(id){
     hush()
@@ -60,16 +60,17 @@ export class Briefing{
     }
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
-    if(!this.call)return this.t>=time+.25
-    if(/t[0-689]/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
+    if(!this.call)return !this.offer&&this.t>=time+.25 // a question waits for its answer
+    if(/t[0-689]|c3/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
     else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
     return false
   }
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]
-    return {line:this.line,mood:this.mood,act:this.t<time?l?.do||'':'',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
+    return {line:this.line,mood:this.mood,act:this.t<time?l?.do||'':'',mute:l?.text[0]==='*',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
   }
+  get nodding(){const l=this.set.lines.find(l=>l.nods);return l?this.t-l.at-l.nods:0} // seconds since the guard on the telephone began to fall asleep
   get text(){return this.set.lines[this.line]?.text||''}
   stop(){hush();this.view.script=false}
 }
@@ -156,7 +157,7 @@ export function face(canvas,t,now){
   }else if(act==='sitzt')i=9 // straight at us
   else held=Math.min(14,Math.max(4,i))
   i+=first
-  const v=voiceLevel(),S=strip.naturalHeight,P=PLACES[z][i]
+  const v=now.mute?0:voiceLevel(),S=strip.naturalHeight,P=PLACES[z][i]
   const hit=act==='treffer'?Math.max(0,1-since/.9):0,dark=act==='dunkel'?(since<.7&&beat%3?.8:.24):act==='schlaf'?Math.max(.12,Math.min(1,.12+left/1.6)):1
   // The strip is square, the picture is not: its upper three quarters.
   const top=.06,px=a=>a*W,py=b=>(b-top)*W

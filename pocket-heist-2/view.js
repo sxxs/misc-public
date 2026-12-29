@@ -802,7 +802,7 @@ function eyes({s,a,x,z},shine=true){
 function leaps(g){
   for(const b of g.guards){
     const s=b.asleep?(g.tick-b.asleep)/60:9
-    if(s>1.2)continue
+    if(s>1.2||!b.back)continue
     const [x,y]=iso(b.cx,b.cy),z=y-15,a=b.angle-Math.PI/4,all=slots(x,z,a),[p,q]=iso(g.player.x,g.player.y)
     for(const [j,kind] of [...b.back].entries()){
       const u=(s-j*.17)/.42,[m,n]=all[j+(b.back.length===1?1:0)]
