@@ -6,6 +6,8 @@ import {store,read,encode,decode} from './share.js'
 import {pack,unpack,isSave} from './save.js'
 import {awake,tone,speak,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
+import remarks from './briefings.js'
+import {hush} from './audio.js'
 import {Briefing,face,briefingText} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 
@@ -25,7 +27,7 @@ if(!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard
 }
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
-let glory=null,said=''
+let glory=null,said='',speech=null
 let movie=null // the film while it runs
 const offered=new Set() // films that were tried since the page was loaded
 let notice,modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
@@ -148,6 +150,7 @@ dialog.addEventListener('click',e=>{
 function setup(next,mission=level,brief=false){
   welcome(false)
   if(glory)uncheer()
+  if(speech||said){hush();speech=null;said=''}
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
@@ -209,6 +212,7 @@ const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,miss
 // Shows a film and goes on with next. False: there is none, go on at once.
 function cinema(id,next){
   if(movie)return true
+  if(speech){hush();speech=null}
   const loud=audioEnabled()
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
   const close=film(id,{sound:loud,known:()=>store(id,true),done(){back();next()}})
@@ -371,12 +375,53 @@ function celebrate(dt){
   glory.t+=dt
   view.cheer(glory)
   const box=$('#glory')
-  if(glory.t>=glory.end&&!box.innerHTML)
-    box.innerHTML='<h2 aria-label="'+praise()+'">'+praise().toUpperCase().split(' ').map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>'
-  if(glory.t>glory.end+1.4)comment(glory.id)
+  if(glory.t>=glory.end&&!box.querySelector('h2'))
+    box.insertAdjacentHTML('afterbegin','<h2 aria-label="'+praise()+'">'+praise().toUpperCase().split(' ').map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>')
+  if(glory.t>.35&&!said){
+    comment(glory.id)
+    box.append(document.createElement('p'))
+  }
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
-function comment(id){if(!said){said=briefingText(id);speak(id,0,true)}} // once, also for those who tap the cheering away
+// The first sentence belongs to the win. The celebration can be fast-forwarded
+// without moving the voice clock. Late audio joins at the current subtitle.
+function comment(id){
+  if(said)return
+  said=briefingText(id)
+  speech={take:remarks.find(b=>b.id===id),start:performance.now(),spoken:false}
+}
+// Emphasize one observation, still in its original place in the transcript.
+const clue={s0:3,s2:2,s4:0,s5:1,s7:2,s8:2,s9:1,s10:1,s11:1}
+function subtitles(now){
+  if(!speech)return
+  const {id,lines,time}=speech.take,t=Math.max(0,(now-speech.start)/1000)
+  if(t>=time){
+    $('#glory p')?.remove()
+    dialog.querySelector('.speaking')?.classList.remove('speaking')
+    speech=null;return
+  }
+  if(!speech.spoken&&audioEnabled())speech.spoken=speak(id,t)
+  let i=0
+  while(lines[i+1]?.at<=t)i++
+  const caption=$('#glory p')
+  if(caption&&caption.textContent!==lines[i].text)caption.textContent=lines[i].text
+  if(modal==='end'&&speech.last!==i){
+    speech.last=i
+    const parts=dialog.querySelectorAll('.said span')
+    parts.forEach((p,j)=>p.classList.toggle('speaking',i===j))
+  }
+}
+function transcript(id){
+  const {lines}=remarks.find(b=>b.id===id)
+  const box=dialog.querySelector('.said')
+  box.textContent='Vera: „'
+  lines.forEach((l,i)=>{
+    const part=document.createElement('span')
+    if(i===clue[id])part.className='clue'
+    part.textContent=l.text
+    box.append(part,i===lines.length-1?'“':' ')
+  })
+}
 function uncheer(){
   glory=null;view.cheer(null)
   $('#glory').innerHTML='';document.body.classList.remove('cheering')
@@ -413,6 +458,7 @@ function finish(){
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):'')+
       (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
+  if(win)transcript(WORDS[num]||'s3')
 }
 function pause(fell=false){
   show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack">'+
@@ -821,6 +867,7 @@ function frame(now){
     if(dirty){view.load(g,true,true,dirty==='quick');dirty=false}
     if(glory)celebrate(dt)
   }
+  subtitles(now)
   if(!modal){
     const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
     music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)

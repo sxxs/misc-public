@@ -304,3 +304,17 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
 #title .by{font:700 clamp(13px,min(2.5vw,4vh),25px)/1 Cond;letter-spacing:.26em;margin:0 0 .5em .26em;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .sub{font:700 clamp(19px,min(4.6vw,6.4vh),44px)/1 Cond;letter-spacing:.08em;margin:.35em 0 0;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .tap:active{filter:none} /* a filter would shrink the area under the finger, and the tap is lost */
+
+/* Vera speaks over the celebration. Reserve the middle for the big word. */
+#glory p{position:absolute;bottom:max(5vh,env(safe-area-inset-bottom));margin:0;
+  width:max-content;max-width:min(91vw,36em);padding:10px 16px;border-radius:8px;
+  color:#ffe2ae;background:#071219ef;text-align:center;font-size:clamp(16px,2.4vw,23px);
+  font-weight:600;line-height:1.28;text-wrap:balance}
+#glory p:empty{display:none}
+.said .clue{font-weight:700;color:#fff4d6}
+.said .speaking{text-decoration:underline;text-underline-offset:.18em;text-decoration-color:#ffb126}
+@media(max-height:500px){
+  #glory.big h2{font-size:min(14vw,24vh)}
+  #glory h2{transform:translateY(-8vh)}
+  #glory p{bottom:3vh;font-size:16px;padding:6px 12px}
+}
