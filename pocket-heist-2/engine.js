@@ -105,7 +105,7 @@ export const missions = [
   // reached while the RIGHT gate is open, and the other way round. Measured with real alarm: no way through the arm of the
   // open gate at any moment, crosswise always. The guard at the bottom has nothing to do with it, windows of 2 s and more.
   // No cloak: one charge leads in, the core inside fills it and it leads out again, and the thought would be gone.
-  {name:'Ein Kern, zwei Tore', cloak:false, rows:[
+  {name:'Ein Kern, zwei Tore', cloak:false, kind:[[6,5]], rows:[
     '          ...        ',
     '        ..S...       ',
     '        .k....       ',
@@ -120,7 +120,7 @@ export const missions = [
   ]},
   // One wide gate for the loot and for three guards. Whoever leaves it open does not get home: measured with real
   // alarm, no way at any moment. The guards sit directly behind it for that reason. No cloak, it would get past them.
-  {name:'Tür zu', cloak:false, rows:[
+  {name:'Tür zu', cloak:false, kind:[[10,5]], rows:[
     '########          ',
     '#.....*#          ',
     '#.....*#          ',
@@ -220,7 +220,7 @@ const plus=(m,x,y,t)=>({...m,rows:m.rows.map((r,i)=>i===y?r.slice(0,x)+t+r.slice
 export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
   // A key that is locked in keeps working: the gate on the right hangs on the socket in the small room, so one key stays
   // there behind the closed door. Six times in or out, 15 states, none without a way.
-  6:{name:'Zwei Schlüssel, drei Tore', cloak:false, links:[[10,2,2,1]], rows:[
+  6:{name:'Zwei Schlüssel, drei Tore', cloak:false, kind:[[15,2]], links:[[10,2,2,1]], rows:[
     ' ...  ...*#H...*',
     ' .F.  ..k.#...B.',
     ' ...  ....G..B.6',
@@ -234,7 +234,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
   ]},
   // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
   // opens a way round on the far side first, and before the exit the gate has to be shut again.
-  7:{name:'Auf der falschen Seite', cloak:false, links:[[4,4,17,6],[5,8,3,7]], rows:[
+  7:{name:'Auf der falschen Seite', cloak:false, kind:[[10,3]], links:[[4,4,17,6],[5,8,3,7]], rows:[
     '########            ',
     '#..*...#            ',
     '#......##########   ',
@@ -247,7 +247,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
   ]},
   // Either gate open means eyes on the way to the exit. Both keys come out from the inside: everything shuts, and the exit
   // is inside. Four times in or out, none without a way.
-  9:{name:'Von innen zu', cloak:false, backs:[[7,2,'**k']], links:[[3,7,2,3],[12,7,1,8]], rows:[
+  9:{name:'Von innen zu', cloak:false, kind:[[8,6]], backs:[[7,2,'**k']], links:[[3,7,2,3],[12,7,1,8]], rows:[
     ' ...   ....           ',
     ' .S...........        ',
     ' ......4.......       ',
@@ -302,10 +302,11 @@ const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)
 // Guards of the second kind: [x, y].
 const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
   !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
+// Guards that are drawn as the second kind without any change to what they do: [x, y]. Only view.js looks at it.
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZ]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   if(tiles.split('S').length!==2||tiles.split('E').length!==2)return 'Platziere einen Start und einen Ausgang.'
@@ -436,7 +437,8 @@ export function create(level,rules=RULES){
     if(+p.t<4)while(length<3 && '.*TSZHLkF'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
     const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
     const kin=rules>7&&level.kin?.some(b=>b[0]===p.x&&b[1]===p.y)
-    return {...p,d,dx,dy,length,...back?{back,asleep:0}:{},...kin?{kin,lag:0,trip:null,call:null}:{}}
+    const kind=level.kind?.some(b=>b[0]===p.x&&b[1]===p.y)
+    return {...p,d,dx,dy,length,...kind?{kind}:{},...back?{back,asleep:0}:{},...kin?{kin,lag:0,trip:null,call:null}:{}}
   })
   const z=objects.find(o=>o.t==='Z') // a second drone from the start, awake for so long that nobody watches her wake up
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),

@@ -4,7 +4,7 @@ the head between the ears, with the red search lens on the forehead, a short cab
 stub. It can be taken off (`modul` in the scene holds all of it). Never leave off the ears or cover the face.
   modul      on guard, the plate below the lens is dark     modulhoch  the signal lamp shines, the ears stand high and lean forward
   modulauf   open back, frames 3-13, the cores are drawn by view.js    modulvoll  the same with three cores in it, for pictures only
-  modulaus   without power, view.js draws what shines in the plate      modulteil  the module alone, as it hangs beside the hook
+  modulaus   without power, view.js draws what shines in the plate      modulteil  the module alone, frame 14 is ../art/modulteil.webp beside the hook
   modulleer  without power and with the open back, frames 3-13
 The old round guard (rund): the first round white one, whose source is lost, built once more as an old machine: yellowed, rusty, dented,
 one arm hangs on its cable, a panel is missing. rundaus: the same without power.
@@ -51,7 +51,7 @@ GLAS = mat((.06, .006, .008), .1, .16) if AUS else mat((1, .012, .012), 0, .4, 1
 def linse(x, y, z, k, wo): # the same eye as in altwache.py
     for r, d, m in ((.13, 0, STAHL), (.112, .008, LOCH), (.098, .013, GLAS), (.066, .021, LOCH), (.05, .026, KERN)): rad((x, y - d * k, z), r * k, .05 * k, m, wo=wo, n=64)
 if not ALT:
-    HUELLE = schmutzig((.45, .475, .485), .385, .1, .62); STUECK = schmutzig((.49, .515, .525), .40, .1, .62); EISEN = blech((.085, .10, .11), .43, .5); OCKER = blech((.34, .15, .03), .47, .1)
+    HUELLE = schmutzig((.35, .37, .38), .39, .1, .62); STUECK = schmutzig((.39, .41, .42), .405, .1, .62); EISEN = blech((.085, .10, .11), .43, .5); OCKER = blech((.34, .15, .03), .47, .1)
     MATT = mat((.008, .012, .016), .1, .4); TOT = mat((.02, .035, .045), .1, .3)
     STATION = blech((.62, .27, .08), .50, .1); BLECH = blech((.27, .32, .33), .455) # what the old guards are made of
     SIGNAL = mat((1, .24, .02), 0, .4, 2.6) if LAUSCH else mat((.22, .03, .02), .1, .3)
@@ -92,7 +92,7 @@ if not ALT and not ALLEIN:
     if not OFFEN:
         rund((0, .285, .45), (.12, .025, .1), SCHWARZ, .6)
         for i in range(4): rund((0, .305, .395 + i * .032), (.09, .01, .007), GRAU, .5)
-    else: # the back as in ruecken.py: a frame, three places, the lid hangs down
+    else: # the back: a frame, three places, the lid hangs down
         Z = .465; Y = .32; B, H, D = .222, .15, .018
         box((0, Y - .11, Z), (2 * B, .02, 2 * H), LOCH)
         for s in (-1, 1):

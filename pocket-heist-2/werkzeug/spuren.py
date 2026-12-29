@@ -1,6 +1,6 @@
 """Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke | kran]
-werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with a guard on the bench, werkteil0 and werkteil1 the
-red part without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
+werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with a guard on the bench, werkteil0 and werkteil1 its
+module without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
 kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stands on the block behind her field and reaches over it;
 ../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
@@ -104,15 +104,25 @@ def werk():
     # things on the bench
     kasten((-.70, .30, .46), (.20, .14, .07), ROST, (0, 0, .3)); rohr((-.72, .52, .43), (-.72, .52, .53), .05, STAHL); rohr((.72, .20, .445), (.52, .13, .445), .014, STAHL); rohr((.60, .62, .43), (.60, .62, .56), .06, GRAU)
     for i in range(5): rund((.55 + .06 * i, .22 + .03 * (i % 3), .438), (.013, .013, .009), STAHL, 1)
-    # the guard: leans back on a block, its face up to the pane. Its eyes are drawn by view.js
+    # a guard of the second kind (wachen.py): leans back on a block, its face up to the pane. What shines in the plate is drawn by view.js
+    HUELLE = mat((.085, .095, .10), .1, .66, fleck=(.045, .038, .03), scale=5, rau=.25); BLECH = mat((.27, .32, .33), .35, .5, fleck=(.16, .10, .06), scale=9); STATION = mat((.62, .27, .08), .1, .5, fleck=(.30, .11, .03), scale=9); KABEL = mat((.32, .035, .02), .1, .5)
     kasten((-.08, .64, .52), (.5, .16, .2), GRAU, (-.35, 0, 0)); g = leer(GUARD, (-.42, 0, .50)); K = leer((0, 0, -.455), to=g)
-    rund((0, 0, .455), (.315, .285, .265), WEISS, to=K); rund((0, -.205, .425), (.275, .115, .185), SCHWARZ, .62, (.1, 0, 0), K); kasten((0, .02, .722), (.17, .13, .012), DUNKEL, to=K)
-    rund((0, 0, .20), (.2, .19, .07), SCHWARZ, .75, to=K)
-    for s in (-1, 1): rund((s * .43, 0, .40), (.08, .10, .125), WEISS, to=K); kasten((s * .43, -.10, .40), (.07, .02, .035), DUNKEL, to=K); kasten((s * .33, .02, .42), (.09, .07, .07), GRAU, to=K)
+    rund((0, 0, .47), (.33, .295, .26), HUELLE, to=K); rund((0, -.215, .435), (.285, .125, .185), SCHWARZ, .62, (.1, 0, 0), K); rund((0, 0, .205), (.205, .195, .075), SCHWARZ, .75, to=K)
+    for s in (-1, 1):
+        rund((s * .195, .02, .765), (.047, .05, .098), HUELLE, .8, (0, s * .2, 0), K); rund((s * .194, -.022, .755), (.036, .032, .082), SCHWARZ, .8, (0, s * .2, 0), K)
+        rohr((s * .28, .02, .45), (s * .35, .02, .45), .095, SCHWARZ, K); rohr((s * .33, .02, .45), (s * .36, .02, .45), .07, GRAU, K); rund((s * .285, -.03, .245), (.07, .078, .092), HUELLE, .8, to=K)
+    def modul(p, rot, an=False): # what will be screwed on its head, p: the place of the lens
+        e = leer(p, rot); m = Vector(LINSE); q = lambda *v: Vector(v) - m
+        rohr(q(0, -.24, .665), q(0, -.315, .665), .122, STATION, e, seg=48); rohr(q(0, -.30, .665), q(0, -.335, .665), .108, SCHWARZ, e, seg=48); rohr(q(0, -.32, .665), q(0, -.345, .665), .090, ROTHELL if an else ROT, e, seg=48); ring(q(0, -.347, .665), .056, .006, ROT if an else SCHWARZ, (math.pi / 2, 0, 0), e)
+        kasten(q(0, -.21, .75), (.11, .18, .03), STATION, (-.55, 0, 0), .006, e); kasten(q(0, .045, .80), (.19, .235, .085), STATION, to=e); kasten(q(0, .045, .848), (.15, .19, .016), BLECH, r=.005, to=e)
+        rohr(q(-.045, .095, .85), q(-.045, .095, .95), .016, STAHL, e); rund(q(-.045, .095, .982), (.034, .034, .036), ROTHELL if an else ROT, .9, to=e)
+        for s in (-1, 1): kasten(q(s * .205, .135, .715), (.24, .05, .02), BLECH, (0, s * .75, 0), .005, e); kasten(q(s * .315, .135, .60), (.03, .075, .06), STATION, (0, s * .35, 0), .006, e)
+        for a, b in (((.09, .1, .80), (.24, .15, .77)), ((.24, .15, .77), (.36, .11, .62)), ((.36, .11, .62), (.375, .04, .47))): rohr(q(*a), q(*b), .0155, KABEL, e); rund(q(*b), (.0155,) * 3, KABEL, 1, to=e)
+        return e
     draussen(); kamera(3.2, MITTE)
     # what moves: the part, turned as it will sit on the face, and the dark arm that holds it
     bpy.context.view_layer.update(); M = K.matrix_world; ort = M @ Vector(LINSE); dreh = M.to_euler()
-    a, b = teil(ort, dreh), teil(ort, dreh, True); SCHATTEN = mat((.004, .005, .006), 0, .95, rau=.6, scale=5); arm = leer(ort)
+    a, b = modul(ort, dreh), modul(ort, dreh, True); SCHATTEN = mat((.004, .005, .006), 0, .95, rau=.6, scale=5); arm = leer(ort)
     EXTRA.update(alle(a) + alle(b))
     def glied(p, q, r, r2): rohr(p, q, r, SCHATTEN, arm, r2); rund(q, (r2,) * 3, SCHATTEN, 1, to=arm)
     h = Vector((.20, .06, .13)); rund(h, (.15, .12, .14), SCHATTEN, .95, (0, .5, .3), arm) # hand in a thick glove
@@ -199,5 +209,5 @@ def fest(oo): # what the simulation has reached becomes the shape. Gives plain c
         for m in o.modifiers: m.show_viewport = True
         k = bpy.data.objects.new('grob', me.copy()); sc.collection.objects.link(k); EXTRA.add(k); grob.append(k)
     return grob
-KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.335, .435)
+KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

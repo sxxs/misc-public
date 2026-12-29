@@ -3,11 +3,16 @@ import {Haze, lamp} from './haze.js'
 import {LIGHT} from './interlude.js'
 
 const images={}
-export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...Array.from({length:16},(_,i)=>'zwei'+i),'leer14','haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...Array.from({length:11},(_,i)=>'rueck'+(i+3)),...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
+const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
+const load=key=>{
   const img=images[key]=new Image()
   img.src='art/'+key+'.webp'
   return img.decode()
-})).then(age)
+}
+const loaded=key=>images[key]?.complete&&images[key].naturalWidth>0
+export const ready=Promise.all(['block','base','crate',...turns('hero'),...turns('zwei'),...turns('kette'),...turns('rund'),...turns('modul'),...turns('modulauf',3,13),'modulteil','haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(load)).then(age)
+// Guards without power are needed late, the game does not wait for them. An old one stops the way it stands, one of four.
+ready.then(()=>Promise.allSettled([...['kette','rund'].flatMap(k=>[2,6,10,14].map(i=>k+'aus'+i)),...turns('modulaus'),...turns('modulleer',3,13)].map(load)),()=>{})
 const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
 let zoomed=1 // how large a pixel of the level is on the screen
 const cyan='#46ecff',gold='#ffb126',green='#4affba',red='#ff3039',violet='#bf92ff',yellow='#ffd23c'
@@ -207,37 +212,15 @@ function age(){
   worn.crate=[5,6,7].map(i=>make(images.crate,i*97,49))
   worn.base=[make(images.base,9,40)]
   // Eyes and lenses have to stay clean: the dirt keeps off bright spots.
-  for(const k of [...Array.from({length:48},(_,i)=>['bot','hero','zwei'][i>>4]+i%16),'leer14','haengt14']){
+  // The guards come out of the workshop dirty, they are left alone.
+  for(const k of [...turns('hero'),...turns('zwei'),'haengt14']){
     const img=images[k],a=make(img,k.length*31+k.charCodeAt(3)),x=a.getContext('2d'),m=sheet(a.width),y=m.getContext('2d',{willReadFrequently:true})
     y.drawImage(img,0,0)
     const d=y.getImageData(0,0,m.width,m.height),p=d.data
-    for(let i=0;i<p.length;i+=4){
-      const lamp=k[0]!=='b'?p[i+2]>200&&p[i+2]-p[i]>22:p[i]>150&&p[i]-p[i+2]>50
-      if(!lamp)p[i+3]=0
-    }
+    for(let i=0;i<p.length;i+=4)if(!(p[i+2]>200&&p[i+2]-p[i]>22))p[i+3]=0
     y.putImageData(d,0,0);x.globalCompositeOperation='source-over';x.drawImage(m,0,0)
     worn[k]=[a]
-    if(k[0]==='b')worn['aus'+k.slice(3)]=[dark(a,+k.slice(3))]
   }
-  for(let i=3;i<14;i++)worn['rueck'+i]=[make(images['rueck'+i],i*53)]
-}
-// A guard without power: its red lights are out, and where the lens was there is only the dark face.
-function dark(img,i){
-  const out=sheet(img.width),x=out.getContext('2d'),s=img.width
-  x.drawImage(img,0,0)
-  const d=x.getImageData(0,0,s,s),p=d.data
-  for(let j=0;j<p.length;j+=4){
-    const r=p[j]-Math.max(p[j+1],p[j+2])
-    if(r>14){const v=Math.min(p[j+1],p[j+2])*.16+10;p[j]=v;p[j+1]=v*1.25;p[j+2]=v*1.45}
-  }
-  x.putImageData(d,0,0)
-  const a=(i>8?i-16:i)*tau/16
-  if(Math.abs(a)<1){
-    const u=s/2-.42*sin(a)*s/2.4,v=s/2+(.21*cos(a)-.112)*s/2.4,f=x.createRadialGradient(0,0,0,0,0,1)
-    f.addColorStop(0,'#0a1116');f.addColorStop(.8,'#0a1116');f.addColorStop(1,'#0a111600')
-    x.save();x.globalCompositeOperation='source-atop';x.translate(u,v);x.scale(s*.066*(.55+.45*cos(a)),s*.066);x.fillStyle=f;x.fillRect(-1,-1,2,2);x.restore()
-  }
-  return out
 }
 function line2(x,a,b,p,q,color,w){x.strokeStyle=color;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(p,q);x.stroke()}
 const spill=[patches('#04090b',4,.5,.14,61),patches('#8fa29c',3,.44,.4,62),patches('#5b3a22',7,.54,.16,63),patches('#ffffff',4,.545,.02,64)]
@@ -455,9 +438,9 @@ function vision(g,p){
   path([[x,y],...pts]);fill(shade);stroke('#ff402850',1.2)
   line(pts,'#ff392a88',1.5)
   if(g.wary>0)for(const w of [6,2])line(pts,w>2?'#ff5a2c40':'#ffb08ae0',w*(1+.25*Math.sin(g.tick/9))) // they know somebody is here: a hard bright edge
-  const beam=c.createLinearGradient(x,y-40,x,y+55)
+  const [u,v]=lens(p,x,y-15,p.angle-Math.PI/4),beam=c.createLinearGradient(x,v,x,y+55)
   beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
-  path([[x,y-39],...pts]);fill(beam)
+  path([[u,v],...pts]);fill(beam)
   c.restore()
 }
 function core(x,y,t){
@@ -648,9 +631,11 @@ function pad(g,p,x,y,time){
 }
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
-  const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
+  const which=hero?'':sort(p),box=which==='kette'
+  const z=y-15+(box?0:sin(time*2.4+p.x)*3.2)-(hero?lift:0)
   if(hero&&pull.k<=0)return // gone through the gate
-  glow(x,y,53,24,'#00010a',1,'source-over')
+  if(box){glow(x,y,74,37,'#00010a',1,'source-over');glow(x,y+2,58,28,'#00010a',.9,'source-over')} // it stands on the floor
+  else glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
     const other=p.drone!==g.player,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
     if(other)oval(x,y,34,17,null,cyan+'55',1.6)
@@ -691,32 +676,31 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     }
   }else if(p.asleep)sleeper(g,p,x,y,time)
   else{
-    const i=Math.round((p.angle-Math.PI*.25)*16/tau)
-    const a=i*tau/16
-    glow(x,y-3,55,31,col,.45)
+    const i=Math.round((p.angle-Math.PI*.25)*16/tau),n=(i%16+16)%16
+    const a=i*tau/16,[u,v]=lens(p,x,z,a),up=p.kin?pricked(g,p):0,h=z-(which==='modul'?106:box?80:82)
+    glow(x,y-3,55,31,col,box?.3:.45)
     if(p.back)rear(x,z,a)
-    sprite('bot'+((i%16+16)%16),x,z,1.1)
-    if(p.kin)ears(g,p,x,z,a,time)
+    sprite(p.back&&loaded('modulauf'+n)?'modulauf'+n:up>.4&&!p.back&&loaded('modulhoch'+n)?'modulhoch'+n:which+n,x,z,SIZE[which])
     if(p.back)rear(x,z,a,p.back,time)
-    if(cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,col,1)
-    else glow(x,z-33,16,10,col,.6)
-    if(p.kin){if(p.trip&&(g.tick<p.trip.turn||p.trip.end===Infinity)){glow(x,z-112,26,24,gold,.6);label('?',x,z-101+3*sin(time*5),40,gold)}}
-    else if(g.spot&&g.tick<g.spot.until&&Math.hypot(g.spot.x-p.cx,g.spot.y-p.cy)<6){glow(x,z-88,26,22,red,.55);label('?',x,z-82,32,'#ffd9cf')}
-    else if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
+    if(up){const [q,w]=spot(x,z,a,.012,-.095,.982,SIZE.modul);glow(q,w,24,24,'#ff8a2e',up*(.75+.25*sin(time*16)))}
+    if(cos(a)>-.24)flare(u,v,col,1)
+    else glow(x,v,16,10,col,.6)
+    if(box){const [q,w]=spot(x,z,a,.235,-.235,.745,SIZE.kette),on=.25+.75*Math.max(0,sin(time*3+p.d));glow(q,w,17,15,col,on);oval(q,w,2.4,2,'#ffc4b8')} // a lamp on the lid: from behind it must not pass for a crate
+    if(p.kin){if(p.trip&&(g.tick<p.trip.turn||p.trip.end===Infinity)){glow(x,h-21,26,24,gold,.6);label('?',x,h-10+3*sin(time*5),40,gold)}}
+    else if(g.spot&&g.tick<g.spot.until&&Math.hypot(g.spot.x-p.cx,g.spot.y-p.cy)<6){glow(x,h-6,26,22,red,.55);label('?',x,h,32,'#ffd9cf')}
+    else if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,h-6,24,20,gold,.5);label('?',x,h,30,gold)}
   }
 }
-// ---- the second kind of guard. Two strokes on the head: low while nothing is the matter, up as soon as she has noticed
-// something or was told. A beep is an arc from one head to the next; the way to a lure is drawn on the floor before she goes.
-function ears(g,p,x,z,a,t){
-  const c0=p.call&&g.tick<p.call.until&&g.tick>=p.call.from-8,up=p.trip?g.tick<p.trip.turn?1:0:c0?Math.min(1,(g.tick-p.call.from+8)/8,(p.call.until-g.tick)/12):0
-  const wag=up?1.5*sin(t*16)*(1-Math.min(1,(g.tick-(p.trip?.start??p.call?.from??0))/60)):0,col=up?gold:'#8fa3a8',wide=7+4*Math.abs(sin(a))
-  for(const s of [-1,1]){
-    const u=x+s*wide,v=z-60,m=u+s*(15-9*up)+wag,n=v-7-23*up
-    c.lineCap='round';line([[u,v],[m,n]],'#0b1418',8);line([[u,v],[m,n]],col,4);c.lineCap='butt'
-    oval(m,n,4.4,4.4,up?'#fff1c4':'#c9d6d8');if(up)glow(m,n,20,20,gold,.7)
-  }
-}
-const head=b=>{const [x,y]=iso(b.cx,b.cy);return [x,y-92]}
+// ---- three models. What patrols is an old box on tracks (kette), what stands and only turns an old round one (rund), both made by
+// werkzeug/altwache.py and wachen.py. The second kind (modul, wachen.py) hovers and is drawn for every guard that a level marks
+// (`kind`), that has an open back or that is of the second kind in the rules too (`kin`). The model never changes what a guard does.
+const sort=p=>p.kind||p.kin||p.back?'modul':p.length?'kette':'rund'
+const SIZE={modul:1.19,kette:1.1,rund:1.1},LENS={modul:[.02,.345,.665],kette:[0,.44,.39],rund:[0,.41,.415]} // how far to the side, in front and up
+const lens=(p,x,z,a)=>{const k=sort(p);return spot(x,z,a,...LENS[k],SIZE[k])} // where its red light is in the picture
+// The second kind: ears down while nothing is the matter, up with the lamp on as soon as it has noticed something or was told. A beep
+// is an arc from one head to the next; the way to a lure is drawn on the floor before it goes.
+const pricked=(g,p)=>p.trip?+(g.tick<p.trip.turn):p.call&&g.tick<p.call.until&&g.tick>=p.call.from-8?Math.min(1,(g.tick-p.call.from+8)/8,(p.call.until-g.tick)/12):0
+const head=b=>{const [x,y]=iso(b.cx,b.cy);return [x,y-104]}
 function whispers(g,t){
   for(const w of g.beeps){
     const s=(g.tick-w.at)/KIN.hop;if(s<0||s>2)continue
@@ -786,8 +770,8 @@ function crane(g,x,y,up,full,t,call=0,lamp=1){
     c.restore()
   }
   const [w,h]=desk(g,x,y),u=w+6*s,v=h+58+sin(t*.9)
-  line([[u,h+20],[u,v-11]],'#0a1216',5);line([[u,h+20],[u,v-11]],'#6d7f88',2.4) // the red eye: dark, with a last glimmer
-  oval(u,v,15,16,'#26353d','#93a3aa',2.4);oval(u,v,10,11,'#3d0a10');oval(u-2.6,v-3.4,3.2,3.6,'#b8454b');glow(u,v,24,24,red,.2+.14*Math.max(0,sin(t*1.7)))
+  line([[u,h+20],[u,v-11]],'#0a1216',5);line([[u,h+20],[u,v-11]],'#6d7f88',2.4) // the module that was taken off her: dark, with a last glimmer
+  sprite('modulteil',u,v+62,1.19);glow(u+26,v+13,24,24,red,.2+.14*Math.max(0,sin(t*1.7)))
   c.beginPath();c.roundRect(w-49,h-21,98,42,7);fill('#0c171cf7');stroke('#71848d',2.4)
   for(let i=0;i<3;i++){
     const a=w+(i-1)*29
@@ -823,19 +807,17 @@ function gifts(g){ // the cores on their way from the thief to her
   }
 }
 // ---- guards with cores in the back. a: heading, 0 looks into the camera, so -cos(a) is how much of the back is seen.
-const spot=(x,z,a,side,far,high)=>[x+93.3*(cos(a)*side-sin(a)*far),z+46.7*(sin(a)*side+cos(a)*far)-80.9*high]
-const slots=(x,z,a)=>[-1,0,1].map(i=>spot(x,z,a,i*.172,-.335,.465))
+const spot=(x,z,a,side,far,high,k=SIZE.modul)=>[x+k*84.85*(cos(a)*side-sin(a)*far),z+k*(42.43*(sin(a)*side+cos(a)*far)-73.48*high)]
+const slots=(x,z,a)=>[-1,0,1].map(i=>spot(x,z,a,i*.147,-.31,.465))
 function rear(x,z,a,back,t=0){
-  const seen=-cos(a),[u,v]=spot(x,z,a,0,-.36,.47)
+  const seen=-cos(a),[u,v]=spot(x,z,a,0,-.33,.465)
   if(back===undefined){glow(u,v,seen>-.2?62:50,46,'#ff9d1e',.5);return} // behind the body, from the front only a rim of light is left
   const i=(Math.round(a*16/tau)%16+16)%16
   if(i<3||i>13)return
-  sprite('rueck'+i,x,z,1.1)
-  if(!back)return
   const all=slots(x,z,a),pulse=.85+.15*sin(t*2.7+x)
   glow(u,v,30+34*Math.max(0,seen),40,'#ff9105',.55*pulse)
   if(seen<-.1)return
-  for(const [j,k] of [...back].entries())small(...all[j+(back.length===1?1:0)],k,.3+.7*Math.max(0,seen),1)
+  for(const [j,k] of [...back].entries())small(...all[j+(back.length===1?1:0)],k,.3+.7*Math.max(0,seen),.95)
   glow(u,v,14+36*Math.max(0,seen),24,'#ffc247',.3*pulse)
 }
 // A core as it sits in a back: the crystal from the floor without its sparkle, the key with its ring.
@@ -848,31 +830,38 @@ function small(x,y,kind,w=1,k=1){
   path([a,b,e,d]);stroke('#fff5b4',.9);c.lineJoin='miter'
   if(kind==='k')hoop(false)
 }
-// Emptied: the red light goes out, the guard turns round, two bright eyes look about and fall shut. From then on it breathes.
+// Without power. An old guard stops where it is and sinks down. The second kind: the red light goes out, it turns round, two
+// bright lights look about and fall shut. From then on it breathes.
 function dozing(g,p,time){
-  const s=(g.tick-p.asleep)/60,from=p.angle-Math.PI/4,wrap=v=>Math.atan2(sin(v),cos(v))
+  const s=(g.tick-p.asleep)/60,which=sort(p)
+  if(which!=='modul'){
+    const [x,y]=iso(p.cx,p.cy),box=which==='kette',down=soft(since(s,.5,box?.5:.32))
+    return {s,a:Math.round((p.angle-Math.PI/4)*16/tau)*tau/16,x,z:y-15+(box?0:sin(time*2.4+p.cx)*3.2*(1-down)+17*down),old:true}
+  }
+  const from=p.angle-Math.PI/4,wrap=v=>Math.atan2(sin(v),cos(v))
   const back=wrap((p.from??p.angle)-Math.PI/4),to=Math.abs(back)<1.1?(back>0?-.79:.79):back>0?.79:-.79 // to the side of the thief, or past it when it would cover the face
   const a=Math.round((from+wrap(to-from)*soft(since(s,.75,.65)))*16/tau)*tau/16
   const down=soft(since(s,3.7,.9)),breath=sin(time*1.5+p.cx*2)*down,[x,y]=iso(p.cx,p.cy)
   return {s,a,x,z:y-15+(sin(time*2.4+p.cx)*3.2)*(1-down)+9*down-1.3*breath}
 }
 function sleeper(g,p,x,y,time){
-  const pose=dozing(g,p,time),{s,a,z}=pose,i=(Math.round(a*16/tau)%16+16)%16
-  const on=s<.34||s>.42&&s<.5 // the red light flickers once more
+  const pose=dozing(g,p,time),{s,a,z}=pose,which=sort(p),i=(Math.round(a*16/tau)%16+16)%16
+  const on=s<.34||s>.42&&s<.5,[u,v]=lens(p,x,z,a) // the red light flickers once more
   if(on)glow(x,y-3,55,31,red,.4)
   if(p.back&&cos(a)>.05)rear(x,z,a,'',time)
-  sprite((on?'bot':'aus')+i,x,z,1.1)
+  const off=p.back&&i>2&&i<14?'modulleer':which==='modul'?'modulaus':which+'aus',lit=p.back&&i>2&&i<14?'modulauf':which
+  sprite((!on&&loaded(off+i)?off:lit)+i,x,z,SIZE[which])
   if(p.back&&cos(a)<=.05)rear(x,z,a,'',time)
-  if(on&&cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,red,1)
+  if(on&&cos(a)>-.24)flare(u,v,red,1)
   eyes(pose)
 }
-function eyes({s,a,x,z},shine=true){
-  if(s<1.45||cos(a)<.5)return
+function eyes({s,a,x,z,old},shine=true){
+  if(old||s<1.45||cos(a)<.5)return
   const blink=[2.05,3.1].reduce((v,b)=>Math.min(v,Math.abs(s-b)/.09),1)
   const open=Math.min(since(s,1.45,.16),blink,s<3.4?1:1-.45*since(s,3.4,.25)-.55*since(s,3.95,.45))
   const look=s<2.2?0:s<2.7?1:s<3.1?-1:0
   for(const side of [-1,1]){
-    const [u,v]=spot(x,z,a,side*.115+look*.03,.38,.475),w=.75+.25*cos(a)
+    const [u,v]=spot(x,z,a,side*.092+look*.025,.35,.43),w=.75+.25*cos(a)
     if(open>.12){
       if(shine)glow(u,v,20,20,'#8ff0ff',.6*open)
       oval(u,v,5.6*w,7*open,'#c9fbff');oval(u-1,v-1.5*open,2.6*w,3.2*open,'#ffffff')
@@ -921,7 +910,7 @@ function workshop([a0,b0],s,t){
   const flicker=s>SHOP.on&&s<SHOP.on+.8?sin(s*61)>-.1:s>SHOP.on,red=s>SHOP.on&&s<SHOP.end-1.5?flicker?1:.15:0
   const lamp=s<SHOP.out?1:s<SHOP.out+.7?+(sin(s*53)>.2):s<SHOP.again?0:s<SHOP.again+.6?+(sin(s*47)>.1):1,fresh=s>SHOP.again-1
   pic(images.werk,3.2)
-  const pane=[P(-.885,.06,.47),P(.885,.06,.47),P(.885,.06,1.675),P(-.885,.06,1.675)],[lx,ly]=P(.051,-.084,.848)
+  const pane=[P(-.885,.06,.47),P(.885,.06,.47),P(.885,.06,1.675),P(-.885,.06,1.675)],[lx,ly]=P(.01,-.159,1.062)
   c.save();path(pane);c.clip()
   const near=soft(since(s,0,2.1)),press=soft(since(s,2.6,.45)),gone=soft(since(s,3.7,1.7)) // it comes, puts it on, goes
   const shut=Math.min(1,Math.abs((t%4.7)-.2)/.12),open=.72*(shut<1?Math.max(.08,shut):1)
@@ -1109,6 +1098,7 @@ export class View {
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
     this.floor=buildFloor(g,this.bounds,edit,quick)
+    if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     this.props=props(g.level);this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
@@ -1285,8 +1275,8 @@ export class View {
     if(this.edit||this.tell)for(const b of g.guards){ // what a guard carries, its back may be turned away
       if(!b.back||b.asleep||!this.edit&&cos(b.angle-Math.PI/4)<-.2)continue
       const [a,d]=iso(b.cx,b.cy),k=this.edit?1:1.75
-      if(this.tell)glow(a,d-108,75,42,'#ff9d1e',.75)
-      for(const [i,t] of [...b.back].entries())small(a+(i-(b.back.length-1)/2)*20*k,d-88-9*k,t,1,k)
+      if(this.tell)glow(a,d-124,75,42,'#ff9d1e',.75)
+      for(const [i,t] of [...b.back].entries())small(a+(i-(b.back.length-1)/2)*20*k,d-104-9*k,t,1,k)
     }
     if(this.edit){
       for(const b of g.guards){
@@ -1344,7 +1334,7 @@ export class View {
   // moment after the others. Then the light goes on. Works with every map, also with cores in the back of a guard.
   seek(s,t){
     const g=this.game,W=this.width,H=this.height,still=matchMedia('(prefers-reduced-motion:reduce)').matches
-    s.cores??=[...g.objects.filter(p=>p.t==='*').map(p=>[...iso(p.x,p.y),-39]),...g.guards.flatMap(b=>[...b.back||''].filter(k=>k==='*').map((_,i,all)=>{const [x,y]=iso(b.cx,b.cy);return [x+(i-(all.length-1)/2)*35,y,-104]}))].sort((a,b)=>a[0]-b[0])
+    s.cores??=[...g.objects.filter(p=>p.t==='*').map(p=>[...iso(p.x,p.y),-39]),...g.guards.flatMap(b=>[...b.back||''].filter(k=>k==='*').map((_,i,all)=>{const [x,y]=iso(b.cx,b.cy);return [x+(i-(all.length-1)/2)*35,y,-120]}))].sort((a,b)=>a[0]-b[0])
     const n=s.cores.length,dark=.94*(1-soft(since(s.t,LIGHT,.8))),size=Math.max(this.scale,.42)
     rect(0,0,W,H,'rgba(2,9,14,'+dark+')')
     s.found=0

@@ -42,7 +42,7 @@ export class Editor{
     const l=this.level,old=at(l,x,y)
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
-    if(l.kin){const kin=l.kin.filter(b=>isGuard(at(l,...b)));if(kin.length)l.kin=kin;else delete l.kin}
+    for(const k of ['kin','kind'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
     if(t!==old&&'FG'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
       if(c[0]!==x||c[1]!==y)return c
@@ -62,11 +62,13 @@ export class Editor{
   shift(from,to){
     const l=this.level
     if(!to||!l.rows[to.y]?.[to.x]||from.x===to.x&&from.y===to.y)return false
-    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links
+    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links,here=p=>b=>b[0]===p.x&&b[1]===p.y,kind=l.kind?.some(here(from))
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
     this.put(from.x,from.y,'SE'.includes(target)?target:'.') // start and exit are never lost, they swap
     this.load(to.x,to.y,back)
+    const kinds=(l.kind||[]).filter(b=>!here(to)(b));if(kind)kinds.push([to.x,to.y])
+    if(kinds.length)l.kind=kinds;else delete l.kind
     if(links){ // a cable goes along with its socket or gate
       const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
       this.level.links=links
@@ -133,6 +135,7 @@ export class Editor{
   configure(w,h,pin,fresh){
     this.checkpoint()
     const prev=this.level.rows,backs=!fresh&&this.level.backs?.filter(b=>b[0]<w&&b[1]<h)
+    const kind=!fresh&&this.level.kind?.filter(b=>b[0]<w&&b[1]<h)
     const links=!fresh&&this.level.links?.filter(c=>c[0]<w&&c[1]<h&&c[2]<w&&c[3]<h)
     const rows=Array.from({length:h},(_,i)=>(fresh?'':prev[i]||'').slice(0,w).padEnd(w,'.'))
     if(fresh){
@@ -140,6 +143,6 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(links?.length?{links}:{})}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{})}
   }
 }
