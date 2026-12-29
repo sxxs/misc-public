@@ -447,7 +447,7 @@ async function title(){ // the first screen goes on where one was; all missions 
     await page.waitForFunction(()=>window.S.some(d=>Math.abs(d-45.9)<.1)) // its own music, at once
     const under=await page.evaluate(()=>{const f=document.querySelector('#title footer').getBoundingClientRect();return [...document.querySelectorAll('#title .aside button')].some(b=>b.getBoundingClientRect().bottom>f.top)});assert(!under,'the last line is free at '+w)
     assert.equal(await page.getAttribute('#title footer a','href'),'impressum.html')
-    await page.tap('#title [data-id=help]');await page.waitForTimeout(300);assert.match(await page.textContent('dialog'),/Version \d+\.\d+\.\d+ /);await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await page.waitForTimeout(200)
+    await page.tap('#title [data-id=help]');await page.waitForTimeout(300);assert.match(await page.textContent('dialog'),/Version \d+\.\d+\.\d+/);await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await page.waitForTimeout(200)
     await page.tap('#title [data-id=missions]');await page.waitForSelector('dialog .map')
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile')].filter(t=>t.scrollHeight>t.clientHeight+1).map(t=>t.innerText)]})
     assert(all<=high+1,'scrolls at '+w+': '+all+' > '+high);assert.deepEqual(cut,[],'cut off at '+w);await picture('karte'+w)
@@ -542,6 +542,62 @@ async function load(){
   }
   console.log('load ok')
 }
+async function guide(){ // the help: cards to swipe, small live pictures, nothing in it that was not met yet
+  const state=p=>p.evaluate(()=>window.heist.guide()),wait=(p,t)=>p.waitForTimeout(t)
+  const arrives=async(p,n)=>{for(let i=0;i<40;i++){if((await state(p)).now===n&&await p.evaluate(n=>{const t=document.querySelector('.cards');return Math.abs(t.scrollLeft-n*t.clientWidth)<2},n))return wait(p,200);await wait(p,100)}assert.fail('card '+n+' '+JSON.stringify(await state(p)))}
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820],[320,568]]){
+    const {page,touch,errors,picture}=await open(w,h,13)
+    await page.evaluate(()=>{localStorage.setItem('heist2.ruecken','true');localStorage.setItem('heist2.angerufen','true')})
+    await page.tap('[data-id=title]');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
+    await page.tap('#title [data-id=help]');await arrives(page,0)
+    assert.equal(await page.textContent('dialog h2'),'Spielhilfe');assert.match(await page.textContent('.credits'),/Impressum.*Datenschutz.*Version \d+\.\d+\.\d+/)
+    const all=(await state(page)).cards;assert.equal(all.length,7);assert.deepEqual(all.at(-1),['zuzweit','bauen']);assert(all.flat().includes('zwei'))
+    const box=await (await page.$('.cards section figure')).boundingBox(),y=box.y+box.height/2,swipe=async d=>{
+      const x=box.x+box.width*(d>0?.8:.2);await touch('touchStart',[x,y]);for(let i=1;i<=8;i++){await touch('touchMove',[x-d*box.width*.075*i,y]);await wait(page,16)}await touch('touchEnd')}
+    await swipe(1);await arrives(page,1);await swipe(1);await arrives(page,2);await swipe(-1);await arrives(page,1)
+    await page.tap('.cards section:nth-child(2) .next');await arrives(page,2);await page.keyboard.press('ArrowRight');await arrives(page,3);await page.keyboard.press('ArrowLeft');await arrives(page,2)
+    for(let i=0;i<7;i++){
+      await page.tap('.tabs [data-id=karte-'+i+']');await arrives(page,i)
+      for(const k of all[i]){
+        if(all[i].length>1)await page.tap('.cards section:nth-child('+(i+1)+') [data-id=thema-'+k+']')
+        const m=await page.evaluate(i=>{
+          const d=document.querySelector('dialog'),s=document.querySelectorAll('.cards section')[i],r=s.getBoundingClientRect(),t=document.querySelector('.cards').getBoundingClientRect(),e=d.getBoundingClientRect()
+          return {down:d.scrollHeight-d.clientHeight,side:d.scrollWidth-d.clientWidth,cut:s.querySelector('.text').getBoundingClientRect().bottom-t.bottom,off:Math.abs(r.left-t.left),out:e.bottom-innerHeight,head:e.top,
+            small:[...d.querySelectorAll('.head button,.themen button,.tabs button,.close')].filter(b=>b.offsetHeight<44||b.offsetWidth<44).length,words:s.querySelector('.text').textContent.split(/\s+/).length}
+        },i)
+        assert(m.down<=(h===568?60:0)&&m.side<=0&&m.cut<1&&m.off<3&&m.out<=0&&m.head>=0&&!m.small,[w,h,k]+' '+JSON.stringify(m));assert(m.words<=37,k+' '+m.words)
+      }
+    }
+    await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await wait(page,300);assert.equal((await state(page)).on,false,'nothing goes on behind a closed dialog')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  // Somebody new sees nothing of what comes later; in a mission the help opens at what the drone stands in front of, and time stops.
+  const {page,see,until,errors}=await open(390,844)
+  await page.evaluate(()=>localStorage.removeItem('heist2.zwei'));await page.tap('[data-id=help]');await arrives(page,0);assert.deepEqual((await state(page)).cards,[['ziel'],['fliegen'],['kiste','entdeckt'],['tarnung'],['strom'],['tipp'],['zuzweit','bauen']])
+  assert.doesNotMatch(await page.textContent('dialog'),/Schlüssel|Köder|Rücken|Umschalten|Zahlentor|Anruf/);await page.tap('dialog [data-id=close]')
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>5,'playing')
+  await page.evaluate(()=>{const g=window.heist.game(),t=g.objects.find(o=>o.t==='T');for(const b of g.guards)b.asleep=-600;Object.assign(g.player,{x:t.x-1,y:t.y+1});document.querySelector('[data-id=help]').click()})
+  await arrives(page,4);const {tick}=await see();await wait(page,500);assert.equal((await see()).tick,tick,'the mission waits')
+  await page.tap('dialog [data-id=close]');await until(s=>s.tick>tick,'goes on');assert.equal(await page.evaluate(()=>window.heist.view.ring),1)
+  // Straight to the last card, without having seen the others: from the editor, and from the first card.
+  await page.tap('[data-id=editor]');await page.evaluate(()=>document.querySelector('[data-id=draft],[data-id=current]')?.click());await page.waitForSelector('.tools');await page.tap('[data-id=help]');await arrives(page,6)
+  assert.equal(await page.getAttribute('[data-id=thema-bauen]','aria-pressed'),'true');const {n}=await state(page);await wait(page,400);assert((await state(page)).n!==n,'the picture moves');await page.tap('dialog [data-id=close]')
+  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,6)
+  // The small scenes obey the rules: nobody is caught in them, and what they show does happen.
+  const ends=await page.evaluate(async()=>{
+    const {scenes}=await import('./help.js'),{create,step,positionGuards}=await import('./engine.js'),out={}
+    for(const [k,s] of Object.entries(scenes)){
+      if(!s.room||s.edit)continue
+      const g=create(s.room);g.tick=s.from||0;positionGuards(g);out[k]=new Set()
+      for(let n=0;n<s.end&&!g.result;n++){for(const [at,what] of s.do)if(at===n)what(g);step(g);for(const e of g.events)out[k].add(e);g.events=[]}
+      out[k]=[...out[k]]
+    }
+    return out
+  })
+  for(const [k,e] of Object.entries(ends))assert(!e.includes('caught')&&!e.includes('trap')&&(k==='entdeckt'||!e.includes('alert')),k+' '+e)
+  for(const [k,e] of [['ziel','win'],['kiste','collect'],['ecke','collect'],['entdeckt','wary'],['tarnung','cloak'],['tarnung','collect'],['strom','collect'],['schalter','open'],['koeder','lure'],['koeder','collect'],['pin','open'],['schluessel','plug'],['schluessel','collect'],['ruecken','drain'],['zwei','win']])assert(ends[k].includes(e),k+' '+e+' '+ends[k])
+  assert.deepEqual(errors,[]);await page.context().close();console.log('guide ok')
+}
 async function save(){ // how far somebody is goes from one device to another, typed or as a link, and only ever adds
   for(const [w,h] of [[390,844],[844,390],[1180,820]]){
     const a=await open(w,h,5);await a.page.tap('[data-id=missions]');await a.page.tap('dialog [data-id=saving]');await a.page.waitForTimeout(300);await a.picture('stand'+w)
@@ -558,5 +614,5 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,signal,caught,edit,save,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,signal,caught,edit,save,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

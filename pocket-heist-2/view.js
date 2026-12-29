@@ -639,6 +639,7 @@ function pad(g,p,x,y,time){
 // The ring under the drone shows the charge of the cloak. 1: full, 0 and below: dark. It begins to light up again a
 // moment after the core was taken, when the core has arrived.
 let ring6=1,flying=[],seized=null // cores on their way from the floor, and the drone that was just caught
+export function settle(ring=1){const was=ring6;flying=[];ring6=ring;return was} // another game is drawn now (help.js): nothing of the last one goes on
 function charging(g,dt){
   const ready=!g.cloak&&(g.level.cloak===false||(g.rules>2?g.charge:!g.cool))
   ring6=ready?Math.min(1,ring6+dt/.4):-.5

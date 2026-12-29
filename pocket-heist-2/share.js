@@ -12,7 +12,7 @@ export function encode(payload){
 }
 export function decode(value){
   const code=value.trim().split('#').at(-1)
-  if(!/^PH2R?-[A-Za-z0-9+$-]{1,64000}$/.test(code))throw Error('Kein Code von Einheit Eins.')
+  if(!/^PH2R?-[A-Za-z0-9+$-]{1,64000}$/.test(code))throw Error('Das ist kein Code aus Einheit Eins.')
   let obj
   try{obj=JSON.parse(LZString.decompressFromEncodedURIComponent(code.slice(code.indexOf('-')+1)))}
   catch{throw Error('Der Code ist beschädigt.')}

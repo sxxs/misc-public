@@ -11,6 +11,7 @@ import {interference,film,films,prepare} from './film.js'
 import {moments,moment,prepareMoment} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
+import {guide} from './help.js'
 
 const V='2.16.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -238,7 +239,7 @@ function welcome(on){
   box.classList.toggle('asleep',audioEnabled()&&!awake())
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
-    '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Editor','Editor','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
+    '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
     '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
 }
 // The game adapts. last: how the last three missions went that were new, 1 for a win at the first try (`even` in saves up to
@@ -401,38 +402,42 @@ function options(){ // everything on one screen: a tile per mission, between the
   }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 function listRuns(){
-  show('replays','Archiv','Replays','<div class="stack">'+(replays.length?replays.map((r,i)=>
-    '<button class="option" data-id="run-'+i+'">'+icon('play')+'<span class="details">'+esc(r.level.name)+'<small>'+clock(r.ticks)+' · '+(r.won?'Erfolgreich':'Gescheitert')+' · '+new Date(r.date).toLocaleDateString('de-DE')+'</small></span>'+icon('chevron-right')+'</button>').join(''):
-    '<p>Hier erscheinen deine letzten zwölf abgeschlossenen Läufe. Du kannst auch den Replay-Code der anderen Person laden.</p>')+
-    btn('load','link','Code laden','Code laden')+'</div>')
+  show('replays','Replays','Deine letzten Flüge',(replays.length?'<p>Tippe auf einen Flug, dann siehst du ihn noch einmal.</p>':'')+'<div class="stack">'+(replays.length?replays.map((r,i)=>
+    '<button class="option" data-id="run-'+i+'">'+icon('play')+'<span class="details">'+esc(r.level.name)+'<small>'+clock(r.ticks)+' · '+(r.won?'Geschafft':'Nicht geschafft')+' · '+new Date(r.date).toLocaleDateString('de-DE')+'</small></span>'+icon('chevron-right')+'</button>').join(''):
+    '<p>Hier kannst du dir deine letzten zwölf Flüge noch einmal ansehen. Noch ist keiner da.</p>')+
+    '<p>Hat dir jemand ein Level oder einen Flug geschickt?</p>'+btn('load','link','Code laden','Code laden')+'</div>')
 }
 const built='Gebaut von Claude, einer KI von Anthropic.'+(location.protocol==='file:'?'':' <a href="impressum.html" target="_blank" rel="noopener">Impressum</a> <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>')
+// What somebody has met: in the missions that were won, and in the level that is on the screen now. The help shows nothing else.
+function met(){
+  const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
+  const has=t=>known.some(m=>m.rows.join('').includes(t))
+  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,next:last+1,
+    call:read('angerufen',false)||missions.some((m,i)=>failed(i)||read('angebot'+i,false)),hard:+(Object.keys(harder).filter(i=>i<=last).at(-1)??-1)+1}
+}
+function subject(){ // during a mission the help opens at what the drone stands in front of
+  if(mode==='edit')return ['zuzweit','bauen']
+  if(mode!=='play')return []
+  const what={T:'strom',A:'schalter',D:'schalter',L:'koeder',N:'pin',P:'pin',F:'schluessel',k:'schluessel',G:'schluessel'},{x,y}=g.player
+  const near=g.objects.filter(o=>what[o.t]&&Math.hypot(o.x-x,o.y-y)<2.3).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+  return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',what[near.t]]:[]
+}
 function help(){
-  show('help','Handbuch','So geht es',`<div class="manual">
-    <section><h3>Zu zweit, zeitversetzt</h3><p>Baue ein Level im Editor. Teste es und schicke den Level-Code an die andere Person. Sie löst das Level und schickt dir das Replay zurück. Dreizehn fertige Missionen stehen zum Üben bereit.</p><p>Wer in einer Mission nicht weiterkommt, hört nach einer Weile einen Tipp von Vera. Er steht danach auch im Pausenmenü. Klappt eine Mission dreimal nicht, bietet Vera an, eine Wache anzurufen: Sie schläft dann, bis du die Mission geschafft hast. Du musst das nicht annehmen. Später erreichst du die Wache auch über „Genauer, bitte“ im Briefing, Taste 6.</p><p>Manche Missionen gibt es auch schwer. Der Schalter unten auf ihrer Karte stellt sie um.</p>
-    </section><section><h3>Steuerung</h3><p>Tippe auf ein Feld, die Drohne sucht den Weg und meidet Stromfelder. Oder wische irgendwo auf dem Bild: Die Drohne fliegt ein Feld in diese Richtung. Bleibt der Finger liegen, fliegt sie weiter, bis du loslässt. Ein Tipp auf die Drohne hält sie an. Am Rechner gehen auch WASD und Pfeiltasten. Esc pausiert, R startet neu.</p></section><section><h3>Kamera</h3><p>Sie fliegt von selbst mit. Mit zwei Fingern (oder gezogener Maus) siehst du dich um und zoomst. Der nächste Befehl oder das Fadenkreuz holt sie zurück.</p>
-    </section><section><h3>Ungesehen zum Ausgang</h3><p>Sammle alle goldenen Kerne und erreiche das grüne Tor. Im roten Sichtkegel bist du in Sekundenbruchteilen entdeckt, aus der Nähe fast sofort. Wände und Kisten schützen. Die Tarnung (Leertaste) macht dich 2,4 Sekunden unsichtbar. Sie hat nur eine Ladung, erst der nächste Kern lädt sie wieder auf.</p><p>Hat dich eine Wache bemerkt, passen bis zum Ende des Versuchs alle besser auf: Sie erkennen dich schneller, die Tarnung hält nur halb so lang, und der nächste Kern füllt sie nicht. Wer ungesehen bleibt, merkt davon nichts.</p>
-    </section><section><h3>Kerne im Rücken</h3><p>Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran, dann springen alle Kerne auf einmal zu dir und die Wache schläft ein. Von vorn sieht sie dich wie jede andere. Gezählt werden diese Kerne wie die am Boden, ein Schlüssel kann auch dabei sein.</p>
-    </section><section><h3>Zwei Drohnen</h3><p>Eine leere Wache am Haken versperrt den Weg. Tippe sie an, wenn du drei Kerne hast. Dann wacht sie auf und fliegt mit. In späteren Missionen sind beide von Anfang an da. Mit „Umschalten“ (Taste Tab) oder einem Tipp auf die andere Drohne wechselst du. Ist sie nicht im Bild, siehst du ihr Gesicht am Rand, auch das kannst du antippen. Die Kerne zählen für beide, und beide müssen zum Ausgang. Einen Schlüssel hat nur die, die ihn geholt hat: Sie steckt ihn ein, und die andere kann ihn dort wieder herausziehen. Wer zwei Sekunden ungesehen wartet, duckt sich und wird nur noch aus nächster Nähe entdeckt.</p>
-    </section><section><h3>Schatten & Köder</h3><p>Auf dunklen Augenfeldern sehen dich Wachen nur aus nächster Nähe. Orange Schallringe lenken nahe Wachen einmalig vier Sekunden ab. Verlasse das Feld schnell. Sind von Anfang an zwei Drohnen da, ruft der Köder immer wieder: Der goldene Ring läuft ab, dann kannst du ihn noch einmal antippen.</p>
-    </section><section><h3>Strom & Schleusen</h3><p>Rote Impulsfelder zerstören dich auch mit Tarnung. Warte auf Grau. Gelb warnt vor Strom. Aktiviere alle blauen Schalter für die blauen Tore. Besuche das violette Fragezeichen und tippe dann das PIN-Tor an.</p>
-    </section><section><h3>Schlüssel & Fassungen</h3><p>Der Kern mit dem grauen Ring ist ein Schlüssel, keine Beute. Tippe eine Fassung an, dann steckst du ihn hinein (Taste E). Das gelbe Tor am Ende des Kabels ist offen, solange er steckt. Gibt es mehrere Fassungen, trägt jede ein Zeichen und ihr Tor das gleiche. Noch einmal tippen zieht ihn heraus, das Tor geht zu. Durch ein geschlossenes Tor sehen auch Wachen nicht.</p>
-    </section><section><h3>Editor</h3><p>Zwei Finger bewegen immer die Kamera, ein Finger benutzt das Werkzeug. Mit der Hand verschiebst du die Ansicht, ziehst Dinge an einen anderen Platz und tippst sie an, um sie zu drehen oder zu löschen. Eine angetippte Wache nimmt auch drei Kerne in den Rücken. Wände, Kisten, Boden, Strom und Schatten lassen sich ziehen. Wer mit einem Stift zeichnet, schiebt die Ansicht schon mit einem Finger. Das Raster neben dem Namen ändert Größe und PIN. Dein letzter Entwurf bleibt lokal gespeichert.</p>
-    </section><section><h3>Spielstand</h3><p>Dein Spielstand liegt nur in diesem Browser. Unter „Missionen“, „Spielstand“ bekommst du einen kurzen Code dafür. Auf einem anderen Gerät gibst du ihn an derselben Stelle ein und spielst dort weiter.</p>
-    </section></div><p class="credits">Idee und Spielleitung: Dominik Herrmann. ${built}</p><small>Version ${V} · Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</small>`)
+  show('help','Handbuch','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  guide($('.help'),met(),icon,subject())
 }
 function share(payload){
   const code=encode(payload)
   if(code.length>64000){
-    show('long','Transfer','Replay zu lang','<p>Dieser Lauf überschreitet die maximale Codegröße.</p>')
+    show('long','Transfer','Replay zu lang','<p>Dieser Flug hat zu lange gedauert, um ihn zu verschicken. Ansehen kannst du ihn trotzdem.</p>')
     return
   }
-  show('share',payload.moves?'Lauf zurückschicken':'Zu zweit spielen',payload.moves?'Replay teilen':'Level teilen',
-    '<p>Schicke den Code an die andere Person. Sie öffnet „Code laden“ in Einheit Eins. Der Link funktioniert bei Zugriff auf diese Spieladresse.</p><div class="stack"><textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>'+
+  show('share',payload.moves?'Dein Flug':'Dein Level',payload.moves?'Replay teilen':'Level teilen',
+    '<p>'+(payload.moves?'So kann sich jemand anderes diesen Flug ansehen.':'So kann jemand anderes dieses Level spielen.')+(location.protocol==='file:'?' Schick den Code weiter. Er wird':' Schick den Link weiter, er öffnet das Spiel an der richtigen Stelle. Oder schick den Code, er wird')+' im Spiel unter „Code laden“ eingefügt.</p><div class="stack"><textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>'+
     btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p>')
 }
 function load(){
-  show('load','Transfer','Code laden','<div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Level, Replay, Spielstand oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
+  show('load','Transfer','Code laden','<p>Ein Code ist ein Text, in dem ein Level, ein Replay oder ein Spielstand steckt. Hast du einen bekommen, füge ihn hier ein.</p><div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
   $('#code').focus()
 }
 // The home screen app and every other device have a storage of their own: how far somebody is goes there as a code.
@@ -443,9 +448,9 @@ function adopt(code){ // only adds, nothing that was won here is lost
 }
 function saving(){
   const code=standing()
-  show('save','Transfer','Spielstand mitnehmen',(code?'<p>Mit diesem Code spielst du auf einem anderen Gerät weiter. Du kannst ihn kopieren oder abtippen.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
-    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Hier gibt es noch keinen Spielstand zum Mitnehmen.</p>')+
-    '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Eigene Level und Replays reisen nicht mit, dafür gibt es eigene Codes.</small></div>')
+  show('save','Transfer','Spielstand mitnehmen',(code?'<p>In diesem Code steht, welche Missionen du geschafft hast. Kopiere ihn oder tippe ihn auf einem anderen Gerät ab, dann spielst du dort weiter.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
+    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Schaffe zuerst eine Mission, dann steht hier ein Code für deinen Spielstand.</p>')+
+    '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Selbst gebaute Level und Replays sind nicht dabei.</small></div>')
 }
 function install(){
   show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Einheit Eins dort.</p>'+
@@ -458,12 +463,13 @@ function openPayload(obj){
 function edit(){
   const draft=read('draft',null)
   if(draft&&JSON.stringify(draft)!==JSON.stringify(level)&&!testing){
-    show('draft','Werkstatt','Level bearbeiten','<div class="stack">'+btn('draft','hammer','Entwurf fortsetzen','Entwurf fortsetzen')+'<small>'+esc(draft.name)+'</small>'+btn('current','pencil-ruler','Aktuelle Mission bearbeiten','Kopie von „'+esc(level.name)+'“')+btn('new','file-plus-2','Neu','Neues Level')+'</div>')
+    show('draft','Werkstatt','Level bauen','<div class="stack">'+btn('draft','hammer','An deinem Level weiterbauen','An deinem Level weiterbauen')+'<small>'+esc(draft.name)+'</small>'+btn('current','pencil-ruler','Eine Kopie umbauen','Kopie von „'+esc(level.name)+'“ umbauen')+btn('new','file-plus-2','Neu','Neues Level')+'</div>')
   }else openEditor(level)
 }
 function openEditor(l){
   editor=new Editor(l)
   setup('edit',editor.level)
+  if(number(l)>=0)toast('Das ist eine Kopie der Mission. Bau sie um, wie du willst.')
 }
 function refresh(quick=false){
   level=editor.level;g=create(level)
@@ -473,9 +479,9 @@ function refresh(quick=false){
 }
 function configure(fresh){
   const l=editor?.level||level
-  show(fresh?'new':'config','Werkstatt',fresh?'Neues Level':'Raster & PIN',
+  show(fresh?'new':'config','Werkstatt',fresh?'Neues Level':'Größe und PIN',
     '<div class="stack"><div class="row"><label>Breite<input id="w" type="number" min="5" max="24" value="'+(fresh?11:l.rows[0].length)+'"></label><label>Höhe<input id="h" type="number" min="5" max="24" value="'+(fresh?11:l.rows.length)+'"></label></div>'+
-    '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Ersetzt den lokalen Entwurf.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
+    '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Das Level, an dem du zuletzt gebaut hast, geht dabei verloren.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
 }
 function askPin(){
   pin=''
@@ -645,7 +651,7 @@ document.addEventListener('click',async e=>{
     case 'install':install();break
     case 'stand':
       try{await navigator.clipboard.writeText(standing());$('#feedback').textContent='Kopiert! Füge ihn dort unter „Code laden“ ein.'}
-      catch{$('#code').hidden=false;$('#code').select();$('#feedback').textContent='Kopiere den markierten Code.'}
+      catch{$('#code').hidden=false;$('#code').select();$('#feedback').textContent='Das hat nicht geklappt. Der Code ist markiert, kopiere ihn von Hand.'}
       break
     case 'again':
       hide()
@@ -694,7 +700,7 @@ document.addEventListener('click',async e=>{
         break
       }
       try{await navigator.clipboard.writeText(id==='copy'?code:url);$('#feedback').textContent='Kopiert!'}
-      catch{$('#code').select();$('#feedback').textContent='Kopiere den markierten Code manuell.'}
+      catch{$('#code').select();$('#feedback').textContent='Das hat nicht geklappt. Der Code ist markiert, kopiere ihn von Hand.'}
       break
     }
     case 'load':load();break
@@ -715,7 +721,7 @@ document.addEventListener('click',async e=>{
     case 'editor':if(mode!=='edit')edit();break
     case 'draft':openEditor(read('draft',level));break
     case 'current':openEditor(level);break
-    case 'save':toast(store('draft',level)?'Entwurf lokal gespeichert':'Speicher voll');break
+    case 'save':toast(store('draft',level)?'Dein Level ist gespeichert.':'Der Speicher ist voll.');break
     case 'undo':case 'redo':editor.undo(id==='undo');editor.marked=view.marked=null;refresh();panel();break
     case 'config':case 'new':configure(id==='new');break
     case 'apply':{

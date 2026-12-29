@@ -21,7 +21,7 @@ const brushes=[
   ['N','file-digit','Hinweis','Zeigt die drei Ziffern für das PIN-Rätsel.'],
   ['P','lock-keyhole','PIN-Tor','Öffnet mit den Ziffern des Hinweises in umgekehrter Reihenfolge.'],
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
-  ['L','volume-2','Köder','Lenkt den Blick naher Wachen vier Sekunden auf dieses Feld. Einmalig, mit der zweiten Drohne immer wieder.']
+  ['L','volume-2','Köder','Wachen in der Nähe schauen ein paar Sekunden hierher. Klappt nur einmal, mit der zweiten Drohne immer wieder.']
 ]
 export class Editor{
   tool='pan' // starts with the hand, so nobody paints by accident
@@ -126,7 +126,7 @@ export class Editor{
   panel(button,esc){
     return '<aside class="tools">'+
       '<div class="heading"><input id="name" maxlength="32" aria-label="Levelname" value="'+esc(this.level.name)+'">'+button('config','grid-3x3','Größe und PIN')+'</div>'+
-      '<div class="row">'+button('new','file-plus-2','Neu')+button('undo','undo-2','Rückgängig')+button('redo','redo-2','Wiederholen')+button('save','save','Entwurf sichern')+'</div>'+
+      '<div class="row">'+button('new','file-plus-2','Neu')+button('undo','undo-2','Rückgängig')+button('redo','redo-2','Wiederholen')+button('save','save','Level speichern')+'</div>'+
       '<div class="palette">'+brushes.map(([id,icon,label,help])=>button('brush-'+id,icon,help,label,this.tool===id?'active':'')).join('')+'</div>'+
       (this.marked?'<div class="row chosen">'+(isGuard(at(this.level,this.marked.x,this.marked.y))?button('turn','rotate-ccw','Wache drehen','Drehen')+button('fill','diamond',this.loaded?'Kerne aus dem Rücken nehmen':'Drei Kerne in den Rücken',this.loaded?'Kerne raus':'3 Kerne'):'')+
         ('SE'.includes(at(this.level,this.marked.x,this.marked.y))?'<small>Zum Verschieben ziehen.</small>':button('delete','trash-2','Löschen','Löschen'))+'</div>':'')+

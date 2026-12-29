@@ -11,7 +11,7 @@ function data(path){
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','engine','share','save','haze','audio','briefings','interlude','view','input','briefing','film','editor','proben','app']
+const modules=['lib/icons','engine','share','save','haze','audio','briefings','interlude','view','input','briefing','film','editor','proben','help','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
 const movies=Object.fromEntries(Object.entries(films)
   .map(([id,f])=>[id,f.source.split('?')[0]])
@@ -26,7 +26,7 @@ for(const file of modules){
     .replace(/^export default /gm,'const defaultExport=')
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')
-    .replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
+    .replace("'art/hero1.webp'",'assets.hero1').replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
     .replace('src="logo.svg?v=2"', 'src="'+data('logo.svg')+'"')
   if(src.includes('export default '))exports.push('default:defaultExport')
   js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'
