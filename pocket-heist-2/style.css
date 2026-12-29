@@ -29,8 +29,8 @@ header{height:var(--head);display:flex;align-items:center;justify-content:space-
 nav,.row,.group,.right,.left,.center,.settings,.objective,.line{display:flex;align-items:center;gap:10px}
 nav{height:100%;position:absolute;left:50%;transform:translateX(-50%);gap:10px}
 nav button{height:100%;background:none;color:#b1bfcc;font-weight:600;border:0;border-radius:0;padding:0 24px;font-size:17px;position:relative}
-nav button.active{color:var(--accent);background:linear-gradient(0deg,#ff9d001a,transparent 75%)}
-nav button.active:after{content:'';position:absolute;bottom:-1px;left:4px;right:4px;height:3px;background:var(--accent);box-shadow:0 -1px 14px #ffa72b70}
+nav button.active{color:var(--accent);background:#ffad3210;font-weight:700}
+nav button.active svg{stroke-width:2.5}
 .settings{gap:6px;color:#d4deea}
 .settings svg{width:22px;height:22px}
 .settings i{height:21px;width:1px;background:var(--edge);margin:0 8px}
@@ -44,7 +44,10 @@ nav button.active:after{content:'';position:absolute;bottom:-1px;left:4px;right:
 .group:has(button+button) button+button{border-left:1px solid var(--edge);border-radius:0}
 .brief{position:fixed;left:var(--pad);top:calc(var(--head) + clamp(24px,4.7vh,58px));pointer-events:none;text-shadow:0 2px 6px #030a13,0 1px 24px #020a10}
 .overline{display:flex;align-items:center;gap:11px;color:var(--accent);font:500 13px Mono,monospace;text-transform:uppercase;letter-spacing:2px}
-.overline:before{content:'';width:24px;height:2px;background:currentColor}
+.brief h1{max-width:34vw} /* the number stands in the line of the name */
+@media(max-width:760px){.brief h1{max-width:80vw}}
+.brief h1 b{color:var(--accent);font-size:.8em;margin-right:.12em}
+.brief small{color:var(--grey);font-weight:600}
 h1,h2,h3,p{margin:0}
 h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;overflow-wrap:anywhere}
 .objective{font-size:16px;font-weight:600;gap:11px;margin:12px 0;color:#dbe5ed}
@@ -83,7 +86,10 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 dialog{background:linear-gradient(145deg,#13232f,#081019 80%);box-shadow:0 22px 110px #000b;border:1px solid #7e9ab054;border-radius:16px;padding:32px;color:#f2f6f9;width:min(460px,94vw);max-height:90dvh}
 dialog::backdrop{background:#010710ab;backdrop-filter:blur(7px)}
 dialog .close{position:absolute;top:14px;right:14px}
-h2{font:700 38px/1.1 Cond;margin:10px 0 22px;overflow-wrap:anywhere}
+h2{font:700 38px/1.1 Cond;margin:0 0 16px;overflow-wrap:anywhere}
+dialog .close+h2{padding-right:40px}
+dialog p{overflow-wrap:anywhere}
+dialog .of{margin:-10px 0 20px} /* what is paused: part of the heading, not of the buttons */
 h3{font-size:17px;margin-bottom:6px}
 p{color:#b4c6d3;line-height:1.5;margin:12px 0}
 input,textarea,select{background:#060d16;border:1px solid var(--edge);border-radius:6px;padding:11px;width:100%;min-width:0}
@@ -113,15 +119,63 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 .digits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .digits button{font:22px Mono}
 .pin{text-align:center;letter-spacing:10px;font:30px Mono;margin:18px auto;color:var(--accent)}
-.vera{position:fixed;left:50%;bottom:clamp(20px,5vh,56px);transform:translateX(-50%);display:flex;align-items:center;gap:20px;width:min(800px,calc(100vw - 28px));padding:14px 22px 14px 14px;background:linear-gradient(100deg,#0d2029f2,#081119ec);border:1px solid #62e0f52e;border-radius:12px;box-shadow:0 18px 70px #000a}
-.vera canvas{width:176px;height:132px;flex-shrink:0;border-radius:6px;background:#0a1416;box-shadow:0 0 0 1px #000,0 0 0 4px #17242a,0 0 26px #ff9a3c22}
-.vera>div{flex:1;min-width:0}
-.vera .overline{color:#ffb45e}
-.vera p{font-size:clamp(17px,2vw,21px);line-height:1.4;color:#eef8fb;margin:7px 0 0;min-height:2.8em}
+/* The camera already carries Vera's call sign. Keep the subtitle lane clear. */
+.vera{
+  --screen:176px;--space:clamp(14px,2vw,26px);
+  position:fixed;left:50%;transform:translateX(-50%);bottom:max(4vh,env(safe-area-inset-bottom),16px);
+  width:min(896px,calc(100% - 2*var(--pad)));display:grid;align-items:center;
+  grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space);
+  padding:0 var(--space) 0 0;background:linear-gradient(100deg,#101d28fa,#070f18f5);
+  border:1px solid var(--edge);border-radius:8px;box-shadow:0 12px 32px #0008
+}
+.monitor{
+  width:calc(var(--screen) + 18px);padding:9px;margin:-7px 0 -7px -1px;position:relative;
+  border-radius:12px;background:linear-gradient(157deg,#576975,#283743 32%,#18242d 68%,#32434f);
+  box-shadow:inset 0 1px 1px #b4c9d280,inset 0 -2px 2px #07111b,0 0 0 2px #050b10,2px 4px 10px #0009;
+  transform-origin:left bottom;transition:transform .32s,margin-right .32s
+}
+.monitor:before,.monitor:after{
+  content:"";position:absolute;left:4px;top:5px;width:3px;height:3px;border-radius:50%;
+  background:#080f14;box-shadow:0 1px #8ba1ac77,calc(var(--screen) + 7px) 0 #080f14,calc(var(--screen) + 7px) 1px #8ba1ac77
+}
+.monitor:after{top:auto;bottom:5px}
+.monitor canvas{width:100%;height:auto;display:block;border-radius:5px;background:#070f14;box-shadow:0 0 0 3px #04090d,0 2px 1px 3px #6c849266}
+.vera p{font-size:clamp(18px,1.8vw,22px);line-height:1.35;color:#f2f7fc;margin:10px 0;overflow-wrap:anywhere;text-wrap:pretty}
+.vera .ways{display:grid;gap:6px}
+.vera button{padding:0 12px;white-space:nowrap}
+.vera .launch{font:italic 800 21px Cond;text-transform:uppercase;letter-spacing:.5px;min-width:110px;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  border:0;border-radius:2px;background:#233340;box-shadow:inset 0 1px #425668,inset 0 -2px #101e28}
+.vera .launch svg{color:var(--accent)}
+.vera .launch:hover,.vera .launch:focus-visible{background:var(--accent);color:#101820}
+.vera .launch:is(:hover,:focus-visible) svg{color:inherit}
+.vera:has(+.keys) [data-id=skip] svg{transform:rotate(135deg)}
+/* Give sight gags more room without covering the words. */
+.vera.scene .monitor{transform:scale(1.6);margin-right:calc((var(--screen) + 18px)*.6)}
+@media(prefers-reduced-motion:reduce){.monitor{transition:none}}
+@media(max-width:900px){.vera{--screen:152px;--space:14px}}
+@media(max-width:700px){
+  .vera{--screen:96px;--space:12px;grid-template-columns:auto minmax(0,1fr);row-gap:0;padding:0 10px 9px 0}
+  .vera p{font-size:16px;min-height:4.05em;display:grid;align-content:center}
+  .vera .ways{grid-column:1/-1;display:flex;margin:9px 0 0 10px}
+  .vera button{flex:1;min-width:0;padding:0 6px;gap:6px;font-size:15px}
+  /* Upright phones: the picture rises above the window, the words keep the full width. */
+  .monitor{align-self:start}
+  .vera.scene .monitor{transform:translateY(-62px) scale(1.95);margin-right:calc(-1*(var(--screen) + 18px))}
+  .vera.scene p{margin:23px 0 0 10px;min-height:2.7em}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .vera{--screen:112px;--space:12px;grid-template-columns:auto minmax(0,1fr) auto;bottom:max(10px,env(safe-area-inset-bottom));padding:0 10px 0 0;min-height:102px}
+  .vera p{font-size:16px;line-height:1.22;margin:5px 0}
+  .vera .ways{display:grid;grid-column:auto;gap:2px;margin:0}
+  .vera button{padding:0 8px;gap:6px;font-size:15px}
+  .monitor{align-self:center}
+  .vera.scene .monitor{transform:scale(1.7);margin-right:91px}
+  .vera.scene p{margin:5px 0;min-height:0}
+}
 .call{color:var(--accent);border-color:#ffae3280}
 .tools .chosen{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px;flex-wrap:wrap;position:sticky;bottom:-13px;background:#0b141e;padding-bottom:10px;margin-bottom:0}
 .tools .chosen button{white-space:nowrap}
-@media(max-width:590px){.vera{gap:10px;padding:10px;flex-wrap:wrap}.vera canvas{width:112px;height:84px}.vera p{font-size:16px;margin-top:3px;min-height:4.2em}.vera button{width:100%}}
 @media(max-height:740px){:root{--head:62px}.brief{top:calc(var(--head) + 15px)}h1{font-size:36px;margin-bottom:9px}.objective{margin:6px 0;font-size:14px}.start button{height:54px}.left,.center,.right{bottom:16px}}
 @media(max-width:980px){
   :root{--pad:18px}
@@ -210,10 +264,6 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .tools .palette button{min-width:0}
 }
 
-/* Something happens in her picture: it grows, and the text makes room. */
-.vera canvas{transform-origin:0 100%;transition:transform .4s,margin .4s;position:relative;z-index:1}
-.vera.scene canvas{transform:scale(1.65);margin-right:114px}
-@media(max-width:590px){.vera.scene canvas{transform:translateY(-14px) scale(2);transform-origin:0 100%;margin-right:112px}}
 #film{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000;touch-action:none;transition:opacity .4s}
 #film.over{opacity:0;pointer-events:none}
 #film>div{position:relative;aspect-ratio:16/9;width:min(100vw,100vh*16/9);width:min(100vw,100dvh*16/9)}
@@ -224,12 +274,10 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 @media(orientation:portrait){#film p{bottom:auto;top:calc(100% + 14px)}}
 .stack>.small{justify-self:center;font-size:14px;color:var(--grey)}
 /* The long explanation: a telephone. */
-.vera>.ways{display:grid;gap:8px;flex:0 0 auto}
 .keys{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-58%);display:grid;grid-template-columns:repeat(3,84px);gap:8px;padding:14px;border-radius:16px;background:#08121ae8;border:1px solid #ffb45e55;box-shadow:0 18px 60px #000a}
 .keys button{display:grid;place-content:center;gap:1px;height:56px;padding:0;text-align:center}
 .keys b{font:22px/1 Mono,monospace;color:#ffc98a}.keys small{font-size:11.5px;line-height:1.1;color:#b9cdd3}
 @media(max-width:590px),(max-height:560px){.keys{right:50%;top:74px;transform:translateX(50%);grid-template-columns:repeat(6,1fr);width:min(420px,calc(100vw - 24px));padding:8px;gap:5px}.keys button{height:48px;min-width:0}.keys small{font-size:10px}}
-@media(max-width:590px){.vera>.ways{display:flex;flex:1 0 100%}.ways button{flex:1;width:auto!important}}
 [hidden]{display:none!important}
 @media(max-width:700px) and (orientation:portrait){.playbar .center:has([data-id=use],[data-id=swap]){flex-direction:column-reverse;align-items:flex-end}.playbar:has([data-id=use],[data-id=swap])~#toast{bottom:calc(140px + env(safe-area-inset-bottom))}.playbar:has([data-id=use]:not([hidden])):has([data-id=swap]:not([hidden]))~#toast{bottom:calc(188px + env(safe-area-inset-bottom))}}
 .aside{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;margin-top:6px}
@@ -242,7 +290,7 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 /* On a phone, while a mission runs: one small line, the rest belongs to the picture. */
 @media(max-width:590px),(max-height:530px) and (orientation:landscape){
   .flying .brief{display:flex;flex-wrap:wrap;gap:4px 12px;top:calc(var(--head) + 8px);max-width:62vw}
-  .flying .brief .overline,.flying .brief h1,.flying #cores:not(.done)~.exit{display:none}
+  .flying .brief small,.flying .brief h1,.flying #cores:not(.done)~.exit{display:none}
   .flying .objective{margin:0;gap:4px;font-size:0}
   .flying .objective strong{font-size:12px;margin:0}.flying .objective svg{width:14px;height:14px}
   .flying #cores.done~.exit{font-size:12px}
@@ -279,11 +327,14 @@ dialog:has(.map){width:min(900px,96vw);max-width:none;max-height:96dvh}
   .map{grid-template-columns:repeat(3,1fr);gap:5px 0}
   .tile{min-height:58px;padding:6px 7px}.tile b{font-size:19px}.tile span{font-size:11.5px}.tile em{right:5px;top:5px}.two{padding:0}.two .go{min-height:48px;padding:4px 7px}.two .strip{height:36px;padding:0 4px;gap:4px;font-size:11.5px}.strip i{width:22px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(8px)}.strip svg{width:12px;height:12px}
   .link{flex-basis:30px}.reel{width:30px!important}
-  dialog:has(.map){padding:14px 12px 6px}dialog:has(.map) h2{margin:4px 0 14px;font-size:32px}dialog:has(.map) .aside{margin-top:2px;flex-wrap:nowrap;gap:0}dialog:has(.map) .aside button{font-size:12.5px;padding:0 6px;gap:5px;white-space:nowrap}dialog:has(.map) .aside svg{width:16px}dialog:has(.map) .overline{display:none}dialog:has(.map) .first{top:14px;right:58px}
+  dialog:has(.map){padding:14px 12px 6px}dialog:has(.map) h2{margin:4px 0 14px;font-size:32px}dialog:has(.map) .aside{margin-top:2px;flex-wrap:nowrap;gap:0}dialog:has(.map) .aside button{font-size:12.5px;padding:0 6px;gap:5px;white-space:nowrap}dialog:has(.map) .aside svg{width:16px}dialog:has(.map) .first{top:14px;right:58px}
 }
 @media(max-height:530px) and (orientation:landscape){
-  dialog:has(.map){padding:8px 16px 10px}dialog:has(.map) .first{top:3px}dialog:has(.map) h2{font-size:24px;margin:0 0 6px}
-  .map{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px 0}.tile{min-height:52px;padding:4px 7px 5px}.tile b{font-size:17px}.tile span{font-size:12px;line-height:1.05}.link{flex-basis:34px}.reel{width:30px!important}.two{padding:0}.two .go{min-height:44px;padding:3px 7px}.two .strip{height:36px;font-size:12.5px;padding:0 5px;gap:4px}.strip i{width:24px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(10px)}.strip svg{width:13px;height:13px}dialog:has(.map) .aside{position:absolute;left:170px;right:215px;top:4px;margin:0;flex-wrap:nowrap;gap:0}dialog:has(.map) .aside button{font-size:13.5px;padding:0 8px;white-space:nowrap}
+  dialog:has(.map){padding:8px 16px 10px}dialog:has(.map) :is(.first,.close){top:3px}dialog:has(.map) h2{font-size:24px;line-height:36px;margin:0 0 7px}
+  .map{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px 0}.tile{min-height:52px;padding:4px 7px 5px}.tile b{font-size:17px}.tile span{font-size:12px;line-height:1.05}.link{flex-basis:34px}.reel{width:30px!important}.two{padding:0}.two .go{min-height:44px;padding:3px 7px}.two .strip{height:36px;font-size:12.5px;padding:0 5px;gap:4px}.strip i{width:24px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(10px)}.strip svg{width:13px;height:13px}dialog:has(.map) .aside{margin:0;gap:0}dialog:has(.map) .aside button{font-size:13.5px;padding:0 8px;white-space:nowrap}
+}
+@media(min-width:740px) and (max-height:530px) and (orientation:landscape){
+  dialog:has(.map) .aside{position:absolute;left:130px;right:195px;top:3px;flex-wrap:nowrap}
 }
 @media(max-width:590px) and (max-height:700px){.map{gap:3px 0}.tile{min-height:46px;padding:3px 6px}.tile b{font-size:16px}.tile span{font-size:11px;line-height:1.05}.two{padding:0}.two .go{min-height:42px;padding:3px 6px}.two .strip{padding:0 3px;gap:3px;font-size:11px}}
 @media(max-width:350px){dialog:has(.map){width:calc(100vw - 4px);padding:14px 7px 6px}.link{flex-basis:24px}.reel{width:24px!important}}

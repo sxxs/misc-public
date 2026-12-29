@@ -61,6 +61,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `lib/` enthält außerdem LZ-String (MIT), Lucide-Symbole (ISC/MIT), Barlow und IBM Plex Mono (OFL) samt Lizenzen.
 - `node tests/play.mjs` löst alle dreizehn Missionen und die schwereren Fassungen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
+- `node tests/radio.mjs <Adresse> [Bilderordner]` misst Veras Fenster in elf Größen: nichts überdeckt den Text, und was in ihrem Bild geschieht, ist groß genug.
 - `node tests/film.mjs <Adresse> [Bilderordner]` prüft die Filme und die Reihenfolge der Missionen im Browser: einmal, überspringbar, nie im Weg.
 - `node tests/story.mjs` prüft ohne Browser die Liste der Filme (Reihenfolge, Platz im Spielstand-Code, Datei, Untertitelzeiten) und ob es zu jedem Funkspruch eine Aufnahme gibt. Es druckt, was man Mission für Mission zu lesen und zu hören bekommt.
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.

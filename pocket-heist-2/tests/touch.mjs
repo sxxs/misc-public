@@ -470,6 +470,8 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await game(()=>{const g=window.heist.game();g.guards=[];Object.assign(g.player,{x:8,y:8});g.path=[]});await page.waitForTimeout(900)
     assert(await page.isHidden('[data-id=swap]'))
     await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
+    const exit=()=>page.textContent('.exit span'),late=()=>game(()=>{window.heist.stuck().t=90}),given=()=>game(()=>localStorage.getItem('heist2.tipp10'));assert.equal(await exit(),'Ausgang erreichen')
+    await late();await page.waitForFunction(()=>/Im unteren Raum/.test(document.querySelector('#toast .radio')?.textContent),null,{timeout:20000});assert.equal(await given(),'1')
     await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
     // When already adjacent the tap wakes her immediately. The hint and the
     // switch appear on the next game update. Neither should erase Vera's words.
@@ -478,6 +480,9 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await picture('funk'+w)
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
+    // She is awake: nobody needs to hear how to wake her. With all cores the controls name the way out, before that nothing is said.
+    assert.equal(await exit(),'Beide zum Ausgang');await late();await page.waitForFunction(()=>/Beide Drohnen müssen zum Ausgang/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await picture('beide'+w)
+    await game(()=>window.heist.game().taken.delete(3004));await late();await page.waitForTimeout(700);assert(!/wecken/.test(await page.textContent('#toast')));assert.equal(await given(),'1');await game(()=>{window.heist.game().taken.add(3004);window.heist.stuck().t=0})
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
     // One alone at the exit, then both.
@@ -558,5 +563,41 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,signal,caught,edit,save,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+async function headings(){
+  const {page,errors}=await open(1080,720,11)
+  await page.waitForSelector('.brief h1')
+  assert.equal(await page.getAttribute('.brief h1','aria-label'),'Mission 12 '+missions[11].name)
+  // The number stands beside the name: a title that breaks pushes the objectives onto the drones.
+  await page.setViewportSize({width:1180,height:820});await page.evaluate(()=>document.fonts.ready)
+  assert(await page.evaluate(()=>{const h=document.querySelector('.brief h1');return h.offsetHeight<1.5*parseFloat(getComputedStyle(h).lineHeight)}),'title of 12 in one line')
+  assert.equal(await page.textContent('.exit span'),'Beide zum Ausgang')
+  assert.equal(await page.getAttribute('nav [aria-current=true]','data-id'),'missions')
+  for(const [id,title] of [['replays','Replays'],['help','Spielhilfe'],['load','Code laden'],['share','Level teilen'],['missions','Missionen']]){
+    await page.tap('[data-id='+id+']')
+    await page.getByRole('dialog',{name:title,exact:true}).waitFor()
+    assert.equal(await page.locator('dialog .overline').count(),0)
+    if(id!=='missions')await page.tap('dialog .close')
+  }
+  await page.evaluate(()=>document.fonts.ready)
+  for(const [width,height] of [[320,568],[390,844],[568,320],[667,375],[740,360],[844,390],[1180,820]]){
+    await page.setViewportSize({width,height})
+    const overlaps=await page.locator('dialog').evaluate(d=>{
+      const items=[...d.querySelectorAll('h2,.first button,.close,.aside button,.map')]
+      const boxes=items.map(e=>{
+        const r=document.createRange()
+        r.selectNodeContents(e)
+        return e.tagName==='H2'?r.getBoundingClientRect():e.getBoundingClientRect()
+      })
+      return items.filter((_,i)=>boxes.slice(0,i).some(b=>{
+        const a=boxes[i]
+        return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
+      })).map(e=>e.className||e.innerText)
+    })
+    assert.deepEqual(overlaps,[],'mission menu overlaps at '+width)
+  }
+  assert.deepEqual(errors,[])
+  await page.context().close()
+  console.log('headings ok')
+}
+await Promise.all([headings,play,signal,caught,edit,save,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
