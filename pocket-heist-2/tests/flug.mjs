@@ -88,6 +88,14 @@ try{
     while(!g.pinPrompt&&!g.result)step(g)
     assert(g.pinPrompt);writeFileSync(dir+'/schloss.jsonl',JSON.stringify({...one,day:'2026-01-01',mission:'3',map:mark(l),end:'quit',ticks:g.tick+500,moves:g.log}))
     assert.match(execFileSync('node',[here('auswerten.mjs'),dir+'/schloss.jsonl','3'],{timeout:20000}).toString(),/1 Flüge nicht nachgeflogen/)
+    // The PIN was closed first, then typed: the server takes the flight, and it flies again. Nothing else gets in as a PIN.
+    action(g,'pin','');action(g,15,6);while(!g.pinPrompt&&!g.result)step(g)
+    action(g,'pin',l.pin);for(let i=0;i<20;i++)step(g)
+    const real={...one,run:'pinpinpinpin',mission:'3',map:mark(l),end:g.result||'quit',ticks:g.tick,moves:g.log}
+    assert.deepEqual(g.log.filter(m=>m[1]==='pin').map(m=>m[2]),['',l.pin]);assert.equal(await post(real),204)
+    for(const p of ['abc','4171','41','417\n',417,null,['417']])assert.equal(await post({...real,moves:[[1,'pin',p]]}),400,String(p))
+    writeFileSync(dir+'/schloss.jsonl',(await get('?mission=3'))[1]);const lock=execFileSync('node',[here('auswerten.mjs'),dir+'/schloss.jsonl','3'],{timeout:20000}).toString()
+    assert.match(lock,/1 Flüge:/);assert.doesNotMatch(lock,/nicht nachgeflogen/)
   }
   assert.equal(said,'');console.log('flug ok')
 }finally{await browser?.close();server.kill()}

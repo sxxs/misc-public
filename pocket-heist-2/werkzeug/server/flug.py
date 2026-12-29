@@ -29,6 +29,14 @@ WORDS = {'cloak', 'wake', 'swap', 'use', 'mercy', 'strict', 'rest', 'past'}
 def whole(n, most):
     return type(n) is int and 0 <= n <= most
 
+def move(m, ticks):
+    """[tick, x, y], or [tick, word, number or nothing]. At a lock: the PIN of the mission, or nothing if it was closed again."""
+    if type(m) is not list or len(m) != 3 or not whole(m[0], ticks):
+        return False
+    if m[1] == 'pin':
+        return type(m[2]) is str and re.fullmatch(r'(\d{3})?', m[2], re.ASCII) is not None
+    return (whole(m[1], 1000) or type(m[1]) is str and m[1] in WORDS) and (m[2] is None or whole(m[2], 5000))
+
 def valid(o):
     """Exactly the known fields, each in its form: free text can never get in."""
     if type(o) is not dict or set(o) != {*TEXT, *NUMBER, 'moves'}:
@@ -37,8 +45,7 @@ def valid(o):
         return False
     if not all(whole(o[k], n) for k, n in NUMBER.items()) or type(o['moves']) is not list:
         return False
-    return all(type(m) is list and len(m) == 3 and whole(m[0], o['ticks']) and (whole(m[1], 1000) or type(m[1]) is str and m[1] in WORDS)
-               and (m[2] is None or whole(m[2], 5000)) for m in o['moves'])
+    return all(move(m, o['ticks']) for m in o['moves'])
 
 def opened(path=DB):
     db = sqlite3.connect(path, check_same_thread=False, timeout=10)
