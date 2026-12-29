@@ -9,6 +9,7 @@ import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 import texts from './briefings.js'
+import proben from './proben.js'
 
 const V='2.14.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -200,6 +201,7 @@ function setup(next,mission=level,brief=false){
   hud()
   if(next==='preview')view.fit() // now the words are there
   if(run&&!briefing){sound('start');greet()}
+  const trial=next==='play'&&proben.find(p=>p.level===level);if(trial)toast(trial.text,8000)
 }
 // The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
 let noise,slip=0
@@ -854,7 +856,7 @@ function update(){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
-    if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
+    if(event==='lure')toast(g.guards.some(b=>b.kin&&b.trip&&!b.asleep)?'Der Köder ruft. Eine kommt nachsehen. Weg hier!':g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
     if(event==='plug')toast('Eingesteckt. '+(several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
     if(event==='pull')toast('Herausgezogen. '+(several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
@@ -884,6 +886,7 @@ function report(event){
   else if(event==='plug'){sound('schalter');sound('tor')}
   else if(event==='pull'){sound('schalter',{rate:.75});sound('tor',{rate:.72,volume:.8})}
   else if(event==='empty')sound('klemmt')
+  else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }
 // Where something sounds from: louder nearby, left and right as in the picture.
@@ -974,10 +977,11 @@ function fromLink(){
     history.replaceState(null,'',location.pathname+location.search)
   }
 }
-const linked=!!location.hash
+const linked=!!location.hash,trial=proben[new URLSearchParams(location.search).get('probe')-1]
 fromLink()
-if(!linked&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
-if(!linked&&due(0))prepare(due(0))
+if(trial&&!linked){setup('preview',trial.level);toast(trial.text,12000)}
+if(!linked&&!trial&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
+if(!linked&&!trial&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).

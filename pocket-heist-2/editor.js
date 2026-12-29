@@ -42,6 +42,7 @@ export class Editor{
     const l=this.level,old=at(l,x,y)
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
+    if(l.kin){const kin=l.kin.filter(b=>isGuard(at(l,...b)));if(kin.length)l.kin=kin;else delete l.kin}
     if(t!==old&&'FG'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
       if(c[0]!==x||c[1]!==y)return c

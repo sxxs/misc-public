@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout} from './engine.js'
 import {Haze, lamp} from './haze.js'
 
 const images={}
@@ -689,11 +689,57 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     glow(x,y-3,55,31,col,.45)
     if(p.back)rear(x,z,a)
     sprite('bot'+((i%16+16)%16),x,z,1.1)
+    if(p.kin)ears(g,p,x,z,a,time)
     if(p.back)rear(x,z,a,p.back,time)
     if(cos(a)>-.24)flare(x-sin(a)*40,z-35+cos(a)*20,col,1)
     else glow(x,z-33,16,10,col,.6)
-    if(g.spot&&g.tick<g.spot.until&&Math.hypot(g.spot.x-p.cx,g.spot.y-p.cy)<6){glow(x,z-88,26,22,red,.55);label('?',x,z-82,32,'#ffd9cf')}
+    if(p.kin){if(p.trip&&(g.tick<p.trip.turn||p.trip.end===Infinity)){glow(x,z-112,26,24,gold,.6);label('?',x,z-101+3*sin(time*5),40,gold)}}
+    else if(g.spot&&g.tick<g.spot.until&&Math.hypot(g.spot.x-p.cx,g.spot.y-p.cy)<6){glow(x,z-88,26,22,red,.55);label('?',x,z-82,32,'#ffd9cf')}
     else if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,z-88,24,20,gold,.5);label('?',x,z-82,30,gold)}
+  }
+}
+// ---- the second kind of guard. Two strokes on the head: low while nothing is the matter, up as soon as she has noticed
+// something or was told. A beep is an arc from one head to the next; the way to a lure is drawn on the floor before she goes.
+function ears(g,p,x,z,a,t){
+  const c0=p.call&&g.tick<p.call.until&&g.tick>=p.call.from-8,up=p.trip?g.tick<p.trip.turn?1:0:c0?Math.min(1,(g.tick-p.call.from+8)/8,(p.call.until-g.tick)/12):0
+  const wag=up?1.5*sin(t*16)*(1-Math.min(1,(g.tick-(p.trip?.start??p.call?.from??0))/60)):0,col=up?gold:'#8fa3a8',wide=7+4*Math.abs(sin(a))
+  for(const s of [-1,1]){
+    const u=x+s*wide,v=z-60,m=u+s*(15-9*up)+wag,n=v-7-23*up
+    c.lineCap='round';line([[u,v],[m,n]],'#0b1418',8);line([[u,v],[m,n]],col,4);c.lineCap='butt'
+    oval(m,n,4.4,4.4,up?'#fff1c4':'#c9d6d8');if(up)glow(m,n,20,20,gold,.7)
+  }
+}
+const head=b=>{const [x,y]=iso(b.cx,b.cy);return [x,y-92]}
+function whispers(g,t){
+  for(const w of g.beeps){
+    const s=(g.tick-w.at)/KIN.hop;if(s<0||s>2)continue
+    const [a,b]=[head(g.guards[w.from]),head(g.guards[w.to])],col=w.red?red:gold,k=Math.min(1,s),high=30+.12*Math.hypot(a[0]-b[0],a[1]-b[1])
+    const at=u=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-high*4*u*(1-u)]
+    const pts=[];for(let u=Math.max(0,s-1);u<=k+.001;u+=.04)pts.push(at(u))
+    c.save();c.globalAlpha=s>1?2-s:1
+    if(pts.length>1){line(pts,'#0b141899',9);c.setLineDash([3,9]);c.lineCap='round';line(pts,col,5);c.setLineDash([]);c.lineCap='butt'}
+    if(s<1){const [x,y]=at(k);glow(x,y,34,34,col,.9);oval(x,y,5,5,'#fff')}
+    for(const [[x,y],n] of [[a,s],[b,s-1]])if(n>0&&n<1)oval(x,y,12+30*n,(12+30*n)*.7,null,col+Math.floor(255*(1-n)).toString(16).padStart(2,'0'),4)
+    c.restore()
+  }
+}
+function errands(g,hover,t,k=1){ // k: how strongly it is drawn, once more over the walls that hide the floor
+  const way=(from,cells,stop,a)=>{
+    const pts=[from,...cells].map(p=>iso(p.x,p.y));if(pts.length<2)return
+    c.save();c.globalAlpha=a*k;c.lineCap='round';c.setLineDash([1,15]);c.lineDashOffset=-t*30;line(pts,'#201204',11);line(pts,gold,6);c.setLineDash([]);c.lineCap='butt'
+    if(stop){const [x,y]=pts.at(-1);diamond(x,y,46,gold+'26');for(const k of [30,16])oval(x,y,k,k/2,null,gold,3)}
+    c.restore()
+  }
+  for(const b of g.guards)if(b.trip&&!b.asleep){
+    const go=g.tick<b.trip.turn,left=b.trip.cells.filter(q=>q.t>g.tick&&(!go||q.t<=b.trip.there))
+    way({x:b.cx,y:b.cy},left,go,go?1:.4)
+  }
+  // Somebody is about to call: who will come, and up to where.
+  const z=g.path.at(-1),p=g.player,lure=g.lure?.until>g.tick?null:g.objects.find(o=>o.t==='L'&&(z&&z.x===o.x&&z.y===o.y||hover?.x===o.x&&hover.y===o.y||Math.hypot(o.x-p.x,o.y-p.y)<2.3))
+  const best=lure&&scout(g,lure)
+  if(best){
+    way({x:best.b.cx,y:best.b.cy},best.trip.cells.filter(q=>q.t<=best.trip.there),true,.5+.15*sin(t*4))
+    const [x,y]=iso(best.b.cx,best.b.cy);if(k===1)oval(x,y,40,20,null,gold,3)
   }
 }
 // ---- the empty guard: a drone without light on a hook, the red eye that was taken off it beside it, and three empty
@@ -1155,6 +1201,7 @@ export class View {
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
+    if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(this.glory)waves(g,this.glory)
     else for(const b of g.guards)vision(g,b)
     if(g.path.length){
@@ -1194,6 +1241,7 @@ export class View {
       }
     }
     leaps(g);gifts(g)
+    if(g.beeps&&!this.edit&&!this.glory){errands(g,this.hover,t,.3);whispers(g,t)}
     if(this.edit||this.tell)for(const b of g.guards){ // what a guard carries, its back may be turned away
       if(!b.back||b.asleep||!this.edit&&cos(b.angle-Math.PI/4)<-.2)continue
       const [a,d]=iso(b.cx,b.cy),k=this.edit?1:1.75
