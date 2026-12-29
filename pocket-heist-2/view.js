@@ -845,7 +845,7 @@ function eyes({s,a,x,z},shine=true){
 function leaps(g){
   for(const b of g.guards){
     const s=b.asleep?(g.tick-b.asleep)/60:9
-    if(s>1.2)continue
+    if(s>1.2||!b.back)continue
     const [x,y]=iso(b.cx,b.cy),z=y-15,a=b.angle-Math.PI/4,all=slots(x,z,a),[p,q]=iso(g.player.x,g.player.y)
     for(const [j,kind] of [...b.back].entries()){
       const u=(s-j*.17)/.42,[m,n]=all[j+(b.back.length===1?1:0)]
@@ -1083,7 +1083,7 @@ export class View {
     this.x=(W+side)/2-(left+w/2)*this.scale
     this.y=H/2+(this.edit&&!side?-65:W<=700?38:1)-(top+h/2)*this.scale
     if(!this.edit&&W>700){ // nobody and nothing one needs may lie under the words at the top left: aside first, then smaller
-      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>'SZWk*FLAEN'.includes(p.t)).map(p=>iso(p.x,p.y))
+      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>this.game.beeps||'SZWk*FLAEN'.includes(p.t)).map(p=>iso(p.x,p.y))
       const under=()=>want.some(p=>p[0]*this.scale+this.x<r+34*this.scale&&p[1]*this.scale+this.y<b+70*this.scale)
       for(let i=0;i<48&&under();i++){
         this.scale=this.base*(1-.02*(i>>2))

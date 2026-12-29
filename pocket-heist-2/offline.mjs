@@ -11,7 +11,7 @@ function data(path){
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','engine','share','save','haze','view','audio','input','briefings','briefing','film','editor','app']
+const modules=['lib/icons','engine','share','save','haze','view','audio','input','briefings','briefing','film','editor','proben','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
 const movies=Object.fromEntries(Object.entries(films)
   .map(([id,f])=>[id,f.source.split('?')[0]])
@@ -22,7 +22,7 @@ for(const file of modules){
   const src=read(file+'.js')
   const exports=[...src.matchAll(/^export (?:function|class|const) (\w+)/gm)].map(m=>m[1])
   const code=src.replace(/^import (.+) from '\.\/(.+)\.js'/gm,(_,ids,path)=>
-    'const '+ids+'=modules["'+path+'"]'+(ids[0]==='{'?'':'.default'))
+    'const '+ids.replace(/ as /g,':')+'=modules["'+path+'"]'+(ids[0]==='{'?'':'.default'))
     .replace(/^export default /gm,'const defaultExport=')
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')

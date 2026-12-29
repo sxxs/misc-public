@@ -273,18 +273,17 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '        0...*...   '
   ]}
 }
-// The guard that takes a break after three failures, and a second one after three more where there is one to spare. Fixed
-// and measured: it takes the edge off the timing and never opens a way round the thought of the mission. A guard with
-// cores in its back must not sleep, nobody could empty it.
+// The guards that answer the telephone when Vera calls, first and second. Fixed and measured: a sleeping guard takes the edge
+// off the timing and never opens a way round the thought of the mission. A guard with cores in its back must not sleep,
+// nobody could empty it. The harder versions with a map of their own have at most one to spare.
 const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
-// Which guards sleep in this try: { level, rest: indices for the action `rest` }. A harder version with a map of its own
-// gives way to the normal mission first (`eased`), after three more failures there somebody sleeps too.
-export function relief(level,fails){
-  const n=number(level),steps=Math.floor(fails/3),own=harder[n]===level&&!extra[n],l=own&&steps?missions[n]:level
-  const list=n<0||own&&!steps?[]:[...harder[n]===level&&extra[n]?[extra[n]]:[],...rests[n]].slice(0,own?steps-1:steps)
-  const guards=list.length?create(l).guards:[]
-  return {level:l,rest:list.map(([x,y])=>guards.findIndex(b=>b.x===x&&b.y===y)),eased:l!==level}
+const spare={6:[[15,2]],11:[[8,7]]}
+// Their indices in g.guards, for the action `rest`.
+export function answering(level){
+  const n=number(level),list=n<0?[]:harder[n]!==level?rests[n]:extra[n]?[extra[n],...rests[n]]:spare[n]||[]
+  const guards=list.length?create(level).guards:[]
+  return list.map(([x,y])=>guards.findIndex(b=>b.x===x&&b.y===y))
 }
 export const number=l=>missions.findIndex((m,i)=>m===l||harder[i]===l) // -1: a level somebody built
 export const at=(l,x,y)=>l.rows[y]?.[x]||' '
@@ -420,13 +419,14 @@ function cables(objects,links=[]){
 // are, the cloak has one charge and only a data core fills it again. 4: a lure takes a moment to
 // turn heads, so there is time to leave, and holds them longer. 5: cores in the back of a guard.
 // 6: whoever is seen makes the guards wary for the rest of the attempt, whoever is not never notices any of it.
+// 7: the help after failed attempts also works where the cloak is out of order.
 // 8: guards of the second kind (`kin`), a level without them stays as it was.
 export const RULES=8
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
 // What a sighting adds counts from the next one on: the limit must not drop while somebody is being seen.
-export const limit=g=>g.rules<6?40:Math.round(by(WARY.limit,g,g.wary-(g.marked?1:0))*(1-.2*g.strict))+g.mercy*(g.level.cloak===false?0:6)
+export const limit=g=>g.rules<6?40:Math.round(by(WARY.limit,g,g.wary-(g.marked?1:0))*(1-.2*g.strict))+g.mercy*(g.level.cloak===false&&g.rules<7?0:6)
 export const cloakTime=g=>g.rules<6?144:by(WARY.cloak,g)*(1-.25*g.strict)
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
@@ -490,7 +490,7 @@ export function positionGuards(g){
 // place, only one goes there: the one with the shortest way among those that heard the lure itself. It stops where its
 // sensor sees the lure, looks as long as it calls, flies home and goes on with its round where it left off. Without a way there
 // it only turns; if a gate closes behind it, it waits in front of the gate.
-export const KIN={talk:true,go:true,hop:24,start:66,turn:24,pace:36,sees:3.2,look:90}
+export const KIN={talk:true,go:true,hop:24,start:84,turn:24,pace:40,sees:3.2,look:90}
 // Its own clock stands still while it is away.
 const clock=(g,b)=>(b.trip?g.tick<b.trip.end?b.trip.start:b.trip.start+g.tick-b.trip.end:g.tick)-b.lag
 const towards=(from,to,k)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k
@@ -505,7 +505,7 @@ function travel(g,b){ // a list of places, times and headings, so that it can be
   b.cx=p.x+(q.x-p.x)*k;b.cy=p.y+(q.y-p.y)*k;b.angle=towards(p.a,q.a,k)
 }
 const field=p=>p.y*32+p.x,near=b=>({x:Math.round(b.cx),y:Math.round(b.cy)})
-const path=(g,from,to)=>route({...g,path:[],player:from},to.x,to.y)
+const path=(g,from,to)=>route({...g,path:[],player:from,beeps:null},to.x,to.y)
 // The whole flight from where it is now: to the lure and home, or only home. Null: there is no way to the lure.
 export function journey(g,b,lure){
   const home=b.trip?.home||{x:b.cx,y:b.cy,a:b.calm},away=!!b.trip,from=near(b),cells=[]
@@ -628,7 +628,9 @@ export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   const start=g.path[0]||g.player
   // Live wires and lures are walked around when the detour is short.
-  const cost=(a,b)=>g.rules>1&&(at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  // So is the way of a guard that comes to look.
+  const taken=new Set(g.beeps?g.guards.flatMap(b=>b.trip&&!b.asleep?b.trip.cells.filter(q=>q.t>g.tick).map(field):[]):[])
+  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
   const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
     if(g.rules>1){
@@ -656,7 +658,7 @@ export function action(g,x,y){
   }else if(x==='strict'){ // the guards were warned: somebody was seen in the mission before and got away with it
     if(g.tick||g.log.length||g.rules<6)return
     g.strict=y
-  }else if(x==='rest'){ // a guard takes a break after failed attempts, see `rests`: only before the first step, after mercy or strict
+  }else if(x==='rest'){ // a guard fell asleep on the telephone, see `rests`: only before the first step, after mercy or strict
     const b=g.guards[y]
     if(g.tick||g.log.some(m=>!/^(mercy|strict|rest)$/.test(m[1]))||!b||b.back||b.asleep)return
     b.asleep=-600 // for so long that nobody watches it fall asleep

@@ -1,6 +1,6 @@
 // How far somebody is, as a code short enough to be read from one screen and typed on another: STAND-7K3M-9QXA-B2.
 // One bit per thing, so the order is part of the code: only ever append, films fill the places kept free for them.
-const early=['intro2','ruecken','funk','film','dach','film1','r1','film2','r2','','','','','','','','','','','']
+const early=['intro2','ruecken','funk','film','dach','film1','r1','film2','r2','r3','dach2','','','','','','','','','']
 export const kept=[...early,...Array.from({length:24},(_,i)=>['won'+i,'schwer'+i]).flat()]
 const signs='0123456789ABCDEFGHJKMNPQRSTVWXYZ' // without I, L, O, U
 const check=s=>{let n=7;for(const c of s)n=(n*37+signs.indexOf(c)+1)%1021;return signs[n>>5]+signs[n&31]}

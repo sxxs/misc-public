@@ -85,6 +85,23 @@ const tests={
     await t.video(v=>{v.currentTime=52});await page.waitForFunction(()=>/Nur noch drei Kerne/.test(document.querySelector('#film p').textContent)&&localStorage.getItem('heist2.film2')==='true')
     await t.video(v=>{v.currentTime=v.duration-.3});await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film2]'));assert.deepEqual(t.errors,[])
   },
+  async plan(){ // the third page of the logbook after mission 12, the scene on the roof after 13, though no mission follows yet
+    const t=await open({store:{...upto(11),film1:true,r1:true,r2:true,film2:true,zwei:true}}),{page}=t
+    const win=async()=>{
+      await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+      await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+      await page.evaluate(()=>window.heist.win());await page.waitForFunction(()=>window.heist().glory>1);await page.mouse.click(500,400)
+    }
+    await win()
+    await page.waitForSelector('dialog[open] [data-id=mission-12]',{timeout:60000});await page.waitForTimeout(1000);await page.tap('dialog [data-id=mission-12]');await t.running()
+    await t.video(v=>{v.currentTime=12.6});await page.waitForFunction(()=>/Vera macht keine Fehler/.test(document.querySelector('#film p').textContent));await t.picture('plan')
+    await t.video(v=>{v.currentTime=20.3});await page.waitForFunction(()=>localStorage.getItem('heist2.r3')==='true');await t.gone()
+    await win()
+    await page.waitForSelector('dialog[open] [data-id=see-dach2]',{timeout:60000});await page.waitForTimeout(1000);await page.tap('dialog [data-id=see-dach2]');await t.running()
+    await t.video(v=>{v.currentTime=5});await page.waitForFunction(()=>/Ich feiere trotzdem/.test(document.querySelector('#film p').textContent));await t.picture('zwei-kerne')
+    await t.video(v=>{v.currentTime=9.2});await page.waitForFunction(()=>localStorage.getItem('heist2.dach2')==='true')
+    await t.gone();await t.menu();assert(await page.$('dialog [data-id=see-r3]')&&await page.$('dialog [data-id=see-dach2]'));assert.deepEqual(t.errors,[])
+  },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))

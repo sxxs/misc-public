@@ -3,7 +3,7 @@
 Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
 
 - `musik/`: eigene Kompositionen (`musik.py` für das Spiel, `menue.py` für Menü und Editor: das Thema der ersten Fassung, ruhiger; `titel.py` für den Startbildschirm, `triumph.py` für den Erfolg), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Das tiefe Brummen und der Achtelpuls sind synthetisch.
-- `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach. Vocoder und Funkgerät rechnet `stimme.py`.
+- `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach. Vocoder und Funkgerät rechnet `stimme.py`, ebenso die Töne und das Schnarchen im Anruf bei einer Wache (synthetisch, das Knacken beim Abheben ist `sfx/taste`).
 - `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`).
   - SFX Kit von Wyzowl: <https://huggingface.co/datasets/wyzowl/sfx-kit>
   - Clips aus FSD50K, dort einzeln als CC0 gekennzeichnet, Originale unter `https://freesound.org/s/<Nummer>`:
