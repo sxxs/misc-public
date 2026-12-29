@@ -1,7 +1,7 @@
 // The help: one subject per card, to be swiped left and right. Every picture is a small level of its own, flown by the
 // real rules (engine.js) and drawn by the real view (view.js), so it cannot show anything the game does not do.
 // What somebody has not met yet has no place here: `met` decides, a card or a subject that nobody would understand is left out.
-import {create,step,action,positionGuards,missions,harder,cloakTime} from './engine.js'
+import {create,step,action,positionGuards,missions,harder,cloakTime,limit} from './engine.js'
 import {View,settle} from './view.js'
 import {Haze} from './haze.js'
 import {face} from './briefing.js'
@@ -25,28 +25,32 @@ const lit=(s,q,on)=>s.box.querySelector(q)?.classList.toggle('on',!!on)
 const go=(x,y)=>g=>action(g,x,y)
 // ---- two devices next to each other, for what goes from one to the other
 const soft=u=>(u=Math.max(0,Math.min(1,u)))*u*(3-2*u)
-function devices(s,names){
-  const {W,H,ctx:c}=s,h=Math.min(H*.66,W*.385*.74),w=h/.74,y=(H-h)/2-H*.02,gap=Math.min(W*.13,90),x=[W/2-gap/2-w,W/2+gap/2]
+const upright=(W,H)=>H>W*.7 // a phone held upright: one above the other, a little to the side, so that both are larger
+const pane=(W,H)=>{const h=upright(W,H)?Math.min(H*.46,W*.53*.74):Math.min(H*.66,W*.385*.74);return [h/.74,h]}
+function devices(s,names,inside){
+  const {W,H,ctx:c}=s,[w,h]=pane(W,H),two=upright(W,H),mid=(H-h)/2-H*.02,gap=Math.min(W*.13,90)
+  const x=two?[17,W-w-17]:[W/2-gap/2-w,W/2+gap/2],y=two?[17,H-h-17]:[mid,mid]
   for(const i of [0,1]){
-    c.fillStyle='#02070bc0';c.beginPath();c.ellipse(x[i]+w/2,y+h+9,w*.52,9,0,0,7);c.fill()
+    c.fillStyle='#02070bc0';c.beginPath();c.ellipse(x[i]+w/2,y[i]+h+9,w*.52,9,0,0,7);c.fill()
     c.fillStyle='#16222d';c.strokeStyle='#7e9ab0';c.lineWidth=1.5
-    c.beginPath();c.roundRect(x[i]-7,y-7,w+14,h+14,11);c.fill();c.stroke()
-    c.fillStyle='#050d15';c.fillRect(x[i],y,w,h)
+    c.beginPath();c.roundRect(x[i]-7,y[i]-7,w+14,h+14,11);c.fill();c.stroke()
+    c.fillStyle='#050d15';c.fillRect(x[i],y[i],w,h);inside?.(i,x[i],y[i],w,h)
     c.font='600 '+Math.max(13,Math.min(17,W*.035))+'px Barlow,sans-serif';c.textAlign='center';c.fillStyle='#dbe6ee'
-    c.fillText(names[i],x[i]+w/2,y+h+30)
+    if(two){c.textAlign=i?'right':'left';c.fillText(names[i],i?x[1]+w:x[0],i?y[1]-15:y[0]+h+26);c.textAlign='center'}
+    else c.fillText(names[i],x[i]+w/2,y[i]+h+30)
   }
   return {x,y,w,h}
 }
 function travel(s,d,u,back,draw){ // something flies in an arc from one screen to the other
   if(u<=0||u>=1)return
-  const c=s.ctx,k=soft(u),a=d.x[back?1:0]+d.w/2,b=d.x[back?0:1]+d.w/2,z=1-.52*Math.sin(Math.PI*Math.min(1,Math.max(0,u)))
-  c.save();c.translate(a+(b-a)*k,d.y+d.h/2-Math.sin(Math.PI*k)*d.h*.34);c.scale(z,z)
+  const c=s.ctx,k=soft(u),i=back?1:0,a=d.x[i]+d.w/2,b=d.x[1-i]+d.w/2,z=1-.52*Math.sin(Math.PI*Math.min(1,Math.max(0,u)))
+  c.save();c.translate(a+(b-a)*k,d.y[i]+(d.y[1-i]-d.y[i])*k+d.h/2-Math.sin(Math.PI*k)*d.h*.34);c.scale(z,z)
   draw(c);c.restore()
 }
 // ---- the scenes. do: [tick, what happens], hand: where the fingers are, from: the tick of the game it begins with (that is
 // how far the guards and the current are), end: length, pose: the moment that stands for all of it
 const put=(rows,x,y,t)=>rows.map((r,i)=>i===y?r.slice(0,x)+t+r.slice(x+1):r)
-const floor=['.......','.*...E.','.......','.......','.S.....'],crate=put(floor,3,3,'B'),guard=put(crate,3,1,'5')
+const floor=['.......','.*...E.','.......','.......','.S.....'],crate=put(floor,3,3,'B'),guard=put(crate,5,3,'6')
 const flight=[[25,go(1,1)],[95,go(5,1)]]
 export const scenes={
   ziel:{room:room('......E..','*...5...*','.........','S........','......B..'),from:0,do:[[20,go(0,1)],[62,go(0,0)],[78,go(8,0)],[206,go(8,1)],[232,go(8,0)],[248,go(6,0)]],end:350,pose:30,
@@ -64,43 +68,47 @@ export const scenes={
     steps:mouse?['Klicken: Die Drohne fliegt dorthin.','Pfeiltaste: ein Feld weit.','Taste halten: Sie fliegt weiter.','Mit der Maus ziehen: umsehen. Mausrad: zoomen.']:
       ['Tippen: Die Drohne fliegt dorthin.','Wischen: ein Feld weit.','Finger liegen lassen: Sie fliegt weiter.','Zwei Finger: umsehen und zoomen.'],
     prop:mouse?()=>'<div class="taste"><kbd>↓</kbd></div>':null,
-    text:mouse?'Esc macht Pause, R startet neu.':''},
+    text:mouse?'Ein Klick auf die Drohne hält sie an. Esc macht Pause, R startet neu.':'Ein Tipp auf die Drohne hält sie an.'},
   kiste:{name:'Kiste',room:room('........','S......*','..B.B...','........','...7....'),do:[[30,go(2,1)],[215,go(4,1)],[285,go(7,1)]],end:390,pose:158,
     text:'Hinter Kisten und Wänden sieht dich keine Wache. Warte dort, bis das rote Licht weg ist. Dann flieg weiter.'},
   ecke:{name:'Dunkle Ecke',met:m=>m.has('H'),room:room('.......','S..H..*','.......','.......','...7...'),do:[[30,go(3,1)],[215,go(6,1)]],end:330,pose:160,
     text:'Auf diesem Zeichen ist es dunkel. Hier sieht dich eine Wache nur, wenn sie ganz nah ist.'},
-  entdeckt:{name:'Entdeckt',room:room('........','S.......','........','........','...7....'),from:180,do:[[20,go(2,1)],[58,go(0,1)]],end:290,pose:58,
+  entdeckt:{name:'Entdeckt',room:room('........','S.......','........','........','...6....'),from:92,do:[[20,go(2,1)],[40,go(0,1)]],end:195,pose:45,
+    // nearer, slower and with a larger bar: this moment is what the text speaks of
+    pace:n=>n<27?1:n<47?.22:n<112?.6:1,camera(n,s){const u=soft((n-6)/22)*(1-soft((n-135)/40));return [1+(s.W<480?.5:.3)*u,1.5,1.8,u]},
+    prop:()=>'<div class="balken"><b></b></div>',
+    each(s,g){const e=s.box.querySelector('.balken'),k=s.view.scale,[x,y]=field(s,g.player.x,g.player.y);e.style.opacity=g.alarm?1:0;e.style.transform='translate('+x.toFixed(1)+'px,'+(y-120*k).toFixed(1)+'px) translate(-50%,-50%)';e.firstChild.style.width=Math.min(100,100*g.alarm/limit(g))+'%'},
     text:'Füllt sich der rote Balken, erkennt dich gerade eine Wache. Schnell weg! Danach passen alle Wachen besser auf, bis der Versuch vorbei ist.'},
   tarnung:{room:room('.........','S.......*','.........','....7....'),from:200,do:[[60,g=>action(g,'cloak')],[66,go(8,1)]],end:320,pose:125,
     hand:(s,n)=>[press(n,60,middle(s,'.tarn'))],
     prop:i=>'<div class="tarn">'+i('eye-off')+'<span>Tarnung</span><b></b></div>',
     each(s,g){lit(s,'.tarn',g.cloak);s.words('.tarn span',g.cloak?'Getarnt':g.charge?'Tarnung':'Leer');const b=s.box.querySelector('.tarn b');if(b)b.style.width=100*(g.cloak?g.cloak/cloakTime(g):g.charge)+'%'},
     text:m=>m.broken?'Hier ist die Tarnung kaputt. Sonst macht sie dich kurz unsichtbar, und der Ring unter der Drohne zeigt, wie lange noch.':
-      'Getarnt sieht dich keine Wache, solange du sie nicht berührst. Der Ring unter der Drohne zeigt, wie lange noch. Der nächste Kern füllt ihn wieder, aber nur, wenn dich keiner bemerkt hat.'},
-  strom:{name:'Strom',room:room('...  ...','S..TT..*','...  ...'),from:120,do:[[20,go(2,1)],[112,go(7,1)]],end:270,pose:60,
+      'Getarnt sieht dich keine Wache, solange du sie nicht berührst. Der Ring unter der Drohne zeigt, wie lange noch. Der nächste Kern füllt ihn wieder, aber nur, wenn dich keiner bemerkt hat.'+(mouse?' Taste: Leertaste.':'')},
+  strom:{name:'Strom',sign:'zap',room:room('...  ...','S..TT..*','...  ...'),from:120,do:[[20,go(2,1)],[112,go(7,1)]],end:270,pose:60,
     text:'Rot heißt Strom, der trifft dich auch getarnt. Gelb heißt: Gleich kommt er. Flieg hinüber, solange die Felder grau sind.'},
-  schalter:{name:'Schalter',met:m=>m.has('A'),room:room('.A..#...','....#...','.S..D..*','.... ...','.A.. ...'),do:[[30,go(1,0)],[85,go(1,4)],[175,go(7,2)]],end:360,pose:75,
+  schalter:{name:'Schalter',sign:'toggle-left',met:m=>m.has('A'),room:room('.A..#...','....#...','.S..D..*','.... ...','.A.. ...'),do:[[30,go(1,0)],[85,go(1,4)],[175,go(7,2)]],end:360,pose:75,
     text:'Flieg über die blauen Schalter. Sind alle an, gehen die blauen Tore auf.'},
-  koeder:{name:'Köder',met:m=>m.has('L'),room:room('.........','........*','.........','.S...7...','L........'),from:240,do:[[30,go(0,4)],[64,go(0,1)],[114,go(8,1)]],end:320,pose:150,
-    text:m=>'Flieg über die orangen Ringe und schnell weg. Der Köder ruft, und die Wachen in der Nähe schauen ein paar Sekunden dorthin. '+(m.two?'Mit zwei Drohnen ruft er, so oft du willst.':'Das klappt nur einmal.')},
-  pin:{name:'Zahlentor',met:m=>m.has('P'),room:{...room('....#...','.N..P..*','.S.. ...'),pin:'258'},do:[[30,go(1,1)],[118,go(4,1)],[238,g=>action(g,'pin','258')],[262,go(7,1)]],end:380,pose:80,
+  koeder:{name:'Köder',sign:'volume-2',met:m=>m.has('L'),room:room('.........','........*','.........','.S...7...','L........'),from:240,do:[[30,go(0,4)],[64,go(0,1)],[114,go(8,1)]],end:320,pose:150,
+    text:m=>'Flieg über die orangen Ringe und schnell weg. Der Köder ruft, und die Wachen in der Nähe schauen ein paar Sekunden dorthin. '+(m.two?'Das klappt nur einmal, mit zwei Drohnen immer wieder.':'Das klappt nur einmal.')},
+  pin:{name:'Zahlentor',sign:'lock-keyhole',met:m=>m.has('P'),room:{...room('....#...','.N..P..*','.S.. ...'),pin:'258'},do:[[30,go(1,1)],[118,go(4,1)],[238,g=>action(g,'pin','258')],[262,go(7,1)]],end:380,pose:80,
     prop:()=>'<div class="ziffern"></div>',
-    each(s,g,n){const on=n>48&&n<128||n>168&&n<246;lit(s,'.ziffern',on);s.words('.ziffern',n<150?'2 · 5 · 8':[0,1,2].map(i=>n>184+i*16?'●':'○').join(' '))},
+    each(s,g,n){const on=n>48&&n<128||n>168&&n<246;lit(s,'.ziffern',on);s.words('.ziffern',n<150?'8 · 5 · 2':[0,1,2].map(i=>n>184+i*16?'258'[i]:'_').join(' '))},
     text:'Flieg zum violetten Fragezeichen. Es zeigt dir drei Ziffern und wie du sie lesen musst. Tippe dann das violette Tor an und gib sie ein.'},
-  schluessel:{name:'Schlüssel',met:m=>m.has('F'),room:room('....#...','.k..G..*','.... ...','.SF. ...'),do:[[30,go(1,1)],[112,g=>action(g,'use',3*32+2)],[205,go(7,1)]],end:350,pose:190,
+  schluessel:{name:'Schlüssel',sign:'key-round',met:m=>m.has('F'),room:room('....#...','.k..G..*','.... ...','.SF. ...'),do:[[30,go(1,1)],[112,g=>action(g,'use',3*32+2)],[205,go(7,1)]],end:350,pose:190,
     hand:(s,n)=>[press(n,112,field(s,2,3))],
-    text:'Der Kern mit dem grauen Ring ist ein Schlüssel. Tippe auf die Fassung, dann steckst du ihn hinein. Solange er steckt, ist das gelbe Tor offen. Noch ein Tipp zieht ihn heraus.'},
-  ruecken:{name:'Offener Rücken',met:m=>m.back,room:{...room('.......','...7...','.......','.......','...S...'),backs:[[3,1,'***']],cloak:false},from:40,do:[[45,go(3,2)],[170,go(5,3)]],end:420,pose:60,
+    text:m=>'Der Kern mit dem grauen Ring ist ein Schlüssel. Tippe auf die Fassung: Er steckt, und das gelbe Tor ist offen. Noch ein Tipp zieht ihn heraus.'+(m.two?' Einstecken kann ihn nur, wer ihn dabeihat.':'')+(mouse?' Taste: E.':'')},
+  ruecken:{name:'Offener Rücken',sign:'shield-off',met:m=>m.back,room:{...room('.......','...7...','.......','.......','...S...'),backs:[[3,1,'***']],cloak:false},from:40,do:[[45,go(3,2)],[170,go(5,3)]],end:420,pose:60,
     text:'Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran: Alle Kerne springen zu dir, und die Wache schläft ein.'},
-  zwei:{name:'Zwei Drohnen',met:m=>m.two,room:{...room('......E','.S.....','.......','.......','..Z....'),cloak:false},do:[[30,go(6,0)],[190,g=>action(g,'swap')],[215,go(6,0)]],end:390,pose:175,
+  zwei:{name:'Zwei Drohnen',sign:'arrow-left-right',met:m=>m.two,room:{...room('......E','.S.....','.......','.......','..Z....'),cloak:false},do:[[30,go(6,0)],[190,g=>action(g,'swap')],[215,go(6,0)]],end:390,pose:175,
     hand:(s,n)=>[press(n,190,middle(s,'.tausch'))],
     prop:i=>'<div class="tausch">'+i('arrow-left-right')+'<span>Umschalten</span></div>',each(s,g,n){lit(s,'.tausch',n>188&&n<202)},
-    text:'Mit „Umschalten“ fliegst du die andere Drohne. Am Ende müssen beide am Ausgang sein. Wer zwei Sekunden still wartet, duckt sich, und Wachen sehen ihn nur noch aus der Nähe.'},
-  tipp:{name:'Tipp',room:room('...#...','.S.#.A.','...#...','.......','.......'),do:[[215,go(5,1)]],end:380,pose:150,
+    text:'„Umschalten“'+(mouse?', die Taste Tab':'')+' oder ein Tipp auf die andere Drohne: Dann fliegst du sie. Am Ende müssen beide am Ausgang sein. Wer zwei Sekunden still wartet, duckt sich, und Wachen sehen ihn nur noch aus der Nähe.'},
+  tipp:{name:'Tipp',room:room('...#...','.S.#.*.','...#...','.......','.......'),do:[[215,go(5,1)]],end:380,pose:150,
     prop:()=>'<div class="funk"><canvas width="176" height="132"></canvas></div>',
     each(s,g,n){
       lit(s,'.funk',n>60);const c=s.box.querySelector('.funk canvas');if(c)face(c,s.time,{line:0,mood:'',act:'',mute:true,since:n/60,left:9})
-      s.view.hint=n>80&&n<300?{x:5,y:1,from:s.time-(n-80)/60,until:s.time+(300-n)/60}:null
+      s.view.hint=n>80&&n<230?{x:5,y:1,from:s.time-(n-80)/60,until:s.time+(230-n)/60}:null
     },
     text:'Kommst du anderthalb Minuten lang nicht weiter, gibt dir Vera über Funk einen Tipp. Du findest ihn danach auch im Pausenmenü.'},
   anruf:{name:'Anruf',met:m=>m.call,room:room('.......','...S...','.......','...5...','.......','.......'),do:[[96,g=>{g.guards[0].asleep=g.tick}]],end:330,pose:60,
@@ -116,25 +124,25 @@ export const scenes={
   stand:{name:'Spielstand',met:m=>m.next>1,end:300,pose:112,
     paint(s,g,n){
       const d=devices(s,['Dieses Gerät','Anderes Gerät']),c=s.ctx,there=n>165,show=(i,on)=>{
-        const m=d.x[i]+d.w/2,u=d.h/100
-        c.globalAlpha=on?1:.3;if(s.hero.complete&&on)c.drawImage(s.hero,m-52*u,d.y-22*u,104*u,104*u)
-        c.fillStyle=on?'#ffae32':'#a2b3c2';c.font='700 '+22*u+'px Cond,sans-serif';c.fillText(on?'Mission '+String(s.met.next).padStart(2,'0'):'Mission 01',m,d.y+82*u);c.globalAlpha=1
+        const m=d.x[i]+d.w/2,u=d.h/100,y=d.y[i]
+        c.globalAlpha=on?1:.3;if(s.hero.complete&&on)c.drawImage(s.hero,m-52*u,y-22*u,104*u,104*u)
+        c.fillStyle=on?'#ffae32':'#a2b3c2';c.font='700 '+22*u+'px Cond,sans-serif';c.fillText(on?'Mission '+String(s.met.next).padStart(2,'0'):'Mission 01',m,y+82*u);c.globalAlpha=1
       }
       show(0,true);show(1,there)
       travel(s,d,(n-60)/105,false,()=>{const u=d.h/100;c.fillStyle='#0b141e';c.strokeStyle='#ffae32';c.lineWidth=2;c.beginPath();c.roundRect(-84*u,-19*u,168*u,38*u,8*u);c.fill();c.stroke()
         c.fillStyle='#fff';c.font=22*u+'px Mono,monospace';c.fillText('STAND-7K3M',0,8*u)})
     },
     text:'Du willst auf einem anderen Gerät weiterspielen? Unter „Missionen“ und „Spielstand“ steht ein kurzer Code. Gib ihn auf dem anderen Gerät an derselben Stelle ein.'},
-  zuzweit:{name:'So geht es',end:900,pose:225,double:true,
+  zuzweit:{name:'So geht es',from:120,end:900,pose:225,double:true,
     // the left device builds, the level goes over, the right one flies it, the recording comes back and runs on the left
     films:[[0,250,0,{name:'',rows:floor},[],true],[60,250,0,{name:'',rows:crate},[],true],[120,250,0,{name:'',rows:guard},[],true],[275,560,1,{name:'',rows:guard},flight],[640,900,0,{name:'',rows:guard},flight]],
-    hand(s,n){const at=s.spots;return at?[press(n,60,at(0,3,3)),press(n,120,at(0,3,1)),press(n,300,at(1,1,1)),press(n,370,at(1,5,1))]:[]},
+    hand(s,n){const at=s.spots;return at?[press(n,60,at(0,3,3)),press(n,120,at(0,5,3)),press(n,300,at(1,1,1)),press(n,370,at(1,5,1))]:[]},
     text:'Bau ein eigenes Level und schick es zum Beispiel einem Freund. Er fliegt es und schickt dir das Replay zurück: die Aufnahme von seinem Flug.'},
-  bauen:{name:'Level bauen',room:{name:'',rows:floor},edit:true,do:[[95,(g,s)=>s.swap({name:'',rows:crate})],[215,(g,s)=>s.swap({name:'',rows:guard})]],end:360,pose:216,
-    prop:i=>'<div class="werkzeug"><span class="a">'+i('box')+'Wand</span><span class="b">'+i('toy-brick')+'Kiste</span><span class="c">'+i('radar')+'Wache</span></div>',
-    hand:(s,n)=>[n<75?press(n,40,middle(s,'.b')):n<150?press(n,95,field(s,3,3)):n<196?press(n,162,middle(s,'.c')):press(n,215,field(s,3,1))],
+  bauen:{name:'Level bauen',low:62,room:{name:'',rows:floor},edit:true,do:[[95,(g,s)=>s.swap({name:'',rows:crate})],[215,(g,s)=>s.swap({name:'',rows:guard})]],end:360,pose:216,
+    prop:i=>'<div class="werkzeug"><span class="a">'+i('box')+'Wand</span><span class="b">'+i('toy-brick')+'Kiste</span><span class="c">'+i('radar')+'Scanner</span></div>',
+    hand:(s,n)=>[n<75?press(n,40,middle(s,'.b')):n<150?press(n,95,field(s,3,3)):n<196?press(n,162,middle(s,'.c')):press(n,215,field(s,5,3))],
     each(s,g,n){lit(s,'.b',n>40&&n<162);lit(s,'.c',n>=162&&n<350)},
-    text:'Wähle links ein Ding aus und tippe auf ein Feld. Mit dem Werkzeug „Hand“ verschiebst, drehst und löschst du. „Testen“ probiert dein Level aus.'}
+    text:'Wähle ein Ding aus und tippe dann auf ein Feld. Mit dem Werkzeug „Hand“ verschiebst, drehst und löschst du. „Testen“ probiert dein Level aus.'}
 }
 export const cards=[
   ['ziel','Ziel','Darum geht es',['ziel']],
@@ -158,11 +166,12 @@ class Stage{
     const W=this.box.clientWidth,H=this.box.clientHeight,dpr=Math.min(devicePixelRatio,2)
     if(!W||W===this.W&&H===this.H)return
     this.W=W;this.H=H;this.canvas.width=W*dpr;this.canvas.height=H*dpr
-    this.ctx=this.canvas.getContext('2d');this.dpr=dpr
+    this.ctx=this.canvas.getContext('2d');this.dpr=dpr;this.screen=null
+    this.box.classList.toggle('narrow',W<480)
     if(this.view)this.fit()
   }
   show(id){
-    this.id=id;this.scene=scenes[id];this.level=null
+    this.id=id;this.scene=scenes[id];this.level=null;this.screen=null;this.box.classList.toggle('pair',!!this.scene.double)
     this.props.innerHTML=this.scene.prop?.(k=>glyph(k),this.met)||''
     this.begin()
   }
@@ -176,8 +185,8 @@ class Stage{
     this.fit()
   }
   fit(){
-    const v=this.view,[W,H]=this.scene.double?this.screen||=this.small():[this.W,this.H]
-    v.width=W;v.height=H;v.dpr=this.dpr
+    const v=this.view,[W,H]=this.scene.double?this.screen||=pane(this.W,this.H):[this.W,this.H-(this.W<480&&this.scene.low||0)]
+    v.width=W;v.height=this.scene.double?H:this.H;v.dpr=this.dpr
     if(this.scene.double){this.pane??=document.createElement('canvas');this.pane.width=W*this.dpr;this.pane.height=H*this.dpr;v.canvas=this.pane}else v.canvas=this.canvas
     if(!this.level)return
     const pts=v.game.objects.map(p=>[(p.x-p.y)*60,(p.x+p.y)*30]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
@@ -185,7 +194,6 @@ class Stage{
     const k=this.unit=Math.min(W*1.05/(b-a),H/(d-c),1.3)
     v.home=[W/2-(a+b)/2*k,H/2-(c+d)/2*k,k];[v.x,v.y,v.scale]=v.home
   }
-  small(){const h=Math.min(this.H*.66,this.W*.385*.74);return [h/.74,h]}
   advance(){ // one tick
     const s=this.scene
     if(s.double){
@@ -204,8 +212,9 @@ class Stage{
     this.time+=dt
     s.each?.(this,this.g,n)
     if(this.view&&this.level){
-      const v=this.view,k=s.camera?.(n)??1
-      v.scale=v.home[2]*k;v.x=W/2-(W/2-v.home[0])*k;v.y=H/2-(H/2-v.home[1])*k
+      const v=this.view,[k,fx,fy,u]=[s.camera?.(n,this)??1].flat(),[X,Y,K]=v.home // nearer, to the middle or to a field, which comes to the middle with u=1
+      const [a,b]=fx===undefined?[W/2,H/2]:[(fx-fy)*60*K+X,(fx+fy)*30*K+Y]
+      v.scale=K*k;v.x=a-(a-X)*k+(W/2-a)*(u||0);v.y=b-(b-Y)*k+(H/2-b)*(u||0)
       if(s.double)[v.x,v.y,v.scale]=v.home
       v.draw(this.time,dt)
     }
@@ -225,13 +234,13 @@ class Stage{
   pair(n){
     const c=this.ctx,s=this.scene
     c.clearRect(0,0,this.W,this.H)
-    const d=devices(this,['Du','Dein Mitspieler']),side=this.shot?.[2]??0
+    const side=this.shot?.[2]??0
     if(this.cut){ // each screen keeps its last picture
       const keep=this.shots[side]??=document.createElement('canvas')
       if(keep.width!==this.pane.width||keep.height!==this.pane.height){keep.width=this.pane.width;keep.height=this.pane.height}
       const x=keep.getContext('2d');x.fillStyle='#0a1a24';x.fillRect(0,0,keep.width,keep.height);x.drawImage(this.pane,0,0)
     }
-    for(const i of [0,1])if(this.shots[i]){c.globalAlpha=this.cut&&i===side?1:.45;c.drawImage(this.shots[i],d.x[i],d.y,d.w,d.h);c.globalAlpha=1}
+    const d=devices(this,['Du','Dein Mitspieler'],(i,...at)=>{if(this.shots[i]){c.globalAlpha=this.cut&&i===side?1:.45;c.drawImage(this.shots[i],...at);c.globalAlpha=1}})
     const card=(shot,replay)=>()=>{
       c.fillStyle='#0a1a24';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);if(shot)c.drawImage(shot,-d.w/2,-d.h/2,d.w,d.h)
       c.strokeStyle='#ffae32';c.lineWidth=4;c.strokeRect(-d.w/2,-d.h/2,d.w,d.h)
@@ -241,7 +250,7 @@ class Stage{
     travel(this,d,(n-555)/85,true,card(this.shots[1],true))
     if(!this.view)return // the very first picture, before the first film
     const [vx,vy,k]=this.view.home
-    this.spots=(i,x,y)=>[d.x[i]+(x-y)*60*k+vx,d.y+(x+y)*30*k+vy]
+    this.spots=(i,x,y)=>[d.x[i]+(x-y)*60*k+vx,d.y[i]+(x+y)*30*k+vy]
   }
   pose(){ // stands still at the moment that says most
     this.begin()
@@ -276,15 +285,15 @@ export function guide(box,met,draw,at=[]){
   const text=s=>typeof s.text==='function'?s.text(met):s.text
   const list=cards.map(([id,tab,title,all])=>({id,tab,title,all:all.filter(k=>!scenes[k].met||scenes[k].met(met))}))
   const slide=(c,i)=>'<section aria-label="'+c.title+'"><figure>'+'<canvas aria-hidden="true"></canvas><div class="props" aria-hidden="true"></div>'+HAND+HAND+'</figure><div class="words"><div class="head">'+
-    '<button data-id="karte-'+(i-1)+'" class="icon clean" aria-label="Vorige Karte"'+(i?'':' disabled')+'>'+draw('arrow-left')+'</button><h3>'+c.title+'</h3><button data-id="karte-'+(i+1)+'" class="icon clean next" aria-label="Nächste Karte"'+(i<list.length-1?'':' disabled')+'>'+draw('arrow-left')+'</button></div>'+
-    (c.all.length>1?'<div class="themen" role="group">'+c.all.map(k=>'<button data-id="thema-'+k+'" aria-pressed="false">'+scenes[k].name+'</button>').join('')+'</div>':'')+'<div class="text" aria-live="polite"></div></div></section>'
+    '<button data-id="karte-'+(i-1)+'" class="icon clean" aria-label="Vorige Karte"'+(i?'':' disabled')+'>'+draw('arrow-left')+'</button><h3>'+(c.id==='raum'?'<span class="all">'+c.title+'</span><span class="one"></span>':c.title)+'</h3><button data-id="karte-'+(i+1)+'" class="icon clean next" aria-label="Nächste Karte"'+(i<list.length-1?'':' disabled')+'>'+draw('arrow-left')+'</button></div>'+
+    (c.all.length>1?'<div class="themen'+(c.id==='raum'?' signs':'')+'" role="group">'+c.all.map(k=>'<button data-id="thema-'+k+'" aria-pressed="false" aria-label="'+scenes[k].name+'">'+(scenes[k].sign?draw(scenes[k].sign):'')+'<span>'+scenes[k].name+'</span></button>').join('')+'</div>':'')+'<div class="text" aria-live="polite"></div></div></section>'
   box.innerHTML='<div class="cards">'+list.map(slide).join('')+'</div><div class="tabs" role="group" aria-label="Themen">'+list.map((c,i)=>'<button data-id="karte-'+i+'"'+(c.id==='zuzweit'?' class="apart"':'')+'>'+c.tab+'</button>').join('')+'</div>'
   const track=box.querySelector('.cards'),slides=[...track.children],tabs=[...box.querySelectorAll('.tabs button')]
   const stages=slides.map(s=>new Stage(s.querySelector('figure'),met))
   let now=-1,on=true,last=0,acc=0,aim=null
   const was=settle()
   function topic(i,k){
-    const s=scenes[k],slide=slides[i];stages[i].told=undefined
+    const s=scenes[k],slide=slides[i],one=slide.querySelector('.one');stages[i].told=undefined;if(one)one.textContent=s.name
     slide.querySelector('.text').innerHTML=(s.steps?'<ol>'+s.steps.map(l=>'<li>'+l.replace(/^[^:]+:/,'<b>$&</b>')+'</li>').join('')+'</ol>':'')+(text(s)?'<p>'+text(s)+'</p>':'')
     slide.querySelectorAll('.themen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==='thema-'+k))
     const b=slide.querySelector('.themen [aria-pressed=true]'),row=b?.parentNode;if(row&&row.scrollWidth>row.clientWidth)row.scrollLeft=b.offsetLeft-row.offsetLeft-(row.clientWidth-b.offsetWidth)/2
@@ -341,7 +350,7 @@ export function guide(box,met,draw,at=[]){
     requestAnimationFrame(frame)
     const dt=Math.min(.1,last?(t-last)/1000:0),s=stages[now];last=t
     if(still.matches||document.hidden)return
-    for(acc=Math.min(6,acc+dt*60);acc>=1;acc--)s.advance()
+    for(acc=Math.min(6,acc+dt*60*(s.scene.pace?.(s.n)??1));acc>=1;acc--)s.advance()
     if(s.n>=s.scene.end)s.begin()
     s.draw(dt)
   }

@@ -64,7 +64,7 @@ const wide=!navigator.standalone&&(document.fullscreenEnabled||phone)
 let leaving=false
 function top(){
   $('header').innerHTML='<button data-id="title" class="brand" aria-label="Einheit Eins, zum Startbildschirm"><img alt="" src="logo.svg?v=2">EINHEIT <b>EINS</b></button>'+
-    '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Editor'],['replays','clapperboard','Replays']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
+    '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Level bauen'],['replays','clapperboard','Meine Flüge']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
     (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
 }
@@ -89,9 +89,9 @@ function hud(){
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
-  const left=edit?btn('leave','arrow-left','Editor verlassen')+btn('load','link','Code laden','Code laden'):
+  const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
     preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen'):
-    (testing?btn('back','pencil-ruler','Zum Editor'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')
+    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
@@ -239,7 +239,7 @@ function welcome(on){
   box.classList.toggle('asleep',audioEnabled()&&!awake())
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
-    '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
+    '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Meine Flüge','Meine Flüge','clean')+'</div>'+
     '<div class="corner">'+btn('sound',audioEnabled()?'volume-2':'volume-x','Ton','','clean')+btn('help','circle-help','Spielhilfe','','clean')+(wide?btn('full','maximize','Vollbild','','clean'):'')+'</div><footer>'+built+'</footer>'
 }
 // The game adapts. last: how the last three missions went that were new, 1 for a win at the first try (`even` in saves up to
@@ -402,7 +402,7 @@ function options(){ // everything on one screen: a tile per mission, between the
   }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 function listRuns(){
-  show('replays','Replays','Deine letzten Flüge',(replays.length?'<p>Tippe auf einen Flug, dann siehst du ihn noch einmal.</p>':'')+'<div class="stack">'+(replays.length?replays.map((r,i)=>
+  show('replays','Zum Ansehen','Meine Flüge',(replays.length?'<p>Tippe auf einen Flug, dann siehst du ihn noch einmal.</p>':'')+'<div class="stack">'+(replays.length?replays.map((r,i)=>
     '<button class="option" data-id="run-'+i+'">'+icon('play')+'<span class="details">'+esc(r.level.name)+'<small>'+clock(r.ticks)+' · '+(r.won?'Geschafft':'Nicht geschafft')+' · '+new Date(r.date).toLocaleDateString('de-DE')+'</small></span>'+icon('chevron-right')+'</button>').join(''):
     '<p>Hier kannst du dir deine letzten zwölf Flüge noch einmal ansehen. Noch ist keiner da.</p>')+
     '<p>Hat dir jemand ein Level oder einen Flug geschickt?</p>'+btn('load','link','Code laden','Code laden')+'</div>')
@@ -429,15 +429,18 @@ function help(){
 function share(payload){
   const code=encode(payload)
   if(code.length>64000){
-    show('long','Transfer','Replay zu lang','<p>Dieser Flug hat zu lange gedauert, um ihn zu verschicken. Ansehen kannst du ihn trotzdem.</p>')
+    show('long','Zum Weitergeben','Replay zu lang','<p>Dieser Flug hat zu lange gedauert, um ihn zu verschicken. Ansehen kannst du ihn trotzdem.</p>')
     return
   }
-  show('share',payload.moves?'Dein Flug':'Dein Level',payload.moves?'Replay teilen':'Level teilen',
-    '<p>'+(payload.moves?'So kann sich jemand anderes diesen Flug ansehen.':'So kann jemand anderes dieses Level spielen.')+(location.protocol==='file:'?' Schick den Code weiter. Er wird':' Schick den Link weiter, er öffnet das Spiel an der richtigen Stelle. Oder schick den Code, er wird')+' im Spiel unter „Code laden“ eingefügt.</p><div class="stack"><textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>'+
-    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p>')
+  const web=location.protocol!=='file:',then=payload.moves?'dann kann sich jemand anderes diesen Flug ansehen.':'dann kann jemand anderes dieses Level spielen.'
+  const text='<textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>',send=label=>navigator.share?btn('send','send',label,label,web?'primary':''):''
+  show('share','Zum Weitergeben',payload.moves?'Replay teilen':'Level teilen',web?
+    '<p>Schick den Link weiter, '+then+'</p><div class="stack">'+send('Link teilen …')+btn('url','link','Link kopieren','Link kopieren',navigator.share?'':'primary')+'</div><p id="feedback"></p>'+
+      '<div class="stack spare"><p>Klappt der Link nicht, nimm den Code. Er wird im Spiel unter „Code laden“ eingefügt.</p>'+text+btn('copy','copy','Code kopieren','Code kopieren','clean small')+'</div>':
+    '<p>Schick den Code weiter, '+then+' Er wird im Spiel unter „Code laden“ eingefügt.</p><div class="stack">'+text+btn('copy','copy','Code kopieren','Code kopieren','primary')+send('Teilen …')+'</div><p id="feedback"></p>')
 }
 function load(){
-  show('load','Transfer','Code laden','<p>Ein Code ist ein Text, in dem ein Level, ein Replay oder ein Spielstand steckt. Hast du einen bekommen, füge ihn hier ein.</p><div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
+  show('load','Von anderen','Code laden','<p>Ein Code ist ein Text, in dem ein Level, ein Replay oder ein Spielstand steckt. Hast du einen bekommen, füge ihn hier ein.</p><div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
   $('#code').focus()
 }
 // The home screen app and every other device have a storage of their own: how far somebody is goes there as a code.
@@ -448,7 +451,7 @@ function adopt(code){ // only adds, nothing that was won here is lost
 }
 function saving(){
   const code=standing()
-  show('save','Transfer','Spielstand mitnehmen',(code?'<p>In diesem Code steht, welche Missionen du geschafft hast. Kopiere ihn oder tippe ihn auf einem anderen Gerät ab, dann spielst du dort weiter.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
+  show('save','Für ein anderes Gerät','Spielstand mitnehmen',(code?'<p>In diesem Code steht, welche Missionen du geschafft hast. Kopiere ihn oder tippe ihn auf einem anderen Gerät ab, dann spielst du dort weiter.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
     btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Schaffe zuerst eine Mission, dann steht hier ein Code für deinen Spielstand.</p>')+
     '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Selbst gebaute Level und Replays sind nicht dabei.</small></div>')
 }
@@ -589,7 +592,7 @@ function finish(){
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
-    '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
+    '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
@@ -601,7 +604,7 @@ function pause(fell=false){
   show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
     (flies&&tips().given?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
-    btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
+    btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 // The hints that were given can be heard again, the last one first.
 let turn=0
@@ -696,7 +699,7 @@ document.addEventListener('click',async e=>{
       const code=$('#code').value
       const url=location.href.split('#')[0]+'#'+code
       if(id==='send'){
-        try{await navigator.share({title:'Einheit Eins',text:code})}catch{}
+        try{await navigator.share(modal==='share'&&location.protocol!=='file:'?{title:'Einheit Eins',url}:{title:'Einheit Eins',text:code})}catch{}
         break
       }
       try{await navigator.clipboard.writeText(id==='copy'?code:url);$('#feedback').textContent='Kopiert!'}

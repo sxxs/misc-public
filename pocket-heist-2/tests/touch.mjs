@@ -587,6 +587,11 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
   const ends=await page.evaluate(async()=>{
     const {scenes}=await import('./help.js'),{create,step,positionGuards}=await import('./engine.js'),out={}
     for(const [k,s] of Object.entries(scenes)){
+      if(s.double)for(const [at,to,,level,moves,edit] of s.films){ // the flights of the two players
+        if(edit)continue
+        const g=create(level);g.tick=s.from;positionGuards(g);out[k]=[]
+        for(let n=0;n<to-at&&!g.result;n++){for(const [t,what] of moves)if(t===n)what(g);step(g);out[k].push(...g.events);g.events=[]}
+      }
       if(!s.room||s.edit)continue
       const g=create(s.room);g.tick=s.from||0;positionGuards(g);out[k]=new Set()
       for(let n=0;n<s.end&&!g.result;n++){for(const [at,what] of s.do)if(at===n)what(g);step(g);for(const e of g.events)out[k].add(e);g.events=[]}
@@ -595,7 +600,18 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
     return out
   })
   for(const [k,e] of Object.entries(ends))assert(!e.includes('caught')&&!e.includes('trap')&&(k==='entdeckt'||!e.includes('alert')),k+' '+e)
-  for(const [k,e] of [['ziel','win'],['kiste','collect'],['ecke','collect'],['entdeckt','wary'],['tarnung','cloak'],['tarnung','collect'],['strom','collect'],['schalter','open'],['koeder','lure'],['koeder','collect'],['pin','open'],['schluessel','plug'],['schluessel','collect'],['ruecken','drain'],['zwei','win']])assert(ends[k].includes(e),k+' '+e+' '+ends[k])
+  for(const [k,e] of [['ziel','win'],['kiste','collect'],['ecke','collect'],['entdeckt','wary'],['tarnung','cloak'],['tarnung','collect'],['strom','collect'],['schalter','open'],['koeder','lure'],['koeder','collect'],['pin','open'],['schluessel','plug'],['schluessel','collect'],['ruecken','drain'],['zwei','win'],['zuzweit','win']])assert(ends[k].includes(e),k+' '+e+' '+ends[k])
+  // The moment somebody is recognised is large enough to be seen, inside the picture. The tools never cover the drone.
+  await page.tap('.tabs [data-id=karte-2]');await arrives(page,2);await page.tap('[data-id=thema-entdeckt]');await page.waitForFunction(()=>window.heist.guide().n>=43&&window.heist.guide().n<60,null,{polling:16})
+  const bar=await page.evaluate(()=>{const b=document.querySelector('.balken'),r=b.getBoundingClientRect(),f=b.closest('figure').getBoundingClientRect();return {w:r.width,full:b.firstChild.offsetWidth/b.clientWidth,seen:+b.style.opacity,inside:r.top>f.top&&r.left>f.left&&r.right<f.right}})
+  assert(bar.w>=90&&bar.full>.6&&bar.seen&&bar.inside,JSON.stringify(bar));await page.tap('dialog [data-id=close]')
+  // Passing on a level: the link is the golden button, the code comes after it, and what is shared is the link.
+  for(const can of [true,false]){
+    await page.evaluate(can=>{Object.defineProperty(navigator,'share',{value:can?async d=>{window.shared=d}:undefined,configurable:true});document.querySelector('[data-id=share]').click()},can)
+    const order=await page.$$eval('dialog .stack button',b=>b.map(x=>x.dataset.id+(x.classList.contains('primary')?'!':'')));assert.deepEqual(order,can?['send!','url','copy']:['url!','copy'])
+    if(can){await page.tap('dialog [data-id=send]');assert.match(await page.evaluate(()=>window.shared.url),/^http.*#PH2-/)}
+    await page.tap('dialog [data-id=close]')
+  }
   assert.deepEqual(errors,[]);await page.context().close();console.log('guide ok')
 }
 async function save(){ // how far somebody is goes from one device to another, typed or as a link, and only ever adds
