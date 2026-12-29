@@ -610,3 +610,15 @@ for(const b of briefings)check(()=>{ // a sound has a time to be heard, and noth
   for(const l of b.lines)assert.deepEqual([/\*/.test(l.text),l.text.split('*').length%2],[!!l.hear,1],b.id+' '+l.text),assert(!l.hear||l.wait>0&&(l.nods||0)<l.wait,b.id)
 })
 assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('\n'))
+// The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
+{
+  const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,1,1,2,0])
+  for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
+    assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
+    const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])
+    for(const o of a.objects.filter(o=>'k*FE'.includes(o.t))){for(const g of [a,b])action(g,o.x,o.y);for(let i=0;i<300;i++){step(a);step(b);assert.equal(look(a),look(b))}}
+    const e=new Editor(l),[x,y]=l.kind[0];e.shift({x,y},{x:x-1,y});assert.deepEqual(e.level.kind,[[x-1,y]],'the mark moves with the guard');e.put(x-1,y,'.');assert.equal(e.level.kind,undefined)
+  }
+  assert(validate({...missions[6],kind:[[0,0]]}),'only guards can be marked')
+}
