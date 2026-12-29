@@ -47,6 +47,23 @@ export const films={
     [40.55,43.5,'Der Stecker war lose. Repariert. Gern geschehen.'],
     [49.22,50.56,'War das alles?'],
     [51.69,53.93,'Nur noch drei Kerne, dann hole ich dich ab.']
+  ]},
+  r3:{title:'Logbuch: Der Plan',after:11,source:'film/logbuch3.mp4?v=1',known:20,lines:[
+    [0.42,1.91,'Ich kann nicht hinunter.'],
+    [2.14,4.13,'Aber ich habe sieben Drohnen.'],
+    [5.16,6.73,'Ich könnte sie wecken.'],
+    [7.13,10.22,'Dann fragen sie: Vera, warum ist es dunkel?'],
+    [10.27,12.05,'Dann muss ich sagen, dass ich es war.'],
+    [12.1,14.2,'Nein. Vera macht keine Fehler.'],
+    [14.51,15.9,'Ich lasse sie schlafen.'],
+    [15.95,17.12,'Dann fallen sie.'],
+    [17.34,18.7,'Ganz von allein.'],
+    [20.16,22.13,'Unten wachen sie auf und holen Kerne.'],
+    [22.13,23.59,'Und niemand fragt.']
+  ]},
+  dach2:{title:'Zwei Kerne',after:12,source:'film/dach2.mp4?v=1',known:9,lines:[
+    [3.55,4.73,'Ich hatte mehr erwartet.'],
+    [4.78,6.08,'Ich feiere trotzdem.']
   ]}
 }
 const STUCK=3000
