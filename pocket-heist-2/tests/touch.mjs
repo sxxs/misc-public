@@ -237,7 +237,18 @@ async function cheer(){ // whoever taps during the cheering still gets BRAVO and
   await page.waitForSelector('#glory h2',{timeout:9000});await page.waitForTimeout(500);await picture('bravo')
   await page.waitForSelector('dialog[open] [data-id=mission-2]',{timeout:20000})
   await page.waitForFunction(()=>window.heard>5,null,{timeout:9000})
-  assert(await page.evaluate(()=>window.word)>900,'BRAVO can be read');assert.deepEqual(errors,[]);console.log('cheer ok')
+  assert(await page.evaluate(()=>window.word)>900,'BRAVO can be read');assert.deepEqual(errors,[])
+  // The harder version of mission 4 is celebrated in full, but only at the first win.
+  const hard=await open(1180,820,3)
+  await hard.page.evaluate(()=>localStorage.setItem('heist2.fassung3','1'));await hard.page.reload();await hard.page.waitForFunction(()=>window.heist)
+  for(const word of ['Voller Erfolg','Bravo']){
+    await hard.page.waitForSelector('[data-id=start]');await hard.page.tap('[data-id=start]');await hard.until(s=>s.briefing||s.tick>0,'starts')
+    if((await hard.page.evaluate(()=>window.heist())).briefing)await hard.page.tap('[data-id=skip]')
+    await hard.until(s=>s.tick>0,'runs');await hard.page.evaluate(()=>window.heist.win())
+    await hard.page.waitForSelector('dialog[open] h2',{timeout:30000});assert.equal(await hard.page.textContent('dialog[open] h2'),word)
+    await hard.page.reload();await hard.page.waitForFunction(()=>window.heist);await hard.page.tap('[data-id=missions]');await hard.page.tap('dialog [data-id=mission-3]')
+  }
+  assert.deepEqual(hard.errors,[]);console.log('cheer ok')
 }
 async function between(){ // the box after mission 1, the search after mission 2: seen once by whoever watches, never in the way of a tapping finger
   const box=t=>t.page.evaluate(()=>document.querySelector('#moment:not(.over)')?.className),kept=(t,k)=>t.page.evaluate(k=>localStorage.getItem('heist2.'+k),k)

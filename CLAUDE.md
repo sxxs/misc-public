@@ -168,7 +168,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Replay and sharing stand small at the bottom after a mission, large only after levels somebody built
 - Messages have two lines, Vera above (`radio`), controls below: each replaces only itself, long ones stay longer. The advice after a failure has to be true in every mission
 - No wall lamp hangs behind a core (`lamp` in `haze.js`). The cloak runs out in the ring under the drone, in six pieces
-- The huge cheering belongs to missions 1 and 3 (`great` in `app.js`)
+- The huge cheering belongs to missions 1 and 3, and to the harder versions of 4 and 10 at the first win (`great` in `app.js`)
 - `interlude.js`: Vera's box after mission 1, the search for cores before mission 3. Each is shown once, never together with a film, any tap ends it. `cut` in `briefings.js` says where her comment stops in the result dialog
 - For 0.8 s after a success only the way on reacts in the dialog; a test waits 900 ms before it presses anything else
 - After a failure the picture stands 0.7 s before the dialog (`stand` in `app.js`): the guard that caught and the caught drone must both be seen. It may never feel like waiting: any tap shortens it, R skips it, no tap may press a button that just appeared

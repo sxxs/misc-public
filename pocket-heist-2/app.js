@@ -492,7 +492,8 @@ function digit(d){
 }
 // How large a success is celebrated: the very first mission and hard levels get everything.
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
-const great=()=>number(level)>=0?[0,2].includes(number(level)):g.guards.length>3||g.total>4||g.tick>60*60
+// Two harder versions get it as well, at the first win. Decided once per attempt, before the win is stored.
+const great=()=>g.great??=(n=>n<0?g.guards.length>3||g.total>4||g.tick>60*60:[0,2].includes(n)||[3,9].includes(n)&&harder[n]===level&&!read('schwer'+n,false))(number(level))
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>fitting(WORDS[number(level)]||'s3',level)
@@ -567,6 +568,7 @@ function finish(){
       store('runs',replays)
       if(num>=0)learn(num,win)
       if(win&&num>=0){
+        great()
         const hard=harder[num]===level
         if(hard?!read('won'+num,false):read('nurschwer'+num,false))store('nurschwer'+num,hard) // the normal version has a mark of its own
         store('won'+num,true)
