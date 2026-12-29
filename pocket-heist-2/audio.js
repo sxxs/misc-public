@@ -181,13 +181,13 @@ export const fetchVoice=id=>fetchSound('v'+id,'stimme/'+id+'.mp3')
 // Starts the recording from a given second. False: play on with subtitles only.
 let due=null
 // wait: a voice that is still on its way speaks as soon as it has arrived.
-export function speak(id,from=0,wait=false){
+export function speak(id,from=0,wait=false,until){
   hush()
   const b=ready('v'+id)
-  if(!b&&wait&&on){due=id;Promise.resolve(fetchVoice(id)).then(()=>{if(due===id)speak(id)})}
+  if(!b&&wait&&on){due=id;Promise.resolve(fetchVoice(id)).then(()=>{if(due===id)speak(id,from,false,until)})}
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
-  source.buffer=b;source.connect(g);source.start(0,from)
+  source.buffer=b;source.connect(g);source.start(0,from,until===undefined?undefined:until-from)
   const mine=playing={source,g}
   aim(room.gain,id[0]==='s'?.26:.5,.12) // everything steps back while she speaks, a fanfare most of all
   source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}

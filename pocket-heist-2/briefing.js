@@ -26,14 +26,19 @@ export class Briefing{
   // It never ends by itself, whoever has heard enough hangs up.
   dial(key,previous){
     this.call=true;this.asked=false
-    if(key==='6'&&previous)return this.say(previous)
+    if(key==='6'&&previous)return this.say(previous.take.id,previous)
     const has=t=>this.level.rows.some(r=>r.includes(t))
     const own=key==='1'&&has('W')?'w':key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
     this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:'t9')
   }
-  say(id){
+  say(id,report){
     hush()
     this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
+    this.excerpt=!!report?.from
+    if(this.excerpt){
+      this.set={...this.set,lines:this.set.lines.slice(report.index)}
+      this.t=report.from-.18
+    }
     fetchVoice(id)
     for(const next of ['t1','t1w','t2','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
   }

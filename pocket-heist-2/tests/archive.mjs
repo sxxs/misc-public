@@ -33,6 +33,13 @@ try{
   await page.waitForFunction(()=>document.querySelector('.vera .overline').textContent==='Vera · Funk')
   await page.tap('[data-id=skip]')
   await page.waitForFunction(()=>window.heist().tick>0)
+  // A missed sweep is recoverable even if the player left via the map.
+  await page.evaluate(()=>localStorage.removeItem('heist2.won7'))
+  await phone()
+  await page.keyboard.press('6')
+  await page.waitForFunction(()=>window.heist().text.includes('Dieb'))
+  assert.match(await page.textContent('.vera .overline'),/Ortung nach 07/)
+  assert.equal(await page.evaluate(()=>window.heist().tick),0)
   assert.deepEqual(errors,[])
   console.log('archive ok')
 }finally{await browser.close()}
