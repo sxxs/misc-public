@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.15.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.16.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.15.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.16.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -153,8 +153,9 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Nothing high may stand directly in front of a socket, and no crate in front of a switch (`tests/play.mjs`): the sign beside it is not enough
 - Decoration (`props` in `view.js`: the room behind a pane in 12, the blankets in 13; models from `werkzeug/spuren.py`) stands on fields nobody can reach or lies flat. It shows traces, never the one who left them: behind the pane only a dark arm out of focus, never a face, a body or a figure. What it shows begins when Vera talks about it (`script`, `wait` in a line of `briefings.js`). Vera may comment on it, she does not explain it
 - Cores in the back of a guard (`backs` in a level, first in missions 9 and 10): whoever comes within 1.3 fields behind it gets all of them at once, and the guard sleeps for good. The open back must be readable from every side, from the front only a faint glow shows; asleep it breathes with closed eyes, never looks broken, and nobody explains the eyes, least of all a briefing before they were seen. A tap on the guard itself is safe from behind: the thief waits one field before it until the back turns up and stays there (`drain`, `step`), it must not hide the face. Overview and briefing show the cores above a guard whose back is turned away (`tell` in `view.js`)
+- Three models of guards (`sort` in `view.js`), a picture only, it never changes what a guard does (`tests/play.mjs`): who patrols is an ochre box on tracks (`kette`), who stands an aged round one (`rund`), the second kind (`modul`) are open backs, guards marked `kin` and those marked `kind:[[x,y]]`. `lens` says where the red light is, cone and flare start there. Asleep the old ones sag, the second kind closes its eyes, no text explains that. The lamp on the lid keeps the box from passing for a crate. Models: `werkzeug/altwache.py`, `werkzeug/wachen.py`. Vera says "Wachen", never "Drohnen", for guards
 - The empty guard (`W` in a level, mission 11) hangs on a hook in the only way out. With three cores (`NEED`) it is woken (`wake`), then two drones are flown in turns (`swap`) and both have to stand at the exit. Before that it is solid, but light passes. Waiting for two seconds unseen a drone ducks and is then only noticed from close by. `g.player` is always the one that is flown, `g.other` the one that waits. The mission has no other difficulty on purpose: the room at the exit is easy, there one learns to switch
-- The second drone has one ear bent and rusty (`zwei0` to `zwei15`, `leer14` with dark eyes, from `werkzeug/drohne.py`), always the same ear. Vera denies that she exists: no briefing calls her a drone, a second unit or "ihr"; what she says about it must still tell what to do. What the player has to know about switching is said by the toasts, not by Vera
+- The second drone has one ear bent and rusty (`zwei0` to `zwei15`, from `werkzeug/drohne.py`), always the same ear. Vera denies that she exists: no briefing calls her a drone, a second unit or "ihr"; what she says about it must still tell what to do. What the player has to know about switching is said by the toasts, not by Vera
 - In the interface it is "Kern", not "Datenkern"
 - `possible` in `engine.js` checks a level with sockets: one key for two gates in a row is not enough
 - Nothing of the plot planned for later missions goes into this public repository before it is played
