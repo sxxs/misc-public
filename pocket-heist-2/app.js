@@ -8,6 +8,7 @@ import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enab
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
+import {moments,moment,prepareMoment} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
 
@@ -32,6 +33,7 @@ const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
 let movie=null // the film while it runs
+let between=null // the short moment between two missions, interlude.js
 const offered=new Set() // films that were tried since the page was loaded
 let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
@@ -178,6 +180,7 @@ dialog.addEventListener('click',e=>{
 })
 function setup(next,mission=level,brief=false){
   welcome(false)
+  between?.stop();between=null
   if(glory)uncheer()
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
@@ -318,9 +321,18 @@ function cinema(id,next){
 const due=k=>k<0?undefined:Object.keys(films).find(id=>k>(films[id].after??-1)&&!read(id,false)&&!offered.has(id)&&(films[id].after!==undefined||k===0))
 function opening(next){
   const id=due(number(level))
-  if(!id)return false
+  if(!id)return pass(number(level),next)
   offered.add(id)
   return cinema(id,next)
+}
+// Only for whoever stands exactly there, and where no film has its place.
+const open=n=>moments[n]&&reached()===n&&!read('won'+n,false)&&!read(moments[n],false)&&!Object.values(films).some(f=>f.after===n-1)
+function pass(n,next){
+  if(between)return true
+  if(!open(n))return false
+  hide();input.stop()
+  between=moment(n,view,{begun:()=>store(moments[n],true),done(){between=null;next()}})
+  return true
 }
 // Only the first start of a mission comes with a briefing, a second try does not.
 function play(again=false){
@@ -489,7 +501,7 @@ function cheer(){
   said=''
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
-  if(due(k+1))prepare(due(k+1))
+  if(due(k+1))prepare(due(k+1));else prepareMoment(k+1)
   fetchVoice(glory.id);view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
 }
 function celebrate(dt){
@@ -501,7 +513,11 @@ function celebrate(dt){
   if(glory.t>glory.end+1.4)comment(glory.id)
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
-function comment(id){if(!said){said=briefingText(id);speak(id,0,true)}} // once, also for those who tap the cheering away
+function comment(id){
+  if(said)return
+  const {lines,cut}=texts.find(b=>b.id===id)
+  said=lines.slice(0,cut).map(l=>l.text).join(' ');speak(id,0,true,lines[cut]?.at)
+} // once, also for those who tap the cheering away
 function uncheer(){
   glory=null;view.cheer(null)
   $('#glory').innerHTML='';document.body.classList.remove('cheering')
@@ -521,6 +537,7 @@ function caughtHint(){
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
   return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate||(level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':''))
 }
+let ended=0 // when the dialog at the end appeared
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
@@ -540,6 +557,7 @@ function finish(){
   }
   if(win&&!g.cheered){g.cheered=true;cheer();return}
   if(win)comment(words())
+  ended=performance.now()
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
@@ -571,6 +589,8 @@ document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id&&briefing?.rings&&e.target.closest('.vera'))begin() // any tap ends the call
   if(!id)return
+  // Whoever still taps from the cheering does not end up in the mission just won or in a replay: only the way on works at once.
+  if(modal==='end'&&g.result==='win'&&performance.now()-ended<800&&!e.target.closest('.primary'))return
   unlock()
   if(!/^(start|skip|dial-.|fassung-.+|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(/^(mission|hard|norm)-/.test(id)){
@@ -873,7 +893,10 @@ window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
 }
-window.onresize=()=>{measure();view.resize()}
+window.onresize=()=>{
+  measure();view.resize()
+  if(modal&&!movie){view.steer(9);view.draw(time,0)} // behind a dialog nothing is drawn, and a canvas of a new size is empty
+}
 document.onfullscreenchange=()=>{
   top()
   if(!document.fullscreenElement&&!leaving&&tablet&&mode==='play'&&!modal&&!movie&&!briefing)pause(true)
@@ -987,6 +1010,7 @@ function frame(now){
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
+  if(between)between.step(dt)
   if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt;rest++
@@ -996,7 +1020,7 @@ function frame(now){
   }
   if(!modal){
     const running=(mode==='play'||mode==='replay')&&!briefing&&!glory
-    music(glory?'glory':briefing?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
+    music(glory?'glory':briefing||between?'brief':running?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
@@ -1042,7 +1066,7 @@ window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
-  camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view
 if(window.heist)window.heist.stuck=()=>stuck

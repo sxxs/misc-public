@@ -43,7 +43,7 @@ const tests={
     assert.equal(await seen(),'true');assert.deepEqual(t.errors,[])
   },
   async roof(){ // the small scene after mission 3
-    const t=await open({store:{film:true,won0:true,won1:true}}),{page}=t
+    const t=await open({store:{film:true,suche:true,won0:true,won1:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('dialog [data-id=see-dach]'),'not announced')
     await page.tap('dialog [data-id=mission-2]');await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'not before mission 3')
     await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
