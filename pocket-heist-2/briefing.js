@@ -24,8 +24,9 @@ export class Briefing{
   }
   // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
   // It never ends by itself, whoever has heard enough hangs up.
-  dial(key){
+  dial(key,previous){
     this.call=true;this.asked=false
+    if(key==='6'&&previous)return this.say(previous)
     const has=t=>this.level.rows.some(r=>r.includes(t))
     const own=key==='1'&&has('W')?'w':key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
     this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:'t9')
@@ -48,12 +49,14 @@ export class Briefing{
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){this.line=n;this.place=this.spot(lines[n].see)}
     // The camera goes close to what she talks about and keeps creeping nearer.
-    if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
+    if(n>=0&&!this.archive)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
     if(!this.call)return this.t>=time+.25
-    if(/t[0-689]/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
+    if(this.archive&&this.t>time+.6)this.say('t7')
+    else if(/t[0-689]/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
     else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
     return false
   }
+  get archive(){return this.call&&this.set.id.startsWith('s')}
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]

@@ -56,7 +56,7 @@ function hud(){
     main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+
       (briefing.call?btn('skip','fast-forward','Auflegen und losfliegen','Auflegen'):
       '<div class="ways">'+btn('dial-#','phone','Ausführliche Erklärung anrufen','Genauer, bitte')+btn('skip','fast-forward','Briefing überspringen','Los')+'</div>')+'</section>'+
-      (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6'],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
+      (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6',previousReport()?'Archiv':' '],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
     return
   }
   const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
@@ -231,11 +231,17 @@ function play(again=false){
   if(!again&&mode==='preview'&&opening(()=>play()))return
   setup('play',level,!again&&!testing)
 }
+// The phone can repeat the previous mission's debrief. Never reveal the
+// current result, the next mission, or the story behind a shared level.
+function previousReport(){
+  const previous=number(level)-1
+  return previous>=0&&read('won'+previous,false)?WORDS[previous]:null
+}
 function call(key){ // Vera explains everything, whether it is needed or not
   if(!briefing)return
   const first=!briefing.call
   if(first)key='#'
-  tone(key);briefing.dial(key)
+  tone(key);briefing.dial(key,previousReport())
   if(first)hud()
 }
 function begin(){
@@ -829,6 +835,11 @@ function frame(now){
     }
     if(briefing){
       const done=briefing.step(dt),text=$('.vera p')
+      if(briefing.call){
+        const label=$('.vera .overline')
+        const line=briefing.archive?'Mitschnitt · Mission '+pad(number(level)):'Vera · Funk'
+        if(label.textContent!==line)label.textContent=line
+      }
       if(text.textContent!==briefing.text)text.textContent=briefing.text
       $('.vera').classList.toggle('scene',!!briefing.now.act) // something happens there: look here
       face($('.vera canvas'),time,briefing.now)
