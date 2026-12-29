@@ -131,7 +131,53 @@ function status(){
     $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
   }
 }
+// The two observations use the ends of existing recordings. Selection is by
+// event in the authored mission, never by layout or by name in a shared level.
+let callout=null,waitingForEyes=0,delivered=null
+const heardHere=new Set()
+function observation(){
+  const k=number(level)
+  if(k!==7&&k!==8)return
+  if(k===7){
+    if(!g.events.includes('pull')||g.taken.size!==g.total)return
+  }else{
+    // Plural in s9. Both must be asleep. Hold the image when the eyes appear.
+    if(g.events.includes('drain')&&g.guards.filter(b=>b.asleep).length===2)waitingForEyes=g.tick+108
+    if(!waitingForEyes||g.tick<waitingForEyes)return
+    waitingForEyes=0
+  }
+  if(g.alarm||modal||g.result||document.hidden)return
+  const id=k===7?'s8':'s9',key='radio.'+id
+  if(heardHere.has(id)||read(key,false))return
+  const take=remarks.find(b=>b.id===id),first=clue[id],from=take.lines[first].at
+  heardHere.add(id);store(key,true)
+  callout={take,first,from,t:from,spoken:false}
+  release();toast('');status()
+  dialog.classList.add('transmission')
+  dialog.classList.toggle('above',view.screen(g.player)[1]>innerHeight*.58)
+  show('transmission','Funk','Vera','<canvas width="528" height="396" aria-hidden="true"></canvas>'+
+    '<p role="status"></p>'+btn('close','play','Weiterfliegen','Weiter'),false)
+  transmit(0)
+}
+function transmit(dt){
+  const c=callout,{id,lines,time:duration}=c.take
+  if(document.hidden)return
+  c.t+=dt
+  if(c.t>=duration+.32){
+    delivered=c;hide();return
+  }
+  if(!c.spoken&&audioEnabled()&&c.t<duration)c.spoken=speak(id,c.t)
+  let i=c.first
+  while(lines[i+1]?.at<=c.t)i++
+  const line=lines[i],p=dialog.querySelector('p')
+  if(p.textContent!==line.text)p.textContent=line.text
+  face(dialog.querySelector('canvas'),time+c.t,{line:i,mood:'',act:'',since:c.t-line.at,left:(lines[i+1]?.at??duration)-c.t})
+}
 function hide(){
+  if(callout){
+    hush();callout=null
+    dialog.classList.remove('transmission','above')
+  }
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
   dialog.close();modal='';keys=[];push=[]
 }
@@ -153,6 +199,7 @@ function setup(next,mission=level,brief=false){
   if(speech||said){hush();speech=null;said=''}
   const same=level===mission&&view.game&&mode!=='edit'
   briefing?.stop();briefing=null
+  waitingForEyes=0;delivered=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
   if(next!=='edit')view.marked=null
@@ -169,6 +216,7 @@ function setup(next,mission=level,brief=false){
   else if(run)view.follow(view.natural)
   hud()
   if(run&&!brief)sound('start')
+  if(next==='play'&&!testing&&[7,8].includes(number(level)))fetchVoice(WORDS[number(level)])
 }
 // The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
 let noise,slip=0
@@ -395,7 +443,11 @@ const clue={s0:3,s2:2,s4:0,s5:1,s7:2,s8:2,s9:1,s10:1,s11:1}
 function subtitles(now){
   if(!speech)return
   const {id,lines,time}=speech.take,t=Math.max(0,(now-speech.start)/1000)
-  if(t>=time){
+  // If the whole radio call played on this run, end the spoken report
+  // in the pause before that excerpt. Keep the written transcript complete.
+  const cut=delivered?.take.id===id?delivered.from-.06:time
+  if(t>=cut){
+    if(cut<time)hush()
     $('#glory p')?.remove()
     dialog.querySelector('.speaking')?.classList.remove('speaking')
     speech=null;return
@@ -754,6 +806,7 @@ function walk(){
 window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
 window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
+  if(document.hidden&&callout){hush();callout.spoken=false}
   if(document.hidden&&!modal&&!movie&&(mode==='play'||mode==='replay'))pause()
 }
 window.onresize=()=>view.resize()
@@ -802,6 +855,7 @@ function update(){
     if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
     if(event==='pin'&&!r)askPin()
   }
+  if(!r&&!testing)observation()
   g.events=[]
   if(g.result){status();finish()}
 }
@@ -860,6 +914,7 @@ function frame(now){
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
+  if(callout)transmit(dt)
   if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt;rest++

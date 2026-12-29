@@ -318,3 +318,20 @@ dialog .manual p{margin:0 0 8px;font-size:17px;line-height:1.48;color:#dbe6ee}
   #glory h2{transform:translateY(-8vh)}
   #glory p{bottom:3vh;font-size:16px;padding:6px 12px}
 }
+
+/* Put the radio on the opposite edge of the frozen playfield. */
+dialog.transmission{position:fixed;inset:auto 0 max(4vh,env(safe-area-inset-bottom)) 0;
+  margin:0 auto;width:min(560px,94vw);padding:14px;display:grid;align-items:center;
+  grid-template-columns:104px 1fr auto;column-gap:14px;border-color:#d99443}
+dialog.transmission.above{top:max(4vh,env(safe-area-inset-top));bottom:auto}
+dialog.transmission::backdrop{background:#01071066;backdrop-filter:none}
+.transmission canvas{grid-row:1/4;width:100%;border-radius:5px}
+.transmission .overline{grid-column:2;grid-row:1;color:#ffbd68}
+.transmission h2{grid-column:2;grid-row:2;margin:0;font-size:23px}
+.transmission p{grid-column:2;grid-row:3;color:#fff4d6;margin:4px 0 0;min-height:2.6em;line-height:1.3}
+.transmission button{grid-column:3;grid-row:1/4}
+@media(max-width:540px){
+  dialog.transmission{grid-template-columns:80px 1fr auto;column-gap:10px;padding:12px}
+  .transmission canvas,.transmission button{grid-row:1/3}
+  .transmission p{grid-column:1/4;margin-top:10px}
+}
