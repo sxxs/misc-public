@@ -482,6 +482,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
     // She is awake: nobody needs to hear how to wake her. With all cores the controls name the way out, before that nothing is said.
     assert.equal(await exit(),'Beide zum Ausgang');await late();await page.waitForFunction(()=>/Beide Drohnen müssen zum Ausgang/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await picture('beide'+w)
+    await game(()=>{localStorage.setItem('heist2.tipp10','2');document.querySelector('#toast .hint')?.remove()});await late();await page.waitForFunction(()=>/Beide Drohnen/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await game(()=>localStorage.setItem('heist2.tipp10','1')) // also for whoever has heard both hints
     await game(()=>window.heist.game().taken.delete(3004));await late();await page.waitForTimeout(700);assert(!/wecken/.test(await page.textContent('#toast')));assert.equal(await given(),'1');await game(()=>{window.heist.game().taken.add(3004);window.heist.stuck().t=0})
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')

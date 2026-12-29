@@ -304,11 +304,12 @@ function lost(){
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
   if(stuck.t<90||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
   const {id,key,given}=tips()
-  if(!id||given>1)return
+  if(!id)return
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
     if(g.taken.size===g.total){stuck.t=0;toast('Beide Drohnen müssen zum Ausgang.');return}
     if(given)return
   }
+  if(given>1)return
   store(key,given+1);stuck.t=0
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
@@ -610,7 +611,7 @@ function pause(fell=false){
   show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
-    (flies&&tips().given?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
+    (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
     btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 // The hints that were given can be heard again, the last one first.
