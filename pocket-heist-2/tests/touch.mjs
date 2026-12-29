@@ -558,11 +558,59 @@ async function save(){ // how far somebody is goes from one device to another, t
     await b.page.fill('#other',code.slice(0,-1)+(code.endsWith('7')?'8':'7'));await b.page.tap('[data-id=adopt]');assert.match(await b.page.textContent('dialog .error'),/Tippfehler/)
     await b.page.fill('#other',code.toLowerCase().replaceAll('-',' '));await b.page.tap('[data-id=adopt]');await b.page.waitForSelector('#title [data-id=go]')
     const won=()=>b.page.evaluate(()=>Object.keys(localStorage).filter(k=>/won/.test(k)).sort().join());assert.equal(await won(),[0,1,2,3,4,7].map(i=>'heist2.won'+i).join())
-    const c=await open(w,h);await c.page.evaluate(h=>location.hash=h,code);await c.page.waitForSelector('#title [data-id=go]')
-    assert(await c.page.evaluate(()=>localStorage.getItem('heist2.won4')==='true'&&!location.hash))
+    const c=await open(w,h);await c.page.evaluate(h=>location.hash=h,code);await c.page.tap('dialog [data-id=take]');await c.page.waitForSelector('#title [data-id=go]')
+    assert(await c.page.evaluate(()=>localStorage.getItem('heist2.won4')==='true'))
     for(const t of [a,b,c]){assert.deepEqual(t.errors,[]);await t.page.context().close()}
   }
   console.log('save ok')
+}
+// The save outside of localStorage: in the address, asked for before anything is added, and as a picture.
+async function stand(){
+  const won=p=>p.evaluate(()=>Object.keys(localStorage).filter(k=>/won/.test(k)).sort().map(k=>k.slice(10)).join()),hash=p=>p.evaluate(()=>location.hash)
+  const go=async(t,h,query='?test&titel')=>{await t.page.goto(address+'impressum.html');await t.page.goto(address+query+h);await t.page.waitForFunction(()=>window.heist)}
+  const asks=async p=>await p.isVisible('dialog[open] [data-id=take]')
+  // After a win the address has it. The storage is emptied, one tap brings everything back.
+  const a=await open(1180,820);await a.page.evaluate(()=>{window.asked=0;navigator.storage.persist=()=>{window.asked++;return Promise.reject(Error())}})
+  assert.equal(await hash(a.page),'');await a.page.evaluate(()=>window.heist.win());await a.page.waitForSelector('dialog[open] .primary',{timeout:30000})
+  const one=await hash(a.page);assert.match(one,/^#STAND-/);assert.equal(await a.page.evaluate(()=>window.asked),1)
+  assert.equal(await a.page.evaluate(async h=>(await import('./save.js')).unpack(h).includes('won0'),one),true)
+  await go(a,one);assert(!await asks(a.page)&&await a.page.isVisible('#title [data-id=go]'),'the own address: nothing to see')
+  await a.page.evaluate(()=>localStorage.clear());await a.page.reload();await a.page.waitForSelector('dialog[open] [data-id=take]');await a.picture('frage')
+  assert.match(await a.page.textContent('dialog'),/1 Mission geschafft.*Weiter bei Mission 2.*Von vorn/);await a.page.waitForTimeout(400);await a.page.mouse.click(20,400);await a.page.keyboard.press('Escape');assert(await asks(a.page),'wants an answer')
+  assert.equal(await won(a.page),'','nothing is added before');assert(!await a.page.$('#film'))
+  await a.page.tap('[data-id=take]');assert.equal(await won(a.page),'0');assert.equal(await hash(a.page),one)
+  assert(await a.page.isVisible('#title [data-id=go]'),'one tap is enough');assert.match(await a.page.textContent('#title'),/Mission 02/)
+  // A friend's link on a device without a save, and on one that has less.
+  const code=await a.page.evaluate(async()=>'#'+(await import('./save.js')).pack(k=>/^won[0-6]$|^schwer3$|^film$/.test(k)))
+  const b=await open(390,844);await go(b,code);assert.match(await b.page.textContent('dialog'),/7 Missionen geschafft.*Weiter bei Mission 8/);await b.page.waitForTimeout(300);await b.picture('frage390')
+  await b.page.tap('[data-id=stay]');assert.equal(await won(b.page),'');assert.equal(await hash(b.page),'');assert.match(await b.page.textContent('#title'),/Spielen/);await b.page.reload();await b.page.waitForSelector('#title h1');assert(!await asks(b.page))
+  await go(b,code);await b.page.tap('[data-id=take]');assert.equal(await won(b.page),'0,1,2,3,4,5,6')
+  const c=await open(844,390);await c.page.evaluate(()=>{for(const i of [0,1,8])localStorage.setItem('heist2.won'+i,'true')})
+  await go(c,code);assert.match(await c.page.textContent('dialog'),/7 Missionen.*3 Missionen/);await c.page.waitForTimeout(300);await c.picture('frage844')
+  await c.page.reload();await c.page.waitForSelector('dialog[open] [data-id=take]');assert.equal(await hash(c.page),code,'no answer yet, the address waits')
+  await c.page.tap('[data-id=stay]');assert.equal(await won(c.page),'0,1,8');const own=await hash(c.page);assert(own&&own!==code)
+  await c.page.evaluate(h=>location.hash=h,code);await c.page.waitForSelector('dialog[open] [data-id=take]');await c.page.tap('[data-id=take]');assert.equal(await won(c.page),'0,1,2,3,4,5,6,8')
+  await go(c,code);assert(!await asks(c.page)&&await c.page.isVisible('#title h1'),'has more');assert.notEqual(await hash(c.page),code)
+  await c.page.goto(address+'impressum.html');await c.page.goto(address+'?test&titel'+code.slice(0,-1)+(code.endsWith('7')?'8':'7'),{waitUntil:'commit'});await c.page.waitForFunction(()=>/stimmt nicht/.test(document.querySelector('#toast')?.textContent),null,{polling:100});await c.page.waitForFunction(()=>window.heist);assert(await c.page.isVisible('#title h1'))
+  // Links to a level and a replay work as before, trial levels leave the address alone.
+  const links=await c.page.evaluate(async()=>{const [{encode},{missions,RULES}]=await Promise.all([import('./share.js'),import('./engine.js')]);return [encode({level:{...missions[0],name:'Von dir'}}),encode({level:missions[0],moves:[[1,2,2]],ticks:90,rules:RULES})]})
+  for(const [i,l] of links.entries()){await go(c,'#'+l);assert.equal((await c.see()).mode,i?'replay':'preview');assert(await c.page.isHidden('#title')&&!await asks(c.page));assert.equal(await hash(c.page),'');if(!i)assert.match(await c.page.textContent('main'),/Von dir/)}
+  await go(c,'','?probe=1&test');await c.page.waitForTimeout(200);assert.equal(await hash(c.page),'')
+  // The card from the dialog of the save: a real picture that is shared, or downloaded where nothing can be shared.
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+    const d=await open(w,h,8);await d.page.tap('[data-id=missions]');await d.page.tap('dialog [data-id=saving]');await d.page.tap('dialog [data-id=card]');await d.page.waitForSelector('.card .primary:not(:disabled)')
+    await d.page.waitForFunction(()=>document.querySelector('.card img').naturalWidth===1800);await d.page.waitForTimeout(300);await d.picture('karte-dialog'+w)
+    assert(await d.page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth}),'fits '+w)
+    if(w===390){
+      await d.page.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async x=>{window.shared=[x.files[0].type,x.files[0].size,navigator.userActivation.isActive]}});await d.page.tap('[data-id=keepCard]')
+      const [type,size,tap]=await d.page.evaluate(()=>window.shared);assert(type==='image/png'&&size>3e5&&tap)
+    }else if(w===1180){
+      await d.page.evaluate(()=>{navigator.canShare=undefined});const [file]=await Promise.all([d.page.waitForEvent('download'),d.page.tap('[data-id=keepCard]')]);assert.equal(file.suggestedFilename(),'Einheit-Eins-Spielstand.png')
+      if(folder)await file.saveAs(folder+'/karte.png')
+    }
+    await d.page.tap('.card [data-id=saving]');assert(await d.page.isVisible('#code'));assert.deepEqual(d.errors,[]);await d.page.context().close()
+  }
+  for(const t of [a,b,c])assert.deepEqual(t.errors,[]);console.log('stand ok')
 }
 async function headings(){
   const {page,errors}=await open(1080,720,11)
@@ -600,5 +648,5 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
-await Promise.all([headings,play,signal,caught,edit,save,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

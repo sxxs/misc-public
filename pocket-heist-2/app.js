@@ -3,7 +3,8 @@ import {NEED,create,missions,harder,answering,number,cloakTime,action,step,at,va
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
-import {pack,unpack,isSave} from './save.js'
+import {unpack,isSave} from './save.js'
+import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
 import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
@@ -24,7 +25,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
-const store=(k,v)=>probe()>=0&&k!=='sound'?false:keep(k,v)
+const store=(k,v)=>{if(probe()>=0&&k!=='sound')return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -179,13 +180,15 @@ function show(id,title,html,close=true){
   dialog.scrollTop=0
 }
 function dismiss(){ // another version may have been chosen in the list of missions: then its map is the one to be seen
-  const list=modal==='missions'
+  const list=modal==='missions',next=modal==='card'&&then
   hide()
+  if(next)next()
   if(list&&mode==='preview'&&$('#title').hidden&&suited(level)!==level)setup('preview',suited(level))
 }
-dialog.addEventListener('cancel',e=>{e.preventDefault();if(modal!=='end')dismiss()})
+const firm=()=>modal==='end'||modal==='found' // these want an answer
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(!firm())dismiss()})
 dialog.addEventListener('click',e=>{
-  if(e.target!==dialog||modal==='end')return
+  if(e.target!==dialog||firm()||modal==='card'&&then)return // the offered card comes only once: a stray tap beside it does not take it away
   const r=dialog.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
 })
@@ -246,6 +249,7 @@ function welcome(on){
   if(g.objects.length){g=create({name:'',rows:['     ','     ','     ']});view.load(g)} // no station in the haze
   // No browser plays sound before the first touch: that touch opens the screen, and the music is there with it.
   box.classList.toggle('asleep',audioEnabled()&&!awake())
+  address()
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Editor','Editor','clean')+btn('replays','clapperboard','Replays','Replays','clean')+'</div>'+
@@ -340,7 +344,15 @@ function opening(next){
   const id=due(number(level))
   if(!id)return pass(number(level),next)
   offered.add(id)
-  return cinema(id,next)
+  return cinema(id,()=>offers(id)?keepsake(id,next):next())
+}
+// The save as a picture (stand.js): after three of the films without being asked, once each, otherwise from the dialog of the save.
+let then=null // what goes on when it is closed
+function keepsake(id,next){
+  then=next
+  if(id){store('karten',[...read('karten',[]),id]);deaf=performance.now()+600} // the tap that ended the film, or its twin, must not press a button
+  show('card','Spielstandkarte',card(btn,!!id),!!id)
+  fill(dialog)
 }
 // Only for whoever stands exactly there, and where no film has its place.
 const open=n=>moments[n]&&reached()===n&&!read('won'+n,false)&&!read(moments[n],false)&&!Object.values(films).some(f=>f.after===n-1)
@@ -451,15 +463,14 @@ function load(){
   $('#code').focus()
 }
 // The home screen app and every other device have a storage of their own: how far somebody is goes there as a code.
-const standing=()=>pack(k=>read(k,false)===true)
 function adopt(code){ // only adds, nothing that was won here is lost
   for(const k of unpack(code))store(k,true)
   setup('preview',suited(missions[reached()]));welcome(true);toast('Spielstand übernommen.')
 }
 function saving(){
   const code=standing()
-  show('save','Spielstand mitnehmen',(code?'<p>Mit diesem Code spielst du auf einem anderen Gerät weiter. Du kannst ihn kopieren oder abtippen.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
-    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Hier gibt es noch keinen Spielstand zum Mitnehmen.</p>')+
+  show('save','Spielstand mitnehmen',(code?'<p>Dein Spielstand ist nur auf diesem Gerät gespeichert. Mit diesem Code spielst du auf einem anderen weiter. Du kannst ihn kopieren oder abtippen.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
+    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div>'+(reached()?btn('card','download','Als Bild sichern','Als Bild sichern'):'')+'<p id="feedback"></p></div>':'<p>Hier gibt es noch keinen Spielstand zum Mitnehmen.</p>')+
     '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Eigene Level und Replays reisen nicht mit, dafür gibt es eigene Codes.</small></div>')
 }
 function install(){
@@ -716,6 +727,10 @@ document.addEventListener('click',async e=>{
     }
     case 'load':load();break
     case 'saving':saving();break
+    case 'card':keepsake();break
+    case 'keepCard':keepCard(text=>{if($('#feedback'))$('#feedback').textContent=text});break
+    case 'take':adopt(answer());$('#title').classList.remove('asleep');break // this was the first touch
+    case 'stay':answer();hide();$('#title').classList.remove('asleep');blank();address();if(due(0))prepare(due(0));break
     case 'adopt':
       try{adopt($('#other').value.trim())}
       catch(err){$('.error').textContent=err.message}
@@ -1088,16 +1103,24 @@ function frame(now){
 await ready
 enable(read('sound',true))
 setup('preview',suited(missions[reached()]))
-function fromLink(){
-  if(location.hash){
-    movie?.()
-    try{isSave(location.hash)?adopt(location.hash):openPayload(decode(location.hash))}
-    catch(err){toast(err.message)}
-    history.replaceState(null,'',location.pathname+location.search)
+function fromLink(){ // true: there is something to see or to answer
+  const hash=location.hash
+  if(!hash)return false
+  if(isSave(hash)){ // the own address again, or a save from somebody else: ask before anything is added
+    let list
+    try{list=more(hash)}catch(err){toast(err.message);blank()}
+    if(!list){address();return false}
+    movie?.();setup('preview',suited(missions[reached()]));welcome(true)
+    show('found',...question(list,missions.length,btn),false)
+    return true
   }
+  movie?.()
+  try{openPayload(decode(hash))}
+  catch(err){toast(err.message)}
+  blank()
+  return true
 }
-const linked=!!location.hash,trial=proben[wished-1]
-fromLink()
+const trial=proben[wished-1],linked=fromLink()
 if(trial&&!linked)setup('preview',trial.level)
 if(!linked&&!trial&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
 if(!linked&&!trial&&due(0))prepare(due(0))
