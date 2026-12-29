@@ -112,9 +112,16 @@ const tests={
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'),'only once')
     await t.enter();await page.tap('[data-id=missions]');await t.menu();await t.picture('film-auswahl')
     assert.equal(t.asked(),before,'not even loaded')
+    const intro=page.locator('dialog [data-id=see-film]')
+    assert.match(await intro.getAttribute('aria-label'),/nachholen/)
+    assert(await intro.evaluate(b=>b.classList.contains('missed')))
     // The button brings it back; it ends by itself in the list.
     await page.tap('dialog [data-id=see-film]');await t.running()
     await t.video(v=>{v.currentTime=v.duration-.3});await t.menu();await t.gone()
+    assert(!await intro.evaluate(b=>b.classList.contains('missed')))
+    await intro.tap();await t.running();await page.waitForTimeout(500)
+    await page.tap('#film button');await t.menu();await t.gone()
+    assert(!await intro.evaluate(b=>b.classList.contains('missed')),'skipping a replay')
     assert.deepEqual(t.errors,[])
   },
   async start(){ // the main button, a phone, no sound, keys

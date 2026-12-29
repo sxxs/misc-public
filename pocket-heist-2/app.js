@@ -272,7 +272,13 @@ function cinema(id,next){
   if(movie)return true
   const loud=audioEnabled()
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
-  const close=film(id,{sound:loud,known:()=>store(id,true),done(){back();next()}})
+  // A skip still counts for progression. A local bookmark is only for the first
+  // viewing. Skipping a replay must never mark a familiar film as unfinished.
+  function known(skipped){
+    if(!read(id,false)||!skipped)store('skipped.'+id,skipped)
+    store(id,true)
+  }
+  const close=film(id,{sound:loud,known,done(){back();next()}})
   if(!close)return false
   movie=()=>{close();back()}
   hide();input.stop()
@@ -318,12 +324,16 @@ function begin(){
 const idea=['Drohnen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt']
 function options(){ // everything on one screen: a tile per mission, between them the films at their place in the story
   const last=reached()
+  const reel=(id,label='')=>{
+    const missed=read('skipped.'+id,false)
+    return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
+  }
   // A film that is not open yet looks like no film at all.
   const link=k=>{
     const list=Object.entries(films).filter(([,f])=>f.after===k&&read('won'+k,false))
-    return '<span class="link">'+(list.map(([id,f])=>btn('see-'+id,'film',f.title+' ansehen','','reel')).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
+    return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
-  show('missions','Einsatzzentrale','Missionen','<div class="first">'+btn('see-film','film','Vorspann ansehen','Vorspann','reel')+'</div><div class="map">'+missions.map((m,i)=>{
+  show('missions','Einsatzzentrale','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{
     const shut=i>last,hard=read('schwer'+i,false),won=read('won'+i,false),rest=won&&read('pause'+i,false)
     return '<div><button data-id="mission-'+i+'" class="tile'+(i===last&&!won?' next':won?' won':'')+'"'+(shut?' disabled':'')+' title="'+esc(shut?'Noch verschlossen':m.name+': '+idea[i]+(hard?', schwere Fassung geschafft':rest?', mit Pause geschafft':''))+'"><b>'+pad(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):m.name.replace(/(?<=\w)schl/,'\u00adschl'))+'</span>'+
       (won?'<em>'+icon('check')+(hard?icon('check'):'')+'</em>':'')+(hard?'<small>schwer</small>':rest?'<small class="rest">mit Pause</small>':'')+'</button>'+(i<missions.length-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
