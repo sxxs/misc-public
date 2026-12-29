@@ -299,10 +299,13 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
 // Cables that do not lead to the nearest socket: [x, y of a field of the gate, x, y of the socket].
 const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&
   at(l,c[0],c[1])==='G'&&at(l,c[2],c[3])==='F'&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]))
+// Guards of the second kind: [x, y].
+const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
+  !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZ]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   if(tiles.split('S').length!==2||tiles.split('E').length!==2)return 'Platziere einen Start und einen Ausgang.'
@@ -374,11 +377,23 @@ export function possible(g,todo,all){
 // The fields from which the back of a guard comes within reach at some moment of its round.
 function rear(g,b){
   const keys=new Set(),open={...g,open:true,awake:true,unlocked:true,plugged:new Set(g.cables.values())}
+  const look=()=>{
+    positionGuards(open)
+    for(let y=Math.round(b.cy)-2;y<b.cy+2;y++)for(let x=Math.round(b.cx)-2;x<b.cx+2;x++)if(!solid(open,x,y)&&behind(open,b,{x,y}))keys.add(y*32+x)
+  }
   // Looking at a lure it may open its back to another side.
   for(const lure of [null,...g.objects.filter(o=>o.t==='L')])for(open.tick=lure?100:0;open.tick<(lure?102:700);open.tick+=2){
     open.lure=lure&&{x:lure.x,y:lure.y,start:0,until:360}
-    positionGuards(open)
-    for(let y=Math.round(b.cy)-2;y<b.cy+2;y++)for(let x=Math.round(b.cx)-2;x<b.cx+2;x++)if(!solid(open,x,y)&&behind(open,b,{x,y}))keys.add(y*32+x)
+    if(b.kin)b.call=lure&&{x:lure.x,y:lure.y,from:0,until:360}
+    look()
+  }
+  if(b.kin){
+    b.call=null
+    for(const lure of g.objects.filter(o=>o.t==='L')){ // on the way to a lure too
+      open.tick=0;positionGuards(open)
+      if(dist({x:b.cx,y:b.cy},lure)<6&&(b.trip=journey(open,b,lure)))for(;open.tick<b.trip.end;open.tick+=2)look()
+      b.trip=null
+    }
   }
   return [...keys]
 }
@@ -405,7 +420,8 @@ function cables(objects,links=[]){
 // turn heads, so there is time to leave, and holds them longer. 5: cores in the back of a guard.
 // 6: whoever is seen makes the guards wary for the rest of the attempt, whoever is not never notices any of it.
 // 7: the help after failed attempts also works where the cloak is out of order.
-export const RULES=7
+// 8: guards of the second kind (`kin`), a level without them stays as it was.
+export const RULES=8
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -419,7 +435,8 @@ export function create(level,rules=RULES){
     let length=0
     if(+p.t<4)while(length<3 && '.*TSZHLkF'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
     const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
-    return {...p,d,dx,dy,length,...back?{back,asleep:0}:{}}
+    const kin=rules>7&&level.kin?.some(b=>b[0]===p.x&&b[1]===p.y)
+    return {...p,d,dx,dy,length,...back?{back,asleep:0}:{},...kin?{kin,lag:0,trip:null,call:null}:{}}
   })
   const z=objects.find(o=>o.t==='Z') // a second drone from the start, awake for so long that nobody watches her wake up
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
@@ -428,6 +445,7 @@ export function create(level,rules=RULES){
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
+  if(guards.some(b=>b.kin))g.beeps=[] // who tells whom, and when
   positionGuards(g)
   return g
 }
@@ -435,7 +453,7 @@ export function positionGuards(g){
   for(const p of g.guards){
     if(p.asleep)continue // stays where it was
     const cycle=120+p.length*42
-    const phase=g.tick/cycle
+    const phase=(p.kin?clock(g,p):g.tick)/cycle
     const u=(phase%1)*cycle
     const along=Math.min(1,u/(cycle-52))
     const offset=p.length*(Math.floor(phase)%2?1-along:along)
@@ -444,6 +462,10 @@ export function positionGuards(g){
     p.angle=p.d*Math.PI/2+(p.length? (Math.floor(phase)+Math.max(0,(u-cycle+52)/52))*Math.PI:
       Math.sin(phase*Math.PI*.72)*1.23)
     p.range=p.length?3.5:3.85
+    if(p.kin){
+      p.calm=p.angle
+      if(p.trip&&g.tick<p.trip.end)travel(g,p)
+    }
     if(g.spot&&g.tick<g.spot.until){ // everybody near turns to where the thief was seen
       const dx=g.spot.x-p.cx,dy=g.spot.y-p.cy,d=Math.hypot(dx,dy)
       if(d<6&&d>.6){
@@ -451,13 +473,132 @@ export function positionGuards(g){
         p.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,(g.spot.until-g.tick)/24,Math.max(0,g.tick-g.spot.start-20)/40)
       }
     }
-    if(g.lure&&g.tick<g.lure.until){
+    if(p.kin){if(p.call&&!p.trip)listen(g,p)}
+    else if(g.lure&&g.tick<g.lure.until){
       const dx=g.lure.x-p.cx,dy=g.lure.y-p.cy
       if(Math.hypot(dx,dy)<6){
         const diff=Math.atan2(dy,dx)-p.angle
         const turn=Math.min(1,(g.lure.until-g.tick)/24,g.rules>3?Math.max(0,g.tick-g.lure.start-30)/40:(g.tick-g.lure.start)/24)
         p.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*turn
       }
+    }
+  }
+}
+// ---- the second kind of guard
+// What one of them notices all of them know: a lure within earshot, a thief that one of them sees. It is passed on from one
+// to the nearest that does not know it yet, over the whole map; hearing it is no reason to begin again. All turn to the
+// place, only one goes there: the one with the shortest way among those that heard the lure itself. It stops where its
+// sensor sees the lure, looks as long as it calls, flies home and goes on with its round where it left off. Without a way there
+// it only turns; if a gate closes behind it, it waits in front of the gate.
+export const KIN={talk:true,go:true,hop:24,start:84,turn:24,pace:40,sees:3.2,look:90}
+// Its own clock stands still while it is away.
+const clock=(g,b)=>(b.trip?g.tick<b.trip.end?b.trip.start:b.trip.start+g.tick-b.trip.end:g.tick)-b.lag
+const towards=(from,to,k)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*k
+function listen(g,b){
+  const k=Math.min(1,(b.call.until-g.tick)/24,Math.max(0,g.tick-b.call.from)/40),a=Math.atan2(b.call.y-b.cy,b.call.x-b.cx)
+  if(k>0)b.angle=towards(b.angle,a,k)
+}
+function travel(g,b){ // a list of places, times and headings, so that it can be looked up for any moment
+  const f=b.trip.frames;let i=1
+  while(i<f.length-1&&f[i].t<g.tick)i++
+  const p=f[i-1],q=f[i],k=q.t>p.t?Math.max(0,Math.min(1,(g.tick-p.t)/(q.t-p.t))):1
+  b.cx=p.x+(q.x-p.x)*k;b.cy=p.y+(q.y-p.y)*k;b.angle=towards(p.a,q.a,k)
+}
+const field=p=>p.y*32+p.x,near=b=>({x:Math.round(b.cx),y:Math.round(b.cy)})
+const path=(g,from,to)=>route({...g,path:[],player:from,beeps:null},to.x,to.y)
+// The whole flight from where it is now: to the lure and home, or only home. Null: there is no way to the lure.
+export function journey(g,b,lure){
+  const home=b.trip?.home||{x:b.cx,y:b.cy,a:b.calm},away=!!b.trip,from=near(b),cells=[]
+  let f={t:g.tick,x:b.cx,y:b.cy,a:b.angle},here=from
+  const frames=[f],stay=(n,a=f.a)=>frames.push(f={...f,t:f.t+n,a})
+  const heading=q=>Math.atan2(q.y-f.y,q.x-f.x)
+  const fly=way=>{
+    if(way.length&&f.x!==way[0].x&&f.y!==way[0].y)way=[here,...way] // from between two fields to the middle of one first
+    for(const [i,q] of way.entries()){
+      const d=dist(f,q),n=Math.round(d*KIN.pace),a=heading(q)
+      if(d<.01)continue
+      if(!i)stay(KIN.turn,a)
+      const k=Math.min(n,14)/n
+      if(i)frames.push(f={t:f.t+k*n,x:f.x+(q.x-f.x)*k,y:f.y+(q.y-f.y)*k,a})
+      frames.push(f={t:f.t+Math.round(n*(i?1-k:1)),x:q.x,y:q.y,a})
+      cells.push({x:Math.round(q.x),y:Math.round(q.y),t:f.t})
+    }
+    if(way.length)here=way.at(-1)
+  }
+  let turn=g.tick,there=f.t
+  if(lure){
+    const all=path(g,from,lure)
+    if(!all)return null
+    const sees=p=>{const d=dist(p,lure);return d<=KIN.sees&&ray(g,{cx:p.x,cy:p.y},Math.atan2(lure.y-p.y,lure.x-p.x),d)>=d}
+    const taken=q=>g.guards.some(o=>o!==b&&(o.asleep||!o.length)&&field(near(o))===field(q))
+    let way=[]
+    if(!sees({x:b.cx,y:b.cy})){
+      const i=all.findIndex(q=>sees(q)&&!taken(q))
+      way=all.slice(0,(i<0?all.findIndex(sees):i)+1)
+    }
+    if(!away)stay(KIN.start)
+    fly(way);there=f.t
+    stay(KIN.turn,heading(lure));stay(Math.max(KIN.look,(lure.until??g.tick+360)-f.t));turn=f.t
+  }
+  const last={x:Math.round(home.x),y:Math.round(home.y)}
+  let way=path(g,here,last),shut=false
+  if(!way){ // a gate has closed: as far as it goes
+    const open=path({...g,open:true,unlocked:true,awake:true,plugged:new Set(g.cables.values())},here,last)||[]
+    way=open.slice(0,Math.max(0,open.findIndex(q=>solid(g,q.x,q.y))));shut=true
+  }
+  if(!shut){
+    way=[...way];if(way.length)way.pop()
+    const before=way.at(-1)||here
+    if(before.x!==home.x&&before.y!==home.y)way.push(last)
+    way.push(home)
+  }
+  fly(way)
+  if(!shut)stay(KIN.turn,home.a)
+  return {start:b.trip?.start??g.tick,home,frames,cells,there,turn,end:shut?Infinity:f.t,lure:lure&&{x:lure.x,y:lure.y,until:lure.until??g.tick+360},gates:gates(g)}
+}
+const gates=g=>[g.open,g.unlocked,!!g.awake,...g.plugged].join()
+// Who would go to a lure that calls now, and how. Also asked by the picture, before anybody calls.
+export function scout(g,lure){
+  let best=null
+  if(KIN.go)for(const b of g.guards)if(b.kin&&!b.asleep&&dist({x:b.cx,y:b.cy},lure)<6){
+    const trip=journey(g,b,lure)
+    if(trip&&(!best||trip.there<best.trip.there))best={b,trip}
+  }
+  return best
+}
+function call(g,place,known,until){ // `known`: those that noticed it themselves
+  const at=new Map(known.map(b=>[b,g.tick])),rest=g.guards.filter(b=>b.kin&&!b.asleep&&!at.has(b))
+  g.beeps=[]
+  while(KIN.talk&&rest.length){
+    let from,to,far=Infinity
+    for(const a of at.keys())for(const b of rest){const d=dist({x:a.cx,y:a.cy},{x:b.cx,y:b.cy});if(d<far)[from,to,far]=[a,b,d]}
+    rest.splice(rest.indexOf(to),1);at.set(to,at.get(from)+KIN.hop)
+    g.beeps.push({from:g.guards.indexOf(from),to:g.guards.indexOf(to),at:at.get(from),red:place===g.spot})
+  }
+  for(const [b,t] of at)b.call={x:place.x,y:place.y,from:t+(known.includes(b)?30:6),until:until(t)}
+}
+function lured(g){
+  const known=g.guards.filter(b=>b.kin&&!b.asleep&&dist({x:b.cx,y:b.cy},g.lure)<6)
+  if(!known.length)return
+  const best=scout(g,g.lure)
+  if(best)best.b.trip=best.trip
+  call(g,g.lure,known,()=>g.lure.until)
+}
+function silence(g){ // the lure stops before its time: whoever is on the way turns round
+  for(const b of g.guards)if(b.kin&&!b.asleep){
+    if(b.call)b.call.until=Math.min(b.call.until,g.tick+24)
+    if(b.trip&&g.tick<b.trip.turn)b.trip=journey(g,b,null)
+  }
+}
+function tend(g){ // before every step: arrived at home, or a gate has opened or closed
+  for(const b of g.guards){
+    const trip=b.trip
+    if(!trip||b.asleep)continue
+    if(g.tick>=trip.end){b.lag+=trip.end-trip.start;b.trip=null}
+    else if(trip.gates!==gates(g)){
+      trip.gates=gates(g)
+      if(trip.end===Infinity||trip.cells.some(q=>q.t>g.tick&&solid(g,q.x,q.y)))
+        b.trip=g.tick<trip.turn&&journey(g,b,trip.lure)||journey(g,b,null)
     }
   }
 }
@@ -487,7 +628,9 @@ export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   const start=g.path[0]||g.player
   // Live wires and lures are walked around when the detour is short.
-  const cost=(a,b)=>g.rules>1&&(at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  // So is the way of a guard that comes to look.
+  const taken=new Set(g.beeps?g.guards.flatMap(b=>b.trip&&!b.asleep?b.trip.cells.filter(q=>q.t>g.tick).map(field):[]):[])
+  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
   const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
     if(g.rules>1){
@@ -557,7 +700,7 @@ export function action(g,x,y){
     if(!path)return false
     g.path=g.path.length?[g.path[0],...path]:path
     g.use=null;g.wake=false
-    if(g.two&&!g.path.length&&at(g.level,x,y)==='L')arrive(g,g.player) // tapped again: calls again
+    if((g.two||g.beeps)&&!g.path.length&&at(g.level,x,y)==='L')arrive(g,g.player) // tapped again: calls again
   }
   g.log.push([g.tick,x,y??null])
   return true
@@ -569,7 +712,7 @@ function plug(g){
   else if(g.keys){
     g.keys--;g.plugged.add(k);g.events.push('plug')
     // With two drones the power goes to the gate and the lure falls silent: whoever was quick stood before heads that still turned to it.
-    if(g.two&&g.lure)g.lure.until=Math.min(g.lure.until,g.tick+24)
+    if((g.two||g.beeps)&&g.lure&&g.lure.until>g.tick){g.lure.until=Math.min(g.lure.until,g.tick+24);if(g.beeps)silence(g)}
   }
   else g.events.push('empty')
 }
@@ -608,9 +751,10 @@ function arrive(g,p){
     g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length
     g.events.push(g.open?'open':'switch')
   }else if(t==='L'&&!g.lures.has(k)){
-    if(g.two)g.lures.clear()
+    if(g.two||g.beeps)g.lures.clear()
     g.lures.add(k)
     g.lure={x:p.x,y:p.y,start:g.tick,until:g.tick+(g.rules>3?360:255)}
+    if(g.beeps)lured(g)
     g.events.push('lure')
   }else if(t==='N'){g.note=true;g.events.push('note')}
   else if(t==='E'){
@@ -621,8 +765,9 @@ function arrive(g,p){
 export function step(g){
   if(g.result||g.pinPrompt)return
   g.tick++
+  if(g.beeps)tend(g)
   positionGuards(g)
-  if(g.two&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
+  if((g.two||g.beeps)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
   if(g.cloak)g.cloak--
   if(g.cool)g.cool--
   const p=g.player,q=g.path[0]
@@ -653,13 +798,13 @@ export function step(g){
   const tile={x:Math.round(p.x),y:Math.round(p.y)}
   if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88){g.result='trap';g.struck=p}
   g.hidden=at(g.level,tile.x,tile.y)==='H'
-  let near=Infinity,seer=null // how close the nearest guard is that sees the thief, and which one it is
+  let near=Infinity,seer=null,teller=null // how close the nearest guard is that sees the thief, and which one it is
   for(const b of g.guards){
     if(b.asleep)continue
     if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
-    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d&&d<near){near=d;seer=b}
+    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d){if(d<near){near=d;seer=b};if(b.kin)teller=b}
   }
   let where=tile,watched=p
   if(o&&!g.result){ // the waiting one can be found too
@@ -669,7 +814,7 @@ export function step(g){
     for(const b of g.guards){
       if(b.asleep)continue
       const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
-      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d&&d<found){found=d;finder=b}
+      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d){if(d<found){found=d;finder=b};if(b.kin)teller=b}
     }
     if(found<near){near=found;seer=finder;where={x,y};watched=w}
     o.ducked=o.still>=DUCK&&(o.ducked||found===Infinity)
@@ -686,8 +831,10 @@ export function step(g){
     g.marked=true;g.wary++
     g.spot={x:where.x,y:where.y,start:g.tick,until:g.tick+WARY.look}
     if(g.wary>0){g.noticed=true;g.events.push('wary')}
+    if(teller)call(g,g.spot,[teller],t=>t+WARY.look)
   }
   if(g.alarm>=limit(g))g.result='caught'
   if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E'&&together(g))g.result='win' // the last cores came to the exit
+  if(g.beeps?.some(b=>b.at===g.tick))g.events.push('beep')
   if(g.result)g.events.push(g.result)
 }

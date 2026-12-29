@@ -2,13 +2,15 @@ import icons from './lib/icons.js'
 import {NEED,create,missions,harder,answering,number,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
-import {store,read,encode,decode} from './share.js'
+import {store as keep,read,encode,decode} from './share.js'
 import {pack,unpack,isSave} from './save.js'
 import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
+import {moments,moment,prepareMoment} from './interlude.js'
 import texts from './briefings.js'
+import proben from './proben.js'
 
 const V='2.14.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -20,15 +22,19 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
-if(!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
-  for(const k of '01234567x')if(read('funk'+k,0))store('funk'+k,0)
-  store('saetze',1)
+// The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
+const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
+const store=(k,v)=>probe()>=0&&k!=='sound'?false:keep(k,v)
+if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
+  for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
+  keep('saetze',1)
 }
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
 let hold=null,deaf=0 // the moment of being caught, and until when no tap reaches a button afterwards
 let movie=null // the film while it runs
+let between=null // the short moment between two missions, interlude.js
 const offered=new Set() // films that were tried since the page was loaded
 let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
@@ -74,12 +80,12 @@ function hud(){
       (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6',listening()===undefined?undefined:'Wache'],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"'+(k==='6'&&briefing.hot?' class="new"':'')+'><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
     return
   }
-  const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):'Eigene Mission'
+  const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):probe()>=0?'Probe '+(probe()+1):'Eigene Mission'
   const brief='<section class="brief"><div class="overline">'+title+'</div><h1>'+esc(level.name)+'</h1>'+
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
     '<div class="objective exit">'+icon('log-out')+'Ausgang erreichen</div>'+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
-    (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+'</section>'
+    (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Editor verlassen')+btn('load','link','Code laden','Code laden'):
@@ -98,10 +104,10 @@ function measure(){ // what the words at the top left cover: nothing one needs m
 }
 // One button for the camera: overview while it rides along, back to the thief otherwise.
 function lenses(){
-  const box=$('#lens')
-  if(!box||box.dataset.rides===String(view.following))return
-  box.dataset.rides=view.following
-  box.innerHTML=view.following?btn('fit','scan','Überblick'):btn('ride','locate-fixed','Zurück zur Drohne','','call')
+  const box=$('#lens'),rides=view.following||whole()
+  if(!box||box.dataset.rides===String(rides))return
+  box.dataset.rides=rides
+  box.innerHTML=rides?btn('fit','scan','Überblick'):btn('ride','locate-fixed','Zurück zur Drohne','','call')
 }
 function here(){ // the socket the drone stands on, or -1
   const {x,y}=g.player
@@ -175,6 +181,7 @@ dialog.addEventListener('click',e=>{
 })
 function setup(next,mission=level,brief=false){
   welcome(false)
+  between?.stop();between=null
   if(glory)uncheer()
   hold=null;view.freeze(null);document.body.classList.remove('caught')
   const same=level===mission&&view.game&&mode!=='edit'
@@ -185,6 +192,7 @@ function setup(next,mission=level,brief=false){
   view.stick=null
   if(time<talk)hush() // a hint does not go on into the next try
   talk=0;view.hint=null;queue=[]
+  if(probe()>=0)brief=false
   const n=number(level),own=next==='play'&&n>=0&&!testing
   if(own){
     level=mission=version(n)
@@ -205,6 +213,7 @@ function setup(next,mission=level,brief=false){
   hud()
   if(next==='preview')view.fit() // now the words are there
   if(run&&!briefing){sound('start');greet()}
+  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural);lenses()}
 }
 // The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
 let noise,slip=0
@@ -314,9 +323,18 @@ function cinema(id,next){
 const due=k=>k<0?undefined:Object.keys(films).find(id=>k>(films[id].after??-1)&&!read(id,false)&&!offered.has(id)&&(films[id].after!==undefined||k===0))
 function opening(next){
   const id=due(number(level))
-  if(!id)return false
+  if(!id)return pass(number(level),next)
   offered.add(id)
   return cinema(id,next)
+}
+// Only for whoever stands exactly there, and where no film has its place.
+const open=n=>moments[n]&&reached()===n&&!read('won'+n,false)&&!read(moments[n],false)&&!Object.values(films).some(f=>f.after===n-1)
+function pass(n,next){
+  if(between)return true
+  if(!open(n))return false
+  hide();input.stop()
+  between=moment(n,view,{begun:()=>store(moments[n],true),done(){between=null;next()}})
+  return true
 }
 // Only the first start of a mission comes with a briefing, a second try does not.
 function play(again=false){
@@ -485,7 +503,7 @@ function cheer(){
   said=''
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
-  if(due(k+1))prepare(due(k+1))
+  if(due(k+1))prepare(due(k+1));else prepareMoment(k+1)
   fetchVoice(glory.id);view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
 }
 function celebrate(dt){
@@ -497,7 +515,11 @@ function celebrate(dt){
   if(glory.t>glory.end+1.4)comment(glory.id)
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
-function comment(id){if(!said){said=briefingText(id);speak(id,0,true)}} // once, also for those who tap the cheering away
+function comment(id){
+  if(said)return
+  const {lines,cut}=texts.find(b=>b.id===id)
+  said=lines.slice(0,cut).map(l=>l.text).join(' ');speak(id,0,true,lines[cut]?.at)
+} // once, also for those who tap the cheering away
 function uncheer(){
   glory=null;view.cheer(null)
   $('#glory').innerHTML='';document.body.classList.remove('cheering')
@@ -534,12 +556,13 @@ function caughtHint(){
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
   return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate||(level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':''))
 }
+let ended=0 // when the dialog at the end appeared
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
   if(!r&&!g.stored){
     g.stored=true
     record={level,moves:g.log,ticks:g.tick,rules:g.rules}
-    if(!testing){
+    if(!testing&&probe()<0){
       replays=[{...record,won:win,date:Date.now()},...replays].slice(0,12)
       store('runs',replays)
       if(num>=0)learn(num,win)
@@ -553,15 +576,16 @@ function finish(){
   }
   if(win&&!g.cheered){g.cheered=true;cheer();return}
   if(win)comment(words())
+  ended=performance.now()
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
-      win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
+      win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
-      (num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
+      (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
 }
 function pause(fell=false){
@@ -584,6 +608,8 @@ document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id&&briefing?.rings&&e.target.closest('.vera'))begin() // any tap ends the call
   if(!id)return
+  // Whoever still taps from the cheering does not end up in the mission just won or in a replay: only the way on works at once.
+  if(modal==='end'&&g.result==='win'&&performance.now()-ended<800&&!e.target.closest('.primary'))return
   unlock()
   if(!/^(start|skip|dial-.|fassung-.+|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(/^(mission|hard|norm)-/.test(id)){
@@ -596,6 +622,7 @@ document.addEventListener('click',async e=>{
   }
   if(id.startsWith('fassung-'))return toggle(+id.slice(8))
   if(id.startsWith('digit-'))return digit(id.slice(6))
+  if(id.startsWith('probe-')){const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':''));setup('preview',proben[n].level);return}
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
   if(id.startsWith('brush-')){
     editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
@@ -728,7 +755,9 @@ function move(x,y){
   else if(at(level,x,y)==='G'){toast('Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
   else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
 }
+const whole=()=>probe()>=0&&view.base>.33 // a small trial level is seen whole all the time
 function ride(){ // the camera comes back to the thief
+  if(whole())return
   if(!view.following){view.follow();lenses()}
 }
 function free(){ // or it belongs to the player, who looks around
@@ -883,7 +912,10 @@ window.onblur=()=>{keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden&&!modal&&!movie&&!hold&&(mode==='play'||mode==='replay'))pause()
 }
-window.onresize=()=>{measure();view.resize()}
+window.onresize=()=>{
+  measure();view.resize()
+  if(modal&&!movie){view.steer(9);view.draw(time,0)} // behind a dialog nothing is drawn, and a canvas of a new size is empty
+}
 document.onfullscreenchange=()=>{
   top()
   if(!document.fullscreenElement&&!leaving&&tablet&&mode==='play'&&!modal&&!movie&&!briefing&&!hold)pause(true)
@@ -910,12 +942,14 @@ function update(){
     g.hailed=true;radio('f11')
   }
   if(!r&&!testing&&number(level)>=0)lost()
+  if(warned&&Math.hypot(g.lure.x-g.player.x,g.lure.y-g.player.y)>1.05){warned.remove();warned=null} // she is away already
   surroundings()
   for(const event of g.events){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
-    if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
+    if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
+    else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
     if(event==='plug')toast('Eingesteckt. '+(several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
     if(event==='pull')toast('Herausgezogen. '+(several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
@@ -933,6 +967,7 @@ function update(){
   g.events=[]
   if(g.result){status();g.result==='win'?finish():stand()}
 }
+let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
@@ -945,6 +980,7 @@ function report(event){
   else if(event==='plug'){sound('schalter');sound('tor')}
   else if(event==='pull'){sound('schalter',{rate:.75});sound('tor',{rate:.72,volume:.8})}
   else if(event==='empty')sound('klemmt')
+  else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }
 // Where something sounds from: louder nearby, left and right as in the picture.
@@ -993,6 +1029,7 @@ function frame(now){
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
+  if(between)between.step(dt)
   if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':'rest')
   if(!modal){
     time+=dt;rest++
@@ -1003,7 +1040,7 @@ function frame(now){
   if(!modal){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!glory&&!view.hold
-    music(glory?'glory':briefing?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
@@ -1040,15 +1077,16 @@ function fromLink(){
     history.replaceState(null,'',location.pathname+location.search)
   }
 }
-const linked=!!location.hash
+const linked=!!location.hash,trial=proben[wished-1]
 fromLink()
-if(!linked&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
-if(!linked&&due(0))prepare(due(0))
+if(trial&&!linked)setup('preview',trial.level)
+if(!linked&&!trial&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
+if(!linked&&!trial&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
-  camera:[view.x,view.y,view.scale],briefing:!!briefing,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
+  camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view
 if(window.heist)window.heist.stuck=()=>stuck

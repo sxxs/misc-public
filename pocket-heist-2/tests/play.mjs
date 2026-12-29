@@ -4,6 +4,7 @@ import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
 import briefings from '../briefings.js'
+import proben from '../proben.js'
 import {existsSync} from 'node:fs'
 import {encode,decode} from '../share.js'
 import {createRequire} from 'node:module'
@@ -313,6 +314,40 @@ f.shift({x:1,y:0},{x:1,y:1});assert.deepEqual(f.level.rows,['S.*E','.1..'])
 f.remove();assert.deepEqual(f.level.rows,['S.*E','....'])
 f.shift({x:0,y:0},{x:3,y:0});assert.equal(f.level.rows[0],'E.*S')
 f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0],'S0*E')
+{ // The second kind of guard: one goes to look at a lure, it is passed on to all others, and nobody else changes.
+  const run=(g,n)=>{for(;n>0&&!g.result;n--)step(g)},fly=(g,...a)=>{assert(action(g,...a)!==false);do step(g);while(g.path.length&&!g.result)}
+  const rows=['S...#..........E','.L..#.4.......4.','................','.*..............'],l={name:'x',kin:[[6,1],[14,1]],rows}
+  assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)
+  for(const kin of [null,{},[[6]],[[5,1]],[[6,1],[6,1]],[['6',1]],[null]])assert(validate({...l,kin}),JSON.stringify(kin))
+  const g=create(l);fly(g,1,1);const [a,b]=g.guards,home=[a.x,a.y],calm=a.calm;fly(g,0,3)
+  run(g,150);assert(a.trip&&a.cx<5&&g.tick<a.trip.turn&&!b.trip,'the near one goes, the far one stays')
+  assert(Math.cos(b.angle-Math.PI)>.99,'the far one looks to the lure');run(g,600)
+  assert.deepEqual([a.cx,a.cy,a.trip],[...home,null]);assert(a.lag>300);replayed(g);assert(Math.abs(calm)<2)
+  assert.equal(create(l,7).guards[0].kin,undefined);const o=create(l,7);fly(o,1,1);run(o,150);assert.deepEqual([o.guards[0].cx,o.guards[0].cy,o.beeps],[6,1,undefined])
+  // A thief that one of them sees: all know it, for a while, and it does not go round for ever.
+  const u=create({name:'x',kin:[[2,0],[12,2]],rows:['.S4..........E*','............#. ','............5. ']});Object.assign(u.player,{x:5,y:0})
+  while(!u.wary&&u.tick<900)step(u);assert.equal(u.beeps.length,1);assert(u.beeps[0].red);u.path=[];Object.assign(u.player,{x:1,y:0});run(u,90)
+  assert(u.guards[1].call&&Math.cos(u.guards[1].angle-Math.atan2(-2,-7))>.95);run(u,150);assert(u.tick>u.guards[1].call.until&&u.beeps.length===1)
+  // The gate closes behind her: she waits in front of it and goes home as soon as it opens. The cores in her back can be taken on the way.
+  const d={name:'x',backs:[[8,0,'*']],kin:[[8,0]],rows:['S.kF..G.4.','..#...###.','...L...   ','E......   ']},w=create(d);w.keys=1;w.plugged.add(3)
+  Object.assign(w.player,{x:3,y:2});action(w,3,2);run(w,2);assert(w.guards[0].trip,'called');action(w,0,3);run(w,230);w.plugged.clear();run(w,700)
+  assert(w.guards[0].trip.end===Infinity&&w.guards[0].cx<6&&!w.result);w.plugged.add(3);run(w,400);assert.deepEqual([w.guards[0].cx,w.guards[0].trip],[8,null])
+  // The three small levels: solved with hands that wait for up to a second, never straight, never without a call.
+  // Whoever leaves the lure at once is not met by the one who comes, and there are more than three seconds to do it.
+  const F=['use',5*32+1],L=[6,6],ways=[[[7,5],[4,0]],[[0,1],[9,1]],[[2,7],F,L,[11,1],[7,1],[7,4],[3,5],F,L,[3,0]]]
+  const never=[[[[4,0]]],[[[9,1]]],[[[2,7],F,L,[3,0]],[[2,7],F,L,[2,5],[2,1],[3,0]],[[2,7],F,L,[11,1],[3,0]],[[2,7],F,L,[11,1],L,[3,0]]]]
+  proben.forEach(({level},i)=>{
+    assert.equal(validate(level),undefined)
+    const lure=ways[i].findIndex(m=>m[0]!=='use'&&level.rows[m[1]][m[0]]==='L')
+    const play=(way,tick,hand,stay=0)=>{const g=create(level);g.tick=tick;for(const [j,m] of way.entries()){run(g,j===lure+1&&stay||hand);if(g.result)break;fly(g,...m)}return g}
+    for(let k=0;k<40;k++){
+      for(const hand of [25,45,60]){const g=play(ways[i],k*17,hand);assert.equal(g.result,'win',level.name+' '+hand+' '+k);assert.equal(g.wary,0)}
+      for(const stay of [12,200]){const g=play(ways[i],k*17,30,stay);assert.equal(g.result,'win',level.name+' leaves after '+stay+' '+k);assert(!g.wary)}
+      for(const way of never[i])assert.equal(play(way,k*17,20).result,'caught',level.name+' '+JSON.stringify(way)+' '+k)
+    }
+    replayed(play(ways[i],0,30));console.log(level.name,'win')
+  })
+}
 // Flights with stops from a place at many moments: how many of a hundred arrive. g is prepared by `set`.
 // Where nobody arrives the same is tried with the greatest help.
 function flights(...a){const n=flown(0,...a);return n||flown(3,...a)}

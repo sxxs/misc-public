@@ -1,6 +1,8 @@
-"""Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke]
+"""Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke | kran]
 werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with a guard on the bench, werkteil0 and werkteil1 the
 red part without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
+kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stands on the block behind her field and reaches over it;
+../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
@@ -121,6 +123,26 @@ def werk():
     glied(h + Vector((1.0, .62, .66)), h + Vector((1.9, 1.0, .5)), .33, .5)
     EXTRA.update(alle(arm)); bild('werk'); bild('werkteil0', alle(a)); bild('werkteil1', alle(b)); bild('werkarm', alle(arm), 2)
     print('places (game x, y, z from the middle of the front):', [tuple(round(v, 3) for v in (p.x, -p.y, p.z)) for p in (ort, *(M @ Vector((s * .092, -.33, .432)) for s in (-1, 1)))])
+def kran():
+    # 0,0,0 is the floor below the hook, the block with the foot of the crane lies at y = 1, its lid at .9
+    neu(); GELB = mat((.60, .27, .03), .25, .5, fleck=(.23, .13, .05), scale=5, rau=.15); DUNKEL = mat((.02, .028, .034), .4, .5); STAHL = mat((.40, .45, .48), .8, .36, fleck=(.22, .17, .13), scale=9); GRAU = mat((.10, .13, .15), .6, .45, fleck=(.06, .06, .06), scale=5)
+    LICHT = mat((1, .80, .50), 0, .5, 7); Y = .92; Z = 3.22
+    kasten((0, Y, .93), (.52, .52, .06), GRAU); [rohr((a * .2, Y + b * .2, .95), (a * .2, Y + b * .2, .985), .032, STAHL, seg=6) for a in (-1, 1) for b in (-1, 1)]
+    kasten((0, Y, 1.0), (.30, .30, .10), DUNKEL); kasten((0, Y, 2.10), (.17, .17, 2.22), GELB, r=.02); [kasten((a * .089, Y, 2.1), (.006, .07, 2.1), DUNKEL, r=.002) for a in (-1, 1)]
+    kasten((0, .42, Z), (.17, 1.32, .19), GELB, r=.02) # the arm
+    for i in range(6): kasten((0, -.10 + i * .20, Z), (.176, .075, .196), DUNKEL, (.5, 0, 0), r=.004) # stripes
+    a = Vector((0, Y - .06, Z - .67)); b = Vector((0, .36, Z - .06)); d = b - a; kasten((a + b) / 2, (.09, .09, d.length), GRAU, d.to_track_quat('Z', 'Y').to_euler())
+    kasten((0, Y + .26, Z - .02), (.26, .26, .30), GRAU); kasten((0, Y + .26, Z + .15), (.20, .20, .05), DUNKEL) # winch
+    kasten((0, 0, Z - .13), (.22, .20, .12), DUNKEL); rohr((-.10, 0, Z - .14), (.10, 0, Z - .14), .085, STAHL) # the pulley the chain runs over
+    e = leer((.03, .40, Z - .17), (.45, 0, 0)); rohr((0, 0, .05), (0, 0, -.10), .05, DUNKEL, e, .13); rund((0, 0, -.10), (.105, .105, .03), LICHT, 1, to=e); licht((.03, .32, Z - .32), 5, .12, (1, .78, .48), (0, 0, 1), 'POINT')
+    draussen(); kamera(3.6, KRAN)
+    # the hook in the plane of the picture, so that it can be read from afar
+    q = Vector((1, 1, 0)).normalized(); P = lambda u, z: q * u + Vector((0, 0, z)); weg = [(0, 1.19, .030), (0, 1.10, .034)] + [(.105 * math.sin(math.radians(w)), .955 + .105 * math.cos(math.radians(w)), .034 + .020 * math.sin(math.radians(max(0, min(180, w - 40))))) for w in range(20, 251, 11)] + [(-.128, .955, .017), (-.150, .985, .006)]
+    c = bpy.data.curves.new('h', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 1; c.bevel_resolution = 8; c.use_fill_caps = True; k = c.splines.new('POLY'); k.points.add(len(weg) - 1)
+    for p, (u, z, r) in zip(k.points, weg): p.co = (*P(u, z), 1); p.radius = r
+    h = bpy.data.objects.new('h', c); sc.collection.objects.link(h); put(h, STAHL); g = leer((0, 0, 1.30), (0, 0, math.pi / 4))
+    teile = [h, kasten((0, 0, 0), (.24, .15, .24), GELB, r=.03, to=g), *[kasten((0, 0, z), (.246, .156, .045), DUNKEL, (0, .5, 0), r=.004, to=g) for z in (-.055, .055)], rohr((0, 0, .11), (0, 0, .17), .045, STAHL, g)]; ring((0, 0, 1.51), .045, .016, STAHL, (math.pi / 2, 0, math.pi / 4)); teile.append(bpy.context.object)
+    EXTRA.update(teile); bild('kran'); kamera(2.4, (0, 0, .36)); bild('haken', teile)
 def tuch(b, l, n, m, form, dicke=.012): # a piece of cloth, form(u, v) gives where it starts
     me = bpy.data.meshes.new('t'); q = round(n * l / b); P = [form(i / n - .5, j / q - .5) for j in range(q + 1) for i in range(n + 1)]
     me.from_pydata(P, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(q) for i in range(n)])
@@ -177,5 +199,5 @@ def fest(oo): # what the simulation has reached becomes the shape. Gives plain c
         for m in o.modifiers: m.show_viewport = True
         k = bpy.data.objects.new('grob', me.copy()); sc.collection.objects.link(k); EXTRA.add(k); grob.append(k)
     return grob
-MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.335, .435)
+KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.335, .435)
 for w in WAS: globals()[w]()
