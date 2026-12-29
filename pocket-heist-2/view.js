@@ -645,7 +645,7 @@ function pad(g,p,x,y,time){
     }
   }
 }
-function robot(g,p,x,y,time,hero,far){
+function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
   if(hero&&pull.k<=0)return // gone through the gate
@@ -654,17 +654,14 @@ function robot(g,p,x,y,time,hero,far){
     const other=p.drone!==g.player,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
     if(other)oval(x,y,34,17,null,cyan+'55',1.6)
     else{
-      oval(x,y,43,21,cyan+'12');led('o',x,y,43,cyan,3,time,1.1)
-      glow(x,y,90,58,cyan,.34)
-      // While cloaked, drain six lights along the near edge of the selection ring.
-      if(g.cloak){
+      oval(x,y,43,21,cyan+'12');glow(x,y,90,58,cyan,.34)
+      if(g.cloak){ // the ring falls into six pieces that go out one after the other
         const left=Math.ceil(6*g.cloak/cloakTime(g))
-        for(let j=0;j<6;j++){
-          const a=Math.PI*(j+.5)/6,u=x+48*cos(a),v=y+24*sin(a)
-          oval(u,v,6,4,'#06212b')
-          if(j<left)oval(u,v,4.5,3,'#ecffff')
-        }
-      }
+        led('o',x,y,43,cyan,3,time,.16)
+        c.save();c.beginPath()
+        for(let j=6-left;j<6;j++){const a=(j/6-.25)*tau+.09;c.moveTo(x,y);c.ellipse(x,y,86,43,0,a,a+tau/6-.18);c.closePath()}
+        c.clip();led('o',x,y,43,cyan,3,time,1.1);led('o',x,y,43,cyan,3,time,.7);c.restore()
+      }else led('o',x,y,43,cyan,3,time,1.1)
     }
     if(other)c.globalAlpha=g.other.ducked?.7:1
     else if(g.cloak||g.hidden)c.globalAlpha=.55
@@ -681,7 +678,7 @@ function robot(g,p,x,y,time,hero,far){
       path([[x-11,h],[x+11,h],[x,h+10]]);fill(cyan)
       glow(x,h,27,19,cyan,.44)
     }
-    if(g.alarm&&g.watched===p.drone){
+    if(g.alarm&&g.watched===p.drone&&!(other&&edge)){
       rect(x-28,h-13,56,5,'#0d161c')
       rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
@@ -1183,7 +1180,7 @@ export class View {
         if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
       }else if(p.t==='F')socket(g,p,x,y,t)
       else if(p.t==='W')hanging(g,x,y,t)
-      else if(p.t==='S'||isGuard(p.t))robot(g,p,x+(p.t==='S'?pull.x:0),y,t,p.t==='S',!this.following)
+      else if(p.t==='S'||isGuard(p.t))robot(g,p,x+(p.t==='S'?pull.x:0),y,t,p.t==='S',!this.following,!!this.badge)
       else{
         const covered=this.edit?this.hover&&Math.abs(iso(this.hover.x,this.hover.y)[0]-x)<64&&
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
