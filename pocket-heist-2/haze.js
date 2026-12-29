@@ -72,6 +72,7 @@ void main(){
   gl_FragColor=vec4(col,clamp(alpha,0.,1.));
 }`
 
+export const lamp=p=>(p.x+p.y)%4===1&&!'*k'.includes(p.t) // on the wall behind this field; it would drown the glow of a core
 const iso=(x,y)=>[(x-y)*60,(x+y)*30],clampTo=(v,n)=>Math.max(0,Math.min(n-1,v))
 const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c}
 // Smooth tiling noise in two channels.
@@ -201,7 +202,7 @@ export class Haze{
     const c=sheet(cols*UNIT,rows*UNIT),x=c.getContext('2d')
     x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='lighter'
     for(const p of g.objects){
-      if((p.x+p.y)%4===1){
+      if(lamp(p)){
         if(at(g.level,p.x-1,p.y)===' ')this.spot(x,p.x-.4,p.y,2.1,'#3f8fa6',.8)
         if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')this.spot(x,p.x,p.y-.4,2.1,'#3f8fa6',.8)
       }

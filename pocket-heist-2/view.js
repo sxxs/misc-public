@@ -1,5 +1,5 @@
 import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder} from './engine.js'
-import {Haze} from './haze.js'
+import {Haze, lamp} from './haze.js'
 
 const images={}
 export const ready=Promise.all(['block','base','crate',...Array.from({length:32},(_,i)=>(i<16?'bot':'hero')+i%16),...Array.from({length:16},(_,i)=>'zwei'+i),'leer14','werk','werkteil0','werkteil1','werkarm','decke',...Array.from({length:11},(_,i)=>'rueck'+(i+3)),...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(key=>{
@@ -375,7 +375,7 @@ function buildFloor(g,bounds,edit,quick){
     }
     for(const sign of [-1,1]){
       if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' ')continue
-      const lit=(p.x+p.y)%4===1
+      const lit=lamp(p)
       glow(x+sign*30,y-12,96,39,'#010913',.85,'source-over')
       if(lit)lights.push([x+sign*24,y-6])
     }
@@ -409,8 +409,8 @@ function buildFloor(g,bounds,edit,quick){
   if(!quick)puddles(g,bounds,list,lights)
   for(const p of list){
     const [x,y]=iso(p.x,p.y)
-    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,(p.x+p.y)%4===1)
-    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,(p.x+p.y)%4===1)
+    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,lamp(p))
+    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,lamp(p))
   }
   if(edit){
     for(let y=0;y<g.level.rows.length;y++)for(let x=0;x<g.level.rows[y].length;x++)
@@ -1223,7 +1223,7 @@ export class View {
     // Light suspended in the haze over the rear wall.
     const lit=[...g.player.t==='S'?[g.player]:[],...o?[o]:[],...g.guards.filter(b=>b.asleep).map(b=>({x:b.cx,y:b.cy}))].map(p=>iso(p.x,p.y))
     for(const p of g.objects){
-      if((p.x+p.y)%4!==1)continue
+      if(!lamp(p))continue
       const [x,y]=iso(p.x,p.y)
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
