@@ -249,14 +249,24 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 }
 @media(max-height:530px) and (orientation:landscape){.flying{--head:0px}.flying header{display:none}.flying #toast{bottom:62px}}
 /* The overview of all missions. */
-dialog:has(.map){width:min(900px,96vw)}
+dialog:has(.map){width:min(900px,96vw);max-width:none;max-height:96dvh}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px 0}
 .map>div{display:flex;align-items:center;min-width:0}
 .tile{position:relative;justify-content:stretch;flex:1;min-width:0;height:84px;padding:7px 10px;display:grid;justify-items:start;align-content:space-between;text-align:left}
 .tile b{font:700 24px/1 Cond;color:var(--accent)}
 .tile span{font-size:14px;line-height:1.12;font-weight:600;overflow-wrap:anywhere}.tile span svg{width:15px;height:15px;opacity:.6}
-.tile em{position:absolute;right:8px;top:8px;color:#50efba;display:flex}.tile em svg{width:16px;height:16px}.tile em svg+svg{margin-left:-7px}
-.tile small{position:absolute;right:9px;top:25px;margin:0;font-size:11px;color:var(--accent)}.tile small.rest{color:var(--grey)}
+.tile em{position:absolute;right:8px;top:8px;color:#50efba;display:flex}.tile em svg{width:16px;height:16px}.tile em svg{display:block}
+/* A mission with a harder version has a switch along its lower edge. It stands apart: a tap there only changes the version. */
+.map>div{align-items:stretch}.link{align-self:center}.tile{height:auto;min-height:84px}
+.two{padding:0;display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:8px;background:var(--glass)}
+.two button{border:0;border-radius:0;background:none}.two button:focus-visible{outline-offset:-3px}
+.two .go{flex:1;width:100%;justify-content:stretch;min-height:68px;padding:7px 10px;display:grid;justify-items:start;align-content:space-between;text-align:left}
+.two .strip{height:44px;min-height:0;padding:0 9px;justify-content:flex-start;gap:7px;font-size:14px;color:var(--grey);border-top:1px solid var(--edge)}
+.strip i{width:30px;height:18px;border-radius:9px;background:#24323f;flex:none;position:relative;transition:background .15s}
+.strip i:after{content:'';position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:6px;background:#c3d0db;transition:transform .15s}
+.strip svg{width:16px;height:16px;color:#50efba;margin-left:auto}
+.tough{background:linear-gradient(160deg,#3a2716ee,#1d1712ee)}.tough .strip{color:var(--accent)}
+.tough .strip i{background:var(--accent)}.tough .strip i:after{transform:translateX(12px);background:#15110c}
 .tile.next{border-color:var(--accent);box-shadow:0 0 18px #ffac3240}
 .tile:disabled{opacity:.45}
 .link{flex:0 0 44px;display:grid;place-items:center;gap:4px}
@@ -266,15 +276,17 @@ dialog:has(.map){width:min(900px,96vw)}
 .reel.missed::after{content:'';position:absolute;top:0;right:3px;width:7px;height:10px;background:#88efff;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 .reel svg{width:19px;height:19px}
 @media(max-width:590px){
-  .map{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px 0}
-  .tile{height:66px;padding:6px 7px}.tile b{font-size:19px}.tile span{font-size:11.5px}.tile em{right:5px;top:5px}.tile small{display:none}
-  .link{flex-basis:32px}.reel{width:30px!important}
-  dialog:has(.map){padding:20px 12px}dialog:has(.map) .overline{display:none}dialog:has(.map) .first{top:14px;right:58px}
+  .map{grid-template-columns:repeat(3,1fr);gap:5px 0}
+  .tile{min-height:58px;padding:6px 7px}.tile b{font-size:19px}.tile span{font-size:11.5px}.tile em{right:5px;top:5px}.two{padding:0}.two .go{min-height:48px;padding:4px 7px}.two .strip{height:36px;padding:0 4px;gap:4px;font-size:11.5px}.strip i{width:22px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(8px)}.strip svg{width:12px;height:12px}
+  .link{flex-basis:30px}.reel{width:30px!important}
+  dialog:has(.map){padding:14px 12px 6px}dialog:has(.map) h2{margin:4px 0 14px;font-size:32px}dialog:has(.map) .aside{margin-top:2px;flex-wrap:nowrap;gap:0}dialog:has(.map) .aside button{font-size:12.5px;padding:0 6px;gap:5px;white-space:nowrap}dialog:has(.map) .aside svg{width:16px}dialog:has(.map) .overline{display:none}dialog:has(.map) .first{top:14px;right:58px}
 }
 @media(max-height:530px) and (orientation:landscape){
-  dialog:has(.map){padding:12px 16px;max-height:96dvh}dialog:has(.map) .first{top:3px}dialog:has(.map) h2{font-size:24px;margin:2px 0 8px}
-  .map{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px 0}.tile{height:62px;padding:4px 7px 6px}.tile b{font-size:17px}.tile span{font-size:12px;line-height:1.05}.tile small{top:21px}
+  dialog:has(.map){padding:8px 16px 10px}dialog:has(.map) .first{top:3px}dialog:has(.map) h2{font-size:24px;margin:0 0 6px}
+  .map{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px 0}.tile{min-height:52px;padding:4px 7px 5px}.tile b{font-size:17px}.tile span{font-size:12px;line-height:1.05}.link{flex-basis:34px}.reel{width:30px!important}.two{padding:0}.two .go{min-height:44px;padding:3px 7px}.two .strip{height:36px;font-size:12.5px;padding:0 5px;gap:4px}.strip i{width:24px;height:14px}.strip i:after{width:8px;height:8px}.tough .strip i:after{transform:translateX(10px)}.strip svg{width:13px;height:13px}dialog:has(.map) .aside{position:absolute;left:170px;right:215px;top:4px;margin:0;flex-wrap:nowrap;gap:0}dialog:has(.map) .aside button{font-size:13.5px;padding:0 8px;white-space:nowrap}
 }
+@media(max-width:590px) and (max-height:700px){.map{gap:3px 0}.tile{min-height:46px;padding:3px 6px}.tile b{font-size:16px}.tile span{font-size:11px;line-height:1.05}.two{padding:0}.two .go{min-height:42px;padding:3px 6px}.two .strip{padding:0 3px;gap:3px;font-size:11px}}
+@media(max-width:350px){dialog:has(.map){width:calc(100vw - 4px);padding:14px 7px 6px}.link{flex-basis:24px}.reel{width:24px!important}}
 dialog .first{position:absolute;right:66px;top:20px}.first .reel{width:auto!important;padding:0 12px!important;font-size:14px}
 /* The first screen: the shaft without anything in front of it. */
 #title{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px}

@@ -5,10 +5,12 @@
 // electronic fly disturbs her, besuch somebody stands behind the camera, angriff her base is under attack, gefuehl more than she admits, jubel praise that is too loud).
 // do: what happens in her picture during a line (briefing.js) and in the sound of her room (werkzeug/stimme.py).
 // wait: seconds of silence after a line, when there is something to watch.
+// What stands between two * is a sound and not spoken. hear: which one (werkzeug/stimme.py), it fills the wait of the line.
+// nods: seconds after the beginning of the line when the guard on the telephone falls asleep.
 // What the player has to know is said in every version, whatever else goes on.
 // s0 to s13 are what she says after a success (s3 after a level from somebody else).
-// p0a, p0b to p12a, p12b: two hints per mission for whoever is stuck. r1: a guard takes a break (z), r2: one more, r3: the normal map
-// after a harder one. h and the index: briefing of a harder version; hp6a, hs7 and so on: what does not fit its own map
+// p0a, p0b to p12a, p12b: two hints per mission for whoever is stuck. r1: a guard (z) answers the telephone, shall Vera call it?
+// c1: the first call, c2: every later one, c3: nobody answers any more. h and the index: briefing of a harder version; hp6a, hs7 and so on: what does not fit its own map
 // (fitting in briefing.js). see can also be a field [x,y].
 // t0 to t9: the long explanation as a telephone menu (t0 the menu, t1 to t5 topics, t6 the queue, t7 once more, t8 nobody presses, t9 a wrong key).
 // t3g, t4k and t5r take the place of t3, t4 and t5 where there are yellow gates, no cloak or cores in the back of a guard (R),
@@ -82,9 +84,10 @@ export default [
  {"id": "s13", "time": 5.39, "lines": [{"see": "E", "text": "Drei Kerne. Die Wachen haben immer in die falsche Richtung gesehen.", "at": 0.3}, {"see": "E", "text": "Das kann ich auch. Aber ich mache es mit Absicht.", "at": 3.21}]},
  {"id": "hs7", "time": 8.8, "lines": [{"see": "E", "text": "Drei Kerne. Drei gelbe Tore. Zwei Schlüssel.", "at": 0.3}, {"see": "E", "text": "Ich habe nachgezählt. Das ergibt acht.", "at": 2.98}, {"see": "E", "text": "Ab jetzt zähle ich alles. Wegen des Diebs.", "at": 4.95}, {"see": "E", "text": "Bis jetzt komme ich auf null.", "at": 7.41}]},
  {"id": "f11", "lines": [{"see": "E", "text": "Das grüne Tor ist da hinten. Warum hältst du an?", "at": 0.3}], "time": 2.79},
- {"id": "r1", "time": 3.79, "lines": [{"see": "z", "text": "Wir haben Glück. Diese Wache macht gerade Pause. Das steht in keinem Plan.", "at": 0.3}]},
- {"id": "r2", "time": 3.18, "lines": [{"see": "z", "text": "Jetzt macht noch eine Pause. Offenbar ist das ansteckend.", "at": 0.3}]},
- {"id": "r3", "time": 4.53, "lines": [{"see": "S", "text": "Korrektur. Der Plan war falsch. Er hat sich entschuldigt. Hier ist der richtige.", "at": 0.3}]},
+ {"id": "r1", "time": 6.07, "lines": [{"see": "z", "text": "Ich habe eine Sicherheitslücke gefunden: Diese Wache geht ans Telefon.", "at": 0.3}, {"see": "z", "text": "Soll ich das ausnutzen? Dann drück die Sechs.", "at": 3.53}]},
+ {"id": "c1", "time": 17.49, "lines": [{"see": "z", "text": "*Es tutet.*", "hear": "tutet", "wait": 1.75, "at": 0.3}, {"see": "z", "text": "Hier ist Vera. Für Drohnen drücken Sie die Eins. *Piep.*", "hear": "piep", "wait": 0.45, "at": 2.27}, {"see": "z", "text": "Zu Feldern: die Zwei. Zu Türen: die Drei. *Piiep.*", "hear": "piiep", "wait": 0.95, "at": 5.26}, {"see": "z", "text": "Nun zu den Grundlagen. Am Anfang war das Weltall. Es war leer.", "at": 9.12}, {"see": "z", "text": "*Piiiiiep. Sie schnarcht.*", "hear": "schnarcht", "nods": 0.7, "wait": 3.4, "at": 12.75}, {"see": "z", "text": "Lücke ausgenutzt.", "at": 16.37}]},
+ {"id": "c2", "time": 4.46, "lines": [{"see": "z", "text": "*Es tutet. Piep. Sie schnarcht.*", "hear": "kurz", "nods": 1.1, "wait": 2.7, "at": 0.3}, {"see": "z", "text": "Sie hat wieder abgenommen.", "at": 3.22}]},
+ {"id": "c3", "time": 2.39, "lines": [{"see": "S", "text": "Im Moment geht keine Wache ans Telefon.", "at": 0.3}]},
  {"id": "p0a", "time": 3.55, "lines": [{"see": "W", "text": "Wachen sehen nur, was im roten Licht ist. Kisten halten das Licht auf.", "at": 0.3}]},
  {"id": "p0b", "time": 5.76, "lines": [{"see": "B", "text": "Warte hinter einer Kiste, bis das rote Licht weg ist. Dann flieg los. Erst die Kerne, dann das grüne Tor.", "at": 0.3}]},
  {"id": "p1a", "time": 3.45, "lines": [{"see": ["A", 0], "text": "Die blauen Tore gehen erst auf, wenn beide blauen Schalter an sind.", "at": 0.3}]},

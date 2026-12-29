@@ -7,7 +7,7 @@ finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound hel
 check:  a speech recogniser writes down what it hears.
 NUR='s5 s7' limits finish to these briefings.
 """
-import hashlib, json, os, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, soundfile as sf
 from scipy.signal import butter, resample_poly, sosfilt
@@ -16,13 +16,14 @@ BESCHREIBUNG = 'Eine moderne, weiche, helle Frauenstimme einer kleinen fliegende
 VORLAGE = 'Guten Abend. Hier spricht Vera. Drei Datenkerne, zwei Drohnen, ein Ausgang. Bleib im Schatten, dann bist du gleich wieder draußen.'
 SPRICH = {'Replay': 'Riepläi'} # what the model is told to say
 modelle, W = sys.argv[1:3]; was = sys.argv[3:] or ['render', 'finish', 'check']; os.makedirs(W, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
-kopf, rest = open(DATEI).read().split('export default ', 1); B = json.loads(rest); ZEILEN = [l for b in B for l in b['lines']]
+kopf, rest = open(DATEI).read().split('export default ', 1); B = json.loads(rest); sagt = lambda l: re.sub(r'\s*\*[^*]*\*', '', l['text']).strip() # what stands between two * is a sound, not a word
+ZEILEN = [l for b in B for l in b['lines'] if sagt(l)]
 roh = lambda t: f'{W}/{hashlib.md5(t.encode()).hexdigest()[:10]}.wav'
 def laut(t):
     for a, b in SPRICH.items(): t = t.replace(a, b)
     return t
 if 'render' in was:
-    L = sorted((l['text'] for l in ZEILEN if not os.path.exists(roh(l['text']))), key=len)
+    L = sorted((sagt(l) for l in ZEILEN if not os.path.exists(roh(sagt(l)))), key=len)
     if L:
         import torch
         from qwen_tts import Qwen3TTSModel
@@ -67,6 +68,7 @@ def raum(b, n, rng): # what else is heard in her room; it follows the same scrip
             legt(s * (.012 + .05 * nah ** 2) * np.clip(np.minimum(z, z[-1] - z) / .15, 0, 1), a)
         if d == 'sitzt':
             legt(quelle('taste', .16, .8), a); [legt(quelle('taste', .035, 1.9), a + 1.3 + .075 * k + .05 * rng.random()) for k in range(max(0, int((e - a - 1.6) / .075)))]
+        if l.get('hear'): [legt(x, e - .22 - l['wait'] + t) for t, x in telefon(l['hear'], rng)] # fills the wait after the words
         if d == 'schatten': [legt(quelle('weg', .13 + .05 * k, .55), a - .5 + .42 * k) for k in range(4)]; legt(quelle('fern5', .1, 1.3), a + 1.5)
         if d == 'winkt': [legt(quelle('dreh1', .05, 2.2), a + .3 + .36 * k) for k in range(4)]
         if d == 'weg': [legt(quelle('weg', .2 - .045 * k, .55), a + .25 + .4 * k) for k in range(4)]; legt(quelle('tor', .1, 1.2), a + 1.4)
@@ -79,6 +81,18 @@ def raum(b, n, rng): # what else is heard in her room; it follows the same scrip
     if m == 'angriff': f = np.where((z * 1.1) % 1 < .5, 760, 570); y += .03 * np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.clip(z / .4, 0, 1); [legt(quelle('fern1', .1, .8), t) for t in np.arange(1.7, b['time'] - 1, 3.1)]
     if m == 'muede': [legt(quelle('taste', .045 if k % 2 else .065, 1.4), .5 + k) for k in range(int(b['time']))] # a clock
     return sosfilt(butter(2, [300, 4200], 'bandpass', fs=SR, output='sos'), y)
+def telefon(k, rng): # the call to a guard: ringing, the keys it presses, and how it falls asleep
+    def ton(d, *f, sinkt=0, v=.09): # sinkt: semitones it has gone down at the end
+        z = np.arange(int(d * SR)) / SR; g = 2 ** (-sinkt * (z / d) ** 1.6 / 12); return v * sum(np.sin(2 * np.pi * np.cumsum(h * g) / SR) for h in f) * np.clip(np.minimum(z, d - z) / .012, 0, 1)
+    def atem(d, f, rau, v): # one breath through an old speaker: the rattle of the snore, or air
+        z = np.arange(int(d * SR)) / SR; r = (1 - ((z * f * (1 + .12 * np.sin(z * 9))) % 1)) ** 3; n = sosfilt(butter(2, [380, 1500], 'bandpass', fs=SR, output='sos'), rng.standard_normal(len(z)))
+        return v * n / n.std() * (1 - rau + rau * r * 1.9) * np.sin(np.pi * np.clip(z / d, 0, 1)) ** .7
+    def schnarcht(n): return [x for i in range(n) for x in ((1.3 * i, atem(.62, 31, 1, .24)), (.7 + 1.3 * i, atem(.5, 8, .15, .07)), (.72 + 1.3 * i, ton(.42, 1150, sinkt=7, v=.03)))]
+    if k == 'tutet': return [(0, ton(.62, 425)), (.92, ton(.42, 425)), (1.38, quelle('taste', .14, .8))]
+    if k == 'piep': return [(.1, ton(.17, 697, 1209))]
+    if k == 'piiep': return [(.3, ton(.42, 697, 1336, sinkt=.6, v=.08))]
+    if k == 'schnarcht': return [(0, ton(1.1, 697, 1477, sinkt=17, v=.08))] + [(t + 1.15, x) for t, x in schnarcht(2)]
+    return [(0, ton(.45, 425)), (.5, quelle('taste', .14, .8)), (.68, ton(.62, 697, 1209, sinkt=14, v=.08))] + [(t + 1.4, x) for t, x in schnarcht(1)]
 def funk(y, rng, dazu): # a hand-held radio: narrow, driven too hard, hiss while the channel is open, its clicks and a beep at the end
     band = butter(3, [420, 3300], 'bandpass', fs=SR, output='sos'); y = sosfilt(band, y); y = np.tanh(y * 22) * .5; h = SR // 11000; y = np.repeat(y[::h], h)[:len(y)]; y = sosfilt(band, y); z = np.arange(len(y)) / SR
     y *= 1 + .16 * np.sin(2 * np.pi * .7 * z + rng.random() * 6) * np.sin(2 * np.pi * 2.3 * z)
@@ -94,11 +108,11 @@ def fein(x, sr, art=''):
 def zeile(ta): return fein(*sf.read(roh(ta[0])), ta[1])
 if 'finish' in was:
     rng = np.random.default_rng(1); NUR = os.environ.get('NUR', '').split(); C = [b for b in B if not NUR or b['id'] in NUR]
-    with ProcessPoolExecutor(4) as pool: PAAR = [(l['text'], b.get('mood', '')) for b in C for l in b['lines']]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
+    with ProcessPoolExecutor(4) as pool: PAAR = [(sagt(l), b.get('mood', '')) for b in C for l in b['lines'] if sagt(l)]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
     for b in C:
         teile, p = [], .3
         for l in b['lines']:
-            x = fertig[l['text'], b.get('mood', '')]; l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + l.get('wait', 0) + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
+            x = fertig[sagt(l), b.get('mood', '')] if sagt(l) else np.zeros(0); l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + l.get('wait', 0) + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
         b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); r = int(.25 * SR); s = np.clip(s * .85 / np.abs(s[r:-r]).max(), -.85, .85) # her voice sets the level, not the click of the radio
