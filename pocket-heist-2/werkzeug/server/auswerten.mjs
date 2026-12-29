@@ -38,10 +38,11 @@ for(const [m,list] of [...groups].sort((a,b)=>rank(a[0])-rank(b[0]))){
     const to=f.end==='quit'?stops:f.end==='win'?null:spots
     if(to)to[f.at]=(to[f.at]||0)+1
   }
+  const by=Object.entries(Object.groupBy(list,f=>(f.screen||'').split('-')[0])).filter(([k])=>k).map(([k,l])=>k[0].toUpperCase()+k.slice(1)+' '+l.filter(f=>f.end==='win').length+' von '+l.length)
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>'Feld '+k+' ('+v+'x)').join(', ')||'-'
   console.log('\n'+m.padEnd(4)+(called(m)?.name||'?')+'\n     '+list.length+' Flüge: '+Object.keys(ends).map(e=>n(e)+' '+ends[e]).join(', ')+
     '\n     geschafft in '+won.length+' von '+runs.length+' Sitzungen, Versuche bis dahin (Median) '+(middle(won.map(l=>l.findIndex(f=>f.end==='win')+1))??'-')+
     ', Flugzeit bei Erfolg (Median) '+clock(middle(list.filter(f=>f.end==='win').map(f=>f.ticks)))+
-    '\n     erwischt bei: '+top(spots)+'\n     abgebrochen bei: '+top(stops)+(odd?'\n     '+odd+' Flüge nicht nachgeflogen (andere Karte oder nicht echt)':''))
-  if(only)for(const f of list)console.log('\n     '+f.day+' '+f.run+' Nr. '+f.flight+' '+ends[f.end]+' nach '+clock(f.ticks)+(f.at?' bei '+f.at:'')+' · '+f.version+' · '+f.steering+(f.g?'\n     '+place+f.code:''))
+    (by.length?'\n     geschaffte Flüge je Gerät: '+by.join(', '):'')+'\n     erwischt bei: '+top(spots)+'\n     abgebrochen bei: '+top(stops)+(odd?'\n     '+odd+' Flüge nicht nachgeflogen (andere Karte oder nicht echt)':''))
+  if(only)for(const f of list)console.log('\n     '+f.day+' '+f.run+' Nr. '+f.flight+' '+ends[f.end]+' nach '+clock(f.ticks)+(f.at?' bei '+f.at:'')+' · '+f.version+' · '+f.steering+(f.screen?' · '+f.screen:'')+(f.g?'\n     '+place+f.code:''))
 }

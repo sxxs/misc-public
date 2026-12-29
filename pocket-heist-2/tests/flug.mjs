@@ -33,7 +33,9 @@ try{
   assert.equal(await post({...one,flight:2,ticks:g.tick-1,moves:g.log}),204) // invented: does not fly like that
   for(const bad of [{...one,name:'x'},{...one,run:'<b>'},{...one,moves:[[0,'x',1]]},{...one,ticks:-1},{...one,flight:true},{...one,mission:'1\n'},[],'{','['.repeat(50000)])assert.equal(await post(bad),400,JSON.stringify(bad).slice(0,60))
   assert.equal(await post(one,'https://example.org'),403);assert.equal(await post(one,''),403);assert.equal(await post('x'.repeat(64001)),413)
-  assert.equal(rows().length,2);assert.deepEqual(Object.keys(rows()[0]).sort(),['day','end','flight','id','map','mission','moves','rules','run','steering','ticks','version'])
+  for(const screen of ['iPhone','handy','handy-schief','',null,390])assert.equal(await post({...one,screen}),400,String(screen))
+  assert.equal(rows().length,2);assert.deepEqual(Object.keys(rows()[0]).sort(),['day','end','flight','id','map','mission','moves','rules','run','screen','steering','ticks','version'])
+  assert.equal(rows()[0].screen,null,'a page from before 2.20.2')
   // Fetching the flights: only with the token, and never without a hash on the server.
   const get=async(query='',token='secret')=>{const r=await fetch(to+'/export'+query,{headers:token?{authorization:'Bearer '+token}:{}});return [r.status,await r.text()]}
   assert.equal((await get())[0],401,'no hash, no flights');writeFileSync(dir+'/token.sha256','\n');assert.equal((await get('',''))[0],401);assert.equal((await get())[0],401)
@@ -69,9 +71,17 @@ try{
     await hide();await page.waitForTimeout(300);assert.equal(sent.length,1,'nothing new, nothing sent')
     await page.evaluate(()=>window.heist.win());await page.waitForTimeout(800);assert.deepEqual(sent.map(s=>[s.flight,s.end]).at(-1),[1,'win'])
     assert(!sent.some(s=>s.heads.referer||s.heads.cookie));assert(sent.every(s=>s.heads.origin!=='null'));assert.deepEqual(errors,[])
+    assert.equal(rows().find(r=>r.run===sent[0].run).screen,'tablet-quer')
     const all=rows().filter(r=>r.run===sent[0].run);assert.deepEqual(all.map(r=>[r.flight,r.end,r.mission]),[[1,'win','1']])
     await page.goto(address+'datenschutz.html#spielverlaeufe');const text=await page.textContent('main');for(const s of ['180 Tagen','Zufallszahl','Abschalten'])assert(text.includes(s),s)
   }
+  const kind=async(options,want)=>{ // what kind of screen, turned while the page is open too
+    const page=await (await browser.newContext(options)).newPage();await page.goto(address+'?test')
+    const see=()=>page.evaluate(async()=>(await import('./flug.js')).screening());assert.equal(await see(),want)
+    const {width,height}=options.viewport;await page.setViewportSize({width:height,height:width});assert.notEqual(await see(),want);await page.context().close()
+  }
+  const finger={hasTouch:true,isMobile:true}
+  await kind({viewport:{width:390,height:844},...finger},'handy-hoch');await kind({viewport:{width:844,height:390},...finger},'handy-quer');await kind({viewport:{width:820,height:1180},...finger},'tablet-hoch');await kind({viewport:{width:1440,height:900}},'rechner-quer')
   const off=async(flug,keep)=>{
     const {page,sent}=await open(1180,820,flug);if(!flug)assert.equal(await page.$('.beta'),null)
     if(keep){await page.tap('#title [data-id=settings]');await page.tap('dialog [data-id=senden]');await page.tap('dialog .close');await page.waitForTimeout(300)}
@@ -81,7 +91,7 @@ try{
   await Promise.all([on(),off(to,true),off('',false)])
   writeFileSync(dir+'/fluege.jsonl',rows().map(r=>JSON.stringify(r)).join('\n'))
   const all=execFileSync('node',[here('auswerten.mjs'),dir+'/fluege.jsonl','1']).toString();console.log(all.replace(/#PH2R-\S+/g,'#PH2R-…'))
-  assert.match(all,/3 Flüge in 2 Sitzungen/);assert.match(all,/#PH2R-/);assert.match(all,/2 Flüge nicht nachgeflogen/) // the invented one and the win without a flight
+  assert.match(all,/je Gerät: Tablet 1 von 1/);assert.match(all,/3 Flüge in 2 Sitzungen/);assert.match(all,/#PH2R-/);assert.match(all,/2 Flüge nicht nachgeflogen/) // the invented one and the win without a flight
   { // invented: waits at the lock for ever, the evaluation must not wait with it
     const l=missions[2],g=create(l)
     for(const [t,x,y] of solve(l,[[15,6]],2)){while(g.tick<t&&!g.result)step(g);action(g,x,y)}

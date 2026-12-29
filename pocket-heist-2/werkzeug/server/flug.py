@@ -23,6 +23,7 @@ TOKEN = os.environ.get('FLUG_TOKEN', '/etc/einheit-eins/token.sha256')  # only t
 
 TEXT = {'run': r'[0-9a-z]{12}', 'version': r'\d{1,3}\.\d{1,3}\.\d{1,3}', 'mission': r'[hp]?[1-9]\d?', 'map': r'[0-9a-z]{1,8}',
         'end': r'win|caught|trap|quit', 'steering': r'stelle|drohne'}
+MAYBE = {'screen': r'(handy|tablet|rechner)-(hoch|quer)'}                # since 2.20.2, pages that are still open send without it
 NUMBER = {'flight': 100_000, 'ticks': 5_000_000, 'rules': 100}
 WORDS = {'cloak', 'wake', 'swap', 'use', 'mercy', 'strict', 'rest', 'past'}
 
@@ -39,9 +40,9 @@ def move(m, ticks):
 
 def valid(o):
     """Exactly the known fields, each in its form: free text can never get in."""
-    if type(o) is not dict or set(o) != {*TEXT, *NUMBER, 'moves'}:
+    if type(o) is not dict or set(o) - set(MAYBE) != {*TEXT, *NUMBER, 'moves'}:
         return False
-    if not all(type(o[k]) is str and re.fullmatch(p, o[k], re.ASCII) for k, p in TEXT.items()):
+    if not all(type(o[k]) is str and re.fullmatch(p, o[k], re.ASCII) for k, p in {**TEXT, **MAYBE}.items() if k in TEXT or k in o):
         return False
     if not all(whole(o[k], n) for k, n in NUMBER.items()) or type(o['moves']) is not list:
         return False
@@ -53,7 +54,9 @@ def opened(path=DB):
     db.execute('pragma secure_delete=on')
     db.execute('''create table if not exists flug (id integer primary key, day text not null, run text not null, flight integer not null,
       version text not null, mission text not null, map text not null, end text not null, ticks integer not null, rules integer not null,
-      steering text not null, moves text not null, unique(run, flight))''')
+      steering text not null, moves text not null, screen text, unique(run, flight))''')
+    if 'screen' not in [c[1] for c in db.execute('pragma table_info(flug)')]:
+        db.execute('alter table flug add column screen text')
     db.commit()
     return db
 
@@ -101,11 +104,11 @@ class Store:
             if not known and (self.new >= PER_DAY or self.db.execute('select count(*) from flug').fetchone()[0] >= MOST):
                 return False
             # A page that is hidden sends what it has; what comes later about the same flight replaces it, never the other way round.
-            self.db.execute('''insert into flug (day, run, flight, version, mission, map, end, ticks, rules, steering, moves)
-              values (:day, :run, :flight, :version, :mission, :map, :end, :ticks, :rules, :steering, :moves)
-              on conflict (run, flight) do update set end = excluded.end, ticks = excluded.ticks, moves = excluded.moves
+            self.db.execute('''insert into flug (day, run, flight, version, mission, map, end, ticks, rules, steering, moves, screen)
+              values (:day, :run, :flight, :version, :mission, :map, :end, :ticks, :rules, :steering, :moves, :screen)
+              on conflict (run, flight) do update set end = excluded.end, ticks = excluded.ticks, moves = excluded.moves, screen = excluded.screen
               where flug.end = 'quit' and excluded.ticks >= flug.ticks and excluded.mission = flug.mission and excluded.map = flug.map''',
-                            {**o, 'day': self.day, 'moves': json.dumps(o['moves'], separators=(',', ':'))})
+                            {'screen': None, **o, 'day': self.day, 'moves': json.dumps(o['moves'], separators=(',', ':'))})
             self.new += not known
             return True
 
