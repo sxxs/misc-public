@@ -132,7 +132,7 @@ export const scenes={
       travel(s,d,(n-60)/105,false,()=>{const u=d.h/100;c.fillStyle='#0b141e';c.strokeStyle='#ffae32';c.lineWidth=2;c.beginPath();c.roundRect(-84*u,-19*u,168*u,38*u,8*u);c.fill();c.stroke()
         c.fillStyle='#fff';c.font=22*u+'px Mono,monospace';c.fillText('STAND-7K3M',0,8*u)})
     },
-    text:'Du willst auf einem anderen Gerät weiterspielen? Unter „Missionen“ und „Spielstand“ steht ein kurzer Code. Gib ihn auf dem anderen Gerät an derselben Stelle ein.'},
+    text:'Du willst auf einem anderen Gerät weiterspielen? Unter „Missionen“ und „Spielstand“ steht ein kurzer Code. Gib ihn dort an derselben Stelle ein. Oder sichere ihn als Bild und scanne es.'},
   zuzweit:{name:'So geht es',from:120,end:900,pose:225,double:true,
     // the left device builds, the level goes over, the right one flies it, the recording comes back and runs on the left
     films:[[0,250,0,{name:'',rows:floor},[],true],[60,250,0,{name:'',rows:crate},[],true],[120,250,0,{name:'',rows:guard},[],true],[275,560,1,{name:'',rows:guard},flight],[640,900,0,{name:'',rows:guard},flight]],

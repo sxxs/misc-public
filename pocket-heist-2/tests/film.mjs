@@ -26,6 +26,7 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
     running:()=>page.waitForFunction(()=>document.querySelector('#film video')?.currentTime>.2,null,{timeout:9000}),
     video:f=>page.$eval('#film video',f),
     gone:()=>page.waitForFunction(()=>!document.querySelector('#film'),null,{timeout:9000}),
+    card:async()=>{await page.waitForSelector('dialog[open] .card',{timeout:9000});await page.waitForTimeout(700);await page.tap('.card [data-id=close]')}, // the save as a picture, offered after three of the films
     menu:()=>page.waitForSelector('dialog[open] [data-id=mission-0]',{timeout:9000})}
 }
 const upto=n=>Object.fromEntries([['film',true],['dach',true],...Array.from({length:n},(_,i)=>['won'+i,true])])
@@ -39,7 +40,7 @@ const tests={
     await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-6]');await t.running()
     await t.video(v=>{v.currentTime=5.6});await page.waitForFunction(()=>/Drei Felder voll/.test(document.querySelector('#film p').textContent));await t.picture('diebe')
     await t.video(v=>{v.currentTime=46.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film1')==='true')
-    await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+    await t.gone();await t.card();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     assert.equal(await seen(),'true');assert.deepEqual(t.errors,[])
   },
   async roof(){ // the small scene after mission 3
@@ -51,7 +52,7 @@ const tests={
     await page.waitForSelector('dialog[open] [data-id=mission-3]',{timeout:60000});await page.waitForTimeout(600);await page.tap('dialog [data-id=mission-3]');await t.running()
     await t.video(v=>{v.currentTime=8});await page.waitForFunction(()=>/Da oben ist Weltall/.test(document.querySelector('#film p').textContent));await t.picture('dach')
     await t.video(v=>{v.currentTime=11.3});await page.waitForFunction(()=>localStorage.getItem('heist2.dach')==='true')
-    await t.gone();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
+    await t.gone();await t.card();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     await t.enter();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-dach]'));assert.deepEqual(t.errors,[])
   },
   async log(){ // the first page of the logbook: after mission 8, once
@@ -83,7 +84,7 @@ const tests={
     await page.waitForSelector('dialog[open] [data-id=mission-11]',{timeout:60000});await page.waitForTimeout(600);await t.picture('ende11');await page.tap('dialog [data-id=mission-11]');await t.running()
     await t.video(v=>{v.currentTime=11.6});await page.waitForFunction(()=>/Also ist da niemand/.test(document.querySelector('#film p').textContent));await t.picture('lampen')
     await t.video(v=>{v.currentTime=52});await page.waitForFunction(()=>/Nur noch drei Kerne/.test(document.querySelector('#film p').textContent)&&localStorage.getItem('heist2.film2')==='true')
-    await t.video(v=>{v.currentTime=v.duration-.3});await t.gone();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film2]'));assert.deepEqual(t.errors,[])
+    await t.video(v=>{v.currentTime=v.duration-.3});await t.gone();await t.card();await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film2]'));assert.deepEqual(t.errors,[])
   },
   async plan(){ // the third page of the logbook after mission 12, the scene on the roof after 13, though no mission follows yet
     const t=await open({store:{...upto(11),film1:true,r1:true,r2:true,film2:true,zwei:true}}),{page}=t
@@ -105,11 +106,27 @@ const tests={
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.isDisabled('dialog [data-id=mission-3]'));assert(!await page.$('dialog [data-id=see-film1]'))
-    await page.tap('dialog [data-id=mission-7]');await t.running();await page.waitForTimeout(500);await page.tap('#film button');await t.gone()
+    await page.tap('dialog [data-id=mission-7]');await t.running();await page.waitForTimeout(500);await page.tap('#film button');await t.gone();await t.card()
     // Skipped: marked in the list, though mission 6 was never won in this save. What was seen before the bookmark existed is not.
     await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-film1].missed'));assert.equal(await page.$$eval('dialog .missed',l=>l.length),1);await t.picture('film-lesezeichen');await page.tap('dialog [data-id=close]')
     await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     assert.deepEqual(t.errors,[])
+  },
+  async card(){ // the save as a picture: after the films that follow missions 3, 6 and 11, also when they are skipped, once each
+    for(const [n,id,width,height] of [[3,'dach',390,844],[6,'film1',844,390],[11,'film2',1180,820]]){
+      const others=Object.fromEntries(['dach','film1','film2','r1','r2','suche','zwei'].filter(k=>k!==id).map(k=>[k,true]))
+      const t=await open({width,height,store:{film:true,...Object.fromEntries(Array.from({length:n},(_,i)=>['won'+i,true])),...others}}),{page}=t
+      const there=()=>page.$('dialog[open] .card'),given=()=>page.evaluate(()=>localStorage.getItem('heist2.karten'))
+      assert.equal(await given(),null);await page.tap('[data-id=start]');await t.running();assert(!await there());await page.waitForTimeout(500)
+      const {x,y}=await page.locator('#film button').boundingBox();await page.tap('#film button');await page.waitForSelector('dialog[open] .card')
+      await page.touchscreen.tap(x+20,y+20);assert(await there(),'the second tap of a quick finger does not close it')
+      await page.waitForFunction(()=>document.querySelector('.card img').naturalWidth===1800);await page.waitForTimeout(700);await t.picture('karte-'+id)
+      assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth}),'fits '+width)
+      assert.equal(await given(),JSON.stringify([id]));await page.tap('.card [data-id=close]');await page.waitForFunction(()=>window.heist().briefing) // and on it goes
+      // Even if the film comes again, the card does not.
+      await page.evaluate(id=>localStorage.setItem('heist2.'+id,'false'),id);await t.enter();await page.tap('[data-id=start]');await t.running();await page.waitForTimeout(500);await page.tap('#film button')
+      await page.waitForFunction(()=>window.heist().briefing);assert(!await there());assert.deepEqual(t.errors,[]);await page.context().close()
+    }
   },
   async once(){
     const t=await open(),{page}=t

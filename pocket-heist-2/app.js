@@ -3,7 +3,8 @@ import {NEED,create,missions,harder,answering,number,cloakTime,action,step,at,va
 import {View,ready} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
-import {pack,unpack,isSave} from './save.js'
+import {unpack,isSave} from './save.js'
+import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
 import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
@@ -13,7 +14,7 @@ import texts from './briefings.js'
 import proben from './proben.js'
 import {guide} from './help.js'
 
-const V='2.16.0'
+const V='2.17.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -25,7 +26,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
-const store=(k,v)=>probe()>=0&&k!=='sound'?false:keep(k,v)
+const store=(k,v)=>{if(probe()>=0&&k!=='sound')return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -67,6 +68,7 @@ function top(){
     '<nav>'+[['missions','crosshair','Missionen'],['editor','pencil-ruler','Level bauen'],['replays','clapperboard','Meine Flüge']].map(([id,k,label],i)=>btn(id,k,label,label,(mode==='edit'||testing?1:mode==='replay'?2:0)===i?'active':'')).join('')+'</nav>'+
     '<div class="settings">'+btn('sound',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten','','clean')+btn('help','circle-help','Spielhilfe','','clean')+
     (wide?'<i></i>'+btn('full',document.fullscreenElement?'minimize':'maximize','Vollbild','','clean'):'')+'</div>'
+  $('nav button.active').setAttribute('aria-current','true')
 }
 function hud(){
   top()
@@ -74,17 +76,23 @@ function hud(){
   main.className=edit||preview?'':briefing?'briefed':'playbar'
   document.body.classList.toggle('flying',main.className==='playbar') // on a phone everything that is not needed goes
   if(briefing){
-    main.innerHTML='<section class="vera"><canvas width="528" height="396"></canvas><div><div class="overline">Vera · Funk</div><p aria-live="polite"></p></div>'+
-      (briefing.offer?'<div class="ways">'+btn('dial-#','phone','Das Telefon öffnen','Telefon')+btn('skip','fast-forward','Ohne Anruf losfliegen','Los')+'</div>':
-      briefing.call||briefing.short?btn('skip','fast-forward',briefing.call?'Auflegen und losfliegen':'Weiterfliegen',briefing.call?'Auflegen':'Los'):
-      '<div class="ways">'+btn('dial-#','phone','Ausführliche Erklärung anrufen','Genauer, bitte')+btn('skip','fast-forward','Briefing überspringen','Los')+'</div>')+'</section>'+
+    const actions=briefing.offer?btn('dial-#','phone','Telefon öffnen','Telefon')+btn('skip','fast-forward','Los ohne Anruf','Los'):
+      briefing.call?btn('skip','phone','Auflegen und losfliegen','Auflegen'):
+      (briefing.short?'':btn('dial-#','phone','Genauer, bitte – Vera anrufen','Genauer, bitte'))+
+      btn('skip','fast-forward',briefing.short?'Los – weiterfliegen':'Los – Briefing überspringen','Los','launch')
+    main.innerHTML='<section class="vera" aria-label="Funkspruch von Vera">'+
+      '<div class="monitor" aria-hidden="true"><canvas width="528" height="396"></canvas></div>'+
+      '<p aria-live="polite" aria-atomic="true"></p><div class="ways">'+actions+'</div></section>'+
       (briefing.call?'<div class="keys" role="group" aria-label="Telefontasten">'+[['1','Drohnen'],['2','Felder'],['3','Türen'],['4','Tarnung'],['5','Kerne'],['6',listening()===undefined?undefined:'Wache'],['7'],['8'],['9'],['*'],['0','Gespräch'],['#','Menü']].map(([k,label=' '])=>'<button data-id="dial-'+k+'"'+(k==='6'&&briefing.hot?' class="new"':'')+'><b>'+k+'</b><small>'+label+'</small></button>').join('')+'</div>':'')
     return
   }
-  const title=testing?'Testlauf':r?'Replay':num?'Mission '+pad(num):probe()>=0?'Probe '+(probe()+1):'Eigene Mission'
-  const brief='<section class="brief"><div class="overline">'+title+'</div><h1>'+esc(level.name)+'</h1>'+
+  const kind=testing?'Testlauf':r?'Replay':num?'':probe()>=0?'Probe '+(probe()+1):'Eigene Mission'
+  const name=esc(level.name)
+  const heading=kind?'<small>'+kind+'</small><h1>'+name+'</h1>':
+    '<h1 aria-label="Mission '+pad(num)+' '+name+'"><b>'+pad(num)+'</b> '+name+'</h1>'
+  const brief='<section class="brief">'+heading+
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
-    '<div class="objective exit">'+icon('log-out')+'Ausgang erreichen</div>'+
+    '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>'+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
@@ -143,6 +151,8 @@ function status(){
     $('#switches strong').textContent=g.switches.size+' / '+g.objects.filter(o=>o.t==='A').length
     $('#switches').classList.toggle('done',!!g.open)
   }
+  const exit=$('.exit span'),aim=g.other?'Beide zum Ausgang':'Ausgang erreichen' // two drones: one alone at the exit is not enough
+  if(exit.textContent!==aim){exit.textContent=aim;measure()}
   if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.plugged.size?'steckt':'suchen'
   if($('[data-id=swap]'))$('[data-id=swap]').hidden=!g.other
   if($('[data-id=use]')){ // only while the drone hovers over a socket
@@ -163,20 +173,23 @@ function hide(){
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
   dialog.close();modal='';keys=[];push=[]
 }
-function show(id,label,title,html,close=true){
+function show(id,title,html,close=true){
   modal=id;keys=[];push=[];input.stop()
-  dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<div class="overline">'+label+'</div><h2>'+esc(title)+'</h2>'+html
+  dialog.setAttribute('aria-labelledby','dialog-title')
+  dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<h2 id="dialog-title">'+esc(title)+'</h2>'+html
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
 function dismiss(){ // another version may have been chosen in the list of missions: then its map is the one to be seen
-  const list=modal==='missions'
+  const list=modal==='missions',next=modal==='card'&&then
   hide()
+  if(next)next()
   if(list&&mode==='preview'&&$('#title').hidden&&suited(level)!==level)setup('preview',suited(level))
 }
-dialog.addEventListener('cancel',e=>{e.preventDefault();if(modal!=='end')dismiss()})
+const firm=()=>modal==='end'||modal==='found' // these want an answer
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(!firm())dismiss()})
 dialog.addEventListener('click',e=>{
-  if(e.target!==dialog||modal==='end')return
+  if(e.target!==dialog||firm()||modal==='card'&&then)return // the offered card comes only once: a stray tap beside it does not take it away
   const r=dialog.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
 })
@@ -237,6 +250,7 @@ function welcome(on){
   if(g.objects.length){g=create({name:'',rows:['     ','     ','     ']});view.load(g)} // no station in the haze
   // No browser plays sound before the first touch: that touch opens the screen, and the music is there with it.
   box.classList.toggle('asleep',audioEnabled()&&!awake())
+  address()
   box.innerHTML='<img src="art/hero0.webp" alt=""><div class="by">DOMINIK HERRMANN PRÄSENTIERT</div><h1>EINHEIT <b>EINS</b></h1><div class="sub">NUR NOCH DREI KERNE</div><button class="tap" data-id="wake">Tippen zum Starten</button>'+
     '<button data-id="go" class="primary">'+icon('play')+'<span>'+(fresh?'Spielen':'Weiter')+'</span></button>'+(fresh?'':'<p>Mission '+pad(n+1)+' · '+esc(missions[n].name)+'</p>')+
     '<div class="aside">'+btn('missions','crosshair','Missionen','Missionen','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+btn('replays','clapperboard','Meine Flüge','Meine Flüge','clean')+'</div>'+
@@ -295,7 +309,12 @@ function lost(){
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
   if(stuck.t<90||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
   const {id,key,given}=tips()
-  if(!id||given>1)return
+  if(!id)return
+  if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
+    if(g.taken.size===g.total){stuck.t=0;toast('Beide Drohnen müssen zum Ausgang.');return}
+    if(given)return
+  }
+  if(given>1)return
   store(key,given+1);stuck.t=0
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
@@ -326,7 +345,15 @@ function opening(next){
   const id=due(number(level))
   if(!id)return pass(number(level),next)
   offered.add(id)
-  return cinema(id,next)
+  return cinema(id,()=>offers(id)?keepsake(id,next):next())
+}
+// The save as a picture (stand.js): after three of the films without being asked, once each, otherwise from the dialog of the save.
+let then=null // what goes on when it is closed
+function keepsake(id,next){
+  then=next
+  if(id){store('karten',[...read('karten',[]),id]);deaf=performance.now()+600} // the tap that ended the film, or its twin, must not press a button
+  show('card','Spielstandkarte',card(btn,!!id),!!id)
+  fill(dialog)
 }
 // Only for whoever stands exactly there, and where no film has its place.
 const open=n=>moments[n]&&reached()===n&&!read('won'+n,false)&&!read(moments[n],false)&&!Object.values(films).some(f=>f.after===n-1)
@@ -392,7 +419,7 @@ function options(){ // everything on one screen: a tile per mission, between the
     const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
     return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
-  show('missions','Einsatzzentrale','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{
+  show('missions','Missionen','<div class="first">'+reel('film','Vorspann')+'</div><div class="map">'+missions.map((m,i)=>{
     const shut=i>last,won=read('won'+i,false),two=harder[i]&&!shut,look='tile'+(i===last&&!won?' next':won?' won':'')
     const go=cls=>'<button data-id="mission-'+i+'"'+cls+(shut?' disabled title="Noch verschlossen"':' title="'+esc(about(i))+'"')+'><b>'+pad(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):called(i))+'</span>'+
       (won&&!read('nurschwer'+i,false)?'<em>'+icon('check')+'</em>':'')+'</button>'
@@ -402,7 +429,7 @@ function options(){ // everything on one screen: a tile per mission, between the
   }).join('')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 function listRuns(){
-  show('replays','Zum Ansehen','Meine Flüge',(replays.length?'<p>Tippe auf einen Flug, dann siehst du ihn noch einmal.</p>':'')+'<div class="stack">'+(replays.length?replays.map((r,i)=>
+  show('replays','Meine Flüge',(replays.length?'<p>Tippe auf einen Flug, dann siehst du ihn noch einmal.</p>':'')+'<div class="stack">'+(replays.length?replays.map((r,i)=>
     '<button class="option" data-id="run-'+i+'">'+icon('play')+'<span class="details">'+esc(r.level.name)+'<small>'+clock(r.ticks)+' · '+(r.won?'Geschafft':'Nicht geschafft')+' · '+new Date(r.date).toLocaleDateString('de-DE')+'</small></span>'+icon('chevron-right')+'</button>').join(''):
     '<p>Hier kannst du dir deine letzten zwölf Flüge noch einmal ansehen. Noch ist keiner da.</p>')+
     '<p>Hat dir jemand ein Level oder einen Flug geschickt?</p>'+btn('load','link','Code laden','Code laden')+'</div>')
@@ -423,40 +450,39 @@ function subject(){ // during a mission the help opens at what the drone stands 
   return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',what[near.t]]:[]
 }
 function help(){
-  show('help','Handbuch','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
   guide($('.help'),met(),icon,subject())
 }
 function share(payload){
   const code=encode(payload)
   if(code.length>64000){
-    show('long','Zum Weitergeben','Replay zu lang','<p>Dieser Flug hat zu lange gedauert, um ihn zu verschicken. Ansehen kannst du ihn trotzdem.</p>')
+    show('long','Replay zu lang','<p>Dieser Flug hat zu lange gedauert, um ihn zu verschicken. Ansehen kannst du ihn trotzdem.</p>')
     return
   }
   const web=location.protocol!=='file:',then=payload.moves?'dann kann sich jemand anderes diesen Flug ansehen.':'dann kann jemand anderes dieses Level spielen.'
   const text='<textarea readonly id="code" aria-label="Spielcode">'+code+'</textarea>',send=label=>navigator.share?btn('send','send',label,label,web?'primary':''):''
-  show('share','Zum Weitergeben',payload.moves?'Replay teilen':'Level teilen',web?
+  show('share',payload.moves?'Replay teilen':'Level teilen',web?
     '<p>Schick den Link weiter, '+then+'</p><div class="stack">'+send('Link teilen …')+btn('url','link','Link kopieren','Link kopieren',navigator.share?'':'primary')+'</div><p id="feedback"></p>'+
       '<div class="stack spare"><p>Klappt der Link nicht, nimm den Code. Er wird im Spiel unter „Code laden“ eingefügt.</p>'+text+btn('copy','copy','Code kopieren','Code kopieren','clean small')+'</div>':
     '<p>Schick den Code weiter, '+then+' Er wird im Spiel unter „Code laden“ eingefügt.</p><div class="stack">'+text+btn('copy','copy','Code kopieren','Code kopieren','primary')+send('Teilen …')+'</div><p id="feedback"></p>')
 }
 function load(){
-  show('load','Von anderen','Code laden','<p>Ein Code ist ein Text, in dem ein Level, ein Replay oder ein Spielstand steckt. Hast du einen bekommen, füge ihn hier ein.</p><div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
+  show('load','Code laden','<p>Ein Code ist ein Text, in dem ein Level, ein Replay oder ein Spielstand steckt. Hast du einen bekommen, füge ihn hier ein.</p><div class="stack"><textarea id="code" aria-label="Spielcode" placeholder="Code oder Link"></textarea><div class="error"></div>'+btn('import','download','Öffnen','Öffnen','primary')+'</div>')
   $('#code').focus()
 }
 // The home screen app and every other device have a storage of their own: how far somebody is goes there as a code.
-const standing=()=>pack(k=>read(k,false)===true)
 function adopt(code){ // only adds, nothing that was won here is lost
   for(const k of unpack(code))store(k,true)
   setup('preview',suited(missions[reached()]));welcome(true);toast('Spielstand übernommen.')
 }
 function saving(){
   const code=standing()
-  show('save','Für ein anderes Gerät','Spielstand mitnehmen',(code?'<p>In diesem Code steht, welche Missionen du geschafft hast. Kopiere ihn oder tippe ihn auf einem anderen Gerät ab, dann spielst du dort weiter.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
-    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div><p id="feedback"></p></div>':'<p>Schaffe zuerst eine Mission, dann steht hier ein Code für deinen Spielstand.</p>')+
+  show('save','Spielstand mitnehmen',(code?'<p>Dein Spielstand ist nur auf diesem Gerät gespeichert. Mit diesem Code spielst du auf einem anderen weiter. Du kannst ihn kopieren oder abtippen.</p><div class="stack"><input id="code" class="save" readonly aria-label="Dein Spielstand" value="'+code+'"><div class="row">'+
+    btn('copy','copy','Code kopieren','Code kopieren','primary')+(location.protocol==='file:'?'':btn('url','link','Link kopieren','Link kopieren'))+(navigator.share?btn('send','send','Teilen','Teilen …'):'')+'</div>'+(reached()?btn('card','download','Als Bild sichern','Als Bild sichern'):'')+'<p id="feedback"></p></div>':'<p>Schaffe zuerst eine Mission, dann steht hier ein Code für deinen Spielstand.</p>')+
     '<h3>Von einem anderen Gerät</h3><div class="stack"><input id="other" class="save" aria-label="Code vom anderen Gerät" placeholder="STAND-…" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><div class="error"></div>'+btn('adopt','download','Einlesen','Einlesen')+'<small>Was du hier schon geschafft hast, bleibt erhalten. Selbst gebaute Level und Replays sind nicht dabei.</small></div>')
 }
 function install(){
-  show('home','Vollbild','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Einheit Eins dort.</p>'+
+  show('home','Ohne Safari spielen','<p>'+(phone?'Safari auf dem iPhone kennt keinen Vollbildmodus für Webseiten.':'In Safari beendet schnelles Wischen nach unten das Vollbild. Das kann das Spiel nicht verhindern.')+' Vom Home-Bildschirm aus startet es ohne Safari:</p><p>1. Tippe in Safari auf „Teilen“.<br>2. Wähle „Zum Home-Bildschirm“.<br>3. Öffne Einheit Eins dort.</p>'+
     (!standing()?'':'<p>Dort beginnt ein eigener Spielstand. Mit diesem Code nimmst du deinen mit:</p><div class="stack"><textarea id="code" readonly hidden aria-label="Spielstand">'+standing()+'</textarea>'+btn('stand','copy','Spielstand kopieren','Spielstand kopieren')+'<small id="feedback"></small></div>'))
 }
 function openPayload(obj){
@@ -466,7 +492,7 @@ function openPayload(obj){
 function edit(){
   const draft=read('draft',null)
   if(draft&&JSON.stringify(draft)!==JSON.stringify(level)&&!testing){
-    show('draft','Werkstatt','Level bauen','<div class="stack">'+btn('draft','hammer','An deinem Level weiterbauen','An deinem Level weiterbauen')+'<small>'+esc(draft.name)+'</small>'+btn('current','pencil-ruler','Eine Kopie umbauen','Kopie von „'+esc(level.name)+'“ umbauen')+btn('new','file-plus-2','Neu','Neues Level')+'</div>')
+    show('draft','Level bauen','<div class="stack">'+btn('draft','hammer','An deinem Level weiterbauen','An deinem Level weiterbauen')+'<small>'+esc(draft.name)+'</small>'+btn('current','pencil-ruler','Eine Kopie umbauen','Kopie von „'+esc(level.name)+'“ umbauen')+btn('new','file-plus-2','Neu','Neues Level')+'</div>')
   }else openEditor(level)
 }
 function openEditor(l){
@@ -482,13 +508,13 @@ function refresh(quick=false){
 }
 function configure(fresh){
   const l=editor?.level||level
-  show(fresh?'new':'config','Werkstatt',fresh?'Neues Level':'Größe und PIN',
+  show(fresh?'new':'config',fresh?'Neues Level':'Größe und PIN',
     '<div class="stack"><div class="row"><label>Breite<input id="w" type="number" min="5" max="24" value="'+(fresh?11:l.rows[0].length)+'"></label><label>Höhe<input id="h" type="number" min="5" max="24" value="'+(fresh?11:l.rows.length)+'"></label></div>'+
     '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Das Level, an dem du zuletzt gebaut hast, geht dabei verloren.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
 }
 function askPin(){
   pin=''
-  show('pin','Zugangskontrolle','PIN eingeben','<p>'+(g.note?'Lies den Hinweis von rechts nach links. Signalfolge <b>'+level.pin.split('').reverse().join(' · ')+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
+  show('pin','PIN eingeben','<p>'+(g.note?'Lies von rechts nach links:<br><b>'+level.pin.split('').reverse().join(' · ')+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
     [...'123456789','del','0','ok'].map(d=>btn('digit-'+d,d==='del'?'arrow-left':d==='ok'?'check':null,d,d.length===1?d:'',d==='ok'?'primary':'')).join('')+'</div><p class="error"></p>')
 }
 function digit(d){
@@ -588,9 +614,10 @@ function finish(){
   if(win&&!g.cheered){g.cheered=true;cheer();return}
   if(win)comment(words())
   ended=performance.now()
-  const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
-  show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
-    '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
+  const outcome=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':''
+  const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
+  show('end',outcome||'Replay beendet',
+    '<p>'+esc(context)+'<br>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
@@ -601,9 +628,10 @@ function finish(){
 }
 function pause(fell=false){
   const flies=mode==='play'&&!testing,own=flies&&harder[number(level)]===level&&(tips().given>1||stuck.all>180) // whoever is stuck there may have the other one
-  show('pause',mode==='replay'?'Replay':'Mission pausiert',level.name,(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
+  show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
+    '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
-    (flies&&tips().given?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
+    (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
     btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 // The hints that were given can be heard again, the last one first.
@@ -708,6 +736,10 @@ document.addEventListener('click',async e=>{
     }
     case 'load':load();break
     case 'saving':saving();break
+    case 'card':keepsake();break
+    case 'keepCard':keepCard(text=>{if($('#feedback'))$('#feedback').textContent=text});break
+    case 'take':adopt(answer());$('#title').classList.remove('asleep');break // this was the first touch
+    case 'stay':answer();hide();$('#title').classList.remove('asleep');blank();address();if(due(0))prepare(due(0));break
     case 'adopt':
       try{adopt($('#other').value.trim())}
       catch(err){$('.error').textContent=err.message}
@@ -958,7 +990,7 @@ function update(){
   for(const event of g.events){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
-    if(event==='note')toast('Signalfolge  '+level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
+    if(event==='note')toast(level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
@@ -1080,16 +1112,24 @@ function frame(now){
 await ready
 enable(read('sound',true))
 setup('preview',suited(missions[reached()]))
-function fromLink(){
-  if(location.hash){
-    movie?.()
-    try{isSave(location.hash)?adopt(location.hash):openPayload(decode(location.hash))}
-    catch(err){toast(err.message)}
-    history.replaceState(null,'',location.pathname+location.search)
+function fromLink(){ // true: there is something to see or to answer
+  const hash=location.hash
+  if(!hash)return false
+  if(isSave(hash)){ // the own address again, or a save from somebody else: ask before anything is added
+    let list
+    try{list=more(hash)}catch(err){toast(err.message);blank()}
+    if(!list){address();return false}
+    movie?.();setup('preview',suited(missions[reached()]));welcome(true)
+    show('found',...question(list,missions.length,btn),false)
+    return true
   }
+  movie?.()
+  try{openPayload(decode(hash))}
+  catch(err){toast(err.message)}
+  blank()
+  return true
 }
-const linked=!!location.hash,trial=proben[wished-1]
-fromLink()
+const trial=proben[wished-1],linked=fromLink()
 if(trial&&!linked)setup('preview',trial.level)
 if(!linked&&!trial&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
 if(!linked&&!trial&&due(0))prepare(due(0))

@@ -6,12 +6,12 @@ const out=process.argv[2]||'Einheit-Eins.html'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const read=path=>readFileSync(root+path,'utf8')
 function data(path){
-  const type=path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':'image/webp'
+  const type=path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/webp'
   return 'data:'+type+';base64,'+readFileSync(root+path).toString('base64')
 }
 const images=Object.fromEntries(readdirSync(root+'art').filter(f=>f.endsWith('.webp')&&f!=='shaft.webp').map(f=>[f.slice(0,-5),data('art/'+f)]))
 const css=read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>'url('+data(p)+')')
-const modules=['lib/icons','engine','share','save','haze','audio','briefings','interlude','view','input','briefing','film','editor','proben','help','app']
+const modules=['lib/icons','engine','share','save','qr','karte','stand','haze','audio','briefings','interlude','view','input','briefing','film','editor','proben','help','app']
 const sounds=Object.fromEntries(['sfx','musik','stimme'].flatMap(d=>readdirSync(root+'klang/'+d).map(f=>[d+'/'+f,readFileSync(root+'klang/'+d+'/'+f).toString('base64')])))
 const movies=Object.fromEntries(Object.entries(films)
   .map(([id,f])=>[id,f.source.split('?')[0]])
@@ -27,6 +27,7 @@ for(const file of modules){
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')
     .replace("'art/hero1.webp'",'assets.hero1').replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
+    .replace("'art/icon-512.png'",()=>"'"+data('art/icon-512.png')+"'")
     .replace('src="logo.svg?v=2"', 'src="'+data('logo.svg')+'"')
   if(src.includes('export default '))exports.push('default:defaultExport')
   js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'

@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.16.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.17.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.16.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.17.0). Vanilla ES modules, no build step, no request to another host. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -127,7 +127,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The simulation in `engine.js` is deterministic and replays depend on it: a change of rules raises `RULES` and keeps the old behaviour for older numbers
 - The rendered models look clean, the backdrop is hazy: `age` in `view.js` and `haze.js` bring them together. Dirt must not hide the details of the models
 - The place is a station in space. Music: slow and wide like The Expanse, two themes that answer each other (piano climbs in fifths, cello comes down), recorded instruments; the first score was rejected as too much James Bond, its theme lives on in the menu (`menue.py`: slow, no swing, no walking bass). The air of the station must never sound even: `breathe` and `creak` in `audio.js`
-- Vera is a machine that gives orders, no friendly drone: her own dark head with one amber optic, seen through a bad camera, heard through a radio, short exact statements without courtesies
+- Vera is a machine that gives orders, no friendly drone: her own dark head with one amber optic, seen through a bad camera, heard through a radio, short exact statements without courtesies. Her window is a small metal monitor without a heading (she says her name herself), but as soon as something happens in her picture it grows to at least 180 px, on every phone too: these small scenes are the fun of it
 - Lights in the floor are worn LED strips (`led` in `view.js`), never even vector lines. What does not shine cannot be switched: a dark corner (`H`) is painted, not lit
 - Guards notice within a third of a second, near ones faster; the cloak has one charge and only a data core refills it (asked for: the game was too easy). Every mission must be solvable without the cloak, checked by `tests/play.mjs`
 - The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`)
@@ -182,10 +182,11 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - A quick swipe is exactly one field, a finger that stays flies on (`holding` in `app.js`)
 - Safari on the iPad ends the full screen at every quick swipe down and no page can prevent it: the game pauses and offers the way back and the home screen. The save goes there as a code, see `save.js`
 - The save as a code (`save.js`, asked for): "Missionen", "Spielstand" shows it, copies it, makes a link and takes one in. Short enough to be typed (`STAND-7K3M-…`, with a check sign), it only ever adds. One bit per name in `kept`: only append, never reorder, a new film fills a free place in `early`. Old codes (`STAND.…`) still work
+- The save must survive Safari emptying `localStorage` (`stand.js`, asked for): the browser is asked to keep it, the address carries it (`#STAND-…`, not in trial levels, not in the single file), and a card (`karte.js`, own QR code in `qr.js`) can be kept as a picture. A save in the address is never added silently: nobody can know whether it is the own one or a friend's, so whoever has less is asked, whoever has the same or more notices nothing. The card is offered unasked only after the films of missions 3, 6 and 11, once each (`karten`), never more
 - The missions are a map of tiles that has to fit on one screen without scrolling, also with 20 missions on an iPad. A film sits as a small button between the tiles where it belongs in the story; where there is none, or one that is not open yet, only an arrow: nothing is given away. The intro has its own button at the top. A mission with a harder version has a switch along the lower edge of its tile (`toggle` in `app.js`, asked for): a tap there only changes the version, the rest of the tile opens the chosen one. The mark at the top belongs to the normal version, the one on the switch to the harder one
 - On a phone only one small line (cores, switches, key) stays at the top while flying. Safari on the iPhone has no full screen: the button explains the home screen instead (`phone` in `app.js`, `manifest.json`)
 
-**Testing:** `node pocket-heist-2/tests/play.mjs`, `node pocket-heist-2/tests/story.mjs` (films, save code, voice files) and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
+**Testing:** `node pocket-heist-2/tests/play.mjs`, `node pocket-heist-2/tests/story.mjs` (films, save code, voice files) and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events), `node pocket-heist-2/tests/radio.mjs <address>` (her window in eleven sizes) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 
 ### Multiplication Troll Game
 
