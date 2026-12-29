@@ -114,7 +114,7 @@ export const scenes={
   anruf:{name:'Anruf',met:m=>m.call,room:room('.......','...S...','.......','...5...','.......','.......'),do:[[96,g=>{g.guards[0].asleep=g.tick}]],end:330,pose:60,
     hand:(s,n)=>[press(n,60,middle(s,'.wahl'))],
     prop:()=>'<div class="wahl"><b>6</b><small>Wache</small></div>',each(s,g,n){lit(s,'.wahl',n>58&&n<80)},
-    text:'Klappt eine Mission dreimal nicht, kann Vera eine Wache anrufen: Taste 6 auf ihrem Telefon. Die Wache schläft dann, bis du die Mission geschafft hast. Du darfst auch Nein sagen.'},
+    text:'Klappt eine Mission dreimal nicht, kann Vera eine Wache anrufen: Taste 6 auf ihrem Telefon. Sie schläft, bis du gewonnen hast. Du darfst auch Nein sagen. In manchen schweren Missionen geht keine Wache ran.'},
   schwer:{name:'Schwer',met:m=>m.hard,end:260,pose:150,
     hand:(s,n)=>[press(n,60,middle(s,'.strip')),press(n,190,middle(s,'.strip'))],
     prop:(i,m)=>'<div class="two tile"><span class="go"><b>'+String(m.hard).padStart(2,'0')+'</b><span>'+missions[m.hard-1].name+'</span></span><span class="strip"><i></i>schwer</span></div>',
@@ -257,7 +257,10 @@ class Stage{
     while(this.n<this.scene.pose)this.advance()
     settle();this.draw(.4)
   }
-  free(){for(const c of [this.canvas,this.pane,this.view?.floor,...this.shots||[]])if(c)c.width=c.height=0}
+  free(){ // can be shown again afterwards
+    for(const c of [this.canvas,this.pane,this.view?.floor,...this.shots||[]])if(c)c.width=c.height=0
+    this.id=this.view=this.pane=this.level=this.screen=null;this.shots=[];this.W=this.seen=0
+  }
 }
 class Scene extends View{ // the view of the game on a small canvas, without what belongs to a whole screen
   constructor(stage){super(stage.canvas,{addEventListener(){},getContext(){return null}});this.haze={load(){},draw:(v,t,dt)=>mist(v,t,dt)}}
@@ -283,33 +286,33 @@ const HAND='<i class="hand"><svg viewBox="0 0 40 64" aria-hidden="true">'+(mouse
 export function guide(box,met,draw,at=[]){
   glyph=draw
   const text=s=>typeof s.text==='function'?s.text(met):s.text
+  const words=s=>(s.steps?'<ol>'+s.steps.map(l=>'<li>'+l.replace(/^[^:]+:/,'<b>$&</b>')+'</li>').join('')+'</ol>':'')+(text(s)?'<p>'+text(s)+'</p>':'')
   const list=cards.map(([id,tab,title,all])=>({id,tab,title,all:all.filter(k=>!scenes[k].met||scenes[k].met(met))}))
-  const slide=(c,i)=>'<section aria-label="'+c.title+'"><figure>'+'<canvas aria-hidden="true"></canvas><div class="props" aria-hidden="true"></div>'+HAND+HAND+'</figure><div class="words"><div class="head">'+
-    '<button data-id="karte-'+(i-1)+'" class="icon clean" aria-label="Vorige Karte"'+(i?'':' disabled')+'>'+draw('arrow-left')+'</button><h3>'+(c.id==='raum'?'<span class="all">'+c.title+'</span><span class="one"></span>':c.title)+'</h3><button data-id="karte-'+(i+1)+'" class="icon clean next" aria-label="Nächste Karte"'+(i<list.length-1?'':' disabled')+'>'+draw('arrow-left')+'</button></div>'+
-    (c.all.length>1?'<div class="themen'+(c.id==='raum'?' signs':'')+'" role="group">'+c.all.map(k=>'<button data-id="thema-'+k+'" aria-pressed="false" aria-label="'+scenes[k].name+'">'+(scenes[k].sign?draw(scenes[k].sign):'')+'<span>'+scenes[k].name+'</span></button>').join('')+'</div>':'')+'<div class="text" aria-live="polite"></div></div></section>'
-  box.innerHTML='<div class="cards">'+list.map(slide).join('')+'</div><div class="tabs" role="group" aria-label="Themen">'+list.map((c,i)=>'<button data-id="karte-'+i+'"'+(c.id==='zuzweit'?' class="apart"':'')+'>'+c.tab+'</button>').join('')+'</div>'
+  const pages=list.flatMap((c,card)=>c.all.map(k=>({c,card,k}))) // every subject is a page of its own: whoever only goes on misses nothing
+  const slide=({c,k:id},i)=>'<section aria-label="'+c.title+(c.all.length>1?': '+scenes[id].name:'')+'"><figure>'+'<canvas aria-hidden="true"></canvas><div class="props" aria-hidden="true"></div>'+HAND+HAND+'</figure><div class="words"><div class="head">'+
+    '<button data-id="seite-'+(i-1)+'" class="icon clean" aria-label="Zurück"'+(i?'':' disabled')+'>'+draw('arrow-left')+'</button><h3>'+(c.id==='raum'?'<span class="all">'+c.title+'</span><span class="one">'+scenes[id].name+'</span>':c.title)+'</h3><button data-id="seite-'+(i+1)+'" class="icon clean next" aria-label="Weiter"'+(i<pages.length-1?'':' disabled')+'>'+draw('arrow-left')+'</button></div>'+
+    (c.all.length>1?'<div class="themen'+(c.id==='raum'?' signs':'')+'" role="group">'+c.all.map(k=>'<button data-id="thema-'+k+'" aria-pressed="'+(k===id)+'" aria-label="'+scenes[k].name+'">'+(scenes[k].sign?draw(scenes[k].sign):'')+'<span>'+scenes[k].name+'</span></button>').join('')+'</div>':'')+'<div class="text">'+words(scenes[id])+'</div></div></section>'
+  box.innerHTML='<div class="cards">'+pages.map(slide).join('')+'</div><div class="tabs" role="group" aria-label="Themen">'+list.map((c,i)=>'<button data-id="karte-'+i+'"'+(c.id==='zuzweit'?' class="apart"':'')+'>'+c.tab+'</button>').join('')+'</div>'
   const track=box.querySelector('.cards'),slides=[...track.children],tabs=[...box.querySelectorAll('.tabs button')]
   const stages=slides.map(s=>new Stage(s.querySelector('figure'),met))
   let now=-1,on=true,last=0,acc=0,aim=null
   const was=settle()
-  function topic(i,k){
-    const s=scenes[k],slide=slides[i],one=slide.querySelector('.one');stages[i].told=undefined;if(one)one.textContent=s.name
-    slide.querySelector('.text').innerHTML=(s.steps?'<ol>'+s.steps.map(l=>'<li>'+l.replace(/^[^:]+:/,'<b>$&</b>')+'</li>').join('')+'</ol>':'')+(text(s)?'<p>'+text(s)+'</p>':'')
-    slide.querySelectorAll('.themen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==='thema-'+k))
-    const b=slide.querySelector('.themen [aria-pressed=true]'),row=b?.parentNode;if(row&&row.scrollWidth>row.clientWidth)row.scrollLeft=b.offsetLeft-row.offsetLeft-(row.clientWidth-b.offsetWidth)/2
-    stages[i].size();stages[i].show(k)
-  }
+  const middle=(row,e)=>{if(row&&row.scrollWidth>row.clientWidth)row.scrollLeft=e.offsetLeft-row.offsetLeft-(row.clientWidth-e.offsetWidth)/2}
+  function ready(i){const s=stages[i];if(s.id)return;s.size();s.show(pages[i].k)}
+  function rest(i){if(!stages[i]||stages[i].seen)return;stages[i].seen=true;const r=settle();ready(i);stages[i].pose();settle(r)} // stands still beside the page that is seen
   function open(i){
     if(i===now)return
     now=i;last=0
-    slides.forEach((s,k)=>s.inert=k!==i);tabs.forEach((t,k)=>t.setAttribute('aria-current',k===i))
-    const row=tabs[i].parentNode;if(row.scrollWidth>row.clientWidth)row.scrollLeft=tabs[i].offsetLeft-row.offsetLeft-(row.clientWidth-tabs[i].offsetWidth)/2
-    settle();stages[i].begin();stages[i].size();still.matches?stages[i].pose():stages[i].draw(0)
-    for(const k of [i+1,i-1])if(stages[k]&&!stages[k].seen)setTimeout(()=>{if(on&&now===i&&!stages[k].seen){stages[k].seen=true;stages[k].size();const r=settle();stages[k].pose();settle(r)}},k>i?250:500)
+    slides.forEach((s,k)=>s.inert=k!==i);tabs.forEach((t,k)=>t.setAttribute('aria-current',k===pages[i].card))
+    const tab=tabs[pages[i].card],row=slides[i].querySelector('.themen');middle(tab.parentNode,tab);middle(row,row?.querySelector('[aria-pressed=true]'))
+    stages.forEach((s,k)=>{if(Math.abs(k-i)>2&&s.id)s.free()}) // only a few pictures at a time, a tablet has little memory for them
+    settle();ready(i);stages[i].begin();stages[i].size();still.matches?stages[i].pose():stages[i].draw(0)
+    for(const k of [i+1,i-1])setTimeout(()=>{if(on&&now===i)rest(k)},k>i?250:500)
     stages[i].seen=true
   }
   function turn(i,smooth=true){
     if(!slides[i])return
+    if(Math.abs(i-now)>2)smooth=false // not past a dozen pages
     aim=i;track.scrollTo({left:slides[i].offsetLeft-slides[0].offsetLeft,behavior:smooth&&!still.matches?'smooth':'instant'});open(i)
   }
   track.addEventListener('scroll',()=>{
@@ -327,8 +330,9 @@ export function guide(box,met,draw,at=[]){
   },{passive:true})
   box.addEventListener('click',e=>{
     const id=e.target.closest('button')?.dataset.id||''
-    if(id.startsWith('karte-')){const inside=e.target.closest('section'),next=id.slice(6)>now;turn(+id.slice(6));if(inside)(slides[now].querySelector(next?'.next:enabled':'.icon:enabled')||slides[now].querySelector('.icon:enabled')).focus({preventScroll:true})}
-    if(id.startsWith('thema-')){const i=now;topic(i,id.slice(6));settle();if(still.matches)stages[i].pose()}
+    if(id.startsWith('karte-'))turn(pages.findIndex(p=>p.card===+id.slice(6)))
+    if(id.startsWith('seite-')){const next=id.slice(6)>now;turn(+id.slice(6));(slides[now].querySelector(next?'.next:enabled':'.icon:enabled')||slides[now].querySelector('.icon:enabled')).focus({preventScroll:true})}
+    if(id.startsWith('thema-')){turn(pages.findIndex(p=>p.k===id.slice(6)));slides[now].querySelector('[aria-pressed=true]').focus({preventScroll:true})}
   })
   const alive=()=>box.isConnected&&box.closest('dialog').open
   function key(e){
@@ -337,13 +341,17 @@ export function guide(box,met,draw,at=[]){
     if(d&&slides[now+d]){e.preventDefault();turn(now+d)}
   }
   window.addEventListener('keydown',key)
-  const watch=new ResizeObserver(()=>{if(on){turn(now,false);stages.forEach((s,i)=>{s.seen=i===now;if(i===now){s.size();if(still.matches)s.pose()}});for(const k of [now+1,now-1])if(stages[k]){stages[k].size();const r=settle();stages[k].pose();settle(r)}}})
-  const first=Math.max(0,list.findIndex(c=>c.id===at[0]))
-  list.forEach((c,i)=>topic(i,i===first&&c.all.includes(at[1])?at[1]:c.all.at(c.id==='raum'?-1:0)))
+  const watch=new ResizeObserver(()=>{
+    if(!on)return
+    turn(now,false);stages.forEach((s,i)=>s.seen=i===now)
+    stages[now].size();if(still.matches)stages[now].pose()
+    for(const k of [now+1,now-1])if(stages[k]?.id){stages[k].size();rest(k)}
+  })
+  const first=Math.max(0,pages.findIndex(p=>p.k===at[1]&&p.c.id===at[0]),pages.findIndex(p=>p.c.id===at[0]))
   turn(first,false);watch.observe(track)
   function frame(t){
     if(!alive()){ // closed: nothing goes on behind it
-      on=false;watch.disconnect();window.removeEventListener('keydown',key);stages.forEach(s=>s.free());settle(was)
+      on=false;watch.disconnect();window.removeEventListener('keydown',key);stages.forEach(s=>s.id&&s.free());settle(was)
       air?.gl?.getExtension('WEBGL_lose_context')?.loseContext();air=undefined
       return
     }
@@ -355,5 +363,5 @@ export function guide(box,met,draw,at=[]){
     s.draw(dt)
   }
   requestAnimationFrame(frame)
-  if(window.heist)window.heist.guide=()=>({now,cards:list.map(c=>c.all),n:stages[now].n,on})
+  if(window.heist)window.heist.guide=()=>({now,card:pages[now].card,topic:pages[now].k,pages:pages.map(p=>p.k),cards:list.map(c=>c.all),n:stages[now].n,on})
 }

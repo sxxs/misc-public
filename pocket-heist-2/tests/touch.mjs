@@ -560,18 +560,23 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
     const all=(await state(page)).cards;assert.equal(all.length,7);assert.deepEqual(all.at(-1),['zuzweit','bauen']);assert(all.flat().includes('zwei'))
     const box=await (await page.$('.cards section figure')).boundingBox(),y=box.y+box.height/2,swipe=async d=>{
       const x=box.x+box.width*(d>0?.8:.2);await touch('touchStart',[x,y]);for(let i=1;i<=8;i++){await touch('touchMove',[x-d*box.width*.075*i,y]);await wait(page,16)}await touch('touchEnd')}
-    await swipe(1);await arrives(page,1);await swipe(1);await arrives(page,2);await swipe(-1);await arrives(page,1)
+    await swipe(1);await arrives(page,1);await swipe(1);await arrives(page,2);await swipe(1);await arrives(page,3);assert.equal((await state(page)).topic,'ecke','swiping leaves no subject out');await swipe(-1);await arrives(page,2);await swipe(-1);await arrives(page,1)
     await page.tap('.cards section:nth-child(2) .next');await arrives(page,2);await page.keyboard.press('ArrowRight');await arrives(page,3);await page.keyboard.press('ArrowLeft');await arrives(page,2)
+    if(w===390){ // the arrow alone leads through everything, and back again
+      const {pages}=await state(page);assert.deepEqual(pages,all.flat());await page.tap('.tabs [data-id=karte-0]');await arrives(page,0)
+      for(let n=1;n<pages.length;n++){await page.tap('.cards section:nth-child('+n+') .next');await arrives(page,n);const s=await state(page);assert.equal(s.topic,pages[n]);assert(all[s.card].includes(s.topic));assert(await page.evaluate(n=>[...document.querySelectorAll('.cards canvas')].filter(c=>c.width&&c.width!==300).length<=6&&document.querySelectorAll('.cards section')[n].querySelector('canvas').width>0,n),'picture '+n)}
+      assert(await page.isDisabled('.cards section:nth-child('+pages.length+') .next'));await page.keyboard.press('ArrowLeft');await arrives(page,pages.length-2)
+    }
     for(let i=0;i<7;i++){
-      await page.tap('.tabs [data-id=karte-'+i+']');await arrives(page,i)
-      for(const k of all[i]){
-        if(all[i].length>1)await page.tap('.cards section:nth-child('+(i+1)+') [data-id=thema-'+k+']')
+      await page.tap('.tabs [data-id=karte-'+i+']');const first=all.flat().indexOf(all[i][0]);await arrives(page,first)
+      for(const [j,k] of all[i].entries()){
+        const n=first+j;if(j){await page.tap('.cards section:nth-child('+n+') [data-id=thema-'+k+']');await arrives(page,n)}
         const m=await page.evaluate(i=>{
           const d=document.querySelector('dialog'),s=document.querySelectorAll('.cards section')[i],r=s.getBoundingClientRect(),t=document.querySelector('.cards').getBoundingClientRect(),e=d.getBoundingClientRect()
-          return {down:d.scrollHeight-d.clientHeight,side:d.scrollWidth-d.clientWidth,cut:s.querySelector('.text').getBoundingClientRect().bottom-t.bottom,off:Math.abs(r.left-t.left),out:e.bottom-innerHeight,head:e.top,
+          return {down:d.scrollHeight-d.clientHeight,side:d.scrollWidth-d.clientWidth,cut:s.querySelector('.text').getBoundingClientRect().bottom-t.bottom,off:Math.abs(r.left-t.left),out:e.bottom-innerHeight,head:e.top,on:s.querySelector('[aria-pressed=true]')?.dataset.id,
             small:[...d.querySelectorAll('.head button,.themen button,.tabs button,.close')].filter(b=>b.offsetHeight<44||b.offsetWidth<44).length,words:s.querySelector('.text').textContent.split(/\s+/).length}
-        },i)
-        assert(m.down<=(h===568?60:0)&&m.side<=0&&m.cut<1&&m.off<3&&m.out<=0&&m.head>=0&&!m.small,[w,h,k]+' '+JSON.stringify(m));assert(m.words<=37,k+' '+m.words)
+        },n)
+        assert(all[i].length<2||m.on==='thema-'+k);assert(m.down<=(h===568?60:0)&&m.side<=0&&m.cut<1&&m.off<3&&m.out<=0&&m.head>=0&&!m.small,[w,h,k]+' '+JSON.stringify(m));assert(m.words<=37,k+' '+m.words)
       }
     }
     await picture('hilfe'+w);await page.tap('dialog [data-id=close]');await wait(page,300);assert.equal((await state(page)).on,false,'nothing goes on behind a closed dialog')
@@ -583,12 +588,12 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
   assert.doesNotMatch(await page.textContent('dialog'),/Schlüssel|Köder|Rücken|Umschalten|Zahlentor|Anruf/);await page.tap('dialog [data-id=close]')
   await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>5,'playing')
   await page.evaluate(()=>{const g=window.heist.game(),t=g.objects.find(o=>o.t==='T');for(const b of g.guards)b.asleep=-600;Object.assign(g.player,{x:t.x-1,y:t.y+1});document.querySelector('[data-id=help]').click()})
-  await arrives(page,4);const {tick}=await see();await wait(page,500);assert.equal((await see()).tick,tick,'the mission waits')
+  await arrives(page,5);const {tick}=await see();await wait(page,500);assert.equal((await see()).tick,tick,'the mission waits')
   await page.tap('dialog [data-id=close]');await until(s=>s.tick>tick,'goes on');assert.equal(await page.evaluate(()=>window.heist.view.ring),1)
   // Straight to the last card, without having seen the others: from the editor, and from the first card.
-  await page.tap('[data-id=editor]');await page.evaluate(()=>document.querySelector('[data-id=draft],[data-id=current]')?.click());await page.waitForSelector('.tools');await page.tap('[data-id=help]');await arrives(page,6)
-  assert.equal(await page.getAttribute('[data-id=thema-bauen]','aria-pressed'),'true');const {n}=await state(page);await wait(page,400);assert((await state(page)).n!==n,'the picture moves');await page.tap('dialog [data-id=close]')
-  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,6)
+  await page.tap('[data-id=editor]');await page.evaluate(()=>document.querySelector('[data-id=draft],[data-id=current]')?.click());await page.waitForSelector('.tools');await page.tap('[data-id=help]');await arrives(page,8)
+  assert.equal(await page.evaluate(()=>window.heist.guide().topic),'bauen');const {n}=await state(page);await wait(page,400);assert((await state(page)).n!==n,'the picture moves');await page.tap('dialog [data-id=close]')
+  await page.reload();await page.waitForFunction(()=>window.heist);await page.tap('[data-id=help]');await page.tap('.tabs [data-id=karte-6]');await arrives(page,7)
   // The small scenes obey the rules: nobody is caught in them, and what they show does happen.
   const ends=await page.evaluate(async()=>{
     const {scenes}=await import('./help.js'),{create,step,positionGuards}=await import('./engine.js'),out={}
@@ -608,8 +613,8 @@ async function guide(){ // the help: cards to swipe, small live pictures, nothin
   for(const [k,e] of Object.entries(ends))assert(!e.includes('caught')&&!e.includes('trap')&&(k==='entdeckt'||!e.includes('alert')),k+' '+e)
   for(const [k,e] of [['ziel','win'],['kiste','collect'],['ecke','collect'],['entdeckt','wary'],['tarnung','cloak'],['tarnung','collect'],['strom','collect'],['schalter','open'],['koeder','lure'],['koeder','collect'],['pin','open'],['schluessel','plug'],['schluessel','collect'],['ruecken','drain'],['zwei','win'],['zuzweit','win']])assert(ends[k].includes(e),k+' '+e+' '+ends[k])
   // The moment somebody is recognised is large enough to be seen, inside the picture. The tools never cover the drone.
-  await page.tap('.tabs [data-id=karte-2]');await arrives(page,2);await page.tap('[data-id=thema-entdeckt]');await page.waitForFunction(()=>window.heist.guide().n>=43&&window.heist.guide().n<60,null,{polling:16})
-  const bar=await page.evaluate(()=>{const b=document.querySelector('.balken'),r=b.getBoundingClientRect(),f=b.closest('figure').getBoundingClientRect();return {w:r.width,full:b.firstChild.offsetWidth/b.clientWidth,seen:+b.style.opacity,inside:r.top>f.top&&r.left>f.left&&r.right<f.right}})
+  await page.tap('.tabs [data-id=karte-2]');await arrives(page,2);await page.tap('.cards section:nth-child(3) [data-id=thema-entdeckt]');await page.waitForFunction(()=>window.heist.guide().n>=43&&window.heist.guide().n<60,null,{polling:16})
+  const bar=await page.evaluate(()=>{const b=[...document.querySelectorAll('.balken')].find(b=>!b.closest('section').inert),r=b.getBoundingClientRect(),f=b.closest('figure').getBoundingClientRect();return {w:r.width,full:b.firstChild.offsetWidth/b.clientWidth,seen:+b.style.opacity,inside:r.top>f.top&&r.left>f.left&&r.right<f.right}})
   assert(bar.w>=90&&bar.full>.6&&bar.seen&&bar.inside,JSON.stringify(bar));await page.tap('dialog [data-id=close]')
   // Passing on a level: the link is the golden button, the code comes after it, and what is shared is the link.
   for(const can of [true,false]){
