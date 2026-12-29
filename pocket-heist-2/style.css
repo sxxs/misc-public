@@ -247,7 +247,7 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .flying .objective strong{font-size:12px;margin:0}.flying .objective svg{width:14px;height:14px}
   .flying #cores.done~.exit{font-size:12px}
 }
-@media(max-height:530px) and (orientation:landscape){.flying{--head:0px}.flying header{display:none}}
+@media(max-height:530px) and (orientation:landscape){.flying{--head:0px}.flying header{display:none}.flying #toast{bottom:62px}}
 /* The overview of all missions. */
 dialog:has(.map){width:min(900px,96vw)}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px 0}

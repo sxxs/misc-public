@@ -76,7 +76,7 @@ async function signal(){
     g.giver={...g.player};g.awake=g.tick-300;g.alarm=39
   })
   await page.waitForSelector('dialog[open] [data-id=retry]')
-  assert.match(await page.textContent('dialog'),/zu nah an die wartende Drohne/)
+  assert.match(await page.textContent('dialog'),/zu nah an die wartende Drohne/);await page.waitForTimeout(300);await picture('wartende')
   await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
   assert.deepEqual(errors,[]);console.log('signal ok')
 }
@@ -227,7 +227,7 @@ async function other(){ // a harder version with a map of its own gives way to t
 }
 async function hint(){ // 90 seconds of flying without anything new, over all tries: a hint on the radio, another one later, both again in the pause menu
   for(const [w,h] of [[1180,820],[390,844],[844,390]]){
-    const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast')
+    const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast .radio')
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     await page.tap('[data-id=pause]');assert(!await page.$('dialog [data-id=tip]'),'none yet');await page.tap('dialog .stack [data-id=close]')
     await late(60);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>60&&t<70);await page.waitForTimeout(700)
@@ -235,10 +235,11 @@ async function hint(){ // 90 seconds of flying without anything new, over all tr
     await late(89.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
     await page.waitForFunction(()=>/Vera:.*blaue/i.test(document.querySelector('#toast').textContent),null,{timeout:20000});await page.waitForTimeout(700);await picture('tipp'+w)
     const a=(await see()).tick;await page.waitForTimeout(300);assert((await see()).tick>a,'the game goes on')
+    await page.evaluate(()=>{window.heist.game().charge=0});await page.tap('#cloak');await page.waitForTimeout(200);assert.match(await page.textContent('#toast .hint'),/^Tarnung leer/);assert.match(await said(),/^Vera/,'both can be read');await picture('zweizeilig'+w)
     const [box,...bars]=await page.evaluate(()=>['#toast','[data-id=pause]','[data-id=retry]','[data-id=restart]','[data-id=cloak]'].map(q=>document.querySelector(q)?.getBoundingClientRect()).filter(r=>r?.width).map(r=>[r.left,r.top,r.right,r.bottom]))
     assert(box[0]>=0&&box[2]<=w&&box[3]<=h,'the hint is on the screen');for(const b of bars)assert(box[2]<=b[0]||b[2]<=box[0]||box[3]<=b[1]||b[3]<=box[1],'covers a button at '+w)
     const first=await said();await page.waitForFunction(()=>!document.querySelector('#toast').textContent,null,{timeout:25000})
-    await late(89.9);await page.waitForFunction(()=>/^Vera/.test(document.querySelector('#toast').textContent),null,{timeout:20000});assert.notEqual(await said(),first)
+    await late(89.9);await page.waitForSelector('#toast .radio',{timeout:20000});assert.notEqual(await said(),first)
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=tip]');await page.waitForTimeout(300);assert.equal(await page.textContent('#tip'),await said());await picture('tipp-pause'+w)
     assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1||d.scrollHeight<=innerHeight}),'fits '+w)
     await page.tap('dialog [data-id=tip]');assert.equal(await page.textContent('#tip'),first);await page.tap('dialog .stack [data-id=close]')
