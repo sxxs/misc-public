@@ -81,9 +81,11 @@ export function scope(canvas,game){
   // Change the direction of focus travel on each look, never the positions.
   const angle=Math.random()*Math.PI*2
   const dots=lens.points.map(([x,y])=>[x,y,((x-480)*Math.cos(angle)+(y-250)*Math.sin(angle))/480])
+  ctx.drawImage(plate,0,0)
   let done=false
   return progress=>{
     if(done)return
+    if(!canvas.hasAttribute('aria-label'))canvas.setAttribute('aria-label',game.total+' gelbe Kerne')
     if(still)progress=1
     done=progress===1
     ctx.drawImage(plate,0,0)

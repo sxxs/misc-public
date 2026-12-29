@@ -18,6 +18,9 @@ export function scan(dialog,game,{take,index,from}){
   fetchVoice(id)
   // The lens motor precedes speech. The latch goes in the quiet tail.
   sound(Math.random()<.5?'dreh1':'dreh2',{volume:.28,rate:1.32})
+  // During “Sie sind weg” there is nothing to see yet. The next room's
+  // cores appear with the new request, even with reduced motion or no audio.
+  const reveal=id==='s2'?lines[index+1].at-from+.45:0
   const lock=time-from+.55
   let t=0,spoken=false,latched=false
   // Leave enough reading time on short final lines, even with sound off.
@@ -31,7 +34,7 @@ export function scan(dialog,game,{take,index,from}){
       if(!spoken&&t>=.35&&at<time&&audioEnabled())spoken=speak(id,at)
       while(lines[index+1]?.at<=at)index++
       if(caption.textContent!==lines[index].text)caption.textContent=lines[index].text
-      draw(Math.min(1,t/lock))
+      if(t>=reveal)draw(Math.min(1,(t-reveal)/(lock-reveal)))
       if(!latched&&t>=lock){
         latched=true
         sound('setzen',{volume:.13,rate:1.17})

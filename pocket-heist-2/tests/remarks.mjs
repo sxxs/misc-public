@@ -29,13 +29,27 @@ try{
     await page.tap('dialog [data-id=mission-'+n+']')
     assert.equal(await page.evaluate(()=>window.heist().mode),'preview')
     if(scans[n]){
-      assert.match(await page.textContent('.locator p'),scans[n])
+      // A caption is the only visible text. The skip control still has an accessible name.
+      const line=await page.textContent('.locator p')
+      assert.match(line,scans[n])
+      assert.equal((await page.innerText('.locator')).trim(),line)
+      assert(await page.getByRole('button',{name:'Überspringen',exact:true}).isVisible())
       assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}))
       if(n===1)await page.waitForFunction(()=>window.heist().voice>.02)
       if(process.argv[3]&&n<=2){
         await page.waitForTimeout(750)
         await page.screenshot({path:process.argv[3]+'/ortung'+n+'.png'})
       }
+      if(n===2){
+        const yellow=()=>{
+          const c=document.querySelector('.scope canvas')
+          return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===0&&v>165)
+        }
+        assert(!await page.evaluate(yellow))
+        await page.waitForFunction(()=>document.querySelector('.locator p')?.textContent.includes('Nur noch drei'))
+        await page.waitForFunction(yellow,null,{polling:100,timeout:3000})
+      }
+      assert.equal(await page.getAttribute('.scope canvas','aria-label'),await page.evaluate(()=>window.heist.game().total+' gelbe Kerne'))
       if(n===2)await page.keyboard.press('Escape')
       if(n>2)await page.tap('.locator button')
       await page.waitForSelector('dialog[open]',{state:'hidden',timeout:8500})

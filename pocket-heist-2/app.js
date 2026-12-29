@@ -138,8 +138,13 @@ function hide(){
   dialog.close();modal='';keys=[];push=[]
 }
 function show(id,label,title,html,close=true){
+  present(id,(close?btn('close','x','Schließen','','close clean'):'')+'<div class="overline">'+label+'</div><h2>'+esc(title)+'</h2>'+html)
+}
+function present(id,html,name){
+  if(name)dialog.setAttribute('aria-label',name)
+  else dialog.removeAttribute('aria-label')
   modal=id;keys=[];push=[];input.stop()
-  dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<div class="overline">'+label+'</div><h2>'+esc(title)+'</h2>'+html
+  dialog.innerHTML=html
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
@@ -395,10 +400,8 @@ function locate(n){
   const cue=signal(n)
   if(!cue||Object.values(films).some(f=>f.after===n-1))return
   dialog.classList.add('locator')
-  show('scan','Veras Wärmesucher','Mission '+pad(n+1)+' · '+level.name,
-    '<div class="scope"><canvas width="960" height="500" role="img" aria-label="'+g.total+' gelbe Kerne"></canvas></div>'+
-    '<div class="overline">Vera · Funk'+(n===2?' · Kasten leer':n===9?' · Zwei Wachen':'')+'</div><p role="status"></p>'+
-    btn('close','fast-forward','Ortung überspringen','Überspringen','clean small'),false)
+  present('scan','<div class="scope"><canvas width="960" height="500" role="img"></canvas></div>'+
+    '<p role="status"></p><button class="clean icon" data-id="close" aria-label="Überspringen">'+icon('fast-forward')+'</button>','Veras Wärmesucher')
   search=scan(dialog,g,cue)
   search.step(0)
 }
