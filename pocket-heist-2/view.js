@@ -440,7 +440,7 @@ function puddles(g,{left,top,w,h},list,lights){
   c=main
   c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
 }
-function vision(g,p){
+function vision(g,p,hold){ // hold: this one has just caught somebody
   const last=p.asleep?1-(g.tick-p.asleep)/20:1 // the cone dies away with the red light
   if(last<=0)return
   const pts=[],[x,y]=iso(p.cx,p.cy)
@@ -457,7 +457,14 @@ function vision(g,p){
   const beam=c.createLinearGradient(x,y-40,x,y+55)
   beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
   path([[x,y-39],...pts]);fill(beam)
+  if(hold){
+    const t=hold.t,k=soft(since(t,0,.09))*(quiet.matches?1:1+.8*(1-since(t,.09,.3)))
+    const f=c.createRadialGradient(x,y,0,x,y,330);f.addColorStop(0,'#ff6a4a');f.addColorStop(.7,'#ff302a99');f.addColorStop(1,'#ff302a66')
+    c.globalAlpha=.42*k;path([[x,y],...pts]);fill(f);c.globalAlpha=Math.min(1,.8*k);path([[x,y],...pts]);stroke('#ff9a86',2.4)
+    c.globalAlpha=1;flare(x,y-35,red,1.5*k)
+  }
   c.restore()
+  return [[x,y],...pts]
 }
 function core(x,y,t){
   const z=y-39+4*sin(t*2.7+x)
@@ -645,6 +652,13 @@ function pad(g,p,x,y,time){
     }
   }
 }
+// The ring under the drone shows the charge of the cloak. 1: full, 0 and below: dark. It begins to light up again a
+// moment after the core was taken, when the core has arrived.
+let ring6=1,flying=[],seized=null // cores on their way from the floor, and the drone that was just caught
+function charging(g,dt){
+  const ready=!g.cloak&&(g.level.cloak===false||(g.rules>2?g.charge:!g.cool))
+  ring6=ready?Math.min(1,ring6+dt/.4):-.5
+}
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const z=y-15+sin(time*2.4+p.x)*3.2-(hero?lift:0)
@@ -652,14 +666,15 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
   glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
     const other=p.drone!==g.player,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
-    if(other)oval(x,y,34,17,null,cyan+'55',1.6)
+    if(seized===p.drone){oval(x,y,43,21,red+'26');led('o',x,y,43,red,3,time,1.1);glow(x,y,90,58,red,.4)}
+    else if(other)oval(x,y,34,17,null,cyan+'55',1.6)
     else{
       oval(x,y,43,21,cyan+'12');glow(x,y,90,58,cyan,.34)
-      if(g.cloak){ // the ring falls into six pieces that go out one after the other
-        const left=Math.ceil(6*g.cloak/cloakTime(g))
-        led('o',x,y,43,cyan,3,time,.16)
+      if(g.cloak||ring6<1){ // the ring falls into six pieces that go out one after the other, and come back like that
+        const n=g.cloak?Math.ceil(6*g.cloak/cloakTime(g)):Math.max(0,Math.ceil(6*ring6)),from=g.cloak?6-n:0
+        led('o',x,y,43,cyan,3,time,g.cloak?.16:.24)
         c.save();c.beginPath()
-        for(let j=6-left;j<6;j++){const a=(j/6-.25)*tau+.09;c.moveTo(x,y);c.ellipse(x,y,86,43,0,a,a+tau/6-.18);c.closePath()}
+        for(let j=from;j<from+n;j++){const a=(j/6-.25)*tau+.09;c.moveTo(x,y);c.ellipse(x,y,86,43,0,a,a+tau/6-.18);c.closePath()}
         c.clip();led('o',x,y,43,cyan,3,time,1.1);led('o',x,y,43,cyan,3,time,.7);c.restore()
       }else led('o',x,y,43,cyan,3,time,1.1)
     }
@@ -671,7 +686,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     c.globalAlpha=1
     if(cos(a)>-.2&&bright)glow(x-24*sin(a),z+hop-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     if(s<2.6)hook(x,z,since(s,1.6,.9),Math.min(3,Math.floor(Math.max(0,s-.25)/.2)),time)
-    for(let i=0,n=other?g.other.keys||0:g.keys;i<n;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,other?.7:.85) // what she carries with her
+    for(let i=0,n=(other?g.other.keys||0:g.keys)-flying.filter(f=>f.key&&f.drone===p.drone).length;i<n;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,other?.7:.85) // what she carries with her
     const h=z-97+(other?0:sin(time*3)*3)
     if(other&&far){path([[x-9,h],[x+9,h],[x,h+8]]);stroke('#a9f4ff',2)} // in the overview it has to be found too
     if(!other){
@@ -814,6 +829,54 @@ function leaps(g){
       glow(h,l,34,34,'#ff9d1e',.7);small(h,l,kind,1,1+.75*sin(k*Math.PI))
     }
   }
+}
+// A core from the floor leaps up and into the drone, a key to the place where it is carried. It counts already.
+function hops(g,dt){
+  flying=flying.filter(f=>{
+    f.u+=dt/.3
+    const keys=!f.key?0:f.drone===g.player?g.keys:g.other?.keys||0
+    if(f.key?f.u>=1||!keys:f.u>=1.7)return false
+    const [a,b]=iso(f.x,f.y),[p,q]=iso(f.drone.x,f.drone.y),n=b-(f.key?36:39),to=f.key?[p+26+keys*28,q-55]:[p,q-46]
+    if(f.u>=1){
+      const k=1-(f.u-1)/.7
+      c.globalAlpha=k;glow(...to,48*(1.8-k),36*(1.8-k),gold,.75);c.globalAlpha=1
+      return true
+    }
+    const at=v=>[a+(to[0]-a)*v,n+(to[1]-n)*v-(f.key?34:66)*4*v*(1-v)],[h,l]=at(f.u)
+    for(let i=6;i;i--)glow(...at(Math.max(0,f.u-i*.06)),17-i,17-i,gold,.8-i*.11)
+    if(f.key)keycore(h,l,0,1.3-.45*f.u)
+    else{glow(h,l,38,38,'#ff9d1e',.7);small(h,l,'*',1,1.8-.9*f.u)}
+    return true
+  })
+}
+// ---- the moment of being caught. The cone of the guard flares (vision), everything around it gets darker, the drone is marked.
+const quiet=matchMedia('(prefers-reduced-motion:reduce)')
+function dusk(view,{t,drone,guard,cone}){
+  const W=view.width,H=view.height,s=sheet(W/4,H/4),x=s.getContext('2d'),k=soft(since(t,0,.12))
+  x.scale(1/4,1/4);x.fillStyle='rgba(1,5,9,'+.6*k+')';x.fillRect(0,0,W,H)
+  x.translate(view.x,view.y);x.scale(view.scale,view.scale);x.globalCompositeOperation='destination-out'
+  if(cone){x.beginPath();cone.forEach(p=>x.lineTo(...p));x.closePath();x.fill();x.lineJoin='round';x.lineWidth=16;x.globalAlpha=.5;x.stroke();x.globalAlpha=1}
+  for(const [p,r] of [[iso(drone.x,drone.y),125],...guard?[[iso(guard.cx,guard.cy),105]]:[]]){
+    const f=x.createRadialGradient(p[0],p[1]-34,r*.5,p[0],p[1]-34,r)
+    f.addColorStop(0,'#000');f.addColorStop(1,'#0000');x.fillStyle=f;x.fillRect(p[0]-r,p[1]-34-r,2*r,2*r)
+  }
+  c.save();c.setTransform(view.dpr,0,0,view.dpr,0,0);c.drawImage(s,0,0,W,H);c.restore()
+}
+function mark({t,drone,trap}){
+  const [x,y]=iso(drone.x,drone.y),n=quiet.matches?1:soft(since(t,0,.24)),r=62+95*(1-n)
+  c.save();c.globalAlpha=.35+.65*n
+  oval(x,y,r,r/2,null,'#ff303955',9);oval(x,y,r,r/2,null,'#ffb0a0',2.6);c.restore()
+  if(!trap)return
+  const [u,v]=iso(Math.round(drone.x),Math.round(drone.y)),f=quiet.matches?.35:.35+.65*(1-since(t,.05,.4))
+  glow(u,v-14,190,130,red,.8*f);glow(u,v-20,95,80,'#ffe3d6',.85*f)
+  const rng=random(quiet.matches?7:7+Math.floor(t*10)*13) // the current jumps over
+  c.save();c.globalCompositeOperation='lighter';c.lineJoin='round'
+  for(let i=0;i<5;i++){ // from edge to edge of the field, one of them up to the drone
+    const a=(i+rng())*tau/5,z=a+1.7+rng()*1.6,from=[u+56*cos(a),v+28*sin(a)],end=i?[u+56*cos(z),v+28*sin(z)]:[u+12*cos(z),v-44],pts=[from]
+    for(const w of [.25,.5,.75])pts.push([from[0]+(end[0]-from[0])*w+22*(rng()-.5),from[1]+(end[1]-from[1])*w-20*rng()])
+    pts.push(end);line(pts,'#ff5a3caa',5);line(pts,'#fff1e8',1.6)
+  }
+  c.restore()
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
@@ -1002,6 +1065,7 @@ export class View {
   shot=null       // where the camera is headed: {x,y,scale} in the world
   following=false // it rides along with the thief
   hands=0
+  hold=null       // the moment of being caught, from app.js
   words={right:0,bottom:0,head:0} // what the text at the top left covers, and the bar
   constructor(canvas,air,back){
     this.canvas=canvas;this.back=back
@@ -1023,6 +1087,7 @@ export class View {
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
     this.floor=buildFloor(g,this.bounds,edit,quick)
+    flying=[];ring6=1;this.gone=new Set([...g.taken,...g.found])
     this.props=props(g.level);this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
@@ -1059,6 +1124,18 @@ export class View {
     const [x,y]=iso(p.x,p.y)
     this.following=false;this.shot={x,y:y-20,scale:clamp(scale,...this.range)}
   }
+  // The camera stands still while the guard and the drone it caught can both be seen, otherwise it goes there quickly (to).
+  freeze(hold){
+    this.hold=hold;seized=hold?.drone||null
+    if(!hold)return
+    const W=this.width,H=this.height,{right,bottom,head}=this.words,s=this.scale,flat=H<=530
+    const x0=62,x1=W-62,y0=Math.min(head+20,H*.2)+95*s,y1=H-(flat?70:165)
+    const pts=[hold.drone,...hold.guard?[{x:hold.guard.cx,y:hold.guard.cy}]:[]],seen=pts.map(p=>this.screen(p))
+    if(seen.every(([x,y])=>x>x0&&x<x1&&y>y0&&y<y1&&!(x<right+30&&y-95*s<bottom)))return
+    const all=pts.map(p=>iso(p.x,p.y)),mid=i=>(all[0][i]+all.at(-1)[i])/2,wide=i=>Math.abs(all[0][i]-all.at(-1)[i])||1
+    hold.to={x:mid(0),y:mid(1),scale:Math.min(s,(x1-x0)/wide(0),(y1-y0)/wide(1)),cx:W/2,cy:(y0+y1)/2}
+  }
+  get ring(){return ring6}
   // A person moves the picture: from now on it belongs to them.
   pan(dx,dy){
     this.following=false;this.shot=null
@@ -1084,8 +1161,8 @@ export class View {
     this.y=clamp(this.y,this.height*.3-(top+h)*s,this.height*.7-top*s)
   }
   steer(dt){
-    let to=this.shot
-    if(this.following){
+    let to=this.hold?this.hold.to:this.shot
+    if(this.following&&!this.hold){
       const g=this.game,[x,y]=iso(g.player.x,g.player.y),end=g.path.at(-1)
       let lx=0,ly=0
       if(end){
@@ -1100,7 +1177,7 @@ export class View {
       to={x:inside(x+lx,b.left,b.w,this.width/2/this.scale),y:inside(y+ly-14,b.top,b.h,this.height/2/this.scale),scale:this.want}
     }
     if(!to)return
-    const k=1-Math.exp(-dt*(this.shot?2.6:3.6)),cx=this.width/2,cy=this.height*(this.shot?.4:.51) // Vera's panel covers the lower part
+    const k=this.hold?quiet.matches?1:1-Math.exp(-dt*13):1-Math.exp(-dt*(this.shot?2.6:3.6)),cx=this.width/2,cy=to.cy??this.height*(this.shot?.4:.51) // Vera's panel covers the lower part
     const fx=(cx-this.x)/this.scale,fy=(cy-this.y)/this.scale
     this.scale*=(to.scale/this.scale)**k
     this.x=cx-(fx+(to.x-fx)*k)*this.scale
@@ -1135,7 +1212,7 @@ export class View {
   }
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
-    this.steer(dt);steering(g,dt)
+    this.steer(dt);steering(g,dt);charging(g,dt)
     c=this.canvas.getContext('2d');zoomed=this.scale
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
@@ -1156,11 +1233,16 @@ export class View {
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
     if(this.glory)waves(g,this.glory)
-    else for(const b of g.guards)vision(g,b)
+    else for(const b of g.guards)if(this.hold?.guard===b)this.hold.cone=vision(g,b,this.hold);else vision(g,b)
     if(g.path.length){
       const pts=[g.player,...g.path].map(p=>iso(p.x,p.y))
       c.setLineDash([6,6]);line(pts,cyan,2.3);c.setLineDash([])
       diamond(...pts.at(-1),42,cyan+'22');led('d',...pts.at(-1),42,cyan,1,t)
+    }
+    for(const p of g.objects){ // what has just been taken from the floor flies to the drone that took it
+      const k=p.y*32+p.x,far=q=>Math.hypot(q.x-p.x,q.y-p.y)
+      if(this.gone.has(k)||!(p.t==='*'?g.taken:p.t==='k'?g.found:this.gone).has(k))continue
+      this.gone.add(k);flying.push({x:p.x,y:p.y,u:0,key:p.t==='k',drone:g.other&&far(g.other.drone)<far(g.player)?g.other.drone:g.player})
     }
     const items=g.objects.filter(p=>'#B*EDPGFk'.includes(p.t)||p.t==='W'&&!g.awake)
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
@@ -1193,7 +1275,7 @@ export class View {
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
-    leaps(g);gifts(g)
+    leaps(g);hops(g,dt);gifts(g)
     if(this.edit||this.tell)for(const b of g.guards){ // what a guard carries, its back may be turned away
       if(!b.back||b.asleep||!this.edit&&cos(b.angle-Math.PI/4)<-.2)continue
       const [a,d]=iso(b.cx,b.cy),k=this.edit?1:1.75
@@ -1236,11 +1318,12 @@ export class View {
       path([[x-21,y],[x+21,y],[x+27,y-190],[x-27,y-190]]);fill(f)
       const n=t*.6%1;c.globalAlpha=1-n;oval(x,y,21+50*n,11+25*n,null,'#48acff',2.5);c.restore()
     }
+    if(this.hold){dusk(this,this.hold);mark(this.hold)}
     c.restore()
     if(!this.edit)this.lens(W,H,mx,my)
     for(const p of missing)this.pointer(...this.screen(p),t)
     if(this.hint&&!this.glory&&t<this.hint.until)this.pointer(...this.screen(this.hint),t,gold)
-    this.badge=o&&!this.edit&&!this.glory&&!this.tell?this.friend(o,t):null
+    this.badge=o&&!this.edit&&!this.glory&&!this.tell&&this.hold?.drone!==o?this.friend(o,t):null
     // Dust in three depths. The large flakes are close to the lens and out of focus.
     for(const [u,v,n,big] of motes){
       const k=big?1.5:.6+n*.7,x=((u*W-mx*k*.9+sin(n*9+t*.26)*23)%W+W)%W,y=((v*H-my*k*.9-t*9*(1+n))%H+H)%H

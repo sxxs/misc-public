@@ -651,33 +651,33 @@ export function step(g){
     }else o.still++
   }
   const tile={x:Math.round(p.x),y:Math.round(p.y)}
-  if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88)g.result='trap'
+  if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88){g.result='trap';g.struck=p}
   g.hidden=at(g.level,tile.x,tile.y)==='H'
-  let near=Infinity // how close the nearest guard is that sees the thief
+  let near=Infinity,seer=null // how close the nearest guard is that sees the thief, and which one it is
   for(const b of g.guards){
     if(b.asleep)continue
     if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
-    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)near=Math.min(near,d)
+    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d&&d<near){near=d;seer=b}
   }
   let where=tile,watched=p
   if(o&&!g.result){ // the waiting one can be found too
     const w=o.drone,x=Math.round(w.x),y=Math.round(w.y),dark=at(g.level,x,y)==='H'
-    if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88)g.result='trap'
-    let found=Infinity
+    if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88){g.result='trap';g.struck=w}
+    let found=Infinity,finder=null
     for(const b of g.guards){
       if(b.asleep)continue
       const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
-      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d)found=Math.min(found,d)
+      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d&&d<found){found=d;finder=b}
     }
-    if(found<near){near=found;where={x,y};watched=w}
+    if(found<near){near=found;seer=finder;where={x,y};watched=w}
     o.ducked=o.still>=DUCK&&(o.ducked||found===Infinity)
   }
   const exposed=near<Infinity
   // Display only. Keep the meter on the last drone seen while the shared alarm decays,
   // even if the player switches. On a tie use the same drone as the guards do.
-  if(exposed){g.watched=watched;g.contact=near<.52}
+  if(exposed){g.watched=watched;g.contact=near<.52;g.seer=seer}
   if(exposed&&!g.alarm)g.events.push('alert')
   const fast=near<1.6?5:near<2.6?3:2
   g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))

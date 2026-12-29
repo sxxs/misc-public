@@ -79,7 +79,7 @@ async function signal(){
   })
   await page.waitForSelector('dialog[open] [data-id=retry]')
   assert.match(await page.textContent('dialog'),/zu nah an die wartende Drohne/);await page.waitForTimeout(300);await picture('wartende')
-  await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
+  await page.waitForTimeout(200);await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
   await page.evaluate(()=>{ // seen from afar while a gate is open: the gate is only the second thing to check
     const g=window.heist.game();g.other={drone:{t:'S',second:true,...g.player},path:[],still:0};g.giver={...g.player};g.awake=g.tick-300
     g.plugged.add(1);g.watched=g.other.drone;g.contact=false;g.alarm=999
@@ -87,6 +87,59 @@ async function signal(){
   await page.waitForSelector('dialog[open] [data-id=retry]')
   assert.match(await page.textContent('dialog'),/wartende Drohne stand im Licht. Bring sie in Deckung.* Und sieh nach, welches Tor/)
   assert.deepEqual(errors,[]);console.log('signal ok')
+}
+// The moment of being caught: the picture stands before the dialog comes, a tap shortens it and presses nothing.
+async function caught(){
+  const {page,see,until,errors,picture}=await open(390,844,3),wait=t=>page.waitForTimeout(t)
+  await page.evaluate(()=>{ // times are taken in the page, the machine of the tests is slow
+    window.seen=[];const d=document.querySelector('dialog'),show=d.showModal
+    d.showModal=function(){window.seen.push(['dialog',performance.now()]);show.call(d)}
+    const v=window.heist.view,freeze=v.freeze;v.freeze=function(h){if(h)window.seen.push(['hold',performance.now()]);freeze.call(v,h);if(h)window.kept={guard:h.guard&&[h.guard.x,h.guard.y],trap:h.trap,to:!!h.to,other:h.drone===window.heist.game().other?.drone}}
+    window.lose=(how,drone='player')=>{ // a guard with the drone right in front of it, or a wire
+      const g=window.heist.game(),b=g.guards[0];window.seen=[];g.path=[]
+      const p=drone==='player'?g.player:(g.other={drone:{t:'S',second:true,x:0,y:0},path:[],still:0},g.giver={...g.player},g.awake=g.tick-300,g.other.drone)
+      if(how==='wire'){g.level.rows=g.level.rows.map((r,y)=>[...r].map((t,x)=>x===p.x&&y===p.y?'T':t).join(''));g.tick=Math.ceil(g.tick/210)*210+1;return}
+      for(const r of g.guards)if(r!==b)r.asleep=-600
+      p.x=b.cx+.8*Math.cos(b.angle);p.y=b.cy+.8*Math.sin(b.angle);g.alarm=30;g.wary=2
+    }
+  })
+  const span=()=>page.evaluate(()=>(window.seen.find(s=>s[0]==='dialog')[1]-window.seen.find(s=>s[0]==='hold')[1])/1000)
+  const dialog=()=>page.waitForSelector('dialog[open] [data-id=retry]'),shut=async()=>assert(!await page.$('dialog[open]'))
+  const again=async()=>{await wait(500);await page.tap('dialog [data-id=retry]');await until(s=>!s.result&&s.tick>20&&!s.briefing,'again')}
+  const fails=()=>page.evaluate(()=>+localStorage.getItem('heist2.fehl1'))
+  await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-1]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await wait(500);await page.tap('[data-id=skip]');await until(s=>s.tick>20,'playing')
+  await page.evaluate(()=>lose('guard'));await until(s=>s.hold!==undefined,'the picture stands');const t=(await see()).tick
+  await picture('erwischt');await dialog();let d=await span();assert(d>.5&&d<1.25,'the dialog comes after '+d) // one slow frame more on a slow machine
+  assert.equal((await see()).tick,t,'no time runs');const kept=await page.evaluate(()=>[window.kept,window.heist.game().guards[0].x,window.heist.game().guards[0].y]);assert.deepEqual(kept[0].guard,kept.slice(1),'the guard that caught');assert.equal(await fails(),1)
+  // Right after the dialog came no button can be pressed, a moment later it can.
+  await again()
+  // The waiting drone, far outside the picture: the camera goes there.
+  await page.evaluate(()=>{const v=window.heist.view;v.pan(-2000,-2000)});await page.evaluate(()=>lose('guard','other'));await dialog()
+  let k=await page.evaluate(()=>{const g=window.heist.game(),d=g.other.drone,b=g.guards[0];return {...window.kept,at:[window.heist().where(d.x,d.y),window.heist().where(b.cx,b.cy)]}})
+  assert(k.to&&k.other);for(const [x,y] of k.at)assert(x>20&&x<370&&y>90&&y<740,'both in the picture '+k.at);assert.equal(await fails(),2)
+  await again()
+  // A tap in the middle, where the button will be: the dialog comes sooner and stays, a second tap at once does nothing either.
+  await page.evaluate(()=>{window.ends=0;const v=window.heist.view,f=v.freeze;v.freeze=function(h){f.call(v,h);if(h){const e=setInterval(()=>{if(h.end>.8)return;clearInterval(e);window.ends=h.end},1)}}})
+  await page.evaluate(()=>{ // the taps come from the page itself, at a fixed time after the drone was caught
+    const v=window.heist.view,f=v.freeze,tap=()=>{const e=document.elementFromPoint(195,500);for(const t of ['pointerdown','pointerup','click'])(document.querySelector('dialog[open] [data-id=retry]')||e).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:195,clientY:500,pointerId:7,pointerType:'touch'}))}
+    const d=document.querySelector('dialog'),show=d.showModal;d.showModal=function(){show.call(d);window.tapped=true;setTimeout(tap,60);setTimeout(tap,200)}
+    v.freeze=function(h){f.call(v,h);if(h)setTimeout(tap,100)}
+    lose('wire')
+  })
+  await dialog();d=await span();assert(d<.7,'shortened '+d);assert(d>.3,'but still to be seen '+d);await wait(600)
+  assert(await page.$('dialog[open] [data-id=retry]'),'the tap pressed no button');assert.match(await page.textContent('dialog'),/Kurzschluss/);assert((await page.evaluate(()=>window.kept)).trap)
+  assert.equal(await fails(),3);await page.reload();await page.waitForFunction(()=>window.heist);await shut()
+  // R does not wait for the dialog, and the failure still counts.
+  await page.evaluate(()=>localStorage.setItem('heist2.angebot1','true'));await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-1]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await wait(500);await page.tap('[data-id=skip]');await until(s=>s.tick>20,'playing')
+  await page.evaluate(()=>{const v=window.heist.view,f=v.freeze;v.freeze=function(h){f.call(v,h);if(h)setTimeout(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'r',bubbles:true})),50)};const g=window.heist.game();g.wary=2;g.alarm=99})
+  await page.waitForFunction(()=>+localStorage.getItem('heist2.fehl1')===4);await until(s=>!s.result&&s.tick>0&&s.hold===undefined,'R');await shut()
+  // The ring under the drone: full, dark when the charge is gone, and with the next core six pieces one after the other.
+  await page.evaluate(()=>window.heist.game().guards.forEach(b=>b.asleep=-600))
+  const ring=()=>page.evaluate(()=>window.heist.view.ring);assert.equal(await ring(),1)
+  await page.keyboard.press(' ');await wait(300);await page.evaluate(()=>window.heist.game().cloak=2);await wait(500);assert((await ring())<=0,'dark');await picture('ring-leer')
+  const steps=await page.evaluate(()=>new Promise(done=>{const v=window.heist.view,draw=v.draw,all=[];v.draw=function(t){draw.call(v,t,1/60);all.push(v.ring);if(v.ring===1){v.draw=draw;done(all)}};window.heist.game().charge=1}))
+  assert(steps.length>20&&steps.length<50&&steps.some(r=>r>.3&&r<.7),'lights up in '+steps.length+' frames')
+  assert.deepEqual(errors,[]);console.log('caught ok')
 }
 async function edit(){
   const {page,touch,see,until,errors,picture}=await open()
@@ -459,5 +512,5 @@ async function save(){ // how far somebody is goes from one device to another, t
   }
   console.log('save ok')
 }
-await Promise.all([play,signal,edit,save,key,back,cheer,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([play,signal,caught,edit,save,key,back,cheer,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
