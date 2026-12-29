@@ -468,16 +468,14 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
+// What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
 function caughtHint(){
-  if(g.result!=='caught')return '' // a replay can stop before the mission ends
-  const waiting=g.other&&g.watched===g.other.drone
-  if(g.contact)return waiting?'Die andere Drohne war zu nah an einer Wache.':
-    g.cloak?'So nah erkennt dich die Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
-  if(waiting)return 'Die andere Drohne war im Licht. Bring sie vor dem Wechsel in Deckung.'
-  if(g.other)return 'Du bist ins Licht geraten. Warte in Deckung, bis der Kegel vorbei ist.'
-  if(level.rows.some(row=>row.includes('G')))return 'Wachen sehen durch offene Tore. Du kannst sie wieder schließen.'
-  if(level.cloak!==false&&g.charge)return 'Warte in Deckung oder tarne dich vor dem nächsten Sichtkegel.'
-  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'
+  const gate=g.plugged.size>0
+  if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
+    gate?'Die wartende Drohne stand im Licht. Wachen sehen auch durch offene Tore.':'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'
+  if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
+  return 'Warte in Deckung, bis der Sichtkegel vorbei ist.'+(gate?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':
+    level.backs?' Hinter einer Wache bist du sicher, bis sie sich dreht.':g.charge?' Oder tarne dich, bevor er kommt.':'')
 }
 function finish(){
   const win=g.result==='win',r=mode==='replay',num=number(level)
@@ -501,7 +499,7 @@ function finish(){
   const title=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':'Replay beendet'
   show('end',r?'Replay':testing?'Testlauf':esc(level.name),title,
     '<p>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+(rested(g.log)?' · mit Pause':'')+'</p>'+
-    (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':'<p>'+caughtHint()+'</p>')+
+    (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zum Editor','Zum Editor','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -801,9 +799,8 @@ function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
   else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
   else if(!g.cloak){
-    if(g.taken.size===g.total)toast('Tarnung leer. Kein Kern mehr übrig.')
-    else if(g.noticed)toast('Du wurdest gesehen. Der nächste Kern lädt die Tarnung nicht auf.')
-    else toast('Bleib ungesehen. Dann lädt der nächste Kern die Tarnung auf.')
+    toast('Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
+      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
     sound('nein',{volume:.5})
   }
 }
@@ -862,7 +859,7 @@ function update(){
     if(event==='plug')toast('Eingesteckt. '+(several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
     if(event==='pull')toast('Herausgezogen. '+(several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
     if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
-    if(event==='wary'&&g.wary===1)toast('Sie haben dich bemerkt. Jetzt passen alle besser auf.')
+    if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
     if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')

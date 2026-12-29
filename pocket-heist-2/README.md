@@ -14,7 +14,7 @@ Eigenständiges, statisches Browserspiel für zwei Personen. Öffne das Verzeich
 ## Steuerung
 
 - **Finger:** Tippen schickt die Drohne auf ein Feld, sie meidet dabei Stromfelder. Ein Finger, irgendwo aufgesetzt und gezogen, lenkt sie direkt, beim Loslassen hält sie am nächsten Feld. Zwei Finger verschieben und zoomen die Kamera.
-- **Maus und Tasten:** Klicken oder WASD und Pfeiltasten entlang der Rasterachsen. Ziehen schwenkt, das Mausrad zoomt. Leertaste tarnt (eine Ladung, jeder Kern lädt sie auf; ab Mission 7 ist sie kaputt), Esc pausiert, R startet neu.
+- **Maus und Tasten:** Klicken oder WASD und Pfeiltasten entlang der Rasterachsen. Ziehen schwenkt, das Mausrad zoomt. Leertaste tarnt (eine Ladung, der nächste Kern lädt sie auf, wenn dich bis dahin keine Wache bemerkt; ab Mission 7 ist sie kaputt), Esc pausiert, R startet neu.
 - **Schlüssel:** Eine Fassung antippen steckt den Kern mit dem grauen Ring hinein, noch einmal antippen zieht ihn heraus (auch mit dem Knopf oder Taste E).
 - **Kamera:** fliegt von selbst mit. Nach dem Umsehen bleibt sie, wo man sie hingeschoben hat, bis zum nächsten Befehl oder Tipp auf das Fadenkreuz.
 - **Telefon:** „Genauer, bitte“ im Briefing ruft Vera an. Tasten 1 bis 5 erklären Drohnen, Felder, Türen, Tarnung und Kerne: zuerst das Nützliche, dann alles ab Adam und Eva. Für gelbe Tore, defekte Tarnung und Kerne im Rücken gibt es eigene Antworten (`t3g`, `t4k`, `t5r`). Auflegen geht jederzeit.

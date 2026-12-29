@@ -1263,8 +1263,9 @@ export class View {
     let a=clamp(x,m,W-m),b=clamp(y,Math.min(Math.max(top,head+m+8),H/2),Math.max(low,H/2))
     if(under(a,b,m))x-right>y-bottom?a=right+m:b=bottom+m
     c.save();c.translate(a,b)
-    oval(0,0,27,27,'#081a26ea','#6fdcec',2);c.beginPath();c.arc(0,0,25,0,tau);c.clip();c.drawImage(worn[o.second?'zwei1':'hero1'][0],-58,-55,116,116);c.restore()
-    c.save();c.translate(a,b);c.rotate(Math.atan2(y-b,x-a));const k=32+2*sin(t*3);path([[k,-8],[k+9,0],[k,8]]);fill('#6fdcec');c.restore()
+    const g=this.game,seen=g.alarm&&g.watched===o,col=seen?red:'#6fdcec' // out there they have just seen her
+    oval(0,0,27,27,'#081a26ea',col,2);if(seen){rect(-24,-40,48,5,'#0d161c');rect(-24,-40,Math.min(48,g.alarm*48/limit(g)),5,red)}c.beginPath();c.arc(0,0,25,0,tau);c.clip();c.drawImage(worn[o.second?'zwei1':'hero1'][0],-58,-55,116,116);c.restore()
+    c.save();c.translate(a,b);c.rotate(Math.atan2(y-b,x-a));const k=32+2*sin(t*3);path([[k,-8],[k+9,0],[k,8]]);fill(col);c.restore()
     return [a,b]
   }
   // At the edge of the picture: over there, outside.

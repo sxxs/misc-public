@@ -69,14 +69,14 @@ async function signal(){
   await picture('tarnung')
   await page.evaluate(()=>{const g=window.heist.game();g.noticed=true;g.cloak=0})
   await page.tap('#cloak')
-  assert.match(await page.textContent('#toast'),/lädt die Tarnung nicht auf/)
+  assert.match(await page.textContent('#toast'),/lädt der nächste Kern sie nicht auf/)
   await page.evaluate(()=>{
     const g=window.heist.game(),b=g.guards[0]
     g.other={drone:{t:'S',second:true,x:b.cx,y:b.cy},path:[],still:0}
     g.giver={...g.player};g.awake=g.tick-300;g.alarm=39
   })
   await page.waitForSelector('dialog[open] [data-id=retry]')
-  assert.match(await page.textContent('dialog'),/andere Drohne war zu nah/)
+  assert.match(await page.textContent('dialog'),/zu nah an die wartende Drohne/)
   await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
   assert.deepEqual(errors,[]);console.log('signal ok')
 }
