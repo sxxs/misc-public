@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {HOLD,scout,wind,tried,solid,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -336,7 +336,7 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   // Whoever leaves the lure at once is not met by the one who comes, and there are more than three seconds to do it.
   const F=['use',5*32+1],L=[6,6],ways=[[[7,5],[4,0]],[[0,1],[9,1]],[[2,7],F,L,[11,1],[7,1],[7,4],[3,5],F,L,[3,0]]]
   const never=[[[[4,0]]],[[[9,1]]],[[[2,7],F,L,[3,0]],[[2,7],F,L,[2,5],[2,1],[3,0]],[[2,7],F,L,[11,1],[3,0]],[[2,7],F,L,[11,1],L,[3,0]]]]
-  proben.forEach(({level},i)=>{
+  proben.slice(0,3).forEach(({level},i)=>{
     assert.equal(validate(level),undefined)
     const lure=ways[i].findIndex(m=>m[0]!=='use'&&level.rows[m[1]][m[0]]==='L')
     const play=(way,tick,hand,stay=0)=>{const g=create(level);g.tick=tick;for(const [j,m] of way.entries()){run(g,j===lure+1&&stay||hand);if(g.result)break;fly(g,...m)}return g}
@@ -347,6 +347,88 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
     }
     replayed(play(ways[i],0,30));console.log(level.name,'win')
   })
+}
+// The fourth and the fifth: moves are 'S 3,2' (the first drone flies there), 'Z use 0,3', '~60' ticks, '=1' so many pairs look at each
+// other, 'home': nobody is on the way any more. Every move after a pause, slow and quick hands, from many moments.
+{
+  const run=(g,n)=>{while(n-->0&&!g.result)step(g)}
+  const settle=(g,ok)=>{for(let i=0;i<1500&&!g.result&&!ok();i++)step(g)}
+  const play=(level,way,{from=0,mercy=0,past=false,tap=60,swap=90}={})=>{
+    const g=create(level);let who='S';if(mercy)action(g,'mercy',mercy);if(past)action(g,'past',1);run(g,from)
+    for(const m of way){
+      if(g.result)break
+      if(m==='tried')settle(g,()=>tried(g))
+      else if(m==='home')settle(g,()=>!g.guards.some(b=>b.trip&&!b.tie))
+      else if(m[0]==='=')settle(g,()=>g.guards.filter(b=>b.tie&&b.x<10).length>=2*m[1])
+      else if(m[0]==='~')run(g,+m.slice(1))
+      else{
+        const [w,a,b]=m.split(' '),[x,y]=(b||a).replace('&','').split(',').map(Number)
+        if(w!==who){run(g,swap);action(g,'swap');who=w}
+        run(g,tap);if(g.result)break
+        assert(action(g,...b?['use',y*32+x]:[x,y])!==false,level.name+' no way '+m)
+        if(!m.endsWith('&'))settle(g,()=>!g.path.length&&!g.other.path.length)
+      }
+    }
+    for(let i=0;i<460&&!g.result;i++)step(g)
+    return g
+  }
+  const hands=[{},{tap:12,swap:15}],moments=[...Array.from({length:20},(_,i)=>i*29),...Array.from({length:20},(_,i)=>i*17+3)]
+  const wins=(level,way,more={})=>{for(const from of moments)for(const h of hands){const g=play(level,way,{from,...h,...more});assert.equal(g.result,'win',level.name+' '+way+' '+from);assert.equal(g.wary,0)}}
+  const fails=(level,way,more={})=>{for(const from of moments)for(const mercy of [0,3])assert.equal(play(level,way,{from,mercy,...more}).result,'caught',level.name+' '+way+' '+from+' help '+mercy)}
+  const lit=(g,x,y)=>g.guards.some(b=>{const dx=x-b.cx,dy=y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);return d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d})
+  const tube=proben[3].level,way=['S 2,3','S use 1,1','Z 2,5','Z use 0,3','S 10,6','Z use 1,1','Z use 0,3','S 17,4','S use 17,2','S 10,6','Z use 0,3','Z use 1,6','S use 12,6']
+  assert.equal(validate(tube),undefined);wins(tube,way)
+  for(const w of [['S 2,3','S 2,5','S use 1,1','S use 0,3','S 17,4'],['S 2,3','S use 1,1','Z 2,5','Z use 0,3','S 17,4'],['S 2,3','S 17,4'],['S 2,3','S 10,6']])fails(tube,w)
+  replayed(play(tube,way));assert.deepEqual(decode(encode({level:tube})).level,tube)
+  {const g=play(tube,way);assert.equal(decode(encode({level:tube,moves:g.log,ticks:g.tick,rules:g.rules})).moves.length,g.log.length);assert(g.bolt)}
+  // The hall on the left is where the tube is tried out: nobody can be seen there, whatever is done with keys, flap and gate.
+  for(const at of [null,0,22])for(const plugged of [[],[33],[193],[33,193]]){
+    const g=create(tube);if(at!==null)g.post.push({at,moving:false});for(const k of plugged)g.plugged.add(k)
+    for(let t=0;t<700;t++){step(g);if(t%5===0)for(let y=1;y<8;y++)for(let x=0;x<5;x++)if(!solid(g,x,y))assert(!lit(g,x,y),'light at '+[x,y])}
+  }
+  {const l={...tube};delete l.tube;assert(validate(l))}
+  // Three states, told apart by ear and eye: it rattles on the right, it is silent, it rattles on the left. And one that still rolls
+  // when the flap is shut: what rattles on the left is what they look at, at once.
+  {const g=create(tube),look=()=>g.guards.filter(b=>b.look!==undefined),far=tube.tube.length-1;g.guards.forEach(b=>b.asleep=0);g.plugged.add(33);const k={at:0,moving:false};g.post.push(k)
+    run(g,60);assert(k.moving&&g.noise);g.plugged.delete(33);const l={at:0,moving:false};g.post.push(l);run(g,2);assert.equal(g.noise.at,0);assert(k.moving);run(g,60);assert(look().length===4&&g.guards.every(b=>Math.cos(b.angle-Math.atan2(3-b.cy,0-b.cx))>.99))
+    run(g,120);assert(k.at===far&&!k.moving&&g.noise.at===0);g.post.splice(1,1);g.events=[];run(g,60);assert(!g.noise&&g.events.includes('still')&&!look().length);assert.equal(wind(g),0)
+    g.plugged.add(33);run(g,60);assert.equal(g.noise.at,far);assert(g.guards.every(b=>Math.cos(b.angle-Math.atan2(2-b.cy,17-b.cx))>.99))}
+  const gaze=proben[4].level,main=['Z 3,1','S 8,9','Z 3,2','=1','home','Z 9,2','=2','S 6,9','Z 4,8'],past={past:true}
+  assert.equal(validate(gaze),undefined);wins(gaze,['S 10,8','tried','S 10,12','Z 11,12','Z 1,10',...main]);wins(gaze,main,past)
+  wins(gaze,['Z 9,1','S 8,9','Z 9,2','=1','home','Z 3,2','=2','S 6,9','Z 4,8'],past);wins(gaze,['Z 3,2','=1','S 8,9','Z 3,1','Z 3,2','=1','home','Z 9,2','=2','S 6,9','Z 4,8'],past) // the other way round, and after the wrong two have met
+  for(const w of [['S 6,9&','Z 4,8'],['Z 4,8','S 6,9'],['Z 3,2','=1','S 6,9','Z 4,8'],['Z 3,1','S 8,11','Z 3,2&','S 6,9&','Z 4,8'],['Z 3,1','S 8,9','Z 3,2','=1','home','S 6,9','Z 4,8']])fails(gaze,w,past)
+  {const g=play(gaze,main,past);replayed(g);assert.equal(g.hold,HOLD);assert.deepEqual(decode(encode({level:gaze,moves:g.log,ticks:g.tick,rules:g.rules})).moves,g.log)
+    assert.throws(()=>decode(encode({level:tube,moves:[[0,'past',1]],ticks:9,rules:9})));assert.throws(()=>decode(encode({level:gaze,moves:[[3,'past',1]],ticks:9,rules:9})))}
+  // Whoever calls and changes over at once has air: the one that comes stays two fields away.
+  for(let from=0;from<334;from+=9){const g=play(gaze,['S 8,9','~900'],{past:true,from});let near=9;const h=create(gaze);action(h,'past',1);run(h,from);action(h,8,9);while(!h.lure)step(h);action(h,'swap')
+    for(let i=0;i<900;i++){step(h);for(const b of h.guards)near=Math.min(near,Math.hypot(b.cx-h.other.drone.x,b.cy-h.other.drone.y))}
+    assert(near>1.95&&!h.wary&&!h.result,'near '+near);assert.equal(g.result,'caught','but nobody may stay awake there')}
+  // The first room: nobody comes through without the call, nobody is caught, whoever is seen flies back and nothing is remembered.
+  for(let from=0;from<334;from+=9){
+    const g=create(gaze);run(g,from);let back=0
+    for(let n=0;n<4;n++){action(g,10,12);do{step(g);back+=g.events.splice(0).includes('shy')}while(g.path.length);assert.deepEqual([g.player.x,g.player.y,g.result,g.wary],[11,8,undefined,0]);run(g,30)}
+    assert.equal(back,4);assert(!tried(g))
+  }
+  // The levers spring back: held for a while and left, the time runs out again.
+  {const g=create(gaze);action(g,'past',1);g.guards.length=0;Object.assign(g.player,{x:6,y:9});Object.assign(g.other.drone,{x:4,y:8});run(g,345);assert.equal(g.hold,345);action(g,6,10);run(g,28);assert.equal(g.hold,0);assert(!g.result)
+    // A pause never pays, however short: one lever let go for a moment costs more than the moment.
+    const h=create(gaze);action(h,'past',1);h.guards.length=0;Object.assign(h.player,{x:6,y:9});Object.assign(h.other.drone,{x:4,y:8});let held=0
+    for(let i=0;i<900&&!h.result;i++){if(i%60===59)h.player.x=5;else held++;step(h);h.player.x=6}assert(held>HOLD+90,'held '+held)}
+  // From where the two begin, in the order that comes to mind first, slow and very slow: the one in the passage looks long enough.
+  // Too late, and the two neighbours meet again: the lower lure helps every time.
+  {const end=['=1','home','Z 9,2','=2','S 6,9','Z 4,8']
+    for(const w of [['S 8,9','S 12,12','Z 3,2',...end],['S 8,9','S 11,12','Z 3,2',...end],['S 8,9','Z 3,2',...end],['Z 3,2','=1','S 8,9','S 12,12','Z 3,2',...end],['S 8,9','S 12,12','~600','Z 3,2','=1','S 8,9','S 12,12','Z 3,1','Z 3,2',...end]])
+      for(const from of [0,29,87,161,203,290])for(const h of [{},{tap:120,swap:120},{tap:12,swap:15}]){const g=play(gaze,w,{...past,...h,from});assert.equal(g.result,'win',w+' from '+from+JSON.stringify(h));assert.equal(g.wary,0)}}
+  // The two neighbours hold on to each other: what the picture says about the lower lure is what happens, and the upper one parts them for a moment only.
+  {const g=play(gaze,['Z 3,2','=1','home'],past);run(g,900);g.result=undefined;const said=scout(g,{x:8,y:9});assert(said.b.tie);const b=said.b,to=said.trip.cells.filter(q=>q.t<=said.trip.there).at(-1)
+    Object.assign(g.player.second?g.other.drone:g.player,{x:8,y:10});if(g.player.second)action(g,'swap');action(g,8,9);while(g.path.length)step(g);assert(!b.tie&&b.trip.lure);assert(g.events.includes('part'));run(g,Math.ceil(b.trip.there-g.tick)+2);assert.deepEqual([Math.round(b.cx),Math.round(b.cy)],[to.x,to.y])}
+  {const g=play(gaze,['Z 3,1','Z 3,2'],past);assert(g.lure);const h=create(gaze);action(h,'past',1);action(h,'swap');action(h,3,2);while(h.path.length)step(h);const until=h.lure.until;h.events=[];action(h,3,2);assert(h.events.includes('calling')&&h.lure.until===until);while(h.tick<until)step(h);h.events=[];action(h,3,2);assert(h.events.includes('lure'))}
+  // The editor may open them and change something without breaking.
+  for(const l of [tube,gaze]){
+    const e=new Editor(l);e.configure(l.rows[0].length+1,l.rows.length,'417',false);assert.equal(validate(e.level),undefined,l.name+' in the editor')
+    e.tool='#';e.paint({x:2,y:0},true);e.paint({x:12,y:12},true);validate(e.level);create(e.level);e.configure(6,6,'417',false);validate(e.level);create(e.level)
+  }
+  console.log('Rohrpost, Blickkontakt win')
 }
 // Flights with stops from a place at many moments: how many of a hundred arrive. g is prepared by `set`.
 // Where nobody arrives the same is tried with the greatest help.

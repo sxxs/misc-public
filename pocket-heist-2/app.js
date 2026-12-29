@@ -1,11 +1,11 @@
 import icons from './lib/icons.js'
-import {NEED,create,missions,harder,answering,number,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
-import {View,ready} from './view.js'
+import {NEED,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
+import {View,ready,aimed} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,enable,unlock,sound,music,machines,creak,rattle,loadMore} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -24,13 +24,16 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
-// The levels of ?probe=1 to 3 are only for trying: nothing done in them is kept, and nothing else leads there.
+// The levels of ?probe=1 to 5 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
 const store=(k,v)=>{if(probe()>=0&&k!=='sound')return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
 }
+// Levels without cores and exit (`goal` in engine.js): what has to be done stands in their place.
+const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, bis der Ring voll ist'}
+let tour=0,porch=null // until when the camera shows the goal at the first start; the level whose first room is done
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
@@ -91,13 +94,15 @@ function hud(){
   const heading=kind?'<small>'+kind+'</small><h1>'+name+'</h1>':
     '<h1 aria-label="Mission '+pad(num)+' '+name+'"><b>'+pad(num)+'</b> '+name+'</h1>'
   const brief='<section class="brief">'+heading+
+    (goal(level)?'<div class="objective" id="bolt">'+icon('lock-keyhole')+'Riegel <strong></strong></div><div class="objective exit">'+icon('crosshair')+'<span>'+aims[goal(level)]+'</span></div>':
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
-    '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>'+
+    '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>')+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>':'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
+    preview&&probe()>=0?hops(probe()):
     preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen'):
     (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
@@ -107,6 +112,7 @@ function hud(){
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
   lenses();status();measure()
 }
+const hops=n=>(n?btn('probe-'+(n-1),'chevron-left','Vorige Probe','Probe '+n):'')+(proben[n+1]?btn('probe-'+(n+1),'chevron-right','Nächste Probe','Probe '+(n+2)):'')
 function measure(){ // what the words at the top left cover: nothing one needs may lie there
   const q=$('.brief')?.getBoundingClientRect()
   view.words={right:q?.right||0,bottom:q?.bottom||0,head:$('header').offsetHeight}
@@ -120,7 +126,10 @@ function lenses(){
 }
 function here(){ // the socket the drone stands on, or -1
   const {x,y}=g.player
-  return !g.path.length&&at(level,x,y)==='F'?y*32+x:-1
+  if(g.path.length)return -1
+  if('FV'.includes(at(level,x,y)))return y*32+x
+  const o=g.objects.find(o=>o.t==='O'&&Math.abs(o.x-x)+Math.abs(o.y-y)===1) // or an opening of the tube beside it
+  return o?o.y*32+o.x:-1
 }
 function use(k){
   if(action(g,'use',k)===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
@@ -145,18 +154,23 @@ function status(){
     $('[data-id=redo]').disabled=!editor.future.length
     return
   }
-  $('#cores strong').textContent=g.taken.size+' / '+g.total
-  $('#cores').classList.toggle('done',g.taken.size===g.total)
+  if($('#bolt')){
+    const open=g.result==='win',text=open?'offen':g.hold?'noch '+Math.ceil((HOLD-g.hold)/60)+' s':'zu'
+    $('#bolt strong').textContent=text;$('#bolt').classList.toggle('done',open)
+  }else{
+    $('#cores strong').textContent=g.taken.size+' / '+g.total
+    $('#cores').classList.toggle('done',g.taken.size===g.total)
+  }
   if($('#switches')){
     $('#switches strong').textContent=g.switches.size+' / '+g.objects.filter(o=>o.t==='A').length
     $('#switches').classList.toggle('done',!!g.open)
   }
-  const exit=$('.exit span'),aim=g.other?'Beide zum Ausgang':'Ausgang erreichen' // two drones: one alone at the exit is not enough
+  const exit=$('.exit span'),aim=aims[goal(level)]||(g.other?'Beide zum Ausgang':'Ausgang erreichen') // two drones: one alone at the exit is not enough
   if(exit.textContent!==aim){exit.textContent=aim;measure()}
-  if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.plugged.size?'steckt':'suchen'
+  if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.post?.length?(g.post.length>1?g.post.length+' ':'')+'im Rohr':g.plugged.size?'steckt':'suchen'
   if($('[data-id=swap]'))$('[data-id=swap]').hidden=!g.other
   if($('[data-id=use]')){ // only while the drone hovers over a socket
-    const k=here(),full=g.plugged.has(k),text=full?'Herausziehen':'Einstecken'
+    const k=here(),tube=at(level,k%32,k>>5)==='O',full=tube?g.post.some(p=>!p.moving&&level.tube[p.at]?.[0]===k%32&&level.tube[p.at][1]===k>>5):g.plugged.has(k),text=tube?full?'Herausnehmen':'Ins Rohr':full?'Herausziehen':'Einstecken'
     $('[data-id=use]').hidden=k<0||!full&&!g.keys
     if($('[data-id=use] span').textContent!==text)$('[data-id=use] span').textContent=text
   }
@@ -198,7 +212,7 @@ function setup(next,mission=level,brief=false){
   between?.stop();between=null
   if(glory)uncheer()
   hold=null;view.freeze(null);document.body.classList.remove('caught')
-  const same=level===mission&&view.game&&mode!=='edit'
+  const same=level===mission&&view.game&&mode!=='edit',first=mode==='preview'
   briefing?.stop();briefing=null
   hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
@@ -220,6 +234,10 @@ function setup(next,mission=level,brief=false){
     if(stuck.level!==level)stuck={level,t:0,all:0,known:new Set()}
   }
   const run=next==='play'||next==='replay'
+  if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
+  else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
+  if(goal(level))loadMore()
+  tour=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   if(brief)queue.push(()=>briefing=new Briefing(level,view))
   if(own)queue.push(offer)
@@ -227,7 +245,10 @@ function setup(next,mission=level,brief=false){
   hud()
   if(next==='preview')view.fit() // now the words are there
   if(run&&!briefing){sound('start');greet()}
-  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural);lenses()}
+  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural*(g.post?.76:1));lenses()}
+  if(first&&next==='play'&&goal(level)){ // the goal first, then to the drone; any order ends it
+    tour=time+2.6;view.look(aimed(g),view.natural*(whole()?1.1:1));view.hint={...aimed(g),from:time,until:tour};toast(aims[goal(level)]+'.',4200)
+  }
 }
 // The picture of the first screen comes from a bad camera: specks, now and then a torn line or a strip that slips aside.
 let noise,slip=0
@@ -379,7 +400,7 @@ function call(key){ // Vera explains everything, whether it is needed or not
   if(first)hud()
 }
 function greet(){ // the first time there are two of them from the start
-  if(mode==='play'&&g.two&&!read('zwei',false))toast('Zwei Drohnen. „Umschalten“ oder ein Tipp auf die andere, dann fliegst du sie.',5200)
+  if(mode==='play'&&g.two&&!goal(level)&&!read('zwei',false))toast('Zwei Drohnen. „Umschalten“ oder ein Tipp auf die andere, dann fliegst du sie.',5200)
 }
 function begin(){
   if(briefing?.offer)answered()
@@ -528,7 +549,7 @@ function digit(d){
 // How large a success is celebrated: the very first mission and hard levels get everything.
 // Of the missions only the first and the third: whoever is always praised that way stops listening.
 // Two harder versions get it as well, at the first win. Decided once per attempt, before the win is stored.
-const great=()=>g.great??=(n=>n<0?g.guards.length>3||g.total>4||g.tick>60*60:[0,2].includes(n)||[3,9].includes(n)&&harder[n]===level&&!read('schwer'+n,false))(number(level))
+const great=()=>g.great??=(n=>goal(level)?false:n<0?g.guards.length>3||g.total>4||g.tick>60*60:[0,2].includes(n)||[3,9].includes(n)&&harder[n]===level&&!read('schwer'+n,false))(number(level))
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>fitting(WORDS[number(level)]||'s3',level)
@@ -540,7 +561,8 @@ function cheer(){
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
   if(due(k+1))prepare(due(k+1));else prepareMoment(k+1)
-  fetchVoice(glory.id);view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
+  if(goal(level))sound('riegel');else fetchVoice(glory.id)
+  view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
 }
 function celebrate(dt){
   glory.t+=dt
@@ -552,7 +574,7 @@ function celebrate(dt){
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
 function comment(id){
-  if(said)return
+  if(said||goal(level))return // she says nothing in a trial level
   const {lines,cut}=texts.find(b=>b.id===id)
   said=lines.slice(0,cut).map(l=>l.text).join(' ');speak(id,0,true,lines[cut]?.at)
 } // once, also for those who tap the cheering away
@@ -586,7 +608,10 @@ for(const kind of ['pointerdown','keydown','click'])window.addEventListener(kind
 },true)
 // What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
 function caughtHint(){
-  const gate=g.plugged.size>0?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
+  if(goal(level)==='bolt'&&g.noise&&!g.contact)return 'Es klappert noch. Alle Wachen sehen dorthin.'
+  if(goal(level)==='bolt'&&!g.contact)return 'Im Rohr war es still. Die Wachen haben sich umgesehen.' // no waiting helps there
+  if(goal(level)==='levers'&&!g.contact)return (g.other&&g.watched===g.other.drone?'Eine Wache sah die wartende Drohne.':'Eine Wache sah dich.')+' Sie hatte gerade nichts anderes im Blick.'
+  const gate=g.plugged.size>0&&(!g.post||[...g.cables].some(([a,k])=>g.plugged.has(k)&&at(level,a%32,a>>5)==='G'))?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
   if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
     'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'+gate
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
@@ -617,8 +642,8 @@ function finish(){
   const outcome=win?praise():g.result==='caught'?'Entdeckt':g.result==='trap'?'Kurzschluss':''
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
-    '<p>'+esc(context)+'<br>'+clock(g.tick)+' · '+g.taken.size+' / '+g.total+' Kerne'+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
+    (win&&goal(level)?'<p>Der Riegel ist offen.</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -632,7 +657,7 @@ function pause(fell=false){
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
     (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
-    btn('restart','rotate-ccw','Neustart','Neustart')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
+    btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+btn('mute',audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten','clean small')+'</div>')
 }
 // The hints that were given can be heard again, the last one first.
 let turn=0
@@ -711,6 +736,7 @@ document.addEventListener('click',async e=>{
     case 'pause':pause();break
     case 'retry':play(true);break
     case 'restart':giveUp();mode==='replay'?setup('replay'):play(true);break
+    case 'anew':porch=null;play(true);break
     case 'cloak':cloak();break
     case 'use':if(here()>=0)use(here());break
     case 'swap':swap();break
@@ -788,18 +814,20 @@ function move(x,y){
   const o=g.other?.drone
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
-  else if(at(level,x,y)==='F')use(y*32+x)
+  else if(/[FOV]/.test(at(level,x,y)))use(y*32+x)
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
     const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
     toast('Verriegelt. '+(all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
     view.locked=time+6;sound('klemmt')
   }
+  else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
   else if(at(level,x,y)==='G'){toast('Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
   else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
 }
 const whole=()=>probe()>=0&&view.base>.33 // a small trial level is seen whole all the time
 function ride(){ // the camera comes back to the thief
+  if(tour){tour=0;view.hint=null;view.fit()}
   if(whole())return
   if(!view.following){view.follow();lenses()}
 }
@@ -976,6 +1004,7 @@ function update(){
   const cloaked=g.cloak
   step(g)
   if(cloaked===1)sound('enttarnt')
+  if(level.porch&&!r&&porch!==level&&tried(g))porch=level
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
   if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
@@ -991,11 +1020,16 @@ function update(){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note')toast(level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
-    if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
+    if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
-    if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast('Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
-    if(event==='plug')toast('Eingesteckt. '+(several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
-    if(event==='pull')toast('Herausgezogen. '+(several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
+    if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
+    if(event==='plug')toast('Eingesteckt. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
+    if(event==='pull')shutAt=g.tick
+    if(event==='pull')toast('Herausgezogen. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
+    if(event==='calling')toast('Der Köder ruft noch.')
+    if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
+    if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
+    if(event==='shy')toast('Gesehen. Das ging daneben, probier etwas anderes.')
     if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
     if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
@@ -1010,12 +1044,14 @@ function update(){
   g.events=[]
   if(g.result){status();g.result==='win'?finish():stand()}
 }
+const feeds=t=>[...g.cables].some(([a,k])=>k===Math.round(g.player.y)*32+Math.round(g.player.x)&&at(level,a%32,a>>5)===t)
+let shutAt=-999 // when a flap was shut last
 let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg'}
+const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
@@ -1038,6 +1074,13 @@ function surroundings(){
     if(n===0)sound('strom',heard(p,6))
     else if(n===177)sound('laden',heard(p,5))
   }
+  if(g.noise&&g.tick===g.noise.since+24)sound('blick') // all heads have turned
+  for(const p of g.objects)if(p.t==='h'){
+    const on=[g.player,g.other?.drone].some(d=>d?.x===p.x&&d.y===p.y)
+    if(on!==!!p.on){p.on=on;sound(on?'hebel':'feder',heard(p,14))}
+  }
+  if(g.hold&&g.hold%60===0&&g.hold>(g.held||0))sound('bolzen',{rate:.9+g.hold/1800})
+  g.held=g.hold
   for(const b of g.guards)if(b.asleep&&b.back){ // the moment of draining, see sleeper() and leaps() in view.js
     const n=g.tick-b.asleep,j=(n-25)/10,p=heard({x:b.cx,y:b.cy},9)
     if(b.back[j])sound(b.back[j]==='k'?'kern1':'kern'+(j+1),b.back[j]==='k'?{rate:.8}:{volume:.8})
@@ -1062,6 +1105,10 @@ let was={x:0,y:0},pace=0
 function ambience(running,dt){
   const p=g.player,v=Math.min(1,Math.hypot(p.x-was.x,p.y-was.y)/Math.max(dt,.001)/3.7)
   was={x:p.x,y:p.y};pace+=(v-pace)*Math.min(1,dt*9)
+  if(g.post){ // after two seconds of rattling it steps back a little, everybody has heard it then
+    const n=running&&g.noise,q=n&&heard(n,34)
+    rattle(!!n&&!n.held,n?(n.held>120?.2:.5)*(.45+.55*q.volume):0,n?q.pan:0)
+  }else rattle(false,0,0)
   const near=g.guards.filter(b=>!b.asleep).map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   machines(running,pace,near)
   creak()
@@ -1098,9 +1145,10 @@ function frame(now){
       }
       if(done)begin()
     }
+    if(tour&&time>tour){tour=0;view.fit();if(!whole())view.follow();lenses()}
     if(running){
       acc+=dt*60*speed
-      while(acc>=1&&!modal&&!hold){update();acc--}
+      while(acc>=1&&!modal&&!hold&&!glory){update();acc--} // on a slow device the cheering must not be skipped
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
@@ -1142,6 +1190,7 @@ if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view
 if(window.heist)window.heist.stuck=()=>stuck
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
+  if(goal(level)){g.bolt=true;g.result='win';finish();return}
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)
   const {x,y}=g.objects.find(o=>o.t==='E')
   Object.assign(g.player,{x,y});g.path=[]

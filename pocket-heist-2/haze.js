@@ -6,7 +6,7 @@
 import {at,ray,spread,trap,solid} from './engine.js'
 
 const UNIT=16, PAD=3, LOW=-90, SPAN=220 // light map cells per tile, margin in tiles, heights in the map
-export const tall={'#':66,B:49}
+export const tall={'#':66,B:49,O:66,I:66,'=':66,'^':66,Y:66}
 const VERTEX='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
 const FRAGMENT=`precision highp float;
 uniform sampler2D height,light,wake,noise;
@@ -182,6 +182,7 @@ export class Haze{
       face(...iso(u+1,v-.42),-1,0,141)
     }
     for(const p of list)lid(...iso(p.x,p.y),61,0)
+    if(g.level.shaft)lid(...iso(...g.level.shaft),120,34) // the large hatch stands beside the floor
     for(const p of list){
       const [a,b]=iso(p.x,p.y),z=tall[p.t]
       if(at(g.level,p.x-1,p.y)===' ')face(a-30,b-15,-1,0,36)
@@ -213,6 +214,7 @@ export class Haze{
       if(p.t==='E')this.spot(x,p.x,p.y,1.9,'#26a673',.9)
       if(p.t==='N')this.spot(x,p.x,p.y,1.4,'#7b55c4',.8)
     }
+    if(g.level.shaft)this.spot(x,...g.level.shaft,1.9,'#a8702c',.6)
     if(this.props.shop)this.spot(x,this.props.shop[0],this.props.shop[1]+.5,1.9,'#a8702c',.55)
     x.globalCompositeOperation='darken';x.fillStyle='rgb(190,130,140)';x.fillRect(0,0,c.width,c.height) // three lamps in a corner are not three times as bright
     this.there={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}
