@@ -298,19 +298,35 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
   !backs.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 // Cables that do not lead to the nearest socket: [x, y of a field of the gate, x, y of the socket].
 const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&
-  at(l,c[0],c[1])==='G'&&at(l,c[2],c[3])==='F'&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]))
+  'GI'.includes(at(l,c[0],c[1]))&&at(l,c[2],c[3])==='F'&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]))
 // Guards of the second kind: [x, y].
 const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
   !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 // Guards that are drawn as the second kind without any change to what they do: [x, y]. Only view.js looks at it.
+// What has to be done: usually all cores and the exit, 'bolt' (V): put a key core into the bolt, 'levers' (h): hold both at once.
+export const goal=l=>/V/.test(l.rows.join(''))?'bolt':/h/.test(l.rows.join(''))?'levers':''
+// The way of the tube: [x, y] of every field from the first opening on, each beside the one before it.
+const piped=l=>{
+  const T=l.tube??[],n=l.rows.join('').match(/[OI=]/g)?.length||0
+  return Array.isArray(T)&&T.length===n&&T.every((p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isInteger)&&'OI='.includes(at(l,...p))&&
+    !T.slice(0,i).some(q=>q[0]===p[0]&&q[1]===p[1])&&(!i||Math.abs(p[0]-T[i-1][0])+Math.abs(p[1]-T[i-1][1])===1))&&(!n||at(l,...T[0])==='O')
+}
+// A room before the real one, where something new can be tried without danger: {area:[x,y,x,y], to:[[x,y],[x,y]]}, `to` is where
+// both drones begin once it is done. It has guards and a lure of its own, neither hears the other side.
+const lobby=(l,p)=>{const a=l.porch?.area;return !!a&&p.x>=a[0]&&p.x<=a[2]&&p.y>=a[1]&&p.y<=a[3]}
+const porched=l=>{const p=l.porch,whole=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isInteger);return !!p&&whole(p.area,4)&&Array.isArray(p.to)&&p.to.length===2&&p.to.every(q=>whole(q,2)&&at(l,...q)==='.')&&!!l.gaze&&/Z/.test(l.rows.join(''))}
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
-      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZ]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||
+      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh]/.test(s))||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||!piped(l)||(l.porch!==undefined&&!porched(l))||(l.gaze!==undefined&&typeof l.gaze!=='boolean')||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
-  if(tiles.split('S').length!==2||tiles.split('E').length!==2)return 'Platziere einen Start und einen Ausgang.'
-  if(!tiles.includes('*'))return 'Platziere mindestens einen Kern.'
+  const aim=goal(l)
+  if(tiles.split('S').length!==2||tiles.split('E').length!==(aim?1:2))return aim?'Platziere einen Start und keinen Ausgang.':'Platziere einen Start und einen Ausgang.'
+  if(tiles.includes('*')===!!aim)return aim?'Hier gibt es keine Kerne zu holen.':'Platziere mindestens einen Kern.'
+  if(aim==='bolt'&&(tiles.split('V').length!==2||tiles.includes('h')||!tiles.includes('k')))return 'Der Riegel braucht einen Schlüssel.'
+  if(aim==='levers'&&(tiles.split('h').length!==3||!tiles.includes('Z')))return 'Zwei Hebel brauchen zwei Drohnen.'
+  if(tiles.includes('I')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Eine Klappe braucht eine Fassung und einen Schlüsselkern.'
   if(tiles.includes('D')&&!tiles.includes('A'))return 'Ein Tor braucht einen Schalter.'
   if(tiles.includes('P')&&(!tiles.includes('N')||!l.pin))return 'Das PIN-Tor braucht einen Hinweis und eine dreistellige PIN.'
   if(tiles.includes('G')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Ein gelbes Tor braucht eine Fassung und einen Schlüsselkern.'
@@ -318,7 +334,7 @@ export function validate(l) {
   if(tiles.split('Z').length>2||/Z/.test(tiles)&&/W/.test(tiles))return 'Maximal eine zweite Drohne pro Level.'
   if(tiles.split('F').length>7)return 'Maximal sechs Fassungen pro Level.'
   if(tiles.match(/[0-7]/g)?.length>18)return 'Maximal 18 Wachen pro Level.'
-  if(!possible(create(l)))return 'Ausgang oder Kern unerreichbar. Prüfe Wege und Tore.'
+  if(!possible(create(l)))return aim?'Der Riegel ist unerreichbar. Prüfe Wege und Tore.':'Ausgang oder Kern unerreichbar. Prüfe Wege und Tore.'
 }
 // Can everything be reached, leaving guards and current aside? What lies in reach is always taken. The sockets are the
 // only thing that can be undone, so every way of filling them is tried. Of two drones each carries its own key cores.
@@ -328,7 +344,10 @@ export function possible(g,todo,all){
   // Things that are taken: the field, from where, loot and key cores in it.
   const things=[...g.objects.filter(o=>'*ANk'.includes(o.t)).map(o=>({k:id(o),t:o.t,from:[id(o)],loot:+(o.t==='*'),keys:+(o.t==='k')})),
     ...full.map(b=>({k:slot(b,0),t:'b',from:reach.get(b),loot:b.back.split('*').length-1,keys:b.back.split('k').length-1}))]
-  const exit=g.objects.filter(o=>o.t==='E').map(id)
+  const exit=g.objects.filter(o=>o.t==='E').map(id),aim=goal(g.level),bolt=g.objects.find(o=>o.t==='V'),levers=g.objects.filter(o=>o.t==='h').map(id)
+  const holes=(g.level.tube||[]).flatMap(([x,y],i)=>at(g.level,x,y)==='O'?[{i,by:dirs.map(([a,b])=>(y+b)*32+x+a)}]:[])
+  const done=(fields,keys,have)=>aim==='bolt'?fields.some((f,i)=>keys[i]&&f.has(id(bolt))):aim==='levers'?two&&[[0,1],[1,0]].some(([a,b])=>fields[0].has(levers[a])&&fields[1].has(levers[b])):
+    things.every(o=>!o.loot||have.has(o.k))&&exit.some(k=>fields.every(f=>f.has(k)))
   const flood=k=>{
     const field=new Set(),q=[k]
     while(q.length){
@@ -344,6 +363,7 @@ export function possible(g,todo,all){
     const state=todo.pop(),have=new Set(state.got),keys=[...state.keys]
     let fields
     g.plugged=new Set(state.plugged)
+    const w=holes.length&&wind(g)
     for(let before=-1;before!==have.size;){ // again after every new thing: a switch may open more
       before=have.size
       const got=t=>things.filter(o=>o.t===t&&have.has(o.k)),loot=things.reduce((n,o)=>n+(have.has(o.k)?o.loot:0),0)
@@ -351,11 +371,11 @@ export function possible(g,todo,all){
       fields=state.at.map(flood)
       for(const o of things)if(!have.has(o.k)&&(!two||!o.keys)&&o.from.some(k=>fields.some(f=>f.has(k)))){have.add(o.k);keys[0]+=o.keys}
     }
-    const name=[[...g.plugged].sort(),fields.map(f=>Math.min(...f)),[...have].sort(),keys].join('|')
+    const name=[[...g.plugged].sort(),fields.map(f=>Math.min(...f)),[...have].sort(),keys,...holes.length?[state.post]:[]].join('|')
     if(known.has(name))continue
     known.add(name)
     all?.push(state)
-    if(!all&&things.every(o=>!o.loot||have.has(o.k))&&exit.some(k=>fields.every(f=>f.has(k))))return true
+    if(!all&&done(fields,keys,have))return true
     if(known.size>4000)return false
     fields.forEach((field,i)=>{
       const mine=n=>keys.map((k,j)=>j===i?k+n:k)
@@ -370,6 +390,11 @@ export function possible(g,todo,all){
         // A gate that closes may part the way of the other one: it can be on either side.
         const left=new Set([...fields[1-i]].filter(p=>!solid(g,p%32,p>>5)))
         for(const p of left){flood(p).forEach(q=>left.delete(q));todo.push({...next,at:i?[p,k]:[k,p]})}
+      }
+      for(const {i:n,by} of holes)if(by.some(k=>field.has(k))){ // into the tube, or out of it: what lies in the draught goes to its end
+        const post=(state.post||[]).map(p=>Math.max(p,w)),lies=post.indexOf(n)
+        if(lies>=0)todo.push({...state,got:[...have],keys:mine(1),post:post.filter((_,j)=>j!==lies)})
+        else if(keys[i])todo.push({...state,got:[...have],keys:mine(-1),post:[...post,Math.max(n,w)].sort((a,b)=>a-b)})
       }
     })
   }
@@ -403,10 +428,10 @@ export const NEED=3 // cores that wake an empty guard
 const slot=(b,i)=>1024+(b.y*32+b.x)*4+i
 // Every yellow gate hangs on the socket nearest to it, unless the level says otherwise. Fields next to each other are one gate.
 function cables(objects,links=[]){
-  const to=new Map(),left=new Set(objects.filter(o=>o.t==='G')),sockets=objects.filter(o=>o.t==='F')
+  const to=new Map(),left=new Set(objects.filter(o=>'GI'.includes(o.t))),sockets=objects.filter(o=>o.t==='F')
   for(const first of left){
     const gate=[first];left.delete(first)
-    for(const a of gate)for(const b of left)if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){gate.push(b);left.delete(b)}
+    for(const a of gate)for(const b of left)if(a.t===b.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){gate.push(b);left.delete(b)}
     let best,far=Infinity
     for(const s of sockets)for(const p of gate)if(dist(s,p)<far){far=dist(s,p);best=s}
     const link=links.find(l=>gate.some(p=>p.x===l[0]&&p.y===l[1]))
@@ -422,7 +447,9 @@ function cables(objects,links=[]){
 // 6: whoever is seen makes the guards wary for the rest of the attempt, whoever is not never notices any of it.
 // 7: the help after failed attempts also works where the cloak is out of order.
 // 8: guards of the second kind (`kin`), a level without them stays as it was.
-export const RULES=8
+// 9: a tube with a fan (O I = ^), a bolt (V), levers (h), panes (Y) and guards that look at each other (`gaze`). A level without
+// any of them stays as it was.
+export const RULES=9
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -434,7 +461,7 @@ export function create(level,rules=RULES){
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
     const d=p.t%4,[dx,dy]=dirs[d]
     let length=0
-    if(+p.t<4)while(length<3 && '.*TSZHLkF'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
+    if(+p.t<4)while(length<3 && '.*TSZHLkFhV'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
     const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
     const kin=rules>7&&level.kin?.some(b=>b[0]===p.x&&b[1]===p.y)
     const kind=level.kind?.some(b=>b[0]===p.x&&b[1]===p.y)
@@ -447,11 +474,57 @@ export function create(level,rules=RULES){
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
+  if(level.tube)g.post=[] // key cores in the tube: at = field of level.tube, moving
+  if(objects.some(o=>o.t==='h'))g.hold=0 // two levers that spring back, both have to be held
+  if(rules>8&&level.gaze)g.gaze=true
   if(guards.some(b=>b.kin))g.beeps=[] // who tells whom, and when
   positionGuards(g)
   return g
 }
 export function positionGuards(g){
+  turnHeads(g)
+  if(g.post)for(const p of g.guards)if(!p.asleep)heed(g,p)
+}
+// ---- the tube. The fan stands before the first field of `level.tube` and always runs. The wind goes to the last field before the
+// first flap (I) that is shut. A key core flies with it until something stops it, and there it rattles as long as the wind presses
+// on it. Behind a shut flap it lies still without a sound. What is on its way arrives.
+export const GLIDE=1/6,HEAR=12
+const shut=(g,i)=>{const [x,y]=g.level.tube[i]||[];return i>=g.level.tube.length||at(g.level,x,y)==='I'&&!g.plugged.has(g.cables.get(y*32+x))}
+export const wind=g=>{let i=0;while(!shut(g,i+1))i++;return i} // up to which field it blows
+export function lying(g,s){const T=g.level.tube,a=T[Math.floor(s)],b=T[Math.ceil(s)],f=s%1;return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f}}
+function blow(g){
+  const w=wind(g);let loud=null
+  for(const k of g.post){
+    if(k.at<w)k.moving=true
+    if(k.moving){
+      k.at+=GLIDE
+      const i=Math.round(k.at)
+      if(Math.abs(k.at-i)<1e-6&&(k.at=i,shut(g,i+1)))k.moving=false
+    }
+  }
+  for(const k of g.post)if(!k.moving&&k.at===w||k.moving&&!loud)loud=k // one that rattles is louder than one that rolls
+  if(loud)g.noise={...lying(g,loud.at),since:g.noise?.since??g.tick,at:loud.at,held:loud.moving?0:(g.noise?.held||0)+1}
+  else{if(g.noise)g.events.push('still');g.noise=null}
+}
+// Heads turn to the noise at a steady pace, a moment after it began, and stay there while it lasts.
+function heed(g,p){
+  const own=p.angle,n=g.noise,on=n&&g.tick-n.since>=8&&Math.hypot(n.x-p.cx,n.y-p.cy)<HEAR
+  if(p.look===undefined&&!on)return
+  const to=on?Math.atan2(n.y-p.cy,n.x-p.cx):own
+  p.look??=own
+  const d=Math.atan2(Math.sin(to-p.look),Math.cos(to-p.look))
+  p.look+=Math.sign(d)*Math.min(Math.abs(d),.1)
+  p.angle=p.look
+  if(!on&&Math.abs(d)<=.1)p.look=undefined
+}
+// Tapped beside an opening: take the key core that lies there, or put one in.
+function mail(g,k){
+  const i=g.level.tube.findIndex(([x,y])=>y*32+x===k),lies=g.post.findIndex(q=>q.at===i&&!q.moving)
+  if(lies>=0){g.post.splice(lies,1);g.keys++;g.events.push('unpost')}
+  else if(g.keys){g.keys--;g.post.push({at:i,moving:false});g.events.push('post')}
+  else g.events.push('empty')
+}
+function turnHeads(g){
   for(const p of g.guards){
     if(p.asleep)continue // stays where it was
     const cycle=120+p.length*42
@@ -468,6 +541,15 @@ export function positionGuards(g){
       p.calm=p.angle
       if(p.trip&&g.tick<p.trip.end)travel(g,p)
     }
+    if(p.tie){ // eye contact: nothing but the other one, and the light ends there
+      const o=p.tie.to
+      p.angle=towards(p.tie.a,Math.atan2(o.cy-p.cy,o.cx-p.cx),Math.min(1,(g.tick-p.tie.from)/40))
+      if(g.tick>=p.tie.from+40)p.range=dist({x:p.cx,y:p.cy},{x:o.cx,y:o.cy})
+      if(!(g.spot&&g.tick<g.spot.until))continue
+    }else if(p.loose&&!p.trip){
+      p.angle=towards(p.loose.a,p.angle,Math.min(1,(g.tick-p.loose.from)/40))
+      if(g.tick>=p.loose.from+40)p.loose=null
+    }
     if(g.spot&&g.tick<g.spot.until){ // everybody near turns to where the thief was seen
       const dx=g.spot.x-p.cx,dy=g.spot.y-p.cy,d=Math.hypot(dx,dy)
       if(d<6&&d>.6){
@@ -475,7 +557,7 @@ export function positionGuards(g){
         p.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,(g.spot.until-g.tick)/24,Math.max(0,g.tick-g.spot.start-20)/40)
       }
     }
-    if(p.kin){if(p.call&&!p.trip)listen(g,p)}
+    if(p.kin){if(p.call&&!p.trip&&!p.tie)listen(g,p)}
     else if(g.lure&&g.tick<g.lure.until){
       const dx=g.lure.x-p.cx,dy=g.lure.y-p.cy
       if(Math.hypot(dx,dy)<6){
@@ -492,6 +574,7 @@ export function positionGuards(g){
 // place, only one goes there: the one with the shortest way among those that heard the lure itself. It stops where its
 // sensor sees the lure, looks as long as it calls, flies home and goes on with its round where it left off. Without a way there
 // it only turns; if a gate closes behind it, it waits in front of the gate.
+export const STAY=360 // with eye contact whoever came to a lure goes on searching there for six seconds after it is silent: there is a long way to fly meanwhile. All others look back at once
 export const KIN={talk:true,go:true,hop:24,start:84,turn:24,pace:40,sees:3.2,look:90}
 // Its own clock stands still while it is away.
 const clock=(g,b)=>(b.trip?g.tick<b.trip.end?b.trip.start:b.trip.start+g.tick-b.trip.end:g.tick)-b.lag
@@ -509,7 +592,7 @@ function travel(g,b){ // a list of places, times and headings, so that it can be
 const field=p=>p.y*32+p.x,near=b=>({x:Math.round(b.cx),y:Math.round(b.cy)})
 const path=(g,from,to)=>route({...g,path:[],player:from,beeps:null},to.x,to.y)
 // The whole flight from where it is now: to the lure and home, or only home. Null: there is no way to the lure.
-export function journey(g,b,lure){
+export function journey(g,b,lure,linger=0){ // linger: whoever is torn from the other one takes a moment
   const home=b.trip?.home||{x:b.cx,y:b.cy,a:b.calm},away=!!b.trip,from=near(b),cells=[]
   let f={t:g.tick,x:b.cx,y:b.cy,a:b.angle},here=from
   const frames=[f],stay=(n,a=f.a)=>frames.push(f={...f,t:f.t+n,a})
@@ -527,6 +610,7 @@ export function journey(g,b,lure){
     }
     if(way.length)here=way.at(-1)
   }
+  if(linger)stay(linger)
   let turn=g.tick,there=f.t
   if(lure){
     const all=path(g,from,lure)
@@ -538,9 +622,9 @@ export function journey(g,b,lure){
       const i=all.findIndex(q=>sees(q)&&!taken(q))
       way=all.slice(0,(i<0?all.findIndex(sees):i)+1)
     }
-    if(!away)stay(KIN.start)
+    if(!away||g.gaze&&!linger)stay(KIN.start) // with eye contact nobody is quicker for being on the way home: it is always the same one that comes
     fly(way);there=f.t
-    stay(KIN.turn,heading(lure));stay(Math.max(KIN.look,(lure.until??g.tick+360)-f.t));turn=f.t
+    stay(KIN.turn,heading(lure));stay(Math.max(KIN.look,(lure.until??g.tick+360)+(g.gaze?STAY:0)-f.t));turn=f.t
   }
   const last={x:Math.round(home.x),y:Math.round(home.y)}
   let way=path(g,here,last),shut=false
@@ -559,17 +643,54 @@ export function journey(g,b,lure){
   return {start:b.trip?.start??g.tick,home,frames,cells,there,turn,end:shut?Infinity:f.t,lure:lure&&{x:lure.x,y:lure.y,until:lure.until??g.tick+360},gates:gates(g)}
 }
 const gates=g=>[g.open,g.unlocked,!!g.awake,...g.plugged].join()
+// ---- eye contact (level.gaze)
+// Two guards of the second kind stay with each other as soon as the gaze of one falls on the other. They look at nothing else
+// while the line between them is free, and whoever was on the way stays where it is. Only a lure within
+// earshot parts them, what the others tell does not. Three never look
+// at each other, the nearest two do. A sighting of a drone only interrupts.
+const line=(g,a,b,max)=>{const p={x:b.cx,y:b.cy},d=dist({x:a.cx,y:a.cy},p);return d<=max&&ray(g,a,Math.atan2(p.y-a.cy,p.x-a.cx),d)>=d}
+function part(g,b){
+  for(const p of [b,b.tie.to]){p.tie=null;p.loose={a:p.angle,from:g.tick};if(p.trip)p.trip={...journey(g,p,null),off:g.tick}}
+  g.events.push('part')
+}
+function meet(g){
+  const all=g.guards.filter(b=>b.kin&&!b.asleep)
+  for(const b of all)if(b.tie&&!line(g,b,b.tie.to,9))part(g,b)
+  if(g.spot&&g.tick<g.spot.until)return
+  // Heads that are still turning see nobody: it must not depend on where they happened to look when the call came.
+  const calm=b=>!b.tie&&(b.trip?g.tick>=(b.trip.off??b.trip.start)+KIN.start:!b.loose&&(!b.call||g.tick<b.call.from||g.tick>=b.call.until||g.tick>=b.call.from+40&&g.tick<=b.call.until-24))
+  const ready=all.filter(calm),seen=[]
+  for(const a of ready)for(const b of ready)if(a!==b&&Math.cos(Math.atan2(b.cy-a.cy,b.cx-a.cx)-a.angle)>Math.cos(spread)&&line(g,a,b,a.range))
+    seen.push([dist({x:a.cx,y:a.cy},{x:b.cx,y:b.cy}),a,b])
+  for(const [,a,b] of seen.sort((p,q)=>p[0]-q[0]))if(!a.tie&&!b.tie){
+    for(const [p,q] of [[a,b],[b,a]]){
+      p.tie={to:q,from:g.tick,a:p.angle};p.loose=null
+      if(p.trip){const f={t:g.tick,x:p.cx,y:p.cy,a:p.angle};p.trip={...p.trip,frames:[f,{...f,t:g.tick+1}],cells:[],end:Infinity,turn:Infinity}}
+    }
+    g.events.push('meet')
+  }
+}
+// Whoever looks at somebody else sees nothing but the line between them.
+export const tied=(g,b)=>!!b.tie&&g.tick>=b.tie.from+40&&!(g.spot&&g.tick<g.spot.until)
+const wide=(g,b)=>Math.cos(tied(g,b)?.05:spread)
+export const HOLD=360,DROP=15,SHY=14 // held together, how fast it runs out again (faster than any pause could pay)
+const EAR=4 // fields, everybody else hears a lure from 6
 // Who would go to a lure that calls now, and how. Also asked by the picture, before anybody calls.
+// Whoever is on the way to another lure, or looks at it, does not turn round for this one.
+const busy=(g,b,lure)=>g.gaze&&!b.tie&&b.trip?.lure&&g.tick<b.trip.turn&&(b.trip.lure.x!==lure.x||b.trip.lure.y!==lure.y)
 export function scout(g,lure){
   let best=null
-  if(KIN.go)for(const b of g.guards)if(b.kin&&!b.asleep&&dist({x:b.cx,y:b.cy},lure)<6){
-    const trip=journey(g,b,lure)
+  const near=b=>dist({x:b.cx,y:b.cy},lure)<EAR&&hears(g,b,lure),stuck=b=>b.tie&&!near(b)&&!near(b.tie.to) // the call would part the others
+  if(KIN.go)for(const b of g.guards)if(b.kin&&!stuck(b)&&!b.asleep&&!busy(g,b,lure)&&hears(g,b,lure)){
+    const torn=!!b.tie||b.trip?.off===g.tick,trip=journey(g,b,lure,torn?KIN.start:0)
+    if(trip&&torn)trip.off=g.tick
     if(trip&&(!best||trip.there<best.trip.there))best={b,trip}
   }
   return best
 }
+const hears=(g,b,p)=>dist({x:b.cx,y:b.cy},p)<6&&lobby(g.level,b)===lobby(g.level,p)
 function call(g,place,known,until){ // `known`: those that noticed it themselves
-  const at=new Map(known.map(b=>[b,g.tick])),rest=g.guards.filter(b=>b.kin&&!b.asleep&&!at.has(b))
+  const at=new Map(known.map(b=>[b,g.tick])),rest=g.guards.filter(b=>b.kin&&!b.asleep&&!at.has(b)&&lobby(g.level,b)===lobby(g.level,known[0]))
   g.beeps=[]
   while(KIN.talk&&rest.length){
     let from,to,far=Infinity
@@ -580,7 +701,8 @@ function call(g,place,known,until){ // `known`: those that noticed it themselves
   for(const [b,t] of at)b.call={x:place.x,y:place.y,from:t+(known.includes(b)?30:6),until:until(t)}
 }
 function lured(g){
-  const known=g.guards.filter(b=>b.kin&&!b.asleep&&dist({x:b.cx,y:b.cy},g.lure)<6)
+  if(g.gaze)for(const b of g.guards)if(b.tie&&!b.asleep&&dist({x:b.cx,y:b.cy},g.lure)<EAR&&hears(g,b,g.lure))part(g,b) // from further off it does not reach them
+  const known=g.guards.filter(b=>b.kin&&!b.asleep&&hears(g,b,g.lure))
   if(!known.length)return
   const best=scout(g,g.lure)
   if(best)best.b.trip=best.trip
@@ -595,7 +717,7 @@ function silence(g){ // the lure stops before its time: whoever is on the way tu
 function tend(g){ // before every step: arrived at home, or a gate has opened or closed
   for(const b of g.guards){
     const trip=b.trip
-    if(!trip||b.asleep)continue
+    if(!trip||b.asleep||b.tie)continue
     if(g.tick>=trip.end){b.lag+=trip.end-trip.start;b.trip=null}
     else if(trip.gates!==gates(g)){
       trip.gates=gates(g)
@@ -606,7 +728,7 @@ function tend(g){ // before every step: arrived at home, or a gate has opened or
 }
 export function solid(g,x,y){
   const t=at(g.level,x,y)
-  return ' #B'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!g.plugged.has(g.cables.get(y*32+x))||t==='W'&&!g.awake
+  return ' #BYOI=^'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!g.plugged.has(g.cables.get(y*32+x))||t==='W'&&!g.awake
 }
 // Grid traversal shared by the rendered vision fan and the simulation.
 export function ray(g,p,a,max=p.range){
@@ -616,7 +738,7 @@ export function ray(g,p,a,max=p.range){
   while(Math.min(tx,ty)<max){
     const t=Math.min(tx,ty)
     if(tx<ty){x+=sx;tx+=Math.abs(1/dx)}else{y+=sy;ty+=Math.abs(1/dy)}
-    if(solid(g,x,y)&&at(g.level,x,y)!=='W')return t // it hangs on a hook, light passes
+    if(solid(g,x,y)&&!'WY'.includes(at(g.level,x,y)))return t // through a pane too, it hangs on a hook, light passes
   }
   return max
 }
@@ -632,7 +754,7 @@ export function route(g,x,y){
   // Live wires and lures are walked around when the detour is short.
   // So is the way of a guard that comes to look.
   const taken=new Set(g.beeps?g.guards.flatMap(b=>b.trip&&!b.asleep?b.trip.cells.filter(q=>q.t>g.tick).map(field):[]):[])
-  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='h'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
   const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
     if(g.rules>1){
@@ -652,21 +774,34 @@ export function route(g,x,y){
   }
   return null
 }
+// The guards of the room before look at each other: whoever tried it once goes on behind it.
+const greeted=g=>g.guards.filter(b=>lobby(g.level,b)&&b.tie).length>1
+export const tried=g=>!!g.level.porch&&greeted(g)
 export function action(g,x,y){
   if(g.result)return
+  if(g.shy===g.player&&x!=='swap'&&x!=='pin')return true // on the way back from the light
   if(x==='mercy'){ // help after failed attempts, only before the first step: the first sighting is forgiven, later ones cost less
     if(g.tick||g.log.length||g.rules<6)return
     g.mercy=y;g.wary=-1
   }else if(x==='strict'){ // the guards were warned: somebody was seen in the mission before and got away with it
     if(g.tick||g.log.length||g.rules<6)return
     g.strict=y
+  }else if(x==='past'){ // the room before is done: both begin behind it, its guards look at each other
+    if(g.tick||!g.level.porch||g.log.some(m=>!/^(mercy|strict)$/.test(m[1])))return
+    const [a,b]=g.guards.filter(b=>b.kin&&lobby(g.level,b));if(!b)return
+    for(const [p,q] of [[a,b],[b,a]])p.tie={to:q,from:-40,a:p.angle}
+    ;[g.player,g.other.drone].forEach((d,i)=>[d.x,d.y]=g.level.porch.to[i])
+    positionGuards(g)
   }else if(x==='rest'){ // a guard fell asleep on the telephone, see `rests`: only before the first step, after mercy or strict
     const b=g.guards[y]
     if(g.tick||g.log.some(m=>!/^(mercy|strict|rest)$/.test(m[1]))||!b||b.back||b.asleep)return
     b.asleep=-600 // for so long that nobody watches it fall asleep
   }else if(x==='use'){ // fly to a socket and put the key core in, or take it out again
-    const path=route(g,y%32,y>>5)
-    if(!path||at(g.level,y%32,y>>5)!=='F')return false
+    const a=y%32,b=y>>5,t=at(g.level,a,b)
+    if(!'FVO'.includes(t)||t===' ')return false
+    const path=t!=='O'?route(g,a,b):dirs.map(([u,v])=>solid(g,a+u,b+v)?null:route(g,a+u,b+v)).filter(Boolean).sort((p,q)=>p.length-q.length)[0] // an opening is served from beside it
+    if(!path)return false
+    g.place=field(path.at(-1)||g.path[0]||g.player)
     g.path=g.path.length?[g.path[0],...path]:path
     g.use=y;g.wake=false
     if(!g.path.length)plug(g)
@@ -708,8 +843,13 @@ export function action(g,x,y){
   return true
 }
 function plug(g){
-  const k=g.use
+  const k=g.use,t=at(g.level,k%32,k>>5)
   g.use=null
+  if(t==='O')return mail(g,k)
+  if(t==='V'){
+    if(g.keys){g.keys--;g.bolt=true;g.result='win';g.events.push('bolt')}else g.events.push('empty')
+    return
+  }
   if(g.plugged.delete(k)){g.keys++;g.events.push('pull')}
   else if(g.keys){
     g.keys--;g.plugged.add(k);g.events.push('plug')
@@ -758,7 +898,8 @@ function arrive(g,p){
     g.lure={x:p.x,y:p.y,start:g.tick,until:g.tick+(g.rules>3?360:255)}
     if(g.beeps)lured(g)
     g.events.push('lure')
-  }else if(t==='N'){g.note=true;g.events.push('note')}
+  }else if(t==='L'&&g.gaze&&!g.path.length&&p===g.player)g.events.push('calling')
+  else if(t==='N'){g.note=true;g.events.push('note')}
   else if(t==='E'){
     if(g.taken.size===g.total&&together(g)&&at(g.level,g.player.x,g.player.y)==='E')g.result='win'
     else g.events.push(g.taken.size===g.total?'apart':'locked')
@@ -768,7 +909,9 @@ export function step(g){
   if(g.result||g.pinPrompt)return
   g.tick++
   if(g.beeps)tend(g)
+  if(g.post)blow(g)
   positionGuards(g)
+  if(g.gaze)meet(g)
   if((g.two||g.beeps)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
   if(g.cloak)g.cloak--
   if(g.cool)g.cool--
@@ -781,7 +924,7 @@ export function step(g){
     if(d<=speed){
       Object.assign(p,g.path.shift())
       arrive(g,p)
-      if(g.use===p.y*32+p.x&&!g.path.length)plug(g)
+      if(g.use!==null&&g.place===p.y*32+p.x&&!g.path.length)plug(g)
       if(g.wake&&!g.path.length)feed(g)
     }else{
       p.x+=(q.x-p.x)*speed/d;p.y+=(q.y-p.y)*speed/d
@@ -792,21 +935,23 @@ export function step(g){
     const q=o.path[0],w=o.drone
     if(q){
       const d=dist(q,w)
-      if(d<=1/16){Object.assign(w,q);o.path=[];arrive(g,w)}
+      if(d<=1/16){Object.assign(w,q);o.path=o.path.slice(1);arrive(g,w)}
       else{w.x+=(q.x-w.x)/16/d;w.y+=(q.y-w.y)/16/d}
       o.still=0
     }else o.still++
+    if(at(g.level,w.x,w.y)==='h')o.still=0 // whoever holds a lever cannot hide
   }
   const tile={x:Math.round(p.x),y:Math.round(p.y)}
   if(at(g.level,tile.x,tile.y)==='T'&&trap(g,tile)<88){g.result='trap';g.struck=p}
   g.hidden=at(g.level,tile.x,tile.y)==='H'
+  if(g.shy&&!(g.shy===p?g.path:o.path).length)g.shy=null
   let near=Infinity,seer=null,teller=null // how close the nearest guard is that sees the thief, and which one it is
   for(const b of g.guards){
-    if(b.asleep)continue
+    if(b.asleep||g.shy===p)continue
     if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
-    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d){if(d<near){near=d;seer=b};if(b.kin)teller=b}
+    if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>wide(g,b)&&ray(g,b,a,d)>=d){if(d<near){near=d;seer=b};if(b.kin)teller=b}
   }
   let where=tile,watched=p
   if(o&&!g.result){ // the waiting one can be found too
@@ -814,14 +959,15 @@ export function step(g){
     if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88){g.result='trap';g.struck=w}
     let found=Infinity,finder=null
     for(const b of g.guards){
-      if(b.asleep)continue
+      if(b.asleep||g.shy===w)continue
       const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
-      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d){if(d<found){found=d;finder=b};if(b.kin)teller=b}
+      if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>wide(g,b)&&ray(g,b,a,d)>=d){if(d<found){found=d;finder=b};if(b.kin)teller=b}
     }
     if(found<near){near=found;seer=finder;where={x,y};watched=w}
     o.ducked=o.still>=DUCK&&(o.ducked||found===Infinity)
   }
   const exposed=near<Infinity
+  const mild=g.alarm&&g.level.porch&&(exposed?lobby(g.level,seer):g.mild);g.mild=mild
   // Display only. Keep the meter on the last drone seen while the shared alarm decays,
   // even if the player switches. On a tie use the same drone as the guards do.
   if(exposed){g.watched=watched;g.contact=near<.52;g.seer=seer}
@@ -829,13 +975,24 @@ export function step(g){
   const fast=near<1.6?5:near<2.6?3:2
   g.alarm=Math.max(0,g.alarm+(g.rules>2?exposed?fast:-.8:exposed?1:-1.6))
   if(!g.alarm){g.marked=false;g.watched=null;g.contact=false}
-  else if(g.rules>5&&!g.marked&&g.alarm>=WARY.from){ // more than a glimpse
+  else if(mild){
+    if(exposed&&g.alarm>=SHY){ // nobody is caught in the room before: back to where it began
+      const home=g.objects.find(q=>q.t===(watched.second?'Z':'S'))
+      const way=route({...g,path:[],player:{x:Math.round(watched.x),y:Math.round(watched.y)}},home.x,home.y)||[]
+      g.use=null;g.shy=watched;g.alarm=0;watched===p?g.path=way:o.path=way;g.events.push('shy')
+    }
+  }else if(g.rules>5&&!g.marked&&g.alarm>=WARY.from){ // more than a glimpse
     g.marked=true;g.wary++
     g.spot={x:where.x,y:where.y,start:g.tick,until:g.tick+WARY.look}
     if(g.wary>0){g.noticed=true;g.events.push('wary')}
     if(teller)call(g,g.spot,[teller],t=>t+WARY.look)
   }
-  if(g.alarm>=limit(g))g.result='caught'
+  if(g.alarm>=limit(g)&&!g.mild)g.result='caught'
+  if(g.hold!==undefined&&!g.result){
+    const w=o?.drone,both=w&&at(g.level,p.x,p.y)==='h'&&at(g.level,w.x,w.y)==='h'&&dist(p,w)>.5
+    g.hold=both?g.hold+1:Math.max(0,g.hold-DROP)
+    if(g.hold>=HOLD)g.result='win'
+  }
   if(!g.result&&g.taken.size===g.total&&at(g.level,p.x,p.y)==='E'&&together(g))g.result='win' // the last cores came to the exit
   if(g.beeps?.some(b=>b.at===g.tick))g.events.push('beep')
   if(g.result)g.events.push(g.result)

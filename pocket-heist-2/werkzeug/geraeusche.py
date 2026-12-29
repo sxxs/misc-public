@@ -77,3 +77,15 @@ save('fern3', L(275443, 1, 0, .5, 140, 2600, dur=2.6, att=.25, tail=1.4)[1], 1.3
 save('fern4', L(398820, 1, 0, .75, 90, 1900, dur=4.2, att=1.7, tail=2)[1], 1, .5, 80) # a fan runs up and gives up again
 save('fern5', mix(*[L(386114, v, at, k, 250, 3200, dec=.12) for v, at, k in ((.5, 0, .7), (.9, .62, .66), (.3, .8, .7), (.6, 1.9, .62))]), 1.5, .45, 80) # metal that cools down
 save('fern6', mix(L('digital-interference', .5, 0, .6, 200, 2200, dur=.9, att=.1, tail=.4), L('mechanical-switch-heavy', .8, .95, .6, 100, 2200)), 1.3, .4, 80) # a relay thinks about it
+# ---- tube, levers, heads that turn to something
+save('einlegen', mix(L('mechanical-latch-light', .6, 0, .9), L('foley-glass-slide', .5, .03, 1.1, 300, 9000, dur=.25), L('whoosh-fast-soft', .8, .1, .8, 150, 5000), L(255658, .22, .16, .8, 300, 5000, dec=.2)), .15, .6)
+w = np.random.default_rng(8); ab, at = [], 0 # a key core in the wind: it knocks against glass and steel, never quite in time
+while at < 2.7: ab.append((at, .35 + .65 * w.random(), w.random())); at += .075 + .06 * w.random() + (.1 if w.random() < .12 else 0)
+loop('klappern', mix(*[L(386114, .55 * v, t, 1.5 + .35 * q, 700, 9000, dec=.035) for t, v, q in ab], *[L(255650, .30 * v, t + .004, 1.1 + .3 * q, 500, 9000, dec=.05) for t, v, q in ab], *[L('impact-light-soft', .4 * v, t, 1.3 + .3 * q, 200, 4000) for t, v, q in ab[::2]]), 2.2, .3)
+loop('rollen', mix(L('foley-glass-slide', .5, 0, .6, 200, 6000, dur=1.1, att=.05, tail=.3), L('foley-glass-slide', .5, .8, .66, 200, 6000, dur=1.1, att=.2, tail=.3), (0, bp(np.tile(src(353531), 3)[:int(2 * SR)], 120, 1600) * .5), *[L(386114, .3, .18 * i, 1.2, 400, 6000, dec=.05) for i in range(10)]), 1.4, .3)
+save('klack', mix(L('mechanical-lock-light', .7, 0, .9, dur=.3), L(386114, .6, .0, .8, 200, 7000, dec=.08), L('impact-medium-soft', .6, .01, .9)), .3, .7)
+save('blick', mix(L('mechanical-ratchet-light', .5, 0, 1.2, dur=.25), L('mechanical-switch-heavy', .8, .22, .9), L(386114, .3, .23, .9, 300, 7000, dec=.1), syn(110, 70, .2, .4, .22, .07)), .2, .55)
+save('hebel', mix(L('mechanical-ratchet-heavy', .7, 0, .9, dur=.4), L('mechanical-latch-heavy', .8, .28, .8), syn(95, 60, .3, .5, .28, .08)), .25, .65)
+save('feder', mix(L('mechanical-slider-light', .6, 0, .9), L('move-spring', .35, 0, .8, 150, 5000), L('mechanical-lock-light', .7, .16, .8, dur=.3)), .22, .55)
+save('bolzen', mix(L('mechanical-lock-heavy', .8, 0, .9, dur=.5), L(275443, .35, .02, 1.3, 200, 8000, dur=.4, tail=.25), syn(90, 55, .3, .5, .05, .09)), .3, .65)
+save('riegel', mix(L('mechanical-lock-heavy', .9, 0, .7), L(275443, .6, .2, .8, 80, 9000, dur=1.3, tail=.6), L('impact-deep-hard', .8, .95, .8), L(257908, .4, .3, .7, 50, 6000, dur=1.6, tail=.5), syn(70, 40, 1, .5, .95, .3, 5)), .45, .8)

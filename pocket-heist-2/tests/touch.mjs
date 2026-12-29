@@ -18,7 +18,7 @@ async function open(width=1180,height=820,won=0){
   const cdp=await context.newCDPSession(page)
   const touch=(type,...p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([x,y],id)=>({x,y,id}))})
   const see=()=>page.evaluate(()=>window.heist())
-  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await see())+errors.join())}
+  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await game(()=>window.heist.game().log))+JSON.stringify(await see())+errors.join())}
   const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
   return {page,touch,see,until,still,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
 }
@@ -840,5 +840,55 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot].filter(f=>!only||f.name===only).map(f=>f()))
+// The fourth and the fifth trial level, solved with real taps on a phone and on a tablet: fields, openings of the tube, levers, buttons.
+async function post(){
+  for(const [width,height] of [[1180,820],[390,844]]){
+    const {page,see,until,still,errors,picture}=await open(width,height),wait=t=>page.waitForTimeout(t),n=width<500?'klein':'gross'
+    const game=f=>page.evaluate(f),ready=async(f,what,max=90)=>{for(let i=0;i<max*5;i++){if(await game(f))return;await wait(200)}assert.fail(what+' '+JSON.stringify(await game(()=>window.heist.game().log))+JSON.stringify(await see())+errors.join())}
+    const calm=()=>ready(()=>{const g=window.heist.game();return g.result||!g.path.length&&!g.other.path.length&&g.use===null},'arrives')
+    const place=([x,y,high=0])=>page.evaluate(([x,y,high])=>{const [a,b]=window.heist().where(x,y),v=b-high*window.heist.view.scale;return [a,v,document.elementFromPoint(a,v)?.id==='world'&&a>8&&a<innerWidth-8]},[x,y,high])
+    const tap=async p=>{await still();let [x,y,free]=await place(p);for(let i=0;i<4&&!free;i++){await page.tap(await page.locator('[data-id=fit]').isVisible()?'[data-id=fit]':'[data-id=out]');await still();[x,y,free]=await place(p)}assert(free,'covered '+p+' at '+width);await page.touchscreen.tap(x,y);await wait(150)}
+    const start=async k=>{
+      await page.goto(address+'?probe='+k+'&test');await page.waitForFunction(()=>window.heist);await wait(500)
+      await page.tap('[data-id=start]');await until(s=>s.mode==='play','starts');await ready(()=>window.heist.view.following||window.heist.view.base>.33,'the goal was shown')
+      assert.match(await page.textContent('.brief'),/Riegel/);assert.doesNotMatch(await page.textContent('.brief'),/Kern|Ausgang/)
+    }
+    let flown='S'
+    const go=async(way,extra={})=>{for(const m of way){
+      if(extra[m]){await extra[m]();continue}
+      const [w,...p]=m.split(' ');if(w!==flown){await page.tap('[data-id=swap]');flown=w}
+      await tap(p[0].split(',').map(Number));await calm()
+      const s=await see();assert.notEqual(s.result,'caught',m+' '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post])))
+    }}
+    const won=async()=>{
+      await ready(()=>window.heist.game().result==='win','won');await page.waitForSelector('dialog[open] [data-id=watch]',{timeout:60000});await wait(900)
+      const text=await page.textContent('dialog');assert.match(text,/Bravo[^]*Der Riegel ist offen/);assert.doesNotMatch(text,/Vera|Kern|Ausgang/)
+    }
+    // From one trial level to the next without typing an address.
+    await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
+    assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
+    assert.equal(await page.locator('[data-id=probe-5]').count(),0);const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
+    await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
+    await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
+    await page.tap('[data-id=pause]');await wait(300);const t=(await see()).tick;await wait(500);assert.equal((await see()).tick,t);await page.tap('dialog [data-id=close]')
+    await go(['S 17,4','S '+right,'S 10,6','Z '+left,'Z 1,6','S 12,6']);await won();await picture('post-riegel-'+n)
+    await page.tap('[data-id=watch]');await until(s=>s.mode==='replay'&&s.tick>60,'replay runs')
+    await page.evaluate(()=>{const g=window.heist.game();window.first=g.log.length});await page.tap('[data-id=restart]');await until(s=>s.mode==='replay','again')
+    // Two that look at each other. First the room before.
+    await start(5);flown='S'
+    const pairs=k=>()=>ready(k===1?()=>window.heist.game().guards.filter(b=>b.tie&&b.x<10).length>1:()=>window.heist.game().guards.filter(b=>b.tie&&b.x<10).length>3,'pairs '+k)
+    const extra={tried:()=>ready(()=>window.heist.game().guards.at(-1).tie,'the first two meet'),home:()=>ready(()=>!window.heist.game().guards.some(b=>b.trip&&!b.tie),'home'),one:pairs(1),two:pairs(2)}
+    await wait(3500);await still();await tap([10,12]);await ready(()=>/Das ging daneben/.test(document.body.textContent),'seen, flies back',30);await calm();assert.deepEqual((await see()).player,[11,8]);assert(!(await see()).result)
+    await go(['S 10,8','tried'],extra);await wait(900);await picture('post-vorraum-'+n)
+    await page.tap('[data-id=restart]');await until(s=>s.player[0]===12&&s.player[1]===12,'begins behind the first room');await page.tap('[data-id=pause]');await page.tap('[data-id=anew]');await until(s=>s.player[0]===11&&s.player[1]===8,'from the very beginning')
+    flown='S';await go(['S 10,8','tried','S 10,12','Z 11,12','Z 1,10','Z 3,1','S 8,9','Z 3,2','one','home','Z 9,2','two','S 6,9','Z 4,8'],extra)
+    await ready(()=>window.heist.game().hold>90,'held');assert.match(await page.textContent('#bolt'),/noch \d s/);await picture('post-hebel-'+n);await won();await picture('post-offen-'+n)
+    await page.tap('[data-id=retry]');await until(s=>s.mode==='play'&&s.player[1]===12&&!s.result,'again behind the first room')
+    // Nothing of it is kept.
+    assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/runs|won|form|fehl/.test(k))),[])
+    assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
+  }
+}
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,post].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

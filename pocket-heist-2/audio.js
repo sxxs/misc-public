@@ -26,9 +26,11 @@ const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstan
 
 const sounds=['click','setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
+const more=['einlegen','klappern','rollen','klack','blick','hebel','feder','bolzen','riegel'] // only for levels with a tube or levers
 const loops=['schweben','wache','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
 const level={click:.32,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
-  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22}
+  notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
+  einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
 let on=true,playing=null,parts=null,pending
 async function data(path){
@@ -175,6 +177,18 @@ function breathe(){
     aim(w.source.playbackRate,w.speed*(.92+.16*Math.random()),k)
     w.next=now+k+1+Math.random()*7
   }
+}
+// A key core in the tube: it rolls, or it rattles somewhere, and the sudden silence counts as much.
+export const loadMore=()=>more.forEach(k=>fetchSound(k,'sfx/'+k+'.mp3'))
+let tube
+export function rattle(rolls,volume,pan){
+  if(!on||ctx.state!=='running'||!ready('rollen')||!ready('klappern')||!tube&&!volume)return
+  if(!tube){
+    const p=ctx.createStereoPanner?.(),to=gain(1,effects);p?.connect(to)
+    tube={p,a:gain(0,p||to),b:gain(0,p||to)};loop('rollen',tube.a);loop('klappern',tube.b)
+  }
+  aim(tube.a.gain,rolls?volume:0,.05);aim(tube.b.gain,rolls?0:volume,volume?.05:.012)
+  if(tube.p)aim(tube.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.1)
 }
 let distant=0,last
 export function creak(){ // somewhere in the station something large settles, blows off or ticks

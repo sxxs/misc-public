@@ -22,7 +22,7 @@ PATH = '/flug'
 TEXT = {'run': r'[0-9a-z]{12}', 'version': r'\d{1,3}\.\d{1,3}\.\d{1,3}', 'mission': r'[hp]?[1-9]\d?', 'map': r'[0-9a-z]{1,8}',
         'end': r'win|caught|trap|quit', 'steering': r'stelle|drohne'}
 NUMBER = {'flight': 100_000, 'ticks': 5_000_000, 'rules': 100}
-WORDS = {'cloak', 'wake', 'swap', 'use', 'mercy', 'strict', 'rest'}
+WORDS = {'cloak', 'wake', 'swap', 'use', 'mercy', 'strict', 'rest', 'past'}
 
 def whole(n, most):
     return type(n) is int and 0 <= n <= most

@@ -17,7 +17,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),rows=()=>execFileSync('python3',
 let browser
 try{
   for(let i=0;;i++)try{assert.equal((await fetch(to)).status,200);break}catch(e){if(i>50)throw e;await wait(100)}
-  for(const m of ['1','h4','p2'])assert.equal(named(called(m)),m)
+  for(const m of ["1","h4","p2","p5"])assert.equal(named(called(m)),m)
   assert.equal(named({...missions[0]}),undefined,'a level somebody built has no name')
   // The server takes exactly what flug.js sends.
   const post=async(o,from=origin)=>(await fetch(to,{method:'POST',headers:from?{origin:from}:{},body:typeof o==='string'?o:JSON.stringify(o)})).status

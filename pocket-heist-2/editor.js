@@ -23,6 +23,12 @@ const brushes=[
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
   ['L','volume-2','Köder','Wachen in der Nähe schauen ein paar Sekunden hierher. Klappt nur einmal, mit der zweiten Drohne immer wieder.']
 ]
+// What this editor has no brush for (a tube, a room before the real one) goes as a whole as soon as something in it is changed.
+function plain(l){
+  const tube=l.tube?.every(([x,y])=>'OI='.includes(at(l,x,y)))&&l.rows.join('').match(/[OI=]/g)?.length===l.tube.length
+  if(!tube){delete l.tube;l.rows=l.rows.map(r=>r.replace(/[OI=^]/g,'#'))}
+  if(l.porch&&!l.porch.to.every(p=>at(l,...p)==='.'))delete l.porch
+}
 export class Editor{
   tool='pan' // starts with the hand, so nobody paints by accident
   marked=null
@@ -42,6 +48,7 @@ export class Editor{
     const l=this.level,old=at(l,x,y)
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
+    if('OI=^VhY'.includes(old)&&old!==' '&&t!==old||l.porch)plain(l)
     for(const k of ['kin','kind'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
     if(t!==old&&'FG'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
@@ -143,6 +150,9 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{})}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','gaze','tube','porch','shaft'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
+    if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
+    plain(this.level)
+    if(this.level.links){this.level.links=this.level.links.filter(c=>'GI'.includes(at(this.level,c[0],c[1])));if(!this.level.links.length)delete this.level.links}
   }
 }
