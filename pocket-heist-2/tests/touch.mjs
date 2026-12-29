@@ -233,13 +233,13 @@ async function adapt(){ // seen: a sign and a word. Two of three first tries won
   await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=mission-4]',{timeout:30000})
   assert.deepEqual(await kept('form'),{last:[1],seen:1})
   // After the easy version the hard one can be chosen, and the other way round; the dialog says which one it was.
-  await page.waitForTimeout(500);await picture('leicht-geschafft');assert(!await page.$('dialog .hard'));await page.tap('dialog [data-id=hard-3]')
+  await page.waitForTimeout(900);await picture('leicht-geschafft');assert(!await page.$('dialog .hard'));await page.tap('dialog [data-id=hard-3]')
   await until(s=>s.guards===6,'chosen');await page.tap('[data-id=start]');await go()
   await again();await until(s=>s.tick>0,'again');await again();await until(s=>s.tick>0&&s.guards===6,'what was chosen stays')
   assert.deepEqual(await game(()=>{const g=window.heist.game();return [g.mercy,g.wary]}),[1,-1],'a little help without a word')
   await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=norm-3]',{timeout:30000});assert.match(await page.textContent('dialog'),/Schwere Fassung/);assert(!await page.$('dialog [data-id=hard-3]'))
   assert.deepEqual((await kept('form')).last,[1],'only a mission that is new counts')
-  await page.waitForTimeout(500);await picture('schwer-geschafft');await page.tap('dialog [data-id=home]');await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=mission-3]')
+  await page.waitForTimeout(900);await picture('schwer-geschafft');await page.tap('dialog [data-id=home]');await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=mission-3]')
   assert.equal(await page.getAttribute('dialog [data-id=fassung-3]','aria-checked'),'true');assert.match(await page.getAttribute('dialog [data-id=fassung-3]','aria-label'),/geschafft/);await page.tap('dialog [data-id=mission-3]');await until(s=>s.guards===6,'the version from last time')
   // Two of the last three: mission 6 comes with one more guard. A save from before 2.14 is understood.
   for(const [form,n] of [[{even:1,seen:0},4],[{last:[1,0,1],seen:1},5],[{even:2,seen:1},5]]){
@@ -289,7 +289,7 @@ async function phone(){ // after three failures: she asks once. Key 6 calls a gu
     }
     // Won: nobody talks about it, and everybody is awake again.
     await game(()=>window.heist.win());await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});assert(!/Pause|Anruf|schläft/.test(await page.textContent('dialog')))
-    assert.deepEqual(await kept('anruf10'),[]);await wait(400);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'once more');assert.equal(await resting(),0)
+    assert.deepEqual(await kept('anruf10'),[]);await wait(900);await page.tap('dialog [data-id=retry]');await until(s=>s.tick>0,'once more');assert.equal(await resting(),0)
     assert.deepEqual(errors,[]);await page.context().close()
   }
   console.log('phone ok')
