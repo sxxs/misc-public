@@ -19,7 +19,7 @@ async function open(width=1180,height=820,won=0){
   const cdp=await context.newCDPSession(page)
   const touch=(type,...p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([x,y],id)=>({x,y,id}))})
   const see=()=>page.evaluate(()=>window.heist())
-  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await game(()=>window.heist.game().log))+JSON.stringify(await see())+errors.join())}
+  const until=async(f,what)=>{for(let i=0;i<60;i++){const s=await see();if(f(s))return s;await page.waitForTimeout(150)}assert.fail(what+' '+JSON.stringify(await page.evaluate(()=>window.heist.game().log))+JSON.stringify(await see())+errors.join())}
   const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
   return {page,touch,see,until,still,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
 }
@@ -285,7 +285,7 @@ async function between(){ // the box after mission 1, the search after 2, the co
 async function glances(){ // the same moments in the list of missions, and what a finger can do right after a mission
   // In the list of missions: only what is behind somebody, once more and back to the list. On the first screen, during a mission's preview and in the editor.
   const spots=t=>t.page.$$eval('.map .glance',l=>l.map(b=>+b.dataset.id.slice(8)))
-  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]].filter(([w])=>!process.env.WIDTH||+process.env.WIDTH===w)){
     for(const [won,all] of [[0,[]],[1,[1]],[4,[1,2,4]],[6,[1,2,4]]].slice(w===390?0:3)){const t=await open(w,h,won);await t.page.tap('[data-id=missions]');assert.deepEqual(await spots(t),all,'after '+won);await t.page.context().close()}
     const t=await open(w,h,12);await t.page.tap('[data-id=missions]');assert.deepEqual(await spots(t),[1,2,4,7,9])
     const [all,high,small]=await t.page.evaluate(()=>{const d=document.querySelector('dialog'),hit=(b,x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.link .reel')].filter(b=>{const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return ![[-21.5,0],[21.5,0],[0,-21.5],[0,21.5]].every(([p,q])=>hit(b,x+p,y+q))}).map(b=>b.dataset.id)]})
@@ -708,7 +708,7 @@ async function stand(){
   for(const [i,l] of links.entries()){await go(c,'#'+l);assert.equal((await c.see()).mode,i?'replay':'preview');assert(await c.page.isHidden('#title')&&!await asks(c.page));assert.equal(await hash(c.page),'');if(!i)assert.match(await c.page.textContent('main'),/Von dir/)}
   await go(c,'','?probe=1&test');await c.page.waitForTimeout(200);assert.equal(await hash(c.page),'')
   // The card from the dialog of the save: a real picture that is shared, or downloaded where nothing can be shared.
-  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]].filter(([w])=>!process.env.WIDTH||+process.env.WIDTH===w)){
     const d=await open(w,h,8);await d.page.tap('[data-id=missions]');await d.page.tap('dialog [data-id=saving]');await d.page.tap('dialog [data-id=card]');await d.page.waitForSelector('.card .primary:not(:disabled)')
     await d.page.waitForFunction(()=>document.querySelector('.card img').naturalWidth===1800);await d.page.waitForTimeout(300);await d.picture('karte-dialog'+w)
     assert(await d.page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth}),'fits '+w)
@@ -724,7 +724,7 @@ async function stand(){
   for(const t of [a,b,c])assert.deepEqual(t.errors,[]);console.log('stand ok')
 }
 async function settings(){ // everything on one screen, kept, silent with two taps, and back to where one was
-  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
+  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]].filter(([w])=>!process.env.WIDTH||+process.env.WIDTH===w)){
     const {page,see,until,touch,errors,picture}=await open(w,h,2),wait=n=>page.waitForTimeout(n),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k)
     const fits=what=>page.evaluate(()=>{const d=document.querySelector('dialog'),r=d.getBoundingClientRect(),all=[...d.querySelectorAll('button,input')].map(b=>b.getBoundingClientRect());return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight&&all.every(a=>a.height>=44&&a.left>=0&&a.right<=innerWidth)}).then(ok=>assert(ok,what+' fits at '+w))
     // From the first screen and back to it.

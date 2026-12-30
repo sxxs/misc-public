@@ -107,8 +107,8 @@ def runde(name, teile, luft=(), dur=8, peak=.5, takt=()): # teile: (Hz, volume, 
     y = np.stack(out, 1); y *= peak / np.abs(y).max(); c = SR // 10; write(name, np.concatenate([y[-c:], y, y[:c]]), 96)
 runde('schweben', [(73.42, .5, .25), (146.84, .8, .5), (220, .45, .375), (293.7, .35, .625), (440, .12, .5)], [(420, .35, .05)])
 runde('schub', [(146.84, .5, .75), (293.7, .7, .875), (440, .45, 1), (587.3, .22, 1.25), (880, .07, 1.5)], [(900, .4, .10)])
-# The guards that fly: air drawn through glass, higher and colder than she is.
-runde('wache', [(73.42, .2, .25), (146.84, .4, .5), (293.7, .15, .75)], [(440, .10, .2), (880, .10, .24), (1760, .2, .11)])
+# The guards that fly: a coil like hers, but it pulses, five or six times a second. That is how one hears that it is somebody else.
+runde('wache', [(73.42, .4, .25), (146.84, .8, .375), (220, .45, .5), (293.7, .4, .5), (440, .2, .75), (587.3, .1, 1)], [(500, .3, .04)], takt=[(5.5, .45)])
 # The guards on tracks: a small motor far down, and links that fall on the floor one after the other, never two alike.
 w = np.random.default_rng(21); schlag = []; at = .02
 while at < 6.5: schlag.append((at, .3 + .7 * w.random(), w.random())); at += .076 + .012 * w.random()
