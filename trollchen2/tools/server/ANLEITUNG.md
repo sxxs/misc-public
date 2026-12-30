@@ -31,7 +31,7 @@ certbot --apache --redirect -d hierkeinpony.de -d www.hierkeinpony.de -d hier-ke
 systemctl enable --now hierkeinpony.timer
 ```
 
-In der Datei, die certbot anlegt (`…-le-ssl.conf`), müssen in **beiden** Virtual Hosts `LogFormat`, `CustomLog … ohneip` und `ErrorLogFormat` stehen: Die Datenschutzerklärung verspricht, dass keine IP-Adressen gespeichert werden.
+In der Datei, die certbot anlegt (`…-le-ssl.conf`), müssen in **beiden** Virtual Hosts `CustomLog … kurzip` und `ErrorLogFormat` stehen (das Format kommt aus `/etc/apache2/conf-enabled/weblog-kurzip.conf`): Die Datenschutzerklärung verspricht, dass IP-Adressen nur gekürzt gespeichert werden.
 
 ## 3. Prüfen
 
@@ -46,7 +46,7 @@ for u in flipschach.de tippdichraus.de getstormglass.com; do curl -sI https://$u
 certbot renew --dry-run
 ```
 
-Danach im Browser (Safari und Chrome): erstes Level mit Ton, Sterben, bis der Erzähler spricht, Technik, Impressum, neu laden, ohne Netz öffnen. Die Konsole meldet keine Fehler. Die letzte Zeile von `/var/log/apache2/hierkeinpony-access.log` enthält keine IP-Adresse.
+Danach im Browser (Safari und Chrome): erstes Level mit Ton, Sterben, bis der Erzähler spricht, Technik, Impressum, neu laden, ohne Netz öffnen. Die Konsole meldet keine Fehler. Die letzte Zeile von `/var/log/apache2/hierkeinpony-access.log` enthält nur eine gekürzte IP-Adresse (letzte Zahl 0).
 
 ## 4. Umschalten
 
