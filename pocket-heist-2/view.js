@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed} from './engine.js'
 import {Haze, lamp} from './haze.js'
 import {LIGHT} from './interlude.js'
 
@@ -226,6 +226,7 @@ function age(){
   }
 }
 function line2(x,a,b,p,q,color,w){x.strokeStyle=color;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(p,q);x.stroke()}
+const frosty=[patches('#dff1f7',5,.46,.3,71),patches('#ffffff',18,.5,.2,72)]
 const spill=[patches('#04090b',4,.5,.14,61),patches('#8fa29c',3,.44,.4,62),patches('#5b3a22',7,.54,.16,63),patches('#ffffff',4,.545,.02,64)]
 function tile(g,p,rng){
   const [x,y]=iso(p.x,p.y)
@@ -757,6 +758,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     }
   }else if(p.asleep)sleeper(g,p,x,y,time)
   else{
+    const warm=p.cold?thawed(g,p):0;if(p.cold&&warm<.5)x+=1.3*sin(time*47+p.x)*(.55+.45*sin(time*2.3+p.y))
     const all=box?48:16,i=Math.round((p.angle-Math.PI*.25)*all/tau),n=(i%all+all)%all
     if(box){chassis(p,x,z);const k=-jerk(p);x+=k*(p.dx-p.dy);z+=k*(p.dx+p.dy)*.5}
     const a=i*tau/all,[u,v]=lens(p,x,z,a),up=p.kin?pricked(g,p):0,h=z-(which==='modul'?106:box?80:82)
@@ -764,6 +766,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     if(p.back)rear(x,z,a)
     sprite(p.back&&loaded('modulauf'+n)?'modulauf'+n:up>.4&&!p.back&&loaded('modulhoch'+n)?'modulhoch'+n:(box?'kopf':which)+n,x,z,SIZE[which])
     if(p.back)rear(x,z,a,p.back,time)
+    if(p.cold)icy(p,x,z,time,warm)
     if(up){const [q,w]=spot(x,z,a,.012,-.095,.982,SIZE.modul);glow(q,w,24,24,'#ff8a2e',up*(.75+.25*sin(time*16)))}
     if(cos(a)>-.24)flare(u,v,col,1)
     else glow(x,v,16,10,col,.6)
@@ -776,6 +779,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     else if(g.lure&&g.tick<g.lure.until&&Math.hypot(g.lure.x-p.cx,g.lure.y-p.cy)<6){glow(x,h-6,24,20,gold,.5);label('?',x,h,30,gold)}
   }
 }
+const heat=new WeakMap(),thawed=(g,p)=>{const k=p.cold,v=(heat.get(k)||0);const n=v+((warmed(g,p)?1:0)-v)*.02;heat.set(k,n);return n}
 // ---- three models. What patrols is an old box on tracks (kette), what stands and only turns an old round one (rund), both made by
 // werkzeug/altwache.py and wachen.py. The second kind (modul, wachen.py) hovers and is drawn for every guard that a level marks
 // (`kind`), that has an open back or that is of the second kind in the rules too (`kin`). The model never changes what a guard does.
@@ -1246,7 +1250,7 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:{}
+const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
 const FIELD=84.85 // pixels of one unit of the models
 // Mission 14: a knitted hat that flies with the wind as far as it can and lies still without it, and a scarf on a pipe that shows whether
 // it blows. Nobody can touch them, nobody has to.
@@ -1293,6 +1297,83 @@ function cloth(x,y,t){
   path([[x-3,h+9],[x-13+w,h+37],[x-4+w,h+40],[x+2,h+13]]);fill('#8b9491');stroke('#2c3433',.9)
   path([[x+1,h+10],[x+7-w,h+32],[x+15-w,h+30],[x+6,h+9]]);fill('#a4adaa');stroke('#2c3433',.9)
   c.beginPath();c.ellipse(x+1,h+9,7,5.5,.3,0,tau);fill('#b5bcb9');stroke('#2c3433',1)
+}
+// Where it freezes: rime on the floor, thickest along the walls. The big core melts it for good, so its way stays visible as a dark wet
+// trail. What was pressed into the rime goes with it.
+function rime(g,{left,top,w,h},prints){
+  const k=.8,a=sheet(w*k,h*k),x=a.getContext('2d'),was=c,rng=random(77);c=x
+  x.scale(k,k);x.translate(-left,-top)
+  const floor=g.objects.filter(p=>!stone.includes(p.t)&&p.t!==' ')
+  const shape=()=>{x.beginPath();for(const p of floor){const [u,v]=iso(p.x,p.y);x.moveTo(u-60,v);x.lineTo(u,v-30);x.lineTo(u+60,v);x.lineTo(u,v+30);x.closePath()}}
+  x.save();shape();x.clip()
+  x.globalAlpha=.27;rect(left,top,w,h,'#b4d6e2')
+  const lay=(what,size,al)=>{x.save();x.globalAlpha=al;x.scale(size,size/2);x.fillStyle=x.createPattern(what,'repeat');x.fillRect(left/size,top*2/size,w/size,h*2/size);x.restore()}
+  lay(frosty[0],3.1,.4);lay(frosty[1],.9,.2)
+  x.globalAlpha=1
+  for(const p of floor)for(const [dx,dy] of dirs){
+    const t=at(g.level,p.x+dx,p.y+dy);if(!stone.includes(t)&&t!==' ')continue
+    for(let i=0;i<3;i++){const s=rng()-.5,[u,v]=iso(p.x+dx*(.47-rng()*.1)+(dy?s:0),p.y+dy*(.47-rng()*.1)+(dx?s:0));glow(u,v,24+rng()*20,11+rng()*8,'#e9f7fb',.5,'source-over')}
+  }
+  x.globalCompositeOperation='destination-out'
+  let side=1,left0=0
+  for(let i=1;i<(prints?.length||0);i++){ // one step every half field, left and right in turns
+    const [a0,b0]=prints[i-1],[a1,b1]=prints[i],d=Math.hypot(a1-a0,b1-b0),e=[(a1-a0)/d,(b1-b0)/d]
+    for(let q=left0;q<d;q+=.55){
+      side=-side;const m=[a0+e[0]*q-e[1]*.13*side,b0+e[1]*q+e[0]*.13*side]
+      for(const [from,to,wide] of [[-.2,-.08,.075],[-.03,.2,.095]]){
+        const ring=[];for(let n=0;n<12;n++){const z=n/12*tau,l=(from+to)/2+(to-from)/2*cos(z),o=wide*sin(z);ring.push(iso(m[0]+e[0]*l-e[1]*o,m[1]+e[1]*l+e[0]*o))}
+        path(ring);fill('#000000d0')
+      }
+    }
+  }
+  x.restore();c=was
+  return {a,k,left,top,w,h,at:null}
+}
+// The fields of the rooms where somebody freezes: the walls before them stay transparent, everybody has to see the switch in there.
+function inside(g){
+  const m=new Set(g.guards.filter(b=>b.cold).map(b=>b.y*32+b.x))
+  for(const k of m)for(const [a,b] of dirs)if(!solid(g,k%32+a,(k>>5)+b))m.add(k+a+b*32)
+  return m.size?[...m].map(k=>iso(k%32,k>>5)):null
+}
+function melt(r,g,dt){ // along the way it came since the last picture, and slowly more where it stays
+  const q=loose(g),was=r.at;r.at=q?{x:q.x,y:q.y}:null;if(!q)return
+  const far=was?Math.hypot(q.x-was.x,q.y-was.y):0,n=far>3?0:Math.ceil(far/.12),x=r.a.getContext('2d')
+  const drop=(a,b,k)=>{
+    const [u,v]=iso(a,b);x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-out';x.translate((u-r.left)*r.k,(v-r.top)*r.k);x.scale(112*r.k,56*r.k)
+    const f=x.createRadialGradient(0,0,0,0,0,1);f.addColorStop(0,'rgba(0,0,0,'+k+')');f.addColorStop(.5,'rgba(0,0,0,'+k*.6+')');f.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=f;x.fillRect(-1,-1,2,2);x.restore()
+  }
+  for(let i=1;i<=n;i++)drop(was.x+(q.x-was.x)*i/n,was.y+(q.y-was.y)*i/n,.2)
+  if(!n)drop(q.x,q.y,Math.min(.3,dt*1.2))
+}
+// A plant in a tin on the wall beside the place of the big core: it stands up in the warmth and hangs its head without.
+function plant(x,y,k,t){
+  const h=y-73
+  glow(x,h+4,26,12,'#000308',.6,'source-over')
+  const leaf=(x0,y0,a,l,wide,col)=>{c.save();c.translate(x0,y0);c.rotate(a);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.5,-wide,l,0);c.quadraticCurveTo(l*.5,wide,0,0);fill(col);stroke('#16301f',1);c.restore()}
+  const mix=(a,b)=>'rgb('+a.map((v,i)=>Math.round(b[i]+(v-b[i])*k)).join()+')',green=mix([104,170,88],[122,118,74]),dark=mix([66,128,70],[92,88,58])
+  const sway=.03*sin(t*1.3),bend=(1-k)*1.9
+  let u=x,v=h-20,a=-Math.PI/2+sway
+  const pts=[[u,v]]
+  for(let i=0;i<9;i++){a+=bend/9*(i>2?1.35:.3);u+=5.4*cos(a);v+=5.4*sin(a);pts.push([u,v])}
+  line(pts,'#1b3323',5);line(pts,dark,3)
+  for(const [i,s,l] of [[3,-1,17],[4,1,18],[6,-1,16],[7,1,15],[9,-.35,15],[9,.5,14]]){const q=pts[i],b=Math.atan2(q[1]-pts[i-1][1],q[0]-pts[i-1][0]);leaf(q[0],q[1],b+s*(.95+(1-k)*.75),l,5+k*1.6,i%2?green:dark)}
+  path([[x-13,h-21],[x-11,h+3],[x+11,h+3],[x+13,h-21]]);const f=c.createLinearGradient(x-13,0,x+13,0);f.addColorStop(0,'#59676b');f.addColorStop(.35,'#a9b6b7');f.addColorStop(1,'#38454a');fill(f);stroke('#111a1e',1.2)
+  c.beginPath();c.ellipse(x,h+3,11,4.5,0,0,Math.PI);fill('#4a575b')
+  c.beginPath();c.ellipse(x,h-21,13,5,0,0,tau);fill('#2a2018');stroke('#8d9a9b',1.4)
+  for(const z of [-13,-6])line([[x-12,h+z],[x,h+z+3.4],[x+12,h+z]],'#2c383c70',1)
+}
+// A guard that freezes: white on its lid, it shakes, and now and then steam comes out of its joints.
+function icy(p,x,z,time,warm){
+  const seed=p.x*3+p.y,u=(time+seed)%3.4/3.4
+  c.save()
+  if(warm<1){
+    c.globalAlpha=1-warm
+    c.beginPath();c.moveTo(x-25,z-55);c.quadraticCurveTo(x-20,z-73,x,z-75);c.quadraticCurveTo(x+20,z-73,x+25,z-55)
+    for(let i=0;i<7;i++){const q=x+25-(i+.5)*50/7;c.lineTo(q,z-55+7+9*scatter(seed+i));c.lineTo(x+25-(i+1)*50/7,z-56+3*sin(i))}
+    c.closePath();const f=c.createLinearGradient(0,z-76,0,z-42);f.addColorStop(0,'#f4fcffee');f.addColorStop(1,'#a9d3e2a0');fill(f)
+  }
+  c.restore()
+  if(u<.5&&warm<.6){const q=u/.5;glow(x+20+16*q,z-40-20*q,8+15*q,7+11*q,'#d9ecf2',.4*(1-q),'source-over')}
 }
 function bedding([a,b]){
   const [x,y]=iso(a,b),r=1.12*FIELD
@@ -1504,7 +1585,7 @@ export class View {
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.loose={hat:{},scarf:{}};this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={hat:{},scarf:{}};this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1679,6 +1760,7 @@ export class View {
       if(k>0){glow(x,y,150,72,'#ffab55',.42*k);glow(x+24,y-12,86,30,'#ffcf90',.35*k)}
     }
     if(this.props.bed)bedding(this.props.bed)
+    if(this.rime&&!this.edit){melt(this.rime,g,dt);c.drawImage(this.rime.a,left,top,w,h)}
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
@@ -1743,11 +1825,11 @@ export class View {
       else{
         const covered=this.edit?this.hover&&Math.abs(iso(this.hover.x,this.hover.y)[0]-x)<64&&
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
-          show.some(hides(x,y))
+          show.some(hides(x,y))||!!this.rooms?.some(hides(x,y))
         if(covered)c.globalAlpha=.42
         if(p.t==='Y'){part('glas',x,y);if(this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
         else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
-        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t)}
+        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1

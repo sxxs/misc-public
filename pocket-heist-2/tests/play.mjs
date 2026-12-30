@@ -638,6 +638,16 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
    assert.equal(end?.result,'win');assert.equal(end.wary,0);replayed(end);console.log(held.name,end.tick)
    const dead=[];possible(create(held),undefined,dead);const shut=dead.filter(s=>!possible(create(held),[s]));console.log('states',dead.length,'without a way out',shut.length);assert.equal(shut.length,0)}
 }
+{ // Rules 13: a guard that freezes goes to the big core as near as walls let it, presses the switch it stands on and flies home without it.
+  const m=proben[15].level,big=m.rows.findIndex(r=>r.includes('M'))*32+m.rows.find(r=>r.includes('M')).indexOf('M'),wait=(g,n)=>{while(n-->0&&!g.result)step(g)},fly=g=>{let n=0;while((g.path.length||g.other.path.length)&&!g.result&&n++<3000)step(g)}
+  const run=(taps,lead)=>{const g=create(m);wait(g,lead);for(const t of taps){if(t.length===1&&typeof t[0]==='number')wait(g,t[0]);else if(t.length===1)action(g,t[0],null);else action(g,...t);fly(g)}wait(g,200);return g}
+  const one=[['use',big],[15,5],[150],[15,1],[150]],two=[[15,15],[330],[11,15],[330],[15,15],[60],[15,11],[250],[15,13],[250]],end=[['swap'],[14,18],['swap'],[13,18]]
+  assert.equal(validate(m),undefined);assert(create(m).guards.filter(b=>b.cold).length===2)
+  for(const lead of [0,61,333]){assert.equal(run(one,lead).switches.size,1);assert.equal(run([...one,...two],lead).switches.size,2)}
+  const straight=run([['use',big],[12,15],[600]],0);assert.equal(straight.switches.size,0,'past the wall it stays in its corner')
+  const left=[[7,4],[60],['swap'],[1,8]],won=run([...one,...two,...left,...end],0);assert.equal(won.result,'win');replayed(won);console.log(m.name,won.tick)
+  assert.notEqual(run([...one,...left,...end],0).result,'win','one of the two is not enough')
+}
 for(const m of [...missions,...Object.values(harder),...proben.filter((_,i)=>i!==4).map(p=>p.level)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='L'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lure '+[x,y]))) // the fifth stays as it was flown, 34 times without a win
 // A socket lies flat on the floor: nothing high may stand right in front of it, and before a switch no crate.
 // Nor before a lever: the light that falls on it has to be seen (nine of the first eighteen flights ended at one that looked dark).

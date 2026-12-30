@@ -410,7 +410,7 @@ const again=g=>g.two||g.beeps||g.level.calls
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQR]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||!piped(l)||(l.porch!==undefined&&!porched(l))||['gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   const aim=goal(l)
@@ -528,7 +528,8 @@ function possible10(g,todo,all){
     const p={reach,settle:k=>same(blown(k)),open:()=>{set();return aim==='gate'&&!solid(g,...g.level.gate)}}
     plans.set(name,p);return p
   }
-  todo=todo?[...todo]:[{at:[g.player,...two?[g.other.drone]:[]].map(id),plugged:[...g.plugged],got:0,keys:[0,0],big:g.core?.by?0:-1,post:[]}]
+  const given=things.reduce((n,o,i)=>o.t==='A'&&g.guards.some(b=>b.cold&&ground(g,b.cold).has(o.at[0]))?n|1<<i:n,0) // the freezing guard can be led there
+  todo=todo?[...todo]:[{at:[g.player,...two?[g.other.drone]:[]].map(id),plugged:[...g.plugged],got:given,keys:[0,0],big:g.core?.by?0:-1,post:[]}]
   while(todo.length){
     const s={...todo.pop()},p=plan(s);s.at=s.at.map(p.settle)
     const name=[s.at,s.plugged,s.got,s.keys,s.big,s.post].join('|')
@@ -641,7 +642,8 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // begins with the big core in its hands. `stare`: standing guards that do not turn their heads. `again`: whoever is seen only flies
 // home, what the guards do stays. A level without any of them stays as it was.
 // 12: her way finding knows nothing of the wind, and a number gate can get other digits before the first step (`pin`).
-export const RULES=12
+// 13: guards that freeze (`cold`): one follows the big core on its side of the wall and flies home when it is gone.
+export const RULES=13
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -657,7 +659,7 @@ export function create(level,rules=RULES){
     const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
     const kin=rules>7&&level.kin?.some(b=>b[0]===p.x&&b[1]===p.y)
     const kind=level.kind?.some(b=>b[0]===p.x&&b[1]===p.y),stare=rules>10&&!length&&level.stare?.some(b=>b[0]===p.x&&b[1]===p.y)
-    return {...p,d,dx,dy,length,...kind?{kind}:{},...stare?{stare}:{},...back?{back,asleep:0}:{},...kin?{kin,lag:0,trip:null,call:null}:{}}
+    return {...p,d,dx,dy,length,...kind?{kind}:{},...stare?{stare}:{},...rules>12&&level.cold?.some(b=>b[0]===p.x&&b[1]===p.y)?{cold:{x:p.x,y:p.y,to:null,k:0,way:null}}:{},...back?{back,asleep:0}:{},...kin?{kin,lag:0,trip:null,call:null}:{}}
   })
   const z=objects.find(o=>o.t==='Z') // a second drone from the start, awake for so long that nobody watches her wake up
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
@@ -680,6 +682,36 @@ export function create(level,rules=RULES){
   if(guards.some(b=>b.kin))g.beeps=[] // who tells whom, and when
   positionGuards(g)
   return g
+}
+// ---- the guard that freezes. It always takes the neighbouring field that is nearest to the big core, as long as the core is loose and
+// near, and stops where none is nearer: it does not look for a way, a corner holds it. Without the core it flies home, by the shortest way.
+// It presses the switches it comes over. It decides only in the middle of a field.
+export const CHILL=1/36,WARM=6.5 // fields per tick, fields
+function ground(g,b){ // where it can get to, gates left aside
+  const k=b.y*32+b.x,seen=new Map([[k,null]])
+  for(const [q] of seen)for(const [dx,dy] of dirs){const x=q%32+dx,y=(q>>5)+dy,n=y*32+x;if(!seen.has(n)&&!solid(g,x,y))seen.set(n,q)}
+  return seen
+}
+export const warmed=(g,b)=>{const p=loose(g);return !!p&&Math.hypot(p.x-b.cold.x,p.y-b.cold.y)<WARM}
+function shiver(g,b){
+  const m=b.cold,p=loose(g)
+  if(!m.to){
+    const far=q=>Math.hypot(p.x-q.x,p.y-q.y)
+    if(warmed(g,b)){
+      let near=far(m)-.05
+      for(const [dx,dy] of dirs){const q={x:m.x+dx,y:m.y+dy};if(!solid(g,q.x,q.y)&&far(q)<near){near=far(q);m.to=q}}
+      m.home=false
+    }else if(m.x!==b.x||m.y!==b.y){
+      const from=ground(g,b).get(m.y*32+m.x) // counted from home, so this is the next field on the way back
+      if(from!==undefined&&from!==null)m.to={x:from%32,y:from>>5}
+      if(!m.home){m.home=true;g.events.push('sigh')}
+    }
+    m.k=0
+  }
+  if(m.to&&(m.k+=CHILL)>=1){
+    m.x=m.to.x;m.y=m.to.y;m.to=null;m.k=0
+    if(at(g.level,m.x,m.y)==='A')arrive(g,m)
+  }
 }
 export function positionGuards(g){
   turnHeads(g)
@@ -734,6 +766,7 @@ function turnHeads(g){
     const offset=p.length*(Math.floor(phase)%2?1-along:along)
     p.cx=p.x+offset*p.dx
     p.cy=p.y+offset*p.dy
+    if(p.cold){const m=p.cold,q=m.to||m;p.cx=m.x+(q.x-m.x)*m.k;p.cy=m.y+(q.y-m.y)*m.k}
     p.angle=p.d*Math.PI/2+(p.length? (Math.floor(phase)+Math.max(0,(u-cycle+52)/52))*Math.PI:
       p.stare?0:Math.sin(phase*Math.PI*.72)*1.23)
     p.range=p.length?3.5:3.85
@@ -1201,6 +1234,7 @@ export function step(g){
   if(g.beeps)tend(g)
   if(g.post)blow(g)
   if(g.core)lure10(g)
+  for(const b of g.guards)if(b.cold&&!b.asleep)shiver(g,b)
   positionGuards(g)
   if(g.gaze)meet(g)
   if(again(g)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
