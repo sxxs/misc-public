@@ -255,7 +255,7 @@ async function between(){ // the box after mission 1, the search after 2, the co
   const box=t=>t.page.evaluate(()=>document.querySelector('#moment:not(.over)')?.className),kept=(t,k)=>t.page.evaluate(k=>localStorage.getItem('heist2.'+k),k)
   const won=async t=>{await t.page.evaluate(()=>window.heist.win());await t.page.waitForSelector('dialog[open] .primary',{timeout:30000})}
   for(const [n,name,words] of [[1,'kasten',['Drei Kerne reichen. Morgen hole ich dich ab.','Sie sind weg. Merkwürdig.']],[2,'suche',['Nur noch drei Kerne, dann hole ich dich ab.']],
-    [4,'fest',['Morgen hole ich dich ab. Wenn die Kerne dann noch da sind.','Bis jetzt waren sie immer weg.']],[7,'liste',['Ab jetzt zähle ich alles. Wegen des Diebs.','Bis jetzt komme ich auf null.']],[9,'gesichter',['Sie schnarchen nicht. Meine Drohnen auch nicht.','Zufall.']]]){
+    [4,'fest',['Morgen hole ich dich ab. Wenn die Kerne dann noch da sind.','Bis jetzt waren sie immer weg.']],[7,'liste',['Ab jetzt zähle ich alles. Wegen des Diebs.','Bis jetzt komme ich auf null.']],[9,'gesichter',['Sie schnarchen nicht. Meine Drohne auch nicht.','Zufall.']]]){
     // Who watches.
     const a=await open(1180,820,n-1);await won(a);const said=await a.page.textContent('dialog .said');assert(!words.some(w=>said.includes(w)),'only the joke in the dialog: '+said)
     if(n>2)assert.match(said,{4:/Das wird länger gefeiert\.“$/,7:/Das ergibt sechs\.“$/,9:/Zwei Wachen schlafen jetzt\.“$/}[n])
@@ -291,7 +291,7 @@ async function glances(){ // the same moments in the list of missions, and what 
     const [all,high,small]=await t.page.evaluate(()=>{const d=document.querySelector('dialog'),hit=(b,x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.link .reel')].filter(b=>{const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return ![[-21.5,0],[21.5,0],[0,-21.5],[0,21.5]].every(([p,q])=>hit(b,x+p,y+q))}).map(b=>b.dataset.id)]})
     assert(all<=high+1,'scrolls at '+w);assert.deepEqual(small,[],'44 pixels for a finger at '+w);await t.picture('liste'+w)
     // With twenty missions it still fits.
-    const long=await t.page.evaluate(()=>{const m=document.querySelector('.map'),old=[...m.children];for(let i=0;i<7;i++)m.append(old[i+3].cloneNode(true));const d=document.querySelector('dialog');return d.scrollHeight-d.clientHeight})
+    const long=await t.page.evaluate(()=>{const m=document.querySelector('.map'),old=[...m.children];for(let i=m.querySelectorAll('.tile').length;i<20;i++)m.append(old[i%7+3].cloneNode(true));const d=document.querySelector('dialog');return d.scrollHeight-d.clientHeight})
     if(Math.min(w,h)>500)assert(long<=1,'twenty at '+w+': '+long)
     await t.picture('liste20-'+w);assert.deepEqual(t.errors,[]);await t.page.context().close()
   }

@@ -849,7 +849,7 @@ for(const [m,mine,many] of said)check(()=>{
       const count=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(count){ // while she looks at a guard with an open back she means the cores in it
         const back=guard&&which!==undefined&&guards[which].back
-        const n=count[2]==='Wach'?guards.length-/hinter (Toren|Glas)|Glaskasten/.test(l.text):count[2]==='Tore'&&seen==='F'?hung(m,create(m).objects.filter(o=>o.t==='F')[which??0]):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
+        const n=count[2]==='Wach'?m.stare?/Wachen sitzen hinter Glas/.test(l.text)?m.stare.length:guards.length:guards.length-/hinter (Toren|Glas)|Glaskasten/.test(l.text):count[2]==='Tore'&&seen==='F'?hung(m,create(m).objects.filter(o=>o.t==='F')[which??0]):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
         assert.equal(words[n],count[1].toLowerCase(),b.id+': '+l.text)
       }
     })
@@ -876,7 +876,7 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
 // The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
 {
   const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
-  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0])
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0,1])
   for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
     assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
     const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])

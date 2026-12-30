@@ -112,7 +112,7 @@ export const scenes={
     text:'Tippe auf die Öffnung: Der Schlüssel fliegt durchs Rohr, bis ihn etwas aufhält. Dort klappert er, und alle Wachen sehen hin. Ein Tipp holt ihn wieder heraus.'},
   hebel:{name:'Hebel',sign:'hand-grab',met:m=>m.has('h'),room:{...room('.......','.h...h.','.......','.S...Z.','.......'),shaft:[3,1],cloak:false},do:[[30,go(1,1)],[100,g=>action(g,'swap')],[125,go(5,1)]],end:420,pose:300,
     text:'Flieg auf einen Hebel und bleib dort. Werden beide zugleich gehalten, füllt sich der Ring. Lässt du los, ist er leer. Rot heißt: Eine Wache sieht hin.'},
-  blick:{name:'Blickkontakt',sign:'bot',met:m=>m.gaze,room:{...room('...5....','........','......4.','..L.....','S.......','.......*'),gaze:true,kin:[[3,0],[6,2]],cloak:false},from:120,do:[[20,go(2,3)],[70,go(0,5)],[222,go(7,5)]],end:420,pose:250,
+  blick:{name:'Blickkontakt',sign:'bot',met:m=>m.gaze,room:{...room('...5....','........','......4.','..L.....','S.......','.......*'),gaze:true,kin:[[3,0],[6,2]],cloak:false},from:120,do:[[38,go(2,3)],[88,go(0,5)],[240,go(7,5)]],end:440,pose:268,
     text:'Sehen sich zwei Wachen in die Augen, sehen sie nichts anderes mehr.'},
   zwei:{name:'Zwei Drohnen',sign:'arrow-left-right',met:m=>m.two,room:{...room('......E','.S.....','.......','.......','..Z....'),cloak:false},do:[[30,go(6,0)],[190,g=>action(g,'swap')],[215,go(6,0)]],end:390,pose:175,
     hand:(s,n)=>[press(n,190,middle(s,'.tausch'))],
