@@ -1,5 +1,7 @@
-// Levels to try something new before it comes into the game: ?probe=1 to 5. 1 to 3: guards of the second kind, 4: a tube, 5: guards
-// that look at each other, with a small room before the real one (`porch`)
+// Levels to try something new before it comes into the game: ?probe=1 to 12. 1 to 3: guards of the second kind, 4: a tube, 5: guards
+// that look at each other, with a small room before the real one (`porch`), 6: a fan that blows through a hall, 7: a pane that the wind fogs,
+// 8: the big core, at which everybody looks, 9: it keeps every gate open, 10: it is handed on through hatches, 11: another map for 5,
+// where one pair has to be parted again (`split`), 12: the fourth behind a small room where one guard goes to look
 export default [
   {text:'Diese Wachen fliegen zum Köder und sehen nach. Ruf sie weg, dann ist die Tür frei.',level:{name:'Eine geht nachsehen',cloak:false,kin:[[3,1]],rows:[
     '  #*E#   ',
@@ -50,5 +52,118 @@ export default [
     '...  #. .###6.4Y.',
     ' ........#####YY.',
     '        .........'
+  ]}},
+  {text:'Der Lüfter bläst alles durch den Flur, dich auch.',level:{name:'Probe 6',cloak:false,links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]],rows:[
+    '     ....          ',
+    '    ..F.E.         ',
+    '    .Zk*..         ',
+    '     ....          ',
+    ' #####G##########  ',
+    ' #.......G......G< ',
+    ' #.#######G####.## ',
+    ' ....   ..*..  ... ',
+    '..S..   .....  ... ',
+    '..F*.    .4.   ... ',
+    ' .k.               '
+  ]}},
+  {text:'Vier Wachen stehen hinter Glas und sehen in beide Gänge.',level:{name:'Probe 7',cloak:false,links:[[15,4,2,11],[0,6,2,11],[15,8,2,1]],rows:[
+    '  .....     ...   ',
+    ' .F.....   .....  ',
+    '.....*..   .5.*.  ',
+    '.#####.#######.## ',
+    '.####Y.........G<#',
+    '.####YYYYYYY##### ',
+    'G####Y.4756.##### ',
+    '.####YYYYYYY##### ',
+    '.####Y.........G<#',
+    '.#####.#######.## ',
+    '....k...Y  ....*. ',
+    ' .FkZ...   ..S.E  ',
+    '  .....     ...   '
+  ]}},
+  {text:'Beide blauen Schalter öffnen das Tor unten.',level:{name:'Probe 8',cloak:false,goal:'gate',gate:[6,16],rows:[
+    '................',
+    '.Z..........M.S.',
+    '###.##...#####..',
+    '###..#...#...#..',
+    '###.6#...#.6.#..',
+    '###.6#...#...#..',
+    '###.##...#####..',
+    '.....#...#......',
+    '.A...#...#......',
+    '.....#...#......',
+    '.....#...#......',
+    '######...##.####',
+    '    ##...#..##  ',
+    '    ##...#4.##  ',
+    '    ##...#..##  ',
+    '    ##...#4.##  ',
+    '    ##DDD##.### ',
+    '    #...........',
+    '    #.........A.',
+    '    #...........'
+  ]}},
+  {text:'Bring den großen Kern in die Luke. Alle Tore stehen offen.',level:{name:'Probe 9',cloak:false,links:[[1,3,1,9],[1,7,1,9],[9,1,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[9,1,2,4],[18,6,2,4],[1,7,7,4],[1,3,17,8],[18,6,17,8]],rows:[
+    '.K..    #.5.5.5.#   ',
+    '.S..    #GGGGGGG#   ',
+    '....................',
+    '#G##  ....       ...',
+    '..U.  .F..       .k.',
+    '....  .Z..       ...',
+    '....  ....      ##G#',
+    '#G##            ....',
+    '....            .F..',
+    '.M..            ....',
+    '....                '
+  ]}},
+  {text:'Bring den großen Kern an seinen Platz. Er passt durch die breiten Klappen.',level:{name:'Probe 10',cloak:false,carry:true,goal:'home',rows:[
+    'S.Q..Z.....',
+    '#.#........',
+    '#.##.......',
+    '#..#.......',
+    '#.6#.#.....',
+    '#.6#.#.....',
+    '#.##.####Q#',
+    '...#.6   ..',
+    '...#.6   ..',
+    '...#..   ..',
+    '#.##.    ..',
+    '#..#. .....',
+    '#.6#.......',
+    '#.6#.......',
+    '#.########Q',
+    '...........',
+    '......U....'
+  ]}},
+  {text:'Halte beide Hebel, bis der Ring voll ist. Zwei Wachen sitzen draußen. Wenn es piept, kommt eine nachsehen.',level:{name:'Probe 11',cloak:false,gaze:true,split:true,again:true,stare:[[2,6],[6,6]],kin:[[4,3],[2,6],[6,6],[8,7]],shaft:[8.3,9.3],rows:[
+    '.S.#.......',
+    '.#L  .####.',
+    '.#.  L.###.',
+    '.#T 5 T###.',
+    '.#.TTT... .',
+    '.#Y . Y . .',
+    '.#5 . 5 . .',
+    '.#Y . Y 7 .',
+    '. h L h   .',
+    '. . . .   Z',
+    '. . . .   .',
+    '...........',
+    ' ......... '
+  ]}},
+  {text:'Steck einen Schlüssel in den Riegel im Boden. In der Tür sitzt eine Wache. Wenn es piept, sieht sie nach.',level:{name:'Probe 12',cloak:false,links:[[0,2,1,1],[11,7,1,6]],kin:[[4,8],[1,13]],porch:{"area":[1,8,8,13],"to":[[3,4],[3,5]]},tube:[[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[14,1],[14,2],[15,2],[16,2],[17,2]],rows:[
+    '===============    ',
+    '=F..##########=    ',
+    'I...#....5....===O#',
+    'O.kZ#...456...#....',
+    '^..................',
+    '.k..#####.#####....',
+    '.F.##   #..#V.#... ',
+    '  ...#  #..G..#    ',
+    '   #5####          ',
+    ' ........          ',
+    ' .      .          ',
+    ' .      .          ',
+    ' .....S.L          ',
+    ' 7                 '
   ]}}
 ]

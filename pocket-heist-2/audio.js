@@ -190,6 +190,19 @@ export function rattle(rolls,volume,pan){
   aim(tube.a.gain,rolls?volume:0,.05);aim(tube.b.gain,rolls?0:volume,volume?.05:.012)
   if(tube.p)aim(tube.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.1)
 }
+// Fans: a low rush that never sounds even, louder near the draught and for whoever is in it.
+let blast
+export function draught(volume,pan){
+  if(!on||ctx.state!=='running'||!loops.every(ready)||!blast&&!volume)return
+  if(!blast){
+    const p=ctx.createStereoPanner?.(),f=ctx.createBiquadFilter(),g=gain(0,effects);f.type='bandpass';f.Q.value=.5
+    if(p){f.connect(p);p.connect(g)}else f.connect(g)
+    const source=loop('schacht',f);source.playbackRate.value=1.9;blast={p,f,g}
+  }
+  const t=ctx.currentTime
+  aim(blast.g.gain,volume*(.85+.15*Math.sin(t*2.3)),.35);aim(blast.f.frequency,420+260*volume+130*Math.sin(t*.9)+70*Math.sin(t*3.7),.12)
+  if(blast.p)aim(blast.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.15)
+}
 let distant=0,last
 export function creak(){ // somewhere in the station something large settles, blows off or ticks
   if(ctx.currentTime<distant)return

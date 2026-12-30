@@ -1,11 +1,11 @@
 import icons from './lib/icons.js'
-import {NEED,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap} from './engine.js'
+import {NEED,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh} from './engine.js'
 import {View,ready,aimed} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,loadMore} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -15,7 +15,7 @@ import proben from './proben.js'
 import {guide} from './help.js'
 import {send,where} from './flug.js'
 
-const V='2.20.4'
+const V='2.21.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -25,7 +25,7 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
-// The levels of ?probe=1 to 5 are only for trying: nothing done in them is kept, and nothing else leads there.
+// The levels of ?probe=1 to 8 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
 const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
@@ -33,7 +33,8 @@ if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever 
   keep('saetze',1)
 }
 // Levels without cores and exit (`goal` in engine.js): what has to be done stands in their place.
-const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, bis der Ring voll ist'}
+const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, bis der Ring voll ist',hatch:'Großen Kern in die Luke setzen',home:'Großen Kern an seinen Platz setzen',gate:'Das Tor öffnen'}
+const thing={bolt:'Riegel',levers:'Riegel',gate:'Tor'} // what the first line speaks about, otherwise the big core
 let tour=0,porch=null // until when the camera shows the goal at the first start; the level whose first room is done
 const view=new View(canvas,$('#air'),$('#back'))
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
@@ -95,7 +96,8 @@ function hud(){
   const heading=kind?'<small>'+kind+'</small><h1>'+name+'</h1>':
     '<h1 aria-label="Mission '+pad(num)+' '+name+'"><b>'+pad(num)+'</b> '+name+'</h1>'
   const brief='<section class="brief">'+heading+
-    (goal(level)?'<div class="objective" id="bolt">'+icon('lock-keyhole')+'Riegel <strong></strong></div><div class="objective exit">'+icon('crosshair')+'<span>'+aims[goal(level)]+'</span></div>':
+    (thing[goal(level)]?'<div class="objective" id="bolt">'+icon('lock-keyhole')+thing[goal(level)]+' <strong></strong></div>':'')+(g.core?'<div class="objective" id="big">'+gem+' Großer Kern <strong></strong></div>':'')+
+    (goal(level)?'<div class="objective exit">'+icon('crosshair')+'<span>'+aims[goal(level)]+'</span></div>':
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
     '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>')+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
@@ -109,7 +111,7 @@ function hud(){
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
-    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(level.rows.join('').includes('F')?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(/[WZ]/.test(level.rows.join(''))?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'+(read('zwei',false)?'':' new')):'')
+    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(/[FMQR]/.test(level.rows.join(''))?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(/[WZ]/.test(level.rows.join(''))?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'+(read('zwei',false)?'':' new')):'')
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
   lenses();status();measure()
 }
@@ -128,8 +130,8 @@ function lenses(){
 function here(){ // the socket the drone stands on, or -1
   const {x,y}=g.player
   if(g.path.length)return -1
-  if('FV'.includes(at(level,x,y)))return y*32+x
-  const o=g.objects.find(o=>o.t==='O'&&Math.abs(o.x-x)+Math.abs(o.y-y)===1) // or an opening of the tube beside it
+  if(/[FVMUK]/.test(at(level,x,y)))return y*32+x
+  const o=g.objects.find(o=>/[OQR]/.test(o.t)&&Math.abs(o.x-x)+Math.abs(o.y-y)===1) // or an opening of the tube or a hatch beside it
   return o?o.y*32+o.x:-1
 }
 function use(k){
@@ -139,7 +141,7 @@ function use(k){
 function swap(){
   if(!g.other)return
   // On the way to a socket: she stops, and that has to be said.
-  const stays=g.use!==null&&mode==='play'&&(g.plugged.has(g.use)?'Angehalten. Der Schlüssel steckt noch.':g.keys?'Angehalten. Der Schlüssel steckt noch nicht.':'')
+  const stays=g.use!==null&&mode==='play'&&!/[MUKQR]/.test(at(level,g.use%32,g.use>>5))&&(g.plugged.has(g.use)?'Angehalten. Der Schlüssel steckt noch.':g.keys?'Angehalten. Der Schlüssel steckt noch nicht.':'')
   push=[];action(g,'swap');ride();status()
   if(stays)toast(stays)
   if(mode==='play'&&!read('zwei',false)){store('zwei',true);$('[data-id=swap]')?.classList.remove('new')}
@@ -155,7 +157,12 @@ function status(){
     $('[data-id=redo]').disabled=!editor.future.length
     return
   }
-  if($('#bolt')){
+  if($('#big')){
+    const c=g.core,text=c.at!==null?at(level,c.at%32,c.at>>5)==='M'?'an seinem Platz':'steckt':c.flap!==null?'in der Klappe':c.by===g.player?'dabei':'drüben'
+    $('#big strong').textContent=text;$('#big').classList.toggle('done',g.result==='win'&&!thing[goal(level)])
+  }
+  if(!thing[goal(level)]&&goal(level))0
+  else if($('#bolt')){
     const open=g.result==='win',text=open?'offen':g.hold?'noch '+Math.ceil((HOLD-g.hold)/60)+' s':'zu'
     $('#bolt strong').textContent=text;$('#bolt').classList.toggle('done',open)
   }else{
@@ -168,11 +175,11 @@ function status(){
   }
   const exit=$('.exit span'),aim=aims[goal(level)]||(g.other?'Beide zum Ausgang':'Ausgang erreichen') // two drones: one alone at the exit is not enough
   if(exit.textContent!==aim){exit.textContent=aim;measure()}
-  if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.post?.length?(g.post.length>1?g.post.length+' ':'')+'im Rohr':g.plugged.size?'steckt':'suchen'
+  if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.post?.length?(g.post.length>1?g.post.length+' ':'')+'im Rohr':g.flaps?.size?'in der Klappe':[...g.plugged].some(k=>at(level,k%32,k>>5)==='F')?'steckt':'suchen'
   if($('[data-id=swap]'))$('[data-id=swap]').hidden=!g.other
   if($('[data-id=use]')){ // only while the drone hovers over a socket
-    const k=here(),tube=at(level,k%32,k>>5)==='O',full=tube?g.post.some(p=>!p.moving&&level.tube[p.at]?.[0]===k%32&&level.tube[p.at][1]===k>>5):g.plugged.has(k),text=tube?full?'Herausnehmen':'Ins Rohr':full?'Herausziehen':'Einstecken'
-    $('[data-id=use]').hidden=k<0||!full&&!g.keys
+    const k=here(),tube=at(level,k%32,k>>5)==='O',sort=at(level,k%32,k>>5),wide=/[QR]/.test(sort),place=/[MUK]/.test(sort),mine=g.core?.by===g.player,full=wide?g.flaps.has(k)||g.core?.flap===k:tube?g.post.some(p=>!p.moving&&level.tube[p.at]?.[0]===k%32&&level.tube[p.at][1]===k>>5):g.plugged.has(k),text=wide||place?full?'Herausnehmen':wide?'In die Klappe':'Einsetzen':tube?full?'Herausnehmen':'Ins Rohr':full?'Herausziehen':'Einstecken'
+    $('[data-id=use]').hidden=k<0||!full&&(place?!mine:sort==='Q'?!mine&&!g.keys:!g.keys)
     if($('[data-id=use] span').textContent!==text)$('[data-id=use] span').textContent=text
   }
   if($('.timer'))$('.timer').textContent=clock(g.tick)
@@ -247,8 +254,8 @@ function setup(next,mission=level,brief=false){
   const run=next==='play'||next==='replay'
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
-  if(goal(level))loadMore()
-  tour=0
+  if(goal(level)||fresh(level))loadMore()
+  tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   front()
   if(brief)queue.push(()=>briefing=new Briefing(level,view))
@@ -257,7 +264,7 @@ function setup(next,mission=level,brief=false){
   hud()
   if(next==='preview')view.fit() // now the words are there
   if(run&&!briefing){sound('start');greet()}
-  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural*(g.post?.76:1));lenses()}
+  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural*(g.post?.76:g.split?.84:1));lenses()}
   if(first&&next==='play'&&goal(level)){ // the goal first, then to the drone; any order ends it
     tour=time+2.6;view.look(aimed(g),view.natural*(whole()?1.1:1));view.hint={...aimed(g),from:time,until:tour};toast(aims[goal(level)]+'.',4200)
   }
@@ -636,7 +643,9 @@ function caughtHint(){
   if(goal(level)==='bolt'&&g.noise&&!g.contact)return 'Es klappert noch. Alle Wachen sehen dorthin.'
   if(goal(level)==='bolt'&&!g.contact)return 'Im Rohr war es still. Die Wachen haben sich umgesehen.' // no waiting helps there
   if(goal(level)==='levers'&&!g.contact)return (g.other&&g.watched===g.other.drone?'Eine Wache sah die wartende Drohne.':'Eine Wache sah dich.')+' Sie hatte gerade nichts anderes im Blick.'
-  const gate=g.plugged.size>0&&(!g.post||[...g.cables].some(([a,k])=>g.plugged.has(k)&&at(level,a%32,a>>5)==='G'))?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
+  if(g.core&&g.core.at===null&&!g.contact&&g.core.by===g.watched)return 'Alle Wachen in der Nähe sehen zum großen Kern. Wer ihn trägt, braucht eine Wand davor.'
+  if(g.core&&g.core.at===null&&!g.contact)return 'Zum großen Kern sehen nur die Wachen in seiner Nähe. Alle anderen sehen sich um.'
+  const gate=(g.core?ajar().size>0:g.plugged.size>0)&&(!g.post||[...g.cables].some(([a,k])=>g.plugged.has(k)&&at(level,a%32,a>>5)==='G'))?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
   if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
     'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'+gate
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
@@ -669,7 +678,7 @@ function finish(){
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win&&goal(level)?'<p>Der Riegel ist offen.</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    (win&&goal(level)?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern ist an seinem Platz.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -880,7 +889,7 @@ function move(x,y){
   const o=g.other?.drone
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
-  else if(/[FOV]/.test(at(level,x,y)))use(y*32+x)
+  else if(/[FOVMUKQR]/.test(at(level,x,y)))use(y*32+x)
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
     const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
@@ -888,7 +897,7 @@ function move(x,y){
     view.locked=time+6;sound('klemmt')
   }
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
-  else if(at(level,x,y)==='G'){toast('Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
+  else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
   else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
 }
 const whole=()=>probe()>=0&&view.base>.33 // a small trial level is seen whole all the time
@@ -1131,14 +1140,17 @@ function update(){
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
-    if(event==='plug')toast('Eingesteckt. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
+    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
     if(event==='pull')shutAt=g.tick
-    if(event==='pull')toast('Herausgezogen. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
+    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
     if(event==='calling')toast('Der Köder ruft noch.')
     if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
     if(event==='shy')toast('Gesehen. Das ging daneben, probier etwas anderes.')
-    if(event==='empty')toast('Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
+    if(event==='empty')toast(g.core&&/[MUK]/.test(at(level,Math.round(g.player.x),Math.round(g.player.y)))?'Hier fehlt der große Kern.':'Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
+    if(event==='lift')toast('Du hast den großen Kern.'+moved())
+    if(event==='seat'&&!g.result)toast('Er steckt.'+moved(true))
+    if(event==='flap')toast('Liegt in der Klappe. Von der anderen Seite kommt man auch heran.')
     if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
@@ -1152,6 +1164,15 @@ function update(){
   g.events=[]
   if(g.result){status();g.result==='win'?finish():stand()}
 }
+// The gates that stand open, one field for each, and what became of them when a core went in or out. With the big core one gate may have
+// two sources, so only what happened counts. On a small screen the camera shows all of it, the first two times.
+const ajar=()=>new Set(g.objects.filter(o=>o.t==='G'&&!solid(g,o.x,o.y)&&at(level,o.x-1,o.y)!=='G'&&at(level,o.x,o.y-1)!=='G').map(o=>o.y*32+o.x))
+let before=new Set(),glimpses=0
+function moved(up){
+  const now=ajar(),n=[...up?now:before].filter(k=>!(up?before:now).has(k)).length;before=now
+  if(n>1&&!whole()&&glimpses++<2&&mode==='play'){tour=time+2.4;view.fit()}
+  return n?' '+['Ein Tor geht','Zwei Tore gehen','Drei Tore gehen','Vier Tore gehen'][Math.min(n,4)-1]+(up?' auf.':' zu.'):''
+}
 const feeds=t=>[...g.cables].some(([a,k])=>k===Math.round(g.player.y)*32+Math.round(g.player.x)&&at(level,a%32,a>>5)===t)
 let shutAt=-999 // when a flap was shut last
 let warned=null // the message that says to leave the lure
@@ -1159,7 +1180,7 @@ function several(){ // does the socket the drone stands on open more than one ga
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein'}
+const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
@@ -1217,6 +1238,10 @@ function ambience(running,dt){
     const n=running&&g.noise,q=n&&heard(n,34)
     rattle(!!n&&!n.held,n?(n.held>120?.2:.5)*(.45+.55*q.volume):0,n?q.pan:0)
   }else rattle(false,0,0)
+  if(running&&g.fans){ // the nearest field of a draught
+    const all=[...air(g).draught.keys()].map(k=>({x:k%32,y:k>>5})),q=all.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0],n=q?heard(q,12):{volume:0,pan:0}
+    draught(q?.08+.5*n.volume:0,n.pan)
+  }else draught(0,0)
   const near=g.guards.filter(b=>!b.asleep).map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   machines(running,pace,near)
   creak()

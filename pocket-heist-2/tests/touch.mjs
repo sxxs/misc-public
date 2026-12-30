@@ -848,10 +848,10 @@ async function post(){
     const calm=()=>ready(()=>{const g=window.heist.game();return g.result||!g.path.length&&!g.other.path.length&&g.use===null},'arrives')
     const place=([x,y,high=0])=>page.evaluate(([x,y,high])=>{const [a,b]=window.heist().where(x,y),v=b-high*window.heist.view.scale;return [a,v,document.elementFromPoint(a,v)?.id==='world'&&a>8&&a<innerWidth-8]},[x,y,high])
     const tap=async p=>{await still();let [x,y,free]=await place(p);for(let i=0;i<4&&!free;i++){await page.tap(await page.locator('[data-id=fit]').isVisible()?'[data-id=fit]':'[data-id=out]');await still();[x,y,free]=await place(p)}assert(free,'covered '+p+' at '+width);await page.touchscreen.tap(x,y);await wait(150)}
-    const start=async k=>{
+    const start=async(k,aim=/Riegel/,not=/Kern|Ausgang/)=>{
       await page.goto(address+'?probe='+k+'&test');await page.waitForFunction(()=>window.heist);await wait(500)
-      await page.tap('[data-id=start]');await until(s=>s.mode==='play','starts');await ready(()=>window.heist.view.following||window.heist.view.base>.33,'the goal was shown')
-      assert.match(await page.textContent('.brief'),/Riegel/);assert.doesNotMatch(await page.textContent('.brief'),/Kern|Ausgang/)
+      await page.tap('[data-id=start]');await until(s=>s.mode==='play','starts');await ready(()=>window.heist.view.following||!window.heist.view.shot,'the goal was shown')
+      assert.match(await page.textContent('.brief'),aim);assert.doesNotMatch(await page.textContent('.brief'),not)
     }
     let flown='S'
     const go=async(way,extra={})=>{for(const m of way){
@@ -860,14 +860,15 @@ async function post(){
       await tap(p[0].split(',').map(Number));await calm()
       const s=await see();assert.notEqual(s.result,'caught',m+' '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post])))
     }}
-    const won=async()=>{
+    const won=async(end=/Bravo[^]*Der Riegel ist offen/,not=/Vera|Kern|Ausgang/)=>{
       await ready(()=>window.heist.game().result==='win','won');await page.waitForSelector('dialog[open] [data-id=watch]',{timeout:60000});await wait(900)
-      const text=await page.textContent('dialog');assert.match(text,/Bravo[^]*Der Riegel ist offen/);assert.doesNotMatch(text,/Vera|Kern|Ausgang/)
+      const text=await page.textContent('dialog');assert.match(text,end);assert.doesNotMatch(text,not)
     }
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    assert.equal(await page.locator('[data-id=probe-5]').count(),0);const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(await page.textContent('h1'),new RegExp('Probe '+(k+1)))}
+    assert.equal(await page.locator('[data-id=probe-12]').count(),0);for(const k of [10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -885,6 +886,18 @@ async function post(){
     flown='S';await go(['S 10,8','tried','S 10,12','Z 11,12','Z 1,10','Z 3,1','S 8,9','Z 3,2','one','home','Z 9,2','two','S 6,9','Z 4,8'],extra)
     await ready(()=>window.heist.game().hold>90,'held');assert.match(await page.textContent('#bolt'),/noch \d s/);await picture('post-hebel-'+n);await won();await picture('post-offen-'+n)
     await page.tap('[data-id=retry]');await until(s=>s.mode==='play'&&s.player[1]===12&&!s.result,'again behind the first room')
+    // The big core keeps every gate open: pulled, all four shut, and on a small screen the camera shows all of it for a moment.
+    await start(9,/Großen Kern in die Luke/,/Ausgang/);flown='S';await go(['S 1,9']);await ready(()=>/Vier Tore gehen zu/.test(document.body.textContent),'says what shuts',10)
+    await go(['Z 17,4','Z 18,4','Z 7,4','S 1,5','Z 7,4','Z 17,4','S 2,4','Z 17,7']);await picture('post-neun-'+n);await go(['S 2,4','Z 17,8','S 1,0']);await won(/Bravo[^]*Der große Kern ist in der Luke/,/Vera|Ausgang/)
+    // Handed on through hatches, tapped at their upper opening.
+    await start(10,/Großen Kern an seinen Platz/,/Ausgang/);flown='S';assert.match(await page.textContent('#big'),/dabei/)
+    await go(['S 1,0','S 2,0,60','Z 3,0','Z 2,0,60','Z 4,3','S 1,8','Z 9,5','Z 9,6,60','Z 4,11','Z 9,7','Z 9,6,60','Z 4,12']);await picture('post-klappen-'+n);await go(['S 2,15','Z 10,13','Z 10,14,60','S 10,15','S 10,14,60','S 6,16']);await won(/Bravo[^]*Der große Kern ist an seinem Platz/,/Vera|Ausgang/)
+    // One pair is parted again.
+    const all=k=>()=>ready(k===1?()=>window.heist.game().guards.filter(b=>b.tie).length>1:()=>window.heist.game().guards.filter(b=>b.tie).length>3,'pairs '+k),more={...extra,one:all(1),two:all(2),later:()=>wait(6500)}
+    await start(11);flown='S';await go(['S 2,1','one','Z 5,2','later','S 4,8','S 4,11','Z 5,2','one','home','S 2,1','two'],more);await picture('post-paare-'+n);await go(['S 2,8','Z 6,8']);await won()
+    // Behind the small room, and after a new start there too.
+    await start(12);flown='S';await go(['S 8,12','S 2,5']);await page.tap('[data-id=restart]');await until(s=>s.player[0]===3&&s.player[1]===4,'begins behind the door');flown='S'
+    await go(['S 2,3','S 1,1','Z 1,5','Z '+hole,'S 10,6','Z 1,1','Z '+hole]);await picture('post-tuer-'+n);await go(['S 17,4','S '+right,'S 10,6','Z '+left,'Z 1,6','S 12,6']);await won()
     // Nothing of it is kept.
     assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/runs|won|form|fehl/.test(k))),[])
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')

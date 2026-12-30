@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {HOLD,scout,wind,tried,solid,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {air,carried,loose,drawn,HOLD,scout,wind,tried,solid,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -430,6 +430,118 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   }
   console.log('Rohrpost, Blickkontakt win')
 }
+// Rules 10, trial levels 6 to 8: fans, panes that fog, the big core. Moves as above, 'S ! 10,7 10,5': looks until the way there and
+// back was free for a second, then goes.
+{
+  const [wind6,pane,big]=proben.slice(5,8).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},fly=g=>{for(let still=0;still<3&&!g.result;){step(g);still=g.path.length||g.other.path.length?0:still+1}}
+  const play=(level,way,{from=0,mercy=0,tap=60,swap=90}={})=>{
+    const g=create(level);let who='S';if(mercy)action(g,'mercy',mercy);run(g,from)
+    for(const m of way){
+      if(g.result)break
+      const [w,...c]=m.split(' '),use=c[0]==='use',look=c[0]==='!',to=c.filter(q=>/,/.test(q)).map(q=>q.split(',').map(Number))
+      if(w!==who){run(g,swap);action(g,'swap');who=w}
+      const dash=g=>{for(const q of to){action(g,...q);fly(g);run(g,tap)}return !g.result&&g.alarm===0&&!g.wary}
+      if(look)for(let n=0,k=0;n<10&&k<400;k++){n=dash(structuredClone(g))?n+1:0;run(g,6)}
+      if(look){dash(g);continue}
+      run(g,tap);assert(action(g,...use?['use',to[0][1]*32+to[0][0]]:to[0])!==false,level.name+' no way '+m);fly(g)
+    }
+    run(g,60);return g
+  }
+  const win=(level,way,most=0)=>{let seen=0;for(const h of [{},{tap:120,swap:180},{tap:12,swap:15}])for(let from=0;from<1000;from+=83){const g=play(level,way,{from,...h});if(g.result!=='win'||g.wary)seen++}assert(seen<=most,level.name+' '+seen);const g=play(level,way,{from:7});replayed(g);assert.equal(decode(encode({level,moves:g.log,ticks:g.tick,rules:g.rules})).moves.length,g.log.length)}
+  const end=(level,way,want)=>{for(const mercy of [0,3])for(let from=0;from<1000;from+=83){const g=play(level,way,{from,mercy});if(want==='caught')assert.equal(g.result,want,level.name+' '+way+' '+from);else assert(!g.result&&[g.player.x,g.player.y].join()===want,level.name+' ends at '+[g.player.x,g.player.y])}}
+  for(const l of [wind6,pane,big]){assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)}
+  const first=['S 3,9','S 2,10','S use 2,9','S 16,8','Z 6,2','Z 7,2','Z use 6,1']
+  win(wind6,[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 8,1','Z 8,1'],3)
+  end(wind6,[...first,'S 10,7'],'2,5') // past the open door, all the way
+  const both=['Z 4,10','Z 3,11','Z use 2,11']
+  win(pane,[...both,'S 15,10','S 7,10','Z 2,2','Z 5,2','S use 2,11','Z use 2,1','Z 14,4','Z ! 14,2 14,4','Z 5,1','S use 2,11','Z use 2,1','Z 3,11','Z 15,11','S 15,11'],3)
+  end(pane,['Z 4,10','Z 3,11','S 7,10'],'caught');end(pane,[...both,'Z 2,2','Z 14,2'],'6,4');end(pane,[...both,'S 7,10','Z 2,2','S use 2,11','Z 14,2'],'caught')
+  const way8=['S use 12,1','S 7,4','Z 1,8','Z 2,1','S 7,14','Z 14,18']
+  for(const h of [{},{tap:120,swap:180},{tap:12,swap:15}])for(let from=0;from<1000;from+=83)assert.equal(play(big,way8,{from,...h}).result,'win')
+  replayed(play(big,way8));for(const w of [['Z 1,8'],['Z 14,18'],['S use 12,1','S 1,8']])end(big,w,'caught')
+  // Nobody gets stuck: from every situation (of the two large ones from every twelfth) there is a way.
+  for(const [l,n] of [[wind6,12],[pane,24],[big,1]]){const all=[];possible(create(l),undefined,all);assert(all.length>10);all.forEach((s,i)=>i%n||assert(possible(create(l),[s]),l.name+' stuck'))}
+  // A gate that is shut stops the air and whoever flies in it, behind it is calm. A pane is fogged as a whole and clears again.
+  {const g=create(wind6);g.plugged.add(38);assert.equal(air(g).draught.size,7);assert.deepEqual(carried(g,{x:12,y:5}),{x:11,y:5});assert.equal(carried(g,{x:10,y:5}),null);assert.equal(carried(g,{x:4,y:5}),null);g.plugged.add(290);assert.equal(air(g).draught.size,15)
+    const p=create(pane),b=p.guards.find(b=>b.x===7&&b.y===6),up=()=>ray(p,{cx:7,cy:6},-Math.PI/2,3);assert.equal(up(),2.5);p.plugged.add(354);assert(up()<1);assert.equal(air(p).fog.size,17);p.plugged.clear();assert.equal(up(),2.5);assert(b)}
+  // Everybody near turns to the big core, through walls, and back again.
+  {const g=create(big),b=g.guards.find(b=>b.x===11&&b.y===4);action(g,'use',44);while(!loose(g))step(g);run(g,45);assert.equal(drawn(g,b),1);assert(Math.cos(b.angle-Math.atan2(g.player.y-b.cy,g.player.x-b.cx))>.999)
+    assert.equal(drawn(g,g.guards.find(b=>b.y===13)),0);action(g,'use',44);assert(!loose(g));run(g,30);assert.equal(drawn(g,b),0)}
+  // Power of the big core, two sources for one gate, both kinds of hatch, and the two places that end a level.
+  const small={name:'x',cloak:false,links:[[3,1,1,1],[3,1,1,3]],rows:['...#.Z...','.M.G.....','.S.Q.....','.Fk#...K.','...#.....']}
+  {assert.equal(validate(small),undefined);const g=create(small),open=()=>!solid(g,3,1),use=(x,y)=>{assert(action(g,'use',y*32+x)!==false);fly(g)};assert(open())
+    use(1,1);assert(!open()&&loose(g));assert.equal(action(g,5,2),false);action(g,2,3);fly(g);use(1,3);assert(open());use(1,3);assert(!open())
+    use(3,2);assert.equal(g.core.flap,67);assert.deepEqual(loose(g),{x:3,y:2});use(3,2);assert.equal(g.core.by,g.player);use(3,2);action(g,'swap');use(3,2);assert.equal(g.core.by,g.player);action(g,'swap');use(3,2);assert.equal(g.keys,0);assert(g.flaps.has(67))
+    action(g,'swap');use(7,3);assert.equal(g.result,'win');replayed(g)}
+  {const l={...small,goal:'home',rows:small.rows.map(r=>r.replace('K','U'))};assert.equal(validate(l),undefined);assert(validate({...l,goal:undefined}));assert(validate({...l,goal:'gate',gate:[0,0]}));assert(validate({...small,goal:'home'}));assert(validate({...small,rows:small.rows.map(r=>r.replace('M','.'))}))
+    const r=t=>({name:'x',rows:small.rows.map(r=>r.replace('G','#').replace('Q',t))});assert.equal(validate(r('Q')),undefined);assert(validate(r('R')),'the big core does not fit through the narrow one')}
+  for(const l of [wind6,pane,big,small]){const e=new Editor(l);e.configure(l.rows[0].length+1,l.rows.length,'417',false);assert.equal(validate(e.level),undefined,l.name+' in the editor');e.tool='#';e.paint({x:1,y:1},true);e.paint({x:6,y:16},true);validate(e.level);create(e.level);e.configure(6,6,'417',false);validate(e.level);create(e.level)}
+  console.log('Proben 6 bis 8 win')
+}
+// Rules 11, trial levels 9 to 12: the big core that keeps every gate open, handed on through hatches, a pair that has to be parted
+// again, and the tube behind a small room. Moves as above. Slow hands wait 1.5 seconds before every tap and every change.
+{
+  const [ninth,home,parted,porch]=proben.slice(8).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)}
+  const settle=(g,ok)=>{for(let i=0;i<2500&&!g.result&&!ok();i++)step(g)},fly=g=>{for(let still=0,i=0;still<3&&i++<4000&&!g.result;){step(g);still=g.path.length||g.other.path.length?0:still+1}}
+  const play=(level,way,{from=0,mercy=0,past=false,tap=90,swap=90}={})=>{
+    const g=create(level),go=n=>run(g,n);let who='S'
+    if(mercy)action(g,'mercy',mercy);if(past)action(g,'past',1);go(from)
+    for(const m of way){
+      if(g.result)break
+      if(m==='home')settle(g,()=>!g.guards.some(b=>b.trip&&!b.tie))
+      else if(m[0]==='=')settle(g,()=>g.guards.filter(b=>b.tie).length>=2*m[1])
+      else if(m[0]==='~')go(+m.slice(1))
+      else{
+        const [w,a,b]=m.split(' '),[x,y]=(b||a).split(',').map(Number)
+        if(w!==who){go(swap);action(g,'swap');who=w}
+        go(tap);if(g.result)break
+        if(action(g,...b?['use',y*32+x]:[x,y])===false)break // before a gate that is shut
+        fly(g)
+      }
+    }
+    go(460);return g
+  }
+  const hands=[{},{tap:120,swap:180},{tap:12,swap:15}],moments=[...Array.from({length:12},(_,i)=>i*29),...Array.from({length:12},(_,i)=>i*17+3)]
+  const wins=(level,way,more={})=>{for(const from of moments)for(const h of hands){const g=play(level,way,{from,...h,...more}),what=level.name+' '+way+' '+from+JSON.stringify(h);assert.equal(g.result,'win',what);assert.equal(g.wary,0,what)}
+    const g=play(level,way,{from:7,...more});replayed(g);assert.deepEqual(decode(encode({level,moves:g.log,ticks:g.tick,rules:g.rules})).moves,g.log)}
+  // Never won, slow or quick, with the greatest help too. `ends`: how, 'caught' or 'open' (before a gate that is shut).
+  const never=(level,way,ends,more={})=>{for(const from of moments)for(const h of [{},{tap:12,swap:15,mercy:3}]){const g=play(level,way,{from,...h,...more});assert.equal(g.result||'open',ends,level.name+' '+way+' '+from+JSON.stringify(h))}}
+  for(const l of [ninth,home,parted,porch]){assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)}
+  // 9: with the core in its place every gate is open, the window of the three guards too. It has to go back in half way.
+  wins(ninth,['S use 1,9','Z 17,4','Z 18,4','Z use 7,4','S 1,5','Z use 7,4','Z 17,4','S use 2,4','Z 17,7','S use 2,4','Z use 17,8','S use 1,0'])
+  never(ninth,['S use 1,9','S use 1,0'],'open') // the obvious plan
+  never(ninth,['Z 18,4','Z 7,5'],'caught') // the small one first, as long as everything is open
+  never(ninth,['S use 1,9','Z 18,4','S use 1,9','Z use 17,8','S use 1,9','S use 1,0'],'open')
+  never(ninth,['S use 1,9','Z 18,4','Z use 7,4','S 1,5','Z use 7,4','S use 2,4','Z 18,4'],'caught')
+  never(ninth,['S use 1,9','Z 18,4','Z use 7,4','S use 2,4','S use 2,4','S use 1,0'],'open')
+  // 10: the core may lie in the second hatch, in the third it is too far away: the other one has to be past the guards before.
+  const one=['S 1,0','S use 2,0','Z 3,0','Z use 2,0','Z 4,3','S 1,8'],two=['Z 9,5','Z use 9,6','Z 4,11','Z 9,7','Z use 9,6'],last=['Z 10,13','Z use 10,14','S 10,15','S use 10,14','S use 6,16']
+  wins(home,[...one,...two,'Z 4,12','S 2,15',...last])
+  wins(home,[...one,...two,'Z 10,13','Z use 10,14','Z use 10,14','Z 4,12','S 2,15',...last]) // laid in too early and taken out again
+  for(const w of [['S 1,8'],['S 1,0','S use 2,0','S 1,8'],['Z 4,9'],[...one,'Z 4,9'],[...one,...two,'Z 10,13','Z use 10,14','S 2,15'],[...one,...two,'S 2,15'],...[[9,7],[9,10],[7,11],[4,12]].map(p=>[...one.slice(0,4),...two,'Z '+p,'S 2,15'])])never(home,w,'caught')
+  {const g=create(home);assert.equal(g.core.by,g.player);assert(validate({...home,carry:undefined}));assert(validate({...home,rows:home.rows.map(r=>r.replace('Z','M'))}));assert(validate({...home,carry:1}))}
+  // 11: it is always the same one that comes to look. Both orders, and the way that parts nothing: called while the first is still on its way.
+  const end=['S 2,8','Z 6,8'],thought=['S 4,8','S 4,11','Z 5,2','=1','home','S 2,1','=2',...end]
+  wins(parted,['S 2,1','=1','Z 5,2','~400',...thought]);wins(parted,['Z 5,2','=1',...thought])
+  for(const w of [end,['Z 6,8','S 2,8'],['S 2,1','=1',...end],['Z 5,2','=1','Z 6,8','S 2,8'],['S 2,1','Z 5,2','~600',...end],['Z 5,2','S 2,1','~600',...end]])never(parted,w,'open')
+  // Whoever is seen there flies home, what the guards do stays: the thought still has to be had, and it can be had afterwards.
+  for(const w of [['S 4,8','~700',...thought],['S 2,8',...thought]])for(const from of moments){const g=play(parted,w,{from});assert.equal(g.result,'win',w+' '+from);assert(g.events.includes('shy'),w+' '+from)}
+  for(const w of [['S 2,1','=1',...end,'~100',...end,'~100',...end],[...end,'~100',...end,'~100',...end]])never(parted,w,'open')
+  {const g=create(parted);let turns=0;const a=g.guards.filter(b=>b.stare).map(b=>b.angle);run(g,700);g.guards.filter(b=>b.stare).forEach((b,i)=>turns+=Math.abs(b.angle-a[i]));assert.equal(a.length,2);assert.equal(turns,0,'those behind the panes keep looking at the levers')}
+  {const l={...parted};delete l.split;assert.equal(validate(l),undefined);let n=0;for(const from of moments)n+=play(l,['Z 5,2','=1',...thought],{from}).result==='win';assert.equal(n,0,'only with `split` a pair is parted')}
+  // Three seconds beside the lower lure harm nobody.
+  for(const from of moments){const h=create(parted);run(h,from);action(h,4,8);while(!h.lure)step(h);run(h,180);assert(!h.wary&&!h.result,'three seconds at the lower lure '+from)}
+  // 12: nobody comes through the door without the call, nobody is caught in front of it, and whoever is through begins behind it.
+  const tube=['S 2,3','S use 1,1','Z 1,5','Z use 0,3','S 10,6','Z use 1,1','Z use 0,3','S 17,4','S use 17,2','S 10,6','Z use 0,3','Z use 1,6','S use 12,6']
+  wins(porch,['S 8,12','S 2,5',...tube]);wins(porch,tube,{past:true})
+  for(const from of moments)for(const w of [['S 2,5'],['S 8,12','~900']]){const g=play(porch,w,{from});assert(g.events.includes('shy')&&!g.result&&!g.wary&&!tried(g),w+' '+from)}
+  for(const w of [[...tube.slice(0,5),'S 17,4','S use 17,2'],[...tube.slice(0,6),'S 17,4'],['S 17,4'],[...tube.slice(0,6),'Z use 1,6','S 17,4']])never(porch,w,'caught',{past:true})
+  {const g=create(porch);assert(!tried(g));action(g,'past',1);assert(tried(g));assert.deepEqual([g.player.x,g.player.y,g.other.drone.x,g.other.drone.y],porch.porch.to.flat())}
+  // Nobody gets stuck.
+  for(const [l,n] of [[ninth,1],[home,1],[porch,1]]){const all=[];possible(create(l),undefined,all);assert(all.length>5,l.name+' '+all.length);all.forEach((s,i)=>i%n||assert(possible(create(l),[s]),l.name+' stuck'))}
+  for(const l of [ninth,home,parted,porch]){const e=new Editor(l);e.configure(l.rows[0].length+1,l.rows.length,'417',false);assert.equal(validate(e.level),undefined,l.name+' in the editor');for(const k of ['carry','split','porch','again','stare'])assert.deepEqual(e.level[k],l[k]);e.tool='#';e.paint({x:1,y:1},true);e.paint({x:3,y:4},true);validate(e.level);create(e.level);e.configure(6,6,'417',false);validate(e.level);create(e.level)}
+  console.log('Proben 9 bis 12 win')
+}
 // Flights with stops from a place at many moments: how many of a hundred arrive. g is prepared by `set`.
 // Where nobody arrives the same is tried with the greatest help.
 function flights(...a){const n=flown(0,...a);return n||flown(3,...a)}
@@ -461,6 +573,8 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   // One charge in, the core fills it, the next one out: with a cloak one time in would be enough.
   assert.equal(m.cloak,false);assert.equal(harder[6].cloak,false)
 }
+// A lure lies flat too: whoever does not see the plate has no idea what is possible.
+for(const m of [...missions,...Object.values(harder),...proben.filter((_,i)=>i!==4).map(p=>p.level)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='L'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lure '+[x,y]))) // the fifth stays as it was flown, 34 times without a win
 // A socket lies flat on the floor: nothing high may stand right in front of it, and before a switch no crate.
 // Nor before a lever: the light that falls on it has to be seen (nine of the first eighteen flights ended at one that looked dark).
 for(const {level:m} of proben)m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='h'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lever '+[x,y])))

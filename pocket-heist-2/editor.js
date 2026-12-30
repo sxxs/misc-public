@@ -28,6 +28,7 @@ function plain(l){
   const tube=l.tube?.every(([x,y])=>'OI='.includes(at(l,x,y)))&&l.rows.join('').match(/[OI=]/g)?.length===l.tube.length
   if(!tube){delete l.tube;l.rows=l.rows.map(r=>r.replace(/[OI=^]/g,'#'))}
   if(l.porch&&!l.porch.to.every(p=>at(l,...p)==='.'))delete l.porch
+  if(l.gate&&!/[GDP]/.test(at(l,...l.gate))){delete l.gate;delete l.goal}
 }
 export class Editor{
   tool='pan' // starts with the hand, so nobody paints by accident
@@ -42,15 +43,15 @@ export class Editor{
   get paints(){return this.tool!=='pan'&&'#B. TH'.includes(this.tool)}
   movable({x,y}){
     const t=at(this.level,x,y)
-    return isGuard(t)||'SE*ADNPLTkFGZ'.includes(t)&&t!==' '
+    return isGuard(t)||'SE*ADNPLTkFGZMUKQR<>vu'.includes(t)&&t!==' '
   }
   put(x,y,t){
     const l=this.level,old=at(l,x,y)
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
-    if('OI=^VhY'.includes(old)&&old!==' '&&t!==old||l.porch)plain(l)
-    for(const k of ['kin','kind'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
-    if(t!==old&&'FG'.includes(old))this.wire(c=>{
+    if('OI=^VhY'.includes(old)&&old!==' '&&t!==old||l.porch||l.gate)plain(l)
+    for(const k of ['kin','kind','stare'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
+    if(t!==old&&'FGMU'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
       if(c[0]!==x||c[1]!==y)return c
       const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)==='G') // the rest of the gate keeps its cable
@@ -72,6 +73,7 @@ export class Editor{
     const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links,here=p=>b=>b[0]===p.x&&b[1]===p.y,kind=l.kind?.some(here(from))
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
+    if(l.gate&&l.gate[0]===from.x&&l.gate[1]===from.y)l.gate=[to.x,to.y]
     this.put(from.x,from.y,'SE'.includes(target)?target:'.') // start and exit are never lost, they swap
     this.load(to.x,to.y,back)
     const kinds=(l.kind||[]).filter(b=>!here(to)(b));if(kind)kinds.push([to.x,to.y])
@@ -79,7 +81,7 @@ export class Editor{
     if(links){ // a cable goes along with its socket or gate
       const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
       this.level.links=links
-      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return at(this.level,d[0],d[1])==='G'&&at(this.level,d[2],d[3])==='F'&&d})
+      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return at(this.level,d[0],d[1])==='G'&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
     }
     this.marked=to
     return true
@@ -150,9 +152,9 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','gaze','tube','porch','shaft'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','again','gaze','split','carry','tube','porch','shaft','goal','gate'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
-    if(this.level.links){this.level.links=this.level.links.filter(c=>'GI'.includes(at(this.level,c[0],c[1])));if(!this.level.links.length)delete this.level.links}
+    if(this.level.links){this.level.links=this.level.links.filter(c=>'GI'.includes(at(this.level,c[0],c[1]))&&/[FMU]/.test(at(this.level,c[2],c[3])));if(!this.level.links.length)delete this.level.links}
   }
 }
