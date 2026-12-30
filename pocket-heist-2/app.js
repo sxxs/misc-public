@@ -15,7 +15,7 @@ import proben from './proben.js'
 import {guide} from './help.js'
 import {send,where} from './flug.js'
 
-const V='2.21.0'
+const V='2.21.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -25,7 +25,7 @@ function btn(id,k,title,label='',cls=''){
 }
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
-// The levels of ?probe=1 to 8 are only for trying: nothing done in them is kept, and nothing else leads there.
+// The levels of ?probe=1 to 12 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
 const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
@@ -33,7 +33,7 @@ if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever 
   keep('saetze',1)
 }
 // Levels without cores and exit (`goal` in engine.js): what has to be done stands in their place.
-const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, bis der Ring voll ist',hatch:'Großen Kern in die Luke setzen',home:'Großen Kern an seinen Platz setzen',gate:'Das Tor öffnen'}
+const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, bis der Ring voll ist',hatch:'Großen Kern in die Luke setzen',home:'Großen Kern einsetzen',gate:'Das Tor öffnen'}
 const thing={bolt:'Riegel',levers:'Riegel',gate:'Tor'} // what the first line speaks about, otherwise the big core
 let tour=0,porch=null // until when the camera shows the goal at the first start; the level whose first room is done
 const view=new View(canvas,$('#air'),$('#back'))
@@ -158,7 +158,7 @@ function status(){
     return
   }
   if($('#big')){
-    const c=g.core,text=c.at!==null?at(level,c.at%32,c.at>>5)==='M'?'an seinem Platz':'steckt':c.flap!==null?'in der Klappe':c.by===g.player?'dabei':'drüben'
+    const c=g.core,text=c.at!==null?'steckt':c.flap!==null?'in der Klappe':c.by===g.player?'dabei':'drüben'
     $('#big strong').textContent=text;$('#big').classList.toggle('done',g.result==='win'&&!thing[goal(level)])
   }
   if(!thing[goal(level)]&&goal(level))0
@@ -645,7 +645,12 @@ function caughtHint(){
   if(goal(level)==='levers'&&!g.contact)return (g.other&&g.watched===g.other.drone?'Eine Wache sah die wartende Drohne.':'Eine Wache sah dich.')+' Sie hatte gerade nichts anderes im Blick.'
   if(g.core&&g.core.at===null&&!g.contact&&g.core.by===g.watched)return 'Alle Wachen in der Nähe sehen zum großen Kern. Wer ihn trägt, braucht eine Wand davor.'
   if(g.core&&g.core.at===null&&!g.contact)return 'Zum großen Kern sehen nur die Wachen in seiner Nähe. Alle anderen sehen sich um.'
-  const gate=(g.core?ajar().size>0:g.plugged.size>0)&&(!g.post||[...g.cables].some(([a,k])=>g.plugged.has(k)&&at(level,a%32,a>>5)==='G'))?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
+  if(!g.contact&&g.seer&&g.watched&&(g.fans||g.core)){ // no waiting helps before a clear pane, nor where the big core holds a gate open
+    const who=g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich',on=t=>{for(let i=1;i<40;i++)if(at(level,Math.round(g.seer.cx+(g.watched.x-g.seer.cx)*i/40),Math.round(g.seer.cy+(g.watched.y-g.seer.cy)*i/40))===t)return true}
+    if(on('Y'))return 'Eine Wache sah '+who+' durch das Glas. Solange es klar ist, hilft kein Warten.'
+    if(g.core)return on('G')?'Eine Wache sah '+who+' durch ein offenes Tor. Sieh nach, was es offen hält.':'Eine Wache sah '+who+'. Warten allein hilft hier nicht.'
+  }
+  const gate=g.plugged.size>0&&(!g.post||[...g.cables].some(([a,k])=>g.plugged.has(k)&&at(level,a%32,a>>5)==='G'))?' Und sieh nach, welches Tor offen steht: Wachen sehen hindurch.':'' // never as the cause: a patrol may have stood in the same hall
   if(g.other&&g.watched===g.other.drone)return g.contact?'Eine Wache kam zu nah an die wartende Drohne. Lass sie dort warten, wo keine Wache vorbeikommt.':
     'Die wartende Drohne stand im Licht. Bring sie in Deckung, bevor du umschaltest.'+gate
   if(g.contact)return g.cloak?'So nah erkennt dich eine Wache auch mit Tarnung. Halte Abstand.':'Du warst zu nah an einer Wache. Halte Abstand.'
@@ -678,7 +683,7 @@ function finish(){
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win&&goal(level)?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern ist an seinem Platz.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    (win&&goal(level)?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+

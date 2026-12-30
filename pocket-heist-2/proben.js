@@ -116,7 +116,7 @@ export default [
     '.M..            ....',
     '....                '
   ]}},
-  {text:'Bring den großen Kern an seinen Platz. Er passt durch die breiten Klappen.',level:{name:'Probe 10',cloak:false,carry:true,goal:'home',rows:[
+  {text:'Setz den großen Kern unten ein. Er passt durch die breiten Klappen.',level:{name:'Probe 10',cloak:false,carry:true,goal:'home',rows:[
     'S.Q..Z.....',
     '#.#........',
     '#.##.......',

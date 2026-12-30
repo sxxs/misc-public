@@ -890,8 +890,8 @@ async function post(){
     await start(9,/Großen Kern in die Luke/,/Ausgang/);flown='S';await go(['S 1,9']);await ready(()=>/Vier Tore gehen zu/.test(document.body.textContent),'says what shuts',10)
     await go(['Z 17,4','Z 18,4','Z 7,4','S 1,5','Z 7,4','Z 17,4','S 2,4','Z 17,7']);await picture('post-neun-'+n);await go(['S 2,4','Z 17,8','S 1,0']);await won(/Bravo[^]*Der große Kern ist in der Luke/,/Vera|Ausgang/)
     // Handed on through hatches, tapped at their upper opening.
-    await start(10,/Großen Kern an seinen Platz/,/Ausgang/);flown='S';assert.match(await page.textContent('#big'),/dabei/)
-    await go(['S 1,0','S 2,0,60','Z 3,0','Z 2,0,60','Z 4,3','S 1,8','Z 9,5','Z 9,6,60','Z 4,11','Z 9,7','Z 9,6,60','Z 4,12']);await picture('post-klappen-'+n);await go(['S 2,15','Z 10,13','Z 10,14,60','S 10,15','S 10,14,60','S 6,16']);await won(/Bravo[^]*Der große Kern ist an seinem Platz/,/Vera|Ausgang/)
+    await start(10,/Großen Kern einsetzen/,/Ausgang/);flown='S';assert.match(await page.textContent('#big'),/dabei/)
+    await go(['S 1,0','S 2,0,60','Z 3,0','Z 2,0,60','Z 4,3','S 1,8','Z 9,5','Z 9,6,60','Z 4,11','Z 9,7','Z 9,6,60','Z 4,12']);await picture('post-klappen-'+n);await go(['S 2,15','Z 10,13','Z 10,14,60','S 10,15','S 10,14,60','S 6,16']);await won(/Bravo[^]*Der große Kern steckt/,/Vera|Ausgang/)
     // One pair is parted again.
     const all=k=>()=>ready(k===1?()=>window.heist.game().guards.filter(b=>b.tie).length>1:()=>window.heist.game().guards.filter(b=>b.tie).length>3,'pairs '+k),more={...extra,one:all(1),two:all(2),later:()=>wait(6500)}
     await start(11);flown='S';await go(['S 2,1','one','Z 5,2','later','S 4,8','S 4,11','Z 5,2','one','home','S 2,1','two'],more);await picture('post-paare-'+n);await go(['S 2,8','Z 6,8']);await won()
