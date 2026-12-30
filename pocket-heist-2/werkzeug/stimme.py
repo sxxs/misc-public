@@ -7,7 +7,7 @@ finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound hel
 check:  a speech recogniser writes down what it hears.
 NUR='s5 s7' limits finish to these briefings.
 """
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, soundfile as sf
 from scipy.signal import butter, resample_poly, sosfilt
@@ -93,11 +93,21 @@ def telefon(k, rng): # the call to a guard: ringing, the keys it presses, and ho
     if k == 'piiep': return [(.3, ton(.42, 697, 1336, sinkt=.6, v=.08))]
     if k == 'schnarcht': return [(0, ton(1.1, 697, 1477, sinkt=17, v=.08))] + [(t + 1.15, x) for t, x in schnarcht(2)]
     return [(0, ton(.45, 425)), (.5, quelle('taste', .14, .8)), (.68, ton(.62, 697, 1209, sinkt=14, v=.08))] + [(t + 1.4, x) for t, x in schnarcht(1)]
+def wandert(n, f, rng): # a curve that wanders at about f hertz and never repeats, mean 0, spread 1
+    m = int(n / SR * f * 4) + 8; q = np.convolve(rng.standard_normal(m + 6), np.hanning(7)[1:-1], 'valid')[:m]; q = np.interp(np.linspace(1, m - 3, max(n, 1)), np.arange(m), q); return q / 1.73
 def funk(y, rng, dazu): # a hand-held radio: narrow, driven too hard, hiss while the channel is open, its clicks and a beep at the end
     band = butter(3, [420, 3300], 'bandpass', fs=SR, output='sos'); y = sosfilt(band, y); y = np.tanh(y * 22) * .5; h = SR // 11000; y = np.repeat(y[::h], h)[:len(y)]; y = sosfilt(band, y); z = np.arange(len(y)) / SR
-    y *= 1 + .16 * np.sin(2 * np.pi * .7 * z + rng.random() * 6) * np.sin(2 * np.pi * 2.3 * z)
-    n = sosfilt(butter(2, [600, 4200], 'bandpass', fs=SR, output='sos'), rng.standard_normal(len(y))); n /= n.std(); n *= .011 * (1 + .5 * np.sin(2 * np.pi * .9 * z))
-    for i in rng.integers(0, len(y) - 900, int(len(y) / SR * 5)): n[i:i + 200] += rng.uniform(.03, .1) * rng.standard_normal(200) * np.exp(-np.arange(200) / 30)
+    N = len(y); da = np.convolve(np.abs(y), np.ones(4800) / 4800, 'same') > .02 # where she speaks
+    y *= 1 + .07 * wandert(N, 2.1, rng) * np.clip(1 + .8 * wandert(N, .4, rng), 0, 2)
+    farbe = lambda a, b: (lambda q: q / q.std())(sosfilt(butter(2, [a, b], 'bandpass', fs=SR, output='sos'), rng.standard_normal(N)))
+    hell = .5 + .5 * np.tanh(1.1 * wandert(N, .5, rng)); n = farbe(500, 2300) * np.sqrt(1 - hell) + farbe(1300, 4300) * np.sqrt(hell) # the hiss changes its colour
+    n *= .0095 * 10 ** (np.clip(1.5 * wandert(N, .16, rng) + 1.1 * wandert(N, 1.3, rng) + .7 * wandert(N, 7, rng), -4, 5) / 20) # and wanders without a rhythm, by a few decibels
+    t = .5 + rng.exponential(1.6)
+    while t < N / SR - .7: # disturbances at chance intervals, never two alike; strong ones only while she is silent
+        i = int(t * SR); d = int(rng.uniform(.05, .42) * SR); d = min(d, N - i); still = not da[i:i + d].any(); h = np.abs(wandert(d, 24, rng)) ** 1.5 * np.sin(np.pi * np.linspace(0, 1, d)) ** .5
+        n[i:i + d] *= 1 + h * (rng.uniform(1.2, 3.2) if still else rng.uniform(.3, 1.1)); t += .35 + rng.exponential(2.6)
+    dicht = np.clip(wandert(N, .5, rng), 0, None) ** 1.5 + .12; wo = rng.random(int(N / SR * 9)) # crackle comes in clusters
+    for i in (rng.random(len(wo)) * (N - 900)).astype(int)[wo < dicht[(np.arange(len(wo)) * N // len(wo))]]: k = int(rng.uniform(40, 260)); n[i:i + k] += rng.uniform(.02, .10) * rng.standard_normal(k) * np.exp(-np.arange(k) / (k / 6))
     n[:int(.16 * SR)] *= np.linspace(13, 1, int(.16 * SR)) ** 1.2 / 1.4; e = int(.2 * SR); n[-e:-e // 4] *= 9 # squelch opens and falls shut
     y = y + n + dazu; b = int(.1 * SR); p = len(y) - e - int(.13 * SR); w = np.sin(2 * np.pi * 1180 * np.arange(b) / SR) + .4 * np.sin(2 * np.pi * 1770 * np.arange(b) / SR); y[p:p + b] += .11 * w * np.clip(np.minimum(np.arange(b), b - np.arange(b)) / 200, 0, 1)
     k = 300; y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y
@@ -107,7 +117,7 @@ def fein(x, sr, art=''):
     return y / np.sqrt((y[np.abs(y) > .02 * np.abs(y).max()] ** 2).mean()) * .1
 def zeile(ta): return fein(*sf.read(roh(ta[0])), ta[1])
 if 'finish' in was:
-    rng = np.random.default_rng(1); NUR = os.environ.get('NUR', '').split(); C = [b for b in B if not NUR or b['id'] in NUR]
+    NUR = os.environ.get('NUR', '').split(); C = [b for b in B if not NUR or b['id'] in NUR]
     with ProcessPoolExecutor(4) as pool: PAAR = [(sagt(l), b.get('mood', '')) for b in C for l in b['lines'] if sagt(l)]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
     for b in C:
         teile, p = [], .3
@@ -115,7 +125,7 @@ if 'finish' in was:
             x = fertig[sagt(l), b.get('mood', '')] if sagt(l) else np.zeros(0); l['at'] = round(p, 2); teile.append((int(p * SR), x)); p += len(x) / SR + l.get('wait', 0) + (1.6 if l.get('do') == 'warten' else 0) + {'muede': .5, 'gefuehl': .42, 'angriff': .16}.get(b.get('mood'), .22)
         y = np.zeros(int((p + .42) * SR))
         for i, x in teile: y[i:i + len(x)] += x
-        b['time'] = round(p, 2); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); r = int(.25 * SR); s = np.clip(s * .85 / np.abs(s[r:-r]).max(), -.85, .85) # her voice sets the level, not the click of the radio
+        b['time'] = round(p, 2); rng = np.random.default_rng(zlib.crc32(b['id'].encode())); s = funk(y, rng, raum(b, len(y), rng)); s = np.stack([s, s], 1); r = int(.25 * SR); s = np.clip(s * .85 / np.abs(s[r:-r]).max(), -.85, .85) # her voice sets the level, not the click of the radio
         sf.write(f'{W}/_{b["id"]}.wav', s, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/_{b["id"]}.wav', '-b:a', '80k', f'{ZIEL}/{b["id"]}.mp3'], check=True); print(b['id'], b['time'], flush=True)
     eins = lambda b: ' ' + json.dumps(b, ensure_ascii=False)
     open(DATEI, 'w').write(kopf + 'export default [\n' + ',\n'.join(eins(b) for b in B) + '\n]\n')
