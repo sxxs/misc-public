@@ -212,6 +212,72 @@ export const missions = [
     '..F.     5 5  .   ',
     '.S..       ....   ',
     '5..k        ..Z   '
+  ]},
+  // A fan blows through the hall. A shut gate stops the wind: before it one stays, behind it the air is still. So one key keeps the hall
+  // calm for the other drone. The hat that lies there shows it by itself (`props` in view.js).
+  {name:'Zugluft', kind:[[10,9]], cloak:false, links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]], rows:[
+    '     ....          ',
+    '    ..F.E.         ',
+    '    .Zk*..         ',
+    '     ....          ',
+    ' #####G##########  ',
+    ' #.......G......G< ',
+    ' #.#######G####.## ',
+    ' ....   ..*..  ... ',
+    '..S..   .....  ... ',
+    '..F*.    .4.   ... ',
+    ' .k.               '
+  ]},
+  // Four guards in a box of glass between two halls. The wind of one hall fogs all of the glass, so one flies where it is calm. The two
+  // sockets are crossed.
+  {name:'Beschlagen', cloak:false, links:[[15,4,2,11],[0,6,2,11],[15,8,2,1]], rows:[
+    '  .....     ...   ',
+    ' .F.....   .....  ',
+    '.....*..   .5.*.  ',
+    '.#####.#######.## ',
+    '.####Y.........G<#',
+    '.####YYYYYYY##### ',
+    'G####Y.4756.##### ',
+    '.####YYYYYYY##### ',
+    '.####Y.........G<#',
+    '.#####.#######.## ',
+    '....k...Y  ....*. ',
+    ' .FkZ...   ..S.E  ',
+    '  .....     ...   '
+  ]},
+  // The end is a bolt, no core and no exit. It has to rattle where one does not want to be just now. The small room before it shows that
+  // a guard comes to look, and that its door is free then.
+  {name:'Rohrpost', cloak:false, links:[[0,2,1,1],[11,7,1,6]],kin:[[4,8],[1,13]],porch:{area:[1,8,8,13],to:[[3,4],[3,5]]},tube:[[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[14,1],[14,2],[15,2],[16,2],[17,2]], rows:[
+    '===============    ',
+    '=F..##########=    ',
+    'I...#....5....===O#',
+    'O.kZ#...456...#....',
+    '^..................',
+    '.k..#####.#####....',
+    '.F.##   #..#V.#... ',
+    '  ...#  #..G..#    ',
+    '   #5####          ',
+    ' ........          ',
+    ' .      .          ',
+    ' .      .          ',
+    ' .....S.L          ',
+    ' 7                 '
+  ]},
+  // Two levers, held at once for six seconds. Always the same guard comes to look: it is kept busy elsewhere, then the other one comes.
+  {name:'Blickkontakt', cloak:false, gaze:true,split:true,again:true,stare:[[2,6],[6,6]],kin:[[4,3],[2,6],[6,6],[8,7]],shaft:[8.3,9.3], rows:[
+    '.S.#.......',
+    '.#L  .####.',
+    '.#.  L.###.',
+    '.#T 5 T###.',
+    '.#.TTT... .',
+    '.#Y . Y . .',
+    '.#5 . 5 . .',
+    '.#Y . Y 7 .',
+    '. h L h   .',
+    '. . . .   Z',
+    '. . . .   .',
+    '...........',
+    ' ......... '
   ]}
 ]
 // For players who fly through everything at the first try. Either the same mission with one more guard, measured so that a
@@ -271,14 +337,28 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '.k.G.....F.........',
     '       .........   ',
     '        0...*...   '
+  ]},
+  // One gate more, at the room where the hero begins: it is open only while the fan blows.
+  13:{name:'Windstill', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
+    '     ....          ',
+    '    ..F.E.         ',
+    '    .Zk*..         ',
+    '     ....          ',
+    ' #####G##########  ',
+    ' #.......G......G< ',
+    ' #G#######G####.## ',
+    ' ....   ..*..  ... ',
+    '..S..   .....  ... ',
+    '..F*.    .4.   ... ',
+    ' .k.               '
   ]}
 }
 // The guards that answer the telephone when Vera calls, first and second. Fixed and measured: a sleeping guard takes the edge
 // off the timing and never opens a way round the thought of the mission. A guard with cores in its back must not sleep,
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]]]
+const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
-const spare={6:[[15,2]],11:[[8,7]]}
+const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
 export function answering(level){
   const n=number(level),list=n<0?[]:harder[n]!==level?rests[n]:extra[n]?[extra[n],...rests[n]]:spare[n]||[]
@@ -965,7 +1045,7 @@ export function action(g,x,y){
     if(g.tick||g.log.length||g.rules<6)return
     g.strict=y
   }else if(x==='past'){ // the room before is done: both begin behind it, its guards look at each other
-    if(g.tick||!g.level.porch||g.log.some(m=>!/^(mercy|strict)$/.test(m[1])))return
+    if(g.tick||!g.level.porch||g.log.some(m=>!/^(mercy|strict|rest)$/.test(m[1])))return
     const [a,b]=g.guards.filter(b=>b.kin&&lobby(g.level,b));if(!b)return
     if(g.gaze)for(const [p,q] of [[a,b],[b,a]])p.tie={to:q,from:-40,a:p.angle}
     ;[g.player,g.other.drone].forEach((d,i)=>[d.x,d.y]=g.level.porch.to[i])

@@ -1,9 +1,10 @@
-"""Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke | kran]
+"""Things that somebody left in the station: python spuren.py <work folder> [samples] [werk | decke | kran | zug]
 werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with a guard on the bench, werkteil0 and werkteil1 its
 module without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
 kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stands on the block behind her field and reaches over it;
 ../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
+zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -173,6 +174,43 @@ def wolle(col, streifen, wo, abgetragen, quer=1, kariert=False): # stripes acros
         a = N('ShaderNodeMath'); a.operation = 'COMPARE'; L(sx.outputs[quer], a.inputs[0]); a.inputs[1].default_value = p; a.inputs[2].default_value = w; x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(a.outputs[0], x.inputs[0]); L(alt, x.inputs[6]); x.inputs[7].default_value = (*streifen, 1); alt = x.outputs[2]
     fus = N('ShaderNodeTexNoise'); fus.inputs['Scale'].default_value = 90; fus.inputs['Detail'].default_value = 6; L(uv.outputs['Object'], fus.inputs['Vector']); y = N('ShaderNodeMix'); y.data_type = 'RGBA'; y.blend_type = 'MULTIPLY'; y.inputs[0].default_value = .7; L(alt, y.inputs[6]); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .32; r.color_ramp.elements[1].position = .62; r.color_ramp.elements[0].color = (.42, .40, .38, 1); L(fus.outputs['Fac'], r.inputs[0]); L(r.outputs[0], y.inputs[7]); L(y.outputs[2], b.inputs['Base Color'])
     u = N('ShaderNodeBump'); u.inputs['Strength'].default_value = .8; u.inputs['Distance'].default_value = .012; L(fus.outputs['Fac'], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .5; return m
+def wolle(): # the colour of the red blanket, coarse and dull
+    return mat((.42, .070, .030), 0, .95, fleck=(.31, .045, .022), scale=14, rau=.9)
+def flaeche(name, punkte, m, dick=0): # a grid of points as a smooth surface
+    n = len(punkte[0]); v = [p for z in punkte for p in z]; f = [(i * n + j, i * n + j + 1, i * n + n + j + 1, i * n + n + j) for i in range(len(punkte) - 1) for j in range(n - 1)]
+    d = bpy.data.meshes.new(name); d.from_pydata(v, [], f); [setattr(q, 'use_smooth', True) for q in d.polygons]; o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); d.materials.append(m)
+    if dick: k = o.modifiers.new('d', 'SOLIDIFY'); k.thickness = dick; k.offset = 0
+    return o
+def zug():
+    neu(); W1 = wolle(); HELL = mat((.62, .40, .24), 0, .95, scale=14, rau=.9); STAHL = mat((.20, .26, .29), .7, .42, fleck=(.11, .075, .05), scale=9)
+    # the hat: ribs all round, two rows of stitches show as small waves, the top hangs over a little
+    R = random.Random(4); e = leer((0, 0, .055), (.16, -.12, .4)); S = 288; Z = 60
+    def rippe(a, h): return .0085 * abs(math.cos(a * 17)) + .003 * math.cos(h * 150 + 2 * math.cos(a * 34))
+    for unten in (False, True):
+        P = []
+        for i in range(Z + 1):
+            u = i / Z; z = -.02 + u * .115 if unten else u * .30; r = .232 + .026 * math.sin(u * math.pi) ** .6 if unten else .225 * max(0, 1 - u ** 2.9) ** .56
+            P.append([((r + rippe(a, z)) * math.cos(a) + (0 if unten else .05 * u ** 2), (r + rippe(a, z)) * math.sin(a) * .94 + (0 if unten else .03 * u ** 2), z) for a in (j * 2 * math.pi / S for j in range(S + 1))])
+        flaeche('m', P, W1).parent = e
+    for i in range(420): # the bobble
+        d = Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1))).normalized(); m = Vector((.055, .03, .325)); rohr(m, m + d * R.uniform(.062, .08), .011, HELL if i % 3 else W1, e, .006, 5)
+    draussen(); kamera(1, (0, 0, .15)); bild('muetze')
+    # the scarf: tied to a pipe across the hall, the wind comes along -x
+    for n in range(7):
+        neu(); W1 = wolle(); HELL = mat((.62, .40, .24), 0, .95, scale=14, rau=.9); STAHL = mat((.20, .26, .29), .7, .42, fleck=(.11, .075, .05), scale=9); H = 1.32
+        rohr((0, -.5, H), (0, .5, H), .045, STAHL); [ring((0, s * .47, H), .05, .018, STAHL, (math.pi / 2, 0, 0)) for s in (-1, 1)]
+        for lage, (lang, breit, vor) in enumerate(((.78, .17, 0), (.60, .15, .7))):
+            P = []; x = 0; z = H - .05; L = 90; t = (n - 1) / 6 * 2 * math.pi
+            for i in range(L + 1):
+                u = i / L
+                w = -math.pi / 2 + (.05 * math.sin(u * 5 + lage) if not n else math.pi / 2 * -1 + .30 - .22 * u + (.25 + .55 * u) * math.sin(u * 7.5 - t - vor)) # direction of the cloth: down, or away with the wind
+                y0 = (lage - .5) * .06 + (.03 * math.sin(u * 4 + lage) if not n else .06 * u * math.sin(u * 5 - t + vor))
+                P.append([(x + .006 * math.cos(v * 40), y0 + breit * (v - .5) * (.55 + .45 * min(1, u * 5)), z + .006 * math.cos(v * 40)) for v in (k / 24 for k in range(25))])
+                x += math.cos(w) * lang / L; z += math.sin(w) * lang / L
+            for a, b, m in ((0, 62, W1), (61, 67, HELL), (66, 73, W1), (72, 78, HELL), (77, 90, W1)): flaeche('s', P[a:b + 1], m, .022)
+            for k in range(0, 25, 3): p = Vector(P[-1][k]); q = Vector(P[-6][k]); d = (p - q).normalized(); rohr(p, p + d * .055 + Vector((0, 0, -.012)), .010, W1, seg=8)
+        ring((0, 0, H), .062, .034, W1, (math.pi / 2, .2, 0)); rund((.03, 0, H - .055), (.055, .062, .05), W1, .9) # the knot
+        draussen(); kamera(2, (-.25, 0, 1.05)); bild(f'schal{n}')
 def decke():
     # 0,0,0 is the floor in the middle. Lies along x, the pillow at the far end. Everything stays below .3, nobody has to fly round it.
     neu(); random.seed(5); sc.gravity = (0, 0, -9.81); sc.frame_end = 200

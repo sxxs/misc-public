@@ -35,7 +35,8 @@ export class Briefing{
   dial(key){
     this.call=true;this.asked=false
     const has=t=>this.level.rows.some(r=>r.includes(t))
-    const own=key==='1'&&has('W')?'w':key==='2'&&number(this.level)===12?'z':key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
+    const second={12:'z',13:'l',14:'g',15:'p',16:'b'}[number(this.level)] // what is new there
+    const own=key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
     this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:key==='c'?'c3':'t9')
   }
   say(id){
@@ -68,7 +69,7 @@ export class Briefing{
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]
-    return {line:this.line,mood:this.mood,act:this.t<time?l?.do||'':'',mute:l?.text[0]==='*',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
+    return {line:this.line,mood:this.mood,awake:number(this.level)>14,act:this.t<time?l?.do||'':'',mute:l?.text[0]==='*',since:l?this.t-l.at:0,left:(lines[this.line+1]?.at??time)-this.t}
   }
   get nodding(){const l=this.set.lines.find(l=>l.nods);return l?this.t-l.at-l.nods:0} // seconds since the guard on the telephone began to fall asleep
   get text(){return this.set.lines[this.line]?.text||''}
@@ -173,7 +174,7 @@ export function face(canvas,t,now){
     const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'rgba(255,190,90,'+k+')');g.addColorStop(1,'rgba(255,110,20,0)')
     x.fillStyle=g;x.fillRect(a-r,b-r,2*r,2*r)
   }
-  const lidded=mood==='muede'?.35:1
+  const lidded=mood==='muede'&&!now.awake?.35:1 // from mission 16 on she does not sleep any more
   light(px(P[0]),py(P[1]),12+20*v,(.08+.42*v)*lidded+(act==='dunkel'?.55:0)+(mood==='gefuehl'?.1+.1*Math.sin(t*2.1):0))
   if(mood==='angriff'){ // the lamp of the alarm goes round
     const a=W*(.5+.9*Math.sin(t*4.4)),g=x.createLinearGradient(a-60,0,a+60,0)

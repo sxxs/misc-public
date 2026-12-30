@@ -1246,8 +1246,54 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:{}
+const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:{}
 const FIELD=84.85 // pixels of one unit of the models
+// Mission 14: a knitted hat that flies with the wind as far as it can and lies still without it, and a scarf on a pipe that shows whether
+// it blows. Nobody can touch them, nobody has to.
+function hat(g,[x0,y0],s,dt,t){
+  s.at??={x:x0,y:y0}
+  const field=(x,y)=>air(g).draught.get(Math.round(y)*32+Math.round(x)),d=field(s.at.x,s.at.y)
+  s.v??=0
+  if(d!==undefined){
+    const [dx,dy]=dirs[d],n={x:Math.round(s.at.x)+dx,y:Math.round(s.at.y)+dy},free=field(n.x,n.y)!==undefined
+    const left=free?1:Math.max(0,(Math.round(s.at.x)-s.at.x)*dx+(Math.round(s.at.y)-s.at.y)*dy+.18)
+    s.v=left>0?Math.min(6.5,s.v+dt*9):0
+    s.at.x+=dx*Math.min(left||0,s.v*dt);s.at.y+=dy*Math.min(left||0,s.v*dt);s.blown=1
+  }else{s.v=Math.max(0,s.v-dt*14);s.blown=Math.max(0,(s.blown||0)-dt*2.5)}
+  s.turn=(s.turn||0)+s.v*dt*1.5
+  s.high=(s.high||0)+((s.v>.4?1:0)-(s.high||0))*Math.min(1,dt*6)
+}
+function cap(x,y,s,t){ // werkzeug/spuren.py
+  if(!loaded('muetze'))return
+  const high=s.high||0,r=FIELD*.72,h=y-11-high*(26+7*sin(t*8))
+  glow(x,y+2,40-12*high,20-6*high,'#000308',.6-.25*high,'source-over')
+  c.save();c.translate(x,h);c.rotate(high*sin(s.turn*2.1)*.6+(s.blown&&!high?sin(t*13)*.06:0));c.drawImage(images.muetze,-r,-r,2*r,2*r);c.restore()
+}
+function scarf(g,[a,b],s,t,dt){ // tied to a pipe over the hall
+  const on=air(g).draught.has(b*32+a);s.k=(s.k||0)+((on?1:0)-(s.k||0))*Math.min(1,dt*(on?5:3));s.n=(s.n||0)+dt*13
+  if(!loaded('schal0'))return
+  const [x,y]=iso(a-.25,b),r=FIELD,name=s.k>.5&&loaded('schal6')?'schal'+(1+Math.floor(s.n)%6):'schal0'
+  c.drawImage(images[name],x-r,y-1.05*73.48-r,2*r,2*r)
+}
+// Mission 15: a pane that fogs in the rhythm of a breath, without a fan. Nobody is to be seen behind it.
+const breathing=t=>{const u=(t%4.6)/4.6;return u<.3?soft(u/.3):u<.42?1:Math.max(0,1-(u-.42)/.5)}
+function breath(x,y,t){
+  const k=breathing(t);if(k<.02)return
+  c.save();path([[x+58,y-70],[x+2,y-42],[x+2,y+26],[x+58,y-1]]);c.clip() // the side that looks outwards
+  c.translate(x+31,y-24);c.transform(1,-.5,0,1,0,0);c.scale(.55+.45*soft(Math.min(1,k*1.3)),.55+.45*soft(Math.min(1,k*1.3)))
+  const f=c.createRadialGradient(0,0,3,0,0,25);f.addColorStop(0,'rgba(232,244,247,'+.86*k+')');f.addColorStop(.55,'rgba(214,232,237,'+.6*k+')');f.addColorStop(1,'rgba(205,226,232,0)')
+  c.beginPath();c.arc(0,0,26,0,tau);fill(f);c.restore()
+}
+// Mission 16: somebody has tied a grey cloth round the tube.
+function cloth(x,y,t){
+  const h=y-PIPE*UP
+  path([[x-15,h-22],[x+13,h-9],[x+15,h+17],[x-14,h+5]]);const f=c.createLinearGradient(x,h-22,x,h+18);f.addColorStop(0,'#c3c8c5');f.addColorStop(.5,'#8f9895');f.addColorStop(1,'#535d5c');fill(f);stroke('#2c3433',1)
+  for(const u of [-8,-1,6])line([[x+u,h-17+u*.45],[x+u+1.5,h+9+u*.4]],'#5d676680',1.3)
+  const w=1.6*sin(t*1.1) // the knot and its two ends hang down
+  path([[x-3,h+9],[x-13+w,h+37],[x-4+w,h+40],[x+2,h+13]]);fill('#8b9491');stroke('#2c3433',.9)
+  path([[x+1,h+10],[x+7-w,h+32],[x+15-w,h+30],[x+6,h+9]]);fill('#a4adaa');stroke('#2c3433',.9)
+  c.beginPath();c.ellipse(x+1,h+9,7,5.5,.3,0,tau);fill('#b5bcb9');stroke('#2c3433',1)
+}
 function bedding([a,b]){
   const [x,y]=iso(a,b),r=1.12*FIELD
   glow(x,y+4,92,48,'#000308',.75,'source-over');glow(x,y-6,150,84,'#ffb070',.3)
@@ -1454,10 +1500,11 @@ export class View {
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
     this.floor=buildFloor(g,this.bounds,edit,quick)
+    if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.loose={hat:{},scarf:{}};this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1632,12 +1679,13 @@ export class View {
       if(k>0){glow(x,y,150,72,'#ffab55',.42*k);glow(x+24,y-12,86,30,'#ffcf90',.35*k)}
     }
     if(this.props.bed)bedding(this.props.bed)
+    if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)
-    if(this.glory)waves(g,this.glory)
+    if(this.glory){if(!this.glory.still)waves(g,this.glory)}
     else for(const b of g.guards)if(this.hold?.guard===b)this.hold.cone=vision(g,b,this.hold);else vision(g,b)
     if(g.path.length){
       const pts=[g.player,...g.path].map(p=>iso(p.x,p.y))
@@ -1665,13 +1713,14 @@ export class View {
     }
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
+    if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
     const o=g.other?.drone,close=o?Math.max(0,.8-Math.hypot(o.x-g.player.x,o.y-g.player.y)):0 // side by side on one field
     if(g.player.t==='S')items.push({...g.player,drone:g.player,y:g.player.y+pull.back})
     if(o)items.push({...o,drone:o,x:o.x-close*.75,y:o.y+pull.back+close*.1})
     items.sort((a,b)=>a.x+a.y-b.x-b.y)
     // Walls in front of the thief are seen through, and of a guard while it falls asleep.
     const tired=g.guards.filter(b=>b.asleep&&g.tick-b.asleep<330),hides=(x,y)=>([u,v])=>Math.abs(u-x)<70&&y>v&&y-v<68
-    const show=[iso(g.player.x,g.player.y),...g.empty&&!g.awake&&!this.edit?[iso(g.empty.x,g.empty.y)]:[],...o?[iso(o.x,o.y)]:[],...tired.map(b=>iso(b.cx,b.cy))]
+    const show=[iso(g.player.x,g.player.y),...this.props.hat?[iso(this.loose.hat.at.x,this.loose.hat.at.y)]:[],...g.empty&&!g.awake&&!this.edit?[iso(g.empty.x,g.empty.y)]:[],...o?[iso(o.x,o.y)]:[],...tired.map(b=>iso(b.cx,b.cy))]
     if(this.props.shop){this.work(dt);this.lamp=workshop(this.props.shop,this.shop.s,t)} // behind everything that can be flown past
     for(const p of items){
       const [x,y]=iso(p.x,p.y)
@@ -1680,6 +1729,8 @@ export class View {
       }else if(p.t==='k'){
         if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
       }else if(p.t==='F')socket(g,p,x,y,t)
+      else if(p.t==='hat')cap(x,y,this.loose.hat,t)
+      else if(p.t==='scarf')scarf(g,this.props.scarf,this.loose.scarf,t,dt)
       else if(p.t==='shaft')shaft(g,t,this.glory)
       else if(p.t==='post')parcel(g,p.k,t)
       else if(p.t==='V')hatch(g,p,x,y,t,this.glory)
@@ -1694,9 +1745,9 @@ export class View {
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
           show.some(hides(x,y))
         if(covered)c.globalAlpha=.42
-        if(p.t==='Y'){part('glas',x,y);if(this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y)}
+        if(p.t==='Y'){part('glas',x,y);if(this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
         else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
-        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t)}
+        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t)}
         else gate(g,p,x,y,t)
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1

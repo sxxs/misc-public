@@ -504,7 +504,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await game(()=>{const g=window.heist.game();g.guards=[];Object.assign(g.player,{x:8,y:8});g.path=[]});await page.waitForTimeout(900)
     assert(await page.isHidden('[data-id=swap]'))
     await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
-    const exit=()=>page.textContent('.exit span'),late=()=>game(()=>{window.heist.stuck().t=90}),given=()=>game(()=>localStorage.getItem('heist2.tipp10'));assert.equal(await exit(),'Ausgang erreichen')
+    const exit=()=>page.textContent('.exit span'),late=()=>game(()=>{window.heist.stuck().t=90}),given=()=>game(()=>localStorage.getItem('heist2.tipp10'));assert.equal(await exit(),'Zum Ausgang')
     await late();await page.waitForFunction(()=>/Im unteren Raum/.test(document.querySelector('#toast .radio')?.textContent),null,{timeout:20000});assert.equal(await given(),'1')
     await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
     // When already adjacent the tap wakes her immediately. The hint and the
@@ -515,7 +515,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
     // She is awake: nobody needs to hear how to wake her. With all cores the controls name the way out, before that nothing is said.
-    assert.equal(await exit(),'Beide zum Ausgang');await late();await page.waitForFunction(()=>/Beide Drohnen müssen zum Ausgang/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await picture('beide'+w)
+    assert.equal(await exit(),'Zum Ausgang');await late();await page.waitForFunction(()=>/Beide Drohnen müssen zum Ausgang/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await picture('beide'+w)
     await game(()=>{localStorage.setItem('heist2.tipp10','2');document.querySelector('#toast .hint')?.remove()});await late();await page.waitForFunction(()=>/Beide Drohnen/.test(document.querySelector('#toast .hint')?.textContent),null,{timeout:30000});await game(()=>localStorage.setItem('heist2.tipp10','1')) // also for whoever has heard both hints
     await game(()=>window.heist.game().taken.delete(3004));await late();await page.waitForTimeout(700);assert(!/wecken/.test(await page.textContent('#toast')));assert.equal(await given(),'1');await game(()=>{window.heist.game().taken.add(3004);window.heist.stuck().t=0})
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
@@ -761,7 +761,7 @@ async function headings(){
   // The number stands beside the name: a title that breaks pushes the objectives onto the drones.
   await page.setViewportSize({width:1180,height:820});await page.evaluate(()=>document.fonts.ready)
   assert(await page.evaluate(()=>{const h=document.querySelector('.brief h1');return h.offsetHeight<1.5*parseFloat(getComputedStyle(h).lineHeight)}),'title of 12 in one line')
-  assert.equal(await page.textContent('.exit span'),'Beide zum Ausgang')
+  assert.equal(await page.textContent('.exit span'),'Zum Ausgang')
   assert.equal(await page.getAttribute('nav [aria-current=true]','data-id'),'missions')
   for(const [id,title] of [['replays','Meine Flüge'],['help','Spielhilfe'],['load','Code laden'],['share','Level teilen'],['missions','Missionen']]){
     await page.tap('[data-id='+id+']')
@@ -895,5 +895,31 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
   }
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post].filter(f=>!only||f.name===only).map(f=>f()))
+async function late(){ // missions 14 to 17: seen as a whole, telephone, hints, what Vera says once, the end without an exit
+  await Promise.all([[1180,820],[390,844]].map(async([w,h])=>{for(const n of [13,14,15,16]){
+    const {page,see,until,errors,picture}=await open(w,h,n),game=(f,a)=>page.evaluate(f,a),said=()=>page.textContent('#toast .radio')
+    await game(()=>{for(const k of ['r4','film3','r5'])localStorage.setItem('heist2.'+k,'true')})
+    await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(500)
+    await page.tap('[data-id="dial-#"]');await page.waitForFunction(()=>window.heist().text?.includes('Ausführliche'));await page.keyboard.press('2')
+    const topic='t2'+'lgpb'[n-13],first=briefings.find(b=>b.id===topic).lines[0].text;await page.waitForFunction(t=>window.heist().text===t,first)
+    await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await page.waitForTimeout(1500);await picture('mission-'+(n+1)+'-'+w)
+    assert.equal(await page.textContent('.exit span'),['Zum Ausgang','Zum Ausgang','Schlüssel in den Riegel stecken','Beide Hebel halten, bis der Ring voll ist'][n-13])
+    // The first hint. In front of the door of 16 it is the one about the small room.
+    await game(()=>{window.heist.stuck().t=90});const id=n===15?'p15v':'p'+n+'a',text=briefings.find(b=>b.id===id).lines[0].text
+    await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),text,{timeout:9000})
+    if(n===14){ // somebody waits in front of the pane that fogs by itself
+      await page.waitForFunction(()=>!document.querySelector('#toast .radio')?.textContent.trim(),null,{timeout:15000}).catch(()=>{})
+      await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:8,y:11});g.other.still=130})
+      await page.waitForFunction(()=>localStorage.getItem('heist2.f14')==='true',null,{timeout:20000})
+    }
+    assert(!(await see()).result)
+    await game(()=>window.heist.win());await until(s=>s.glory>.2,'success');await page.waitForFunction(()=>window.heist().glory>3.2);await page.mouse.click(w/2,h/2)
+    await page.waitForSelector('dialog[open]',{timeout:20000});await page.waitForTimeout(1000);await picture('sieg-'+(n+1)+'-'+w)
+    const dialog=await page.textContent('dialog'),s=briefings.find(b=>b.id==='s'+(n+1)),words=s.lines.slice(0,s.cut).map(l=>l.text).join(' ')
+    assert(dialog.includes(words),dialog);assert(!/undefined/.test(dialog),dialog)
+    assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth}),'fits')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }}))
+}
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

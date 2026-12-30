@@ -64,7 +64,31 @@ export const films={
   dach2:{title:'Zwei Kerne',after:12,source:'film/dach2.mp4?v=1',known:9,lines:[
     [3.55,4.73,'Ich hatte mehr erwartet.'],
     [4.78,6.08,'Ich feiere trotzdem.']
-  ]}
+  ]},
+  r4:{title:'Logbuch: Sieben Versuche',after:13,source:'film/logbuch4.mp4?v=1',known:36,lines:[
+    [2.28,4.12,'Einheit eins, aufwachen.'],
+    [4.84,6.42,'Einheit eins antwortet nicht.'],
+    [6.47,8.04,'Ich stelle den Wecker früher.'],
+    [10.2,12.66,'Du bist jetzt Einheit eins. Aufwachen.'],
+    [12.93,14.1,'Noch früher!'],
+    [18.01,19.69,'Aufwachen! Aufwachen!'],
+    [25.35,27.33,'Warum antwortet denn keine?'],
+    [27.49,29.3,'Nur noch eine. Bitte.'],
+    [36.41,38.25,'Einheit eins, aufwachen.'],
+    [39.35,41.23,'Na also. Genau wie geplant.']
+  ]},
+  film3:{title:'Film 3: Fast',after:14,source:'film/aufzug.mp4?v=1',known:46,lines:[
+    [15.55,16.78,'Es fliegt.'],
+    [17.15,19.27,'Es fliegt! Sensationell!'],
+    [19.46,22.05,'Der Aufzug funktioniert! Das wird gefeiert!'],
+    [31.32,33.86,'Schon wieder gestohlen. Diesmal im Flug.'],
+    [35.3,36.6,'Mein Licht ist aus.'],
+    [37.59,41.41,'Ab heute schlafe ich nicht mehr. Ich könnte ein Fest verpassen.'],
+    [43.0,45.77,'Der da unten leuchtet, seit ich hier bin.'],
+    [47.32,50.94,'Der wird nie leer. Damit kann ich feiern und dich abholen.'],
+    [52.03,53.38,'Nur noch einer.']
+  ]},
+  r5:{title:'Unten',after:16,source:'film/logbuch5.mp4?v=1',known:30,lines:[]}
 }
 const STUCK=3000
 let video,which

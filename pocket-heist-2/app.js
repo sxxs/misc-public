@@ -16,7 +16,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.22.1'
+const V='2.23.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -100,7 +100,7 @@ function hud(){
     (thing[goal(level)]?'<div class="objective" id="bolt">'+icon('lock-keyhole')+thing[goal(level)]+' <strong></strong></div>':'')+(g.core?'<div class="objective" id="big">'+gem+' Großer Kern <strong></strong></div>':'')+
     (goal(level)?'<div class="objective exit">'+icon('crosshair')+'<span>'+aims[goal(level)]+'</span></div>':
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
-    '<div class="objective exit">'+icon('log-out')+'<span>Ausgang erreichen</span></div>')+
+    '<div class="objective exit">'+icon('log-out')+'<span>Zum Ausgang</span></div>')+
     (level.rows.join('').includes('k')||g.guards.some(b=>b.back?.includes('k'))?'<div class="objective" id="key">'+icon('key-round')+'Schlüssel <strong></strong></div>':'')+
     (level.rows.join('').includes('A')?'<div class="objective" id="switches">'+icon('toggle-left')+'Schalter <strong></strong></div>':'')+(preview&&probe()>=0?'<p>'+esc(proben[probe()].text)+'</p>'+beta():'')+'</section>'
   const camera='<div class="group">'+btn('out','minus','Verkleinern')+btn('in','plus','Vergrößern')+'</div>'+(edit||preview?btn('fit','scan','Ansicht einpassen'):'<span id="lens"></span>')
@@ -185,7 +185,7 @@ function status(){
     $('#switches strong').textContent=g.switches.size+' / '+g.objects.filter(o=>o.t==='A').length
     $('#switches').classList.toggle('done',!!g.open)
   }
-  const exit=$('.exit span'),aim=aims[goal(level)]||(g.other?'Beide zum Ausgang':'Ausgang erreichen') // two drones: one alone at the exit is not enough
+  const exit=$('.exit span'),aim=aims[goal(level)]||'Zum Ausgang' // not that both have to: Vera denies the other one, and a message says it as soon as one stands there alone
   if(exit.textContent!==aim){exit.textContent=aim;measure()}
   if($('#key'))$('#key strong').textContent=g.keys?(g.keys>1?g.keys+' ':'')+'dabei':g.other?.keys?'drüben':g.post?.length?(g.post.length>1?g.post.length+' ':'')+'im Rohr':g.flaps?.size?'in der Klappe':[...g.plugged].some(k=>at(level,k%32,k>>5)==='F')?'steckt':'suchen'
   if($('[data-id=swap]'))$('[data-id=swap]').hidden=!g.other
@@ -277,8 +277,8 @@ function setup(next,mission=level,brief=false){
   hud()
   if(next==='preview')view.fit() // now the words are there
   if(run&&!briefing){sound('start');greet()}
-  if(run&&probe()>=0){view.fit();if(!whole())view.follow(view.natural*(g.post?.76:g.split?.84:1));lenses()}
-  if(first&&next==='play'&&goal(level)){ // the goal first, then to the drone; any order ends it
+  if(run&&newer()&&!briefing)near()
+  if(first&&next==='play'&&goal(level)&&!briefing){ // the goal first, then to the drone; any order ends it
     tour=time+2.6;view.look(aimed(g),view.natural*(whole()?1.1:1));view.hint={...aimed(g),from:time,until:tour};toast(aims[goal(level)]+'.',4200)
   }
 }
@@ -357,10 +357,15 @@ function giveUp(){
 let stuck={level:null,t:0,all:0,known:new Set()}
 const tips=()=>{const n=number(level),id=n<0?'':fitting('p'+n+'a',level).slice(0,-1);return {id,key:'tipp'+id.replace('p',''),given:id?read('tipp'+id.replace('p',''),0):0}}
 function lost(){
-  const now=['f'+[...g.plugged].sort()+'|'+g.keys+'|'+(g.other?.keys||0),'u'+!!g.unlocked,'n'+!!g.note,'w'+!!(g.awake&&g.empty),...[...g.taken].map(k=>'c'+k),...[...g.switches].map(k=>'a'+k),...[...g.found].map(k=>'k'+k)]
+  const now=['f'+[...g.plugged].sort()+'|'+g.keys+'|'+(g.other?.keys||0),'u'+!!g.unlocked,'n'+!!g.note,...(g.post||[]).map(k=>'p'+k.at),'v'+(porch===level),...g.guards.flatMap((b,i)=>b.tie?['b'+i]:[]),'w'+!!(g.awake&&g.empty),...[...g.taken].map(k=>'c'+k),...[...g.switches].map(k=>'a'+k),...[...g.found].map(k=>'k'+k)]
   stuck.t+=1/60;stuck.all+=1/60
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
   if(stuck.t<90||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
+  if(level.porch&&porch!==level){ // in the small room before the real one only the hint about it is of any use
+    const id=tips().id+'v'
+    if(texts.some(b=>b.id===id)&&!read(id,false)){store(id,true);stuck.t=0;radio(id,pointed(id))}
+    return
+  }
   const {id,key,given}=tips()
   if(!id)return
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
@@ -372,6 +377,16 @@ function lost(){
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
 const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).lines[0].see)
+// What she says once in a lifetime about something that is to be seen.
+function remark(){
+  if(time<talk||g.alarm)return
+  const say=(id,place)=>{store(id,true);radio(id,place)},n=number(level)
+  if(n===14&&!read('f14',false)&&g.other&&g.other.still>120&&view.props.breath){ // somebody waits before the pane that fogs by itself
+    const [x,y]=view.props.breath,d=g.other.drone
+    if(Math.hypot(d.x-x,d.y-y)<1.6)say('f14',{x,y})
+  }
+  if(n===16&&!read('f16',false)){const b=g.guards.find(b=>b.tie&&g.tick>b.tie.from+100);if(b)say('f16',{x:b.cx,y:b.cy})}
+}
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.
 const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,missions.length-1):n,0)
 // Shows a film and goes on with next. False: there is none, go on at once.
@@ -452,8 +467,9 @@ function begin(){
   }
   briefing?.stop();briefing=null
   if(following()){hud();return}
-  view.follow(view.natural)
+  if(!newer())near()
   hud();sound('start')
+  if(newer())near()
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
     toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':
@@ -462,7 +478,7 @@ function begin(){
   }
   greet()
 }
-const idea=['Wachen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt']
+const idea=['Wachen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt','Ein Lüfter im Flur','Wachen hinter Glas','Ein Schlüssel im Rohr','Zwei Hebel zugleich']
 const called=i=>version(i).name.replace(/(?<=\w)schl/,'\u00adschl')
 const about=i=>version(i).name+(chosen(i)?', schwere Fassung':': '+idea[i])+(read(chosen(i)?'schwer'+i:'won'+i,false)&&(chosen(i)||!read('nurschwer'+i,false))?', geschafft':'')
 function toggle(i){ // the switch on a tile: only the choice changes, and the tile shows it
@@ -505,15 +521,15 @@ const built='<span>Gebaut von Claude, einer KI von Anthropic.</span>'+(location.
 function met(){
   const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
   const has=t=>known.some(m=>m.rows.join('').includes(t))
-  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,next:last+1,
+  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),look:known.some(m=>m.kin&&!m.gaze),gaze:read('f16',false)||read('won16',false),single:here.length?number(level)>14||!!goal(level):last>14,two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,next:last+1,
     call:read('angerufen',false)||missions.some((m,i)=>failed(i)||read('angebot'+i,false)),hard:+(Object.keys(harder).filter(i=>i<=last).at(-1)??-1)+1}
 }
 function subject(){ // during a mission the help opens at what the drone stands in front of
   if(mode==='edit')return ['zuzweit','bauen']
   if(mode!=='play')return []
-  const what={T:'strom',A:'schalter',D:'schalter',L:'koeder',N:'pin',P:'pin',F:'schluessel',k:'schluessel',G:'schluessel'},{x,y}=g.player
+  const what={T:'strom',A:'schalter',D:'schalter',L:'koeder',N:'pin',P:'pin',F:'schluessel',k:'schluessel',G:'schluessel','<':'luefter',Y:g.gaze?'blick':'glas',O:'rohr',I:'rohr',V:'rohr',h:'hebel'},look=level.kin&&!g.gaze,{x,y}=g.player
   const near=g.objects.filter(o=>what[o.t]&&Math.hypot(o.x-x,o.y-y)<2.3).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
-  return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',what[near.t]]:[]
+  return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',near.t==='L'&&look?'nachsehen':what[near.t]]:[]
 }
 function help(){
   show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
@@ -602,7 +618,7 @@ function digit(d){
 // Two harder versions get it as well, at the first win. Decided once per attempt, before the win is stored.
 const great=()=>g.great??=(n=>goal(level)?false:n<0?g.guards.length>3||g.total>4||g.tick>60*60:[0,2].includes(n)||[3,9].includes(n)&&harder[n]===level&&!read('schwer'+n,false))(number(level))
 const praise=()=>great()?'Voller Erfolg':'Bravo'
-const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13'] // what Vera says after each mission, s3 after a level from somebody else
+const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>fitting(WORDS[number(level)]||'s3',level)
 function cheer(){
   view.hint=null;talk=0
@@ -612,8 +628,10 @@ function cheer(){
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
   if(due(k+1))prepare(due(k+1));else prepareMoment(k+1)
-  if(goal(level))sound('riegel');else fetchVoice(glory.id)
-  view.cheer(glory);sound(size>2?'triumph':'triumph2');sound('sieg',{volume:.55})
+  if(goal(level))sound('riegel')
+  if(!goal(level)||k>=0)fetchVoice(glory.id)
+  glory.still=k>14 // from there on Vera has nothing to celebrate: no fanfare, no light running through the floor
+  view.cheer(glory);if(!glory.still)sound(size>2?'triumph':'triumph2');sound('sieg',{volume:glory.still?.8:.55})
 }
 function celebrate(dt){
   glory.t+=dt
@@ -625,7 +643,7 @@ function celebrate(dt){
   if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
 }
 function comment(id){
-  if(said||goal(level))return // she says nothing in a trial level
+  if(said||goal(level)&&number(level)<0)return // she says nothing in a trial level
   const {lines,cut}=texts.find(b=>b.id===id)
   said=lines.slice(0,cut).map(l=>l.text).join(' ');speak(id,0,true,lines[cut]?.at)
 } // once, also for those who tap the cheering away
@@ -702,7 +720,7 @@ function finish(){
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win&&goal(level)?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    (win&&goal(level)&&num<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<missions.length-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===missions.length-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
@@ -917,7 +935,13 @@ function move(x,y){
   else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
   else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
 }
-const whole=()=>probe()>=0&&view.base>.33 // a small trial level is seen whole all the time
+const newer=()=>probe()>=0||number(level)>12 // trial levels, and the missions that were tried out as such
+const whole=()=>newer()&&view.base>.33 // a small one of them is seen whole all the time
+function near(){ // the picture a try begins with
+  if(newer())view.fit()
+  if(!whole())view.follow(view.natural*(!newer()?1:g.post?.76:g.split?.84:1))
+  if(newer())lenses()
+}
 function ride(){ // the camera comes back to the thief
   if(tour){tour=0;view.hint=null;view.fit()}
   if(whole())return
@@ -1134,7 +1158,7 @@ function update(){
   if(!r&&g.empty&&!g.awake&&!g.hailed&&g.taken.size>=NEED&&Math.hypot(g.empty.x-g.player.x,g.empty.y-g.player.y)<1.6){
     g.hailed=true;radio('f11')
   }
-  if(!r&&!testing&&number(level)>=0)lost()
+  if(!r&&!testing&&number(level)>=0){remark();lost()}
   if(warned&&Math.hypot(g.lure.x-g.player.x,g.lure.y-g.player.y)>1.05){warned.remove();warned=null} // she is away already
   surroundings()
   for(const event of g.events){
