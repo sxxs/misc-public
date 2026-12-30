@@ -871,8 +871,8 @@ async function grasp(){
   }
 }
 // The fourth and the fifth trial level, solved with real taps on a phone and on a tablet: fields, openings of the tube, levers, buttons.
-async function post(){
-  for(const [width,height] of [[1180,820],[390,844]]){
+async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so that both can run side by side
+  for(const [width,height] of [[1180,820],[390,844]].filter(([w])=>!process.env.WIDTH||+process.env.WIDTH===w)){
     const {page,see,until,still,errors,picture}=await open(width,height),wait=t=>page.waitForTimeout(t),n=width<500?'klein':'gross'
     const game=f=>page.evaluate(f),ready=async(f,what,max=90)=>{for(let i=0;i<max*5;i++){if(await game(f))return;await wait(200)}assert.fail(what+' '+JSON.stringify(await game(()=>window.heist.game().log))+JSON.stringify(await see())+errors.join())}
     const calm=()=>ready(()=>{const g=window.heist.game();return g.result||!g.path.length&&!g.other.path.length&&g.use===null},'arrives')
