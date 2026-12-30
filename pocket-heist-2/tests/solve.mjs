@@ -81,7 +81,11 @@ export function pair(level,script,{hands=24,g=create(level)}={}){
       const h=structuredClone(g);run(h,wait)
       if(h.result||h.wary>0)break
       if((h.player.x!==x||h.player.y!==y||use)&&!action(h,...use?['use',y*32+x]:[x,y]))return null
-      while(h.path.length&&!h.result)step(h)
+      while(h.path.length&&!h.result&&!h.pinPrompt)step(h)
+      if(h.pinPrompt){ // before a number gate the digits are typed, then she flies on
+        action(h,'pin',h.pin);if(!h.unlocked)continue
+        action(h,x,y);while(h.path.length&&!h.result)step(h)
+      }
       if(h.result==='win')return h
       const e=structuredClone(h);run(e,90)
       if(!h.result&&!e.result&&!e.wary)good=h

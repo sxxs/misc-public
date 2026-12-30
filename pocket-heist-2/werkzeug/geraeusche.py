@@ -70,7 +70,7 @@ save('erwischt', mix(L('cinematic-metal-massive', .7, 0, .85), L(48980, .7, .06,
 save('kurz', mix(L(396240, .9, 0, .8, 120, 14000, start=3, dur=.9, tail=.5), L('digital-power-down', .6, .25, .8), L('impact-deep-hard', .8, 0, .9), syn(80, 40, 1.2, .5, 0, .35, 5)), .4, .85)
 save('sieg', mix(L('impact-heavy-soft', .7), L('riser-1s-soft', .2), *[L(255654 if i == 3 else 255650, .55, .12 * i, k, 250, 12000, dec=1.1) for i, k in enumerate((.707, .885, 1.053, 1.122))], L('shimmer-long-soft', .35, .4), L(275443, .3, .2, .9, 100, 6000, dur=1), syn(146.8, 146.8, 1.6, .3, .36, .6, 3)), .5, .8)
 # ---- things that go on
-loop('schweben', bp(rate(src(398820), 1.3), 170, 5000), 3); loop('wache', bp(rate(src(417983)[int(1.5 * SR):], .7), 90, 3500), 2.2, .5)
+
 a = src(362431); a = np.tile(a, int(np.ceil(14 * SR / len(a)))); loop('schacht', bp(a, 35, 1400), 12, 1.5)
 save('fern1', L(340632, 1, 0, .6, 40, 1600)[1][:int(3 * SR)], 1.2, .6, 80); save('fern2', L(406197, 1, 0, .55, 40, 1200)[1][:int(3 * SR)], 1.4, .6, 80)
 save('fern3', L(275443, 1, 0, .5, 140, 2600, dur=2.6, att=.25, tail=1.4)[1], 1.3, .5, 80) # pressure leaves a pipe
@@ -89,3 +89,29 @@ save('hebel', mix(L('mechanical-ratchet-heavy', .7, 0, .9, dur=.4), L('mechanica
 save('feder', mix(L('mechanical-slider-light', .6, 0, .9), L('move-spring', .35, 0, .8, 150, 5000), L('mechanical-lock-light', .7, .16, .8, dur=.3)), .22, .55)
 save('bolzen', mix(L('mechanical-lock-heavy', .8, 0, .9, dur=.5), L(275443, .35, .02, 1.3, 200, 8000, dur=.4, tail=.25), syn(90, 55, .3, .5, .05, .09)), .3, .65)
 save('riegel', mix(L('mechanical-lock-heavy', .9, 0, .7), L(275443, .6, .2, .8, 80, 9000, dur=1.3, tail=.6), L('impact-deep-hard', .8, .95, .8), L(257908, .4, .3, .7, 50, 6000, dur=1.6, tail=.5), syn(70, 40, 1, .5, .95, .3, 5)), .45, .8)
+# ---- her own hover: no motor and nothing that rattles, a field that hums. Everything goes round a whole number of times, so the loop has
+# no seam. schweben: always there; schub: comes in when she flies. D and A, the notes of the music.
+def runde(name, teile, luft=(), dur=8, peak=.5, takt=()): # teile: (Hz, volume, beat in Hz), luft: (Hz, width, volume), takt: (Hz, depth)
+    n = int(dur * SR); t = np.arange(n) / SR; g = lambda f: round(f * dur) / dur; w = np.random.default_rng(12); out = []
+    f = np.fft.rfftfreq(n, 1 / SR)
+    for seite in (0, 1):
+        x = np.zeros(n)
+        for i, (hz, v, b) in enumerate(teile):
+            welle = 1 + .3 * np.sin(2 * np.pi * (1 + i % 3) / dur * t + i * 1.7 + seite * .9) # each partial comes and goes slowly
+            x += v * welle * (np.sin(2 * np.pi * g(hz) * t + i) + .8 * np.sin(2 * np.pi * g(hz + b) * t + 2 * i + seite * 1.1))
+        for i, (hz, breit, v) in enumerate(luft):
+            h = np.exp(-.5 * (np.log2(np.maximum(f, 1) / hz) / breit) ** 2) * np.exp(2j * np.pi * w.random(len(f))); r = np.fft.irfft(h, n)
+            x += v * r / np.sqrt((r ** 2).mean()) * (1 + .4 * np.sin(2 * np.pi * (2 + i) / dur * t + i + seite))
+        for hz, tief in takt: x *= 1 - tief * (.5 + .5 * np.sin(2 * np.pi * g(hz) * t + seite * .5))
+        out.append(x)
+    y = np.stack(out, 1); y *= peak / np.abs(y).max(); c = SR // 10; write(name, np.concatenate([y[-c:], y, y[:c]]), 96)
+runde('schweben', [(73.42, .5, .25), (146.84, .8, .5), (220, .45, .375), (293.7, .35, .625), (440, .12, .5)], [(420, .35, .05)])
+runde('schub', [(146.84, .5, .75), (293.7, .7, .875), (440, .45, 1), (587.3, .22, 1.25), (880, .07, 1.5)], [(900, .4, .10)])
+# The guards that fly: air drawn through glass, higher and colder than she is.
+runde('wache', [(73.42, .2, .25), (146.84, .4, .5), (293.7, .15, .75)], [(440, .10, .2), (880, .10, .24), (1760, .2, .11)])
+# The guards on tracks: a small motor far down, and links that fall on the floor one after the other, never two alike.
+w = np.random.default_rng(21); schlag = []; at = .02
+while at < 6.5: schlag.append((at, .3 + .7 * w.random(), w.random())); at += .076 + .012 * w.random()
+kiste = np.tile(src(353531), 9); boden = bp(rate(kiste, .42), 45, 420)[:int(6.6 * SR)]
+loop('raupe', mix((0, boden / np.abs(boden).max() * .5), *[L('mechanical-ratchet-light', .34 * v, t, .62 + .1 * q, 180, 3200, start=.04, dur=.05, tail=.02) for t, v, q in schlag],
+    *[L(386114, .10 * v, t + .006, .5 + .08 * q, 250, 2600, dec=.03) for t, v, q in schlag[::2]]), 6, .4)

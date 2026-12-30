@@ -1,13 +1,15 @@
-"""The old guard of the station that patrols, from sixteen sides: python altwache.py <work folder> [samples] [frames, for a test 0,2,8] [aus]
-A box of worn sheet metal on tracks with one round red eye; its closed back carries a bolted battery box. aus: without power, sunk down, eye
-and lamp dark; only 2, 6, 10 and 14 are needed, the four ways a patrol can look. Needs bpy, Pillow. Writes kette<0-15>.webp and ketteaus<..>.webp
-into the work folder. Camera and light as in drohne.py. 0 faces the camera, 4 looks left, 8 away. Its origin is the floor, BODEN sets it as
-deep as the round ones hover. The guards that stand and the second kind: wachen.py, which takes the paint from here.
-From another scene: exec the part up to "# ---- light and camera" and use `root`; `kopf` is everything above the tracks.
+"""The old guard of the station that patrols, in two parts: python altwache.py <work folder> [samples] [unten|kopf|kopfaus] [which, 0,2,8]
+A box of worn sheet metal on tracks with one round red eye; its closed back carries a bolted battery box. The tracks never turn, they run
+forwards and backwards; the head above them does. unten: kette<way>_<step>.webp, way 0 to 3 (it looks along x, y, -x, -y of the grid), step 0
+to 7 of the running tracks. kopf: kopf<0-47>.webp, 0 faces the camera, 12 looks left, 24 away. kopfaus: without power, sunk down, eye and lamp
+dark, kopfaus<0-15>.webp. The part that is not in the picture still throws its shadow. Needs bpy, Pillow. Camera and light as in drohne.py.
+Its origin is the floor, BODEN sets it as deep as the round ones hover. The guards that stand and the second kind: wachen.py, which takes the
+paint from here. From another scene: exec the part up to "# ---- light and camera" and use `root`; `kopf` is everything above the tracks,
+`laufen(k)` sets the tracks, k from 0 to 1 are two links.
 """
 import bpy, bmesh, math, os, random, sys
 from mathutils import Vector
-W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); AUS = 'aus' in sys.argv; WELCHE = [int(i) for i in sys.argv[3].split(',')] if len(sys.argv) > 3 and sys.argv[3] not in ('alle', 'aus') else (2, 6, 10, 14) if AUS else range(16)
+W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); TEIL = sys.argv[3] if len(sys.argv) > 3 else ''; AUS = TEIL == 'kopfaus' or 'aus' in sys.argv; ANZAHL = {'unten': 32, 'kopf': 48}.get(TEIL, 16); WELCHE = [int(i) for i in sys.argv[4].split(',')] if len(sys.argv) > 4 else range(ANZAHL)
 os.makedirs(W, exist_ok=True); BODEN = -.185
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 root = bpy.data.objects.new('r', None); sc.collection.objects.link(root); kopf = bpy.data.objects.new('k', None); sc.collection.objects.link(kopf); kopf.parent = root
@@ -68,17 +70,31 @@ def kabel(P, r, m, wo=kopf):
     for q, p in zip(s.bezier_points, P): q.co = p; q.handle_left_type = q.handle_right_type = 'AUTO'
     o = bpy.data.objects.new('k', d); sc.collection.objects.link(o); d.materials.append(m); o.parent = wo
 Z = random.Random(4)
-# it looks along -y. The tracks:
+# it looks along -y. The tracks: links at equal distances around two wheels, moved by laufen()
+GLIEDER = 28; kette = []; raeder = []
 for s in (-1, 1):
     n = 9; r = .115; l = .235; ring = [(-l - r * math.sin(a), .125 - r * math.cos(a)) for a in [math.pi * i / n for i in range(n + 1)]] + [(l + r * math.sin(a), .125 + r * math.cos(a)) for a in [math.pi * i / n for i in range(n + 1)]]
     profil(ring, s * .4 - .062, s * .4 + .062, GUMMI, root, .006)
-    for i in range(9): box((s * .4, -.24 + i * .06, .012), (.136, .026, .02), DUNKEL, kante=.003, wo=root); box((s * .4, -.24 + i * .06, .238), (.136, .026, .02), DUNKEL, kante=.003, wo=root)
-    for e in (-1, 1):
-        for i in range(5): a = math.pi * (i + .5) / 5; box((s * .4, e * (l + (r + .002) * math.sin(a)), .125 + (r + .002) * math.cos(a)), (.136, .02, .026), DUNKEL, (-e * a + math.pi / 2, 0, 0), .003, root)
-    for y in (-.225, 0, .225): rad((s * .465, y, .125), .072 if y else .055, .03, HELL if y else STAHL, 'x', root); rad((s * .482, y, .125), .024, .02, DUNKEL, 'x', root, 12, .003)
+    for i in range(GLIEDER): o = box((0, 0, 0), (.136, .026, .021), DUNKEL, kante=.003, wo=root); kette.append((o, s, i))
+    for y in (-.225, 0, .225):
+        n = bpy.data.objects.new('rad', None); sc.collection.objects.link(n); n.parent = root; n.location = (s * .465, y, .125); raeder.append(n); r = .084 if y else .062
+        rad((0, 0, 0), r, .03, HELL if y else STAHL, 'x', n); rad((s * .017, 0, 0), .024, .02, DUNKEL, 'x', n, 12, .003)
+        for i in range(6): a = math.pi * i / 3; rad((s * .012, .62 * r * math.cos(a), .62 * r * math.sin(a)), .2 * r, .012, LOCH, 'x', n, 12, .001) # holes, so that one sees it turn
     box((s * .4, 0, .268), (.155, .66, .02), OCKER if s < 0 else BLAU, (0, 0, 0) if s < 0 else (.025, 0, 0), .005, root) # a guard above the track, one of them bent
     box((s * .4, -.337, .245), (.155, .02, .06), OCKER if s < 0 else BLAU, (-.3, 0, 0), .005, root)
 box((0, 0, .2), (.68, .5, .14), DUNKEL, wo=root)
+rad((0, 0, .262), .25, .03, STAHL, 'z', root) # the ring on which the head turns
+def laufen(k): # forwards is -y: below the links stay where they are on the floor, so they go back
+    l, r = .235, .117; U = 4 * l + 2 * math.pi * r; w = 2 * U / GLIEDER * k
+    for o, s, i in kette:
+        t = (i * U / GLIEDER + w) % U
+        if t < 2 * l: y, z, a = -l + t, .125 - r, 0
+        elif t < 2 * l + math.pi * r: b = (t - 2 * l) / r; y, z, a = l + r * math.sin(b), .125 - r * math.cos(b), b
+        elif t < 4 * l + math.pi * r: y, z, a = l - (t - 2 * l - math.pi * r), .125 + r, 0
+        else: b = (t - 4 * l - math.pi * r) / r; y, z, a = -l - r * math.sin(b), .125 + r * math.cos(b), b
+        o.location = (s * .4, y, z); o.rotation_euler = (a, 0, 0)
+    for n in raeder: n.rotation_euler = (math.pi / 3 * k, 0, 0) # nearly what two links are around the wheel, and the holes meet again
+laufen(0)
 # the hull, with a sloping brow above the eye
 profil([(-.29, .27), (-.33, .32), (-.33, .70), (-.215, .85), (.25, .85), (.29, .81), (.29, .27)], -.33, .33, HUELLE)
 for s in (-1, 1): # edge irons and side plates
@@ -112,7 +128,7 @@ for x in (-.13, .13):
 kabel([(-.24, .4, .42), (-.33, .42, .38), (-.35, .34, .5), (-.3, .3, .66), (-.29, .26, .8)], .018, GUMMI); kabel([(.22, .43, .68), (.29, .4, .74), (.27, .31, .83), (.2, .25, .87)], .016, mat((.3, .05, .02), .1, .5))
 root.location.z = BODEN
 kopf.rotation_euler = (0, math.radians(1.6), math.radians(-1.2)) # sits crooked on its tracks
-if AUS: kopf.location = (0, -.03, -.07); kopf.rotation_euler = (math.radians(7), math.radians(-2.5), 0)
+if AUS: kopf.location = (0, -.02, -.035); kopf.rotation_euler = (math.radians(7), math.radians(-2.5), 0)
 # ---- light and camera
 def licht(p, e, size, col):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = size; l.color = col; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector((0, 0, .4)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
@@ -122,7 +138,12 @@ cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.4; o = 
 o.location = ziel + 9 * Vector((math.cos(e) * .7071, -math.cos(e) * .7071, math.sin(e))); o.rotation_euler = (ziel - o.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 384; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Filmic'; sc.view_settings.look = 'High Contrast'; sc.view_settings.exposure = .45
 from PIL import Image
-name = 'ketteaus' if AUS else 'kette'
+alle = lambda o: [o] + [q for c in o.children for q in alle(c)]
+oben = set(alle(kopf))
+for q in alle(root): q.visible_camera = TEIL == '' or (q in oben) == (TEIL != 'unten')
+steht = kopf.rotation_euler.z; dreh = lambda i, n: math.radians(45 - 360 / n * i)
 for i in WELCHE:
-    root.rotation_euler.z = math.radians(45 - 22.5 * i); sc.render.filepath = f'{W}/{name}{i}.png'; bpy.ops.render.render(write_still=True)
-    Image.open(f'{W}/{name}{i}.png').convert('RGBA').save(f'{W}/{name}{i}.webp', quality=80, method=6)
+    if TEIL == 'unten': d, k = divmod(i, 8); laufen(k / 8); root.rotation_euler.z = dreh((14, 2, 6, 10)[d], 16); name = f'kette{d}_{k}'
+    else: root.rotation_euler.z = dreh(i, ANZAHL); name = f'{TEIL or "ganz"}{i}'
+    sc.render.filepath = f'{W}/{name}.png'; bpy.ops.render.render(write_still=True)
+    Image.open(f'{W}/{name}.png').convert('RGBA').save(f'{W}/{name}.webp', quality=80, method=6)

@@ -322,6 +322,11 @@ const piped=l=>{
 // both drones begin once it is done. It has guards and a lure of its own, neither hears the other side.
 const lobby=(l,p)=>{const a=l.porch?.area;return !!a&&p.x>=a[0]&&p.x<=a[2]&&p.y>=a[1]&&p.y<=a[3]}
 const porched=l=>{const p=l.porch,whole=(q,n)=>Array.isArray(q)&&q.length===n&&q.every(Number.isInteger);return !!p&&whole(p.area,4)&&Array.isArray(p.to)&&p.to.length===2&&p.to.every(q=>whole(q,2)&&at(l,...q)==='.')&&!!(l.gaze||l.kin)&&/Z/.test(l.rows.join(''))}
+// How the digits of a number gate are found: all at one sign, `each` (three signs with one digit each, by their order from the top), or
+// `held` (they only glow, and the gate only takes them, while the other drone stands on the sign).
+export const digits=l=>l.digits
+// Where a lure calls again and again: with two drones, among guards that come and look, or where a level says so (`calls`).
+const again=g=>g.two||g.beeps||g.level.calls
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQR]/.test(s))||
@@ -340,6 +345,8 @@ export function validate(l) {
   if(tiles.includes('I')&&!(tiles.includes('F')&&tiles.includes('k')))return 'Eine Klappe braucht eine Fassung und einen Schlüsselkern.'
   if(tiles.includes('D')&&!tiles.includes('A'))return 'Ein Tor braucht einen Schalter.'
   if(tiles.includes('P')&&(!tiles.includes('N')||!l.pin))return 'Das PIN-Tor braucht einen Hinweis und eine dreistellige PIN.'
+  if(l.digits!==undefined&&!(l.digits==='each'&&tiles.split('N').length===4||l.digits==='held'&&tiles.split('N').length===2&&tiles.includes('Z')&&!fresh(l)))return 'Die Ziffern liegen falsch.'
+  if(l.calls!==undefined&&(l.calls!==true||!tiles.includes('L')))return 'Es fehlt ein Köder.'
   if(tiles.includes('G')&&!(tiles.includes('F')&&tiles.includes('k'))&&!tiles.includes('M'))return 'Ein gelbes Tor braucht eine Fassung und einen Schlüsselkern.'
   if(tiles.split('W').length>2)return 'Maximal eine leere Wache pro Level.'
   if(tiles.split('Z').length>2||/Z/.test(tiles)&&/W/.test(tiles))return 'Maximal eine zweite Drohne pro Level.'
@@ -356,6 +363,7 @@ export function possible(g,todo,all){
   // Things that are taken: the field, from where, loot and key cores in it.
   const things=[...g.objects.filter(o=>'*ANk'.includes(o.t)).map(o=>({k:id(o),t:o.t,from:[id(o)],loot:+(o.t==='*'),keys:+(o.t==='k')})),
     ...full.map(b=>({k:slot(b,0),t:'b',from:reach.get(b),loot:b.back.split('*').length-1,keys:b.back.split('k').length-1}))]
+  const doors=g.objects.filter(o=>o.t==='P').flatMap(o=>dirs.map(([a,b])=>id({x:o.x+a,y:o.y+b}))) // where one stands before a number gate
   const exit=g.objects.filter(o=>o.t==='E').map(id),aim=goal(g.level),bolt=g.objects.find(o=>o.t==='V'),levers=g.objects.filter(o=>o.t==='h').map(id)
   const holes=(g.level.tube||[]).flatMap(([x,y],i)=>at(g.level,x,y)==='O'?[{i,by:dirs.map(([a,b])=>(y+b)*32+x+a)}]:[])
   const done=(fields,keys,have)=>aim==='bolt'?fields.some((f,i)=>keys[i]&&f.has(id(bolt))):aim==='levers'?two&&[[0,1],[1,0]].some(([a,b])=>fields[0].has(levers[a])&&fields[1].has(levers[b])):
@@ -379,9 +387,9 @@ export function possible(g,todo,all){
     for(let before=-1;before!==have.size;){ // again after every new thing: a switch may open more
       before=have.size
       const got=t=>things.filter(o=>o.t===t&&have.has(o.k)),loot=things.reduce((n,o)=>n+(have.has(o.k)?o.loot:0),0)
-      g.awake=!g.empty||loot>=NEED;g.open=got('A').length===things.filter(o=>o.t==='A').length;g.unlocked=got('N').length>0
+      g.awake=!g.empty||loot>=NEED;g.open=got('A').length===things.filter(o=>o.t==='A').length;g.unlocked=digits(g.level)==='each'?got('N').length===3:got('N').length>0
       fields=state.at.map(flood)
-      for(const o of things)if(!have.has(o.k)&&(!two||!o.keys)&&o.from.some(k=>fields.some(f=>f.has(k)))){have.add(o.k);keys[0]+=o.keys}
+      for(const o of things)if(!have.has(o.k)&&(!two||!o.keys)&&(o.t==='N'&&digits(g.level)==='held'?[0,1].some(i=>fields[i].has(o.k)&&doors.some(k=>fields[1-i].has(k))):o.from.some(k=>fields.some(f=>f.has(k))))){have.add(o.k);keys[0]+=o.keys}
     }
     const name=[[...g.plugged].sort(),fields.map(f=>Math.min(...f)),[...have].sort(),keys,...holes.length?[state.post]:[]].join('|')
     if(known.has(name))continue
@@ -552,7 +560,8 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // whoever goes to look takes a little longer. A room before the real one (`porch`) without eye contact. `carry`: the first drone
 // begins with the big core in its hands. `stare`: standing guards that do not turn their heads. `again`: whoever is seen only flies
 // home, what the guards do stays. A level without any of them stays as it was.
-export const RULES=11
+// 12: her way finding knows nothing of the wind, and a number gate can get other digits before the first step (`pin`).
+export const RULES=12
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -575,7 +584,7 @@ export function create(level,rules=RULES){
     wary:0,mercy:0,strict:0,
     empty:objects.find(o=>o.t==='W')||null,awake:z?-600:0,other:z?{drone:{x:z.x,y:z.y,t:'S',second:true},path:[],still:0,keys:0}:null,wake:false,
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
-    total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,charge:level.cloak===false?0:1,rules}
+    total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,pin:level.pin,known:new Set(),charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
   const big=objects.find(o=>o.t==='M'),key=o=>o.y*32+o.x
   if(big||level.carry)g.core={at:big?key(big):null,by:big?null:g.player,flap:null,turn:0,last:null} // where it stands: a place, a drone or a hatch
@@ -913,8 +922,8 @@ export function behind(g,b,p){
 }
 export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
-  // Where no way leads against the wind she tries it all the same and is carried off: everybody sees what the wind does.
-  return g.fans?way(g,x,y,true)||way(g,x,y):way(g,x,y)
+  // Since rules 12 she knows nothing of the wind and is carried off: to see it and to fly around it is the thought of the player.
+  return g.fans&&g.rules<12?way(g,x,y,true)||way(g,x,y):way(g,x,y)
 }
 function way(g,x,y,wind){
   const start=g.path[0]||g.player
@@ -996,17 +1005,20 @@ export function action(g,x,y){
     }else if(g.cool)return
     else g.cool=540
     g.cloak=cloakTime(g);g.events.push('cloak')
+  }else if(x==='pin'&&!g.tick&&!g.pinPrompt){ // every attempt at a mission has digits of its own, before the first step and after what is settled there
+    if(g.rules<12||!g.level.pin||!/^\d{3}$/.test(y)||g.log.some(m=>!/^(mercy|strict|rest)$/.test(m[1])))return
+    g.pin=y
   }else if(x==='pin'){
     if(!g.pinPrompt)return
     g.pinPrompt=false
-    if(y===g.level.pin){g.unlocked=true;g.events.push('open')}
+    if(y===g.pin&&(digits(g.level)!=='held'||glowing(g))){g.unlocked=true;g.events.push('open')}
     else g.path=[]
   }else{
     const path=at(g.level,x,y)==='W'&&!g.awake?null:route(g,x,y)
     if(!path)return false
     g.path=g.path.length?[g.path[0],...path]:path
     g.use=null;g.wake=false
-    if((g.two||g.beeps)&&!g.path.length&&at(g.level,x,y)==='L')arrive(g,g.player) // tapped again: calls again
+    if(again(g)&&!g.path.length&&at(g.level,x,y)==='L')arrive(g,g.player) // tapped again: calls again
   }
   g.log.push([g.tick,x,y??null])
   return true
@@ -1025,7 +1037,7 @@ function plug(g){
   else if(g.keys){
     g.keys--;g.plugged.add(k);g.events.push('plug')
     // With two drones the power goes to the gate and the lure falls silent: whoever was quick stood before heads that still turned to it.
-    if((g.two||g.beeps)&&g.lure&&g.lure.until>g.tick){g.lure.until=Math.min(g.lure.until,g.tick+24);if(g.beeps)silence(g)}
+    if(again(g)&&g.lure&&g.lure.until>g.tick){g.lure.until=Math.min(g.lure.until,g.tick+24);if(g.beeps)silence(g)}
   }
   else g.events.push('empty')
 }
@@ -1082,18 +1094,27 @@ function arrive(g,p){
     g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length
     g.events.push(g.open?'open':'switch')
   }else if(t==='L'&&!g.lures.has(k)){
-    if(g.two||g.beeps)g.lures.clear()
+    if(again(g))g.lures.clear()
     g.lures.add(k)
     g.lure={x:p.x,y:p.y,start:g.tick,until:g.tick+(g.rules>3?360:255)}
     if(g.beeps)lured(g)
     g.events.push('lure')
   }else if(t==='L'&&g.gaze&&!g.path.length&&p===g.player)g.events.push('calling')
-  else if(t==='N'){g.note=true;g.events.push('note')}
+  else if(t==='N'){
+    if(digits(g.level)==='each'){
+      const i=g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===p.x&&o.y===p.y)
+      if(g.known.has(i))return
+      g.known.add(i);g.note=g.known.size===3
+    }else g.note=true
+    g.events.push('note')
+  }
   else if(t==='E'){
     if(g.taken.size===g.total&&together(g)&&at(g.level,g.player.x,g.player.y)==='E')g.result='win'
     else g.events.push(g.taken.size===g.total?'apart':'locked')
   }
 }
+// Do the digits glow that only one of two drones can see? She stands on the sign, the other one before the gate.
+export const glowing=g=>!!g.other&&at(g.level,Math.round(g.other.drone.x),Math.round(g.other.drone.y))==='N'
 export function step(g){
   if(g.result||g.pinPrompt)return
   g.tick++
@@ -1102,7 +1123,7 @@ export function step(g){
   if(g.core)lure10(g)
   positionGuards(g)
   if(g.gaze)meet(g)
-  if((g.two||g.beeps)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
+  if(again(g)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
   if(g.cloak)g.cloak--
   if(g.cool)g.cool--
   const p=g.player,calm=p=>p.x%1===0&&p.y%1===0,on=calm(p)&&carried(g,p)

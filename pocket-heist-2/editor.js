@@ -152,7 +152,7 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','again','gaze','split','carry','tube','porch','shaft','goal','gate'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
     if(this.level.links){this.level.links=this.level.links.filter(c=>'GI'.includes(at(this.level,c[0],c[1]))&&/[FMU]/.test(at(this.level,c[2],c[3])));if(!this.level.links.length)delete this.level.links}

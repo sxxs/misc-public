@@ -738,11 +738,10 @@ async function settings(){ // everything on one screen, kept, silent with two ta
     const hears=()=>page.evaluate(()=>{window.heard=0;setInterval(()=>{if(window.heist().voice>.02)window.heard++},30)});await hears()
     await drag('vera',50);await page.waitForFunction(()=>window.heard>3,null,{timeout:9000})
     let v=await kept('laut');assert(Math.abs(v.musik-30)<6&&Math.abs(v.vera-50)<6&&v.klang>94,JSON.stringify(v))
-    await page.tap('dialog [data-id=drohne]');assert.equal(await page.getAttribute('[data-id=drohne]','aria-checked'),'true');assert.equal(await page.getAttribute('[data-id=stelle]','aria-checked'),'false');await picture('einst-drohne'+w)
     await page.tap('dialog .close');assert(await page.isVisible('#title [data-id=go]'),'back on the first screen')
     await page.reload();await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
-    await page.tap('#title [data-id=settings]');assert.deepEqual(await page.$$eval('[data-laut]',l=>l.map(e=>+e.value)),[v.musik,v.vera,v.klang]);assert.equal(await page.getAttribute('[data-id=drohne]','aria-checked'),'true')
-    await page.tap('dialog [data-id=usual]');assert.deepEqual(await kept('laut'),{musik:75,vera:75,klang:75});assert.equal(await kept('steuerung'),'stelle');assert.equal(await page.getAttribute('[data-id=stelle]','aria-checked'),'true')
+    await page.tap('#title [data-id=settings]');assert.deepEqual(await page.$$eval('[data-laut]',l=>l.map(e=>+e.value)),[v.musik,v.vera,v.klang])
+    await page.tap('dialog [data-id=usual]');assert.deepEqual(await kept('laut'),{musik:75,vera:75,klang:75})
     await page.keyboard.press('Escape');await wait(100);assert(!await page.$('dialog[open]'))
     // Over the briefing, in flight and in the pause.
     await page.tap('#title [data-id=go]');await until(s=>s.briefing&&s.text,'briefing')
@@ -754,56 +753,6 @@ async function settings(){ // everything on one screen, kept, silent with two ta
     assert.deepEqual(errors,[]);await page.context().close()
   }
   console.log('settings ok')
-}
-async function pilot(){ // the control like a drone: up is forwards, the side turns her, in mission 12 each of the two has her own front
-  for(const [w,h] of [[390,844],[844,390],[820,1180],[1180,820]]){
-    const {page,see,until,touch,errors,picture}=await open(w,h,12),wait=n=>page.waitForTimeout(n)
-    await page.evaluate(()=>{localStorage.setItem('heist2.steuerung','"drohne"');localStorage.setItem('heist2.fassung11','0')});await page.reload();await page.waitForFunction(()=>window.heist)
-    await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-11]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await wait(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
-    // An empty floor, so that nothing is in the way of what is tested.
-    const clear=(x,y,d)=>page.evaluate(([x,y,d])=>{const g=window.heist.game();g.guards=[];g.level={...g.level,rows:g.level.rows.map((r,j)=>[...r].map((t,i)=>/[EF]/.test(t)?t:'.').join(''))};g.path=[];Object.assign(g.player,{x,y})},[x,y,d])
-    await clear(5,4);await wait(200)
-    const X=w*.55,Y=h*.55,DIR=[[1,0],[0,1],[-1,0],[0,-1]],start=(await see()).nose
-    const swipe=async(...way)=>{await touch('touchStart',[X,Y]);let [x,y]=[X,Y];for(const [dx,dy,stay=0] of way){for(let i=1;i<=5;i++)await touch('touchMove',[x+dx*i/5,y+dy*i/5]);x+=dx;y+=dy;if(stay)await wait(stay)}await touch('touchEnd')}
-    const rest=async()=>{let a,b;do{a=(await see()).player;await wait(250);b=(await see()).player}while(a+''!==b+'');return see()}
-    // The side: she turns on the spot, a long swipe is one turn as well.
-    const a=await see();await swipe([-45,0]);await until(s=>s.nose===(start+3)%4,'left is her left');let b=await rest();assert.deepEqual(b.player,a.player,'on the spot')
-    await page.evaluate(([X,Y])=>{ // inside the page, a slow test machine would make a rest of every step
-      const fire=(t,k)=>document.querySelector('#world').dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'touch',bubbles:true,clientX:X+k*110,clientY:Y+k*12}))
-      fire('pointerdown',0);for(let i=1;i<=12;i++)fire('pointermove',i/12);fire('pointerup',1)
-    },[X,Y]);await until(s=>s.nose===start,'and right');await wait(500);b=await rest();assert.equal(b.nose,start,'one turn, however long');assert.deepEqual(b.player,a.player)
-    await wait(200);const pose=await page.evaluate(()=>window.heist.view.noses.get(window.heist.game().player));assert.equal(pose,start)
-    // Up: forwards in the direction she looks, and on as long as the finger stays.
-    const along=(p,q,d)=>(q[0]-p[0])*DIR[d][0]+(q[1]-p[1])*DIR[d][1]
-    for(const d of [2,1,0,3]){
-      await clear(5,4);while((await see()).nose!==d){const n=(await see()).nose;await swipe([45,0]);await until(s=>s.nose===(n+1)%4,'turns')}
-      const p=(await see()).player;await swipe([0,-45,900]);let q=await rest(),n=along(p,q.player,d);assert(n>=2,'flies on '+n+' towards '+d);assert.equal(q.nose,d)
-      const r=q.player;await swipe([0,45]);q=await rest();n=along(r,q.player,d);assert(n<=-1,'backwards '+n);assert.equal(q.nose,d,'without a turn') // a slow machine may make a held finger of it
-    }
-    // One finger without lifting it: turn first, then up.
-    await clear(5,4);const p=await see();await swipe([-30,0,350],[0,-50,700]);b=await rest();assert.equal(b.nose,(p.nose+3)%4);assert(along(p.player,b.player,b.nose)>=1,'turned, then forwards')
-    await touch('touchStart',[X,Y]);await touch('touchMove',[X,Y-20]);await touch('touchMove',[X,Y-45]);await wait(300);await picture('pilot'+w);await touch('touchEnd');await rest()
-    // Two fingers are the camera.
-    const c=await see();await touch('touchStart',[X,Y]);await touch('touchStart',[X,Y],[X+90,Y]);for(let i=1;i<=6;i++)await touch('touchMove',[X-i*15,Y],[X+90-i*15,Y]);await touch('touchEnd');b=await see();assert(!b.following);assert.deepEqual([b.player,b.nose],[c.player,c.nose])
-    // A tap flies as ever, and she looks along the last step.
-    await clear(5,4);await page.evaluate(()=>document.querySelector('[data-id=ride]').click());await wait(900);const at=await page.evaluate(()=>window.heist().where(6,4));await page.touchscreen.tap(...at);b=await until(s=>s.player+''==='6,4','tap');assert.equal((await rest()).nose,0)
-    // The other drone has a front of her own.
-    const mine=(await see()).nose;await page.tap('[data-id=swap]');await wait(200);await page.evaluate(()=>Object.assign(window.heist.game().player,{x:2,y:4}));const other=(await see()).nose;await swipe([45,0]);await until(s=>s.nose===(other+1)%4,'the other turns');await wait(400);await picture('pilot-zwei'+w)
-    await page.tap('[data-id=swap]');await wait(150);assert.equal((await see()).nose,mine,'the first one still looks where she looked');await page.tap('[data-id=swap]');await wait(150);assert.equal((await see()).nose,(other+1)%4);await page.tap('[data-id=swap]')
-    // Keys.
-    await clear(5,4);await wait(100);const k=await see();await page.keyboard.press('ArrowRight');await wait(100);b=await see();assert.equal(b.nose,(k.nose+1)%4);assert.deepEqual(b.player,k.player)
-    await page.keyboard.down('w');await wait(700);await page.keyboard.up('w');let q=await rest();assert(along(k.player,q.player,b.nose)>=1);const z=q.player;await page.keyboard.press('s');q=await rest();assert(along(z,q.player,b.nose)<=-1);assert.equal(q.nose,b.nose)
-    // The replay knows nothing of turns, and the help speaks of this control.
-    assert(await page.evaluate(()=>window.heist.game().log.every(m=>m.length===3&&(typeof m[1]==='number'||/^(swap|mercy|strict|rest)$/.test(m[1])))))
-    await page.tap('[data-id=pause]');await page.tap('dialog [data-id=settings]');await page.tap('dialog [data-id=stelle]');assert.equal(await page.evaluate(()=>window.heist.view.noses),null);await page.tap('dialog [data-id=drohne]');await page.tap('dialog .close');await page.tap('dialog [data-id=close]')
-    if(!await page.isVisible('header [data-id=help]')){await page.tap('[data-id=pause]');await page.tap('dialog [data-id=home]')}
-    await page.tap('header [data-id=help]');await page.tap('.tabs [data-id=karte-1]');await wait(900);assert.equal((await page.evaluate(()=>window.heist.guide())).topic,'lenken')
-    assert.match(await page.textContent('.cards section:nth-child(2)'),/Sie dreht sich/);assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'help fits at '+w);await wait(5200);await picture('hilfe-pilot'+w)
-    assert.deepEqual(errors,[]);await page.context().close()
-  }
-  // The usual control has no front: a finger goes by the grid as ever.
-  const {page,see}=await open(1180,820,1);await page.tap('[data-id=start]');await page.waitForTimeout(700);await page.tap('[data-id=skip]');assert.equal((await see()).nose,undefined);assert.equal(await page.evaluate(()=>window.heist.view.noses),null)
-  console.log('pilot ok')
 }
 async function headings(){
   const {page,errors}=await open(1080,720,11)
@@ -841,19 +790,32 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
-// The laboratory for the keyboard: only with ?labor, changed while flying, and the file holds what was pressed.
-async function labor(){
-  const {page,see,until,errors,picture}=await open(1280,800),wait=t=>page.waitForTimeout(t),keys=async(...l)=>{for(const k of l){await page.keyboard.down(k);await wait(40);await page.keyboard.up(k);await wait(45)}await wait(1100);return (await see()).player.join()}
-  const start=async q=>{await page.goto(address+q);await page.waitForFunction(()=>window.heist);await wait(500);await page.click('[data-id=start]');await until(s=>s.mode==='play','starts');await wait(3500)}
-  await start('?probe=8&test');assert.equal(await page.locator('#labor').count(),0);assert.equal(await keys('2','ArrowDown'),'14,2')
-  await start('?probe=8&test&labor');await keys('2');assert.equal(await keys('ArrowDown','ArrowDown','ArrowRight'),'15,3')
-  await wait(900);assert.equal(await page.locator('#kappen .on').count(),3);await picture('labor')
-  await keys('4');assert.equal(await keys('q','w'),'14,2');await page.keyboard.press('x')
-  await keys('5');await page.keyboard.down('ArrowUp');await wait(700);await page.keyboard.up('ArrowUp') // the fuller sound
-  const g=await page.evaluate(()=>window.heist.game().log.length);assert(g>5)
-  await page.hover('#labor');const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-k=datei]')]),{flights}=JSON.parse(readFileSync(await file.path(),'utf8'))
-  assert.equal(flights.length,1);assert(flights[0].keys.some(k=>k[1]==='falsch'&&k[2]==='ecken'));assert.equal(flights[0].moves.length,g)
-  assert.deepEqual(errors,[]);await page.context().close();console.log('labor ok')
+async function caps(){ // the keyboard: quick taps in a row, and the keys on the floor for whoever flies with it
+  const {page,see,until,errors,picture}=await open(1280,800),wait=t=>page.waitForTimeout(t),shown=()=>page.evaluate(()=>window.heist.view.keys)
+  const keys=async(...l)=>{for(const k of l){await page.keyboard.down(k);await wait(40);await page.keyboard.up(k);await wait(45)}await wait(1100);return (await see()).player.join()}
+  await page.goto(address+'?probe=8&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.click('[data-id=start]');await until(s=>s.mode==='play','starts');await wait(3500)
+  assert.equal(await shown(),null,'not before a key was used')
+  assert.equal(await keys('ArrowDown','ArrowDown','ArrowRight'),'15,3');await page.waitForFunction(()=>window.heist.view.keys?.k===1,null,{timeout:15000});const k=await shown();assert(k.k===1&&!k.letters&&k.open.length===4);await picture('tasten')
+  assert.equal(await keys('w'),'15,2');await page.waitForFunction(()=>window.heist.view.keys?.k===1,null,{timeout:15000});assert((await shown()).letters);await picture('buchstaben')
+  await page.keyboard.down('s');await wait(150);assert.equal(await shown(),null,'gone as soon as she flies');await page.keyboard.up('s')
+  assert.deepEqual(errors,[]);await page.context().close();console.log('caps ok')
+}
+// Number gates in stages: three signs with one digit each, and digits that only glow while the other drone stands on them.
+async function ciphers(){
+  const {page,see,errors,picture}=await open(390,844),wait=t=>page.waitForTimeout(t),game=f=>page.evaluate(f)
+  const begin=async n=>{await page.goto(address+'?probe='+n+'&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist.game().tick>5,null,{timeout:20000})}
+  const put=(x,y)=>page.evaluate(([x,y])=>{const g=window.heist.game();Object.assign(g.player,{x,y:y-1});g.path=[{x,y}]},[x,y])
+  await begin(13)
+  const pin=await game(()=>window.heist.game().pin);assert(/^\d{3}$/.test(pin)&&new Set(pin).size===3)
+  await put(2,1);await page.waitForFunction(()=>window.heist.game().known.size===1);assert(await game(()=>!window.heist.game().note));await wait(100);assert((await page.textContent('#toast')).includes(pin[0]+' · _ · _'),await page.textContent('#toast'))
+  await wait(300);await picture('ziffer-eine')
+  await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
+  await begin(15);const held=await game(()=>window.heist.game().pin)
+  await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/dunkel/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')))
+  await picture('ziffern-dunkel');for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');assert.match(await page.textContent('dialog .error'),/dunkel/);await page.keyboard.press('Escape');await wait(400)
+  await page.evaluate(()=>Object.assign(window.heist.game().other.drone,{x:18,y:3}));await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert((await page.textContent('dialog')).includes(held.split('').join(' · ')));await picture('ziffern-hell')
+  for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');await wait(200);assert(await game(()=>window.heist.game().unlocked))
+  assert.deepEqual(errors,[]);await page.context().close();console.log('ciphers ok')
 }
 // The hand over the big core: it shows the tap once, where the tap also works.
 async function grasp(){
@@ -897,8 +859,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(await page.textContent('h1'),new RegExp('Probe '+(k+1)))}
-    assert.equal(await page.locator('[data-id=probe-12]').count(),0);for(const k of [10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-15]').count(),0);for(const k of [13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -933,5 +895,5 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
   }
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,grasp,labor,post].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

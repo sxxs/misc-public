@@ -1,11 +1,11 @@
 import icons from './lib/icons.js'
-import {NEED,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh} from './engine.js'
-import {View,ready,aimed} from './view.js'
+import {NEED,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing} from './engine.js'
+import {View,ready,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,fuller} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -14,10 +14,9 @@ import texts from './briefings.js'
 import proben from './proben.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
-import {Keys,known,labels} from './tasten.js'
-import {Labor} from './labor.js'
+import {Keys,KEYS} from './tasten.js'
 
-const V='2.21.2'
+const V='2.22.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -29,7 +28,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 12 are only for trying: nothing done in them is kept, and nothing else leads there.
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>proben.findIndex(p=>p.level===level)
-const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|steuerung|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
+const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -45,7 +44,7 @@ let hold=null,deaf=0 // the moment of being caught, and until when no tap reache
 let movie=null // the film while it runs
 let between=null // the short moment between two missions, interlude.js
 const offered=new Set() // films that were tried since the page was loaded
-let modal='',pin='',replays=read('runs',[]),keys=[],push=[],acc=0,briefing=null
+let modal='',pin='',replays=read('runs',[]),push=[],acc=0,briefing=null
 let time=0,last=0,dirty=false
 // Two lines that never erase each other: what Vera says over the radio, and below it a word about the controls. A new
 // message only replaces the one on its own line, and every line goes by its own time.
@@ -206,10 +205,10 @@ function status(){
 }
 function hide(){
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
-  dialog.close();modal='';fingers.clear();keys=[];push=[]
+  dialog.close();modal='';fingers.clear();push=[]
 }
 function show(id,title,html,close=true){
-  modal=id;fingers.clear();keys=[];push=[];input.stop()
+  modal=id;fingers.clear();push=[];input.stop()
   dialog.setAttribute('aria-labelledby','dialog-title')
   dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<h2 id="dialog-title">'+esc(title)+'</h2>'+html
   if(!dialog.open)dialog.showModal()
@@ -235,7 +234,7 @@ dialog.addEventListener('click',e=>{
 })
 // Flights go to the author unless somebody switched that off, see flug.js. Levels of the editor and replays never do.
 const sending=()=>read('senden',true)!==false
-function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,pilot?'drohne':'stelle')}
+function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,'stelle')}
 const beta=()=>where()?'<div class="beta"><b>BETAVERSION</b><span>'+(sending()?'Spielverläufe werden anonym ausgewertet.':'Du sendest keine Spielverläufe.')+'</span> <a href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">Datenschutzinformation</a></div>':''
 function setup(next,mission=level,brief=false){
   flown()
@@ -245,7 +244,8 @@ function setup(next,mission=level,brief=false){
   hold=null;view.freeze(null);document.body.classList.remove('caught')
   const same=level===mission&&view.game&&mode!=='edit',first=mode==='preview'
   briefing?.stop();briefing=null
-  hide();toast('');mode=next;level=mission;fingers.clear();keys=[];push=[];acc=0;index=0;speed=1;dirty=false
+  if(!same||first)overture=time+(next==='play'?11:0)
+  hide();toast('');mode=next;level=mission;fingers.clear();push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
   if(next!=='edit')view.marked=null
   view.stick=null
@@ -264,13 +264,13 @@ function setup(next,mission=level,brief=false){
     for(const i of answering(level).slice(0,calls().length))action(g,'rest',i)
     if(stuck.level!==level)stuck={level,t:0,all:0,known:new Set()}
   }
+  if(level.pin&&(own||next==='play'&&probe()>=0)){const d=[...'123456789'].sort(()=>Math.random()-.5);action(g,'pin',d.slice(0,3).join(''))} // three different ones, never remembered from the last attempt
   const run=next==='play'||next==='replay'
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
   if(goal(level)||fresh(level))loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
-  front()
   if(brief)queue.push(()=>briefing=new Briefing(level,view))
   if(own)queue.push(offer)
   if(!following()&&run)view.follow(view.natural)
@@ -456,8 +456,8 @@ function begin(){
   hud();sound('start')
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. '+(pilot?'Hoch wischen: vorwärts. Zur Seite: drehen.':'Finger ziehen: lenken.')+' Zwei Finger: umsehen.':
-      (pilot?'Klicken: hinfliegen. Pfeil hoch: vorwärts. Links und rechts: drehen.':'Klicken oder Pfeiltasten: fliegen.')+' Mit der Maus ziehen: umsehen.',5200)
+    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':
+      'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
     store('intro2',true)
   }
   greet()
@@ -505,7 +505,7 @@ const built='<span>Gebaut von Claude, einer KI von Anthropic.</span>'+(location.
 function met(){
   const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
   const has=t=>known.some(m=>m.rows.join('').includes(t))
-  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,pilot,next:last+1,
+  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode==='play'&&level.cloak===false,next:last+1,
     call:read('angerufen',false)||missions.some((m,i)=>failed(i)||read('angebot'+i,false)),hard:+(Object.keys(harder).filter(i=>i<=last).at(-1)??-1)+1}
 }
 function subject(){ // during a mission the help opens at what the drone stands in front of
@@ -578,14 +578,20 @@ function configure(fresh){
     '<div class="stack"><div class="row"><label>Breite<input id="w" type="number" min="5" max="24" value="'+(fresh?11:l.rows[0].length)+'"></label><label>Höhe<input id="h" type="number" min="5" max="24" value="'+(fresh?11:l.rows.length)+'"></label></div>'+
     '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Das Level, an dem du zuletzt gebaut hast, geht dabei verloren.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
 }
+// The digits as they are known by now. At a single sign they stand the wrong way round, that is its riddle.
+function ciphers(){
+  const kind=digits(level),d=g.pin.split('')
+  return (kind==='each'?d.map((n,i)=>g.known.has(i)?n:'_'):kind==='held'?d:d.reverse()).join(' · ')
+}
 function askPin(){
   pin=''
-  show('pin','PIN eingeben','<p>'+(g.note?'Lies von rechts nach links:<br><b>'+level.pin.split('').reverse().join(' · ')+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
+  show('pin','PIN eingeben','<p>'+(digits(level)==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten:<br><b>'+ciphers()+'</b>':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':digits(level)==='each'?(g.known.size===3?'Alle drei Ziffern:':g.known.size?'Es fehlen noch Ziffern:':'Die Ziffern liegen bei den violetten Zeichen.')+(g.known.size?'<br><b>'+ciphers()+'</b>':''):g.note?'Lies von rechts nach links:<br><b>'+ciphers()+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
     [...'123456789','del','0','ok'].map(d=>btn('digit-'+d,d==='del'?'arrow-left':d==='ok'?'check':null,d,d.length===1?d:'',d==='ok'?'primary':'')).join('')+'</div><p class="error"></p>')
 }
 function digit(d){
   if(d==='ok'){
-    if(pin===level.pin){action(g,'pin',pin);hide()}
+    if(digits(level)==='held'&&!glowing(g)){$('.error').textContent='Solange die Ziffern dunkel sind, nimmt das Tor nichts an.';pin='';sound('nein')}
+    else if(pin===g.pin){action(g,'pin',pin);hide()}
     else{$('.error').textContent='Falsche PIN.';pin='';sound('nein')}
   }else if(d==='del')pin=pin.slice(0,-1)
   else if(pin.length<3)pin+=d
@@ -638,7 +644,7 @@ for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
 // simulation. A tap or a key shortens it, and R or the button for a restart goes on at once.
 function stand(){
   const trap=g.result==='trap'
-  keys=[];push=[];input.stop();release()
+  push=[];input.stop();release()
   hold={t:0,from:last,at:time,trap,drone:(trap?g.struck:g.watched)||g.player,guard:trap?null:g.seer}
   view.freeze(hold);hold.end=hold.to?.9:.7
   document.body.classList.add('caught')
@@ -713,7 +719,7 @@ function pause(fell=false){
     (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
     btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
 }
-// ---- settings. How loud things are, and one of two ways to fly. Closed, they lead back to where one was, also into the pause.
+// ---- settings. How loud things are. Closed, they lead back to where one was, also into the pause.
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
 let paused=false,came=null,quiet=0
 const ton=(id,cls)=>btn(id,audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten',cls)
@@ -724,19 +730,13 @@ function settings(again=false){
   const slider=(k,label)=>'<label>'+label+'<input type="range" min="0" max="100" data-laut="'+k+'" value="'+laut[k]+'" style="--v:'+laut[k]/100+'"></label>'
   const tile=(id,k,name,text,on)=>'<button data-id="'+id+'" class="pick" role="radio" aria-checked="'+on+'">'+icon(k)+'<b>'+name+'</b><small>'+text+'</small></button>'
   show('settings','Einstellungen','<div class="wishes"><div>'+slider('musik','Musik')+slider('vera','Vera')+slider('klang','Geräusche')+ton('sound')+'</div>'+
-    '<div><h3 id="steuerung">Steuerung</h3><div role="radiogroup" aria-labelledby="steuerung">'+
-    tile('stelle','crosshair','Zur Stelle fliegen','Tippe auf ein Feld. Oder wische dorthin, wohin sie fliegen soll.',!pilot)+
-    tile('drohne','navigation','Wie eine Drohne','Hoch wischen: vorwärts. Zur Seite: Sie dreht sich. Runter: rückwärts. Tippen geht auch.',pilot)+'</div>'+
+    '<div>'+
     '<div class="aside">'+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
 }
 function hearing(yes){ // sound on or off
   enable(yes);store('sound',yes)
   if(yes){unlock();if(!$('#title').hidden)firstPiece()}
   if(modal==='settings')$('dialog [data-id=sound]').outerHTML=ton('sound')
-}
-function fly(how){
-  pilot=how==='drohne';store('steuerung',how);front()
-  for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-checked',b.dataset.id===how)
 }
 dialog.addEventListener('input',e=>{
   const k=e.target.dataset.laut
@@ -774,7 +774,7 @@ document.addEventListener('click',async e=>{
   }
   if(id.startsWith('fassung-'))return toggle(+id.slice(8))
   if(id.startsWith('digit-'))return digit(id.slice(6))
-  if(id.startsWith('probe-')){const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':'')+(labor?'&labor':''));setup('preview',proben[n].level);return}
+  if(id.startsWith('probe-')){const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':''));setup('preview',proben[n].level);return}
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
   if(id.startsWith('brush-')){
     editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
@@ -785,9 +785,8 @@ document.addEventListener('click',async e=>{
   switch(id){
     case 'sound':case 'mute':hearing(!audioEnabled());if(id==='mute')pause(paused);break
     case 'settings':settings();break
-    case 'stelle':case 'drohne':fly(id);break
     case 'senden':store('senden',!sending());$('dialog [data-id=senden]').outerHTML=tell();if($('#title .beta'))$('#title .beta').outerHTML=beta();break
-    case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);fly('stelle');settings(true);break
+    case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);settings(true);break
     case 'full':
       if(phone){
         install()
@@ -961,7 +960,6 @@ const input=gestures(canvas,{
     return false
   },
   move(x,y,when){
-    if(origin&&pilot)return steer(x,y,when)
     if(origin){
       const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy)
       if(d>62){origin.x+=dx*(1-62/d);origin.y+=dy*(1-62/d)} // the stick follows a long thumb
@@ -983,50 +981,12 @@ const input=gestures(canvas,{
   },
   cancel(){ // a second finger came down: what the first one did was not meant
     if(held?.changed){editor.undo(true);editor.future=[];refresh()}
-    if(origin?.side&&performance.now()-origin.at<300)veer(-origin.side)
     release()
   },
   hover(x,y){view.hover=x==null||mode==='replay'||briefing?null:mode==='edit'?view.pick(x,y):view.target(x,y)},
   pan(dx,dy){if(!briefing){view.pan(dx,dy);view.hover=null;free()}},
   pinch(k,x,y,wheel){if(!briefing){view.zoom(k,x,y,wheel);free()}}
 })
-// ---- „Wie eine Drohne“: she has a front, one of the four directions of the grid. Only the picture and the hand know it: a turn
-// costs no time in the simulation and is not in the replay. After a tap she looks where she flew last.
-let pilot=read('steuerung','')==='drohne'
-const noses=new WeakMap(),steered=new WeakSet() // drone -> direction; fields she was steered to do not turn her, so she can fly backwards
-const toward=(p,q)=>Math.round(Math.atan2(q.y-p.y,q.x-p.x)*2/Math.PI)&3
-function nose(p=g.player){ // in the beginning away from the camera, then left is left
-  if(!noses.has(p))noses.set(p,p.second&&g.giver?toward(p,g.giver):[3,2,0,1].find(d=>!solid(g,p.x+dirs[d][0],p.y+dirs[d][1]))??3)
-  return noses.get(p)
-}
-function look(){
-  for(const [p,path] of [[g.player,g.path],...(g.other&&(g.two||g.tick-g.awake>125)?[[g.other.drone,g.other.path]]:[])]){
-    const q=path[0];nose(p)
-    if(q&&!steered.has(q)&&Math.hypot(q.x-p.x,q.y-p.y)>.01)noses.set(p,toward(p,q))
-  }
-}
-function front(){view.noses=pilot&&mode==='play'?noses:null;if(view.noses)look()}
-function veer(side){ // 1: to her right
-  if(mode!=='play'||g.result)return
-  const q=g.path[0]
-  if(q&&!steered.has(q)){action(g,q.x,q.y);steered.add(q)} // on the way to a field that was tapped: she stops at the next one
-  noses.set(g.player,nose()+side&3);ride();sound('drehen',{volume:.6})
-}
-// The thumb: up and down fly, a move to the side is one turn, however long. The stick begins anew where the finger is then:
-// from there up flies on, and after a short rest further to the side turns her once more.
-function steer(x,y,now){ // now: when the finger moved, a slow picture must not look like a rest
-  if(origin.side&&(x-origin.x)*origin.side>=Math.abs(y-origin.y)&&now-origin.at<220)Object.assign(origin,{x,y,at:now})
-  const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy),was=push[0]
-  push=[];rest=0
-  if(Math.abs(dx)>Math.abs(dy)*(was?1.3:1)){
-    if(d>20){veer(Math.sign(dx));Object.assign(origin,{x,y,side:Math.sign(dx),at:now})}
-  }else if(d>17){
-    push=[dy<0?3:1];origin.side=0
-    if(d>40){origin.x+=dx*(1-40/d);origin.y+=dy*(1-40/d)}
-  }
-  view.stick={x:origin.x,y:origin.y,dir:push.length?3-push[0]:origin.side?2-origin.side:-1}
-  if(push.length&&push[0]!==was){since=performance.now();ride();walk()}
-}
 function release(){
   origin=null;held=null;push=[];view.stick=null
   view.marked=editor&&mode==='edit'?editor.marked:null
@@ -1053,43 +1013,34 @@ function panel(){ // rebuilds the tools without losing their scroll position
   hud()
   $('.palette').scrollLeft=x;$('.tools').scrollTop=y
 }
-// ---- the laboratory (?labor): ways to steer with the keyboard and to sound, changed while flying, see labor.js and tasten.js.
-const fingers=new Keys(),facings=new WeakMap(),stepped=new WeakSet()
-const labor=new URLSearchParams(location.search).has('labor')?new Labor({flight:()=>g,where:()=>[+g.player.x.toFixed(2),+g.player.y.toFixed(2),facings.get(g.player)??3],
-  about:()=>({level:level.name,probe:probe()+1||undefined,mission:number(level)+1||undefined,rows:level.rows,rules:g.rules,version:V}),
-  changed(what){fingers.clear();keys=[];if(what==='klang')fuller(labor.klang)}}):null
-const typed=()=>labor&&!pilot&&labor.mode!=='bisher'
+// ---- the keyboard, see tasten.js
+const fingers=new Keys(),stepped=new WeakSet() // fields she was sent to by a key
 const ahead=()=>g.path[0]||g.player
-function open4(d){ // from the field she is on the way to
+function vacant(d){ // from the field she is on the way to
   const p=ahead(),x=p.x+dirs[d][0],y=p.y+dirs[d][1]
-  if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return false
+  if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return false // it is just falling asleep: watch
   return at(level,x,y)==='W'&&!g.awake?time-asked>3:!solid(g,x,y)||at(level,x,y)==='P'
 }
 function type(){
-  if(mode!=='play'||g.result||!fingers.queue.length&&!fingers.held.length)return
+  if(mode!=='play'||g.result||!fingers.busy)return
   if(g.path.length>1){
     if(stepped.has(g.path.at(-1))||!fingers.queue.length)return
     action(g,g.path[0].x,g.path[0].y) // a key takes over from a field that was tapped
   }
-  fingers.facing=facings.get(g.player)??3
-  const d=fingers.next(labor.mode,g.tick,g.path.length>0,open4)
+  const d=fingers.next(g.tick,g.path.length>0,vacant)
   if(d<0)return
   const p=ahead(),x=p.x+dirs[d][0],y=p.y+dirs[d][1]
   if(at(level,x,y)==='W'&&!g.awake){fingers.clear();wake();return}
   action(g,x,y);if(g.path.length)stepped.add(g.path.at(-1))
   ride()
 }
-// Where she looks, for the keys that mean only half a way. Where nobody flies, small keys on the floor say what leads where.
-let idle=0
+// Every way on the floor is a diagonal of the picture, and after a rest nobody knows any more which key leads where. So whoever flies
+// with the keyboard sees the keys lie around her as soon as she stands still, turned the way the floor is.
+let typed='',idle=0
 function hint(dt){
-  if(!labor)return
-  const p=g.player,q=g.path[0]
-  if(q&&Math.hypot(q.x-p.x,q.y-p.y)>.01)facings.set(p,toward(p,q))
-  idle=q||mode!=='play'||modal||hold||briefing?0:idle+dt
-  const on=labor.signs&&labor.family&&idle>.9
-  labor.floor(on?labels(labor.mode,facings.get(p)??3,[0,1,2,3].map(open4),labor.family==='pfeile'):[],d=>view.screen({x:p.x+dirs[d][0]*1.15,y:p.y+dirs[d][1]*1.15}),view.scale)
+  idle=g.path.length||mode!=='play'||modal||hold||briefing||!typed?0:idle+dt
+  view.keys=idle>1?{letters:typed==='wasd',k:Math.min(1,(idle-1)/.25),open:[0,1,2,3].map(vacant)}:null
 }
-const controls={arrowup:3,w:3,arrowdown:1,s:1,arrowleft:2,a:2,arrowright:0,d:0}
 window.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(e.target.tagName))return
   const k=e.key.toLowerCase()
@@ -1100,10 +1051,6 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
-  if(labor&&mode==='play'&&!briefing&&!e.ctrlKey&&!e.metaKey){
-    if(labor.command(k)){e.preventDefault();return}
-    labor.key(1,k)
-  }
   if(briefing){
     if(briefing.rings){e.preventDefault();begin()}
     else if((briefing.call||briefing.offer)&&/^[\d*#]$/.test(k))call(k)
@@ -1117,18 +1064,14 @@ window.addEventListener('keydown',e=>{
   if(k==='r'&&mode==='play'){giveUp();play(true)}
   if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
-  if(typed()&&mode==='play'&&known(labor.mode,k)&&!e.ctrlKey&&!e.metaKey){
-    e.preventDefault();fingers.press(k,labor.mode,g.tick,!g.path.length);type();return
-  }
   if((k==='tab'||k==='q')&&mode==='play'&&g.other){e.preventDefault();swap()}
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
-  if(k===' '||controls[k]!=null){
+  if(k===' '||k in KEYS&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault()
     if(mode==='preview')return
     if(mode==='play'){
       if(k===' ')cloak()
-      else if(pilot&&controls[k]%2===0)veer(controls[k]?-1:1)
-      else{keys.push(k);walk()}
+      else{typed=/^arrow/.test(k)?'pfeile':'wasd';fingers.press(k,g.tick);type()}
     }
   }
 })
@@ -1144,19 +1087,18 @@ function cloak(){
 // A quick swipe is one field. Only a finger that stays, or rests, flies on.
 function holding(){return performance.now()-since>210||rest>4}
 function walk(){
-  if(mode!=='play'||g.path.length>1&&!keys.length&&!push.length)return
+  if(mode!=='play'||g.path.length>1&&!push.length)return
   // The thumb may point between two directions: a wall is passed along the other one.
   const p=g.path[0]||g.player
-  for(let d of keys.length?[controls[keys.at(-1)]]:push){
-    if(pilot)d=nose()+(d===1?2:0)&3 // forwards or back
+  for(const d of push){
     const x=p.x+dirs[d][0],y=p.y+dirs[d][1]
     if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return // it is just falling asleep: watch
     if(at(level,x,y)==='W'&&!g.awake&&time-asked>3){wake();return}
-    if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);if(pilot&&g.path.length)steered.add(g.path.at(-1));ride();return}
+    if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);ride();return}
   }
 }
-window.onkeyup=e=>{const k=e.key.toLowerCase();keys=keys.filter(q=>q!==k);fingers.release(k);if(labor&&mode==='play')labor.key(0,k)}
-window.onblur=()=>{fingers.clear();keys=[];push=[];input.stop();release()}
+window.onkeyup=e=>fingers.release(e.key.toLowerCase())
+window.onblur=()=>{fingers.clear();push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden)flown()
   if(document.hidden&&!modal&&!movie&&!hold&&(mode==='play'||mode==='replay'))pause()
@@ -1178,10 +1120,10 @@ function update(){
       action(g,x,y)
     }
     if(g.tick>=record.ticks||g.pinPrompt){finish();return}
-  }else if(typed()&&(fingers.queue.length||fingers.held.length))type()
-  else if(!g.path.length&&(!push.length||keys.length||holding()))walk()
+  }else if(fingers.busy)type()
+  else if(!g.path.length&&(!push.length||holding()))walk()
   const cloaked=g.cloak
-  step(g);look()
+  step(g)
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
@@ -1198,7 +1140,7 @@ function update(){
   for(const event of g.events){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
-    if(event==='note')toast(level.pin.split('').reverse().join(' · ')+'  – lies sie rückwärts')
+    if(event==='note')toast(digits(level)==='each'?ciphers()+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.'):digits(level)==='held'?'Die Ziffern leuchten, solange hier jemand steht.':ciphers()+'  – lies sie rückwärts')
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
@@ -1293,7 +1235,7 @@ function surroundings(){
   }
 }
 view.heard=()=>{const [x,y]=view.props.shop,p=heard({x,y},11);if(!modal)sound('schalter',{rate:1.5,volume:.5*p.volume,pan:p.pan})} // something clicks into place behind the pane
-let was={x:0,y:0},pace=0
+let was={x:0,y:0},pace=0,overture=0 // how long the music stays open at the beginning of a mission, not after a failure
 function ambience(running,dt){
   const p=g.player,v=Math.min(1,Math.hypot(p.x-was.x,p.y-was.y)/Math.max(dt,.001)/3.7)
   was={x:p.x,y:p.y};pace+=(v-pace)*Math.min(1,dt*9)
@@ -1304,10 +1246,11 @@ function ambience(running,dt){
   if(running&&g.fans){ // the nearest field of a draught
     const all=[...air(g).draught.keys()].map(k=>({x:k%32,y:k>>5})),q=all.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0],n=q?heard(q,12):{volume:0,pan:0}
     const from=q&&air(g).ends.map(e=>({...e,far:Math.hypot(e.from.x-p.x,e.from.y-p.y)})).sort((a,b)=>a.far-b.far)[0]
-    draught(q?.08+.5*n.volume:0,labor?.klang&&from?heard(from.from,99).pan:n.pan) // from the side where the fan is
+    draught(q?.08+.5*n.volume:0,from?heard(from.from,99).pan:n.pan) // from the side where the fan is
   }else draught(0,0)
-  const near=g.guards.filter(b=>!b.asleep).map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
-  machines(running,pace,near)
+  const near=g.guards.filter(b=>!b.asleep&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
+  const loud=l=>l.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
+  machines(running,pace,loud(near),loud(rolls))
   creak()
 }
 function frame(now){
@@ -1327,7 +1270,8 @@ function frame(now){
   if(!modal){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
-    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak)
+    if((briefing||between)&&overture>time)overture=time+9 // she speaks first
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total)
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
@@ -1382,7 +1326,7 @@ if(!linked&&!trial&&due(0))prepare(due(0))
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
 // What the tests may see (?test).
-if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],nose:pilot?nose():undefined,rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
+if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
   camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view

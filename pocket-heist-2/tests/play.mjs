@@ -449,6 +449,12 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   }
   const win=(level,way,most=0)=>{let seen=0;for(const h of [{},{tap:120,swap:180},{tap:12,swap:15}])for(let from=0;from<1000;from+=83){const g=play(level,way,{from,...h});if(g.result!=='win'||g.wary)seen++}assert(seen<=most,level.name+' '+seen);const g=play(level,way,{from:7});replayed(g);assert.equal(decode(encode({level,moves:g.log,ticks:g.tick,rules:g.rules})).moves.length,g.log.length)}
   const end=(level,way,want)=>{for(const mercy of [0,3])for(let from=0;from<1000;from+=83){const g=play(level,way,{from,mercy});if(want==='caught')assert.equal(g.result,want,level.name+' '+way+' '+from);else assert(!g.result&&[g.player.x,g.player.y].join()===want,level.name+' ends at '+[g.player.x,g.player.y])}}
+  { // other digits for every attempt: only before the first step, and the replay knows them
+    const l=missions[2],g=create(l);assert.equal(g.pin,l.pin);action(g,'mercy',1);action(g,'pin','582');action(g,'pin','913');assert.equal(g.pin,'582');assert.deepEqual(g.log,[[0,'mercy',1],[0,'pin','582']])
+    g.pinPrompt=true;action(g,'pin',l.pin);assert(!g.unlocked);g.pinPrompt=true;action(g,'pin','582');assert(g.unlocked)
+    assert.deepEqual(decode(encode({level:l,moves:g.log,ticks:9,rules:12})).moves,g.log);const old=create(l,11);action(old,'pin','582');assert.equal(old.pin,l.pin);const h=create(l);step(h);action(h,'pin','582');assert.equal(h.pin,l.pin)
+  }
+  {const l={name:'Wind',rows:['.......','#.###.#','S.....<','.......','..*...E']},to=r=>route(create(l,r),5,2).length;assert.equal(to(11),7);assert.equal(to(12),5)} // since rules 12 she does not see the wind
   for(const l of [wind6,pane,big]){assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)}
   const first=['S 3,9','S 2,10','S use 2,9','S 16,8','Z 6,2','Z 7,2','Z use 6,1']
   win(wind6,[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 8,1','Z 8,1'],3)
@@ -481,7 +487,7 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
 // Rules 11, trial levels 9 to 12: the big core that keeps every gate open, handed on through hatches, a pair that has to be parted
 // again, and the tube behind a small room. Moves as above. Slow hands wait 1.5 seconds before every tap and every change.
 {
-  const [ninth,home,parted,porch]=proben.slice(8).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)}
+  const [ninth,home,parted,porch]=proben.slice(8,12).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)}
   const settle=(g,ok)=>{for(let i=0;i<2500&&!g.result&&!ok();i++)step(g)},fly=g=>{for(let still=0,i=0;still<3&&i++<4000&&!g.result;){step(g);still=g.path.length||g.other.path.length?0:still+1}}
   const play=(level,way,{from=0,mercy=0,past=false,tap=90,swap=90}={})=>{
     const g=create(level),go=n=>run(g,n);let who='S'
@@ -574,6 +580,42 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   assert.equal(m.cloak,false);assert.equal(harder[6].cloak,false)
 }
 // A lure lies flat too: whoever does not see the plate has no idea what is possible.
+{ // Trial levels 13 to 15: other versions of missions 4, 10 and 12, in several stages. No help, the cloak untouched, every window is close to three seconds or longer.
+  const [three,twice,held]=proben.slice(12).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},near=(g,x,y)=>g.player.x===x&&g.player.y===y
+  for(const l of [three,twice,held]){assert.equal(validate(l),undefined,l.name);assert.deepEqual(decode(encode({level:l})),{level:l});assert(possible(create(l)),l.name)}
+  // 13: whatever sign comes first, all three can be had, and only then the gate has its digits.
+  for(const signs of [[[2,13],[2,1],[8,7]],[[8,7],[2,13],[2,1]],[[2,1],[8,7],[2,13]]]){
+    let g=create(three);action(g,'pin','582')
+    const moves=solve(three,[...signs,[13,1],[1,8],[13,10]]);assert(moves,'no way: '+signs)
+    for(const [i,[t,x,y]] of moves.entries()){while(g.tick<t&&!g.result)step(g);action(g,x,y);step(g);if(!i)assert(g.known.size<3&&!g.note)}
+    while(g.path.length&&!g.result)step(g)
+    assert.equal(g.known.size,3);assert(g.note);assert.equal(g.taken.size,2)
+    for(const [x,y] of [[13,11],[13,14],[12,15]]){let good=null
+      for(let w=0;w<700&&!good;w+=6){const h=structuredClone(g);run(h,w);action(h,x,y);while(h.path.length&&!h.result&&!h.pinPrompt)step(h)
+        if(h.pinPrompt){action(h,'pin','417');assert(!h.unlocked);action(h,x,y);while(h.path.length&&!h.pinPrompt)step(h);action(h,'pin','582');assert(h.unlocked);action(h,x,y);while(h.path.length&&!h.result)step(h)}
+        const e=structuredClone(h);run(e,60);if(h.result==='win'||h.result!=='caught'&&!h.wary&&near(h,x,y)&&e.result!=='caught')good=h}
+      assert(good,'behind the gate '+[x,y]);g=good}
+    assert.equal(g.result,'win');assert.equal(g.wary,0);replayed(g)
+  }
+  {const go=(from,to)=>{const all=[];for(let i=0;i<270;i++){const g=create(three);g.unlocked=true;run(g,i*4);for(const o of g.objects)if(o.t==='*')g.taken.add(field(o.x,o.y));Object.assign(g.player,{x:from[0],y:from[1]});action(g,...to);while(g.path.length&&!g.result)step(g);all.push(g.result!=='caught'&&!g.wary?'x':'.')}return all.join('').split('.').slice(1,-1).filter(Boolean).map(w=>w.length*4)}
+   for(const [a,b] of [[[13,12],[13,14]],[[13,14],[12,15]],[[13,14],[13,12]]]){const w=go(a,b);assert(Math.min(...w)>=164,a+' > '+b+' '+w)}}
+  // 14: past the guard before the shelf only while the lure calls, on the way in and on the way out.
+  {const past=(from,to,call,wait)=>{let n=0;for(let i=0;i<40;i++){const g=create(twice);run(g,i*29);Object.assign(g.player,{x:from,y:2});if(call){action(g,call,2);while(g.path.length&&!g.result)step(g);run(g,wait)}action(g,to,2);while(g.path.length&&!g.result)step(g);run(g,20);n+=g.result!=='caught'&&!g.wary}return n}
+   assert.equal(past(9,4),0);assert.equal(past(4,9),0)
+   for(const wait of [0,90,180])assert(past(10,4,11,wait)===40,'called, then in after '+wait)
+   assert.equal(past(4,8,3,30),40,'out')
+   let g=create(twice)
+   for(const m of [[17,7],[9,7],[2,9],[4,13],[9,9,1],[9,5],[11,2],[4,3],[3,3],[3,2],[8,2],[9,5],[9,7],[9,9,1],[18,12,1],[16,15],[18,12,1],[18,10]]){let good=null
+     for(let w=0;w<700&&!good;w+=6){const h=structuredClone(g);run(h,w);if(h.result||h.wary)break;action(h,...m[2]?['use',field(m[0],m[1])]:m);while(h.path.length&&!h.result)step(h);run(h,18);if(!h.wary&&(h.result==='win'||!h.result&&!h.alarm))good=h}
+     if(!good){const list=solve(twice,[m],24,structuredClone(g));assert(list,'no way to '+m);good=structuredClone(g);for(const [t,x,y] of list){while(good.tick<t&&!good.result)step(good);action(good,x,y);step(good)}while(good.path.length&&!good.result)step(good);assert(!good.result&&!good.wary,'caught on the way to '+m)}
+     g=good}
+   assert.equal(g.result,'win');assert.equal(g.wary,0);replayed(g);console.log(twice.name,g.tick)}
+  // 15: the digits are dark unless the other one stands on them, and the gate takes nothing then.
+  {const first=[['Z',0,6],['Z',1,4],['Z',2,6,1],['Z',18,3]],dark=pair(held,first.slice(0,3));assert(dark);action(dark,'swap');action(dark,1,1);while(!dark.pinPrompt&&dark.tick<9000)step(dark);action(dark,'pin',dark.pin);assert(!dark.unlocked)
+   const end=pair(held,[...first,['S',1,1],['Z',17,7],['Z',17,4],['Z',9,4],['Z',10,7],['Z',9,4],['Z',18,6],['Z',16,5,1],['S',2,6,1],['S',2,1,1],['Z',7,4],['S',2,1,1],['S',2,6,1],['Z',0,1],['S',0,1]])
+   assert.equal(end?.result,'win');assert.equal(end.wary,0);replayed(end);console.log(held.name,end.tick)
+   const dead=[];possible(create(held),undefined,dead);const shut=dead.filter(s=>!possible(create(held),[s]));console.log('states',dead.length,'without a way out',shut.length);assert.equal(shut.length,0)}
+}
 for(const m of [...missions,...Object.values(harder),...proben.filter((_,i)=>i!==4).map(p=>p.level)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='L'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lure '+[x,y]))) // the fifth stays as it was flown, 34 times without a win
 // A socket lies flat on the floor: nothing high may stand right in front of it, and before a switch no crate.
 // Nor before a lever: the light that falls on it has to be seen (nine of the first eighteen flights ended at one that looked dark).

@@ -4,7 +4,7 @@ Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
 
 - `musik/`: eigene Kompositionen (`musik.py` für das Spiel, `menue.py` für Menü und Editor: das Thema der ersten Fassung, ruhiger; `titel.py` für den Startbildschirm, `triumph.py` für den Erfolg), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Das tiefe Brummen und der Achtelpuls sind synthetisch.
 - `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach. Vocoder und Funkgerät rechnet `stimme.py`, ebenso die Töne und das Schnarchen im Anruf bei einer Wache (synthetisch, das Knacken beim Abheben ist `sfx/taste`).
-- `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`).
+- `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`); `schweben` und `schub` (die eigene Drohne) und `wache` (fliegende Wachen) sind gerechnet, `raupe` (Wachen auf Ketten) aus 353531, 386114 und dem SFX Kit.
   - SFX Kit von Wyzowl: <https://huggingface.co/datasets/wyzowl/sfx-kit>
   - Clips aus FSD50K, dort einzeln als CC0 gekennzeichnet, Originale unter `https://freesound.org/s/<Nummer>`:
     - 255650: Wine Glass Hit G#5 (spectral9)
@@ -24,7 +24,6 @@ Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
     - 396240: Welding_Electric Sparks.wav (weaveofkev)
     - 398820: fan 01.wav (Anthousai)
     - 406197: door metal big heavy close kinda slam thud echo offmic.wav (kyles)
-    - 417983: Electric toydrill. (PappaBert)
     - 424390: scanner preview color.wav (GamerGuy150)
     - 434344: Buzzing old fridge (draftcraft)
     - 48980: Metal Door Slam_SoundSmith.wav (Lunardrive)

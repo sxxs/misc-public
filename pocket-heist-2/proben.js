@@ -1,7 +1,9 @@
-// Levels to try something new before it comes into the game: ?probe=1 to 12. 1 to 3: guards of the second kind, 4: a tube, 5: guards
+// Levels to try something new before it comes into the game: ?probe=1 to 15. 1 to 3: guards of the second kind, 4: a tube, 5: guards
 // that look at each other, with a small room before the real one (`porch`), 6: a fan that blows through a hall, 7: a pane that the wind fogs,
 // 8: the big core, at which everybody looks, 9: it keeps every gate open, 10: it is handed on through hatches, 11: another map for 5,
-// where one pair has to be parted again (`split`), 12: the fourth behind a small room where one guard goes to look
+// where one pair has to be parted again (`split`), 12: the fourth behind a small room where one guard goes to look,
+// 13 to 15: other versions of missions 4, 10 and 12 in several stages: three digits at three places (`digits`), a lure that is needed
+// twice (`calls`), digits that only glow while the other drone stands on them
 export default [
   {text:'Diese Wachen fliegen zum Köder und sehen nach. Ruf sie weg, dann ist die Tür frei.',level:{name:'Eine geht nachsehen',cloak:false,kin:[[3,1]],rows:[
     '  #*E#   ',
@@ -165,5 +167,55 @@ export default [
     ' .      .          ',
     ' .....S.L          ',
     ' 7                 '
+  ]}},
+  {text:'Die Ziffern für das Zahlentor liegen an drei Orten, an jedem eine.',level:{name:'Drei Ziffern',pin:'417',digits:'each',rows:[
+    '  ..........6..  ',
+    ' .N.....H....*.. ',
+    ' ...B........... ',
+    ' ..#.#.#.#.#B#.. ',
+    ' .......7....... ',
+    ' ..#.........#.. ',
+    ' .........B..... ',
+    ' ..#....N....#.4 ',
+    ' *...H.......... ',
+    ' ..#....7....#.. ',
+    ' ....B........H. ',
+    ' ..#.#.T.T.##P###',
+    ' ........L.#.... ',
+    ' .N.3......#.##. ',
+    '  .....S...#.*.. ',
+    '           #E.7  '
+  ]}},
+  {text:'Hinter der Tür liegt noch etwas, und die Wache dort schläft nicht. Dieser Köder ruft, so oft du willst.',level:{name:'Zweimal rufen',cloak:false,calls:true,stare:[[6,0]],backs:[[4,13,'**k'],[16,15,'***']],rows:[
+    '     #5#            ',
+    '  ####.#####        ',
+    '  #L.......L        ',
+    '  #**##...          ',
+    '      #...#######   ',
+    '      #...#5.5.5#   ',
+    '     ##GGGGGGGGG##  ',
+    '  ................. ',
+    '.....1....       ...',
+    '.........F       .S.',
+    '......           .E.',
+    '......              ',
+    '......           .F.',
+    '....0...............',
+    '     #GGGGGGGGGGGG# ',
+    '     #7.7.7#1...1.# ',
+    '     #######......# ',
+    '           #......# ',
+    '           #......# ',
+    '           ######## '
+  ]}},
+  {text:'Der Ausgang hat ein Zahlentor. Die Ziffern leuchten nur, solange eine Drohne auf dem Zeichen steht.',level:{name:'Eine liest, eine tippt',cloak:false,pin:'417',digits:'held',links:[[1,3,16,5],[4,4,2,6],[8,4,2,1],[9,1,16,5]],rows:[
+    '#S..    #.5.5.5.#  ',
+    'EPF.    #GGGGGGG#  ',
+    '#... ..............',
+    '#GG##..           N',
+    '.*..G...G..........',
+    '....G...G.......F..',
+    'k.F.#..  .....B...k',
+    '.Z..      *.0....*.'
   ]}}
 ]
