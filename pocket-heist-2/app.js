@@ -12,7 +12,7 @@ import {interference,film,films,prepare} from './film.js'
 import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
-import {guide} from './help.js'
+import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 
 const V='2.21.1'
@@ -133,6 +133,17 @@ function here(){ // the socket the drone stands on, or -1
   if(/[FVMUK]/.test(at(level,x,y)))return y*32+x
   const o=g.objects.find(o=>/[OQR]/.test(o.t)&&Math.abs(o.x-x)+Math.abs(o.y-y)===1) // or an opening of the tube or a hatch beside it
   return o?o.y*32+o.x:-1
+}
+// The small cores are collected by flying over them, the big one is not. Whoever hovers over it for the first time sees a hand that taps it.
+let grasped=false,over=0
+canvas.insertAdjacentHTML('afterend',HAND.replace('hand','hand grasp'))
+const finger=$('.grasp'),calmer=matchMedia('(prefers-reduced-motion:reduce)')
+function beckon(dt){
+  const k=g.core?.at,on=mode==='play'&&!modal&&!hold&&!briefing&&!grasped&&k!==undefined&&k!==null&&!g.use&&here()===k
+  over=on?over+dt:0
+  const n=(over-.6)*60,f=on&&n>0?press(calmer.matches?40:n%96,40,view.screen({x:k%32,y:k>>5}),14):null
+  finger.style.opacity=f?f.a:0
+  if(f){finger.style.transform='translate('+f.x.toFixed(1)+'px,'+(f.y-50*view.scale).toFixed(1)+'px)';finger.classList.toggle('down',f.down)}
 }
 function use(k){
   if(action(g,'use',k)===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
@@ -1153,6 +1164,7 @@ function update(){
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
     if(event==='shy')toast('Gesehen. Das ging daneben, probier etwas anderes.')
     if(event==='empty')toast(g.core&&/[MUK]/.test(at(level,Math.round(g.player.x),Math.round(g.player.y)))?'Hier fehlt der große Kern.':'Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
+    if(event==='lift')grasped=true
     if(event==='lift')toast('Du hast den großen Kern.'+moved())
     if(event==='seat'&&!g.result)toast('Er steckt.'+moved(true))
     if(event==='flap')toast('Liegt in der Klappe. Von der anderen Seite kommt man auch heran.')
@@ -1291,6 +1303,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
+    beckon(dt)
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)

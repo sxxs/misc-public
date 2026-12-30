@@ -10,7 +10,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)')
 const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches
 const room=(...rows)=>({name:'',rows})
 // ---- the hand. Everything is counted in ticks of the scene, 60 a second.
-const press=(n,at,[x,y],stay=9)=>{ // it comes from below, touches, and goes again
+export const press=(n,at,[x,y],stay=9)=>{ // it comes from below, touches, and goes again
   if(n<at-30||n>at+stay+22)return null
   const k=n<at?(n-at+30)/30:n>at+stay?1-(n-at-stay)/22:1,off=34*(1-k)**1.5
   return {x:x+off*.6,y:y+off,down:n>=at&&n<=at+stay,a:Math.min(1,k*1.7),n:n-at}
@@ -296,7 +296,7 @@ function mist(v,t,dt){ // the haze is drawn into the same canvas, so that it sta
   const c=v.canvas.getContext('2d');c.setTransform(1,0,0,1,0,0);c.drawImage(air.canvas,0,0,v.canvas.width,v.canvas.height)
 }
 let glyph=()=>''
-const HAND='<i class="hand"><svg viewBox="0 0 40 64" aria-hidden="true">'+(mouse?'<path d="M2 2 2 28 9 22 14 33 19 31 14 20 23 20Z" fill="#f2f7fc" stroke="#050d15" stroke-width="2"/>':
+export const HAND='<i class="hand"><svg viewBox="0 0 40 64" aria-hidden="true">'+(mouse?'<path d="M2 2 2 28 9 22 14 33 19 31 14 20 23 20Z" fill="#f2f7fc" stroke="#050d15" stroke-width="2"/>':
   '<path d="M4 12C4 5 9 2 13.5 2S23 5 23 12L25 28C32 30 38 35 38 44L36 64 14 64C11 54 5 44 4.5 34Z" fill="#dfe9ef" stroke="#050d15" stroke-width="2"/><path d="M8.5 12C8.5 8 11 6.5 13.5 6.5S18.5 8 18.5 12L18.5 15C15.5 16.5 11.5 16.5 8.5 15Z" fill="#fff" stroke="#8ea3b1" stroke-width="1"/>')+'</svg></i>'
 // ---- the cards. met says what somebody knows already, `at` where to begin: a card and perhaps one of its subjects.
 export function guide(box,met,draw,at=[]){

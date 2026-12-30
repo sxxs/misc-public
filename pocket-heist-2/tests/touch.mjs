@@ -840,6 +840,21 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
+// The hand over the big core: it shows the tap once, where the tap also works.
+async function grasp(){
+  for(const [width,height] of [[1180,820],[390,844]]){
+    const {page,see,until,errors,picture}=await open(width,height),wait=t=>page.waitForTimeout(t),n=width<500?'klein':'gross',game=f=>page.evaluate(f)
+    const finger=()=>game(()=>+document.querySelector('.grasp').style.opacity),key=async k=>{await page.keyboard.press(k);await wait(700)},lifted=()=>game(()=>!!window.heist.game().core.by)
+    await page.goto(address+'?probe=8&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.tap('[data-id=start]');await until(s=>s.mode==='play','starts');await wait(3500)
+    await key('ArrowLeft');await wait(1200);assert.deepEqual((await see()).player,[13,1]);assert.equal(await finger(),0,'not beside it')
+    await key('ArrowLeft');await key('ArrowLeft');assert.deepEqual((await see()).player,[11,1]);assert(!await lifted(),'flying over it lifts nothing');await wait(1200);assert.equal(await finger(),0)
+    await key('ArrowRight');assert.deepEqual((await see()).player,[12,1]);await page.waitForFunction(()=>+document.querySelector('.grasp').style.opacity>.95);await picture('hand-'+n)
+    const [fx,fy]=await (await page.waitForFunction(()=>{const e=document.querySelector('.grasp'),m=new DOMMatrix(e.style.transform);return e.classList.contains('down')&&[m.e,m.f]})).jsonValue()
+    await page.touchscreen.tap(fx,fy);await wait(700);assert(await lifted(),'the tap where the hand points lifts it');assert.equal(await finger(),0)
+    await page.keyboard.press('e');await wait(2500);assert(!await lifted(),'back in its place');assert.equal(await finger(),0,'only once')
+    assert.deepEqual(errors,[]);await page.context().close();console.log('grasp '+width+' ok')
+  }
+}
 // The fourth and the fifth trial level, solved with real taps on a phone and on a tablet: fields, openings of the tube, levers, buttons.
 async function post(){
   for(const [width,height] of [[1180,820],[390,844]]){
@@ -903,5 +918,5 @@ async function post(){
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
   }
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,post].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,grasp,post].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
