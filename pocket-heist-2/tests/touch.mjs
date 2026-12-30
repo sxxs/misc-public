@@ -1,6 +1,7 @@
 // Real touch events in a browser: node tests/touch.mjs <address> [folder for pictures]
 // Needs Playwright. About a minute; a name as third argument runs one part.
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
 import briefings from '../briefings.js'
@@ -840,6 +841,20 @@ async function headings(){
   await page.context().close()
   console.log('headings ok')
 }
+// The laboratory for the keyboard: only with ?labor, changed while flying, and the file holds what was pressed.
+async function labor(){
+  const {page,see,until,errors,picture}=await open(1280,800),wait=t=>page.waitForTimeout(t),keys=async(...l)=>{for(const k of l){await page.keyboard.down(k);await wait(40);await page.keyboard.up(k);await wait(45)}await wait(1100);return (await see()).player.join()}
+  const start=async q=>{await page.goto(address+q);await page.waitForFunction(()=>window.heist);await wait(500);await page.click('[data-id=start]');await until(s=>s.mode==='play','starts');await wait(3500)}
+  await start('?probe=8&test');assert.equal(await page.locator('#labor').count(),0);assert.equal(await keys('2','ArrowDown'),'14,2')
+  await start('?probe=8&test&labor');await keys('2');assert.equal(await keys('ArrowDown','ArrowDown','ArrowRight'),'15,3')
+  await wait(900);assert.equal(await page.locator('#kappen .on').count(),3);await picture('labor')
+  await keys('4');assert.equal(await keys('q','w'),'14,2');await page.keyboard.press('x')
+  await keys('5');await page.keyboard.down('ArrowUp');await wait(700);await page.keyboard.up('ArrowUp') // the fuller sound
+  const g=await page.evaluate(()=>window.heist.game().log.length);assert(g>5)
+  await page.hover('#labor');const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-k=datei]')]),{flights}=JSON.parse(readFileSync(await file.path(),'utf8'))
+  assert.equal(flights.length,1);assert(flights[0].keys.some(k=>k[1]==='falsch'&&k[2]==='ecken'));assert.equal(flights[0].moves.length,g)
+  assert.deepEqual(errors,[]);await page.context().close();console.log('labor ok')
+}
 // The hand over the big core: it shows the tap once, where the tap also works.
 async function grasp(){
   for(const [width,height] of [[1180,820],[390,844]]){
@@ -918,5 +933,5 @@ async function post(){
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
   }
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,grasp,post].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,pilot,grasp,labor,post].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

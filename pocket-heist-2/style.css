@@ -500,3 +500,13 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
   dialog:has(.wishes){width:min(800px,96vw);padding:14px 22px 10px}dialog:has(.wishes) h2{font-size:28px;margin-bottom:8px}dialog:has(.wishes) .close{top:6px}
   .wishes{grid-template-columns:1fr 1fr;gap:26px}.duo>.aside{grid-column:1/-1}
 }
+/* The laboratory (?labor) */
+#labor{position:fixed;right:18px;top:96px;z-index:5;display:grid;gap:5px;width:196px}
+#labor.klein :is(hr,button:not([aria-pressed=true])){display:none}#labor.klein button{opacity:.75}
+#labor hr{border:0;margin:3px 0}
+#labor button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;font-size:15px;text-align:left;justify-content:flex-start;background:#0b151ee6}
+#labor button[aria-pressed=true]{background:#2b4a5c;color:#fff}#labor button.ja{background:#8a2f22}
+#labor kbd,#kappen kbd{font:700 14px/1 Barlow,sans-serif;color:#0a141c;background:#dfe9ef;border-radius:5px;box-shadow:0 3px 0 #7f93a1}
+#labor kbd{min-width:22px;padding:4px 0;text-align:center}
+#kappen kbd{position:fixed;left:0;top:0;display:flex;align-items:center;gap:3px;height:26px;min-width:26px;padding:0 6px;justify-content:center;font-size:16px;opacity:0;transition:opacity .15s;pointer-events:none}
+#kappen kbd.on{opacity:.92}#kappen i{font-style:normal;display:block}#kappen small{font-size:12px}

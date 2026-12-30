@@ -140,6 +140,9 @@ export function music(scene,alarm=0,cloak=false){
 // ------------------------------------------------------------------ what hums
 let hum
 const drones=[]
+// In the laboratory (?labor): on the small loudspeakers of a tablet the hover is not heard, nearly all of it lies below 250 Hz.
+let full=false,upper
+export const fuller=v=>{full=v}
 export function machines(run,speed,near){ // near: up to three drones as {volume,pan}
   if(!on||ctx.state!=='running'||!loops.every(ready))return
   if(!hum){
@@ -151,10 +154,14 @@ export function machines(run,speed,near){ // near: up to three drones as {volume
     }
   }
   aim(hum.gain,run?.05+.13*speed:0,.09);aim(hum.source.playbackRate,.86+.34*speed,.08)
+  if(full&&!upper){
+    const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=230;upper=gain(0,effects);f.connect(upper);upper.source=loop('schweben',f)
+  }
+  if(upper){aim(upper.gain,full&&run?.03+.2*speed:0,.09);aim(upper.source.playbackRate,2.3+.7*speed,.1)}
   breathe()
   drones.forEach(({g,p},i)=>{
     const n=run&&near[i]
-    aim(g.gain,n?n.volume*.12:0,.12)
+    aim(g.gain,n?n.volume*(full?.26:.12):0,.12)
     if(n&&p)aim(p.pan,Math.max(-.8,Math.min(.8,n.pan)),.12)
   })
 }
@@ -200,7 +207,7 @@ export function draught(volume,pan){
     const source=loop('schacht',f);source.playbackRate.value=1.9;blast={p,f,g}
   }
   const t=ctx.currentTime
-  aim(blast.g.gain,volume*(.85+.15*Math.sin(t*2.3)),.35);aim(blast.f.frequency,420+260*volume+130*Math.sin(t*.9)+70*Math.sin(t*3.7),.12)
+  aim(blast.g.gain,(full?1.5:1)*volume*(.85+.15*Math.sin(t*2.3)),.35);aim(blast.f.frequency,(full?640:420)+260*volume+130*Math.sin(t*.9)+70*Math.sin(t*3.7),.12)
   if(blast.p)aim(blast.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.15)
 }
 let distant=0,last

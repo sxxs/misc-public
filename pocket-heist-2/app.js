@@ -5,7 +5,7 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,fuller} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -14,8 +14,10 @@ import texts from './briefings.js'
 import proben from './proben.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
+import {Keys,known,labels} from './tasten.js'
+import {Labor} from './labor.js'
 
-const V='2.21.1'
+const V='2.21.2'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -153,7 +155,7 @@ function swap(){
   if(!g.other)return
   // On the way to a socket: she stops, and that has to be said.
   const stays=g.use!==null&&mode==='play'&&!/[MUKQR]/.test(at(level,g.use%32,g.use>>5))&&(g.plugged.has(g.use)?'Angehalten. Der Schlüssel steckt noch.':g.keys?'Angehalten. Der Schlüssel steckt noch nicht.':'')
-  push=[];action(g,'swap');ride();status()
+  push=[];fingers.clear();action(g,'swap');ride();status()
   if(stays)toast(stays)
   if(mode==='play'&&!read('zwei',false)){store('zwei',true);$('[data-id=swap]')?.classList.remove('new')}
 }
@@ -204,10 +206,10 @@ function status(){
 }
 function hide(){
   if(modal==='pin'&&g.pinPrompt)action(g,'pin','')
-  dialog.close();modal='';keys=[];push=[]
+  dialog.close();modal='';fingers.clear();keys=[];push=[]
 }
 function show(id,title,html,close=true){
-  modal=id;keys=[];push=[];input.stop()
+  modal=id;fingers.clear();keys=[];push=[];input.stop()
   dialog.setAttribute('aria-labelledby','dialog-title')
   dialog.innerHTML=(close?btn('close','x','Schließen','','close clean'):'')+'<h2 id="dialog-title">'+esc(title)+'</h2>'+html
   if(!dialog.open)dialog.showModal()
@@ -243,7 +245,7 @@ function setup(next,mission=level,brief=false){
   hold=null;view.freeze(null);document.body.classList.remove('caught')
   const same=level===mission&&view.game&&mode!=='edit',first=mode==='preview'
   briefing?.stop();briefing=null
-  hide();toast('');mode=next;level=mission;keys=[];push=[];acc=0;index=0;speed=1;dirty=false
+  hide();toast('');mode=next;level=mission;fingers.clear();keys=[];push=[];acc=0;index=0;speed=1;dirty=false
   if(next!=='play'&&next!=='replay')testing=false
   if(next!=='edit')view.marked=null
   view.stick=null
@@ -772,7 +774,7 @@ document.addEventListener('click',async e=>{
   }
   if(id.startsWith('fassung-'))return toggle(+id.slice(8))
   if(id.startsWith('digit-'))return digit(id.slice(6))
-  if(id.startsWith('probe-')){const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':''));setup('preview',proben[n].level);return}
+  if(id.startsWith('probe-')){const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':'')+(labor?'&labor':''));setup('preview',proben[n].level);return}
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
   if(id.startsWith('brush-')){
     editor.tool=id.slice(6);if(editor.tool!=='pan')editor.marked=view.marked=null
@@ -1051,6 +1053,42 @@ function panel(){ // rebuilds the tools without losing their scroll position
   hud()
   $('.palette').scrollLeft=x;$('.tools').scrollTop=y
 }
+// ---- the laboratory (?labor): ways to steer with the keyboard and to sound, changed while flying, see labor.js and tasten.js.
+const fingers=new Keys(),facings=new WeakMap(),stepped=new WeakSet()
+const labor=new URLSearchParams(location.search).has('labor')?new Labor({flight:()=>g,where:()=>[+g.player.x.toFixed(2),+g.player.y.toFixed(2),facings.get(g.player)??3],
+  about:()=>({level:level.name,probe:probe()+1||undefined,mission:number(level)+1||undefined,rows:level.rows,rules:g.rules,version:V}),
+  changed(what){fingers.clear();keys=[];if(what==='klang')fuller(labor.klang)}}):null
+const typed=()=>labor&&!pilot&&labor.mode!=='bisher'
+const ahead=()=>g.path[0]||g.player
+function open4(d){ // from the field she is on the way to
+  const p=ahead(),x=p.x+dirs[d][0],y=p.y+dirs[d][1]
+  if(g.guards.some(b=>b.asleep&&g.tick-b.asleep<200&&Math.hypot(b.cx-x,b.cy-y)<1))return false
+  return at(level,x,y)==='W'&&!g.awake?time-asked>3:!solid(g,x,y)||at(level,x,y)==='P'
+}
+function type(){
+  if(mode!=='play'||g.result||!fingers.queue.length&&!fingers.held.length)return
+  if(g.path.length>1){
+    if(stepped.has(g.path.at(-1))||!fingers.queue.length)return
+    action(g,g.path[0].x,g.path[0].y) // a key takes over from a field that was tapped
+  }
+  fingers.facing=facings.get(g.player)??3
+  const d=fingers.next(labor.mode,g.tick,g.path.length>0,open4)
+  if(d<0)return
+  const p=ahead(),x=p.x+dirs[d][0],y=p.y+dirs[d][1]
+  if(at(level,x,y)==='W'&&!g.awake){fingers.clear();wake();return}
+  action(g,x,y);if(g.path.length)stepped.add(g.path.at(-1))
+  ride()
+}
+// Where she looks, for the keys that mean only half a way. Where nobody flies, small keys on the floor say what leads where.
+let idle=0
+function hint(dt){
+  if(!labor)return
+  const p=g.player,q=g.path[0]
+  if(q&&Math.hypot(q.x-p.x,q.y-p.y)>.01)facings.set(p,toward(p,q))
+  idle=q||mode!=='play'||modal||hold||briefing?0:idle+dt
+  const on=labor.signs&&labor.family&&idle>.9
+  labor.floor(on?labels(labor.mode,facings.get(p)??3,[0,1,2,3].map(open4),labor.family==='pfeile'):[],d=>view.screen({x:p.x+dirs[d][0]*1.15,y:p.y+dirs[d][1]*1.15}),view.scale)
+}
 const controls={arrowup:3,w:3,arrowdown:1,s:1,arrowleft:2,a:2,arrowright:0,d:0}
 window.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(e.target.tagName))return
@@ -1062,6 +1100,10 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
+  if(labor&&mode==='play'&&!briefing&&!e.ctrlKey&&!e.metaKey){
+    if(labor.command(k)){e.preventDefault();return}
+    labor.key(1,k)
+  }
   if(briefing){
     if(briefing.rings){e.preventDefault();begin()}
     else if((briefing.call||briefing.offer)&&/^[\d*#]$/.test(k))call(k)
@@ -1075,6 +1117,9 @@ window.addEventListener('keydown',e=>{
   if(k==='r'&&mode==='play'){giveUp();play(true)}
   if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
+  if(typed()&&mode==='play'&&known(labor.mode,k)&&!e.ctrlKey&&!e.metaKey){
+    e.preventDefault();fingers.press(k,labor.mode,g.tick,!g.path.length);type();return
+  }
   if((k==='tab'||k==='q')&&mode==='play'&&g.other){e.preventDefault();swap()}
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
   if(k===' '||controls[k]!=null){
@@ -1110,8 +1155,8 @@ function walk(){
     if(!solid(g,x,y)||at(level,x,y)==='P'){action(g,x,y);if(pilot&&g.path.length)steered.add(g.path.at(-1));ride();return}
   }
 }
-window.onkeyup=e=>keys=keys.filter(k=>k!==e.key.toLowerCase())
-window.onblur=()=>{keys=[];push=[];input.stop();release()}
+window.onkeyup=e=>{const k=e.key.toLowerCase();keys=keys.filter(q=>q!==k);fingers.release(k);if(labor&&mode==='play')labor.key(0,k)}
+window.onblur=()=>{fingers.clear();keys=[];push=[];input.stop();release()}
 document.onvisibilitychange=()=>{
   if(document.hidden)flown()
   if(document.hidden&&!modal&&!movie&&!hold&&(mode==='play'||mode==='replay'))pause()
@@ -1133,7 +1178,8 @@ function update(){
       action(g,x,y)
     }
     if(g.tick>=record.ticks||g.pinPrompt){finish();return}
-  }else if(!g.path.length&&(!push.length||keys.length||holding()))walk()
+  }else if(typed()&&(fingers.queue.length||fingers.held.length))type()
+  else if(!g.path.length&&(!push.length||keys.length||holding()))walk()
   const cloaked=g.cloak
   step(g);look()
   if(cloaked===1)sound('enttarnt')
@@ -1257,7 +1303,8 @@ function ambience(running,dt){
   }else rattle(false,0,0)
   if(running&&g.fans){ // the nearest field of a draught
     const all=[...air(g).draught.keys()].map(k=>({x:k%32,y:k>>5})),q=all.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0],n=q?heard(q,12):{volume:0,pan:0}
-    draught(q?.08+.5*n.volume:0,n.pan)
+    const from=q&&air(g).ends.map(e=>({...e,far:Math.hypot(e.from.x-p.x,e.from.y-p.y)})).sort((a,b)=>a.far-b.far)[0]
+    draught(q?.08+.5*n.volume:0,labor?.klang&&from?heard(from.from,99).pan:n.pan) // from the side where the fan is
   }else draught(0,0)
   const near=g.guards.filter(b=>!b.asleep).map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   machines(running,pace,near)
@@ -1303,7 +1350,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt)
+    beckon(dt);hint(dt)
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)
