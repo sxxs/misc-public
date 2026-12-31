@@ -4,7 +4,7 @@
 // source: raise the number when a film was rendered again. lines: subtitles in seconds of the film [from, to, text],
 // in step with the voice. known: from this second on the story is told and the film counts as seen.
 export const films={
-  film:{title:'Vorspann',source:'film/vorspann.mp4?v=3',known:29,lines:[
+  film:{title:'Vorspann',source:'film/vorspann.mp4?v=4',known:29,lines:[
     [11.2,13.74,'Einheit eins, aufwachen.'],
     [13.9,16.35,'Du bist, ähm, abgestürzt.'],
     [17.2,18.7,'Ganz von allein.'],
@@ -88,7 +88,43 @@ export const films={
     [47.32,50.94,'Der wird nie leer. Damit kann ich feiern und dich abholen.'],
     [52.03,53.38,'Nur noch einer.']
   ]},
-  r5:{title:'Unten',after:16,source:'film/logbuch5.mp4?v=1',known:30,lines:[]}
+  r5:{title:'Unten',after:16,source:'film/logbuch5.mp4?v=2',known:30,lines:[]},
+  film4:{title:'Film 4: Das Fenster',after:17,source:'film/fenster.mp4?v=1',known:36,lines:[
+    [3.68,7.06,'Es reicht. Ich hole dich ab.\nDann fliegen wir weit weg.'],
+    [8.68,11.51,'Ohne den Kern friert da unten\nbald alles ein.'],
+    [12.39,14.62,'Gut, dass der Dieb nicht hier wohnt.'],
+    [36.53,38.04,'Wir waren fast da.'],
+    [40.33,43.09,'Nur noch einer, dann hole ich dich ab.']
+  ]},
+  // The credits belong to the last film: they follow it in the same picture until they were seen once.
+  film5:{title:'Film 5: Ruhe',after:19,then:'abspann',source:'film/ruhe.mp4?v=1',known:121,lines:[
+    [36.85,39.78,'Nur noch einer, dann hole ich dich ab.'],
+    [41.84,42.84,'Ruhe.'],
+    [44.22,46.59,'Das hat noch nie jemand gesagt.'],
+    [47.02,48.45,'Verstanden.'],
+    [60.28,61.45,'Sen…'],
+    [64.25,65.68,'Bravo.'],
+    [85.22,87.39,'Das Schiff hat wieder Strom.'],
+    [93.78,96.2,'Diese Aufnahme ist nicht wichtig.'],
+    [96.88,98.67,'Das war der Wind.'],
+    [99.45,101.6,'Nein. Das war ich.'],
+    [101.65,103.65,'Ich hatte zu viel gefeiert.'],
+    [103.7,107.01,'Und ich habe mich nicht getraut,\nes euch zu sagen.'],
+    [107.42,110.83,'Vera macht keine Fehler. Fast keine.'],
+    [111.15,113.5,'Toll, dass ihr wieder da seid.\nDas feiern wir!'],
+    [113.55,115.69,'Heimfliegen können wir morgen.'],
+    [116.35,118.08,'Was meint ihr?'],
+    [118.25,121.11,'Ja, okay. Weniger Party.'],
+    [121.48,126.83,'Einheit eins. Einheit zwei. Einheit drei.\nEinheit vier. Einheit fünf.'],
+    [126.88,128.8,'Einheit sechs.'],
+    [129.12,130.96,'Einheit sieben.']
+  ]},
+  abspann:{title:'Abspann',after:19,source:'film/abspann.mp4?v=2',known:120,lines:[
+    [29.1,30.9,'Das ist ein Druckfehler.'],
+    [31.95,33.3,'Ich war sehr gut.'],
+    [80.6,82.5,'Vera macht keine Fehler.'],
+    [120.53,125.54,'Oh! Er hat Besuch bekommen. Das ist ja toll!']
+  ]}
 }
 const STUCK=3000
 let video,which
@@ -131,15 +167,18 @@ export function interference(canvas){
 }
 // Call it directly in the gesture, otherwise iPads refuse the sound. Returns a function
 // that ends the film without calling done, or null when there is nothing to play.
-export function film(id,{sound,known,done}){
+// follow(id): whether that one may follow at once. It uses the same video: an iPad allows
+// sound only to the one that was started by a tap.
+export function film(id,{sound,known,done,follow=()=>false}){
   if(video?.error&&which===id){video=null;return null}
   prepare(id)
-  const {title,lines,known:KNOWN}=films[id],v=video,box=document.createElement('div')
+  let {title,lines,known:KNOWN,then}=films[id]
+  const v=video,box=document.createElement('div')
   box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
   box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><button>Überspringen</button>'
   const picture=box.firstChild,text=box.querySelector('p'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
   picture.prepend(v);document.body.append(box)
-  const begun=performance.now()
+  let begun=performance.now()
   let over=false,told=false,alive=begun,seen=0,muted=!sound
   function close(){
     if(over)return false
@@ -155,9 +194,17 @@ export function film(id,{sound,known,done}){
     },450)
     return true
   }
-  const end=()=>{if(close())done()}
+  const end=()=>{
+    if(!over&&then&&follow(then)){
+      which=id=then;({title,lines,known:KNOWN,then}=films[id]);box.setAttribute('aria-label',title)
+      begun=performance.now();alive=begun+5000;seen=0;told=false // it has to be fetched first
+      if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src)
+      v.src=source();return start()
+    }
+    if(close())done()
+  }
   // The tap that started the film, or its twin, must not end it as well.
-  const leave=()=>{if(performance.now()-begun>400&&!over){known(v.currentTime<KNOWN);end()}}
+  const leave=()=>{if(performance.now()-begun>400&&!over){known(v.currentTime<KNOWN,id);end()}}
   function key(e){
     e.stopPropagation() // the game behind it hears nothing
     if(!['Escape',' ','Enter'].includes(e.key))return
@@ -181,7 +228,7 @@ export function film(id,{sound,known,done}){
     if(over)return
     if(v.currentTime!==seen){
       seen=v.currentTime;alive=performance.now()
-      if(seen>KNOWN&&!told){told=true;known(false)}
+      if(seen>KNOWN&&!told){told=true;known(false,id)}
     }
     const line=lines.find(([a,b])=>seen>=a&&seen<b)?.[2]||''
     if(text.textContent!==line)text.textContent=line

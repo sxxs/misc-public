@@ -22,7 +22,7 @@ for(const file of modules){
   const src=read(file+'.js')
   const exports=[...src.matchAll(/^export (?:function|class|const) (\w+)/gm)].map(m=>m[1])
   const code=src.replace(/^import (.+) from '\.\/(.+)\.js'/gm,(_,ids,path)=>
-    'const '+ids.replace(/ as /g,':')+'=modules["'+path+'"]'+(ids[0]==='{'?'':'.default'))
+    'const '+ids.replace(/ as /g,':').replace(/^(\w+),\s*(?=\{)/,(_,d)=>d+'=modules["'+path+'"].default,')+'=modules["'+path+'"]'+(ids.includes('{')?'':'.default'))
     .replace(/^export default /gm,'const defaultExport=')
     .replace(/^export /gm,'')
     .replace("'art/'+key+'.webp'",'assets[key]')

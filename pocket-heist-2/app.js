@@ -17,7 +17,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.29.1'
+const V='2.31.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -25,6 +25,7 @@ const gem='<svg class="gem" viewBox="0 0 24 24"><path d="M12 0 22 11 12 24 2 11Z
 function btn(id,k,title,label='',cls=''){
   return '<button data-id="'+id+'" class="'+cls+(label?'':' icon')+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+(k?icon(k):'')+(label?'<span>'+label+'</span>':'')+'</button>'
 }
+const eye='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#ffae32"/></svg>' // Vera on her monitor: also for whoever cannot read yet
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor(t/60)%60)
 // The levels of ?probe=1 to 12 are only for trying: nothing done in them is kept, and nothing else leads there.
@@ -68,6 +69,32 @@ function radio(id,place){ // she says something without stopping the game, and w
   speak(id,0,true);toast('Vera: „'+text+'“',long*1000+900,'radio')
   talk=time+long;if(place)view.hint={...place,from:time,until:time+long+4}
 }
+// Whoever skips the briefing of a mission that is still to be won hears what has to be done while flying already: the lines
+// marked with `gist` that were not heard, one after the other, each with its place on the map. It holds nobody up.
+let gist=[],told={}
+function skipped(b){
+  if(b.again||b.call||won())return
+  gist=b.missed.map(i=>({set:b.set,i}))
+}
+function essential(){
+  if(!gist.length||time<talk)return
+  const {set,i}=gist.shift(),l=set.lines[i],end=set.lines[i+1]?.at??set.time,long=audioEnabled()?end-l.at:2.5+l.text.length*.055
+  speak(set.id,l.at-.05,true,end);toast('Vera: „'+l.text+'“',long*1000+(gist.length?0:900),'radio')
+  talk=time+long;view.hint={...Briefing.prototype.spot.call({level},l.see),from:time,until:time+long+(gist.length?0:4)}
+}
+const won=()=>{const n=number(level);return n>=0?read((harder[n]===level?'schwer':'won')+n,false):bonus()<0||read(zugabe[bonus()].key,false)}
+// The briefing once more, at any moment: the same version, and the flight goes on where it was.
+const speaks=()=>mode==='play'&&!testing&&probe()<0
+const start=again=>{briefing=new Briefing(level,view,'',undefined,again&&told.level===level?told.id:'');briefing.again=!!again;told={level,id:briefing.set.id}}
+// Children tap all the time: a tap turns the page, only the button skips. The call with the guard ends with any tap.
+const leaf=()=>briefing.rings?begin():briefing.call||briefing.offer||briefing.next()||begin()
+function rebrief(){
+  if(!speaks()||briefing||hold||glory)return
+  if(modal==='end')return setup('play',level,'again')
+  if(modal)hide()
+  input.stop();release();push=[];fingers.clear();toast('');gist=[];talk=0;tour=0;view.hint=null
+  start(true);hud()
+}
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
 const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
 // Safari on the iPad ends the full screen at every quick swipe down, and no page can prevent it. From the home screen nothing does.
@@ -101,7 +128,9 @@ function hud(){
   const name=esc(zugabe[bonus()]?.name||level.name)
   const heading=kind?'<small>'+kind+'</small><h1>'+name+'</h1>':
     '<h1 aria-label="Mission '+pad(num)+' '+name+'"><b>'+pad(num)+'</b> '+name+'</h1>'
-  const brief='<section class="brief">'+heading+
+  // On a phone there is no room for the name: the number stands before the cores, and a tap on it plays the briefing again.
+  const lot=edit||preview?'':speaks()?'<button data-id="brief" class="lot" aria-label="'+(num?'Mission '+num+', ':'')+'Briefing nochmal">'+(num?'<b>'+pad(num)+'</b>':'')+eye+'</button>':num?'<span class="lot"><b>'+pad(num)+'</b></span>':''
+  const brief='<section class="brief">'+heading+lot+
     (thing[goal(level)]?'<div class="objective" id="bolt">'+icon('lock-keyhole')+thing[goal(level)]+' <strong></strong></div>':'')+(g.core?'<div class="objective" id="big">'+gem+' Großer Kern <strong></strong></div>':'')+
     (goal(level)?'<div class="objective exit">'+icon('crosshair')+'<span>'+aim()+'</span></div>':
     '<div class="objective" id="cores">'+gem+' Kerne <strong></strong></div>'+
@@ -113,7 +142,7 @@ function hud(){
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
     preview&&probe()>=0?hops(probe()):
     preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen'):
-    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')
+    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')+(speaks()?'<button data-id="brief" class="icon" title="Briefing nochmal" aria-label="Briefing nochmal">'+eye+'</button>':'')
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
@@ -255,7 +284,7 @@ function setup(next,mission=level,brief=false){
   if(next!=='edit')view.marked=null
   view.stick=null
   if(time<talk)hush() // a hint does not go on into the next try
-  talk=0;view.hint=null;queue=[]
+  talk=0;gist=[];view.hint=null;queue=[]
   if(probe()>=0)brief=false
   const n=number(level),own=next==='play'&&n>=0&&!testing
   if(own){
@@ -276,7 +305,7 @@ function setup(next,mission=level,brief=false){
   if(goal(level)||fresh(level)||level.gaze)loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
-  if(brief)queue.push(()=>briefing=new Briefing(level,view))
+  if(brief)queue.push(()=>start(brief==='again'))
   if(own)queue.push(offer)
   if(!following()&&run)view.follow(view.natural)
   hud()
@@ -407,11 +436,11 @@ function cinema(id,next){
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
   // A skip still counts for progression. A local bookmark is only for the first
   // viewing. Skipping a replay must never mark a familiar film as unfinished.
-  const known=skipped=>{
-    if(skipped?!read(id,false):read('skipped.'+id,false))store('skipped.'+id,skipped)
-    store(id,true)
+  const known=(skipped,which)=>{
+    if(skipped?!read(which,false):read('skipped.'+which,false))store('skipped.'+which,skipped)
+    store(which,true)
   }
-  const close=film(id,{sound:loud,known,done(){back();next()}})
+  const close=film(id,{sound:loud,known,follow:other=>!read(other,false),done(){back();next()}})
   if(!close)return false
   movie=()=>{close();back()}
   hide();input.stop()
@@ -425,6 +454,13 @@ function opening(next){
   if(!id)return pass(number(level),next)
   offered.add(id)
   return cinema(id,()=>offers(id)?keepsake(id,next):next())
+}
+// Whoever won the last mission before the last films were there gets them before the bonus.
+function ending(next){
+  const id=read('won'+(OPEN-1),false)&&due(OPEN)
+  if(!id)return next()
+  offered.add(id)
+  if(!cinema(id,next))next()
 }
 // The save as a picture (stand.js): after three of the films without being asked, once each, otherwise from the dialog of the save.
 let then=null // what goes on when it is closed
@@ -476,6 +512,7 @@ function begin(){
     if(time-briefing.from<.9)return // the second tap of a quick finger
     briefing.rings.asleep=-600 // as `rest` in engine.js leaves it
   }
+  if(briefing)skipped(briefing)
   briefing?.stop();briefing=null
   if(following()){hud();return}
   if(!newer())near()
@@ -504,11 +541,12 @@ function options(){ // everything on one screen: a tile per mission, between the
     const missed=read('skipped.'+id,false)
     return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
   }
+  // The credits stand beside the bonus, two buttons in one place would make the row too high for a phone.
   // Where no film has its place there may be a short moment, open as soon as the mission after it is.
   // A film that is not open yet looks like no film at all. In an old save a mission in between may never have been won:
   // there the film that was seen on the way counts.
   const link=k=>{
-    const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
+    const list=Object.entries(films).filter(([id,f])=>id!=='abspann'&&f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
     const short=!list.length&&moments[k+1]&&k<last&&!Object.values(films).some(f=>f.after===k)?btn('glimpse-'+(k+1),'image',titled(k+1)+' ansehen','','reel glance'):''
     return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||short||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
@@ -519,7 +557,7 @@ function options(){ // everything on one screen: a tile per mission, between the
     return '<div>'+(two?'<div class="'+look+' two'+(chosen(i)?' tough':'')+'">'+go(' class="go"')+
       '<button data-id="fassung-'+i+'" class="strip" role="switch" aria-checked="'+!!chosen(i)+'" aria-label="Mission '+(i+1)+' schwer'+(read('schwer'+i,false)?', geschafft':'')+'"><i></i>schwer'+(read('schwer'+i,false)?icon('check'):'')+'</button></div>':go(' class="'+look+'"'))+
       (i<OPEN-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
-  }).join('')+(finished()?'<div><button data-id="encore" class="tile extra"><b>+'+zugabe.filter((z,i)=>released(i)).length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
+  }).join('')+(finished()?'<div>'+(read('won'+(OPEN-1),false)?'<span class="link">'+reel('abspann')+'</span>':'')+'<button data-id="encore" class="tile extra"><b>+'+zugabe.filter((z,i)=>released(i)).length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 // After the last mission: maps that were cut out of the game, see zugabe.js. The first ones are open, the others come later; the address
 // ?zugabe opens all of them for trying out.
@@ -553,7 +591,7 @@ function subject(){ // during a mission the help opens at what the drone stands 
   return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',near.t==='L'&&look?'nachsehen':what[near.t]]:[]
 }
 function help(){
-  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Klang: OpenAI Astra 6.3 · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
   guide($('.help'),met(),icon,subject())
 }
 function share(payload){
@@ -642,7 +680,7 @@ const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>bonus()>=0?'zs'+bonus():fitting(WORDS[number(level)]||'s3',level)
 function cheer(){
-  view.hint=null;talk=0
+  view.hint=null;talk=0;gist=[]
   const size=great()?3:2,k=number(level)
   glory={t:0,size,end:size>2?5.4:3,id:words()}
   said=''
@@ -743,9 +781,9 @@ function finish(){
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
-    '<div class="stack'+(bonus()>=0?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
+    '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
-      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
+      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Briefing nochmal</span></button>':'')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
       (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):bonus()>=0?btn('encore','arrow-left','Alle Zugaben','Alle Zugaben')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+'</div>':num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
@@ -757,7 +795,7 @@ function pause(fell=false){
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
     (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
-    btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
+    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>Briefing nochmal</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
 }
 // ---- settings. How loud things are. Closed, they lead back to where one was, also into the pause.
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
@@ -798,7 +836,7 @@ function tip(){
 }
 document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
-  if(!id&&briefing?.rings&&e.target.closest('.vera'))begin() // any tap ends the call
+  if(!id&&e.target.closest('.vera')&&briefing&&!modal)leaf()
   if(!id)return
   // Whoever still taps from the cheering does not end up in the mission just won or in a replay: only the way on works at once.
   if(modal==='end'&&g.result==='win'&&performance.now()-ended<800&&!e.target.closest('.primary'))return
@@ -851,7 +889,7 @@ document.addEventListener('click',async e=>{
       break
     case 'help':help();break
     case 'missions':options();break
-    case 'encore':encore();break
+    case 'encore':ending(encore);break
     case 'replays':listRuns();break
     case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
     case 'wake':$('#title').classList.remove('asleep');break
@@ -871,6 +909,7 @@ document.addEventListener('click',async e=>{
     case 'fill':edited(editor.fill(),editor.loaded?'setzen':'weg');break
     case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
+    case 'brief':rebrief();break
     case 'retry':play(true);break
     case 'restart':giveUp();mode==='replay'?setup('replay'):play(true);break
     case 'anew':porch=null;play(true);break
@@ -982,7 +1021,7 @@ const input=gestures(canvas,{
   locked:()=>!!modal||!!hold,
   first:unlock,
   tap(x,y,p){
-    if(briefing)return briefing.call||briefing.offer||begin()
+    if(briefing)return leaf()
     if(mode==='edit'){
       if(p.button===2)return edited(editor.paint(view.pick(x,y),true,true),'weg')
       if(editor.tool==='pan')return choose(view.pick(x,y))
@@ -1185,7 +1224,7 @@ function update(){
   if(!r&&g.empty&&!g.awake&&!g.hailed&&g.taken.size>=NEED&&Math.hypot(g.empty.x-g.player.x,g.empty.y-g.player.y)<1.6){
     g.hailed=true;radio('f11')
   }
-  if(!r&&!testing&&(number(level)>=0||bonus()>=0)){remark();lost()}
+  if(!r&&!testing&&(number(level)>=0||bonus()>=0)){essential();remark();lost()}
   if(warned&&Math.hypot(g.lure.x-g.player.x,g.lure.y-g.player.y)>1.05){warned.remove();warned=null} // she is away already
   surroundings()
   for(const event of g.events){
@@ -1337,7 +1376,7 @@ function frame(now){
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
     music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total)
-    if(mode==='preview'||briefing){
+    if(mode==='preview'||briefing&&!g.tick){ // in the middle of a flight they stand as they are
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
     if(briefing){
