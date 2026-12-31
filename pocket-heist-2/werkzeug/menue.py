@@ -3,6 +3,7 @@ The theme of the first score, the sneaking riff that stops before its last note,
 bass, no drum kit. A soft piano and a clean guitar with a tape echo have the riff, the cello answers. 16 bars: A | B | A fuller | B with voices.
 """
 import sys
+from kammer import soft, piano, cello, horn_section, strings
 import numpy as np
 from orchester import T, begin, echo, mix, weich
 begin(sys.argv[1], 84, 16)
@@ -26,5 +27,10 @@ for i, c in enumerate(FORM):
         for p in V: stri.n(i * 4, 4.05, p, 50 if i < 12 else 62)
 for x in (cel, voc, horn):
     for b in np.arange(0, 64, .25): x.cc(b, 11, 88 + 30 * np.sin(np.pi * ((b / 4) % 1)))
-zart = lambda y: weich(y, 5200)
-mix({'menue': .6}, {pia: lambda y: echo(weich(y, 4200)), git: lambda y: echo(weich(y, 3600), 5, .5), voc: zart, stri: zart}, [CH[c][0] for c in FORM], (-26, -29))
+
+# Same room as flight, enough space for the short metallic menu actions.
+mix({'menue': .59}, {
+    pia: piano, git: lambda x: echo(weich(x, 2350), 4, .36)*.76,
+    cel: cello(cel), horn: horn_section(horn),
+    voc: soft(2300, .49), glas: soft(2450, .45), stri: strings,
+}, [CH[c][0] for c in FORM], (-26, -29))

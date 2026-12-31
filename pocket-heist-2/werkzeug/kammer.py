@@ -1,4 +1,4 @@
-"""Recorded articulations for the flight score. See klang/QUELLEN.md for the CC0 library."""
+"""Recorded articulations for title, menu and flight. See klang/QUELLEN.md for the CC0 library."""
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -73,3 +73,22 @@ def section(track, kind, amount, cutoff, gain=1):
         x = (1-amount)*dry + amount*perform(track, kind)
         return o.weich(o.norm(x, track.gain)*gain, cutoff)
     return effect
+
+
+def soft(cutoff, gain):
+    return lambda x: o.weich(x, cutoff)*gain
+
+
+def piano(x):
+    return o.echo(o.weich(x, 3550), g=.34)
+
+
+def cello(track):
+    return section(track, 'cello', .71, 3850)
+
+
+def horn_section(track):
+    return section(track, 'horn', .92, 2950)
+
+
+strings = soft(3900, 1.05)

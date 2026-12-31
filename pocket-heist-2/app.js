@@ -787,8 +787,11 @@ document.addEventListener('click',async e=>{
   if(!id)return
   // Whoever still taps from the cheering does not end up in the mission just won or in a replay: only the way on works at once.
   if(modal==='end'&&g.result==='win'&&performance.now()-ended<800&&!e.target.closest('.primary'))return
-  unlock()
-  if(!/^(start|skip|dial-.|fassung-.+|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
+  unlock(id==='wake')
+  if(/^(settings|missions|replays|editor|help|pause|tip)$/.test(id))sound('auf')
+  else if(/^(close|home|leave|title)$/.test(id))sound('zu')
+  else if(/^(mission|hard|norm|run)-/.test(id))sound('wahl')
+  else if(!/^(wake|start|skip|dial-.|fassung-.+|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
   if(/^(mission|hard|norm)-/.test(id)){
     const n=+id.split('-')[1]
     giveUp()

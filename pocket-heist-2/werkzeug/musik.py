@@ -7,9 +7,9 @@ Two themes that answer each other. A climbs in fifths and lets go: a soft piano 
 Three stems of the same length run in step (audio.js): grund (drone, pulse, both themes), schlag (drums far away), alarm (low strings, brass, taiko).
 """
 import os, sys
-from kammer import section
+from kammer import section, soft, piano, cello, horn_section, strings
 import numpy as np
-from orchester import SF, T, begin, echo, fell, mix, weich
+from orchester import SF, T, begin, fell, mix
 if not os.path.isfile(SF):
     raise FileNotFoundError(f'{SF}: set MUSESCORE_SF to MuseScore_General_Full.sf3')
 begin(sys.argv[1], 84, 24); BEATS = 96
@@ -54,17 +54,13 @@ for b in np.arange(0, BEATS, .25): blech.cc(b, 11, 127 - 75 * min(1, (b % 4) / 2
 
 
 # Leave room for the pickups and Vera. Keep the hammered attacks behind the piano.
-def dark(hz, gain):
-    return lambda x: weich(x, hz)*gain
-
-
 mix({'grund': .56, 'schlag': .83, 'alarm': .55}, {
-    pia: lambda x: echo(weich(x, 3550), g=.34),
-    hoch: dark(2550, .39), glas: dark(2450, .45), voc: dark(2300, .49),
-    cel: section(cel, 'cello', .71, 3850), horn: section(horn, 'horn', .92, 2950),
-    vio: dark(3200, .78), stri: dark(3900, 1.05),
+    pia: piano,
+    hoch: soft(2550, .39), glas: soft(2450, .45), voc: soft(2300, .49),
+    cel: cello(cel), horn: horn_section(horn),
+    vio: soft(3200, .78), stri: strings,
     taik: section(taik, 'skin', .57, 3100), tom: fell,
     ost: section(ost, 'bow', .89, 3500), ost2: section(ost2, 'bow', .63, 2650),
-    blech: dark(1800, .57), hor2: section(hor2, 'horn', .88, 2750),
-    war: section(war, 'skin', .52, 3300), see: dark(2900, .77),
+    blech: soft(1800, .57), hor2: section(hor2, 'horn', .88, 2750),
+    war: section(war, 'skin', .52, 3300), see: soft(2900, .77),
 }, [CH[c][0] for c in FORM])

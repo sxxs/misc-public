@@ -112,6 +112,15 @@ def cycle(name, seconds, *layers, fade=.48, peak=.49):
 L, R = layer, resonance
 cue('click', L('buttons', .091, .105, speed=1.09), R(370, 235, .09, .16), wet=0, peak=.5)
 cue('taste', L('buttons', 4.84, .12), R(690, 620, .085, .17), wet=.015, peak=.48)
+# Same console throughout. Power relay, detent in/out, then the mission lock.
+cue('wecken', L('bolt', .289, .18, speed=.9), L('coil', 1.2, .65, .21, fade=.08, tail=.38),
+    R(116, 147, .43, .21, .018, .035), L('metal', .337, .21, .28, .121), wet=.09, peak=.53)
+cue('auf', L('buttons', 1.863, .14, speed=1.08), L('metal', .78, .17, .32, .048, .93, hi=5950),
+    R(213, 294, .145, .19, .018), wet=.018, peak=.45)
+cue('zu', L('buttons', 3.009, .15, speed=.87), L('bolt', 2.317, .15, .41, .042, 1.21, hi=3800),
+    R(262, 147, .165, .21, .025), wet=.018, peak=.45)
+cue('wahl', L('bolt', 3.93, .165, speed=1.14), L('chime', 2.432, .34, .27, .067, .81, hi=4900, tail=.23),
+    R(147, 147, .25, .27), R(587.33, 587.33, .34, .11, .073), wet=.06, peak=.51)
 cue('setzen', L('knock', .49, .19), L('bolt', .29, .16, .6, .014, 1.24), wet=.048, peak=.55)
 cue('weg', L('servo', 6.46, .18, .42, speed=1.75), L('buttons', .96, .14, at=.09), wet=.025)
 cue('drehen', L('bolt', 2.19, .23, speed=1.32), L('tread', 3.32, .16, .4), wet=.028)

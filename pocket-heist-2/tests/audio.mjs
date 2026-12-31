@@ -6,7 +6,7 @@ import {execSync} from 'node:child_process'
 const require=createRequire(import.meta.url)
 const {chromium}=(()=>{try{return require('playwright')}catch{return createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')}})()
 const url=process.argv[2]||'http://localhost:8231/'
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--autoplay-policy=no-user-gesture-required','--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--autoplay-policy=no-user-gesture-required','--disable-webgl']})
 try{
   const page=await browser.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -55,6 +55,21 @@ try{
   assert.equal(new Set(result.stems.map(s=>s.join())).size,1)
   assert.ok(result.loops>=16,JSON.stringify(result))
   assert.equal(result.bad,0)
+  // A locked title screen must start the relay exactly once, even with an asynchronous resume.
+  const wake=await page.evaluate(async()=>{
+    const audio=await import('./audio.js')
+    await audio.firstPiece()
+    audio.sound('wecken',{volume:.025})
+    const relay=starts.at(-1).source.buffer
+    const ctx=starts.at(-1).source.context
+    await ctx.suspend()
+    const n=starts.length
+    audio.unlock(true)
+    await ctx.resume()
+    const result=starts.slice(n).filter(({source:s})=>s.buffer===relay)
+    return result.length
+  })
+  assert.equal(wake,1)
   assert.deepEqual(errors,[])
   console.log(files.length+' effects, '+result.loops+' loop sources, three synchronous stems')
 }finally{await browser.close()}

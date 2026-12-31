@@ -3,8 +3,9 @@ There from the first beat on: the climbing fifths of the score with drums and lo
 A with horn and piano | A higher, with brass and voices | B, the cello alone over the drums | A and B at once. It never gets quiet, the end pushes into the beginning.
 """
 import sys
+from kammer import section, soft, piano, cello, horn_section, strings
 import numpy as np
-from orchester import T, begin, echo, fell, mix, weich
+from orchester import T, begin, fell, mix
 from musikthemen import A, AB, B2, CH
 begin(sys.argv[1], 84, 16)
 FORM = 'Dm Bb F C Dm Bb F C Bb F Gm Am Dm Bb F C'.split()
@@ -27,5 +28,12 @@ for i, c in enumerate(FORM):
     if i % 4 == 0: becken.n(b, 3, 49, 100)
 for x in (cel, voc, vio):
     for b in np.arange(0, 64, .25): x.cc(b, 11, 92 + 28 * np.sin(np.pi * ((b / 4) % 1)))
-zart = lambda y: weich(y, 6200)
-mix({'titel': .4}, {pia: lambda y: echo(weich(y, 5000), 3), voc: zart, vio: zart, stri: zart, taik: fell, tom: fell}, [CH[c][0] for c in FORM], (-27, -26))
+
+# Opening screen: same performers as flight, with the horn in front from beat one.
+mix({'titel': .41}, {
+    pia: piano, cel: cello(cel),
+    horn: horn_section(horn), voc: soft(2300, .49),
+    vio: soft(3200, .78), stri: strings, blech: soft(1800, .57),
+    ost: section(ost, 'bow', .89, 3500), taik: section(taik, 'skin', .57, 3100, .62),
+    tom: fell, becken: soft(7400, .84),
+}, [CH[c][0] for c in FORM], (-27, -26))

@@ -31,11 +31,12 @@ function even(to){
 }
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
-const sounds=['click','setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','notiz','koeder',
+const panel=['click','wecken','auf','zu','wahl']
+const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const more=['luefter','einlegen','klappern','rollen','klack','blick','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
-const level={click:.32,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
+const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
@@ -70,7 +71,10 @@ export const load=()=>pending??=(async()=>{
 export const awake=()=>ctx.state==='running'
 // The first screen has its own piece. It is fetched at once and does not wait for the rest; every time it begins at its beginning.
 let opening=null
-export const firstPiece=()=>fetchSound('titel','musik/titel.mp3')
+export function firstPiece(){
+  for(const k of panel)fetchSound(k,'sfx/'+k+'.mp3')
+  return fetchSound('titel','musik/titel.mp3')
+}
 function title(yes){
   if(yes&&!opening&&ready('titel')&&awake()&&on){
     const g=gain(.85,tunes),s=loop('titel',g,ctx.currentTime+.03);opening={g,s}
@@ -78,10 +82,19 @@ function title(yes){
     aim(opening.g.gain,0,.45);opening.s.stop(ctx.currentTime+3);opening=null
   }
 }
-export function unlock(){
+export function unlock(wake=false){
   if(!on||document.hidden)return
-  if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  if(!awake())ctx.resume().catch(()=>{})
   load()
+  // The audio clock stands still until resume completes. Queue the relay on that clock.
+  if(wake===true){
+    const at=performance.now()
+    const play=()=>{
+      if(on&&!document.hidden&&ready('wecken')&&performance.now()-at<350)playBuffer('wecken',1,1,0)
+    }
+    if(ready('wecken'))play()
+    else bank.wecken?.then(play)
+  }
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)ctx.suspend().catch(()=>{})
@@ -90,9 +103,12 @@ document.addEventListener('visibilitychange',()=>{
 export function sound(k,{volume=1,rate=1,pan=0}={}){
   if(!on||ctx.state!=='running'||volume<.02)return
   if(!ready(k)){if(k==='click')load();return}
+  playBuffer(k,volume,rate,pan)
+}
+function playBuffer(k,volume,rate,pan){
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
-  s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder/.test(k)?1:.97+Math.random()*.06)
+  s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
   const g=gain(volume*(level[k]??.6),/^triumph/.test(k)?tunes:effects)
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
