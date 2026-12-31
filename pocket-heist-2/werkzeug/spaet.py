@@ -20,11 +20,14 @@ alarm  Four bars, started from the beginning with every sighting. A sighting las
 """
 import os, sys
 import numpy as np
+from scipy.signal import butter, sosfilt
+import soundfile as sf
 import chor
 import orchester as o
 from orchester import T
 from kammer import drum, dynamics, piano, soft
 from musikthemen import A, AB, B, B2
+import saal
 from saal import Player, play
 
 # Layers come and go every four bars. But these loops go round for minutes, so none of them swells up and dies away (asked for): growing
@@ -334,6 +337,34 @@ def m20sieg():
     render({S: .42}, b.fx, None, None)
 
 
+def hits(files, at, cutoff, warm=0):
+    """Blows on recorded drums: (beat, loudness 0 to 1, how many semitones higher). files: from soft to loud, alternating; warm: saturation"""
+    beat = 60 / o.BPM; y = np.zeros((o.N, 2)); layers = [[sf.read(f, always_2d=True) for f in fs] for fs in files]
+    for j, (b, v, up) in enumerate(at):
+        x, sr = layers[min(int(v * len(layers)), len(layers) - 1)][j % len(layers[0])]; n = int(min(len(x) / sr / 2 ** (up / 12), 5) * o.SR)
+        t = np.arange(n) * sr / o.SR * 2 ** (up / 12); s = np.stack([np.interp(t, np.arange(len(x)), x[:, c % x.shape[1]], right=0) for c in (0, 1)], 1)
+        i = int((b * beat) * o.SR); k = min(n, o.N - i); y[i:i + k] += s[:k] / max(np.abs(s).max(), 1e-6) * v
+    y = np.stack([sosfilt(butter(2, cutoff, fs=o.SR, output='sos'), c) for c in y.T], 1)
+    return y if not warm else y + warm * np.tanh(y * 3) / 3
+
+
+def wirbel():
+    """Two rolls of four beats that end in a blow on the next change; the player begins them somewhere inside (asked for: like in trailers, to
+    digest the change of harmony). At the door: big drum, muffled, without a pitch. At the core: timpani on a, which leads to d, and a cymbal."""
+    root = saal.ROOT / 'Percussion'; rng = np.random.default_rng(4); pitch = {1: 41.53, 2: 46.79}
+    swell = lambda b: .14 + .62 * (b / 4) ** 1.7
+    big = [[root / f'BDrumNewhit_v{v}_rr{r}_Sum.wav' for r in (1, 2)] for v in range(1, 8)]
+    pauke = lambda d: [[root / f'Timpani/Timpani{d}_Hit_v{v}_rr{r}_Sum.wav' for r in (1, 2)] for v in (1, 3)]
+    def roll(rate): return [(b + rng.normal(0, .012) if b else 0, swell(b) * rng.uniform(.85, 1.1), rng.normal(0, .15)) for b in np.arange(0, 3.95, 1 / rate)]
+    S = 'm20wirbel'; o.begin(o.OUT, 84, 3); b = Band(S); blows = [(q, v, u - 5) for q, v, u in roll(9)] + [(4, 1, -9)]
+    b.synth(0, -16, 0, 1.3, lambda _: o.norm(hits(big, blows, 380, .8), -16)); render({S: .5}, b.fx, None, None)
+    S = 'm20pauke'; o.begin(o.OUT, 84, 3); b = Band(S); blows = [(q, v, u + 45 - pitch[2]) for q, v, u in roll(10)]
+    b.synth(0, -18, .15, 1.1, lambda _: o.norm(hits(pauke(2), blows, 1500), -18)); b.synth(1, -18, .1, 1.1, lambda _: o.norm(hits(pauke(1), [(4, 1, 38 - pitch[1])], 1300), -20))
+    beck = b.synth(0, -30, -.2, 1, soft(5200, .7), (0, -26), (.6, -10), (1, 0), (1.1, -4), (2, -20), drums=True)
+    for q in np.arange(0, 4, .125): beck.n(q, .2, 49, 40 + 10 * q)
+    render({S: .5}, b.fx, None, None)
+
+
 def alarm():
     """Electricity only, on d and a, which belong to every chord of the score."""
     o.begin(o.OUT, 84, 4); beat = o.N // 16
@@ -354,6 +385,6 @@ def alarm():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', '20sieg', '20tuer', 'alarm']:
+    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', '20sieg', '20tuer', 'wirbel', 'alarm']:
         o.OUT = os.path.join(sys.argv[1], name)
-        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, '20sieg': m20sieg, '20tuer': m20tuer, 'alarm': alarm}[name]()
+        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, '20sieg': m20sieg, '20tuer': m20tuer, 'wirbel': wirbel, 'alarm': alarm}[name]()
