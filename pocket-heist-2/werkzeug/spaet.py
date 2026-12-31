@@ -271,25 +271,33 @@ def m20nah():
 
 
 def m20sieg():
-    """Whoever carries the core goes through the last door: once, over the end of the mission. A single violin sings the theme, in its middle
-    and warm register (an octave higher was too high), two bars in minor, four in D major, and the horn answers. 20 s to the last chord,
-    then it rings out. Full of joy, no fanfare for trumpets, no bells. Chords: g A | D G D/f sharp G A | D."""
-    S = 'm20sieg'; o.begin(o.OUT, 72, 10); b = Band(S)
-    arc = ((0, -9), (1, -5), (1.9, -2), (2, 0), (5.5, 0), (6, -1), (7, -8), (7.8, -18), (9, -50))
-    vio = b.add('violin', -16, -.12, .95, (0, 0), (6.3, 0), (7.8, -14), (9, -50), cut=4200, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -19, .3, .9, (0, -5), (1.7, -3), (2, 0), (6, 0), (7.8, -14), (9, -50), swell=.35)
-    tutti = b.add('violins', -26, -.4, .9, *arc, cut=4000); vla = b.add('violas', -22, .15, .8, *arc); cel = b.add('celli', -21, .3, .7, *arc); bas = b.add('bass', -19, 0, .4, *arc)
-    pia = b.synth(0, -25, 0, 1, piano); taik = b.synth(116, -24, 0, .9, drum)
-    song = [(0, 1, 62), (1, 1, 69), (2, 2, 77), (4, 1.5, 76), (5.5, .5, 74), (6, 1, 69), (7, 1.1, 73),
-            (8.1, 2.9, 74), (11, .5, 76), (11.5, .6, 78), (12.1, 1.9, 79), (14, 1, 78), (15, 1, 76), (16, 1, 74), (17, 1.1, 78), (18.1, 1.9, 81), (20, 1.5, 79), (21.5, .5, 78), (22, 2.1, 76), (24.1, 7, 74)]
-    for x in song: vio.n(*x, 92)
-    for x in ((0, 4, 58), (4, 3.5, 57), (9, .5, 57), (9.5, .5, 62), (10, 2, 66), (12, 2, 67), (14, 2, 62), (16, 2, 66), (18, 2, 69), (20, 2, 71), (22, 2, 69), (25, 1, 57), (26, 1, 62), (27, 4.5, 66)): horn.n(*x, 82)
-    for at, d, R, *up in ((0, 4, 31, 50, 58, 62), (4, 2, 33, 52, 57, 62), (6, 2, 33, 52, 57, 61), (8, 4, 38, 50, 57, 66), (12, 4, 31, 50, 59, 67),
-                          (16, 4, 30, 50, 57, 66), (20, 2, 31, 50, 59, 67), (22, 2, 33, 49, 57, 64), (24, 8, 38, 50, 57, 66)):
-        for x, p in zip((bas, cel, vla, tutti), (R, *up)): x.n(at, d, p, 82)
-        if at % 8 == 0: pia.n(at, 3.5, R, 60); pia.n(at, 3.5, R + 12, 54)
-    for at, v in ((8, 96), (24, 86)): taik.n(at, .6, 38, v)
-    for at, v in ((0, 84), (2.5, 108), (5, 94), (7, 106), (8.5, 122), (11, 108), (12.5, 122), (15, 106), (16, 102), (18.5, 127), (22, 108), (24.5, 114), (29, 80), (32, 40), (39.9, 40)): vio.cc(at, 11, v)
-    render({S: .4}, b.fx, None, None)
+    """Whoever carries the core goes through the last door: once, over the end of the mission, in the tempo of the piece before it, so the
+    player changes on a beat. One bar leads over: the orchestra leaves and only the note a stays, which was in every chord before, and
+    opens into the dominant. Four bars: a single violin, warm register, D major. Four bars: the theme itself comes back in major and now
+    everybody plays it. Then the last chord, with the theme once more in the horns. 26 s to the last chord. No bells."""
+    S = 'm20sieg'; o.begin(o.OUT, 84, 14); b = Band(S); end = ((9, -1), (10, -5), (11, -16), (12.3, -50))
+    arc = ((0, -12), (.6, -6), (1, -5), (3, -5), (4.6, -3), (5, 0), *end); late = ((0, -60), (4.4, -40), (5, 0), *end)
+    vio = b.add('violin', -16, -.12, .95, (0, -12), (.6, -4), (1, -1.5), (4.6, -1.5), (5, -1), (9, -2), *end[1:], cut=4200, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -19, .3, .9, (0, -8), (1, -2), *end, swell=.35)
+    tutti = b.add('violins', -21, -.4, .85, *arc, cut=4400); vla = b.add('violas', -22, .15, .8, *arc); cel = b.add('celli', -21, .3, .7, *arc); bas = b.add('bass', -19, 0, .4, *arc)
+    trp = b.add('trumpets', -29, .15, .95, *late, cut=3600); pos = b.add('trombones', -26, .25, .8, *late, cut=2800); tub = b.add('tuba', -24, 0, .6, *late)
+    run = b.add('violas_spic', -30, -.2, .6, *late); run2 = b.add('celli_spic', -29, .2, .5, *late); pia = b.synth(0, -24, 0, 1, piano); taik = b.synth(116, -22, 0, .8, drum)
+    # the violin holds on to the a, climbs, and sings
+    for x in [(0, 3, 69), (3, .5, 71), (3.5, .6, 73)] + [(4 + s, d, q) for s, d, q in ((.1, 2.9, 74), (3, .5, 76), (3.5, .6, 78), (4.1, 1.9, 79), (6, 1, 78), (7, 1, 76), (8, 1, 74), (9, 1.1, 78), (10.1, 1.9, 81), (12, 1.5, 79), (13.5, .5, 78), (14, 2, 76))]: vio.n(*x, 92)
+    theme = [(0, 1, 62), (1, 1, 69, 2), (2, 1.9, 76, 8), (4, 1.4, 74), (5.5, .5, 73, -4), (6, 1.9, 69, -2), (8, 1, 62), (9, 1, 69, 4), (10, 1.9, 78, 12), (12, 1.4, 76, 4), (13.5, .5, 74), (14, 1.9, 69), (16, 9, 74)]
+    tutti.line(5, theme, 0, 92); horn.line(5, theme[:-1], 0, 88); trp.line(5, theme[:-1], 0, 74); pia.line(5, theme, 0, 70); pia.line(5, theme[:-1], 12, 48)
+    for x in ((20, 3.9, 78), (24, 1.9, 78), (26, 1.9, 81), (28, 2, 79), (30, 2, 81), (32, 1.9, 81), (34, 1, 79), (35, 1, 76), (36, 9, 78)): vio.n(*x, 88)
+    for x in ((5, .5, 57), (5.5, .5, 62), (6, 2, 66), (8, 2, 67), (10, 2, 62), (12, 2, 66), (14, 2, 69), (16, 2, 71), (18, 2, 69), (37, 1, 62), (38, 1, 69), (39, 2, 76), (41, 4, 74)): horn.n(*x, 82)
+    chords = ((0, 2, 33, 52, 57, 62), (2, 2, 33, 52, 57, 61), (4, 4, 38, 50, 57, 66), (8, 4, 31, 50, 59, 67), (12, 4, 30, 50, 57, 66), (16, 2, 31, 50, 59, 67), (18, 2, 33, 49, 57, 64),
+              (20, 4, 38, 54, 57, 0), (24, 4, 35, 50, 54, 0), (28, 2, 31, 50, 59, 0), (30, 2, 30, 50, 57, 0), (32, 2, 33, 52, 57, 0), (34, 2, 33, 52, 61, 0), (36, 9, 38, 54, 57, 66))
+    for at, d, R, c, v, w in chords:
+        bas.n(at, d, R, 84); cel.n(at, d, c, 82); vla.n(at, d, v, 82); w and tutti.n(at, d, w, 62)
+        if at >= 4 and at % 4 == 0: pia.n(at, min(3.5, d), R, 58); pia.n(at, min(3.5, d), R + 12, 54)
+        if at >= 20:
+            tub.n(at, d, R, 74); pos.n(at, d, c, 70); pos.n(at, d, v, 70)
+            for k in range(0, 2 * min(d, 4)): run2.n(at + k / 2, .3, (c, v)[k % 2], 70); run.n(at + k / 2, .3, (v, c + 12)[k % 2], 70)
+    for at, v in ((4, 60), (12, 56), (18, 60), (19, 70), (19.5, 80), (20, 112), (22.75, 66), (24, 92), (26.75, 66), (28, 98), (30, 80), (32, 96), (34, 84), (35, 88), (35.5, 96), (36, 116)): taik.n(at, .6, 38 if at % 1 == 0 else 45, v)
+    for at, v in ((0, 70), (2, 96), (3.5, 108), (4.5, 118), (7, 108), (8.5, 120), (11, 104), (12, 102), (14.5, 125), (18, 108), (20, 100), (26, 112), (36, 108), (41, 90), (46, 40), (55.9, 40)): vio.cc(at, 11, v)
+    render({S: .42}, b.fx, None, None)
 
 
 def alarm():
