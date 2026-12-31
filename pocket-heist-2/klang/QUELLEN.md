@@ -1,10 +1,12 @@
 # Herkunft der Klänge
 
-Alle Dateien hier erzeugen die Skripte in `../werkzeug/`.
+Die Skripte für den Ton liegen in `../werkzeug/`.
 
 - `musik/`: eigene Kompositionen (`musik.py` für das Spiel, `menue.py` für Menü und Editor: das Thema der ersten Fassung, ruhiger; `titel.py` für den Startbildschirm, `triumph.py` für den Erfolg), gespielt mit der Klangbibliothek MuseScore General (MIT) über FluidSynth. Das tiefe Brummen und der Achtelpuls sind synthetisch.
 - `stimme/`: Qwen3-TTS (Apache 2.0). Vera ist eine entworfene Stimme und ahmt niemanden nach. Vocoder und Funkgerät rechnet `stimme.py`, ebenso die Töne und das Schnarchen im Anruf bei einer Wache (synthetisch, das Knacken beim Abheben ist `sfx/taste`).
-- `sfx/`: aus CC0-Aufnahmen gemischt (`geraeusche.py`); `schweben` und `schub` (die eigene Drohne) und `wache` (fliegende Wachen) sind gerechnet, `raupe` (Wachen auf Ketten) aus 353531, 386114 und dem SFX Kit.
+- `sfx/` ab 2.24.1. Die Arbeitskopien in `werkzeug/foley/` wurden mit OpenAI Sound für Einheit Eins erzeugt (Mono, 24 kHz, FLAC). Die Schnitte, Tonhöhen, Resonanzen, räumlichen Reflexionen und Schleifen stehen in `geraeusche.py`. Das Schwebefeld besteht aus berechneten Teiltönen und einer Luftschicht. Die Wachen pulsieren, auf Ketten kommt das Rasseln der Glieder hinzu. Das Spiel lädt nur die fertig gemischten MP3s.
+- Neu rechnen mit `python werkzeug/geraeusche.py /pfad/zur/arbeit` (NumPy, SciPy, SoundFile, FFmpeg). Weitere Argumente wählen einzelne Effekte, etwa `tor schalter`. Die Schleifen brauchen für `audio.js` auf beiden Seiten genau 100 ms Überhang.
+- `sieg` und `seufzer` bleiben aus der bisherigen Fassung erhalten. Die früheren Effekte (`geraeusche_alt.py`, Ausgabe in denselben Ordner) und der alte Siegesklang verwenden CC0-Aufnahmen aus folgenden Bibliotheken.
   - SFX Kit von Wyzowl: <https://huggingface.co/datasets/wyzowl/sfx-kit>
   - Clips aus FSD50K, dort einzeln als CC0 gekennzeichnet, Originale unter `https://freesound.org/s/<Nummer>`:
     - 255650: Wine Glass Hit G#5 (spectral9)
