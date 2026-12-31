@@ -278,6 +278,70 @@ export const missions = [
     '. . . .   .',
     '...........',
     ' ......... '
+  ]},
+  // Gates need the big core in a place, the glass before the three guards needs the cold without it: there without it, then it goes back.
+  // Two cables are crossed, and its second place lies halfway up. The end is the patch of light under the hole.
+  {name:'Der große Kern', cloak:false, frost:true, links:[[1,3,1,9],[1,7,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[18,6,2,4],[1,3,7,4],[1,7,17,8],[18,6,17,8]], rows:[
+    '.K..    #.5.5.5.#   ',
+    '.S..    #YYYYYYY#   ',
+    '....................',
+    '#G##  ....       ...',
+    '..U.  .F..       .k.',
+    '....  .Z..       ...',
+    '....  ....      ##G#',
+    '#G##            ....',
+    '....            .F..',
+    'BM..            ....',
+    '...B                '
+  ]},
+  // Two of the switches are walled in. Whoever sits beside them freezes and moves after the big core on the own side of the wall.
+  {name:'Falsche Richtung', cloak:false, goal:'gate', gate:[12,17], cold:[[10,3],[9,10]], rows:[
+    '.................',
+    '.Z.........M...S.',
+    '###.##...######..',
+    '###..#...#6.#A#..',
+    '###.6#...#....#..',
+    '###..#...#..###..',
+    '###.##...#....#..',
+    '.....#...######..',
+    '.A...#...........',
+    '.....#..#######..',
+    '######..#6....#..',
+    '     #..#.#.###..',
+    '     #..#.#...#..',
+    '     #..##..#A#..',
+    '     #..#######..',
+    '     #...........',
+    '     #...........',
+    '     ######DDD###',
+    '      ...........',
+    '      ...........'
+  ]},
+  // Hatches that take the big core, from both sides. In the last chamber somebody freezes: first drawn up, then along to the switch.
+  {name:'Heimweg für einen Kern', cloak:false, carry:true, goal:'home', cold:[[2,18]], rows:[
+    'S.Q..Z.....',
+    '#.#........',
+    '#.##.......',
+    '#..#.......',
+    '#.6#.#.....',
+    '#.6#.#.....',
+    '#.##.####Q#',
+    '...#.6   ..',
+    '...#.6   ..',
+    '...#..   ..',
+    '#.##.    ..',
+    '#..#. .....',
+    '#.6#.......',
+    '#.6#.......',
+    '#.########Q',
+    '...........',
+    '#######....',
+    '#.....#....',
+    '#.6.#A#....',
+    '#...#.#....',
+    '#######DD##',
+    '  ........B',
+    '  ...BU....'
   ]}
 ]
 // For players who fly through everything at the first try. Either the same mission with one more guard, measured so that a
@@ -356,7 +420,9 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // The guards that answer the telephone when Vera calls, first and second. Fixed and measured: a sleeping guard takes the edge
 // off the timing and never opens a way round the thought of the mission. A guard with cores in its back must not sleep,
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[]]
+// How many missions can be played so far. The last two wait for the films around them, ?mission=19 and 20 lead there.
+export const OPEN=18
+const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
@@ -410,7 +476,7 @@ const again=g=>g.two||g.beeps||g.level.calls
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
       l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQR]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['frost','gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   const aim=goal(l)
@@ -643,7 +709,9 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // home, what the guards do stays. A level without any of them stays as it was.
 // 12: her way finding knows nothing of the wind, and a number gate can get other digits before the first step (`pin`).
 // 13: guards that freeze (`cold`): one follows the big core on its side of the wall and flies home when it is gone.
-export const RULES=13
+// 14: panes that freeze over (`frost`): while the big core is away from its places it gets cold, and after four seconds nobody sees through
+// the glass any more. Back in a place it clears the glass in a moment.
+export const RULES=14
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -674,6 +742,7 @@ export function create(level,rules=RULES){
   if(objects.some(o=>'QR'.includes(o.t)))g.flaps=new Set() // hatches with a key core in them
   if(objects.some(o=>o.t in blows))g.fans=true
   const more=spares(objects,level.links,g.cables);if(more)g.more=more
+  if(rules>13&&level.frost&&g.core)g.ice=big?0:THICK
   if(level.tube)g.post=[] // key cores in the tube: at = field of level.tube, moving
   if(objects.some(o=>o.t==='h'))g.hold=0 // two levers that spring back, both have to be held
   if(rules>8&&level.gaze)g.gaze=true
@@ -1006,6 +1075,11 @@ export function air(g){
   }
   return g.air
 }
+// Does nobody see through this pane? Cold air blows at it, or it is frozen.
+const ICE=200,THICK=250 // ticks until the glass is blind, and until it does not grow any more
+export const misted=(g,k)=>!!g.fans&&air(g).fog.has(k)||g.ice>=ICE
+export const frozen=g=>Math.min(1,(g.ice||0)/ICE)
+function freeze(g){g.ice=Math.max(0,Math.min(THICK,g.ice+(loose(g)?1:-5)))}
 // Where the draught takes whoever is on this field, null at its end and outside.
 export function carried(g,p){
   if(!g.fans)return null
@@ -1023,7 +1097,7 @@ export function ray(g,p,a,max=p.range){
   while(Math.min(tx,ty)<max){
     const t=Math.min(tx,ty)
     if(tx<ty){x+=sx;tx+=Math.abs(1/dx)}else{y+=sy;ty+=Math.abs(1/dy)}
-    if(solid(g,x,y)&&(!'WY'.includes(at(g.level,x,y))||g.fans&&air(g).fog.has(y*32+x)))return t // through a pane too, it hangs on a hook, light passes
+    if(solid(g,x,y)&&(!'WY'.includes(at(g.level,x,y))||misted(g,y*32+x)))return t // through a pane too, it hangs on a hook, light passes
   }
   return max
 }
@@ -1234,6 +1308,7 @@ export function step(g){
   if(g.beeps)tend(g)
   if(g.post)blow(g)
   if(g.core)lure10(g)
+  if(g.ice!==undefined)freeze(g)
   for(const b of g.guards)if(b.cold&&!b.asleep)shiver(g,b)
   positionGuards(g)
   if(g.gaze)meet(g)

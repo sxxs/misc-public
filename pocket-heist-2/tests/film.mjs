@@ -103,7 +103,7 @@ const tests={
     await t.video(v=>{v.currentTime=9.2});await page.waitForFunction(()=>localStorage.getItem('heist2.dach2')==='true')
     await t.gone();await page.waitForFunction(()=>window.heist().mode==='preview');await page.tap('[data-id=missions]');await t.menu();assert(await page.$('dialog [data-id=see-r3]')&&await page.$('dialog [data-id=see-dach2]'));assert.deepEqual(t.errors,[])
   },
-  async late(){ // missions 14 to 17 with what lies between them, to the end where no mission follows yet
+  async late(){ // missions 14 to 18 with what lies between them, to the end where no mission follows yet
     const t=await open({store:{...upto(13),film1:true,r1:true,r2:true,film2:true,r3:true,dach2:true,zwei:true}}),{page}=t
     const win=async()=>{
       await page.waitForFunction(()=>window.heist().mode==='preview');await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
@@ -114,8 +114,9 @@ const tests={
     await win();await on('mission-14');await t.running();await t.video(v=>{v.currentTime=20});await t.picture('versuche');await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.r4')==='true');await t.gone()
     await win();await on('mission-15');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film3')==='true');await t.gone()
     await win();await on('mission-16') // nothing between these two
-    await win();await on('see-r5');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.r5')==='true');await t.gone()
-    await t.menu();for(const id of ['r4','film3','r5'])assert(await page.$('dialog [data-id=see-'+id+']'),id);assert.deepEqual(t.errors,[])
+    await win();await on('mission-17');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.r5')==='true');await t.gone()
+    await win();await page.waitForSelector('dialog[open] [data-id=home]',{timeout:60000});await page.waitForTimeout(1000);assert(!await page.$('dialog [data-id=mission-18]'),'the next one waits for its film');await page.tap('dialog [data-id=home]');await page.waitForFunction(()=>window.heist().mode==='preview');await page.tap('[data-id=missions]')
+    await t.menu();assert(!await page.$('dialog [data-id=mission-18]'));for(const id of ['r4','film3','r5'])assert(await page.$('dialog [data-id=see-'+id+']'),id);assert.deepEqual(t.errors,[])
   },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t

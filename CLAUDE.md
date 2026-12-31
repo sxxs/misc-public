@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.24.1)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.25.1)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.24.1). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.25.1). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -153,6 +153,9 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - 12 "Jede für die andere": keys and cables cross over, each drone opens the way for the other, and the key that was needed first has to be fetched again. No state without a way out (`solve.mjs` searches all of them). 13 "Köder und Dieb": one calls, the other steals, then the roles change; whoever calls is safe only behind closed gates
 - 14 "Zugluft": a fan blows through the hall, the closed gate in the middle is what one stops at, and what makes the way back calm. 15 "Beschlagen": the wind of one corridor fogs all of the glass, so one flies where it is calm; the sockets are crossed. 16 "Rohrpost" ends with a key in a bolt (small room before it, `porch`), 17 "Blickkontakt" with two levers held at once. They are trial levels 6, 7, 12 and 11, unchanged: whoever changes one changes both (`same` in `tests/play.mjs`). From 16 on no mission asks for both at the exit
 - Missions from 14 on are seen whole where there is room (`newer`, `near` in `app.js`), and from 16 on a success is quiet (`glory.still`): no fanfare, no light through the floor
+- `OPEN` in `engine.js`: how many missions are open. 19 and 20 are built, but wait for their films: only `?mission=19` and `?mission=20` play them. The map and "Weiter" do not show them. When the films are in, raise `OPEN`
+- 18 "Der große Kern" (rules 14, `frost` in a level): without the core in a place it gets dark and cold, the glass before the guards freezes over from the edges within a few seconds and thaws when the core is back (`misted`, `icing`). The thought: gates need the core plugged in, the corridor needs it unplugged. Ice must never look like clear glass. The goal is the patch of light, whoever carries the core rises in it (`riser`); no rays, no sparks. 19 "Falsche Richtung" is trial level 16. 20 "Heimweg für einen Kern": the guard that freezes presses the last switch itself, but only if it was drawn up before it was drawn along. Ends with warm light over the floor (`homely`), quiet as well
+- These rooms are lived in (asked for: the trial levels were too clean): each has a thing that answers to the drone (steam over a mug, tins that roll), a trace nobody explains (gloves that are gone once it has been dark) and a consequence one does not read from the map. Nobody is ever seen
 - The objective says "Zum Ausgang", never "Beide zum Ausgang": Vera denies the other one. That both have to be there is said by a message as soon as one stands there alone (asked for)
 - What is to be seen in 14 to 16 (`props`): a hat that flies with the wind and lies still without it, a scarf that shows whether it blows, a pane that fogs in the rhythm of a breath without a fan, a cloth round the tube. None can be touched. `f14` and `f16` are said once in a lifetime (`remark` in `app.js`)
 - Nothing high may stand directly in front of a socket, no crate in front of a switch and nothing high in front of a lever (`tests/play.mjs`): where light can fall on a goal, it has to be seen there. The first flights of Blickkontakt all failed, half of them at a lever whose light a crate hid: the sign beside it is not enough

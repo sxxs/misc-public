@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {air,carried,loose,drawn,HOLD,scout,wind,tried,solid,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -131,7 +131,7 @@ for(const i in harder){
 { // Whom Vera can call: which guard sleeps, in which version, and that the mission stays a mission with it.
   for(const m of [...missions,...Object.values(harder)]){
     const all=answering(m),i=number(m),own=harder[i]===m
-    assert(all.length||own||i===16,m.name);assert.equal(new Set(all).size,all.length)
+    assert(all.length||own||i>15,m.name);assert.equal(new Set(all).size,all.length)
     const g=create(m);for(const n of all){assert(g.guards[n]&&!g.guards[n].back,m.name);action(g,'rest',n);assert(g.guards[n].asleep)}
     assert.equal(g.log.length,all.length);assert(possible(g))
     const way=!own||i==3||i==5?paths[i]:mine[i]
@@ -648,6 +648,43 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   const left=[[7,4],[60],['swap'],[1,8]],won=run([...one,...two,...left,...end],0);assert.equal(won.result,'win');replayed(won);console.log(m.name,won.tick)
   assert.notEqual(run([...one,...left,...end],0).result,'win','one of the two is not enough')
 }
+{ // Missions 18 to 20. A plan: who, "use" for a tap on a place or a hatch, where; "wait" ticks. Waits until everybody has arrived.
+  const flown=(m,plan,{lead=0,pause=60,help=0}={})=>{
+    const g=start(m,help);let who='S';const wait=n=>{while(n-->0&&!g.result)step(g)}
+    wait(lead)
+    for(const s of plan){
+      if(g.result)break
+      const [w,...c]=s.split(' ');if(w==='wait'){wait(+c[0]);continue}
+      if(w==='glass'){for(let i=0;i<900&&misted(g,0)!==(c[0]==='blind');i++)wait(1);continue}
+      if(w!==who){wait(pause);action(g,'swap');who=w}
+      wait(pause);if(g.result)break
+      const [x,y]=c.at(-1).split(',').map(Number)
+      if((c[0]==='use'?action(g,'use',y*32+x):action(g,x,y))===false)return {...g,result:'no way'}
+      for(let i=0;i<3&&!g.result;){wait(1);i=g.path.length||g.other.path.length?0:i+1}
+    }
+    wait(120);return g
+  }
+  const leads=[0,29,87,174,319,638],every=(m,plan,want,o={})=>{for(const lead of leads)for(const help of want==='win'?[0]:helped){const g=flown(m,plan,{...o,lead,help});assert(want==='win'?g.result==='win'&&g.alarm===0:g.result!=='win',m.name+' '+plan+' '+[lead,help,g.result])}}
+  { // 18: gates need the core in a place, the glass needs the cold without it. No state without a way out.
+    const m=missions[17],over=['S use 1,9','glass blind','Z 18,4','S use 1,9'],home=['Z 17,7','S use 1,9','Z use 17,8','S 1,5','Z use 17,8','S use 2,4','Z 17,4','S use 2,4','glass blind','Z use 7,4','S use 1,0'],all=[]
+    assert.equal(validate(m),undefined);assert(possible(create(m)));possible(create(m),null,all);assert(all.length>100)
+    for(const pause of [0,60,180])every(m,[...over,...home],'win',{pause})
+    replayed(flown(m,[...over,...home]))
+    for(const w of [['Z 18,4'],['S use 1,9','S use 1,0'],['S use 1,9','Z 5,2','S use 1,9','glass clear','Z 16,2'],[...over,'glass clear','Z 6,4']])every(m,w,'lost')
+    const g=create(m);for(let i=0;i<400;i++)step(g);assert.equal(g.ice,0);assert(!misted(g,0))
+    const old=create(m,13);assert.equal(old.ice,undefined,'older flights know no frost')
+  }
+  { // 19 is trial level 16. 20: the one that freezes has to be drawn up first and then along to the switch.
+    same(missions[18],proben[15].level)
+    const m=missions[19],one=['S 1,0','S use 2,0','Z 3,0','Z use 2,0','Z 4,3','S 1,8'],two=['Z 9,5','Z use 9,6','Z 4,11','Z 9,7','Z use 9,6','Z 4,12','S 2,15'],down=['Z 10,13','Z use 10,14','S 10,15','S use 10,14'],end=['S 4,15','wait 200','S 7,18','wait 200','S use 6,22']
+    assert.equal(validate(m),undefined)
+    for(const pause of [0,60,180])every(m,[...one,...two,...down,...end],'win',{pause})
+    replayed(flown(m,[...one,...two,...down,...end]))
+    for(const w of [['S 1,8'],[...one,'Z 4,9'],[...one,...two,...down,'S 7,19','wait 300','S use 6,22'],[...one,...two,...down,'S 7,18','wait 300','S use 6,22']])every(m,w,'lost')
+    const g=flown(m,[...one,...two,...down,'S 4,15','wait 200']),b=g.guards.find(b=>b.cold);assert(b.cy<18,'drawn up '+[b.cx,b.cy])
+for(const lost of [['S 8,19','S 10,15'],['S use 10,14','wait 400','S use 10,14'],['S 9,19','wait 300']])every(m,[...one,...two,...down,...lost,...end],'win') // wherever it was drawn before, the way stays open
+  }
+}
 for(const m of [...missions,...Object.values(harder),...proben.filter((_,i)=>i!==4).map(p=>p.level)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='L'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lure '+[x,y]))) // the fifth stays as it was flown, 34 times without a win
 // A socket lies flat on the floor: nothing high may stand right in front of it, and before a switch no crate.
 // Nor before a lever: the light that falls on it has to be seen (nine of the first eighteen flights ended at one that looked dark).
@@ -854,10 +891,10 @@ for(const [m,mine,many] of said)check(()=>{
       if(!m)return assert('S*E'.includes(l.see))
       if(Number.isInteger(l.see[0]))return assert('.Y=G'.includes(m.rows[l.see[1]][l.see[0]])||m.shaft&&Math.hypot(m.shaft[0]-l.see[0],m.shaft[1]-l.see[1])<1,b.id+' '+l.see) // a field, or a thing that is spoken of on its own
       const s=m.rows.join('')
-      const [seen,which]=l.see,what=seen==='Q'?'W':seen,guard=seen==='W'
+      const [seen,which]=l.see,what=seen==='Q'&&s.includes('W')?'W':seen,guard=seen==='W'
       assert(guard?/[0-7]/.test(s):s.split(what).length-1>(which??0),b.id+' '+l.see)
       const count=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
-      if(count){ // while she looks at a guard with an open back she means the cores in it
+      if(count&&!(m===missions[17]&&/hinter Glas|zwei Tore/.test(l.text))){ // in 18 all three sit behind glass, and two of the three gates are on the way; while she looks at a guard with an open back she means the cores in it
         const back=guard&&which!==undefined&&guards[which].back
         const n=count[2]==='Wach'?m.stare?/Wachen sitzen hinter Glas/.test(l.text)?m.stare.length:guards.length:guards.length-/hinter (Toren|Glas)|Glaskasten/.test(l.text):count[2]==='Tore'&&seen==='F'?hung(m,create(m).objects.filter(o=>o.t==='F')[which??0]):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
         assert.equal(words[n],count[1].toLowerCase(),b.id+': '+l.text)
@@ -870,11 +907,11 @@ for(const [m,mine,many] of said)check(()=>{
 for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).filter(([i])=>i!=3&&i!=5).map(([i,m])=>['hp'+i,m])])for(const v of 'ab')check(()=>{
   const b=briefings.find(b=>b.id===k+v);assert(b?.time&&existsSync(new URL('../klang/stimme/'+k+v+'.mp3',import.meta.url)),'hint '+k+v+' is missing')
   assert(b.time<9&&b.lines.length===1,k+v+' is long: '+b.time)
-  const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'?'W':x).length-1>(y??0),k+v+' looks at nothing')
+  const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','f14','f16','p15v','hs7','r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
-for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b']){ // the telephone: every key has an answer, and in every topic the useful part comes first
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7','r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
   if('1234'.includes(i[0])||i==='5r')assert(b.lines.findIndex(l=>l.text.startsWith('Nun zu den Grundlagen'))>0,b.id)
@@ -886,7 +923,7 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
 // The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
 {
   const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
-  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0,1])
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4,0,0,0]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0,1])
   for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
     assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
     const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])

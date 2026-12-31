@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed,misted,frozen} from './engine.js'
 import {Haze, lamp} from './haze.js'
 import {LIGHT} from './interlude.js'
 
@@ -714,8 +714,8 @@ function chassis(p,x,z){
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const which=hero?'':sort(p),box=which==='kette'
-  let z=y-15+(box?0:sin(time*2.4+p.x)*3.2)-(hero?lift:0)
-  if(hero&&pull.k<=0)return // gone through the gate
+  let z=y-15+(box?0:sin(time*2.4+p.x)*3.2)-(hero&&(!riser||p.drone===riser)?lift:0)
+  if(hero&&pull.k<=0&&(!riser||p.drone===riser))return // gone through the gate
   if(box){glow(x,y,74,37,'#00010a',1,'source-over');glow(x,y+2,58,28,'#00010a',.9,'source-over')} // it stands on the floor
   else glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
@@ -741,7 +741,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       if(bright)glow(x-24*sin(a),y-15-HANG-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     })
     else{
-      sprite(p.second?'zwei'+i:'hero'+i,x,z+hop-26*(1-pull.k),1.19*pull.k)
+      const k=!riser||p.drone===riser?pull.k:1;sprite(p.second?'zwei'+i:'hero'+i,x,z+hop-26*(1-k),1.19*k)
       if(p.second&&s<2.5)chain(x,y,34*since(s,1.6,.9),!behind(g))
     }
     c.globalAlpha=1
@@ -1115,6 +1115,29 @@ function mist(x,y,k,seed){
   path(faces[0]);c.clip();for(let i=0;i<5;i++){const u=x-55+scatter(seed+i)*52,v=T+18+scatter(seed+i+9)*30;line([[u,v],[u+1,v+10+26*scatter(seed+i+3)]],'#7f99a280',1.6)} // drops run down
   c.restore()
 }
+// A pane that freezes over: needles grow from its edges towards the middle. As long as a hole is left there, one is seen through it.
+let needles
+function icing(){ // one square of rime flowers, white on nothing, the edges of the square first (red: from when on)
+  const n=128,a=sheet(n,n),q=a.getContext('2d'),d=q.createImageData(n,n),rng=random(91),at=new Float32Array(n*n).fill(9)
+  const grow=(x,y,a,l,t)=>{for(let i=0;i<l&&x>=0&&y>=0&&x<n&&y<n;i++){const k=(y|0)*n+(x|0),v=t+i/150;for(const j of [k,k+1,k+n])if(v<at[j])at[j]=v;x+=cos(a);y+=sin(a);a+=(rng()-.5)*.12;if(l>9&&i%4===3)for(const s of [-1,1])grow(x,y,a+s*1.05,(l-i)*.34,v+.02)}}
+  for(let i=0;i<64;i++){const s=i%4,u=rng()*n,p=[[u,0],[n-1,u],[u,n-1],[0,u]][s];grow(...p,[1,2,3,4][s]*Math.PI/2+(rng()-.5)*1.3,26+rng()*44,rng()*.12)}
+  for(let i=0;i<46;i++)grow(n*(.2+.6*rng()),n*(.2+.6*rng()),rng()*tau,16+rng()*22,.56) // the last hole closes at once
+  return Array.from({length:9},(_,i)=>{ // nine pictures from a few needles to the whole
+    const b=sheet(n,n),z=b.getContext('2d'),e=z.createImageData(n,n),t=.05+i/8*.6
+    for(let k=0;k<n*n;k++){const X=k%n/n-.5,Y=(k/n|0)/n-.5,edge=Math.max(Math.abs(X),Math.abs(Y))*2,haze=Math.max(0,Math.min(1,(edge-(1-t*1.35))*3)),on=at[k]<t?1:0;e.data.set([236,248,253,Math.min(255,on*190+haze*110)],k*4)}
+    z.putImageData(e,0,0);return b})
+}
+function ice(x,y,k,blind){
+  if(k<=.02)return
+  needles??=icing()
+  const T=y-73,b=needles[Math.min(8,Math.floor(k*9))],was=c.globalAlpha
+  const faces=[[[x-59,T],[x,T+30],[x,y+29],[x-59,y-1]],[[x+59,T],[x,T+30],[x,y+29],[x+59,y-1]],[[x-59,T],[x,T-30],[x+59,T],[x,T+30]]]
+  c.save()
+  if(blind)faces.forEach((f,i)=>{const q=c.createLinearGradient(0,T-10,0,y+30);q.addColorStop(0,['#a9cfdff4','#8fbacdf4','#c4e2edf0'][i]);q.addColorStop(1,['#6d9fb6f0','#5a8aa1f0','#9cc8d9f0'][i]);path(f);fill(q)})
+  c.globalAlpha=was*(blind?.62:.95)
+  for(const m of [[59/128,30/128,0,72/128,x-59,T],[59/128,-30/128,0,72/128,x,T+30],[59/128,-30/128,59/128,30/128,x-59,T]]){c.save();c.transform(...m);c.drawImage(b,0,0);c.restore()}
+  c.restore()
+}
 // ---- the big core: a large warm crystal between two caps of steel
 function crystal(x,y,t,k=1){
   c.save();c.translate(x,y);c.scale(k,k)
@@ -1129,8 +1152,23 @@ function crystal(x,y,t,k=1){
 }
 const ghost=(x,y,k,a,t)=>{c.save();c.translate(x,y);c.scale(k,k);c.globalAlpha=a;c.setLineDash([7,6]);c.lineDashOffset=-t*9;path([[0,-44],[27,-14],[27,16],[0,44],[-27,16],[-27,-14]]);stroke('#ffcf86',3);c.restore()} // here it belongs
 const wanted=g=>g.core?.by===g.player // she has it in hand
+const mouth=(g,p)=>(g.level.frost||g.level.cold)&&at(g.level,p.x-1,p.y)==='B' // a stove stands behind this place, the core belongs behind its round door
+function stove(g,p,t){ // p: the block it stands on (kessel in werkzeug/spuren.py)
+  const [x,y]=iso(p.x,p.y),full=g.core?.at===p.y*32+p.x+1,flicker=.92+.06*sin(t*7.3)+.05*sin(t*11.9)
+  glow(x+8,y+6,120,64,'#000308',.8,'source-over')
+  model('kessel',p.x,p.y,3,1)
+  const [u,v]=iso(p.x+.36,p.y),h=v-59
+  if(full){glow(u,h,52,60,'#ff8a24',.9*flicker);glow(u+56,v+22,170,84,'#ff9a3c',.42*flicker);glow(u+90,v+44,320,170,'#ff8a2c',.2*flicker)}
+  else glow(u-6,h+12,22,14,'#ff5a1c',.12+.05*sin(t*2.1))
+}
 function berth(g,p,x,y,t){ // its place, with or without it
   const full=g.core?.at===p.y*32+p.x,ask=!full&&wanted(g)
+  if(mouth(g,p)){
+    const [u,v]=iso(p.x-.52,p.y)
+    led('o',x,y,40,'#ff9a2e',p.x+p.y,t,full?1:ask?.75+.45*sin(t*4):.35)
+    if(!full)ghost(u,v-59,.72,ask?.8+.2*sin(t*4):.5,t)
+    return
+  }
   glow(x,y,92,50,'#000308',.85,'source-over')
   oval(x,y+7,53,26.5,'#0a1317');oval(x,y,53,26.5,'#2b3a42','#7b8c94',2.4);oval(x,y-3,40,20,'#3a4a52','#a5b4bb',4);oval(x,y-2,32,16,'#04090c')
   for(let i=0;i<4;i++){const a=i*tau/4+tau/8;rect(x+46*cos(a)-4,y+23*sin(a)-9,8,11,'#b9801f')}
@@ -1150,7 +1188,21 @@ function flap(g,p,x,y,t){
   if(key){glow(x,y-88,50,44,yellow,.4);keycore(x,y-90,t,1.15)}
   else if(!big){const ask=near&&(wide&&wanted(g)||g.keys>0);wide&&(wanted(g)||!g.keys)?ghost(x,y-98,.78,ask?.65+.3*sin(t*4):.35,t):(c.save(),c.globalAlpha=ask?.75+.25*sin(t*4):.4,ring(x,y-80,15,true),ring(x,y-80,15,false),c.restore())}
 }
+// The hole high above: only its light can be seen, a beam with snow in it and a bright patch on the floor. The core goes up there.
+function skylight(g,p,x,y,t,glory){
+  const ask=wanted(g),s=glory?glory.t:-1,H=560,k=.8+.08*sin(t*.7)+(ask?.25+.2*sin(t*4):0)
+  c.save();c.globalCompositeOperation='lighter'
+  for(const [w,a] of [[1,.13],[.72,.12],[.44,.12]]){const f=c.createLinearGradient(0,y,0,y-H);f.addColorStop(0,'rgba(178,226,240,'+a*k+')');f.addColorStop(.6,'rgba(150,208,228,'+a*k*.7+')');f.addColorStop(1,'rgba(150,208,228,0)')
+    path([[x-54*w,y],[x-40*w,y-H],[x+40*w,y-H],[x+54*w,y]]);c.fillStyle=f;c.fill();c.beginPath();c.ellipse(x,y,54*w,27*w,0,0,Math.PI);c.fill()}
+  c.restore()
+  glow(x,y,74,38,'#bfeaf6',.62*k);glow(x,y,150,74,'#7fc4da',.2*k)
+  for(let i=0;i<16;i++){const u=fraction(t*(.05+.04*scatter(i))+scatter(i+31)),a=scatter(i+7)*tau+t*.3,q=(.2+.75*scatter(i+3))*46;c.globalAlpha=.75*Math.min(1,(1-u)*6)*Math.min(1,u*5);oval(x+q*cos(a),y+q*.5*sin(a)-H*.8*(1-u),1.7,1.7,'#eafaff')}
+  c.globalAlpha=1
+  if(s>=0&&s<4){const u=soft(since(s,.5,2.7));c.globalAlpha=1-since(u,.72,.28);if(c.globalAlpha>0)crystal(x+26*(1-u),y-64-330*u,t,.98);c.globalAlpha=1}
+  if(s<0){const n=ask?.7+.3*sin(t*4):.42;ghost(x,y-66,1.05,n,t);oval(x,y,50,25,null,ask?'#ffcf86':'#ffcf8670',2.4)}
+}
 function luke(g,p,x,y,t,glory){ // the hatch in the floor that takes the big core
+  if(g.level.frost)return skylight(g,p,x,y,t,glory)
   const s=glory?glory.t:g.result==='win'?9:-1,n=s<.45?0:s<.8?1:s<1.15?2:3,ask=wanted(g)
   glow(x,y,96,52,'#000308',.8,'source-over');led('o',x,y,57,n?gold:'#ff9a2e',5,t,n?1.2:ask?.8+.4*sin(t*4):.5)
   part('riegel'+n,x,y,.36,2.4,1.2);if(!n&&s<0)ghost(x,y-60,1.05,ask?.65+.3*sin(t*4):.4,t)
@@ -1159,7 +1211,8 @@ function luke(g,p,x,y,t,glory){ // the hatch in the floor that takes the big cor
 function bigplace(g,far){
   const c=g.core,k=c.at??c.flap
   if(c.by){const [x,y]=iso(c.by.x,c.by.y);return [x+56,y-64,.98,c.by.x+.3,c.by.y+.3]}
-  const [x,y]=iso(k%32,k>>5);return c.at!==null?[x,y-56,1.22,k%32+.1,(k>>5)+.1]:[x,y-110,.92,k%32+.2,(k>>5)+.2]
+  const [x,y]=iso(k%32,k>>5);if(c.at!==null&&mouth(g,{x:k%32,y:k>>5})){const [u,v]=iso(k%32-.52,k>>5);return [u,v-59,.74,k%32-.4,(k>>5)+.1]}
+  return c.at!==null?[x,y-56,1.22,k%32+.1,(k>>5)+.1]:[x,y-110,.92,k%32+.2,(k>>5)+.2]
 }
 // Everybody near looks at it, through walls too: a wave to where it reaches and a thread to every head that has turned.
 function pulls(g,t,high){
@@ -1238,6 +1291,13 @@ function lines(g,t){
   }
 }
 // The bolt is open: warm light out of the floor. Nobody is pulled away here.
+// Mission 20: no rays and no sparks, it just gets warm. The light creeps out over the floor.
+function homely(g,{t}){
+  const m=aimed(g),[x,y]=iso(m.x-.4,m.y),on=soft(since(t,.4,2.6)),v=.94+.06*sin(t*7)*sin(t*2.3)
+  c.save();c.globalCompositeOperation='lighter'
+  glow(x+20,y+4,150+520*on,80+280*on,'#ff9a3c',.34*v);glow(x,y-50,90+60*on,80+50*on,'#ffc978',.5*v)
+  c.restore()
+}
 function unlocked(g,{t,end},view){
   const m=aimed(g),big='levers gate hatch'.includes(goal(g.level)),[x,y0]=iso(m.x,m.y),y=y0-(big?34:8),on=since(t,big?.6:.9,.5)*(1-.55*since(t,end+.2,1)),r=big?58:36
   if(on>0){
@@ -1251,8 +1311,49 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
+const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[10,15],[8.6,15.2],[7.4,18],[7.3,21.2],[6.2,21.6]],shelves:[[3.5,14.5],[6.5,14.5],[7.5,6.5]],table:[10,21],bed:[2.95,21.75],cans:[[8,3],[6,15]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
 const FIELD=84.85 // pixels of one unit of the models
+const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
+// A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
+function model(name,a,b,wide,high,up=0,flip=false){
+  if(!loaded(name))return
+  const [x,y]=iso(a,b),r=wide*FIELD/2
+  c.save();c.translate(x,y-high*73.48-up);if(flip)c.scale(-1,1);c.drawImage(images[name],-r,-r,2*r,2*r);c.restore()
+}
+// Mission 18: a pair of gloves on a warm pipe. It goes dark when the core is taken, and when the light is back they are gone.
+function gloves(g,[a,b],s){
+  const k=frozen(g);if(k>=1)s.gone=true
+  model('leine0',a,b,1.6,.7);if(!s.gone){const was=c.globalAlpha;c.globalAlpha=was*(1-k);model('leine1',a,b,1.6,.7);c.globalAlpha=was}
+}
+function mug(g,[a,b],t){ // it steams as long as it is warm
+  model('becher',a,b,.84,.11,72)
+  const [x,y]=iso(a,b),k=1-frozen(g)
+  if(k>.05)for(let i=0;i<5;i++){const u=fraction(t*.3+i/5);glow(x+8*sin(t*1.3+i*2+u*4)*u,y-92-58*u,13+17*u,17+18*u,'#f2fafc',.95*k*Math.sin(u*Math.PI),'source-over')}
+}
+// Mission 20: a tin that rolls away from whoever flies past.
+function roll(g,s,dt,kick){
+  const free=(x,y)=>{const t=at(g.level,Math.round(x),Math.round(y));return t!==' '&&!solid(g,Math.round(x),Math.round(y))}
+  for(const d of [g.player,g.other?.drone]){
+    if(!d||s.v>.6)continue
+    const dx=s.x-d.x,dy=s.y-d.y,l=Math.hypot(dx,dy);if(l>.62)continue
+    const along=Math.abs(dx)>Math.abs(dy),way=along?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1]
+    const ways=[way,[-way[1],way[0]],[way[1],-way[0]]].filter(([a,b])=>free(s.x+a*.9,s.y+b*.9));if(!ways.length)continue
+    s.d=ways[0];s.v=3.4;s.lies=true;kick?.()
+  }
+  if(!s.v)return
+  const nx=s.x+s.d[0]*s.v*dt,ny=s.y+s.d[1]*s.v*dt
+  if(free(nx+s.d[0]*.3,ny+s.d[1]*.3)){s.x=nx;s.y=ny;s.turn+=s.v*dt/.052/tau*5*.25}else{s.d=[-s.d[0],-s.d[1]];s.v*=.35;kick?.()}
+  s.v=Math.max(0,s.v-dt*2.3)
+}
+function tin(s){
+  const [x,y]=iso(s.x,s.y);glow(x,y+2,15,8,'#000308',.7,'source-over')
+  model('dose'+(s.lies?1+((Math.floor(s.turn)%5)+5)%5:0),s.x,s.y,.6,.06,0,!!s.d?.[1])
+}
+// Where it is dark until the big core has been near: rooms keep the light it brought.
+function warmth(g,s){
+  const q=loose(g)||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null)
+  if(q)for(const p of g.objects)if(Math.hypot(p.x-q.x,p.y-q.y)<3.6)s.add(p.y*32+p.x)
+}
 // Mission 14: a knitted hat that flies with the wind as far as it can and lies still without it, and a scarf on a pipe that shows whether
 // it blows. Nobody can touch them, nobody has to.
 function hat(g,[x0,y0],s,dt,t){
@@ -1428,6 +1529,7 @@ function workshop([a0,b0],s,t){
 // it, the cores go first, the floor answers in waves, and with the last chord it is through.
 // It leaves by the gate and never upwards: nobody has picked it up yet (that is what the films tell).
 // t: seconds, end: when the last chord falls, size 2 or 3.
+let riser=null // of two drones only the one that carries the big core goes up
 let lift=0,pull={k:1,back:0,x:0,shut:false} // k: size, back: fields away from the gate, x: sideways into the opening
 const since=(t,a,d)=>clamp((t-a)/d,0,1),soft=u=>u*u*(3-2*u)
 const blows=({end,size})=>size>2?[.6,1.8,3,4.2,end]:[.6,1.8,end]
@@ -1583,10 +1685,11 @@ export class View {
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
     this.floor=buildFloor(g,this.bounds,edit,quick)
     if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
+    if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k).catch(()=>{}))
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={hat:{},scarf:{}};this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set()};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1641,9 +1744,9 @@ export class View {
   }
   cheer(glory){ // close to the thief first, then the whole station
     this.glory=glory
-    if(!glory){lift=0;pull={k:1,back:0,x:0,shut:false};return}
+    if(!glory){lift=0;riser=null;pull={k:1,back:0,x:0,shut:false};return}
     const aim=aimed(this.game)
-    if(aim){if(glory.t<glory.end-.05)this.look(aim,this.natural*1.35);else this.shot=null;return}
+    if(aim){if(glory.t<glory.end-.05){this.look(aim,this.natural*1.35);if(riser)this.shot.y-=lift*.62}else this.shot=null;return}
     if(glory.t<glory.end-.05){this.look(this.game.player,this.natural*1.5);this.shot.x+=lift*.2;this.shot.y-=lift*.3}
     else{const {left,top,w,h}=this.bounds;this.following=false;this.shot={x:left+w/2,y:top+h/2-30,scale:clamp(this.base*.95,...this.range)}}
   }
@@ -1761,7 +1864,16 @@ export class View {
       if(k>0){glow(x,y,150,72,'#ffab55',.42*k);glow(x+24,y-12,86,30,'#ffcf90',.35*k)}
     }
     if(this.props.bed)bedding(this.props.bed)
-    if(this.rime&&!this.edit){melt(this.rime,g,dt);c.drawImage(this.rime.a,left,top,w,h)}
+    if(this.rime&&!this.edit){
+      const cold=g.ice===undefined?1:frozen(g);if(g.ice===undefined)melt(this.rime,g,dt)
+      if(this.glory&&goal(g.level)==='home')this.thaw=Math.min(1,this.thaw+dt*.45) // the core is home: it gets warm everywhere
+      c.globalAlpha=cold*(1-this.thaw);if(c.globalAlpha>0)c.drawImage(this.rime.a,left,top,w,h);c.globalAlpha=1
+    }
+    if(g.ice!==undefined&&!this.edit&&g.ice>0){ // the lamps go out from the place of the core outwards
+      const [a,b]=iso(...(q=>[q.x,q.y])(g.objects.find(p=>p.t==='M'))),n=frozen(g),R=300+1500*n,f=c.createRadialGradient(a,b,0,a,b,R);f.addColorStop(0,'rgba(1,7,14,'+.62*n+')');f.addColorStop(.75,'rgba(1,7,14,'+.55*n+')');f.addColorStop(1,'rgba(1,7,14,0)')
+      c.fillStyle=f;c.fillRect(left-3000,top-3000,w+6000,h+6000)
+    }
+    if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
@@ -1784,6 +1896,7 @@ export class View {
       for(const k of this.mail||[])if(!g.post.includes(k)){const p=lying(g,k.at);flying.push({x:p.x,y:p.y,u:0,key:true,tube:true,drone:g.player})}
       this.mail=[...g.post]
     }
+    if(this.glory&&g.level.frost){const u=soft(since(this.glory.t,.5,2.7));lift=330*u+.001;riser=g.core.by||g.player;pull={...pull,k:1-since(u,.72,.28)}} // whoever carries it goes up with it, into the light
     const items=g.objects.filter(p=>'#B*EDPGFkOI=^YVh<>vuQRMUK'.includes(p.t)||p.t==='W'&&g.empty)
     if(goal(g.level)==='levers'){const [x,y]=middle(g.level);items.push({t:'shaft',x,y})}
     if(g.core&&!(this.glory&&goal(g.level)==='hatch')){
@@ -1797,6 +1910,9 @@ export class View {
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
+    if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
+    for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
+    if(this.props.cans&&!this.edit)for(const s of this.loose.cans){roll(g,s,dt,()=>{this.kicked=s});items.push({t:'can',s,x:s.x,y:s.y-.1})}
     const o=g.other?.drone,close=o?Math.max(0,.8-Math.hypot(o.x-g.player.x,o.y-g.player.y)):0 // side by side on one field
     if(g.player.t==='S')items.push({...g.player,drone:g.player,y:g.player.y+pull.back})
     if(o)items.push({...o,drone:o,x:o.x-close*.75,y:o.y+pull.back+close*.1})
@@ -1812,6 +1928,9 @@ export class View {
       }else if(p.t==='k'){
         if(!g.found.has(p.y*32+p.x)){oval(x,y,21,10,'#00060a90');led('o',x,y,20,yellow,p.x,t,.8);keycore(x,y-36+4*sin(t*2.3+x),t,1.3);flare(x,y-60+4*sin(t*2.3+x),yellow,.4)}
       }else if(p.t==='F')socket(g,p,x,y,t)
+      else if(p.t==='gloves')gloves(g,this.props.gloves,this.loose.gloves)
+      else if(p.t==='shelf'){if(show.some(hides(...iso(p.x-.5,p.y-.5))))c.globalAlpha=.42;model('bord',p.x,p.y,1.6,.55);c.globalAlpha=1}
+      else if(p.t==='can')tin(p.s)
       else if(p.t==='hat')cap(x,y,this.loose.hat,t)
       else if(p.t==='scarf')scarf(g,this.props.scarf,this.loose.scarf,t,dt)
       else if(p.t==='shaft')shaft(g,t,this.glory)
@@ -1828,9 +1947,11 @@ export class View {
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
           show.some(hides(x,y))||!!this.rooms?.some(hides(x,y))
         if(covered)c.globalAlpha=.42
-        if(p.t==='Y'){part('glas',x,y);if(this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
+        if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
         else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
-        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
+        else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)
+        else if(p.t==='B'&&this.props.table&&p.x===this.props.table[0]&&p.y===this.props.table[1])model('tisch',p.x,p.y+.1,1.8,.3)
+        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1
@@ -1838,6 +1959,9 @@ export class View {
       }
     }
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
+    if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
+      for(const b of g.guards)if(at(g.level,b.x,b.y+1)==='Y'&&!b.asleep){const [x,y]=iso(b.cx,b.cy);glow(x,y-22,34,30,red,.45)}
+    }
     if(g.fans){
       if(this.panes)for(const b of g.guards){ // behind white glass only a red spot is left of them
         const k=Math.round(b.cy)*32+Math.round(b.cx),v=Math.max(0,...[k+1,k+32,k+33].map(n=>this.panes.k.get(n)||0));if(v>.1&&!b.asleep){const [x,y]=iso(b.cx,b.cy);glow(x,y-22,34,30,red,.5*v)}
@@ -1859,7 +1983,7 @@ export class View {
         line([[a,d],iso(b.x+b.dx*(b.length||.75),b.y+b.dy*(b.length||.75))],gold,3)
       }
     }
-    if(this.glory)aimed(g)?unlocked(g,this.glory,this):triumph(g,this.glory,this)
+    if(this.glory)aimed(g)?g.level.frost||(this.props.bed?homely(g,this.glory):unlocked(g,this.glory,this)):triumph(g,this.glory,this)
     const q=this.hover
     if(q&&g.level.rows[q.y]?.[q.x]&&(this.edit||!solid(g,q.x,q.y))){
       diamond(...iso(q.x,q.y),58,'#c7fcff30',this.edit?gold:cyan,2.5)
@@ -1878,7 +2002,7 @@ export class View {
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
         const k=Math.min(1,...lit.map(([a,b])=>Math.max(.12,(Math.hypot(a-x-30*sign,(b-y)*1.5)-30)/90))) // whoever stands before a lamp keeps the own colours
-        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k)
+        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
       }
     }
     const missing=this.edit||!(g.switches.size||this.locked>t)||g.open?[]:g.objects.filter(p=>p.t==='A'&&!g.switches.has(p.y*32+p.x))
