@@ -9,7 +9,7 @@ Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik
 19, 20  The flight score itself, whose room opens. A cheerful march and a waltz were turned down: too far from the theme, and Christmas.
     We are on a station in space: wide fifths, low brass, the pulse. No bells, no choir, no pure F major.
 19  Two switches are needed to get on, only they open the music. That a guard follows is no reason to be glad, nothing reacts to it.
-    `m19` empty station (9 to 16 s), `m19eins` joins after the first switch (29 to 42 s), `m19zwei` takes over after the second and
+    `m19` empty station (9 to 16 s), `m19eins` (cello, or `m19einshorn`) joins after the first switch (29 to 42 s), `m19zwei` takes over after the second and
     begins with the whole theme (14 to 21 s are left, the theme lasts 11.4).
 20  `m20` far away (21 to 56 s), `m20halb` joins half way (10 to 25 s), `m20nah` takes over close to the stove (16 to 32 s),
     `m20da` once when the core is back in its place.
@@ -155,23 +155,22 @@ def full(S):
 
 def m19():
     ch = [C[c] for c in WAY]; o.begin(o.OUT, 84, 24)
-    # alone in the empty station: only the beginnings of the theme, long pauses, a horn far away
+    # alone in the empty station: only the beginnings of the theme, long pauses, a horn far away. In bar 4 the piano strikes e and f
+    # together, a mistake at first: it sounds slightly broken, the author likes the tension. It stays.
     pia = T('m19', 0, -18, -.12, .85); kb = T('m19', 43, -22, 0, .3); far = T('m19', 60, -27, .3, 1)
-    vio = T('m19eins', 49, -21, 0, .8); cel = T('m19eins', 42, -18, .16, .6); horn = T('m19eins', 60, -21, -.25, .8); ost = T('m19eins', 48, -25, -.1, .3); taik = T('m19eins', 116, -21, 0, .8)
+    # after the first switch one voice more and nothing else (asked for). The piano breaks off, the other one ends its sentence
+    cel = T('m19eins', 42, -18, .16, .6); horn = T('m19einshorn', 60, -18, .2, .75)
     for h in (0, 12):
         pia.line(h, A[:3], 0, 74); pia.line(h + 2, A[6:9], 0, 74); pia.line(h + 4, A[:6], 0, 70)
         pia.line(h + 8, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 56)
         far.line(h + 6, CALL[:2], 3, 70); far.line(h + 10, [(1, 5.5, 55)], 0, 58)
-        horn.line(h, RISE, 0, 78); cel.line(h + 4, AB, -12, 82); cel.line(h + 8, B2, -12, 92)
-    for i, (R, V) in enumerate(ch):
-        b = i * 4; r = low(R)
-        kb.n(b, 3.95, R, 62)
-        for p in V: vio.n(b, 4.05, p, 66)
-        for k in range(8): ost.n(b + k / 2, .42, r + (7 if k in (3, 6) else 0), 80 if k in (0, 3, 6) else 56)
-        taik.n(b, .5, 38, 100); taik.n(b + 2.75, .4, 45, 62)
+        for x in (cel, horn):
+            x.line(h, A[3:6], -12, 84); x.line(h, AB[4:] if h else [(12, 3.6, 67)], -12, 78); x.line(h + 4, A[6:], -12, 90)
+            x.line(h + 8, B2 if h else [(0, 3, 69), (3, 1, 72), (4, 3.6, 74), (8, 3.6, 70), (12, 3.6, 64)], -12, 84)
+    for i, (R, V) in enumerate(ch): kb.n(i * 4, 3.95, R, 62)
     breathe(cel, horn, far)
-    fx = {pia: piano, kb: soft(1470, .9), far: horn_section(far), vio: strings, cel: cello(cel, 12), horn: horn_section(horn), ost: section(ost, 'bow', .85, 2700), taik: drum(taik)}
-    o.mix({'m19': .62, 'm19eins': .6}, fx, [c[0] for c in ch], (-24, -27))
+    fx = {pia: piano, kb: soft(1470, .9), far: horn_section(far), cel: cello(cel, 12), horn: horn_section(horn)}
+    o.mix({'m19': .62, 'm19eins': .5, 'm19einshorn': .5}, fx, [c[0] for c in ch], (-24, -27))
     o.begin(o.OUT, 84, 24)
     o.mix({'m19zwei': .52}, full('m19zwei'), [c[0] for c in ch], (-28, -28))
 
