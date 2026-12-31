@@ -204,14 +204,15 @@ def m19():
     o.mix({'m19': .6, 'm19einshorn': .5}, {**a.fx, **d.fx}, ROOTS, (-24, -38))
     o.begin(o.OUT, 84, 24); render({'m19eins': .6}, {}, None, lambda *_: puls(ROOTS), (-90, -27))
     # only one switch is missing: everything goes on as it is, piano, pulse and horn, and the strings and drums join them (asked for: no
-    # other instruments all at once). It can come in at any bar, so every four bars have a tune and the same drive. No brass of its own.
+    # other instruments all at once). It can come in at any bar, so every four bars have a tune and the same drive. No brass of its own. The strings stay behind piano and
+    # horn (asked for), what one notices are the drums.
     S = 'm19zwei'; o.begin(o.OUT, 84, 24); b = Band(S)
-    vio = b.add('violins', -18, -.3, .7, cut=4800); vla = b.add('violas', -20, .12, .6); cel = b.add('celli', -21, .25, .55); bas = b.add('bass', -17, 0, .3)
-    ost = b.add('celli_spic', -22, .15, .35); ost2 = b.add('bass_spic', -22, 0, .3); ost3 = b.add('violas_spic', -23, -.15, .4); taik = b.synth(116, -18, 0, .65, drum)
+    vio = b.add('violins', -26, -.3, .95, cut=3800); vla = b.add('violas', -28, .12, .85, cut=3000); cel = b.add('celli', -28, .25, .75, cut=2600); bas = b.add('bass', -20, 0, .3)
+    ost = b.add('celli_spic', -26, .15, .45); ost2 = b.add('bass_spic', -25, 0, .35); ost3 = b.add('violas_spic', -28, -.15, .5); taik = b.synth(116, -18, 0, .65, drum)
     for h in (0, 12):
-        vio.line(h, A, 0, 92); vla.line(h, A, -12, 84)
-        vio.line(h + 4, A, 0, 96); vla.line(h + 4, AB, 0, 78); cel.line(h + 4, AB, -12, 84)
-        vio.line(h + 8, B2, 0, 98); cel.line(h + 8, B2, -12, 88)
+        vio.line(h, A, 0, 80)
+        vio.line(h + 4, A, 0, 82); vla.line(h + 4, AB, 0, 78); cel.line(h + 4, AB, -12, 84)
+        vio.line(h + 8, B2, 0, 84); cel.line(h + 8, B2, -12, 88)
     for i, c in enumerate(WAY):
         R, lo, mi, hi = PARTS[c]; at = i * 4; bas.n(at, 4, R, 92)
         if i % 12 < 4: cel.n(at, 4, lo, 80)
