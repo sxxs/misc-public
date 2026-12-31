@@ -5,6 +5,8 @@ kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stan
 ../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
+kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
+along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -247,5 +249,84 @@ def fest(oo): # what the simulation has reached becomes the shape. Gives plain c
         for m in o.modifiers: m.show_viewport = True
         k = bpy.data.objects.new('grob', me.copy()); sc.collection.objects.link(k); EXTRA.add(k); grob.append(k)
     return grob
+def blech():
+    return dict(BLAU=mat((.060, .092, .100), .15, .46, fleck=(.030, .040, .042), scale=5, rau=.15), KUPFER=mat((.42, .165, .065), .85, .36, fleck=(.20, .085, .045), scale=7, rau=.1), GELB=mat((.52, .26, .035), .2, .42, fleck=(.30, .13, .03), scale=8),
+        EISEN=mat((.16, .18, .19), .8, .42, fleck=(.10, .06, .04), scale=9), RUSS=mat((.012, .010, .009), 0, .9), DOSE=mat((.52, .55, .54), .8, .34, fleck=(.30, .26, .20), scale=11, rau=.06), HOLZ=mat((.25, .135, .06), 0, .68, fleck=(.13, .07, .035), scale=5, rau=.4),
+        ROT=mat((.40, .035, .02), 0, .55, fleck=(.27, .03, .02), scale=9), OLIV=mat((.17, .19, .07), 0, .6, fleck=(.11, .12, .05), scale=9), CREME=mat((.70, .60, .42), 0, .6, fleck=(.52, .42, .27), scale=9))
+def kessel():
+    # 0,0,0 is the middle of its field on the floor. The round opening looks along x: the place of the core is the field before it.
+    neu(); M = blech(); X = .36; Z = .80; r = .37
+    def dreh(profil, m, seg=96): # a profile (radius, x) round the axis of the opening
+        P = [[(X + b, a * math.cos(w), Z + a * math.sin(w)) for a, b in profil] for w in (i * 2 * math.pi / seg for i in range(seg + 1))]; return put(flaeche('d', P, None), m) if False else flaeche('d', P, m)
+    kasten((-.02, 0, .06), (.92, 1.02, .12), M['RUSS'], r=.02)
+    kasten((-.08, 0, .28), (.80, .96, .34), M['BLAU'], r=.03); kasten((-.08, 0, 1.30), (.80, .96, .26), M['BLAU'], r=.03); kasten((-.44, 0, .8), (.08, .96, 1.2), M['BLAU'], r=.02)
+    for y in (-.445, .445): kasten((-.08, y, .8), (.80, .07, 1.1), M['BLAU'], r=.02)
+    kasten((-.40, 0, .8), (.02, .84, .9), M['RUSS'])
+    # the front plate with its round hole: rings from the corners of a square to the circle
+    P = []
+    for i in range(97):
+        w = i / 96 * 2 * math.pi; c, s_ = math.cos(w), math.sin(w); k = min(.48 / max(abs(c), 1e-6), .50 / max(abs(s_), 1e-6)); P.append([(X - .03, k * c, Z + k * s_), (X, k * c, Z + k * s_), (X, r * c, Z + r * s_), (X - .30, (r + .02) * c, Z + (r + .02) * s_)])
+    flaeche('front', P, M['BLAU']); dreh([(r + .02, -.05), (r + .05, -.45), (0, -.5)], M['RUSS'])
+    dreh([(r - .015, .0), (r - .015, .05), (r + .01, .075), (r + .06, .075), (r + .095, .045), (r + .10, 0), (r - .015, 0)], M['KUPFER'])
+    for i in range(14): w = (i + .5) * math.pi / 7; rund((X + .078, (r + .04) * math.cos(w), Z + (r + .04) * math.sin(w)), (.014, .017, .017), M['EISEN'], 1)
+    for z in (.37, 1.24): kasten((X + .012, 0, z), (.03, .97, .035), M['GELB'], r=.006)
+    for y in (-.42, .42):
+        for z in (.18, .30, 1.31, 1.39): rund((X + .005, y, z), (.012, .016, .016), M['EISEN'], 1)
+    kasten((X + .02, .02, .235), (.05, .36, .17), M['RUSS'], r=.012); kasten((X + .05, .02, .22), (.02, .30, .13), M['GELB'], (0, -.18, 0), .008) # the small flap below
+    ring((X + .07, -.33, .24), .062, .010, M['GELB'], (0, math.pi / 2, 0)); [kasten((X + .07, -.33, .24), (.010, .115, .012), M['GELB'], (a, 0, 0), .003) for a in (0, math.pi / 3, 2 * math.pi / 3)]
+    kasten((-.08, 0, 1.45), (.62, .74, .07), M['RUSS'], r=.02)
+    for x, y, q, h in ((-.12, 0, .11, 2.06), (-.16, .27, .06, 1.86), (-.16, -.27, .06, 1.86)): # the pipes, warm: something may hang over them
+        rohr((x, y, 1.45), (x, y, h), q, M['KUPFER'] if q < .1 else M['EISEN']); ring((x, y, 1.50), q + .012, .018, M['EISEN']); ring((x, y, h - .06), q + .010, .015, M['EISEN'])
+    rohr((-.16, .27, 1.86), (-.16, -.27, 1.86), .06, M['KUPFER']); [rund((-.16, y, 1.86), (.066, .066, .066), M['KUPFER'], 1) for y in (-.27, .27)]
+    draussen(); kamera(3, (0, 0, 1)); bild('kessel')
+def finger(M, wo, rot, spiegel=1): # an old leather glove, hanging with the fingers down
+    e = leer(wo, rot); L = mat((.20, .092, .042), 0, .62, fleck=(.11, .048, .022), scale=16, rau=.35); N = mat((.36, .22, .12), 0, .8)
+    rund((0, 0, -.16), (.058, .028, .075), L, .8, to=e); rohr((0, 0, -.02), (0, 0, -.13), .062, L, e, .045); ring((0, 0, -.022), .058, .010, N, to=e)
+    for i, (x, l, a) in enumerate(((-.043, .085, -.10), (-.015, .105, -.03), (.014, .10, .05), (.042, .075, .14))):
+        a = a * spiegel; x = x * spiegel; q = Vector((x, 0, -.215)); z = q + Vector((math.sin(a) * l, .012 + .006 * i, -math.cos(a) * l)); rohr(q, z, .0165, L, e, .0145); rund(z, (.0148, .0148, .0165), L, 1, to=e); rund(q, (.017, .017, .02), L, 1, to=e)
+    a = Vector((.050 * -spiegel, .004, -.135)); b = a + Vector((.040 * -spiegel, .012, -.062)); rohr(a, b, .019, L, e, .015); rund(b, (.0155, .0155, .018), L, 1, to=e)
+def leine():
+    for n in (0, 1): # 0,0,0: the foot of a wall that looks along -y
+        neu(); M = blech(); H = .94
+        rohr((-.62, -.11, H), (.62, -.11, H), .034, M['KUPFER'])
+        for x in (-.5, .5): kasten((x, -.05, H), (.05, .12, .05), M['EISEN'], r=.01); ring((x, -.11, H), .040, .012, M['EISEN'], (0, math.pi / 2, 0))
+        for x, a in ((-.13, -.06), (.15, .09)):
+            kasten((x, -.155, H - .012), (.020, .022, .085), M['HOLZ'], (.05, a, 0), .004); ring((x, -.155, H + .0), .013, .004, M['EISEN'], (math.pi / 2, 0, 0))
+            if n: finger(M, (x, -.165, H - .03), (.03, a, .25 * (1 if x > 0 else -1)), 1 if x > 0 else -1)
+        draussen(); licht((-1.2, -1.6, 1.0), 14, .8, (1, .70, .42), (0, 0, .7)); kamera(1.6, (0, 0, .7)); bild(f'leine{n}')
+def tasse(M, p, dreh=0, voll=True):
+    b = leer(p, (0, 0, dreh)); rohr((0, 0, .002), (0, 0, .135), .062, M['DOSE'], b, .068, 48); rohr((0, 0, .118), (0, 0, .1362), .058, mat((.03, .014, .007), 0, .25) if voll else M['RUSS'], b, seg=48); ring((0, 0, .136), .067, .0055, M['DOSE'], to=b); ring((.082, 0, .07), .036, .008, M['DOSE'], (math.pi / 2, 0, 0), b)
+def becher(): # stands on something: 0,0,0 is what it stands on
+    neu(); M = blech(); tasse(M, (0, 0, 0), .4); draussen(); licht((-1.2, -1.2, 1), 10, .8, (1, .70, .42), (0, 0, .1)); kamera(.6, (0, 0, .08)); bild('becher')
+def tin(M, p, h=.13, r=.052, was='ROT', to=None, rot=(0, 0, 0)):
+    e = leer(p, rot, to); rohr((0, 0, 0), (0, 0, h), r, M['DOSE'], e, seg=40); rohr((0, 0, h * .14), (0, 0, h * .86), r + .0015, M[was], e, seg=40); [ring((0, 0, z), r + .001, .0045, M['DOSE'], to=e) for z in (.003, h - .003)]; rohr((0, 0, h - .004), (0, 0, h - .001), r - .008, M['EISEN'], e, seg=40)
+    return e
+def bord(): # a shelf on a wall that looks along -y, not many tins are left
+    neu(); M = blech(); R = random.Random(3)
+    for z in (.36, .72):
+        kasten((0, -.10, z), (.92, .20, .030), M['HOLZ'], r=.006)
+        for x in (-.36, .36): kasten((x, -.09, z - .045), (.025, .16, .06), M['EISEN'], r=.005)
+    for z, liste in ((.375, ((-.36, 'ROT', .13), (-.24, 'ROT', .13), (-.10, 'CREME', .10), (.30, 'OLIV', .15))), (.735, ((-.33, 'OLIV', .15), (-.20, 'OLIV', .15), (.02, 'ROT', .13), (.02, 'CREME', .10), (.33, 'CREME', .10)))):
+        oben = {}
+        for x, w, h in liste: q = oben.get(x, 0); tin(M, (x + R.uniform(-.008, .008), -.10 + R.uniform(-.02, .02), z + q), h, .052, w, rot=(0, 0, R.uniform(0, 6))); oben[x] = q + h + .002
+    tin(M, (.17, -.10, .375 + .052), .13, .052, 'ROT', rot=(0, math.pi / 2, .5)) # one has fallen over
+    draussen(); kamera(1.6, (0, 0, .55)); bild('bord')
+def tisch(): # laid for one
+    neu(); M = blech(); H = .44
+    kasten((0, 0, H), (.74, .60, .035), M['HOLZ'], (0, 0, .06), .008)
+    for x in (-.31, .31):
+        for y in (-.24, .24): rohr((x, y, 0), (x * .95, y * .95, H), .020, M['EISEN'], seg=16)
+    kasten((0, .24, .16), (.60, .02, .025), M['EISEN'], (0, 0, .06), .004)
+    rohr((-.04, -.10, H + .018), (-.04, -.10, H + .034), .095, M['DOSE'], None, .135, 64); rohr((-.04, -.10, H + .0335), (-.04, -.10, H + .0348), .118, M['EISEN'], seg=64); ring((-.04, -.10, H + .034), .134, .005, M['DOSE'])
+    l = leer((.17, -.13, H + .024), (0, 0, 1.45)); rund((.075, 0, .004), (.030, .021, .006), M['DOSE'], 1, to=l); rohr((.05, 0, .004), (-.085, 0, .004), .0055, M['DOSE'], l, seg=12)
+    tasse(M, (.20, .12, H + .018), 2.2); tin(M, (-.22, .15, H + .018), .13, .052, 'ROT', rot=(0, 0, 1)); tin(M, (-.10, .19, H + .018), .06, .052, 'CREME')
+    e = leer((-.05, -.50, 0)); rohr((0, 0, .26), (0, 0, .295), .145, M['HOLZ'], e, seg=48); [rohr((.12 * math.cos(a), .12 * math.sin(a), 0), (.075 * math.cos(a), .075 * math.sin(a), .26), .013, M['EISEN'], e, seg=12) for a in (.5, 2.6, 4.7)] # one stool
+    draussen(); licht((-1.4, -1.4, 1.6), 12, .8, (1, .72, .45), (0, 0, .4)); kamera(1.8, (0, -.1, .3)); bild('tisch')
+def dose(): # rolls along x or y: 0 stands, 1 to 5 lie, a fifth of a turn each
+    for n in range(6):
+        neu(); M = blech()
+        if n: tin(M, (0, .065, .052), .13, .052, 'ROT', rot=(math.pi / 2, 0, 0)).rotation_euler = (math.pi / 2, (n - 1) * 2 * math.pi / 5, 0); kasten((0, 0, 0), (.001, .001, .001), M['ROT'])
+        else: tin(M, (0, 0, 0), .13, .052, 'ROT')
+        draussen(); kamera(.6, (0, 0, .06)); bild(f'dose{n}')
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

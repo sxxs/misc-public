@@ -114,6 +114,13 @@ export const scenes={
     text:'Flieg auf einen Hebel und bleib dort. Werden beide zugleich gehalten, füllt sich der Ring. Lässt du los, ist er leer. Rot heißt: Eine Wache sieht hin.'},
   blick:{name:'Blickkontakt',sign:'bot',met:m=>m.gaze,room:{...room('...5....','........','......4.','..L.....','S.......','.......*'),gaze:true,kin:[[3,0],[6,2]],cloak:false},from:120,do:[[38,go(2,3)],[88,go(0,5)],[240,go(7,5)]],end:440,pose:268,
     text:'Sehen sich zwei Wachen in die Augen, sehen sie nichts anderes mehr.'},
+  gross:{name:'Großer Kern',sign:'gem',met:m=>m.has('M'),room:{...room('....#...','.M..G...','.S..#..*','....#...'),cloak:false},do:[[60,g=>action(g,'use',32+1)],[200,g=>action(g,'use',32+1)],[270,go(7,2)]],end:430,pose:130,
+    hand:(s,n)=>[press(n,60,field(s,1,1)),press(n,200,field(s,1,1))],
+    text:'Tippe ihn an, dann trägst du ihn. Tippe auf einen leeren Platz, dann steckt er. Solange er steckt, sind alle Tore an seinen Kabeln offen.'},
+  hinsehen:{name:'Alle sehen hin',sign:'locate',met:m=>m.cold,room:{...room('........','M.S.....','########','...6....','........'),cloak:false},do:[[30,g=>action(g,'use',32)],[90,go(3,1)],[190,go(7,1)]],end:360,pose:170,
+    text:'Ist der große Kern in der Nähe, sehen die Wachen nur noch zu ihm, auch durch Wände. Hinter ihrem Rücken ist dann frei.'},
+  klappe:{name:'Breite Klappe',sign:'package-open',met:m=>m.has('Q'),room:{...room('.MS.....','........','###Q####','........','.....Z..'),cloak:false},do:[[20,g=>action(g,'use',1)],[70,g=>action(g,'use',2*32+3)],[190,g=>action(g,'swap')],[215,g=>action(g,'use',2*32+3)],[320,go(6,4)]],end:430,pose:180,
+    text:'Tippe sie an, und der große Kern liegt darin. Auf der anderen Seite holt ihn die zweite Drohne heraus.'},
   zwei:{name:'Zwei Drohnen',sign:'arrow-left-right',met:m=>m.two,room:{...room('......E','.S.....','.......','.......','..Z....'),cloak:false},do:[[30,go(6,0)],[190,g=>action(g,'swap')],[215,go(6,0)]],end:390,pose:175,
     hand:(s,n)=>[press(n,190,middle(s,'.tausch'))],
     prop:i=>'<div class="tausch">'+i('arrow-left-right')+'<span>Umschalten</span></div>',each(s,g,n){lit(s,'.tausch',n>188&&n<202)},
@@ -163,7 +170,7 @@ export const cards=[
   ['fliegen','Fliegen','So fliegst du',['fliegen']],
   ['verstecken','Verstecken','Versteck dich',['kiste','ecke','entdeckt']],
   ['tarnung','Tarnung','Kurz unsichtbar',['tarnung']],
-  ['raum','Im Raum','Dinge im Raum',['strom','schalter','koeder','pin','schluessel','ruecken','luefter','glas','nachsehen','rohr','hebel','blick','zwei']],
+  ['raum','Im Raum','Dinge im Raum',['strom','schalter','koeder','pin','schluessel','ruecken','luefter','glas','nachsehen','rohr','hebel','blick','gross','hinsehen','klappe','zwei']],
   ['tipps','Tipps','Gut zu wissen',['tipp','anruf','schwer','stand']],
   ['zuzweit','Zu zweit','Zu zweit spielen',['zuzweit','bauen']]
 ]

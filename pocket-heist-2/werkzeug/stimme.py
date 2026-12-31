@@ -5,7 +5,7 @@ render: Qwen3-TTS (Apache 2.0) clones vera.flac for every new line of ../briefin
         Qwen3-TTS-12Hz-1.7B-VoiceDesign from the description below, so she stays the same person.
 finish: makes a machine of her (WORLD vocoder: one pitch per syllable, sound held in short steps) and sends her through a radio. Writes ../klang/stimme/<id>.mp3 and the times into briefings.js. The mood of a briefing decides pitch, speed and pauses, its 'do' what else is heard in her room.
 check:  a speech recogniser writes down what it hears.
-NUR='s5 s7' limits finish to these briefings.
+NUR='s5 s7' limits render and finish to these briefings.
 """
 import hashlib, json, os, re, subprocess, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
@@ -17,7 +17,7 @@ VORLAGE = 'Guten Abend. Hier spricht Vera. Drei Datenkerne, zwei Drohnen, ein Au
 SPRICH = {'Replay': 'Riepläi'} # what the model is told to say
 modelle, W = sys.argv[1:3]; was = sys.argv[3:] or ['render', 'finish', 'check']; os.makedirs(W, exist_ok=True); os.makedirs(ZIEL, exist_ok=True)
 kopf, rest = open(DATEI).read().split('export default ', 1); B = json.loads(rest); sagt = lambda l: re.sub(r'\s*\*[^*]*\*', '', l['text']).strip() # what stands between two * is a sound, not a word
-ZEILEN = [l for b in B for l in b['lines'] if sagt(l)]
+NUR = os.environ.get('NUR', '').split(); ZEILEN = [l for b in B if not NUR or b['id'] in NUR for l in b['lines'] if sagt(l)]
 roh = lambda t: f'{W}/{hashlib.md5(t.encode()).hexdigest()[:10]}.wav'
 def laut(t):
     for a, b in SPRICH.items(): t = t.replace(a, b)
@@ -117,7 +117,7 @@ def fein(x, sr, art=''):
     return y / np.sqrt((y[np.abs(y) > .02 * np.abs(y).max()] ** 2).mean()) * .1
 def zeile(ta): return fein(*sf.read(roh(ta[0])), ta[1])
 if 'finish' in was:
-    NUR = os.environ.get('NUR', '').split(); C = [b for b in B if not NUR or b['id'] in NUR]
+    C = [b for b in B if not NUR or b['id'] in NUR]
     with ProcessPoolExecutor(4) as pool: PAAR = [(sagt(l), b.get('mood', '')) for b in C for l in b['lines'] if sagt(l)]; fertig = dict(zip(PAAR, pool.map(zeile, PAAR)))
     for b in C:
         teile, p = [], .3

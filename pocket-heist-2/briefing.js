@@ -27,7 +27,7 @@ export class Briefing{
     const all=this.level.rows.flatMap((row,y)=>[...row].map((t,x)=>({x,y,t})))
     if(Number.isInteger(see[0]))return {x:see[0],y:see[1]} // a field where no tile stands for it: the pane, the blankets
     if(see==='z')return all.filter(p=>isGuard(p.t))[this.guard]||all.find(p=>p.t==='S')
-    const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):see==='Q'?p.t==='W':see==='R'?this.level.backs?.some(b=>b[0]===p.x&&b[1]===p.y):p.t===see[0])
+    const hits=all.filter(p=>see[0]==='W'?isGuard(p.t):see[0]==='Q'&&all.some(p=>p.t==='W')?p.t==='W':see==='R'?this.level.backs?.some(b=>b[0]===p.x&&b[1]===p.y):p.t===see[0])
     return hits[see[1]??Math.floor(hits.length/2)]||this.call&&this.place||all.find(p=>p.t==='S')
   }
   // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
@@ -36,7 +36,7 @@ export class Briefing{
     this.call=true;this.asked=false
     const has=t=>this.level.rows.some(r=>r.includes(t))
     const second={12:'z',13:'l',14:'g',15:'p',16:'b'}[number(this.level)] // what is new there
-    const own=key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':''
+    const own=key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':key==='5'&&has('M')||key==='5'&&has('Q')?this.level.frost?'m':'n':''
     this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:key==='c'?'c3':'t9')
   }
   say(id){

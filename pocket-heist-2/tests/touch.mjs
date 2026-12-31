@@ -895,15 +895,19 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     assert.deepEqual(errors,[]);await page.context().close();console.log('post '+width+' ok')
   }
 }
-async function late(){ // missions 14 to 17: seen as a whole, telephone, hints, what Vera says once, the end without an exit
-  await Promise.all([[1180,820],[390,844]].map(async([w,h])=>{for(const n of [13,14,15,16]){
+async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, what Vera says once, the end without an exit
+  await Promise.all([[1180,820],[390,844]].map(async([w,h])=>{for(const n of [13,14,15,16,17]){
     const {page,see,until,errors,picture}=await open(w,h,n),game=(f,a)=>page.evaluate(f,a),said=()=>page.textContent('#toast .radio')
     await game(()=>{for(const k of ['r4','film3','r5'])localStorage.setItem('heist2.'+k,'true')})
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(500)
-    await page.tap('[data-id="dial-#"]');await page.waitForFunction(()=>window.heist().text?.includes('Ausführliche'));await page.keyboard.press('2')
-    const topic='t2'+'lgpb'[n-13],first=briefings.find(b=>b.id===topic).lines[0].text;await page.waitForFunction(t=>window.heist().text===t,first)
+    await page.tap('[data-id="dial-#"]');await page.waitForFunction(()=>window.heist().text?.includes('Ausführliche'));await page.keyboard.press(n===17?'5':'2')
+    const topic=n===17?'t5m':'t2'+'lgpb'[n-13],first=briefings.find(b=>b.id===topic).lines[0].text;await page.waitForFunction(t=>window.heist().text===t,first)
     await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await page.waitForTimeout(1500);await picture('mission-'+(n+1)+'-'+w)
-    assert.equal(await page.textContent('.exit span'),['Zum Ausgang','Zum Ausgang','Schlüssel in den Riegel stecken','Beide Hebel halten, bis der Ring voll ist'][n-13])
+    assert.equal(await page.textContent('.exit span'),['Zum Ausgang','Zum Ausgang','Schlüssel in den Riegel stecken','Beide Hebel halten, bis der Ring voll ist','Großen Kern unter das Loch bringen'][n-13])
+    if(n===17){ // without the core the glass freezes over, she says so once, and it thaws again
+      await game(()=>window.heist.act('use',9*32+1));await page.waitForFunction(()=>window.heist.game().ice>=1&&localStorage.getItem('heist2.f17')==='true',null,{timeout:20000});await page.waitForTimeout(900);await picture('eis-'+w)
+      await game(()=>window.heist.act('use',9*32+1));await page.waitForFunction(()=>window.heist.game().ice===0,null,{timeout:20000})
+    }
     // The first hint. In front of the door of 16 it is the one about the small room.
     await game(()=>{window.heist.stuck().t=90});const id=n===15?'p15v':'p'+n+'a',text=briefings.find(b=>b.id===id).lines[0].text
     await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),text,{timeout:9000})
