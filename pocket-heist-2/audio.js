@@ -57,12 +57,14 @@ function loop(key,to,when=ctx.currentTime){
   s.connect(to);s.start(when,EDGE)
   return s
 }
+// The one-shot alarm must never occupy the slot of the synchronous alarm stem.
+const musicKey=k=>stems.includes(k)?'score/'+k:k
 export const load=()=>pending??=(async()=>{
   await Promise.all([...sounds,...loops].map(k=>fetchSound(k,'sfx/'+k+'.mp3')))
-  await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(k,'musik/'+k+'.mp3')))
-  if(stems.every(ready)){
+  await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(musicKey(k),'musik/'+k+'.mp3')))
+  if(stems.every(k=>ready(musicKey(k)))){
     const when=ctx.currentTime+.08
-    parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(k,/grund|alarm/.test(k)?even(g):g,when);return [k,g]}))
+    parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g):g,when);return [k,g]}))
   }
 })()
 export const awake=()=>ctx.state==='running'

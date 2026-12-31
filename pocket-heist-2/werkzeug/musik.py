@@ -1,14 +1,17 @@
 """Composes and renders the score of Einheit Eins: python musik.py <work folder>
-Instruments, room and mix: orchester.py. Needs mido, numpy, scipy, fluidsynth, ffmpeg and the sound library MuseScore General (MIT, package musescore-general-soundfont).
+Instruments, room and mix: orchester.py. Needs VSCO-2-CE (VSCO environment variable), soundfile, mido, numpy, scipy, fluidsynth, ffmpeg and the sound library MuseScore General (MIT, package musescore-general-soundfont).
 
 Far out in space: slow, wide, open fifths, nothing chromatic, no swing, no plucked bass. (The first score sounded like James Bond.)
 Two themes that answer each other. A climbs in fifths and lets go: a soft piano with a long echo. B comes down in steps: a solo cello.
 24 bars: A | B | A with strings and horn | B with voices | both at once | almost nothing, then the horn calls the beginning of A.
 Three stems of the same length run in step (audio.js): grund (drone, pulse, both themes), schlag (drums far away), alarm (low strings, brass, taiko).
 """
-import sys
+import os, sys
+from kammer import section
 import numpy as np
-from orchester import T, begin, echo, fell, mix, weich
+from orchester import SF, T, begin, echo, fell, mix, weich
+if not os.path.isfile(SF):
+    raise FileNotFoundError(f'{SF}: set MUSESCORE_SF to MuseScore_General_Full.sf3')
 begin(sys.argv[1], 84, 24); BEATS = 96
 
 # ---------------------------------------------------------------- material (d minor, only its own seven notes)
@@ -49,5 +52,19 @@ for x in (cel, vio, voc, horn): # breathing
     for b in np.arange(0, BEATS, .25): x.cc(b, 11, 88 + 30 * np.sin(np.pi * ((b / 4) % 1)))
 for b in np.arange(0, BEATS, .25): blech.cc(b, 11, 127 - 75 * min(1, (b % 4) / 2.6))
 
-zart = lambda y: weich(y, 5200)
-mix({'grund': .55, 'schlag': 1.5, 'alarm': .55}, {pia: lambda y: echo(weich(y, 4200)), hoch: zart, voc: zart, vio: zart, stri: zart, taik: fell, tom: fell, war: fell}, [CH[c][0] for c in FORM])
+
+# Leave room for the pickups and Vera. Keep the hammered attacks behind the piano.
+def dark(hz, gain):
+    return lambda x: weich(x, hz)*gain
+
+
+mix({'grund': .56, 'schlag': .83, 'alarm': .55}, {
+    pia: lambda x: echo(weich(x, 3550), g=.34),
+    hoch: dark(2550, .39), glas: dark(2450, .45), voc: dark(2300, .49),
+    cel: section(cel, 'cello', .71, 3850), horn: section(horn, 'horn', .92, 2950),
+    vio: dark(3200, .78), stri: dark(3900, 1.05),
+    taik: section(taik, 'skin', .57, 3100), tom: fell,
+    ost: section(ost, 'bow', .89, 3500), ost2: section(ost2, 'bow', .63, 2650),
+    blech: dark(1800, .57), hor2: section(hor2, 'horn', .88, 2750),
+    war: section(war, 'skin', .52, 3300), see: dark(2900, .77),
+}, [CH[c][0] for c in FORM])

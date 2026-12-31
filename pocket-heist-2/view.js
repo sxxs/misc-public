@@ -697,7 +697,8 @@ function keycaps(g,{letters,k,open},time){
 // tracks start or stop the head follows a moment later (`jerk`): it is only bolted on.
 const LINKS=.1196 // two links of the track in the model, werkzeug/altwache.py
 const jolts=new WeakMap(),along=p=>(p.cx-p.x)*p.dx+(p.cy-p.y)*p.dy
-export const tracked=p=>sort(p)==='kette',rolling=p=>Math.abs(jolts.get(p)?.v||0)>.1
+export const tracked=p=>sort(p)==='kette'
+export const rolling=p=>Math.abs(jolts.get(p)?.v||0)>.1
 function jerk(p){const j=jolts.get(p);return j?clamp((j.v-j.soft)*2.4,-3.4,3.4):0}
 function riding(g,dt){
   if(dt>0)for(const p of g.guards)if(sort(p)==='kette'){

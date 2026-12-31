@@ -71,6 +71,7 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - Replays tragen seit 2.1 die Nummer ihrer Regeln (`RULES` in `engine.js`), damit alte Codes weiter genau so ablaufen wie früher. Wer Bewegung, Wegsuche oder Sicht ändert, erhöht sie und behält das alte Verhalten für ältere Nummern.
 - `lib/` enthält außerdem LZ-String (MIT), Lucide-Symbole (ISC/MIT), Barlow und IBM Plex Mono (OFL) samt Lizenzen.
 - `node tests/play.mjs` löst alle dreizehn Missionen und die schwereren Fassungen ohne Tarnung und mit 0,4 Sekunden Reserve (Suche in `solve.mjs`), prüft Codes, die deterministische Wiedergabe, Editor, Sichtlinien und Briefings.
+- `node tests/audio.mjs <Adresse>` prüft mit Playwright den Start der Geräusche, die Schleifengrenzen und die Länge der drei Musikspuren im Browser. `CHROMIUM` kann auf einen installierten Chromium-Browser zeigen.
 - `node tests/touch.mjs <Adresse> [Bilderordner]` spielt und baut im Browser mit echten Touch-Ereignissen (Playwright).
 - `node tests/radio.mjs <Adresse> [Bilderordner]` misst Veras Fenster in elf Größen: nichts überdeckt den Text, und was in ihrem Bild geschieht, ist groß genug.
 - `node tests/film.mjs <Adresse> [Bilderordner]` prüft die Filme und die Reihenfolge der Missionen im Browser: einmal, überspringbar, nie im Weg.
