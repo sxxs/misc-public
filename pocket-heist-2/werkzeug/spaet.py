@@ -2,9 +2,10 @@
 Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik.py (VSCO, MUSESCORE_SF).
 
 18  The theme climbs, the bass goes down step by step (d c b flat a): the core stands in its place.
-18k The core has been pulled: pure joy, theme A in F major. Measured in flown solutions this happens three times for 6 to 26
-    seconds, so everything important comes at once: a run, the blow on beat 2, a call, and from bar 2 on 16 bars that go round.
-    It is started from its beginning with every pull. The last two bars are empty, only the end rings there.
+18k The core has been pulled. Bars 0 to 5 are the feast, once in the mission, at the first pull: a run, a blow in D major, theme A
+    as everybody knows it over b flat, F, d, C, and home in D major. Not in F major and no bells: that was Christmas.
+    Bars 6 to 21 go round while the core is carried. Every later pull begins there. The last two bars are only for the end to ring.
+    Measured, a pull lasts 6 to 26 s, the first one 10 to 20 s.
 19  A cheerful walk in F that gathers company. Measured, a guard follows almost from the beginning to the end, so the piece grows
     with the switches that have been pressed: `m19` alone (2 to 4 s), `m19folge` the first one sings along in thirds and sixths and
     trots half a beat behind, `m19zwei` after the first switch (29 to 42 s), `m19alle` after the second (14 to 21 s).
@@ -19,12 +20,12 @@ import numpy as np
 import orchester as o
 from orchester import T
 from kammer import drum, section, soft, piano, cello, horn_section, strings
-from musikthemen import A, B, B2
+from musikthemen import A, AB, B, B2
 
 # Open voicings: b flat stays in the bass where the tunes have an a, and f where they have an e.
 C = {'Dm': (38, [57, 62, 64]), 'F/C': (36, [57, 60, 69]), 'Bb': (34, [53, 62, 65]), 'Am': (33, [55, 60, 64]), 'F/A': (33, [57, 60, 69]),
      'Gm': (31, [55, 62, 67]), 'F': (41, [57, 60, 69]), 'C': (36, [55, 60, 64])}
-J = {**C, 'Dm': (38, [57, 62, 69])}                                                # the cheerful pieces have an f over it
+J = {**C, 'Dm': (38, [57, 62, 69]), 'Bb7': (34, [50, 57, 62])}                                                # the cheerful pieces have an f over it
 STEPS = [p for p in range(24, 108) if p % 12 in (0, 2, 4, 5, 7, 9, 10)]
 TRIAD = {'Dm': (2, 5, 9), 'F/C': (5, 9, 0), 'F/A': (5, 9, 0), 'F': (5, 9, 0), 'Bb': (10, 2, 5), 'Am': (9, 0, 4), 'Gm': (7, 10, 2), 'C': (0, 4, 7)}
 drone, puls = o.drone, o.puls
@@ -81,49 +82,47 @@ def m18():
     o.mix({S: .6}, {pia: piano, kb: soft(1470, .9), stri: strings, cel: cello(cel, 12), horn: horn_section(horn), voc: soft(2300, .5)}, [c[0] for c in ch], (-26, -30))
 
 
-# Theme A in major (two steps higher in the scale of f), its answer, and the way back
-JOY = [(0, 1, 65), (1, 1, 72, 2), (2, 1.9, 79, 8), (4, 1.4, 77), (5.5, .5, 76, -6), (6, 1.9, 72), (8, 1, 65), (9, 1, 72, 2), (10, 1.9, 81, 10), (12, 1.4, 79), (13.5, .5, 76, -6), (14, 1.9, 72)]
-GLAD = [(0, 1.5, 82, 4), (1.5, .5, 81), (2, 2, 77), (4, 1.5, 79), (5.5, .5, 77), (6, 1, 76), (7, 1, 79), (8, 1.5, 81, 6), (9.5, .5, 79), (10, 2, 76), (12, 2, 77), (14, 1, 74), (15, 1, 77)]
-HOME = [(0, 1, 82, 4), (1, 1, 81), (2, 2, 77), (4, 2, 84, 10), (6, 2, 79), (8, 1.5, 81, 6), (9.5, .5, 79), (10, 2, 77), (12, 3.8, 79, 4)]
-
-
 def m18k():
-    o.begin(o.OUT, 84, 20); S = 'm18gezogen'
-    form = 'F Dm Bb C Bb C Am Dm F Dm Bb C Bb C F C'.split()
-    horn = T(S, 60, -17, -.1, .6); pos = T(S, 57, -24, .2, .5); trp = T(S, 56, -25, .2, .6); vio = T(S, 48, -25, -.25, .8); stri = T(S, 49, -23, 0, .6); voc = T(S, 52, -25, 0, .9)
-    kb = T(S, 43, -20, 0, .3); run = T(S, 46, -21, .15, .7); pia = T(S, 0, -22, -.15, .6); taik = T(S, 116, -18, 0, .6); beck = T(S, 0, -27, .1, .8, True); glock = T(S, 9, -28, .3, .8)
-    # the pull: two beats up, then the blow
-    up = [p for p in STEPS if 60 <= p <= 88]
-    for k, p in enumerate(up): run.n(k * 2 / len(up), .5, p, 70 + 2 * k); vio.n(k * 2 / len(up), .16, p, 56 + 2 * k)
+    o.begin(o.OUT, 84, 24); S = 'm18gezogen'
+    feast = ['Bb7', 'F', 'Dm', 'C']; carry = 'Bb7 F Dm C Bb F/A Gm Am Dm Bb F C Dm Bb F C'.split()
+    horn = T(S, 60, -17, -.1, .6); pos = T(S, 57, -22, .2, .5); trp = T(S, 56, -25, .2, .6); stri = T(S, 49, -23, 0, .65); vio = T(S, 48, -26, -.25, .8)
+    pia = T(S, 0, -18, -.15, .7); cel = T(S, 42, -19, .16, .6); kb = T(S, 43, -20, 0, .3); ost = T(S, 48, -23, -.1, .3); taik = T(S, 116, -17, 0, .6); beck = T(S, 0, -28, .1, .8, True)
+    # bar 0: two beats up, then the blow, D major like in triumph.py
+    up = [p for p in STEPS if 50 <= p <= 74]
+    for k, p in enumerate(up): stri.n(k * 2 / len(up), .2, p, 60 + 3 * k); ost.n(k * 2 / len(up), .2, p, 70 + 3 * k)
     for k in range(8): taik.n(k / 4, .2, 45 + k % 2 * 3, 44 + 8 * k)
-    kb.n(0, 1.9, 36, 90); [stri.n(0, 1.9, p, 70) for p in C['C'][1]]
-    for p in (53, 57, 60, 65): horn.n(2, 2, p, 112); pos.n(2, 2, p, 100); voc.n(2, 2, p + 12, 100); stri.n(2, 2, p, 96)
-    for p in (72, 77, 81): trp.n(2, 1.9, p, 96); vio.n(2, 2, p, 84)
-    kb.n(2, 2, 41, 110); beck.n(2, 3, 49, 112)
-    for k, v in ((2, 124), (2.75, 90), (3, 104), (3.5, 84)): taik.n(k, .5, 38, v)
-    beats(horn, 4, [(0, .5, 65), (.5, .5, 72), (1, 1, 77, 6), (2, .5, 72), (2.5, .5, 77), (3, 1, 79, 8)], 0, 108); beats(trp, 4, [(2, .5, 72), (2.5, .5, 77), (3, 1, 79)], 0, 96)
-    for b, c in ((4, 'Bb'), (6, 'C')):
-        kb.n(b, 1.95, J[c][0], 100); [stri.n(b, 2, p, 84) for p in J[c][1]]; taik.n(b, .5, 38, 112); taik.n(b + 1.5, .4, 45, 84)
-    # 16 bars that go round
-    for bar, t in ((2, JOY), (6, GLAD), (10, JOY), (14, HOME)):
-        big = bar >= 10
-        horn.line(bar, t, -12 if t is not JOY else 0, 100 + 6 * big); pia.line(bar, t, 0, 84); pia.line(bar, t, 12, 64)
-        vio.line(bar, t, 0 if t is not JOY else 12, 70); glock.line(bar, t, 12 if t is JOY else 0, 62)
-        if big: trp.line(bar, t, 0, 88); voc.line(bar, t, 0, 84)
-    for i, c in enumerate(form):
-        R, V = J[c]; b = 8 + i * 4; big = i >= 8
-        kb.n(b, 1.9, R, 100); kb.n(b + 2, 1.9, R, 88)
-        for p in V: stri.n(b, 4.05, p, 80); big and pos.n(b, 3.6, p, 84)
-        for k, v in ((0, 118), (1.5, 78), (2, 98), (3, 76), (3.5, 86)): taik.n(b + k, .4, 38 if k in (0, 2) else 45, v - 14 * (not big))
-        if i % 4 == 3: [taik.n(b + 3 + k / 4, .2, 48, 70 + 10 * k) for k in range(4)]
-        if i % 4 == 0: beck.n(b, 3, 49, 104 if i in (0, 8) else 84)
-    breathe(vio, voc)
-    spark = []
-    for i, c in enumerate(form):
-        t = sorted(p for p in range(77, 101) if p % 12 in TRIAD[c]); shape = (0, 2, 4, 3, 1, 3, 5, 4)
-        spark += [(8 + i * 4 + k / 4, t[min(shape[k % 8], len(t) - 1)], 1 if k % 4 == 0 else .6) for k in range(16)]
-    render({S: .6}, {horn: horn_section(horn), pos: soft(2300, .8), trp: soft(3600, .8), vio: soft(3400, .75), stri: strings, voc: soft(2800, .8), kb: soft(1470, .9), pia: piano, taik: drum(taik), run: soft(5000, .9), beck: soft(7000, .8)},
-           None, lambda *_: synth(spark), (-90, -25))
+    kb.n(0, 1, 34, 90); kb.n(1, 1, 36, 96); [pos.n(b, .95, p, 88) for b, t in ((0, (53, 58, 62)), (1, (55, 60, 64))) for p in t]
+
+    def major(b, d, v):
+        for p in (50, 57, 62, 66): horn.n(b, d, p, v); pos.n(b, d, p, v - 10); stri.n(b, d, p, v - 14)
+        for p in (69, 74): trp.n(b, d, p, v - 14)
+        kb.n(b, d, 38, v); pia.n(b, d, 38, v - 14); pia.n(b, d, 50, v - 14); beck.n(b, 3, 49, v - 6)
+        for k, w in ((0, 124), (.75, 86), (1, 104)): taik.n(b + k, .5, 38, w)
+    major(2, 2, 116)
+    # bars 1 to 4: theme A as everybody knows it, its harmony turned to the light
+    horn.line(1, A, 0, 112); trp.line(1, A, 0, 82); pia.line(1, A, 0, 92); pia.line(1, A, 12, 74); pia.line(1, A, -12, 80); vio.line(1, A, 12, 70); cel.line(1, A, -12, 92)
+    for i, c in enumerate(feast):
+        R, V = J[c]; b = 4 + i * 4
+        kb.n(b, 3.9, R, 104)
+        for p in V: stri.n(b, 4, p, 86); pos.n(b, 3.7, p, 88)
+        for k in range(8): ost.n(b + k / 2, .42, low(R) + (7 if k in (3, 6) else 0), 100 if k in (0, 3, 6) else 74)
+        for k, v in ((0, 120), (1.5, 88), (2, 104), (3, 80), (3.5, 94)): taik.n(b + k, .4, 38 if k in (0, 2) else 45, v)
+    # bar 5: home in D major, the third lets go before the way begins
+    major(20, 2.4, 120)
+    for p in (50, 57): horn.n(22.5, 1.4, p, 80); stri.n(22.5, 1.5, p, 70)
+    # bars 6 to 21, round and round while the core is carried: the sound of the game, a step brighter and always moving
+    pia.line(6, A, 0, 80); horn.line(6, A, -12, 74); cel.line(10, B2, -12, 94); pia.line(10, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 52)
+    pia.line(14, A, 0, 86); pia.line(14, A, 12, 58); horn.line(14, A, 0, 80); cel.line(18, AB, -12, 92); horn.line(18, [(0, 3.9, 57), (4, 3.9, 58), (8, 3.9, 60), (12, 3.8, 55)], 0, 70); pia.line(18, A, 0, 66)
+    for i, c in enumerate(carry):
+        R, V = J[c]; b = 24 + i * 4
+        kb.n(b, 3.9, R, 80)
+        for p in V: stri.n(b, 4.05, p, 62 if i < 8 else 72)
+        for k in range(8): ost.n(b + k / 2, .4, low(R) + (7 if k in (3, 6) and c != 'F/A' else 0), 78 if k in (0, 3, 6) else 54)
+        for k, v in ((0, 92), (1.5, 58), (3, 66)): taik.n(b + k, .4, 41 if k == 0 else 45, v)
+    breathe(vio, cel)
+    roots = [38] + [J[c][0] for c in feast] + [38] + [J[c][0] for c in carry] + [34, 41]
+    o.mix({S: .5}, {horn: horn_section(horn), pos: soft(2100, .85), trp: soft(3000, .75), stri: strings, vio: soft(3000, .7), pia: piano, cel: cello(cel), kb: soft(1470, .9),
+           ost: section(ost, 'bow', .85, 3000), taik: drum(taik), beck: soft(6000, .7)}, roots, (-28, -28))
 
 
 def along(notes, form, bar):
