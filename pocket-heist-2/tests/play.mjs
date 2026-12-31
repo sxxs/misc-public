@@ -877,6 +877,25 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   tap(5,5);assert.equal(tap(7,3),'7,5');use();tap(9,7);use();assert.equal(tap(7,9),'1,9');tap(2,7);assert.equal(tap(5,7),'5,1');assert.equal(tap(3,1),'3,3');tap(5,3);tap(7,1);tap(9,3);assert.equal(g.taken.size,3);tap(9,7);tap(7,9);tap(2,7);tap(3,7)
   assert.equal(g.result,'win');console.log(l.name,g.tick,all.length+' states');replayed(g)
 }
+{ // Trial level 19, also in the bonus: a maze of gates. Every guard stares down a corridor that a gate opens to it. Nobody gets stuck,
+  // and with the greatest help nobody can fly through a beam.
+  const l=proben[18].level,D=[[1,0],[0,1],[-1,0],[0,-1]],F={A:[0,0],B:[8,2],C:[0,6]},key=(x,y)=>y*32+x;assert.equal(validate(l),undefined);assert(zugabe.some(z=>z.level===l))
+  const lit=(g,x,y)=>g.guards.some(b=>{const [dx,dy]=D[+b.t-4];for(let d=1;d<4;d++){const u=b.x+dx*d,v=b.y+dy*d;if(solid(g,u,v))return false;if(u===x&&v===y)return true}return false})
+  const flood=g=>{const f=new Map([[key(g.player.x,g.player.y),null]]);for(const [k] of f)for(const [dx,dy] of D){const x=k%32+dx,y=(k>>5)+dy;if(x<0||y<0||f.has(key(x,y))||solid(g,x,y)||lit(g,x,y))continue;f.set(key(x,y),k)}return f}
+  const to=(g,k)=>{const f=flood(g);if(!f.has(k))return false;const p=[];for(let q=k;q!==null;q=f.get(q))p.unshift(q);for(const q of p.slice(1)){action(g,q%32,q>>5);for(let n=0;(g.path.length||key(g.player.x,g.player.y)!==q)&&!g.result&&n<60;n++)step(g)}return g.result!=='caught'}
+  const gather=g=>{for(let more=true;more;){more=false;for(const o of g.objects){const k=key(o.x,o.y);if('*k'.includes(o.t)&&!(o.t==='k'?g.found:g.taken).has(k)&&flood(g).has(k)){assert(to(g,k));more=true;break}}}}
+  const use=(g,c)=>{gather(g);const k=key(...F[c]);assert(to(g,k),'no way to '+c);action(g,'use',k);for(let i=0;i<40;i++)step(g)}
+  // Every state of sockets, place and hands that can be reached. From each one there is a way out, and the shortest needs eight switchings.
+  const seen=new Map(),Q=[[create(l),0,null]],back=new Map(),name=g=>JSON.stringify([Math.min(...flood(g).keys()),g.keys,[...g.plugged].sort(),[...g.taken].sort(),[...g.found].sort()]);let least=99;const ends=new Set()
+  while(Q.length){const [g,n,from]=Q.shift();gather(g);const i=name(g);if(from)back.set(i,(back.get(i)||new Set()).add(from));if(seen.has(i))continue;seen.set(i,n);const f=flood(g)
+    if(g.taken.size===3&&f.has(key(...(o=>[o.x,o.y])(g.objects.find(o=>o.t==='E'))))){least=Math.min(least,n);ends.add(i);continue}
+    for(const c in F)if(f.has(key(...F[c]))){const h=structuredClone(g);use(h,c);Q.push([h,n+1,i])}
+    // Rushing: from every field beside a beam through up to three lit fields, unwarned guards.
+    for(const k of f.keys()){const rush=(p,k)=>{for(const [dx,dy] of D){const x=k%32+dx,y=(k>>5)+dy,q=key(x,y);if(x<0||y<0||p.includes(q)||solid(g,x,y))continue;if(lit(g,x,y)){if(p.length<3)rush([...p,q],q)}else if(p.length&&!f.has(q)){const h=structuredClone(g);h.mercy=3;h.wary=-1;if(!to(h,s))continue;for(const z of [...p,q]){action(h,z%32,z>>5);for(let n=0;(h.path.length||key(h.player.x,h.player.y)!==z)&&!h.result&&n<60;n++)step(h)}assert.equal(h.result,'caught','through a beam to '+x+','+y)}}},s=k;rush([],k)}}
+  const home=new Set(ends);for(const i of home)for(const j of back.get(i)||[])home.add(j);assert.equal(home.size,seen.size,'stuck between the gates');assert.equal(least,8)
+  const g=create(l);for(const c of 'CCACCACB')use(g,c);gather(g);const e=g.objects.find(o=>o.t==='E');to(g,key(e.x,e.y));for(let i=0;i<30&&!g.result;i++)step(g)
+  assert.equal(g.result,'win');assert(g.wary<=0,'nobody was seen');console.log(l.name,g.tick,seen.size+' states');replayed(g)
+}
 { // The editor keeps the second drone and the cables.
   const l={name:'x',links:[[4,0,2,2]],rows:['S.kFG*','....GE','Z.F...']},e=new Editor(l),links=()=>e.level.links
   e.shift({x:2,y:2},{x:1,y:2});assert.deepEqual(links(),[[4,0,1,2]]);e.undo(true);assert.deepEqual(links(),[[4,0,2,2]])

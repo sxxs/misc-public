@@ -860,8 +860,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
-    assert.equal(await page.locator('[data-id=probe-18]').count(),0);for(const k of [16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17,18]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-19]').count(),0);for(const k of [17,16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -940,7 +940,7 @@ async function encore(){ // after the last mission: maps that were cut out of th
     assert.deepEqual(await game(()=>[...document.querySelectorAll('dialog .tile')].map(b=>b.disabled)),zugabe.map((z,i)=>i>=OUT));for(const z of zugabe.slice(OUT))assert(!(await page.textContent('dialog')).includes(z.name))
     await page.tap('dialog [data-id=zug-0]');await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await won();assert.equal(await page.locator('dialog [data-id=zug-1]').count(),0)
     await game(()=>{localStorage.removeItem('heist2.zug6');history.replaceState(null,'',location.search+'&zugabe')});await page.tap('dialog [data-id=encore]');assert.equal(await page.locator('dialog .tile:disabled').count(),0);assert(await fits(),'all of them at '+w);await picture('zugabe-alle-'+w)
-    for(const n of w===1024?[1,2]:w===375?[0,4]:[3]){
+    for(const n of w===1024?[1,2]:w===375?[0,4]:[3,5]){
       await page.tap('dialog [data-id=zug-'+n+']');await page.waitForTimeout(300);assert.equal(await page.textContent('h1'),zugabe[n].name);assert.deepEqual((await see()).rows,zugabe[n].level.rows)
       await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');const b=briefings.find(b=>b.id==='z'+n);await page.waitForFunction(t=>window.heist().text===t,b.lines[0].text);await page.waitForTimeout(700);await picture('zugabe-'+n+'-funk')
       await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');if(zugabe[n].level.pin)assert.equal(new Set(await game(()=>window.heist.game().pin)).size,3)

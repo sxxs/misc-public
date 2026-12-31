@@ -5,5 +5,5 @@ import proben from './proben.js'
 // How many of them are open, the first ones: the others are meant to come one by one, about one a month, after the game is finished.
 export const OUT=1
 // [trial level, its name here, the number under which a success is kept: never use one twice, also not for a map that was changed]
-const list=[[17,'Verweht',6],[2,'Die Falsche kommt',1],[12,'Drei Ziffern',2],[13,'Zweimal rufen',3],[14,'Eine liest, eine tippt',4]]
+const list=[[17,'Verweht',6],[2,'Die Falsche kommt',1],[12,'Drei Ziffern',2],[13,'Zweimal rufen',3],[14,'Eine liest, eine tippt',4],[18,'Zu schwer',7]]
 export default list.map(([n,name,key])=>({level:proben[n].level,name,key:'zug'+key}))
