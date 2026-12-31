@@ -82,6 +82,66 @@ def gespraech():
     finish('gespraech', fx, hum=-24)
 
 
+# ---------------------------------------------------------------- the same piece as the game needs it
+# It goes round for minutes, so a crescendo and an afterglow would soon be a nuisance (the author). Three loops of the same length and
+# harmony run in step: `weg` is even in loudness, only who plays changes every four bars. With the last core `trieb` (low strings, soft
+# drums) comes in at once and `alle` (violins, horns, trombones, big drums)
+# swells during the bar before the next line of two bars; both stay until the exit.
+# There is no way back and no ending: the fanfare of the success takes over, as in audio.js.
+LOOP = [C[c] for c in 'Dm Dm/C Bb As Bb F/A Eb As Dm Dm/F Gm Am Bb F Gm Am Dm Dm/C Eb As Bb F/A Eb As'.split()]
+ASK = [(0, 1, 62), (1, 1, 62, -12), (2, 1, 65), (3, 2.6, 62, -8), (6, 1, 67, 2), (7, 2.6, 69, 4), (11, .5, 70, -8), (11.5, .5, 69, -8), (12, 2, 67), (14, 1.8, 64, -6)]
+
+
+def weg():
+    F = LOOP; even = [(b, (92, 106, 112, 98)[b % 4]) for b in range(97)]
+    pia = T('', 0, -18, -.18, .7); cel = T('', 42, -19.5, .2, .6); v2 = Player('', 'violins', -26, -.3, .75); va = Player('', 'violas', -24, .2, .65); kb = Player('', 'bass', -20, .05, .3); solo = Player('', 'violin', -25, -.35, .95); horn = Player('', 'horns', -27, .35, 1)
+    ln(pia, 0, ASK, 0, 70)                                                       # the piano asks
+    ln(pia, 16, B[:5], 0, 72); ln(cel, 16, B[5:], -12, 84)                       # it begins, the cello ends
+    ln(solo, 32, [(1, 3, 69), (4, 4, 72), (8, 2, 70), (10, 2, 69), (12, 3.6, 64)], 0, 76)  # a single violin, the riff small beneath it
+    for i, m in enumerate((R1, R2, R1, R4)): ln(pia, 32 + i * 4, m, -12 if i % 2 else 0, 58)
+    ln(cel, 48, B2, -12, 88); ln(pia, 48, [(2.5, .5, 81), (3, 1, 79), (6, 1, 76), (7, 1, 77), (10.5, .5, 77), (11, 1, 74), (14, 1.8, 72)], 0, 50)
+    ln(pia, 64, [(b, d, p + 12, *x) for b, d, p, *x in ASK[:6]], 0, 60); part(horn, 64, [(1, 3, 57), (5, 3, 60), (9, 3, 58), (13, 2.6, 57)], 70); ln(pia, 72, [(1, 1, 70), (2, 1, 69), (3, 1, 67), (4, 2.6, 69)], 0, 62)
+    ln(cel, 80, B[:5], -12, 84); ln(pia, 80, B[5:], 0, 70)                       # the other way round: the cello begins, the piano ends
+    for i, (r, V) in enumerate(F):                                               # a left hand that never stops and never pushes
+        r = low(r); b = i * 4; n = (r, r + (8 if i in (5, 21) else 7), V[1], V[0]) if i % 8 < 4 else (r, V[0], V[2], V[1])
+        for k, p in enumerate(n): pia.n(b + k, 3.6 - k if k < 3 else 1, p, 52 if k == 0 else 40)
+    top = {'Dm': 65, 'Dm/C': 65, 'Bb': 65, 'As': 64, 'F/A': 65, 'Eb': 67, 'Dm/F': 65, 'Gm': 67, 'Am': 64, 'F': 65}; mid = {'Dm': 62, 'Dm/C': 62, 'Bb': 62, 'As': 62, 'F/A': 60, 'Eb': 62, 'Dm/F': 62, 'Gm': 62, 'Am': 60, 'F': 60}
+    names = 'Dm Dm/C Bb As Bb F/A Eb As Dm Dm/F Gm Am Bb F Gm Am Dm Dm/C Eb As Bb F/A Eb As'.split()
+    for i, c in enumerate(names):                                                # one bow where the note stays
+        va.n(i * 4, 4.0, mid[c], 66)
+        if i % 8 > 3 or 8 <= i < 12: v2.n(i * 4, 4.0, top[c], 64)
+        kb.n(i * 4, 4.0, F[i][0], 70)
+    for x in (cel, solo): swell(x, *even)
+    finish('weg', {pia: dynamics(piano, (0, 1.5), (3.7, 1.5), (4, 0), (8, 0), (15.7, 0), (16, 2), (19.7, 2), (20, 0), (23.7, 0), (24, 1.5)), cel: cello(cel), solo: play(solo, 4200), v2: play(v2, 4200), va: play(va, 4000), kb: play(kb, 1900, 1, 0), horn: play(horn, 2600)}, hum=-24, loud=-17.5)
+
+
+def trieb():
+    F = LOOP; spi = Player('', 'celli_spic', -20, -.1, .35); bas = Player('', 'bass_spic', -22, .05, .25); spv = Player('', 'violas_spic', -24, .3, .4); tim = T('', 116, -23, 0, .6)
+    for i, (r, V) in enumerate(F):
+        q = low(r); b = i * 4
+        for k in range(16): spi.n(b + k / 4, .22, q + (0, 0, 7 if i not in (5, 21) else 8, 0, 0, 0, 12, 0)[k % 8], 86 if k % 8 in (0, 3, 6) else 60)
+        for k in (0, 1.5, 3): bas.n(b + k, .4, r if r > 27 else r + 12, 88 if k == 0 else 70)
+        for k in range(8): spv.n(b + k / 2, .4, V[(2, 1, 0, 1)[k % 4]], 76 if k % 4 == 0 else 58)
+        [tim.n(b + k, .5, p, v) for k, p, v in ((0, 41, 84), (1.5, 45, 54), (3, 45, 62))]
+    finish('trieb', {spi: play(spi, 4200), bas: play(bas, 2600), spv: play(spv, 4200), tim: drum(tim)}, hum=None, loud=-21)
+
+
+def alle():
+    F = LOOP; v1 = Player('', 'violins', -20, -.4, .7); v2 = Player('', 'violins', -24, -.2, .7); ce = Player('', 'celli', -22, .2, .6); horn = Player('', 'horns', -20, .3, .8); pos = Player('', 'trombones_stac', -24, -.25, .7); tub = Player('', 'tuba', -25, 0, .5); tim = T('', 116, -20, 0, .6)
+    def tune(at, notes, v=90): ln(v1, at, notes, 0, v); ln(ce, at, notes, -12, v - 4)
+    three = [(0, 1, 50), (1, 1, 57), (2, 5.6, 64), (8, 3.8, 62), (12, 3.6, 57)]    # the main theme's three steps
+    part(horn, 0, three, 92); ln(v1, 0, [(2, 6, 69), (8, 4, 74), (12, 3.8, 69)], 0, 80); tune(16, B); part(horn, 16, [(0, 2, 53), (2, 2, 58), (4, 4, 60), (8, 4, 55), (12, 3.8, 57)], 88)
+    ln(v1, 32, ASK[:6], 12, 82); ln(v1, 40, [(3, 1, 69), (4, 3.6, 72)], 0, 84); part(horn, 32, [(0, 4, 57), (4, 4, 60), (8, 4, 62), (12, 3.6, 60)], 90); tune(48, B2); part(horn, 48, [(0, 4, 53), (4, 4, 57), (8, 4, 55), (12, 3.8, 57)], 88)
+    part(horn, 64, [(0, 1, 50), (1, 1, 57), (2, 5.6, 64), (8, 3.8, 62), (12, 3.6, 57)], 92); ln(v1, 64, [(2, 6, 69), (8, 4, 74), (12, 3.8, 69)], 0, 82); tune(80, B, 92); part(horn, 80, [(0, 2, 53), (2, 2, 58), (4, 4, 60), (8, 4, 55), (12, 3.8, 57)], 90)
+    for i, (r, V) in enumerate(F):
+        q = low(r); b = i * 4; v2.n(b, 4.0, V[1] if V[1] > 54 else V[2], 74); tub.n(b, 3.4, q, 76)
+        for p in (q, q + (8 if i in (5, 21) else 7)): pos.n(b, 1.2, p, 88); pos.n(b + 2.5, 1, p, 74)
+        [tim.n(b + k, .5, p, v) for k, p, v in ((0, 38, 114), (1.5, 45, 74), (2.5, 41, 96), (3.5, 45, 68))]
+    even = [(b, (96, 108, 114, 100)[b % 4]) for b in range(97)]
+    for x in (v1, ce, horn): swell(x, *even)
+    finish('alle', {v1: play(v1, 5200), v2: play(v2, 4200), ce: play(ce, 3800), horn: play(horn, 3000), pos: play(pos, 2600), tub: play(tub, 1500), tim: drum(tim)}, hum=None, loud=-17)
+
+
 def finish(name, fx, layers=(), hum=-25, loud=-15.2):
     """The mix of the sketches, with a hollow where all the middle voices meet and a floor under it"""
     cut = butter(1, [300, 640], 'bandpass', fs=o.SR, output='sos'); keep = o.loopconv
@@ -92,7 +152,7 @@ def finish(name, fx, layers=(), hum=-25, loud=-15.2):
     finally: o.loopconv = keep
 
 
-ALL = {'gespraech': (gespraech, 24)}
+ALL = {'gespraech': (gespraech, 24), 'weg': (weg, 24), 'trieb': (trieb, 24), 'alle': (alle, 24)}
 if __name__ == '__main__':
     for name in sys.argv[2:] or ALL:
         f, bars = ALL[name]; o.begin(os.path.join(sys.argv[1], name), 84, bars); o.OUT = o.W; f()
