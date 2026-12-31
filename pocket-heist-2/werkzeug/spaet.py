@@ -6,9 +6,9 @@ Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik
     like Mario: cheering belongs to the ends of missions and to Vera.
 19, 20  The flight score itself, whose room opens. A cheerful march and a waltz were turned down: too far from the theme, and Christmas.
     We are on a station in space: wide fifths, low brass, the pulse. No bells, no choir, no pure F major.
-19  Two switches are needed to get on, only they open the music. That a guard follows is no reason to be glad, nothing reacts to it.
-    `m19` empty station (9 to 16 s), `m19eins` (cello, or `m19einshorn`) joins after the first switch (29 to 42 s), `m19zwei` takes over after the second and
-    begins with the whole theme (14 to 21 s are left, the theme lasts 11.4).
+19  Only the switches open the music. That a guard follows is no reason to be glad, nothing reacts to it.
+    `m19` empty station (9 to 16 s), `m19eins` (the pulse, on top of it perhaps `m19einshorn`) joins after the first switch (29 to 42 s), `m19zwei`
+    takes over with the whole theme when only one of the three switches is missing (14 to 21 s are left): the third one opens the gate, and that is the end.
 20  Begins small: `m20` far away, only brass and only the accompaniment (21 to 56 s), `m20halb` joins half way with the theme in soft
     strings and high synths (10 to 25 s), `m20nah` takes over close to the stove, drums and full strings (16 to 32 s). When the core
     is back the music fades, no piece of its own.
@@ -20,6 +20,7 @@ alarm  Four bars, started from the beginning with every sighting. A sighting las
 """
 import os, sys
 import numpy as np
+import chor
 import orchester as o
 from orchester import T
 from kammer import drum, dynamics, piano, soft
@@ -111,32 +112,16 @@ def m18():
 def m18dark():
     """The core has been pulled: the light goes, it gets cold. No triumph (asked for): pulling it is no feat, the way is. Joy about the big
     core is quieter and heavier. The theme is kept back until the core reaches the light. A pull lasts 6 to 26 s.
-    `m18schlag` muffled blows and a ticking. Single blows in even distance: two close together were a heartbeat, turned down.
-    `m18ruf` low calls, da-dumm, a fifth down on to a long note: tuba, trombones, low voices in unison, no harmony (that was Christmas)."""
-    form = 'Dm Dm Bb C Dm Dm Gm Am Dm Dm Bb C Bb F Gm Am'.split(); roots = [PARTS[c][0] for c in form]
-    o.begin(o.OUT, 84, 16); a = Band('m18schlag'); c = Band('m18ruf')
-    big = a.add('bigdrum', -15, 0, .75, cut=900); log = a.add('logdrum', -20, .3, .7, cut=1700); metal = a.add('brakedrum', -30, -.4, 1, cut=1500); bas = a.add('bass', -21, 0, .35)
-    trem = a.add('celli_trem', -27, .25, .7, (0, -30), (3, -12), (4, -5), (8, -2), (15, 0), (16, -30), cut=1500); cel = a.add('celli', -20, .15, .75)
-    for i, R in enumerate(roots):
-        at = i * 4; big.n(at, .5, 53, 104 if i % 2 == 0 else 88); bas.n(at, 4, R, 62)
-        if i % 4 == 3: big.n(at + 2, .5, 55, 72)                                                            # one step more every fourth bar
-        for k in range(4):
-            if i or k > 1: log.n(at + k, .3, 53 if k % 2 == 0 else 50, 60 if k else 78)
-        if i % 2: metal.n(at + 2, .5, 48, 70)
-        trem.n(at, 4, PARTS[form[i]][1] - 12 if PARTS[form[i]][1] > 47 else PARTS[form[i]][1], 60)
-    for at, notes in ((24, [(0, 2, 50), (2, 5.6, 57)]), (40, [(0, 2, 50), (2, 2, 57), (4, 3.6, 64)]), (52, [(0, 4, 57), (4, 4, 55), (8, 3.4, 52)])):
-        for x in notes: cel.n(at + x[0], x[1], x[2], 72)                                                     # three notes of the theme, then it breaks off
-    skin = a.fx[big]; a.fx[big] = lambda x: 1.6 * o.fell(skin(x))                                          # small speakers hear a drum by its skin
-    tub = c.add('tuba', -17, 0, .6, cut=1500); pos = c.add('trombones', -20, .2, .75, cut=1300, swell=0); low8 = c.add('bass', -18, 0, .4); sec = c.add('celli', -20, -.2, .6, cut=2200, swell=0)
-    voc = c.synth(52, -21, 0, .9, soft(1100, 1)); horn = c.add('horns', -23, .4, .95, cut=1900); drum2 = c.add('bigdrum', -20, 0, .7, cut=700)
-    for i, R in enumerate(roots):
-        at = i * 4; up = low(R) if R > 34 else R + 12                                                        # da on the fifth, dumm on the root
-        for x, tr, v in ((tub, 0, 92), (low8, 0, 90), (pos, 12, 84), (sec, 12, 84), (voc, 12, 96)):
-            r = R + tr; x.n((at - .5) % o.BEATS, .42, r + 7, v - 14); x.n(at, 2.3 if i % 2 else 3, r, v)
-        drum2.n(at, .5, 52, 90)
-        if i % 2: horn.n(at + 1.5, .42, up + 19, 60); horn.n(at + 2, 1.7, up + 12, 72)                       # another one answers from far away
-    breathe(cel)
-    render({'m18schlag': .62, 'm18ruf': .56}, {**a.fx, **c.fx}, drone, None, (-24, -90))
+    Low calls, da-dumm, a fifth down on to a long note, every other bar: ten recorded men in unison, no harmony (that was Christmas), a
+    muffled drum, and between them nearly nothing. Horn, tuba and trombones among them sounded hollow. The player starts half a beat
+    before the end, with the da."""
+    roots = (38, 38, 34, 36, 38, 38, 31, 33); o.begin(o.OUT, 84, 16); c = Band('m18ruf'); shouts = []
+    men = c.synth(52, -19, 0, 1.5, lambda _: o.norm(chor.calls(shouts), -19)); low8 = c.add('bass', -25, 0, .5, swell=0); drum2 = c.add('bigdrum', -23, 0, .9, cut=600)
+    for i, r in enumerate(roots):
+        at = i * 8; v = .8 if i % 2 else 1; men.n(at, .1, 50, 1)
+        shouts += [((at - .5) % o.BEATS, .44, r + 19, .62 * v, 'o', 0), (at, 3.2, r + 12, v, 'u' if i % 2 else 'o', 1.1)]
+        low8.n(at, 6, r, 74); drum2.n(at, .5, 50, 84); drum2.n(at + 4, .5, 48, 56)
+    render({'m18ruf': .5}, c.fx, drone, None, (-26, -90))
 
 
 def m18light():
@@ -196,19 +181,19 @@ def full(S, bright):
 def m19():
     o.begin(o.OUT, 84, 24)
     # alone in the empty station: only the beginnings of the theme, long pauses, a horn far away. In bar 4 the piano strikes e and f
-    # together, a mistake at first: it sounds slightly broken, the author likes the tension. It stays.
+    # together, a mistake at first: it sounds slightly broken, the author likes the tension. It stays. The pulse can hardly be heard.
     a = Band('m19'); pia = a.synth(0, -18, -.12, .85, piano); far = a.add('horns', -26, .35, 1, cut=2600); bas = a.add('bass', -21, 0, .4)
-    # after the first switch one voice more and nothing else (asked for). The piano breaks off, the other one ends its sentence
-    c = Band('m19eins'); d = Band('m19einshorn'); cel = c.add('celli', -18, .2, .7, swell=.35); horn = d.add('horns', -18, .25, .8, cut=4200, swell=.3)
+    # after the first switch the pulse comes forward, and at most a horn that ends the sentence the piano breaks off. A cello was too much:
+    # low and alone one hears every stroke of the bow
+    d = Band('m19einshorn'); horn = d.add('horns', -22, .25, .9, cut=4200, swell=.35, legato=.2)
     for h in (0, 12):
         pia.line(h, A[:3], 0, 74); pia.line(h + 2, A[6:9], 0, 74); pia.line(h + 4, A[:6], 0, 70); pia.line(h + 8, NODS, 0, 56)
         far.line(h + 6, CALL[:2], 3, 62); far.line(h + 10, [(1, 5.5, 55)], 0, 56)
-        for x in (cel, horn):
-            x.line(h, A[3:6], -12, 80); x.line(h, AB[4:] if h else [(12, 3.6, 67)], -12, 70); x.line(h + 4, A[6:], -12, 86)
-            x.line(h + 8, B2 if h else [(0, 3, 69), (3, 1, 72), (4, 3.6, 74), (8, 3.6, 70), (12, 3.6, 64)], -12, 80)
+        horn.line(h, A[3:6], -12, 62); horn.line(h + 4, A[9:], -12, 66); horn.line(h + 8, [(8, 3, 70), (11, 1, 69), (12, 3.7, 64)], -12, 58)
     for i, R in enumerate(ROOTS): bas.n(i * 4, 4, R, 60)
-    breathe(cel, horn, far)
-    o.mix({'m19': .6, 'm19eins': .5, 'm19einshorn': .5}, {**a.fx, **c.fx, **d.fx}, ROOTS, (-24, -27))
+    breathe(horn, far)
+    o.mix({'m19': .6, 'm19einshorn': .5}, {**a.fx, **d.fx}, ROOTS, (-24, -38))
+    o.begin(o.OUT, 84, 24); render({'m19eins': .6}, {}, None, lambda *_: puls(ROOTS), (-90, -27))
     o.begin(o.OUT, 84, 24)
     o.mix({'m19zwei': .39}, full('m19zwei', False), ROOTS, (-28, -28))
 
