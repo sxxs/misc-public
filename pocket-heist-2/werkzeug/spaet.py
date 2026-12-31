@@ -127,9 +127,10 @@ def m18dark():
 def m18light():
     """The core has reached the light, and in the same moment the mission is won. The game goes on like this: up to 2.7 s the drone rises, at
     3 s the word, 4.4 to 9.1 s Vera speaks, from 5.3 s on the button to go on. So the theme takes two breaths, half as fast, low and in
-    earnest: the first climbs and arrives with the word, only a fifth stays while she speaks, the second answers her and rings out."""
+    earnest: the first climbs and arrives with the word, only a fifth stays while she speaks, the second answers her and rings out.
+    Solemn (asked for): trombones in wide chords and one stroke of the big drum under each arrival, the last chord in major. No trumpets."""
     S = 'm18licht'; o.begin(o.OUT, 84, 12); b = Band(S); low = -9
-    way = ((0, -6), (0.5, -3), (0.9, 0), (1.25, -2), (1.55, low), (3.25, low), (3.5, -8), (4.25, -6), (4.75, -8), (6, -16), (7.25, -40))
+    way = ((0, -6), (0.5, -3), (0.9, 0), (1.25, -2), (1.55, low), (3.25, low), (3.5, -6), (4.25, -4), (4.6, -4), (6, -13), (7.25, -40))
     first = [(0, 2.1, 62), (2, 2.1, 69), (4, 3.4, 76)]; second = [(14, 3.1, 74), (17, 1.1, 72), (18, 9, 69)]
     horn = b.add('horns', -18, -.15, .85, *way, cut=3400); cel = b.add('celli', -18, .2, .7, *way); vla = b.add('violas', -21, .1, .75, *way); pia = b.synth(0, -20, -.1, .9, piano)
     bas = b.add('bass', -17, 0, .4, *way); tub = b.add('tuba', -22, 0, .6, *way, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (0.475, -12), (0.9, 0), (1.25, -3), (1.55, -18), (3.25, -18), (3.625, -5), (4.75, -6), (6, -16), (29, -40), cut=3800)
@@ -138,6 +139,10 @@ def m18light():
     for at, d, R, p in ((0, 13.9, 38, 45), (14, 3, 34, 41), (17, 1, 36, 43), (18, 11, 38, 45)): bas.n(at, d, R, 86); tub.n(at, min(d, 6), R, 76)
     for p, x in ((50, cel), (57, vla)): x.n(4, 9.9, p, 70); x.n(18, 11, p, 70)
     for at, d, p in ((4, 9.8, 69), (14, 4, 74), (18, 11, 74)): vio.n(at, d, p, 64)
+    pos = b.add('trombones', -19, .25, .75, *way, cut=3000, swell=.3); gong = b.add('bigdrum', -19, 0, .9, cut=900)
+    for at, d, *up in ((2, 2, 45, 53), (4, 9.8, 45, 50, 57), (14, 3, 46, 53, 58), (17, 1, 48, 55, 60), (18, 11, 45, 50, 57)): [pos.n(at, d, p, 78) for p in up]
+    horn.n(18, 11, 66, 70); vla.n(18, 11, 66, 66); vio.n(4, 4, 81, 62)
+    for at, v in ((4, 104), (18, 96)): gong.n(at, .5, 50, v)
     render({S: .56}, b.fx, None, None)
 
 
