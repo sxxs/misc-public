@@ -1,4 +1,4 @@
-"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18dark 18light 19 20 20nah alarm]
+"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18dark 18light 19 20 20nah 20sieg alarm]
 Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik.py (VSCO, MUSESCORE_SF) and the folders that saal.py names.
 
 18  The theme climbs, the bass goes down step by step (d c b flat a): the core stands in its place.
@@ -9,9 +9,9 @@ Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik
 19  Only the switches open the music. That a guard follows is no reason to be glad, nothing reacts to it.
     `m19` empty station (9 to 16 s), `m19eins` (the pulse, on top of it perhaps `m19einshorn`) joins after the first switch (29 to 42 s), `m19zwei`
     takes over with the whole theme when only one of the three switches is missing (14 to 21 s are left): the third one opens the gate, and that is the end.
-20  Begins small: `m20` far away, only brass and only the accompaniment (21 to 56 s), `m20halb` joins half way with the theme in soft
-    strings and high synths (10 to 25 s), `m20nah` takes over close to the stove, drums and full strings (16 to 32 s). When the core
-    is back the music fades, no piece of its own.
+20  Begins small and gets one thing more at a time: `m20` far away, only brass and only the accompaniment, `m20halb` half way the theme in
+    soft violins, `m20tief` below the high synths, `m20nah` takes over when the guard has opened the last door, `m20sieg` once, when the
+    core is back: a violin and a horn.
 alarm  Four bars, started from the beginning with every sighting. A sighting lasts 1.5 to 2.6 seconds. Turned down: a heartbeat,
     high horns, plucked strings, low brass, a siren. So no orchestra, no tune, nothing high:
     `puls` a synthetic bass in sixteenths, the player's filter opens as long as somebody looks (live, not in the file).
@@ -220,22 +220,38 @@ def m20():
         tub.n(i * 4, 3.7, R, 74); bas.n(i * 4, 4, R, 60)
         if i % 12 > 3 or i > 11: [pos.n(i * 4 + k / 2, 3.5 - k / 2, p, 68) for k, p in enumerate(MID[i % 12])]
     render({S: .56}, b.fx, drone, None, (-26, -90))
-    # half way: the theme for the first time, in soft strings, and the high electricity, eight to a bar. Still no drums
-    S = 'm20halb'; o.begin(o.OUT, 84, 24); b = Band(S)
-    vio = b.add('violins', -21, -.3, .85, cut=4200); vla = b.add('violas', -22, .15, .8); cel = b.add('celli', -22, .3, .7)
-    for h in (0, 12):
-        vio.line(h, A, 0, 70); vio.line(h + 4, A, 0, 78); vio.line(h + 8, B2, 0, 76); vla.line(h + 4, AB, -12, 76); cel.line(h + 8, B2, -12, 72)
-        for i in (0, 1, 2, 3, 8, 9, 10, 11): vla.n((h + i) * 4, 4, PARTS[WAY[i]][2], 60)
-        for i in range(8): cel.n((h + i) * 4, 4, PARTS[WAY[i]][1], 60)
-    breathe(vio)
-    render({S: .5}, b.fx, None, lambda *_: synth(sparks(8), .4, 3), (-90, -29))
+    # half way one thing more, then another: first the theme, alone and soft in the violins, further down the high electricity. No drums
+    S = 'm20halb'; o.begin(o.OUT, 84, 24); b = Band(S); vio = b.add('violins', -22, -.2, .95, cut=3600)
+    for h in (0, 12): vio.line(h, A, 0, 56); vio.line(h + 4, AB, 0, 56); vio.line(h + 8, B2, 0, 58)
+    breathe(vio); render({S: .5}, b.fx, None, None)
+    o.begin(o.OUT, 84, 24); render({'m20tief': .5}, {}, None, lambda *_: synth(sparks(8), .4, 3), (-90, -28))
 
 
 def m20nah():
-    """Close to the stove: full strings and drums, the electricity twice as fast. When the core is back there is no music of its own
-    (asked for), the player lets this one fade."""
+    """The guard has opened the last door: full strings and drums, the electricity twice as fast."""
     o.begin(o.OUT, 84, 24)
     render({'m20nah': .4}, full('m20nah', True), None, lambda *_: synth(sparks(16), .3, 3.5), (-90, -26))
+
+
+def m20sieg():
+    """The core is back in its place. Once: a single violin sings the theme, first low on its warm strings, then an octave higher in D major,
+    and the horn answers. Drawn out, full of joy, no fanfare for trumpets, no bells. Chords: b flat, F/a, g, A | D, G, D/f sharp, G A, D."""
+    S = 'm20sieg'; o.begin(o.OUT, 63, 12); b = Band(S)
+    arc = ((0, -9), (2, -6), (3.6, -3), (4, 0), (7, 0), (8, -2), (10, -7), (11, -14))
+    vio = b.add('violin', -16, -.12, .95, cut=4600, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -20, .3, .9, (0, -5), (3.5, -3), (4, 0), (9, 0), (11, -8), swell=.35)
+    tutti = b.add('violins', -25, -.4, .9, *arc, cut=4500); vla = b.add('violas', -22, .15, .8, *arc); cel = b.add('celli', -21, .3, .7, *arc); bas = b.add('bass', -19, 0, .4, *arc)
+    pia = b.synth(0, -25, 0, 1, piano); taik = b.synth(116, -24, 0, .9, drum)
+    song = [(0, 1, 62), (1, 1, 69), (2, 2, 76), (4, 1.6, 74), (5.6, .4, 72), (6, 2, 69), (8, 1, 62), (9, 1, 69), (10, 2, 77), (12, 1.5, 76), (13.5, .5, 74), (14, 1, 69), (15, 1.1, 73),
+            (16.1, 2.9, 86), (19, .5, 88), (19.5, .6, 90), (20.1, 1.9, 91), (22, 1, 90), (23, 1, 88), (24, 1, 86), (25, 1.1, 90), (26.1, 1.9, 93), (28, 1.5, 91), (29.5, .5, 90), (30, 2.1, 88), (32.1, 8, 86)]
+    for x in song: vio.n(*x, 92)
+    for x in ((0, 4, 50), (4, 4, 57), (8, 4, 58), (12, 3.5, 57), (17, .5, 57), (17.5, .5, 62), (18, 2, 69), (20, 2, 67), (22, 2, 62), (24, 2, 66), (26, 2, 69), (28, 2, 71), (30, 2, 69), (33, 1, 62), (34, 1, 69), (35, 5.5, 74)): horn.n(*x, 82)
+    for at, d, R, *up in ((0, 4, 34, 46, 50, 62), (4, 4, 33, 48, 53, 60), (8, 4, 31, 50, 58, 62), (12, 2, 33, 52, 57, 62), (14, 2, 33, 52, 57, 61), (16, 4, 38, 50, 57, 66), (20, 4, 31, 50, 59, 67),
+                          (24, 4, 30, 50, 57, 66), (28, 2, 31, 50, 59, 67), (30, 2, 33, 49, 57, 64), (32, 9, 38, 50, 57, 66)):
+        for x, p in zip((bas, cel, vla, tutti), (R, *up)): x.n(at, d, p, 82)
+        if at % 8 == 0: pia.n(at, 3.5, R, 60); pia.n(at, 3.5, R + 12, 54)
+    for at, v in ((16, 96), (32, 86)): taik.n(at, .6, 38, v)
+    for at, v in ((0, 78), (2.5, 100), (5, 88), (8, 84), (10.5, 108), (13, 92), (15, 104), (16.5, 122), (19, 108), (20.5, 122), (23, 104), (24, 100), (26.5, 127), (30, 104), (32.5, 112), (37, 84), (40, 40), (47.9, 40)): vio.cc(at, 11, v)
+    render({S: .4}, b.fx, None, None)
 
 
 def alarm():
@@ -258,6 +274,6 @@ def alarm():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', 'alarm']:
+    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', '20sieg', 'alarm']:
         o.OUT = os.path.join(sys.argv[1], name)
-        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, 'alarm': alarm}[name]()
+        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, '20sieg': m20sieg, 'alarm': alarm}[name]()
