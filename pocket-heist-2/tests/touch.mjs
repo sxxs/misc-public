@@ -6,6 +6,7 @@ import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
 import briefings from '../briefings.js'
 import {missions} from '../engine.js'
+import zugabe from '../zugabe.js'
 const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')
 const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv.slice(2)
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
@@ -394,28 +395,28 @@ async function phone(){ // after three failures: she asks once. Key 6 calls a gu
 }
 async function choice(){ // the switch on a tile of the map: it only changes the version, and what was chosen stays
   for(const [w,h] of [[1180,820],[1024,768],[844,390],[390,844],[375,667]]){
-    const {page,see,until,errors,picture}=await open(w,h,7),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k),wait=n=>page.waitForTimeout(n)
+    const {page,see,until,errors,picture}=await open(w,h,6),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k),wait=n=>page.waitForTimeout(n)
     await page.evaluate(()=>{localStorage.setItem('heist2.schwer3','true');localStorage.setItem('heist2.form','{"last":[1,1,1],"seen":0}')})
     const on=i=>page.getAttribute('.map [data-id=fassung-'+i+']','aria-checked'),name=i=>page.textContent('.map [data-id=mission-'+i+'] span')
     await page.tap('[data-id=missions]');await page.waitForSelector('dialog .map')
-    assert.deepEqual(await page.$$eval('.strip',l=>l.map(b=>b.dataset.id)),[3,5,6,7].map(i=>'fassung-'+i),'open missions only')
-    assert.deepEqual([await on(5),await on(7)],['false','true'],'without a choice the tile shows what would come');assert.equal(await name(7),'Auf der falschen Seite')
+    assert.deepEqual(await page.$$eval('.strip',l=>l.map(b=>b.dataset.id)),[3,5,6].map(i=>'fassung-'+i),'open missions only')
+    assert.deepEqual([await on(5),await on(6)],['false','true'],'without a choice the tile shows what would come');assert.equal(await name(6),'Zwei Schlüssel, drei Tore')
     const size=await page.evaluate(()=>[...document.querySelectorAll('.strip')].map(b=>b.offsetHeight));assert(size.every(n=>n>=(w>1000?44:36)),'high enough '+size)
-    for(let i=0;i<5;i++)await page.tap('[data-id=fassung-7]',{delay:0}) // tapped in a hurry
-    assert.equal(await on(7),'false');assert.equal(await name(7),'Tür zu');assert(await page.isVisible('dialog .map'),'starts nothing')
+    for(let i=0;i<5;i++)await page.tap('[data-id=fassung-6]',{delay:0}) // tapped in a hurry
+    assert.equal(await on(6),'false');assert.equal(await name(6),'Ein Kern, zwei Tore');assert(await page.isVisible('dialog .map'),'starts nothing')
     await page.focus('[data-id=fassung-5]');await page.keyboard.press('Space');assert.equal(await on(5),'true');assert.equal(await page.getAttribute('[data-id=fassung-5]','role'),'switch')
     // Two fingers at once, on the tile and on its switch: nothing breaks.
-    const cdp=await page.context().newCDPSession(page),[p,q]=await page.evaluate(()=>['mission-6','fassung-6'].map(k=>{const r=document.querySelector('.map [data-id='+k+']').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}))
+    const cdp=await page.context().newCDPSession(page),[p,q]=await page.evaluate(()=>['mission-5','fassung-5'].map(k=>{const r=document.querySelector('.map [data-id='+k+']').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}))
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...p,id:0},{...q,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(300);assert(await page.isVisible('dialog .map'))
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile,.go,.strip')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.innerText)]})
     assert(all<=high+1,'scrolls at '+w);assert.deepEqual(cut,[],'cut off at '+w);await wait(200);await picture('schalter'+w)
     // The map behind the list follows, the rest of the tile starts what was chosen, and winning on or failing never changes the choice.
-    await page.tap('dialog [data-id=close]');await until(s=>s.rows.join()===missions[7].rows.join(),'the chosen map behind it')
+    await page.tap('dialog [data-id=close]');await until(s=>s.rows.join()===missions[6].rows.join(),'the chosen map behind it')
     await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-5]');await until(s=>s.guards===5,'harder by hand');await page.evaluate(()=>{localStorage.setItem('heist2.form','{"last":[0,0,0],"seen":0}')})
-    await page.tap('[data-id=missions]');assert.deepEqual([await on(5),await on(7)],['true','false'])
+    await page.tap('[data-id=missions]');assert.deepEqual([await on(5),await on(6)],['true','false'])
     // Each version has a mark of its own: only the harder one was won here.
-    await page.evaluate(()=>{for(const k of ['won7','schwer7','nurschwer7'])localStorage.setItem('heist2.'+k,'true')});await page.tap('dialog [data-id=close]');await page.tap('[data-id=missions]')
-    assert.deepEqual(await page.evaluate(()=>[3,5,7].map(i=>[!!document.querySelector('.map [data-id=mission-'+i+'] em'),!!document.querySelector('.map [data-id=fassung-'+i+'] svg')])),[[true,true],[true,false],[false,true]])
+    await page.evaluate(()=>{for(const k of ['won6','schwer6','nurschwer6'])localStorage.setItem('heist2.'+k,'true')});await page.tap('dialog [data-id=close]');await page.tap('[data-id=missions]')
+    assert.deepEqual(await page.evaluate(()=>[3,5,6].map(i=>[!!document.querySelector('.map [data-id=mission-'+i+'] em'),!!document.querySelector('.map [data-id=fassung-'+i+'] svg')])),[[true,true],[true,false],[false,true]])
     assert.deepEqual(errors,[]);await page.context().close()
   }
   console.log('choice ok')
@@ -859,8 +860,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11,12,13,14,15]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
-    assert.equal(await page.locator('[data-id=probe-16]').count(),0);for(const k of [14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-17]').count(),0);for(const k of [15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -925,5 +926,34 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
     assert.deepEqual(errors,[]);await page.context().close()
   }}))
 }
-await Promise.all([headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+async function encore(){ // after the last mission: maps that were cut out of the game, all open at once, with her words, a hint and a mark of their own
+  await Promise.all([[1024,768],[375,667],[844,390]].map(async([w,h])=>{
+    const {page,see,until,errors,picture}=await open(w,h,20),game=(f,a)=>page.evaluate(f,a),fits=()=>game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('.tile,.go')].every(t=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1)})
+    await game(()=>{for(const k of ['r4','film3','r5','zwei'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.funk18','0')})
+    await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=encore]');assert.equal(await page.locator('dialog [data-id^=mission-]').count(),20);assert(await fits(),'20 missions and the bonus at '+w);await picture('karte-20-'+w)
+    // The last mission leads there.
+    await page.tap('dialog [data-id=mission-19]');await page.waitForTimeout(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    const won=async()=>{await game(()=>window.heist.win());await until(s=>s.glory>.2,'success');await page.waitForFunction(()=>window.heist().glory>4,null,{timeout:20000}).catch(()=>{});await page.mouse.click(w/2,h/2);await page.waitForSelector('dialog[open]',{timeout:20000});await page.waitForTimeout(1000)}
+    await won();assert(await page.isVisible('dialog .primary[data-id=encore]'));await page.tap('dialog [data-id=encore]')
+    assert.equal(await page.locator('dialog .tile').count(),zugabe.length);assert(await fits(),'the bonus at '+w);await picture('zugabe-'+w)
+    for(const n of w===1024?[0,2,4]:w===375?[1,5]:[3]){
+      await page.tap('dialog [data-id=zug-'+n+']');await page.waitForTimeout(300);assert.equal(await page.textContent('h1'),zugabe[n].name);assert.deepEqual((await see()).rows,zugabe[n].level.rows)
+      await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');const b=briefings.find(b=>b.id==='z'+n);await page.waitForFunction(t=>window.heist().text===t,b.lines[0].text);await page.waitForTimeout(700);await picture('zugabe-'+n+'-funk')
+      await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');if(zugabe[n].level.pin)assert.equal(new Set(await game(()=>window.heist.game().pin)).size,3)
+      await page.waitForTimeout(700);await picture('zugabe-'+n)
+      await game(()=>{window.heist.stuck().t=90;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+(n===5?'v':'a')).lines[0].text
+      await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),tip,{timeout:20000})
+      await won();const said=await page.textContent('dialog');for(const l of briefings.find(b=>b.id==='zs'+n).lines)assert(said.includes(l.text),said)
+      assert.equal(await game(k=>localStorage.getItem('heist2.zug'+k),n),'true');assert(await fits(),'the end at '+w);assert.equal(await page.locator('dialog [data-id=zug-'+(n+1)+']').count(),+(n<5))
+      await page.tap('dialog [data-id=encore]');assert(await page.isVisible('dialog [data-id=zug-'+n+'] em'))
+    }
+    await page.tap('dialog [data-id=missions]');assert.equal(await page.locator('dialog [data-id=mission-19]').count(),1)
+    assert.deepEqual(errors,[]);await page.context().close()
+  }))
+  // Played by its address before it is reached, a mission keeps nothing and brings no film with it. ?zugabe opens the bonus.
+  const {page,errors}=await open(1024,768,2);await page.goto(address+'?mission=20&test');await page.waitForFunction(()=>window.heist);await page.waitForTimeout(400);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().mode==='play');assert(!await page.isVisible('#film video').catch(()=>false))
+  await page.evaluate(()=>window.heist.win());await page.waitForSelector('dialog[open]',{timeout:20000});assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.won19')),null);assert.equal(await page.locator('dialog [data-id=encore]').count(),0)
+  await page.goto(address+'?zugabe&test');await page.waitForSelector('dialog [data-id=zug-5]');assert.deepEqual(errors,[]);await page.context().close()
+}
+await Promise.all([encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
