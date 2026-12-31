@@ -395,7 +395,7 @@ async function phone(){ // after three failures: she asks once. Key 6 calls a gu
 }
 async function choice(){ // the switch on a tile of the map: it only changes the version, and what was chosen stays
   for(const [w,h] of [[1180,820],[1024,768],[844,390],[390,844],[375,667]]){
-    const {page,see,until,errors,picture}=await open(w,h,7),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k),wait=n=>page.waitForTimeout(n)
+    const {page,see,until,errors,picture}=await open(w,h,6),kept=k=>page.evaluate(k=>JSON.parse(localStorage.getItem('heist2.'+k)),k),wait=n=>page.waitForTimeout(n)
     await page.evaluate(()=>{localStorage.setItem('heist2.schwer3','true');localStorage.setItem('heist2.form','{"last":[1,1,1],"seen":0}')})
     const on=i=>page.getAttribute('.map [data-id=fassung-'+i+']','aria-checked'),name=i=>page.textContent('.map [data-id=mission-'+i+'] span')
     await page.tap('[data-id=missions]');await page.waitForSelector('dialog .map')
@@ -411,7 +411,7 @@ async function choice(){ // the switch on a tile of the map: it only changes the
     const [all,high,cut]=await page.evaluate(()=>{const d=document.querySelector('dialog');return [d.scrollHeight,d.clientHeight,[...d.querySelectorAll('.tile,.go,.strip')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.innerText)]})
     assert(all<=high+1,'scrolls at '+w);assert.deepEqual(cut,[],'cut off at '+w);await wait(200);await picture('schalter'+w)
     // The map behind the list follows, the rest of the tile starts what was chosen, and winning on or failing never changes the choice.
-    await page.tap('dialog [data-id=close]');await until(s=>s.rows.join()===missions[7].rows.join(),'the chosen map behind it')
+    await page.tap('dialog [data-id=close]');await until(s=>s.rows.join()===missions[6].rows.join(),'the chosen map behind it')
     await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-5]');await until(s=>s.guards===5,'harder by hand');await page.evaluate(()=>{localStorage.setItem('heist2.form','{"last":[0,0,0],"seen":0}')})
     await page.tap('[data-id=missions]');assert.deepEqual([await on(5),await on(6)],['true','false'])
     // Each version has a mark of its own: only the harder one was won here.
