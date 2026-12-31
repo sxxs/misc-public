@@ -959,5 +959,31 @@ async function encore(){ // after the last mission: maps that were cut out of th
   await page.evaluate(()=>window.heist.win());await page.waitForSelector('dialog[open]',{timeout:20000});assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.won19')),null);assert.equal(await page.locator('dialog [data-id=encore]').count(),0)
   await page.goto(address+'?zugabe&test');await page.waitForSelector('dialog [data-id=zug-4]');assert.deepEqual(errors,[]);await page.context().close()
 }
-await Promise.all([encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+// Whoever skips the briefing hears what matters while flying, and can have all of it again without losing the flight.
+async function skipper(){
+  await Promise.all([[390,844],[844,390],[320,568],[1180,820]].map(async([w,h])=>{
+    const {page,see,until,errors,picture}=await open(w,h,4),wait=t=>page.waitForTimeout(t),radio=()=>page.evaluate(()=>document.querySelector('#toast .radio')?.textContent||'')
+    const set=briefings.find(b=>b.id==='4a'),line=i=>set.lines[i].text,small=w<=590||h<=530
+    await page.tap('[data-id=start]');await until(s=>s.briefing&&s.text===line(0),'first line')
+    await page.touchscreen.tap(w*.5,h*.3);await until(s=>s.briefing&&s.text===line(1),'a tap turns the page')
+    await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies at once')
+    await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(set.gist[0]));await picture('kurz-'+w)
+    await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(set.gist[1]),{timeout:20000})
+    // The number of the mission is to be seen at every size, and the button is large enough for a finger.
+    const q=small?'.lot':'.left [data-id=brief]';assert.match(await page.locator(small?'.lot b':'.brief h1 b').innerText(),/05/)
+    assert(await page.evaluate(([q,small])=>{const r=document.querySelector(q).getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return (small?[8,18]:[18]).every(d=>document.elementFromPoint(x,y+d)?.closest('[data-id=brief]'))},[q,small]),'a finger hits it')
+    const before=await page.evaluate(()=>window.heist.game().guards.map(b=>b.angle))
+    await page.tap(q);await until(s=>s.briefing&&s.text===line(0),'the same one again');const t=(await see()).tick;assert(t>0);assert.equal(await radio(),'')
+    await wait(400);assert.equal((await see()).tick,t,'no time runs');assert.equal((await page.evaluate(()=>window.heist.game().guards.map(b=>b.angle))).length,before.length)
+    await page.tap('[data-id=skip]');await until(s=>s.tick>t,'goes on');await wait(300);assert.equal(await radio(),'','nothing twice')
+    await page.tap('[data-id=pause]');await page.tap('dialog [data-id=brief]');await until(s=>s.briefing&&s.tick>t,'from the pause');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'on')
+    await page.evaluate(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await wait(500)
+    assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'the dialog fits')
+    await page.tap('dialog [data-id=brief]');await until(s=>s.briefing&&s.tick===0,'after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'new try')
+    // A mission that was won is not explained unasked.
+    await page.evaluate(()=>localStorage.setItem('heist2.won4','true'));await page.tap('[data-id=pause]');await page.tap('dialog [data-id=home]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>60,'runs');assert.equal(await radio(),'')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }));console.log('skipper ok')
+}
+await Promise.all([skipper,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
