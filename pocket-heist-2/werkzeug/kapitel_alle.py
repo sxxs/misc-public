@@ -15,6 +15,7 @@ from kammer import cello, drum, dynamics, piano
 from kapitel import ASK, finish, part, swell
 from orchester import T
 from saal import Player, play
+from zupf import plucked
 from skizzen import B, B2, C, R1, R2, R4, cembalo, flat, hits, ln, low, wobble
 
 W = 'Woodwinds/'
@@ -34,9 +35,12 @@ def even(*tracks):
     for x in tracks: swell(x, *[(b, (94, 106, 112, 100)[b % 4]) for b in range(int(o.BEATS) + 1)])
 
 
+TAKT = os.environ.get('TAKT', '7'); Q = 4 if TAKT == '4' else 3.5; N3 = (0, 1.5, 3) if TAKT == '4' else (0, 1.5, 2.5)      # Schieflage in 7/8, or level: 4/4 as 3+3+2
 def seven(notes):
-    """A line in four quarters becomes one in seven eighths: the last quarter loses its half"""
-    f = lambda b: int(b // 4) * 3.5 + b % 4 if b % 4 <= 3 else int(b // 4) * 3.5 + 3 + (b % 4 - 3) / 2
+    """A line in four quarters becomes one in seven eighths, 3+2+2: the long note at the beginning loses its half.
+    Never the upbeats: a shortened upbeat stumbles into the next bar (Dominik: against all feeling for the melody)"""
+    if TAKT == '4': return notes
+    f = lambda b: int(b // 4) * 3.5 + (b % 4 if b % 4 <= 1 else 1 + (b % 4 - 1) / 2 if b % 4 <= 2 else b % 4 - .5)
     return [(f(b), max(.4, f(b + d) - f(b)), *x) for b, d, *x in notes]
 
 
@@ -65,25 +69,25 @@ def drive(name, high, pat, bar=4., step=.5, cel=True, db=(-23, -23, -23)):
     return fx
 
 
-def crowd(name, tunes, bar=4., timp=((0, 38, 112), (1.5, 45, 70), (2.5, 41, 94), (3.5, 45, 64)), lead='horns', extra=()):
+def crowd(name, tunes, bar=4., timp=((0, 38, 112), (1.5, 45, 70), (2.5, 41, 94), (3.5, 45, 64)), lead='horns', extra=(), odd=False):
     """What `alle` has in common: horns in front with the tune or its counterpart, violins behind, short trombones, tuba, big drum.
     tunes: six of 'steps', 'B', 'B2', one for every four bars"""
-    F = FORMS[name]; f = seven if bar == 3.5 else (lambda n: n)
+    F = FORMS[name]; f = seven if odd else (lambda n: n)
     ho = V('horns', -19, .3, .75); h2 = V('horns', -25, -.3, .9); v1 = V('violins', -25, -.4, .85); v2 = V('violins', -28, -.2, .8); ce = V('celli', -25, .2, .6); pos = V('trombones_stac', -26, -.25, .7); tub = V('tuba', -26, 0, .5); tim = T('', 116, -21, 0, .6)
     for k, t in enumerate(tunes):
         at = k * 4 * bar
-        if t == 'steps': part(ho, at, f(STEPS), 64); part(v1, at, f([(2, 6, 69), (8, 3.9, MID[F[k * 4 + 2]] + 12), (12, 3.8, 69)]), 62); part(ce, at, f([(0, 8, 50), (8, 4, low(C[F[k * 4 + 2]][0])), (12, 3.8, low(C[F[k * 4 + 3]][0]))]), 64)
+        if t == 'steps': part(ho, at, [(0, N3[1], 50), (N3[1], N3[2] - N3[1], 57), (N3[2], bar * 2 - N3[2] - .3, 64), (bar * 2, bar - .2, 62), (bar * 3, bar - .3, 57)] if odd else STEPS, 64); part(v1, at, f([(2, 6, 69), (8, 3.9, MID[F[k * 4 + 2]] + 12), (12, 3.8, 69)]), 62); part(ce, at, f([(0, 8, 50), (8, 4, low(C[F[k * 4 + 2]][0])), (12, 3.8, low(C[F[k * 4 + 3]][0]))]), 64)
         else:
             m = {'B': B, 'B2': B2}[t]; ln(ho, at, f(m), -12, 66); ln(v1, at, f(m), 0, 66); part(ce, at, f(UNDER if t == 'B' else [(0, 4, 53), (4, 4, 57), (8, 4, 55), (12, 3.8, 57)]), 66); part(h2, at, f([(0, 4, 53), (4, 4, 53), (8, 4, 55), (12, 3.8, 52)]), 58)
     for i, c in enumerate(F):
         r, v = C[c]; q = low(r); b = i * bar; v2.n(b, bar, TOP[c], 62); tub.n(b, bar * .85, q, 66)
-        for p in (q, q + (8 if c == 'F/A' else 7)): pos.n(b, 1, p, 82); pos.n(b + (2.5 if bar == 4 else 2), .9, p, 68)
+        for p in (q, q + (8 if c == 'F/A' else 7)): pos.n(b, 1, p, 82); pos.n(b + (N3[2] if odd else 2.5), .9, p, 68)
         [tim.n(b + k, .5, p, w) for k, p, w in timp]
     even(ho, v1, ce, h2)
     return {ho: play(ho, 4300), h2: play(h2, 4000), v1: play(v1, 4600), v2: play(v2, 4000), ce: play(ce, 3600), pos: play(pos, 2800), tub: play(tub, 1600), tim: drum(tim)}
 
 
-# ---------------------------------------------------------------- Glasfaser: synthetic harpsichord
+# ---------------------------------------------------------------- Glasfaser: a recorded harpsichord (samples: zupf.py)
 def broken(name, at, bars, tune, v, order=(0, 1, 2, 3, 2, 1, 2, 3), up=0):
     out = []; F = FORMS[name]
     for i in range(bars):
@@ -94,29 +98,57 @@ def broken(name, at, bars, tune, v, order=(0, 1, 2, 3, 2, 1, 2, 3), up=0):
     return out
 
 
+KLANG = os.environ.get('KLANG', 'cembalo')      # who plays Glasfaser: cembalo, laute (its muted stop), harfe, alt (harpsichord in even sixteenths, as at first), synth (rejected: cheap)
+OTHER = {'cembalo': 'laute', 'laute': 'harfe', 'harfe': 'laute', 'alt': 'laute'}
+OPEN = {'cembalo': 6000, 'laute': 7000, 'harfe': 9000}
+
+
+def hand(notes, second=False, side=0., spread=.3):
+    if KLANG == 'synth': return o.weich(cembalo(notes, 9 if second else 12), 3600 if second else 4600)
+    k = OTHER[KLANG] if second else 'cembalo' if KLANG == 'alt' else KLANG
+    return o.weich(plucked(notes, k, side, spread), OPEN[k])
+
+
+def brise(name, at, bars, tune, v, up=0):
+    """Broken like a lute would: the tune on top is held, the chord falls in below it in eighths and stays, no two bars alike.
+    Sixteenths only lead into the next bar"""
+    if KLANG in ('alt', 'synth'): return broken(name, at, bars, tune, v, up=up)
+    out = []; F = FORMS[name]; ways = ((None, 0, 1, 2, None, 1, 2, 1), (None, 1, 0, 2, 1, None, 0, 2), (None, 0, 2, None, 1, 2, 0, 1), (None, 2, 1, 0, None, 1, 2, None))
+    for i in range(bars):
+        r, c = C[F[int(at // 4) + i]]; b = at + i * 4; top = [x for x in tune if i * 4 <= x[0] < i * 4 + 4]; q = low(r) + up
+        out.append((b, 3.9, q, v - 6)); out += [(at + x[0] + (.045 if x[0] == i * 4 else 0), x[1] + .1, x[2] + up, v + 14) for x in top]     # bass first, then the tune: a small roll
+        busy = {x[0] - i * 4 for x in top}
+        for k, w in enumerate(ways[i % 4]):
+            if w is None or k / 2 in busy: continue
+            out.append((b + k / 2, min(2.2, 3.95 - k / 2), c[w] + up, v - (12 if k % 2 else 8)))
+        if i % 2: out += [(b + 3.5 + j / 4, .5, c[w] + up, v - 14) for j, w in ((1, 1),) if 3.75 not in busy]
+        if i % 4 == 0: out.append((b + 2, 1.9, q + 7, v - 14))
+    return out
+
+
 def glasfaser_weg():
-    n = 'glasfaser'; F = FORMS[n]; riff, runs, two = [], [], []
+    n = 'glasfaser'; F = FORMS[n]; riff, runs, two = [], [], []; new = KLANG not in ('alt', 'synth')
     for s, up in ((0, 0), (64, 0)):
         for i, m in enumerate((R1, R2, R1, R4)):
-            riff += flat(s + i * 4, m, up, 78); riff += [(s + i * 4 + k, .8, low(C[F[int(s // 4) + i]][0]) + (7 if k == 2 else 0), 60) for k in (0, 2)]
+            riff += [(b, max(d, .7) if new else d, *x) for b, d, *x in flat(s + i * 4, m, up, 78)]; riff += [(s + i * 4 + k, 1.7 if new else .8, low(C[F[int(s // 4) + i]][0]) + (7 if k == 2 else 0), 60) for k in (0, 2)]
             if s: two += flat(s + i * 4 + .25, m[-3:], 12, 60)
-    runs += broken(n, 16, 4, B, 76) + broken(n, 48, 4, B2, 76); a = broken(n, 80, 4, B, 76); runs += [x for x in a if (x[0] - 80) // 4 % 2 == 0]; two += [x for x in a if (x[0] - 80) // 4 % 2]
-    two += broken(n, 32, 4, [], 74, (0, 2, 1, 3, 2, 3, 1, 2)); riff += [y for i in (0, 2) for y in flat(32 + i * 4, [(2.5, .45, 81), (3, 1, 79 - 2 * i // 2)], 0, 54)]
+    runs += brise(n, 16, 4, B, 76) + brise(n, 48, 4, B2, 76); a = brise(n, 80, 4, B, 76); runs += [x for x in a if (x[0] - 80) // 4 % 2 == 0]; two += [x for x in a if (x[0] - 80) // 4 % 2]
+    two += brise(n, 32, 4, [], 74) if new else broken(n, 32, 4, [], 74, (0, 2, 1, 3, 2, 3, 1, 2)); riff += [y for i in (0, 2) for y in flat(32 + i * 4, [(2.5, .45, 81), (3, 1, 79 - 2 * i // 2)], 0, 54)]
     fx = bed(n, (-29, -26, -21)); va = V('violas', -21, .15, .7); cel = T('', 42, -22, .16, .6)
     part(va, 32, [(0, 3, 69), (3, 1, 67), (4, 4, 65), (8, 3, 62), (11, 1, 64), (12, 3.7, 64)], 72); ln(cel, 64, [(2, 6, 57), (8, 4, 58), (12, 3.6, 57)], 0, 74); even(va, cel)
-    warm = lambda y: o.weich(y, 4600)
-    finish(n + '_weg', {**fx, va: play(va, 4200), cel: cello(cel)}, [(warm(cembalo(riff)), -18, .3), (warm(cembalo(runs, 12)), -18, .28), (o.weich(cembalo(two, 9, .15, .3), 3600), -20, .5)], hum=-25, loud=-17.5)
+    finish(n + '_weg', {**fx, va: play(va, 4200), cel: cello(cel)}, [(hand(riff), -18, .35), (hand(runs), -18, .35), (hand(two, True), -20, .5)], hum=-25, loud=-17.5)
 
 
 def glasfaser_trieb():
     n = 'glasfaser'; fx = drive(n, lambda i, k: i % 2 == 1 or k > 3, (0, 3, 6)); h = [(i * 4 + k, 'hand', 'mp', v, .25) for i in range(24) for k, v in ((0, 66), (1.5, 44), (3, 54))]
-    low8 = [(i * 4 + k / 4, .22, low(C[c][0]) + (0, 12, 7, 12)[k % 4], 74 if k % 8 in (0, 6) else 54) for i, c in enumerate(FORMS[n]) for k in range(16)]
-    finish(n + '_trieb', fx, [(o.weich(cembalo(low8, 7, 0, 0, .1), 2600), -25, .15), (hits(h, .7, 4200, .75), -27, .3)], hum=None, loud=-20)
+    low8 = [(i * 4 + k / 4, .3, low(C[c][0]) + (0, 12, 7, 12)[k % 4], 74 if k % 8 in (0, 6) else 54) for i, c in enumerate(FORMS[n]) for k in range(16) if KLANG in ('alt', 'synth') or k % 8 in (0, 2, 3, 6)]
+    finish(n + '_trieb', fx, [(hand(low8, True, 0, .1), -25, .15), (hits(h, .7, 4200, .75), -27, .3)], hum=None, loud=-20)
 
 
 def glasfaser_alle():
-    n = 'glasfaser'; high = [x for i in range(6) for x in broken(n, i * 16, 4, [], 70, (1, 3, 2, 3, 1, 2, 3, 2), 12)]
-    finish(n + '_alle', crowd(n, ('steps', 'B', 'steps', 'B2', 'steps', 'B')), [(o.weich(cembalo(high, 8, 0, 0, .8), 4200), -25, .5)], hum=None, loud=-17)
+    n = 'glasfaser'; new = KLANG not in ('alt', 'synth'); high = [x for i in range(6) for x in (brise(n, i * 16, 4, [], 70, 12) if new else broken(n, i * 16, 4, [], 70, (1, 3, 2, 3, 1, 2, 3, 2), 12))]
+    if new: high = [(b, d, p - (p % 12 == 5 and int(b // 4) % 8 == 1), v) for b, d, p, v in high]       # no f where the horns hold the e of the main theme
+    finish(n + '_alle', crowd(n, ('steps', 'B', 'steps', 'B2', 'steps', 'B')), [(hand(high, False, 0, .5), -24, .5)], hum=None, loud=-17)
 
 
 # ---------------------------------------------------------------- Maschinenraum: drums and metal
@@ -197,6 +229,13 @@ def klavier_alle():
 TIP = [*R1[:4], (2.5, .45, 68, 4), (3, .8, 69, 8)]; TOE = [(.5, .45, 72, 4), (1, .45, 69), (1.5, .45, 68), (2, .45, 67), (2.5, .45, 65), (3, .6, 62, 6)]; HALT = [(.5, .4, 65), (1, .4, 67), (1.5, .4, 68), (2, 1.2, 69)]
 
 
+# The long bassoon notes grow so slowly that `perform` began them 0.12 s before the beat, which sounded like a mistake: let them speak on it
+_sample = saal.sample
+def on_time(path, pitch, held):
+    x, speaks, off = _sample(path, pitch, held); return x, min(speaks, .04) if '/Bassoon/sus' in path else speaks, off
+saal.sample = on_time
+
+
 class Wind:
     """One player, short notes with the tongue, long ones held"""
     def __init__(s, kind, g, p, r=.5): s.a = V(kind + '_stac', g, p, r); s.b = V(kind, g, p, r)
@@ -254,31 +293,32 @@ def zehen_alle():
 
 
 # ---------------------------------------------------------------- Schieflage: seven eighths
-S1 = [(0, .45, 62), (.5, .45, 62, -12), (1, .45, 65), (1.5, .45, 62, -10), (2, .45, 67, 4), (2.5, .95, 69, 8)]; S2 = [(0, .45, 72, 4), (.5, .45, 69), (1, .45, 67), (1.5, .45, 65), (2, .45, 64), (2.5, .95, 62, 6)]
+S1 = [(0, .95, 62), (1, .45, 65), (N3[1], .45, 67, 4), (N3[2] - .5, .45, 65), (N3[2], .95, 69, 8)]; S2 = [(0, .95, 72, 4), (1, .45, 69), (N3[1], .45, 67, 4), (N3[2] - .5, .45, 65), (N3[2], .95, 62, 4)]
+S3 = [(0, .95, 67), (1, .45, 70), (N3[1], .45, 72, 4), (N3[2] - .5, .45, 70), (N3[2], .95, 74, 8)]
 
 
 def schieflage_weg():
-    n = 'schieflage'; F = FORMS[n]; q = 3.5; pia = T('', 0, -19, .2, .6); va = V('violas_spic', -21, .2, .45); ce = V('celli_pizz', -21, -.15, .35); ba = V('bass_pizz', -22, 0, .3); ho = V('horns', -21, -.2, .9); vl = V('violas', -22, -.1, .75); pad = V('violins', -28, -.3, .8); kb = V('bass', -23, .05, .35)
+    n = 'schieflage'; F = FORMS[n]; q = Q; pia = T('', 0, -19, .2, .6); va = V('violas_spic', -21, .2, .45); ce = V('celli_pizz', -21, -.15, .35); ba = V('bass_pizz', -22, 0, .3); ho = V('horns', -21, -.2, .9); vl = V('violas', -22, -.1, .75); pad = V('violins', -28, -.3, .8); kb = V('bass', -23, .05, .35)
     for i, c in enumerate(F):
         r, v = C[c]; b = i * q; f = 8 if c == 'F/A' else 7
-        for k in range(7): va.n(b + k / 2, .42, (v[0], v[1], v[0], v[1], v[2], v[1], v[0])[k], 78 if k in (0, 2, 4) else 56)
-        for k, p in ((0, 0), (1, f), (2, 12)): ce.n(b + k, .5, low(r) + p, 78 if k != 1 else 62)
-        ba.n(b, .5, r, 84); ba.n(b + 2, .5, low(r), 70); kb.n(b, q, r, 62); pad.n(b, q, TOP[c], 60)
+        for k in range(int(q * 2)): va.n(b + k / 2, .42, v[(0, 1, 2, 0, 2, 1, 2, 1)[k]], 78 if k / 2 in N3 else 54)
+        for k, p in zip(N3, (0, f, 12)): ce.n(b + k, .5, low(r) + p, 78 if k != 1.5 else 64)
+        ba.n(b, .5, r, 84); ba.n(b + N3[2], .5, low(r), 70); kb.n(b, q, r, 62); pad.n(b, q, TOP[c], 60)
     for s, up, v in ((0, 0, 74), (8, -12, 74), (16, 0, 64)):
-        for j, m in enumerate((S1, S2, S1, S2)): (s != 16 or j % 2 == 0) and ln(pia, (s + j) * q, m if F[s + j] not in ('Eb', 'As') or m is S2 else [(0, .45, 67), (.5, .45, 67), (1, .45, 70), (1.5, .45, 67), (2, .45, 72), (2.5, .95, 74)], up, v)
-    ln(pia, 17 * q, [(1, .5, 81), (1.5, 1.5, 77)], 0, 52); ln(pia, 19 * q, [(1, .5, 76), (1.5, 1.5, 74)], 0, 52)
+        for j, m in enumerate((S1, S2, S1, S2)): (s != 16 or j % 2 == 0) and ln(pia, (s + j) * q, m if F[s + j] not in ('Eb', 'As') or m is S2 else S3, up, v)
+    ln(pia, 17 * q, [(N3[1], 1, 81), (N3[2], 1, 77)], 0, 52); ln(pia, 19 * q, [(N3[1], 1, 76), (N3[2], 1, 74)], 0, 52)
     ln(ho, 4 * q, seven(B), -12, 62); ln(vl, 12 * q, seven(B2), -12, 70); ln(ho, 20 * q, seven(B), -12, 62); even(ho, vl)
     finish(n + '_weg', {pia: piano, va: play(va, 4200), ce: play(ce, 3300), ba: play(ba, 2300), ho: play(ho, 4300), vl: play(vl, 3900), pad: play(pad, 4000), kb: play(kb, 1800, 1, 0)}, hum=-26, loud=-17.5)
 
 
 def schieflage_trieb():
-    n = 'schieflage'; tim = T('', 116, -21, 0, .5); h = []
-    for i in range(24): [tim.n(i * 3.5 + k, .4, p, v) for k, p, v in ((0, 41, 92), (1, 45, 58), (2, 41, 78), (3, 45, 54))]; h += [(i * 3.5 + k / 2, 'hand', 'mp', 56 if k in (0, 2, 4) else 36, .3) for k in range(7)]
-    finish(n + '_trieb', {**drive(n, lambda i, k: k in (1, 3, 5, 6), (0, 2, 4), bar=3.5), tim: drum(tim)}, [(hits(h, .6, 4500), -26, .3)], hum=None, loud=-20)
+    n = 'schieflage'; tim = T('', 116, -21, 0, .5); h = []; acc = [int(k * 2) for k in N3]
+    for i in range(24): [tim.n(i * Q + k, .4, p, v) for k, p, v in zip((*N3, Q - .5), (41, 45, 41, 45), (92, 60, 76, 46))]; h += [(i * Q + k / 2, 'hand', 'mp', 56 if k in acc else 34, .3) for k in range(int(Q * 2))]
+    finish(n + '_trieb', {**drive(n, lambda i, k: k not in acc, acc, bar=Q), tim: drum(tim)}, [(hits(h, .6, 4500), -26, .3)], hum=None, loud=-20)
 
 
 def schieflage_alle():
-    finish('schieflage_alle', crowd('schieflage', ('steps', 'B', 'steps', 'B2', 'steps', 'B'), bar=3.5, timp=((0, 38, 114), (1, 45, 66), (2, 41, 100), (3, 45, 64))), hum=None, loud=-17)
+    finish('schieflage_alle', crowd('schieflage', ('steps', 'B', 'steps', 'B2', 'steps', 'B'), bar=Q, timp=tuple(zip((*N3, Q - .5), (38, 45, 41, 45), (114, 68, 98, 52))), odd=True), hum=None, loud=-17)
 
 
 # ---------------------------------------------------------------- the way home, for all six
@@ -303,18 +343,18 @@ def lead(name, at, tune, v):
 
 
 def ziel(name):
-    q = 3.5 if name == 'schieflage' else 4; f = seven if q == 3.5 else (lambda x: x); fx, layer = lead(name, 0, f(UP), 74); h = []; lay = []
+    odd = name == 'schieflage'; q = Q if odd else 4; f = seven if odd else (lambda x: x); acc = [int(k * 2) for k in N3] if odd else (0, 3, 6); fx, layer = lead(name, 0, f(UP), 74); h = []; lay = []
     kb = V('bass', -20, .05, .3); va = V('violas', -24, .2, .7); h2 = V('horns', -24, -.3, .9); part(h2, 0, f(AGAINST), 58); tim = T('', 116, -22, 0, .6)
     pl = name == 'zehen'; mo = V('violas_pizz' if pl else 'violas_spic', -23, .3, .5); m2 = V('violins_pizz' if pl else 'violins_spic', -25, -.3, .5); emb = []
     for i, (r, v) in enumerate(HOME):
         b = i * q; kb.n(b, q, r, 78); [va.n(b, q, p, 62) for p in v[1:]]
-        for k in range(int(q * 2)): mo.n(b + k / 2, .4, v[(0, 1, 2, 1)[k % 4]], 74 if k in (0, 3, 6) else 56); k % 2 and m2.n(b + k / 2, .4, v[2 if k % 4 == 1 else 1] + 12, 60)
-        for k in range(16 if name == 'glasfaser' else 0): emb.append((b + k / 4, .24, ([low(r)] + v)[(0, 1, 2, 3, 2, 1, 2, 3)[k % 8]] + 12, 66 if k % 4 == 0 else 54))
-        [tim.n(b + k, .5, p, w) for k, p, w in ((0, 38, 108), (1.5 if q == 4 else 1, 45, 64), (2.5 if q == 4 else 2, 41, 88))]
+        for k in range(int(q * 2)): mo.n(b + k / 2, .4, v[(0, 1, 2, 1)[k % 4]], 74 if k in acc else 56); k % 2 and m2.n(b + k / 2, .4, v[2 if k % 4 == 1 else 1] + 12, 60)
+        for k in (() if name != 'glasfaser' else range(16) if KLANG in ('alt', 'synth') else (0, 2, 4, 5, 6, 8, 10, 12, 14, 15)): emb.append((b + k / 4, .24 if KLANG in ('alt', 'synth') else min(1.2, 4 - k / 4), ([low(r)] + v)[(0, 1, 2, 3, 2, 1, 2, 3)[k % 8]] + 12, 66 if k % 4 == 0 else 54))
+        [tim.n(b + k, .5, p, w) for k, p, w in ((0, 38, 108), (1.5, 45, 64), (N3[2] if odd else 2.5, 41, 88))]
         if name in ('maschinenraum', 'klavier'): h += [(b + k / 4, 'hand', 'mp' if k % 8 in (0, 3, 6) else 'pp', 74 if k % 8 in (0, 3, 6) else 40, -.3 if k % 2 else .25) for k in range(16)]
         if name == 'maschinenraum': h += [(b + k, 'brake', None, 46, -.6) for k in (1, 3)]
     if h: lay.append((hits(h, .7, 5000, .85), -20 if name == 'maschinenraum' else -27, .25))
-    if emb: lay += [(o.weich(cembalo(flat(0, UP, 0, 88)), 5000), -20, .4), (o.weich(cembalo(emb, 9), 4200), -22, .4)]
+    if emb: lay += [(hand(flat(0, UP, 0, 88)), -20, .4), (hand(emb, True), -22, .4)]
     finish(name + '_ziel', {**fx, kb: play(kb, 1900, 1, 0), va: play(va, 4000), h2: play(h2, 4000), mo: play(mo, 4200), m2: play(m2, 4600), tim: drum(tim)}, lay, hum=-27, loud=-15.8)
 
 
@@ -323,7 +363,7 @@ def schluss(name):
     fx, layer = lead(name, 0, LAST, 72); kb = V('bass', -20, .05, .4); va = V('violas', -22, .2, .8); h2 = V('horns', -22, -.3, .9); tim = T('', 116, -22, 0, .7); lay = []
     for b, r in ((0, 34), (1, 36)): kb.n(b, 1, r, 80); va.n(b, 1, 62 if b == 0 else 60, 66); va.n(b, 1, 65 if b == 0 else 64, 62); h2.n(b, 1, 58 if b == 0 else 60, 60); tim.n(b, .5, 45, 74)
     kb.n(2, 7, 38, 82); [va.n(2, 7, p, 64) for p in (62, 66)]; [h2.n(2, 7, p, 60) for p in (50, 57)]; tim.n(2, 1, 38, 110)
-    if name == 'glasfaser': lay = [(o.weich(cembalo([(0, .9, 74, 84), (1, .9, 76, 84), *[(2 + k / 4, 1.4, p, 82 - 3 * k) for k, p in enumerate((50, 57, 62, 66, 69, 74, 78))]]), 5000), -19, .5)]
+    if name == 'glasfaser': lay = [(hand([(0, .9, 74, 84), (1, .9, 76, 84), *[(2 + k / 4, 7 - k / 4, p, 82 - 3 * k) for k, p in enumerate((50, 57, 62, 66, 69, 74, 78))]]), -19, .5)]
     if name == 'zehen': p = V('celli_pizz', -20, 0, .5); [p.n(b, .5, r, 84) for b, r in ((0, 46), (1, 48), (2, 50), (4, 45), (5, 38))]; fx[p] = play(p, 3400)
     if name == 'maschinenraum': lay = [(hits([(0, 'hand', 'mp', 60, .2), (.5, 'hand', 'mp', 50, -.2), (1, 'hand', 'mp', 66, .2), (1.5, 'hand', 'mp', 56, -.2), (2, 'mallet', 'ff', 90, 0), (2, 'brake', None, 50, -.5)], 1.6, 4000, .7), -22, .5)]
     finish(name + '_schluss', {**fx, kb: play(kb, 1900, 1, 0), va: play(va, 4000), h2: play(h2, 4000), tim: drum(tim)}, lay, hum=None, loud=-16.5)
@@ -331,8 +371,8 @@ def schluss(name):
 
 ALL = {}
 for _n in FORMS:
-    for _s in ('weg', 'trieb', 'alle'): ALL[f'{_n}_{_s}'] = (globals()[f'{_n}_{_s}'], 21 if _n == 'schieflage' else 24)
-for _n in ('gespraech', *FORMS): ALL[_n + '_ziel'] = (lambda n=_n: ziel(n), 3.5 if _n == 'schieflage' else 4); ALL[_n + '_schluss'] = (lambda n=_n: schluss(n), 4)
+    for _s in ('weg', 'trieb', 'alle'): ALL[f'{_n}_{_s}'] = (globals()[f'{_n}_{_s}'], 24 * Q / 4 if _n == 'schieflage' else 24)
+for _n in ('gespraech', *FORMS): ALL[_n + '_ziel'] = (lambda n=_n: ziel(n), Q if _n == 'schieflage' else 4); ALL[_n + '_schluss'] = (lambda n=_n: schluss(n), 4)
 if __name__ == '__main__':
     for name in sys.argv[2:] or ALL:
         f, bars = ALL[name]; o.begin(os.path.join(sys.argv[1], name), 84, bars); o.OUT = o.W; f()
