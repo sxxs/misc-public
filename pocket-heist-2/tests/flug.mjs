@@ -53,6 +53,15 @@ try{
     await page.goto(address+'?test&titel');await page.waitForFunction(()=>window.heist);await page.waitForSelector('#title [data-id=go]')
     return {page,sent,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+w+'.png'})}
   }
+  { // the note of the beta makes the last lines high: nothing above may run into them, on any screen, with the line of the mission too
+    const {page,errors}=await open(402,670,to);await page.evaluate(()=>localStorage.setItem('heist2.won0','true'));await page.reload();await page.waitForSelector('#title p')
+    for(const [w,h] of [[320,454],[320,568],[375,553],[375,667],[402,670],[402,714],[402,874],[568,320],[667,375],[844,390],[700,600],[1024,768],[1180,820]]){
+      await page.setViewportSize({width:w,height:h})
+      const [high,low,foot,end]=await page.evaluate(()=>{const at=e=>e.getBoundingClientRect(),q=s=>[...document.querySelectorAll('#title '+s)];return [at(q('.by')[0]).top,Math.max(...q('.aside button').map(b=>at(b).bottom)),Math.min(...q('footer>*').map(e=>at(e).top)),Math.max(...q('footer>*').map(e=>at(e).bottom))]})
+      assert(high>=0&&low<=foot&&end<=h,'the first screen at '+w+'x'+h+': '+[high,low,foot,end])
+    }
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
   const start=async page=>{await page.tap('#title [data-id=go]');await page.waitForFunction(()=>window.heist().briefing);await page.waitForTimeout(500);await page.tap('[data-id=skip]')}
   const ticks=(page,n)=>page.waitForFunction(n=>window.heist().tick>n,n,{timeout:60000})
   await Promise.all([[390,844],[320,568],[844,390],[1180,820]].map(async([w,h])=>{
