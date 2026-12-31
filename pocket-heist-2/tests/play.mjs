@@ -866,6 +866,17 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
     assert.equal(one.result,'win');assert.equal(one.total,3);console.log(m.name,one.tick,one.result);replayed(one)
   }
 }
+{ // Trial level 18, the last one of the bonus: a maze of wind. Nobody gets stuck in it, and both sockets are needed.
+  const l=proben[17].level,start=create(l),all=[];assert.equal(validate(l),undefined);assert.equal(zugabe[5].level,l)
+  possible(start,undefined,all);assert(all.length>20);for(const s of all)assert(possible(create(l),[s]),'stuck in the maze')
+  const without=k=>({...l,rows:l.rows.map((r,y)=>[...r].map((c,x)=>c==='F'&&x+','+y===k||c==='G'&&l.links.some(q=>q[0]===x&&q[1]===y&&q[2]+','+q[3]===k)?c==='F'?'.':' ':c).join('')),links:l.links.filter(q=>q[2]+','+q[3]!==k)})
+  for(const k of ['9,7','7,5'])assert(!possible(create(without(k))),'the maze without '+k)
+  const g=create(l),fly=()=>{for(let i=0,still=0;still<3&&i<3000&&!g.result;i++){step(g);still=g.path.length?0:still+1}},tap=(...c)=>{assert(action(g,...c)!==false);fly();return g.player.x+','+g.player.y},use=()=>tap('use',g.player.y*32+g.player.x)
+  tap(3,7);assert(!g.result,'a tap on the exit is not enough')
+  Object.assign(g,create(l));tap(9,7);assert.equal(tap(7,9),'3,9');assert.equal(tap(5,7),'5,3');tap(9,3);assert.equal(tap(7,5),'7,5');use();assert.equal(tap(5,5),'5,3');assert.equal(tap(3,3),'3,5');assert.equal(tap(1,3),'1,3')
+  tap(5,5);assert.equal(tap(7,3),'7,5');use();tap(9,7);use();assert.equal(tap(7,9),'1,9');tap(2,7);assert.equal(tap(5,7),'5,1');assert.equal(tap(3,1),'3,3');tap(5,3);tap(7,1);tap(9,3);assert.equal(g.taken.size,3);tap(9,7);tap(7,9);tap(2,7);tap(3,7)
+  assert.equal(g.result,'win');console.log(l.name,g.tick,all.length+' states');replayed(g)
+}
 { // The editor keeps the second drone and the cables.
   const l={name:'x',links:[[4,0,2,2]],rows:['S.kFG*','....GE','Z.F...']},e=new Editor(l),links=()=>e.level.links
   e.shift({x:2,y:2},{x:1,y:2});assert.deepEqual(links(),[[4,0,1,2]]);e.undo(true);assert.deepEqual(links(),[[4,0,2,2]])
@@ -911,7 +922,7 @@ for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7',...zugabe.map((z,i)=>'zs'+i),'zp5v','r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)

@@ -567,7 +567,7 @@ function possible10(g,todo,all){
     if(plans.has(name))return plans.get(name)
     const set=()=>{g.plugged=new Set(s.plugged);g.open=(s.got&blue)===blue;g.unlocked=!!(s.got&note)}
     const lies=new Set(things.filter((o,i)=>o.at.length===1&&!(s.got>>i&1)).map(o=>o.at[0])),from=new Map(),names=new Map()
-    const blown=k=>{set();for(let q;q=carried(g,{x:k%32,y:k>>5});)k=id(q);return k}
+    const blown=k=>{set();for(let q;!lies.has(k)&&(q=carried(g,{x:k%32,y:k>>5}));)k=id(q);return k} // what lies in the draught is taken in passing
     const reach=k=>{
       if(from.has(k))return from.get(k)
       const f=new Set([k]);from.set(k,f)

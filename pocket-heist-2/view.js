@@ -1310,7 +1310,7 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[10,15],[8.6,15.2],[7.4,18],[7.3,21.2],[6.2,21.6]],shelves:[[3.5,14.5],[6.5,14.5],[7.5,6.5]],table:[10,21],bed:[2.95,21.75],cans:[[8,3],[6,15]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
+const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[10,15],[8.6,15.2],[7.4,18],[7.3,21.2],[6.2,21.6]],shelves:[[3.5,14.5],[6.5,14.5],[7.5,6.5]],table:[10,21],bed:[2.95,21.75],cans:[[8,3],[6,15]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1373,6 +1373,17 @@ function cap(x,y,s,t){ // werkzeug/spuren.py
   const high=s.high||0,r=FIELD*.72,h=y-11-high*(26+7*sin(t*8))
   glow(x,y+2,40-12*high,20-6*high,'#000308',.6-.25*high,'source-over')
   c.save();c.translate(x,h);c.rotate(high*sin(s.turn*2.1)*.6+(s.blown&&!high?sin(t*13)*.06:0));c.drawImage(images.muetze,-r,-r,2*r,2*r);c.restore()
+}
+// The pages of a script that fly with the wind like the hat, and lie flat on the floor where it leaves them.
+function page(x,y,s,t){
+  const high=s.high||0,w=17,h=24
+  x+=26*(1-high);y+=9*(1-high)
+  glow(x,y+2,26-8*high,13-4*high,'#000308',.6-.25*high,'source-over')
+  c.save();c.translate(x,y-3-high*(34+9*sin(t*7+s.n)));c.scale(1,.5+high*.35*sin(s.turn*3.1+s.n));c.rotate(.5+s.n*1.3+high*sin(s.turn*1.7)*1.2)
+  c.fillStyle='#b9b4a2';c.fillRect(-w,-h,2*w,2*h);c.fillStyle='#8d8a7d';c.fillRect(-w,h-3,2*w,3)
+  c.fillStyle='#4a4c4c';c.fillRect(-9,-h+6,18,3) // a heading in the middle, below it what is said, like in every script
+  for(let i=0;i<5;i++)c.fillRect(-12+(i%2)*3,-h+15+i*6,[22,16,24,13,19][(i+s.n)%5],1.6)
+  c.restore()
 }
 function scarf(g,[a,b],s,t,dt){ // tied to a pipe over the hall
   const on=air(g).draught.has(b*32+a);s.k=(s.k||0)+((on?1:0)-(s.k||0))*Math.min(1,dt*(on?5:3));s.n=(s.n||0)+dt*13
@@ -1688,7 +1699,7 @@ export class View {
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set()};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set()};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1874,6 +1885,7 @@ export class View {
     }
     if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
+    if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of g.objects){
       if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
@@ -1911,6 +1923,7 @@ export class View {
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
     for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
+    if(!this.edit)for(const s of this.loose.pages)items.push({t:'page',s,x:s.at.x,y:s.at.y-.02})
     if(this.props.cans&&!this.edit)for(const s of this.loose.cans){roll(g,s,dt,()=>{this.kicked=s});items.push({t:'can',s,x:s.x,y:s.y-.1})}
     const o=g.other?.drone,close=o?Math.max(0,.8-Math.hypot(o.x-g.player.x,o.y-g.player.y)):0 // side by side on one field
     if(g.player.t==='S')items.push({...g.player,drone:g.player,y:g.player.y+pull.back})
@@ -1930,6 +1943,7 @@ export class View {
       else if(p.t==='gloves')gloves(g,this.props.gloves,this.loose.gloves)
       else if(p.t==='shelf'){if(show.some(hides(...iso(p.x-.5,p.y-.5))))c.globalAlpha=.42;model('bord',p.x,p.y,1.6,.55);c.globalAlpha=1}
       else if(p.t==='can')tin(p.s)
+      else if(p.t==='page')page(x,y,p.s,t)
       else if(p.t==='hat')cap(x,y,this.loose.hat,t)
       else if(p.t==='scarf')scarf(g,this.props.scarf,this.loose.scarf,t,dt)
       else if(p.t==='shaft')shaft(g,t,this.glory)

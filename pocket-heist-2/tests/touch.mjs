@@ -6,7 +6,7 @@ import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
 import briefings from '../briefings.js'
 import {missions} from '../engine.js'
-import zugabe from '../zugabe.js'
+import zugabe,{OUT} from '../zugabe.js'
 const {chromium}=createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')
 const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv.slice(2)
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
@@ -860,8 +860,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
-    assert.equal(await page.locator('[data-id=probe-17]').count(),0);for(const k of [15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-18]').count(),0);for(const k of [16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -926,7 +926,7 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
     assert.deepEqual(errors,[]);await page.context().close()
   }}))
 }
-async function encore(){ // after the last mission: maps that were cut out of the game, all open at once, with her words, a hint and a mark of their own
+async function encore(){ // after the last mission: maps that were cut out of the game, the first one open, all of them by the address, with her words, a hint and a mark of their own
   await Promise.all([[1024,768],[375,667],[844,390]].map(async([w,h])=>{
     const {page,see,until,errors,picture}=await open(w,h,20),game=(f,a)=>page.evaluate(f,a),fits=()=>game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('.tile,.go')].every(t=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1)})
     await game(()=>{for(const k of ['r4','film3','r5','zwei'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.funk18','0')})
@@ -936,12 +936,16 @@ async function encore(){ // after the last mission: maps that were cut out of th
     const won=async()=>{await game(()=>window.heist.win());await until(s=>s.glory>.2,'success');await page.waitForFunction(()=>window.heist().glory>4,null,{timeout:20000}).catch(()=>{});await page.mouse.click(w/2,h/2);await page.waitForSelector('dialog[open]',{timeout:20000});await page.waitForTimeout(1000)}
     await won();assert(await page.isVisible('dialog .primary[data-id=encore]'));await page.tap('dialog [data-id=encore]')
     assert.equal(await page.locator('dialog .tile').count(),zugabe.length);assert(await fits(),'the bonus at '+w);await picture('zugabe-'+w)
+    // Only the first one is open, the address opens all of them.
+    assert.deepEqual(await game(()=>[...document.querySelectorAll('dialog .tile')].map(b=>b.disabled)),zugabe.map((z,i)=>i>=OUT));for(const z of zugabe.slice(OUT))assert(!(await page.textContent('dialog')).includes(z.name))
+    await page.tap('dialog [data-id=zug-0]');await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await won();assert.equal(await page.locator('dialog [data-id=zug-1]').count(),0)
+    await game(()=>{localStorage.removeItem('heist2.zug0');history.replaceState(null,'',location.search+'&zugabe')});await page.tap('dialog [data-id=encore]');assert.equal(await page.locator('dialog .tile:disabled').count(),0);assert(await fits(),'all of them at '+w);await picture('zugabe-alle-'+w)
     for(const n of w===1024?[0,2,4]:w===375?[1,5]:[3]){
       await page.tap('dialog [data-id=zug-'+n+']');await page.waitForTimeout(300);assert.equal(await page.textContent('h1'),zugabe[n].name);assert.deepEqual((await see()).rows,zugabe[n].level.rows)
       await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');const b=briefings.find(b=>b.id==='z'+n);await page.waitForFunction(t=>window.heist().text===t,b.lines[0].text);await page.waitForTimeout(700);await picture('zugabe-'+n+'-funk')
       await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');if(zugabe[n].level.pin)assert.equal(new Set(await game(()=>window.heist.game().pin)).size,3)
       await page.waitForTimeout(700);await picture('zugabe-'+n)
-      await game(()=>{window.heist.stuck().t=90;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+(n===5?'v':'a')).lines[0].text
+      await game(()=>{window.heist.stuck().t=90;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+'a').lines[0].text
       await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),tip,{timeout:20000})
       await won();const said=await page.textContent('dialog');for(const l of briefings.find(b=>b.id==='zs'+n).lines)assert(said.includes(l.text),said)
       assert.equal(await game(k=>localStorage.getItem('heist2.zug'+k),n),'true');assert(await fits(),'the end at '+w);assert.equal(await page.locator('dialog [data-id=zug-'+(n+1)+']').count(),+(n<5))

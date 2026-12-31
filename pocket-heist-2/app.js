@@ -12,12 +12,12 @@ import {interference,film,films,prepare} from './film.js'
 import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
-import zugabe from './zugabe.js'
+import zugabe,{OUT} from './zugabe.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.26.0'
+const V='2.27.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -519,14 +519,16 @@ function options(){ // everything on one screen: a tile per mission, between the
     return '<div>'+(two?'<div class="'+look+' two'+(chosen(i)?' tough':'')+'">'+go(' class="go"')+
       '<button data-id="fassung-'+i+'" class="strip" role="switch" aria-checked="'+!!chosen(i)+'" aria-label="Mission '+(i+1)+' schwer'+(read('schwer'+i,false)?', geschafft':'')+'"><i></i>schwer'+(read('schwer'+i,false)?icon('check'):'')+'</button></div>':go(' class="'+look+'"'))+
       (i<OPEN-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
-  }).join('')+(finished()?'<div><button data-id="encore" class="tile extra"><b>+'+zugabe.length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
+  }).join('')+(finished()?'<div><button data-id="encore" class="tile extra"><b>+'+zugabe.filter((z,i)=>released(i)).length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
-// After the last mission: maps that were cut out of the game, see zugabe.js. All of them are open at once.
+// After the last mission: maps that were cut out of the game, see zugabe.js. The first ones are open, the others come later; the address
+// ?zugabe opens all of them for trying out.
 const finished=()=>read('won'+(OPEN-1),false)||/[?&]zugabe\b/.test(location.search)
+const released=i=>i<OUT||read('zug'+i,false)||/[?&]zugabe\b/.test(location.search)
 function encore(){
-  show('encore','Zugabe','<p>Diese Missionen haben es nicht ins Spiel geschafft. Vera weiß, warum.</p><div class="map plain">'+zugabe.map((z,i)=>{
-    const won=read('zug'+i,false)
-    return '<div><button data-id="zug-'+i+'" class="tile'+(won?' won':'')+'"><b>'+(i+1)+'</b><span>'+esc(z.name)+'</span>'+(won?'<em>'+icon('check')+'</em>':'')+'</button></div>'
+  show('encore','Zugabe','<p>Diese Missionen haben es nicht ins Spiel geschafft. Vera weiß, warum.'+(zugabe.every((z,i)=>released(i))?'':' Weitere folgen.')+'</p><div class="map plain">'+zugabe.map((z,i)=>{
+    const won=read('zug'+i,false),shut=!released(i)
+    return '<div><button data-id="zug-'+i+'" class="tile'+(won?' won':'')+'"'+(shut?' disabled title="Kommt später"':'')+'><b>'+(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):esc(z.name))+'</span>'+(won?'<em>'+icon('check')+'</em>':'')+'</button></div>'
   }).join('')+'</div><div class="aside">'+btn('missions','arrow-left','Alle Missionen','Alle Missionen','clean')+'</div>')
 }
 function listRuns(){
@@ -742,7 +744,7 @@ function finish(){
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
     (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
-      win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
+      win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
       (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):bonus()>=0?btn('encore','arrow-left','Alle Zugaben','Alle Zugaben')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+'</div>':num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
