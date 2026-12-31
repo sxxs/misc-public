@@ -5,7 +5,8 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored} from './audio.js'
+import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
@@ -679,6 +680,7 @@ const great=()=>g.great??=(n=>goal(level)?false:n<0?g.guards.length>3||g.total>4
 const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>bonus()>=0?'zs'+bonus():fitting(WORDS[number(level)]||'s3',level)
+const tune=()=>{const p=piece(level);return p&&g?{piece:p,state:mood(g)}:null} // the music of this mission, see stimmung.js
 function cheer(){
   view.hint=null;talk=0;gist=[]
   const size=great()?3:2,k=number(level)
@@ -690,7 +692,7 @@ function cheer(){
   if(goal(level))sound('riegel')
   if(!goal(level)||k>=0||bonus()>=0)fetchVoice(glory.id)
   glory.still=k>14 // from there on Vera has nothing to celebrate: no fanfare, no light running through the floor
-  view.cheer(glory);if(!glory.still)sound(size>2?'triumph':'triumph2');sound('sieg',{volume:glory.still?.8:.55})
+  view.cheer(glory);if(!glory.still&&!scored())sound(size>2?'triumph':'triumph2');sound('sieg',{volume:glory.still?.8:.55})
 }
 function celebrate(dt){
   glory.t+=dt
@@ -1364,7 +1366,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(between)between.step(dt)
-  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':modal!=='settings'?'rest':briefing?'brief':'play') // in the settings the music is heard as it is in flight
+  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':modal!=='settings'?'rest':briefing?'brief':'play',0,false,true,$('#title').hidden?tune():null) // in the settings the music is heard as it is in flight
   if(!modal){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
@@ -1375,7 +1377,7 @@ function frame(now){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
-    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total)
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
     if(mode==='preview'||briefing&&!g.tick){ // in the middle of a flight they stand as they are
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
