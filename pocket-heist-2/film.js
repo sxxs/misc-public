@@ -119,7 +119,7 @@ export const films={
     [126.88,128.8,'Einheit sechs.'],
     [129.12,130.96,'Einheit sieben.']
   ]},
-  abspann:{title:'Abspann',after:19,source:'film/abspann.mp4?v=1',known:120,lines:[
+  abspann:{title:'Abspann',after:19,source:'film/abspann.mp4?v=2',known:120,lines:[
     [29.1,30.9,'Das ist ein Druckfehler.'],
     [31.95,33.3,'Ich war sehr gut.'],
     [80.6,82.5,'Vera macht keine Fehler.'],
