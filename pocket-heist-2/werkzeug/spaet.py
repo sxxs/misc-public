@@ -130,18 +130,21 @@ def m18light():
     earnest: the first climbs and arrives with the word, only a fifth stays while she speaks, the second answers her and rings out.
     Solemn (asked for): trombones in wide chords and one stroke of the big drum under each arrival, the last chord in major. No trumpets."""
     S = 'm18licht'; o.begin(o.OUT, 84, 12); b = Band(S); low = -9
-    way = ((0, -6), (0.5, -3), (0.9, 0), (1.25, -2), (1.55, low), (3.25, low), (3.5, -6), (4.25, -4), (4.6, -4), (6, -13), (7.25, -40))
-    first = [(0, 2.1, 62), (2, 2.1, 69), (4, 3.4, 76)]; second = [(14, 3.1, 74), (17, 1.1, 72), (18, 9, 69)]
+    way = ((0, -6), (0.5, -3), (0.9, 0), (1.25, -2), (1.55, low), (3.25, low), (3.5, -6), (4.25, -4), (4.6, -4), (5.4, 0), (5.8, 0), (6.8, -13), (8, -40))
+    first = [(0, 2.1, 62), (2, 2.1, 69), (4, 3.4, 76)]; second = [(14, 3.1, 74), (17, 1.1, 72), (18, 13, 69)]
     horn = b.add('horns', -18, -.15, .85, *way, cut=3400); cel = b.add('celli', -18, .2, .7, *way); vla = b.add('violas', -21, .1, .75, *way); pia = b.synth(0, -20, -.1, .9, piano)
-    bas = b.add('bass', -17, 0, .4, *way); tub = b.add('tuba', -22, 0, .6, *way, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (0.475, -12), (0.9, 0), (1.25, -3), (1.55, -18), (3.25, -18), (3.625, -5), (4.75, -6), (6, -16), (29, -40), cut=3800)
+    bas = b.add('bass', -17, 0, .4, *way); tub = b.add('tuba', -22, 0, .6, *way, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (0.475, -12), (0.9, 0), (1.25, -3), (1.55, -18), (3.25, -18), (3.625, -5), (4.75, -6), (5.4, 0), (5.8, 0), (6.8, -14), (8, -40), cut=3800)
     for notes, v in ((first, 0), (second, -10)):
         horn.line(0, notes, -12, 84 + v); cel.line(0, notes, -12, 90 + v); pia.line(0, notes, 0, 66 + v); pia.line(0, notes, -12, 58 + v); vla.line(0, notes, 0, 74 + v)
-    for at, d, R, p in ((0, 13.9, 38, 45), (14, 3, 34, 41), (17, 1, 36, 43), (18, 11, 38, 45)): bas.n(at, d, R, 86); tub.n(at, min(d, 6), R, 76)
-    for p, x in ((50, cel), (57, vla)): x.n(4, 9.9, p, 70); x.n(18, 11, p, 70)
-    for at, d, p in ((4, 9.8, 69), (14, 4, 74), (18, 11, 74)): vio.n(at, d, p, 64)
+    for at, d, R, p in ((0, 13.9, 38, 45), (14, 3, 34, 41), (17, 1, 36, 43), (18, 14, 38, 45)): bas.n(at, d, R, 86); tub.n(at, min(d, 6), R, 76)
+    for p, x in ((50, cel), (57, vla)): x.n(4, 9.9, p, 70); x.n(18, 14, p, 74)
+    for at, d, p in ((4, 9.8, 69), (14, 4, 74), (18, 14, 74)): vio.n(at, d, p, 64)
     pos = b.add('trombones', -19, .25, .75, *way, cut=3000, swell=.3); gong = b.add('bigdrum', -19, 0, .9, cut=900)
-    for at, d, *up in ((2, 2, 45, 53), (4, 9.8, 45, 50, 57), (14, 3, 46, 53, 58), (17, 1, 48, 55, 60), (18, 11, 45, 50, 57)): [pos.n(at, d, p, 78) for p in up]
-    horn.n(18, 11, 66, 70); vla.n(18, 11, 66, 66); vio.n(4, 4, 81, 62)
+    for at, d, *up in ((2, 2, 45, 53), (4, 9.8, 45, 50, 57), (14, 3, 46, 53, 58), (17, 1, 48, 55, 60), (18, 14, 45, 50, 57)): [pos.n(at, d, p, 78) for p in up]
+    # the last chord is full: every part twice, from the low d up to a'', and it swells once more before it rings out
+    for x, *up in ((horn, 62, 66), (vla, 62, 66), (cel, 62, 66), (vio, 78, 81, 86)): [x.n(18, 14, q, 72) for q in up]
+    tub.n(24, 7, 38, 70); vio.n(4, 4, 81, 62)
+    for q in (38, 50, 57, 62, 66): pia.n(18, 10, q, 58)
     for at, v in ((4, 104), (18, 96)): gong.n(at, .5, 50, v)
     render({S: .56}, b.fx, None, None)
 
