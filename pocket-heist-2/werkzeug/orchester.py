@@ -1,4 +1,4 @@
-"""What both pieces of music share (musik.py, menue.py): instruments, the hangar's reverb, the hum of the ship, the tape, the mix.
+"""What the game scores share: instruments, the hangar's reverb, the hum of the ship, the tape, the mix.
 begin(folder, bpm, bars) first, then T(...) for every instrument, then mix(...).
 """
 import mido, os, random, subprocess
@@ -80,6 +80,14 @@ def mix(G, effekt, grundton, pegel=(-25, -28)): # G: file and loudness, the dron
         x = sosfilt(hp, np.vstack([x, x]), axis=0)[N:]; x = np.tanh(x * G[k] * .9) / .9; print(k, 'rms %.3f peak %.2f' % (np.sqrt((x ** 2).mean()), np.abs(x).max()))
         m = x.mean(1); S = np.abs(np.fft.rfft(m)) ** 2; f = np.fft.rfftfreq(N, 1 / SR); print('  <120 %.0f 120-300 %.0f 300-1k %.0f 1-3k %.0f 3-8k %.0f %%' % tuple(100 * S[(f >= a) & (f < b)].sum() / S.sum() for a, b in ((0, 120), (120, 300), (300, 1000), (1000, 3000), (3000, 8000))))
         print('  per bar dB', ' '.join('%.0f' % (20 * np.log10(np.sqrt((x[i * N // BARS:(i + 1) * N // BARS] ** 2).mean()) + 1e-9)) for i in range(BARS)))
-        c = SR // 10; y = np.vstack([x[-c:], x, x[:c]]) # a tenth of a second more on both ends, so that the codec does no harm at the seam
-        wavfile.write(f'{W}/{k}.wav', SR, (np.clip(y, -1, 1) * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/{k}.wav', '-b:a', '128k', f'{OUT}/{k}.mp3'], check=True)
+        write_loop(k, x)
     print('length', N / SR)
+
+
+def write_loop(k, x):
+    # Leave 100 ms of the adjacent cycle on each side for the MP3 decoder.
+    c = SR // 10
+    y = np.vstack([x[-c:], x, x[:c]])
+    wavfile.write(f'{W}/{k}.wav', SR, (np.clip(y, -1, 1)*32767).astype(np.int16))
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'{W}/{k}.wav',
+                    '-b:a', '128k', f'{OUT}/{k}.mp3'], check=True)

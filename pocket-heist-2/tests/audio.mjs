@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readdirSync} from 'node:fs'
 import {execSync} from 'node:child_process'
+import {films} from '../film.js'
 const require=createRequire(import.meta.url)
 const {chromium}=(()=>{try{return require('playwright')}catch{return createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')}})()
 const url=process.argv[2]||'http://localhost:8231/'
@@ -86,6 +87,35 @@ try{
     return result.length
   })
   assert.equal(wake,1)
+  // Launch the real missions. The room-specific pair is lazy, aligned to the
+  // shared pulse and started once, even if the core changes hands.
+  const requests=[]
+  page.on('request',r=>{
+    const name=new URL(r.url()).pathname.match(/\/(glas|spur|heimweg)(2?)\.mp3$/)
+    if(name)requests.push(name[1]+name[2])
+  })
+  for(const [level,name] of [[18,'glas'],[19,'spur'],[20,'heimweg']]){
+    await page.evaluate(({level,seen})=>{
+      localStorage.clear()
+      for(const id of seen)localStorage.setItem('heist2.'+id,'true')
+      for(let i=0;i<level-1;i++)localStorage.setItem('heist2.won'+i,'true')
+    },{level,seen:Object.keys(films)})
+    requests.length=0
+    await page.reload()
+    await page.waitForFunction(()=>window.heist)
+    assert.deepEqual(requests,[])
+    await page.click('[data-id=start]')
+    await page.click('[data-id=skip]')
+    await page.waitForFunction(()=>window.heist().tick>0&&starts.filter(({source:s})=>s.loop&&s.buffer.duration>60).length>=5)
+    assert.deepEqual(requests.sort(),[name,name+'2'])
+    const pairs=await page.evaluate(()=>starts.filter(({source:s})=>s.loop&&s.buffer.duration>60)
+      .map(({source:s,when})=>[s.buffer.length,when,s.loopStart,s.loopEnd]))
+    assert.equal(pairs.length,5)
+    assert.deepEqual(pairs[3],pairs[4])
+    assert.equal(pairs[0][0],pairs[3][0])
+    const beats=(pairs[3][1]-pairs[0][1])*96/(pairs[0][3]-pairs[0][2])
+    assert.ok(Math.abs(beats-Math.round(beats))<1e-6)
+  }
   assert.deepEqual(errors,[])
   console.log(files.length+' effects, '+result.loops+' loop sources, three synchronous stems')
 }finally{await browser.close()}

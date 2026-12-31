@@ -44,7 +44,7 @@ let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.28.0') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.29.1-audio1') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -65,6 +65,7 @@ export const load=()=>pending??=(async()=>{
   await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(musicKey(k),'musik/'+k+'.mp3')))
   if(stems.every(k=>ready(musicKey(k)))){
     const when=ctx.currentTime+.08
+    epoch=when
     parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g,k==='alarm'):g,when);return [k,g]}))
   }
 })()
@@ -145,24 +146,77 @@ export function enable(v){
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
-let state='',calm=0
+let state='',calm=0,epoch=0,chapter
+const rescueScores={18:'glas',19:'spur',20:'heimweg'}
+
+// Only keep the current pair decoded. A late download must never replace a newer room.
+export function missionMusic(number){
+  calm=0
+  state=''
+  const name=rescueScores[number]
+  if(name&&chapter?.name===name)return chapter.loading
+  if(chapter?.voices){
+    for(const {node,source} of chapter.voices){
+      aim(node.gain,0,.085)
+      source.stop(ctx.currentTime+.6)
+    }
+  }
+  chapter=null
+  if(!name)return
+  const selected={name}
+  chapter=selected
+  selected.loading=Promise.all([name,name+'2'].map(k=>data('musik/'+k+'.mp3').then(decode)))
+    .then(buffers=>{
+      if(chapter!==selected)return
+      if(buffers.some(b=>b.length!==buffers[0].length))throw Error(name)
+      selected.buffers=buffers
+      state=''
+    }).catch(()=>{if(chapter===selected)chapter=null}) // ordinary score if either file is missing
+  return selected.loading
+}
+
+function startChapter(){
+  // Keep the first piano attack intact. Wait for the next beat of the shared pulse.
+  const beat=(ready(musicKey('alarm')).duration-2*EDGE)/96
+  const when=epoch+Math.max(0,Math.ceil((ctx.currentTime+.035-epoch)/beat))*beat
+  chapter.voices=chapter.buffers.map(buffer=>{
+    const node=gain(0,score),source=ctx.createBufferSource()
+    source.buffer=buffer
+    source.loop=true
+    source.loopStart=EDGE
+    source.loopEnd=buffer.duration-EDGE
+    source.connect(even(node,false))
+    source.start(when,EDGE)
+    return {node,source}
+  })
+}
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 // In flight the music stays in the background. It opens when a mission begins and again when the last core is taken (`open`).
-export function music(scene,alarm=0,cloak=false,open=true){
+export function music(scene,alarm=0,cloak=false,open=true,answer=.4){
   title(scene==='title')
   if(!parts)return
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
   const danger=scene==='play'&&now<calm
-  const next=scene+danger+cloak+open
+  if(scene==='play'&&chapter?.buffers&&!chapter.voices)startChapter()
+  const voices=chapter?.voices
+  const next=scene+danger+cloak+open+answer
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
-  aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
+  const fade=danger?.09:scene==='glory'?.12:slow?back?2.2:.9:.5
+  const melody=danger?bed*.58:bed
+  aim(parts.grund.gain,voices?0:melody,voices?.19:fade)
+  if(voices){
+    aim(voices[0].node.gain,melody*.94,fade)
+    const response=scene==='play'?answer:.35
+    aim(voices[1].node.gain,melody*response,danger||!bed?.1:.58)
+  }
   aim(parts.menue.gain,home,home?.9:.35)
-  aim(parts.schlag.gain,danger?drums*1.2:drums,danger?.06:slow?back?2.2:.9:.35)
-  aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
+  const quietDrums=voices||danger
+  aim(parts.schlag.gain,quietDrums?0:drums,quietDrums?.09:slow?back?2.2:.9:.35)
+  aim(parts.alarm.gain,danger?.71:0,danger?.045:.38)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
   state=next
 }

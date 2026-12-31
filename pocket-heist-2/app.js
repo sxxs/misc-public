@@ -1,18 +1,19 @@
 import icons from './lib/icons.js'
-import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing} from './engine.js'
+import {NEED,OPEN,misted,loose,warmed,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing} from './engine.js'
 import {View,ready,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,missionMusic,machines,creak,rattle,draught,loadMore} from './audio.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
 import {interference,film,films,prepare} from './film.js'
 import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
-import zugabe,{OUT} from './zugabe.js'
+import zugabe from './zugabe.js'
+import {OUT} from './zugabe.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
@@ -271,6 +272,7 @@ function setup(next,mission=level,brief=false){
   }
   if(level.pin&&(own||next==='play'&&(probe()>=0||bonus()>=0))){const d=[...'123456789'].sort(()=>Math.random()-.5);action(g,'pin',d.slice(0,3).join(''))} // three different ones, never remembered from the last attempt
   const run=next==='play'||next==='replay'
+  missionMusic(run?n+1:0)
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
   if(goal(level)||fresh(level)||level.gaze)loadMore()
@@ -1318,6 +1320,19 @@ function ambience(running,dt){
   machines(running,pace,loud(near),loud(rolls),busy,running&&g.guards.some(b=>b.tie)&&!g.alarm)
   if(running&&!busy)creak()
 }
+// The second player follows the core, including the time it spends inside a hatch.
+function coreAnswer(){
+  if(!g.core)return 0
+  if(level.frost)return misted(g,0) ? .92 : g.core.by ? .56 : .19
+  if(level.carry){
+    const p=loose(g)
+    if(!p)return .86
+    if(!g.core.by)return .28
+    return p.y>14.5?1:.66
+  }
+  const follows=g.guards.some(b=>b.cold&&!b.asleep&&warmed(g,b))
+  return follows ? .97 : g.core.by ? .55 : .25
+}
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
   last=now
@@ -1336,7 +1351,7 @@ function frame(now){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
-    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total)
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,coreAnswer())
     if(mode==='preview'||briefing){
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
