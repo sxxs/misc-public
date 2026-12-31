@@ -112,28 +112,32 @@ def m18():
 def m18dark():
     """The core has been pulled: the light goes, it gets cold. No triumph (asked for): pulling it is no feat, the way is. Joy about the big
     core is quieter and heavier. The theme is kept back until the core reaches the light. A pull lasts 6 to 26 s.
-    Low calls, da-dumm, a fifth down on to a long note, every other bar: ten recorded men in unison, no harmony (that was Christmas), a
-    muffled drum, and between them nearly nothing. Horn, tuba and trombones among them sounded hollow. The player starts half a beat
-    before the end, with the da."""
+    Low calls, da-dumm, sliding a fifth down and dying away, every other bar: ten recorded men, rough, no harmony (that was Christmas), a
+    muffled drum, and between them nearly nothing. No short tones, no held ones, the lowest not sung out (asked for). Horn, tuba and
+    trombones among them sounded hollow. The player starts a beat and a half before the end, with the da."""
     roots = (38, 38, 34, 36, 38, 38, 31, 33); o.begin(o.OUT, 84, 16); c = Band('m18ruf'); shouts = []
     men = c.synth(52, -19, 0, 1.5, lambda _: o.norm(chor.calls(shouts), -19)); low8 = c.add('bass', -25, 0, .5, swell=0); drum2 = c.add('bigdrum', -23, 0, .9, cut=600)
     for i, r in enumerate(roots):
         at = i * 8; v = .8 if i % 2 else 1; men.n(at, .1, 50, 1)
-        shouts += [((at - .5) % o.BEATS, .44, r + 19, .62 * v, 'o', 0), (at, 3.2, r + 12, v, 'u' if i % 2 else 'o', 1.1)]
+        shouts.append((at, 1.5, r + 19, r + 12, v, 'u' if i % 2 else 'o', 1.25))
         low8.n(at, 6, r, 74); drum2.n(at, .5, 50, 84); drum2.n(at + 4, .5, 48, 56)
     render({'m18ruf': .5}, c.fx, drone, None, (-26, -90))
 
 
 def m18light():
-    """The core has reached the light. Once: the beginning of the theme, half as fast, low and in earnest, then open fifths that ring out."""
-    S = 'm18licht'; o.begin(o.OUT, 84, 12); b = Band(S); rise = ((0, -7), (2, -3), (3, 0), (4, 0), (6, -4), (8, -12))
-    broad = [(2 * n[0], 2 * n[1] + .1, *n[2:]) for n in A[:5]] + [(12, 3.9, 69)]
-    horn = b.add('horns', -18, -.15, .85, *rise, cut=3400); cel = b.add('celli', -18, .2, .7, *rise); vla = b.add('violas', -21, .1, .75, *rise); pia = b.synth(0, -20, -.1, .9, piano)
-    bas = b.add('bass', -17, 0, .4, *rise); tub = b.add('tuba', -22, 0, .6, *rise, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (1.9, -12), (3, -2), (4, 0), (8, -10), cut=3800)
-    horn.line(0, broad, -12, 84); cel.line(0, broad, -12, 90); vla.line(0, broad, 0, 74); pia.line(0, broad, 0, 66); pia.line(0, broad, -12, 58)
-    for at, d, R, p, hi in ((0, 8, 38, 45, None), (8, 4, 34, 41, 74), (12, 4, 36, 43, 76), (16, 12, 38, 45, 74)): bas.n(at, d, R, 86); tub.n(at, min(d, 7), R, 76); hi and vio.n(at, d, hi, 66)
-    for p, x in ((50, cel), (57, cel), (62, vla), (69, vla)): x.n(16, 11, p, 76)
-    pia.line(5, [(0, 1, 62), (1, 1, 69), (2, 5, 76)], 0, 50)
+    """The core has reached the light, and in the same moment the mission is won. The game goes on like this: up to 2.7 s the drone rises, at
+    3 s the word, 4.4 to 9.1 s Vera speaks, from 5.3 s on the button to go on. So the theme takes two breaths, half as fast, low and in
+    earnest: the first climbs and arrives with the word, only a fifth stays while she speaks, the second answers her and rings out."""
+    S = 'm18licht'; o.begin(o.OUT, 84, 12); b = Band(S); low = -9
+    way = ((0, -6), (0.5, -3), (0.9, 0), (1.25, -2), (1.55, low), (3.25, low), (3.5, -8), (4.25, -6), (4.75, -8), (6, -16), (7.25, -40))
+    first = [(0, 2.1, 62), (2, 2.1, 69), (4, 3.4, 76)]; second = [(14, 3.1, 74), (17, 1.1, 72), (18, 9, 69)]
+    horn = b.add('horns', -18, -.15, .85, *way, cut=3400); cel = b.add('celli', -18, .2, .7, *way); vla = b.add('violas', -21, .1, .75, *way); pia = b.synth(0, -20, -.1, .9, piano)
+    bas = b.add('bass', -17, 0, .4, *way); tub = b.add('tuba', -22, 0, .6, *way, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (0.475, -12), (0.9, 0), (1.25, -3), (1.55, -18), (3.25, -18), (3.625, -5), (4.75, -6), (6, -16), (29, -40), cut=3800)
+    for notes, v in ((first, 0), (second, -10)):
+        horn.line(0, notes, -12, 84 + v); cel.line(0, notes, -12, 90 + v); pia.line(0, notes, 0, 66 + v); pia.line(0, notes, -12, 58 + v); vla.line(0, notes, 0, 74 + v)
+    for at, d, R, p in ((0, 13.9, 38, 45), (14, 3, 34, 41), (17, 1, 36, 43), (18, 11, 38, 45)): bas.n(at, d, R, 86); tub.n(at, min(d, 6), R, 76)
+    for p, x in ((50, cel), (57, vla)): x.n(4, 9.9, p, 70); x.n(18, 11, p, 70)
+    for at, d, p in ((4, 9.8, 69), (14, 4, 74), (18, 11, 74)): vio.n(at, d, p, 64)
     render({S: .56}, b.fx, None, None)
 
 
@@ -194,8 +198,23 @@ def m19():
     breathe(horn, far)
     o.mix({'m19': .6, 'm19einshorn': .5}, {**a.fx, **d.fx}, ROOTS, (-24, -38))
     o.begin(o.OUT, 84, 24); render({'m19eins': .6}, {}, None, lambda *_: puls(ROOTS), (-90, -27))
-    o.begin(o.OUT, 84, 24)
-    o.mix({'m19zwei': .39}, full('m19zwei', False), ROOTS, (-28, -28))
+    # only one switch is missing: everything goes on as it is, piano, pulse and horn, and the strings and drums join them (asked for: no
+    # other instruments all at once). It can come in at any bar, so every four bars have a tune and the same drive. No brass of its own.
+    S = 'm19zwei'; o.begin(o.OUT, 84, 24); b = Band(S)
+    vio = b.add('violins', -18, -.3, .7, cut=4800); vla = b.add('violas', -20, .12, .6); cel = b.add('celli', -21, .25, .55); bas = b.add('bass', -17, 0, .3)
+    ost = b.add('celli_spic', -22, .15, .35); ost2 = b.add('bass_spic', -22, 0, .3); ost3 = b.add('violas_spic', -23, -.15, .4); taik = b.synth(116, -18, 0, .65, drum)
+    for h in (0, 12):
+        vio.line(h, A, 0, 92); vla.line(h, A, -12, 84)
+        vio.line(h + 4, A, 0, 96); vla.line(h + 4, AB, 0, 78); cel.line(h + 4, AB, -12, 84)
+        vio.line(h + 8, B2, 0, 98); cel.line(h + 8, B2, -12, 88)
+    for i, c in enumerate(WAY):
+        R, lo, mi, hi = PARTS[c]; at = i * 4; bas.n(at, 4, R, 92)
+        if i % 12 < 4: cel.n(at, 4, lo, 80)
+        if i % 12 > 7: vla.n(at, 4, mi, 70)
+        for k, v in ((0, 116), (1.5, 78), (2.75, 86), (3.5, 72)): taik.n(at + k, .5, 38 if k == 0 else 45, v)
+        if i % 4 == 3: [taik.n(at + 2 + k / 4, .2, 50 if k % 2 else 45, 60 + 6 * k) for k in range(8)]
+    ostinato([(ost, 0), (ost2, 0)], WAY, [.5] * 24, 88); ostinato([(ost3, 12)], WAY, [.5] * 24, 78)
+    breathe(cel, vla); render({S: .4}, b.fx, None, None)
 
 
 # Mission 20 begins small (asked for): only what accompanies, in the brass, solemn and without a tune. No hymn: that would be Christmas

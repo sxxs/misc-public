@@ -2,8 +2,8 @@
 VocalSet 1.2 (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, doi 10.5281/zenodo.1442513, singers m1 to m8, m10, m11: it has to be named in
 klang/QUELLEN.md and in the credits as soon as something of it is in the game. The score reads the target folder from the variable CHOR.
 
-    calls([(beat, length, pitch, loudness, vowel, hum)], ...)    vowel 'o' or 'u'; hum: seconds before the end in which the mouth closes
-Each singer comes a little early or late, a few cents off and from a place of his own: a choir, not a key.
+    calls([(beat, length of the first tone before it, first pitch, second pitch, loudness, vowel 'o' or 'u', seconds in which it dies away)], ...)
+Each singer comes early or late, off pitch, from below and from a place of his own: a rough crowd, not a key.
 """
 from functools import lru_cache
 import os, sys
@@ -56,24 +56,35 @@ def singers():
     return who
 
 
-def calls(notes, spread=.028, cents=9, seed=3):
+def calls(phrases, spread=.085, cents=26, seed=5):
+    """da-dumm in one breath: nobody lets go of the first tone, it slides down into the second, which is not struck and not held but dies away."""
     y = np.zeros((o.N, 2)); rng = np.random.default_rng(seed); beat = 60 / o.BPM; men = singers()
-    dark = butter(2, 300, fs=o.SR, output='sos'); soft = butter(1, 1500, fs=o.SR, output='sos')
+    dark = butter(2, 280, fs=o.SR, output='sos'); soft = butter(1, 1500, fs=o.SR, output='sos')
     for k, m in enumerate(men):
-        place = -.8 + 1.6 * ((k * 7) % len(men)) / (len(men) - 1); late = rng.normal(0, spread / 2); far = rng.uniform(.75, 1.1)
-        for at, length, pitch, loud, vowel, hum in notes:
-            root = min((q for q in men[m] if q[0] == vowel), key=lambda q: abs(q[1] - pitch + 1))
-            n = int((length * beat + .3) * o.SR); t = np.arange(n) / o.SR; end = length * beat + rng.normal(0, .04)
-            wobble = np.cumsum(rng.standard_normal(n // 2000 + 2)); wobble = np.interp(t, np.arange(len(wobble)) * 2000 / o.SR, (wobble - wobble.mean()) * 3)
-            x = stretch(np.stack([root[2]] * 2, 1), n, 2 ** ((pitch - root[1] + (rng.normal(0, cents) + wobble.mean()) / 100) / 12))[:, 0]
-            shut = sosfilt(dark, x) * 1.5; x = sosfilt(soft, x)
-            # d: the voice behind closed teeth, then the mouth opens; m: it closes again and the tone goes on
-            mouth = np.clip((t - .045) / .05, 0, 1) * (1 - np.clip((t - (end - hum)) / max(.01, hum * .45), 0, 1) if hum else 1)
-            env = np.clip(t / .03, 0, 1) * (.5 + .5 * np.clip((t - .04) / .05, 0, 1)) * (1 + .35 * np.exp(-np.maximum(0, t - .09) * 7)) * np.clip((end + .22 - t) / .22, 0, 1) ** 1.5
-            s = (x * mouth + shut * (1 - mouth)) * env * loud * far * rng.uniform(.8, 1.15)
-            i = (int((at * beat - .06 + late + rng.normal(0, spread / 2)) * o.SR) + np.arange(n)) % o.N
+        place = -.85 + 1.7 * ((k * 7) % len(men)) / (len(men) - 1); late = rng.uniform(-spread, 1.6 * spread); far = rng.uniform(.6, 1.15); off = rng.normal(0, cents)
+        for at, first, high, low, loud, vowel, fall in phrases:
+            n = int((first * beat + fall * 3.4 + .5) * o.SR); t = np.arange(n) / o.SR
+            turn = first * beat + rng.normal(0, .05); glide = rng.uniform(.16, .42); u = np.clip((t - turn + glide * .6) / glide, 0, 1); u = u * u * (3 - 2 * u)
+            wander = np.cumsum(rng.standard_normal(n // 3000 + 3)); wander = np.interp(t, np.arange(len(wander)) * 3000 / o.SR, wander - wander.mean()) * 5
+            sing = 14 * np.sin(2 * np.pi * rng.uniform(4.4, 5.6) * t + rng.uniform(0, 6)) * np.clip((t - turn - .3) / .8, 0, 1)   # the voice begins to shake a little
+            scoop = rng.uniform(40, 170) * np.exp(-t / rng.uniform(.05, .12))                          # comes from below
+            bend = (off + rng.normal(0, 9) + wander + sing - scoop) / 100 - .35 * np.clip((t - turn - .5) / 2.5, 0, 1) * rng.uniform(.2, 1)
+            pitch = high + (low - high) * u + bend; x = 0
+            for w, p in ((np.cos(u * np.pi / 2), high), (np.sin(u * np.pi / 2), low)):
+                root = min((q for q in men[m] if q[0] == vowel), key=lambda q: abs(q[1] - p + 1))
+                x = x + w * stretch(np.stack([root[2]] * 2, 1), n, 2 ** ((pitch - root[1]) / 12))[:, 0]
+            rough = np.convolve(rng.standard_normal(n), np.ones(900) / 30, 'same'); x = np.tanh(1.5 * x * (1 + .22 * rough)) / 1.3
+            muffled = sosfilt(dark, x) * 1.5; x = sosfilt(soft, x); mouth = np.clip(t / .09, 0, 1) * np.exp(-np.maximum(0, t - turn) / (.75 * fall))
+            # the lowest tones are only let go, not sung out: quieter, and by fewer men
+            deep = (1.2 if low >= 48 else 1 if low >= 46 else .7) * (.35 if low < 46 and k % 2 else 1)
+            env = np.clip(t / .13, 0, 1) ** 1.3 * ((1 - u) * .75 + u * deep) * np.exp(-np.maximum(0, t - turn) / (fall * rng.uniform(.75, 1.15))) * np.clip((n / o.SR - t) / .5, 0, 1)
+            s = (x * mouth + muffled * (1 - mouth)) * env * loud * far * rng.uniform(.75, 1.15)
+            i = (int(((at - first) * beat + late + rng.normal(0, spread / 2)) * o.SR) + np.arange(n)) % o.N
             np.add.at(y[:, 0], i, s * np.cos((place + 1) * np.pi / 4)); np.add.at(y[:, 1], i, s * np.sin((place + 1) * np.pi / 4))
-    return y
+    # the hall behind them, long and dark: it goes on when they have stopped
+    t = np.arange(4 * o.SR) / o.SR; hall = sosfilt(butter(1, 1300, fs=o.SR, output='sos'), rng.standard_normal((len(t), 2)) * (np.exp(-t / .95) * np.clip(t / .05, 0, 1))[:, None], axis=0)
+    hall /= np.sqrt((hall ** 2).sum(0)); room = np.fft.irfft(np.fft.rfft(y, axis=0) * np.fft.rfft(hall, o.N, axis=0), o.N, axis=0)
+    return y + .3 * room
 
 
 if __name__ == '__main__': cut(*sys.argv[1:3])
