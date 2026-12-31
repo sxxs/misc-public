@@ -314,31 +314,26 @@ export const missions = [
     '      ...........',
     '      ...........'
   ]},
-  // Hatches that take the big core, from both sides. In the last chamber somebody freezes: first drawn up, then along to the switch.
-  {name:'Heimweg für einen Kern', cloak:false, carry:true, goal:'home', cold:[[2,18]], rows:[
-    'S.Q..Z.....',
-    '#.#........',
-    '#.##.......',
-    '#..#.......',
-    '#.6#.#.....',
-    '#.6#.#.....',
-    '#.##.####Q#',
-    '...#.6   ..',
-    '...#.6   ..',
-    '...#..   ..',
-    '#.##.    ..',
-    '#..#. .....',
-    '#.6#.......',
-    '#.6#.......',
-    '#.########Q',
-    '...........',
-    '#######....',
-    '#.....#....',
-    '#.6.#A#....',
-    '#...#.#....',
-    '#######DD##',
-    '  ........B',
-    '  ...BU....'
+  // Every step hangs on another one. In the left hatch the big core draws both pairs, in the right one it is too far from the left pair. Only
+  // from below the gate opens for the second, and then somebody has to go up again for the core. In the last chamber the switch lies
+  // beside the one that freezes, but it always moves to the nearer field and is held by the corner: it has to be led away from the switch, to the lower left
+  // corner, and only then to the upper right. For that the core changes sides twice through the lower hatch.
+  {name:'Heimweg für einen Kern', cloak:false, carry:true, goal:'home', cold:[[4,9]], links:[[9,4,2,6]], rows:[
+    'S..........',
+    '.###Q#####Q',
+    '.#..Z.#55#.',
+    '.6#......#.',
+    '.6#......G.',
+    '.#########.',
+    '..F..#.....',
+    '.k...Q.....',
+    '.#######...',
+    '.#.#6..#...',
+    '.#.#.A##...',
+    '.#.....#...',
+    'D#######DDD',
+    '.........B.',
+    '....BU.....'
   ]}
 ]
 // For players who fly through everything at the first try. Either the same mission with one more guard, measured so that a
