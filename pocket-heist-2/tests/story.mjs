@@ -26,6 +26,11 @@ for(const [id,f] of entries){
   }
   assert(f.known>0,id+' missing story threshold')
 }
+for(const b of briefings.filter(b=>/^(h?\d+[abc]?|z\d+)$/.test(b.id))){ // what is said to whoever skips it
+  assert(b.gist?.length&&b.gist.every((i,k)=>b.lines[i]&&(!k||i>b.gist[k-1])),b.id+' has no gist')
+  const long=b.gist.reduce((n,i)=>n+(b.lines[i+1]?.at??b.time)-b.lines[i].at,0)
+  assert(long<=10,b.id+' says '+long+' s after a skip')
+}
 for(const b of briefings)assert(size('klang/stimme/'+b.id+'.mp3')>0,b.id)
 for(let i=-1;i<missions.length;i++){
   if(i>=0){
