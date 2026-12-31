@@ -372,10 +372,11 @@ def schluss(name):
 
 
 def bruecke():
-    """Four beats of the dominant that swell, then it stops: goes with the roll or the cymbal of wusch.py. Every chord of the pieces can go to it"""
+    """Four beats of the dominant that swell: goes with the roll or the cymbal of wusch.py. Every chord of the pieces can go to it.
+    The note a belongs to the new chord too: it does not stop on the line, that was a gap, it goes down slowly inside D major"""
     kb = V('bass', -20, .05, .3); ce = V('celli', -23, .2, .5); va = V('violas_trem', -23, .3, .6); v2 = V('violins_trem', -26, -.3, .7); ho = V('horns', -22, -.2, .8); tr = (kb, ce, va, v2, ho)
-    for t, p in zip(tr, (33, 45, 57, 69, 57)): t.n(0, 3.95, p, 74); swell(t, (0, 46), (2, 78), (3.8, 124), (4, 124), (12, 124))
-    va.n(0, 3.95, 64, 60); finish('bruecke', {kb: play(kb, 1900, 1, 0), ce: play(ce, 3000), va: play(va, 3600), v2: play(v2, 4000), ho: play(ho, 4000)}, hum=None, loud=-19)
+    for t, p, d in zip(tr, (33, 45, 57, 69, 57), (4.1, 6.5, 6.5, 6.5, 6.5)): t.n(0, d, p, 74); swell(t, (0, 46), (2, 78), (3.8, 120), (4.2, 116), (6.5, 40), (12, 40))
+    va.n(0, 4.05, 64, 60); finish('bruecke', {kb: play(kb, 1900, 1, 0), ce: play(ce, 3000, 1, .13, 0), va: play(va, 3600, 1, .13, 0), v2: play(v2, 4000, 1, .13, 0), ho: play(ho, 4000, 1, .13, 0)}, hum=None, loud=-19)
 
 
 ALL = {'bruecke': (bruecke, 3)}
