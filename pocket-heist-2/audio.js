@@ -1,5 +1,6 @@
 // Recorded sound: effects, loops, the score in three stems and Vera's voice.
 // Everything is made in advance by the scripts in werkzeug/.
+import {files,pieces,player} from './partitur.js'
 const AC=window.AudioContext||window.webkitAudioContext
 // Without this iPads mute the game together with the ringer.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -40,7 +41,7 @@ const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehe
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
-let on=true,playing=null,parts=null,pending
+let on=true,playing=null,parts=null,pending,line=0 // line: a bar line of the stems
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
@@ -65,6 +66,7 @@ export const load=()=>pending??=(async()=>{
   await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(musicKey(k),'musik/'+k+'.mp3')))
   if(stems.every(k=>ready(musicKey(k)))){
     const when=ctx.currentTime+.08
+    line=when
     parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g,k==='alarm'):g,when);return [k,g]}))
   }
 })()
@@ -146,19 +148,46 @@ export function enable(v){
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
 let state='',calm=0
+// Some missions have a piece of their own (partitur.js). It takes the place of the bed and the drums. Only one is kept: it is large.
+const chapter=player({ctx,out:score,even,get:f=>ready('stueck/'+f)})
+let wanted=null,fetched=0
+function fetchPiece(name){
+  if(wanted===name)return
+  wanted=name;const mine=++fetched,own=files(pieces[name]),all=new Set(Object.values(pieces).flatMap(p=>Object.values(p.tracks)))
+  for(const k of Object.keys(bank))if(k.startsWith('stueck/')&&all.has(k.slice(7))&&!own.includes(k.slice(7)))delete bank[k]
+  for(const k of ['triumph','triumph2'])if(ready(k))bank['stueck/'+k]=bank[k]
+  Promise.all([...own,'triumph','triumph2'].map(f=>fetchSound('stueck/'+f,'musik/'+f+'.mp3'))).then(()=>{
+    if(mine!==fetched){for(const f of own)if(all.has(f)&&!files(pieces[wanted]).includes(f))delete bank['stueck/'+f]} // somebody chose another mission meanwhile
+    else if(!whole(name))broken=name
+  })
+}
+let broken=null // could not be fetched: the old music plays there
+const whole=name=>[...files(pieces[name]),'triumph','triumph2'].every(f=>ready('stueck/'+f))
+export const scored=()=>!!chapter.piece // a piece plays that brings its own ending
+export const heard=file=>chapter.heard(file)
+export const chapterStatus=()=>chapter.status
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 // In flight the music stays in the background. It opens when a mission begins and again when the last core is taken (`open`).
-export function music(scene,alarm=0,cloak=false,open=true){
+// own: {piece,state} of a mission with a piece of its own. It is fetched while the menu still plays.
+export function music(scene,alarm=0,cloak=false,open=true,own=null){
   title(scene==='title')
   if(!parts)return
+  if(own)fetchPiece(own.piece)
+  const mine=!!own&&broken!==own.piece,k={brief:.28,play:1,end:.8,glory:1,rest:.39}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
   const danger=scene==='play'&&now<calm
-  const next=scene+danger+cloak+open
+  if(!mine||!k)chapter.stop()
+  else if(whole(own.piece)){
+    const low=scene==='play'&&!open&&own.state==='weg'
+    chapter.play(pieces[own.piece],own.state,k*(low?.56:1)*(danger?.72:1),danger?.1:low?2.2:.5,line)
+  }
+  const next=scene+danger+cloak+open+mine
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
+  if(mine)bed=drums=0
   aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*1.2:drums,danger?.06:slow?back?2.2:.9:.35)
@@ -286,7 +315,7 @@ export function speak(id,from=0,wait=false,until){
     g.gain.setValueAtTime(1,end-.05);g.gain.linearRampToValueAtTime(0,end-.01);source.stop(end)
   }
   const mine=playing={source,g}
-  if(!silent)aim(room.gain,id[0]==='s'?.15:state.startsWith('brief')?.5:.32,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
+  if(!silent)aim(room.gain,id[0]==='s'?chapter.under??.15:state.startsWith('brief')?.5:.32,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
   source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }

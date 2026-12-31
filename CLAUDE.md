@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.31.1)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.32.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.31.1). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.32.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -202,6 +202,9 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The big core is not collected by flying over it: a hand shows the tap once (`beckon` in `app.js`)
 - The keyboard (`tasten.js`): quick taps are flown one after the other, a held key goes on along a wall and turns at the first opening. Only hand and picture, `engine.js` and replays see single steps. Whoever flies with it sees the four keys lie in the plane of the floor after a second of rest (`keycaps` in `view.js`), so each arrow points where it leads; up is golden. The control "like a drone" and other keyboard layouts were tried and dropped: confusing
 - Her hover is a field that hums (`schweben`, `schub`, computed, notes of the music), never a motor: a recorded one sounded like a lawn trimmer. Flying guards have a coil too, but theirs pulses (`wache`, computed), those on tracks rattle (`raupe`) and are silent while they stand (asked for)
+- Missions 4 to 17 have music of their own, a piece per chapter (`partitur.js` the player and the pieces, `stimmung.js` which state counts, `klang/musik/kapitel/`, scores `werkzeug/kapitel.py` and `kapitel_alle.py`, all chosen by the user): 4 to 6 Maschinenraum, 7 and 8 Glasfaser, 9 and 10 Auf Zehenspitzen, 11 to 13 Zwiegespräch, 14 and 15 Schieflage, 16 and 17 Klavier mit Schaden. On the way an even loop, with the last core drums on the bar line and slowly the melody, shortly before the goal four bars in D major, then an ending of the piece itself. The fanfare is only for harder versions (asked for). It is fetched when the mission is chosen, only one piece is kept
+- Two different harmonies are never crossfaded: what sounds fades under the swell (always the drum before the goal, always the cymbal before the end) and is silent exactly on the stroke, the note a leads to the new key. Every change comes in the pulse of what is sounding, otherwise it stumbles
+- "Shortly before the goal" means nobody can lose any more: `safe` in `stimmung.js` plays the way home in a copy of the game. Where a guard has to be waited for, or less than four seconds are left, this part does not come
 - The music has a leveler (`even` in `audio.js`, asked for: the high notes were much louder than the low ones). In flight it steps back by about 5 dB and opens only at the beginning and with the last core
 - Patrols are two pictures: the tracks (`kette<way>_<step>`) never turn, they run forwards and backwards with the way they have come, only the head (`kopf0` to `kopf47`) turns on them (`chassis`, `jerk` in `view.js`). Turning the whole box looked cheap
 - The digits of the number gate are others in every attempt at a mission (`pin` before the first step, rules 12); a level somebody built keeps its own. Since rules 12 the way finding does not see the wind either
@@ -211,7 +214,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The missions are a map of tiles that has to fit on one screen without scrolling, also with 20 missions on an iPad. A film sits as a small button between the tiles where it belongs in the story; where there is none, or one that is not open yet, only an arrow: nothing is given away. The intro has its own button at the top. A mission with a harder version has a switch along the lower edge of its tile (`toggle` in `app.js`, asked for): a tap there only changes the version, the rest of the tile opens the chosen one. The mark at the top belongs to the normal version, the one on the switch to the harder one
 - On a phone only one small line (cores, switches, key) stays at the top while flying. Safari on the iPhone has no full screen: the button explains the home screen instead (`phone` in `app.js`, `manifest.json`)
 
-**Testing:** `node pocket-heist-2/tests/play.mjs`, `node pocket-heist-2/tests/tasten.mjs` (keyboard), `node pocket-heist-2/tests/story.mjs` (films, save code, voice files) and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events), `node pocket-heist-2/tests/radio.mjs <address>` (her window in eleven sizes) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
+**Testing:** `node pocket-heist-2/tests/play.mjs`, `node pocket-heist-2/tests/tasten.mjs` (keyboard), `node pocket-heist-2/tests/story.mjs` (films, save code, voice files) and `node pocket-heist-2/tests/touch.mjs <address>` (browser, touch events), `node pocket-heist-2/tests/musik.mjs <address>` (music of the missions), `node pocket-heist-2/tests/radio.mjs <address>` (her window in eleven sizes) and `node pocket-heist-2/tests/film.mjs <address>` (the film). **Versioning:** `V` in `app.js`, every `?v=` in `index.html`, here and in `README.md`
 
 ### Multiplication Troll Game
 
