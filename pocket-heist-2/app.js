@@ -17,7 +17,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.30.0'
+const V='2.30.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -561,7 +561,7 @@ function subject(){ // during a mission the help opens at what the drone stands 
   return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',near.t==='L'&&look?'nachsehen':what[near.t]]:[]
 }
 function help(){
-  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Klang: OpenAI Astra 6.3 · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
   guide($('.help'),met(),icon,subject())
 }
 function share(payload){
