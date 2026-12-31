@@ -1,7 +1,7 @@
 """Render game effects from the accompanying mono takes. No network or sample pack needed.
 
 python werkzeug/geraeusche.py <work folder> [only these names]
-Needs numpy, scipy, soundfile, ffmpeg. The success chime and the character sigh stay as recorded.
+Needs numpy, scipy, soundfile, ffmpeg. The second warning, success chime and character sigh stay as recorded.
 """
 from functools import lru_cache
 from pathlib import Path
@@ -67,7 +67,8 @@ def write(name, stereo, peak):
         return
     path = work / (name + '.wav')
     # Leave headroom for MP3 reconstruction and concurrent cues.
-    y = norm(np.tanh(norm(stereo)*1.16)) * peak
+    drive = {'nein': 2.84, 'dreh1': 2.35, 'feder': 2.38, 'taste': 1.72}.get(name, 1.16)
+    y = norm(np.tanh(norm(stereo)*drive)) * peak
     sf.write(path, y, SR, subtype='PCM_24')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-b:a', '112k',
                     str(OUT / (name + '.mp3'))], check=True)
@@ -85,6 +86,12 @@ room = [reflections(), reflections()]
 
 def cue(name, *layers, wet=.16, peak=.67):
     x = mix(*layers)
+    if name in ('riegel', 'bolzen', 'tor', 'torzu', 'einlegen', 'schalter', 'klemmt',
+                'notiz', 'taste', 'click', 'feder'):
+        # Keep the leading edge, not the silence before the first firm contact.
+        hit = np.argmax(abs(x) >= .53*abs(x).max())
+        x = x[max(0, hit-round(.004*SR)):]
+        x[:66] *= np.linspace(0, 1, 66)
     dry = np.pad(x, (0, len(room[0])-1))
     y = np.stack([dry + wet*fftconvolve(x, h) for h in room], axis=1)
     n = np.flatnonzero(abs(y).max(axis=1) > abs(y).max()*.002)[-1]+1
@@ -101,6 +108,10 @@ def cycle(name, seconds, *layers, fade=.48, peak=.49):
     a = np.linspace(0, np.pi/2, k)
     x[:k] = np.sin(a)*x[:k] + np.cos(a)*x[n:n+k]
     x = band(np.tile(x[:n], 2), 34, 10900)[n:]
+    if name == 'schacht':
+        # Parallel mid band, processed across the seam for small speakers.
+        mids = band(np.tile(x, 2), 420, 2600)[n:]
+        x += .52 * norm(mids)
     # A quiet, decorrelated side signal. Summing to mono recovers the centre exactly.
     side = .13*(np.roll(x, 73) - np.roll(x, 119))
     y = np.stack([x+side, x-side], axis=1)
@@ -110,8 +121,8 @@ def cycle(name, seconds, *layers, fade=.48, peak=.49):
 
 # UI and level editor. No reflections from the game world.
 L, R = layer, resonance
-cue('click', L('buttons', .091, .105, speed=1.09), R(370, 235, .09, .16), wet=0, peak=.5)
-cue('taste', L('buttons', 4.84, .12), R(690, 620, .085, .17), wet=.015, peak=.48)
+cue('click', L('buttons', .091, .105, speed=1.09), R(370, 235, .09, .16), wet=0, peak=.81)
+cue('taste', L('buttons', 4.84, .12), R(690, 620, .085, .17), wet=.015, peak=.79)
 # Same console throughout. Power relay, detent in/out, then the mission lock.
 cue('wecken', L('bolt', .289, .18, speed=.9), L('coil', 1.2, .65, .21, fade=.08, tail=.38),
     R(116, 147, .43, .21, .018, .035), L('metal', .337, .21, .28, .121), wet=.09, peak=.53)
@@ -124,8 +135,8 @@ cue('wahl', L('bolt', 3.93, .165, speed=1.14), L('chime', 2.432, .34, .27, .067,
 cue('setzen', L('knock', .49, .19), L('bolt', .29, .16, .6, .014, 1.24), wet=.048, peak=.55)
 cue('weg', L('servo', 6.46, .18, .42, speed=1.75), L('buttons', .96, .14, at=.09), wet=.025)
 cue('drehen', L('bolt', 2.19, .23, speed=1.32), L('tread', 3.32, .16, .4), wet=.028)
-cue('nein', L('buttons', 6.02, .38, speed=.83), R(277, 170, .22, .45),
-    R(181, 112, .29, .4, .115), wet=.06)
+cue('nein', L('buttons', 6.02, .38, speed=.83), R(247, 158, .32, .56),
+    R(181, 112, .38, .52, .115), wet=.06, peak=.84)
 
 # Light, charge and proximity. Keep the four ascending core pitches readable.
 cue('start', L('coil', 1, .95, .53, fade=.25, tail=.3),
@@ -142,23 +153,36 @@ cue('tarnung', L('gust', 2.92, .49, .55, speed=-.62, hi=6400),
     L('coil', 1, 1.22, .77, fade=.11, tail=.61), R(218, 147, 1.2, .28, attack=.21),
     R(149, 53, .78, .68, .35), wet=.26)
 cue('enttarnt', L('gust', .118, .44, .7, speed=1.07, hi=8200),
-    L('metal', .338, .12, .6), R(165, 198, .45, .18), wet=.2, peak=.52)
+    L('metal', .338, .12, .6), R(165, 198, .45, .18), wet=.2, peak=.245)
 
 # Moving steel, old relays and compressed air.
 cue('schalter', L('bolt', 3.917, .41, speed=.79), L('clock', 1.29, .12, .45, .17, .8),
     R(178, 89, .28, .57, .04), L('arc', 2, .29, .19, .19, hi=6200, tail=.16))
-cue('tor', L('hatch', .96, .63, .77, speed=.87), L('gust', 2.91, .92, .58, .12, .57, hi=5100),
-    L('tread', 2.94, 1.05, .49, .16, .58, hi=3200), L('hatch', 3.42, 1.02, 1, .98, .71),
-    R(116, 48, .82, .78, 1.19), wet=.29, peak=.73)
-cue('klemmt', L('bolt', 2.184, .41, speed=.69), L('wood', .094, .39, .87, .22),
-    R(135, 85, .26, .31, .03))
+# One set of rails. The opening stroke exhausts air, the return engages a latch.
+rail = L('slide', .53, .88, .78, .075, .82, lo=130)
+cue('tor', L('hatch', .96, .51, .85, speed=.87), rail,
+    L('gust', 2.91, .78, .46, .10, .67, hi=5100), L('bolt', 2.31, .19, .47, .77, .85),
+    wet=.22, peak=.73)
+cue('torzu', L('bolt', .297, .2, .82, speed=.84), rail,
+    L('slide', 4.35, .97, .94, .13, .94), R(183, 118, .24, .33, .85), wet=.21, peak=.71)
+cue('klemmt', L('bolt', 2.214, .29, speed=.83), L('metal', .341, .20, .58, .195, .85),
+    R(153, 94, .26, .28, .016))
 cue('laden', L('arc', 1.73, .48, .57, hi=8100, fade=.055), R(132, 204, .74, .23, attack=.24), peak=.5)
-cue('strom', L('arc', .12, .84, hi=10400, tail=.25), L('bolt', .29, .22, .52, speed=.7),
-    R(154, 95, .59, .42), peak=.62)
+def current():
+    # Rectifier hum with small, uneven breaks as the contact sparks.
+    t = np.arange(round(.78*SR))/SR
+    phase = 2*np.pi*100*t + .21*np.sin(2*np.pi*17*t)
+    buzz = np.tanh(3*np.sin(phase)) + .33*np.sin(phase*5) + .17*np.sin(phase*13) + .17*np.sin(phase*19)
+    gate = np.interp(t, [0,.007,.13,.14,.18,.21,.38,.42,.46,.54,.78], [0,1,.6,0,.2,1,.7,.1,.76,.55,0])
+    return 0, buzz*gate*.285
+
+
+cue('strom', L('arc', .12, .84, hi=10900, tail=.19), current(),
+    L('arc', 1.55, .28, .67, .43, 1.28, lo=1400), peak=.64)
 for i, (start, speed) in enumerate(((4.42, 1.6), (6.29, 1.21))):
     cue('dreh'+str(i+1), L('servo', start, .43, .33, speed=speed, fade=.026),
         L('tread', 3.2+i*.55, .37, .48, speed=.87, hi=5200, fade=.044, tail=.084),
-        L('metal', .345, .1, .8, .405, .76), wet=.18, peak=.45)
+        L('metal', .345, .1, .8, .405, .76), wet=.18, peak=.73 if i == 0 else .45)
 cue('koeder', L('bolt', .279, .35, .78), L('orb', 3.015, .57, .73, .045, .54),
     R(861, 854, 1.64, .37, .05), R(432, 427, 1.3, .25, .053), wet=.39)
 cue('alarm', L('arc', .118, .39, .59), L('rock', .568, .43, .59, speed=.83),
@@ -169,37 +193,64 @@ cue('erwischt', L('hatch', 3.416, 1.53, speed=.67), L('rock', .563, 1.4, .73, sp
 cue('kurz', L('arc', .119, 1.31, speed=.71, tail=.46), L('hatch', 3.53, .9, .74),
     R(143, 49, 1.15, .81), R(125, 56, .89, .32, .17), wet=.22, peak=.72)
 
-# Glass core in a steel tube. Movement, obstruction and the final lock are distinct.
+# Faceted core with a metal band in a glass tube. Movement, obstruction and the final lock are distinct.
 cue('einlegen', L('orb', 2.062, .41, .83, speed=.68), L('bolt', .29, .21, .75, .08),
     L('gust', .115, .45, .41, .11, .83))
 cue('klack', L('orb', 2.464, .26, speed=.53), L('hatch', 1.142, .35, .59, .018),
     R(174, 124, .27, .39))
-cue('blick', L('servo', 6.28, .27, .7, speed=1.96), L('bolt', 4.12, .23, .95, .22), peak=.59)
+# A questioning inflection from two small resonators, then the coils settle.
+def query():
+    t = np.arange(round(.69*SR))/SR
+    grid = [0,.07,.155,.2,.26,.45,.58,.69]
+    phase = 2*np.pi*np.cumsum(np.interp(t, grid, [306,283,265,280,326,427,440,440]))/SR
+    voice = np.sin(phase) + .37*np.sin(2*phase) + .24*np.sin(3*phase)*np.clip((.2-t)/.04, 0, 1)
+    return 0, voice*np.interp(t, grid, [0,.51,.4,0,.65,.56,.27,0])
+
+
+cue('blick', query(), L('servo', 6.28, .23, .18, speed=1.96),
+    R(440,440,2.4,.31,.43,.22), R(659,659,2.8,.17,.48,.28), wet=.26, peak=.43)
+cycle('ruhe', 5, L('coil', 1.25, 5.6, .11, speed=.65),
+      R(220,220,5.6,.56,attack=1.35), R(330,330,5.6,.44,attack=1.6),
+      R(441,440,5,.25,.6,1.5), fade=.6, peak=.29)
+cue('aufhorchen', L('servo', 6.28, .27, .7, speed=1.96), L('bolt', 4.12, .23, .95, .22), peak=.59)
 cue('hebel', L('tread', 3.58, .26, .8, speed=.79), L('bolt', 2.286, .39, 1, .2, .7),
     R(157, 83, .4, .58, .27))
 cue('feder', L('clock', 2.094, .27, speed=.85), L('buttons', 1.867, .11, .66, .16),
-    R(289, 293, .29, .135), peak=.56)
-cue('bolzen', L('bolt', .14, .59, speed=.58), L('gust', 5.61, .44, .45, .026, .74),
+    R(389, 374, .38, .29), R(722, 701, .39, .16, .08), peak=.77)
+cue('bolzen', L('bolt', .302, .46, speed=.58), L('gust', 5.61, .44, .45, .026, .74),
     R(112, 63, .37, .49, .27))
-cue('riegel', L('bolt', 3.847, .68, speed=.52), L('gust', .11, 1.21, .54, .12, .49),
+cue('riegel', L('bolt', 3.942, .51, speed=.52), L('gust', .11, 1.21, .54, .12, .49),
     L('rock', 4.96, .91, .91, .93, .76), L('hatch', 3.46, 1, .7, .8, .87),
     R(93, 42, .94, .7, .96), wet=.32, peak=.71)
-cycle('rollen', 3, L('orb', 5.66, 3.5, .76, speed=.64, hi=5400),
-      L('tread', 1.63, 3.5, .54, speed=.53, hi=1150), peak=.55)
-cycle('klappern', 3.5, L('orb', 1.52, 4, speed=.89),
-      L('tread', 2.31, 4, .36, speed=1.14, hi=4200), peak=.48)
+def contacts(held):
+    # The ring touches first. Air pins the core in place at ~7.3 Hz in the vent.
+    for i, t in enumerate(np.arange(.12, 3.47, 1/7.3) if held else [.21,.53,1.04,1.46,2.12,2.71]):
+        a = .44 + .34*np.sin(i*2.35)
+        pitch = .68 + .035*np.cos(i*1.73)
+        yield L('orb', 2.062 if i%2 else 2.464, .158, a, t, pitch, hi=7500)
+        yield L('metal', .349, .091, a*.29, t+.024, 1.12, lo=710)
+        yield R(1175,1175,.16,a*.16,t+.042)
 
-# Station. The fan no longer shares a pitched-up copy of the room tone.
-cycle('schacht', 12, L('hall', 1, 13.5, hi=1750), L('air', .4, 13.5, .63, speed=.82, lo=96), fade=1.5, peak=.255)
+
+cycle('rollen', 3, L('air', 3.84, 3.51, .35, speed=.83, lo=340, hi=3900),
+      L('gust', .21, 3.5, .29, speed=.52, lo=280, hi=2700), *contacts(False), peak=.49)
+cycle('klappern', 3.5, L('air', 1.55, 4, .41, speed=1.32, lo=200, hi=5300),
+      *contacts(True), peak=.44)
+
+# The continuous load on the grid sits above the hum of the drones.
+cycle('schacht', 12, L('grid', .3, 13.5, .87, lo=245, hi=3950),
+      L('coil', .42, 13.5, .47, speed=.55, lo=320, hi=1950),
+      L('hall', 1, 13.5, .41, lo=78, hi=740),
+      L('air', .4, 13.5, .32, speed=.82, lo=176), fade=1.5, peak=.325)
 cycle('luefter', 6, L('fan', .33, 6.8), L('air', 1.2, 6.8, .72, speed=1.42, lo=230), fade=.8)
 cycle('raupe', 6, L('tread', 1.47, 6.6, speed=.95, hi=6750), L('fan', .62, 6.6, .29, speed=.93, hi=690),
       L('tread', 2.34, 6.6, .41, speed=.79, hi=1340), peak=.48)
 for i, (name, start, length, pitch, lowpass) in enumerate([
-        ('rock', 4.91, 2.9, .52, 1210), ('hatch', 3.32, 3.1, .47, 1340),
-        ('gust', 2.89, 2.68, .39, 2900), ('fan', 1, 4.6, 1.21, 1820),
-        ('orb', 1.95, 3.2, .46, 2100), ('bolt', 3.72, 1.92, .48, 1320)]):
-    cue('fern'+str(i+1), L(name, start, length, speed=pitch, hi=lowpass,
-                          fade=1.4 if name == 'fan' else .04, tail=length*.37), wet=.87, peak=.44)
+        ('coil', 2.1, 2.9, .92, 1780), ('servo', 4.12, 3.1, .83, 1630),
+        ('arc', 1.44, 2.68, .68, 3230), ('fan', 1, 4.6, 1.21, 1820),
+        ('grid', 3.4, 3.2, 1.15, 3200), ('clock', 1.25, 1.92, .91, 2140)]):
+    cue('fern'+str(i+1), L(name, start, length, speed=pitch, lo=165, hi=lowpass,
+                          fade=.52, tail=length*.37), wet=.54, peak=.29)
 
 
 def field(name, partials, air, pulsing=False):

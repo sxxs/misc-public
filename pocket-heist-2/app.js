@@ -273,7 +273,7 @@ function setup(next,mission=level,brief=false){
   const run=next==='play'||next==='replay'
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
-  if(goal(level)||fresh(level))loadMore()
+  if(goal(level)||fresh(level)||level.gaze)loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   if(brief)queue.push(()=>briefing=new Briefing(level,view))
@@ -462,7 +462,7 @@ function call(key){ // Vera explains everything, whether it is needed or not
   if(!briefing)return
   const first=!briefing.call
   if(briefing.offer){answered();briefing.offer=false;briefing.hot=true}else if(first)key='#'
-  tone(key)
+  tone(key,true)
   if(key==='6'&&listening()!==undefined)return ring(listening())
   briefing.dial(key==='6'&&calls().length?'c':key)
   if(first)hud()
@@ -1243,14 +1243,16 @@ function several(){ // does the socket the drone stands on open more than one ga
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',alert:'alarm',wary:'nein',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
+const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
   else if(event==='drain')sound('schalter',{rate:1.3,volume:.8})
   else if(event==='plug'){sound('schalter');sound('tor')}
-  else if(event==='pull'){sound('schalter',{rate:.75});sound('tor',{rate:.72,volume:.8})}
+  else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
+  // Wary can follow alert by only two ticks. Use one signal per sighting.
+  else if(event==='alert')sound(g.wary>0?'warnung':'alarm')
   else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }
@@ -1266,7 +1268,7 @@ function surroundings(){
     if(n===0)sound('strom',heard(p,6))
     else if(n===177)sound('laden',heard(p,5))
   }
-  if(g.noise&&g.tick===g.noise.since+24)sound('blick') // all heads have turned
+  if(g.noise&&g.tick===g.noise.since+24)sound('aufhorchen') // all heads have turned
   for(const p of g.objects)if(p.t==='h'){
     const on=[g.player,g.other?.drone].some(d=>d?.x===p.x&&d.y===p.y)
     if(on!==!!p.on){p.on=on;sound(on?'hebel':'feder',heard(p,14))}
@@ -1301,15 +1303,18 @@ function ambience(running,dt){
     const n=running&&g.noise,q=n&&heard(n,34)
     rattle(!!n&&!n.held,n?(n.held>120?.2:.5)*(.45+.55*q.volume):0,n?q.pan:0)
   }else rattle(false,0,0)
+  let nearFan=false
   if(running&&g.fans){ // the nearest field of a draught
     const all=[...air(g).draught.keys()].map(k=>({x:k%32,y:k>>5})),q=all.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0],n=q?heard(q,12):{volume:0,pan:0}
     const from=q&&air(g).ends.map(e=>({...e,far:Math.hypot(e.from.x-p.x,e.from.y-p.y)})).sort((a,b)=>a.far-b.far)[0]
+    nearFan=n.volume>.28
     draught(q?.08+.5*n.volume:0,from?heard(from.from,99).pan:n.pan) // from the side where the fan is
   }else draught(0,0)
   const near=g.guards.filter(b=>!b.asleep&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
   const loud=l=>l.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
-  machines(running,pace,loud(near),loud(rolls))
-  creak()
+  const busy=!!g.noise||nearFan
+  machines(running,pace,loud(near),loud(rolls),busy,running&&g.guards.some(b=>b.tie)&&!g.alarm)
+  if(running&&!busy)creak()
 }
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))

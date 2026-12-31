@@ -1,11 +1,11 @@
-"""Builds the sound effects of Einheit Eins from recordings: python geraeusche.py <work folder> [only these names]
+"""Builds the sound effects of Einheit Eins from recordings: python geraeusche_alt.py <work folder> [only these names]
 Needs numpy, scipy, soundfile, ffmpeg. Every source is CC0: SFX Kit by Wyzowl (names) and clips of FSD50K / Freesound (numbers), see ../klang/QUELLEN.md.
 A sound is a stack of layers: a mechanical body, something that rings, sometimes air or bass. All of them stand in the same concrete room.
 """
 import os, subprocess, sys, urllib.request
 import numpy as np, soundfile as sf
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
-W = sys.argv[1]; NUR = sys.argv[2:]; SR = 44100; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'klang', 'sfx'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(3)
+W = sys.argv[1]; NUR = sys.argv[2:]; SR = 44100; OUT = os.path.join(W, 'sfx_alt'); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(3)
 HF = 'https://huggingface.co/datasets/'
 KAT = dict(l.split('/')[::-1] for l in open(f'{W}/kit.txt').read().split()) # category/id
 def src(n):

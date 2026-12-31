@@ -23,20 +23,20 @@ const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or someb
 veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(tunes)
 const score=gain(.8,veil)
 // Evens out a stem: the piano between 400 and 2500 Hz stood far above everything low, and loud bars 9 dB above quiet ones.
-function even(to){
+function even(to,alarm){
   const l=ctx.createDynamicsCompressor(),h=ctx.createBiquadFilter(),d=ctx.createBiquadFilter()
   l.threshold.value=-30;l.ratio.value=4;l.knee.value=12;l.attack.value=.012;l.release.value=.35;l.connect(to)
-  h.type='highshelf';h.frequency.value=900;h.gain.value=-5;h.connect(l);d.type='lowshelf';d.frequency.value=260;d.gain.value=3;d.connect(h)
+  h.type='highshelf';h.frequency.value=900;h.gain.value=alarm?-1:-5;h.connect(l);d.type='lowshelf';d.frequency.value=260;d.gain.value=alarm?0:3;d.connect(h)
   return d
 }
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
 const panel=['click','wecken','auf','zu','wahl']
-const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','notiz','koeder',
+const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','torzu','warnung','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
-const more=['luefter','einlegen','klappern','rollen','klack','blick','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
+const more=['luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
-const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,
+const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
@@ -44,7 +44,7 @@ let on=true,playing=null,parts=null,pending
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.25.1') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.26.0-audio2') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -65,7 +65,7 @@ export const load=()=>pending??=(async()=>{
   await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(musicKey(k),'musik/'+k+'.mp3')))
   if(stems.every(k=>ready(musicKey(k)))){
     const when=ctx.currentTime+.08
-    parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g):g,when);return [k,g]}))
+    parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g,k==='alarm'):g,when);return [k,g]}))
   }
 })()
 export const awake=()=>ctx.state==='running'
@@ -116,9 +116,9 @@ function playBuffer(k,volume,rate,pan){
   s.start(0,/^triumph/.test(k)?EDGE:0)
 }
 // The keys of a telephone: two pure tones each.
-export function tone(key){
+export function tone(key,phone=false){
   if(!on||ctx.state!=='running')return
-  sound('taste',{volume:.32})
+  if(phone)sound('taste',{volume:.32})
   const k='123456789*0#'.indexOf(key),now=ctx.currentTime,g=gain(0,effects)
   g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.008);g.gain.setValueAtTime(.07,now+.13);g.gain.linearRampToValueAtTime(0,now+.16)
   for(const f of [[697,770,852,941][Math.floor(k/3)],[1209,1336,1477][k%3]]){
@@ -169,7 +169,7 @@ export function music(scene,alarm=0,cloak=false,open=true){
 // ------------------------------------------------------------------ what hums
 let hum // she hovers without a motor: a field that hums, and a brighter layer on top of it as long as she flies
 const drones=[],tracks=[] // the guards that fly, and those on tracks
-export function machines(run,speed,near,rolling){ // the nearest guards as {volume,pan}: up to three that fly, two on tracks
+export function machines(run,speed,near,rolling,busy,gaze){ // the nearest guards as {volume,pan}: up to three that fly, two on tracks
   if(!on||ctx.state!=='running'||!loops.every(ready))return
   if(!hum){
     hum=[gain(0,effects),gain(0,effects)];hum.map((g,i)=>g.source=loop(['schweben','schub'][i],g))
@@ -184,7 +184,12 @@ export function machines(run,speed,near,rolling){ // the nearest guards as {volu
   }
   aim(hum[0].gain,run?.09+.06*speed:0,.16);aim(hum[0].source.playbackRate,1+.03*speed,.2)
   aim(hum[1].gain,run?.27*speed:0,speed>.5?.1:.24);aim(hum[1].source.playbackRate,.92+.14*speed,.14) // it swells, and sinks a little when she stops
-  breathe()
+  breathe(run,busy)
+  if(gaze&&!peace&&ready('ruhe')){
+    peace=gain(0,effects)
+    loop('ruhe',peace)
+  }
+  if(peace)aim(peace.gain,gaze?.16:0,gaze?.6:.075)
   for(const [list,all,k] of [[drones,near,.3],[tracks,rolling,.4]])list.forEach(({g,p,filter},i)=>{
     const n=run&&all[i]
     // The nearest links and coils have a clear edge. The far end of the hall swallows it.
@@ -196,19 +201,23 @@ export function machines(run,speed,near,rolling){ // the nearest guards as {volu
 // The air of the station: two layers of the same recording at different speeds, each of
 // them wanders in loudness and colour, so that it never sounds the same for long.
 const winds=[]
-function breathe(){
+let peace
+function breathe(run,busy){
   if(!winds.length)for(const speed of [.78,1.13]){
     const g=gain(0,beds),f=ctx.createBiquadFilter()
-    f.type='lowpass';f.frequency.value=500;f.connect(g)
+    f.type=speed<1?'lowpass':'bandpass'
+    f.frequency.value=speed<1?540:1280
+    f.Q.value=.58;f.connect(g)
     const source=loop('schacht',f);source.playbackRate.value=speed
     winds.push({g,f,source,speed,next:0})
   }
   const now=ctx.currentTime
+  aim(beds.gain,run?(busy?.58:1):0,run?.35:.085)
   for(const w of winds){
     if(now<w.next)continue
     const still=Math.random()<.22,k=1.5+Math.random()*3.5
-    aim(w.g.gain,still?.03:.1+.4*Math.random()**1.4,k)
-    aim(w.f.frequency,220*2**(Math.random()*3.1),k)
+    aim(w.g.gain,still?.055:.16+.14*Math.random(),k)
+    aim(w.f.frequency,w.speed<1?410+420*Math.random():1000+960*Math.random(),k)
     aim(w.source.playbackRate,w.speed*(.92+.16*Math.random()),k)
     w.next=now+k+1+Math.random()*7
   }
@@ -239,7 +248,7 @@ export function draught(volume,pan){
   if(blast.p)aim(blast.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.15)
 }
 let distant=0,last
-export function creak(){ // somewhere in the station something large settles, blows off or ticks
+export function creak(){ // distant relays, motors and electronics
   if(ctx.currentTime<distant)return
   if(distant){
     const all=[1,2,3,4,5,6].map(i=>'fern'+i).filter(k=>k!==last&&ready(k))

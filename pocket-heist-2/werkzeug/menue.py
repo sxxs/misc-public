@@ -31,6 +31,6 @@ for x in (cel, voc, horn):
 # Same room as flight, enough space for the short metallic menu actions.
 mix({'menue': .59}, {
     pia: piano, git: lambda x: echo(weich(x, 2350), 4, .36)*.76,
-    cel: cello(cel), horn: horn_section(horn),
+    cel: cello(cel, 12), horn: horn_section(horn),
     voc: soft(2300, .49), glas: soft(2450, .45), stri: strings,
 }, [CH[c][0] for c in FORM], (-26, -29))

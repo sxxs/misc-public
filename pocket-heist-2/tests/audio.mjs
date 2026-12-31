@@ -41,16 +41,32 @@ try{
       if(missing.size)await new Promise(r=>setTimeout(r,100))
     }
     const stems=starts.filter(({source:s})=>s.loop&&s.buffer.duration>60)
-    audio.machines(true,.6,[{volume:.6,pan:-.3}],[{volume:1,pan:.5}])
+    const attacks={}
+    for(const k of ['riegel','bolzen','tor','torzu','einlegen','schalter','klemmt','notiz']){
+      audio.sound(k,{volume:.025})
+      const b=starts.at(-1).source.buffer,x=b.getChannelData(0)
+      const peak=x.reduce((p,v)=>Math.max(p,Math.abs(v)),0)
+      attacks[k]=1000*x.findIndex(v=>Math.abs(v)>=peak*.5)/b.sampleRate
+    }
+    const before=starts.length
+    audio.tone('6')
+    const guard=starts.length-before
+    audio.tone('6',true)
+    const phone=starts.length-before-guard
+    audio.machines(true,.6,[{volume:.6,pan:-.3}],[{volume:1,pan:.5}],true,true)
+    const calm=starts.filter(e=>e.source.loop&&Math.abs(e.source.buffer.duration-5.2)<.01).length
+    audio.machines(true,.6,[],[],false,false)
     audio.rattle(true,.4,.5)
     audio.rattle(false,.4,.5)
     audio.draught(.4,.1)
     audio.music('play',1)
     const loops=starts.map(e=>e.source).filter(s=>s.loop)
-    return {missing:[...missing],stems:stems.map(({source:s,when})=>[s.buffer.length,when]),loops:loops.length,
+    return {guard,phone,calm,attacks,missing:[...missing],stems:stems.map(({source:s,when})=>[s.buffer.length,when]),loops:loops.length,
       bad:loops.filter(s=>s.loopStart!==.1||Math.abs(s.loopEnd+.1-s.buffer.duration)>.00001).length}
   },files)
   assert.deepEqual(result.missing,[])
+  assert.deepEqual([result.guard,result.phone,result.calm],[0,1,1])
+  for(const [name,ms] of Object.entries(result.attacks))assert.ok(ms>=0&&ms<15,name+' attack '+ms+' ms')
   assert.equal(result.stems.length,3)
   assert.equal(new Set(result.stems.map(s=>s.join())).size,1)
   assert.ok(result.loops>=16,JSON.stringify(result))

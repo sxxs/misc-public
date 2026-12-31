@@ -83,8 +83,32 @@ def piano(x):
     return o.echo(o.weich(x, 3550), g=.34)
 
 
-def cello(track):
-    return section(track, 'cello', .71, 3850)
+def curve(points):
+    bars = np.arange(o.N)*o.BPM/(240*o.SR)
+    return np.interp(bars, *zip(*points))[:, None]
+
+
+def dynamics(effect, *points):
+    # Gain in dB at zero-based bar positions, including the room send.
+    return lambda x: effect(x)*10**(curve(points)/20)
+
+
+def drum(track, amount=.57, gain=1):
+    skin = section(track, 'skin', amount, 3200, gain)
+    return lambda x: o.fell(skin(x))
+
+
+def cello(track, reprise=None):
+    if reprise is None:
+        return section(track, 'cello', .71, 3850)
+
+    def effect(dry):
+        # Let the grain of the original solo come through in the second phrase.
+        rise = curve([(reprise-.5, 0), (reprise+.4, 1), (reprise+3.8, 1), (reprise+4.5, 0)])
+        mic = .71 - .49*rise
+        x = dry*(1-mic) + perform(track, 'cello')*mic
+        return o.weich(o.norm(x, track.gain)*(1+.15*rise), 4400)
+    return effect
 
 
 def horn_section(track):

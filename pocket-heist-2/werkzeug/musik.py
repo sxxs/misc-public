@@ -7,7 +7,7 @@ Two themes that answer each other. A climbs in fifths and lets go: a soft piano 
 Three stems of the same length run in step (audio.js): grund (drone, pulse, both themes), schlag (drums far away), alarm (low strings, brass, taiko).
 """
 import os, sys
-from kammer import section, soft, piano, cello, horn_section, strings
+from kammer import drum, dynamics, section, soft, piano, cello, horn_section, strings
 import numpy as np
 from orchester import SF, T, begin, fell, mix
 if not os.path.isfile(SF):
@@ -42,12 +42,31 @@ for i, c in enumerate(FORM):
     if i % 2: tom.n(b + 2.5, .3, 50, 70); tom.n(b + 3, .3, 46, 84)
     if 16 <= i < 20: [taik.n(b + p, .3, 50, 60 + 14 * (p % 1 == 0)) for p in (.5, 1, 2, 2.25, 3)]
     if i % 4 == 0: gran.n(b, .5, 36, 100)
-    # alarm: three, three, two on the root, always the same: something is coming nearer
-    for k in range(16):
-        v = 100 if k % 16 in (0, 3, 6, 8, 11, 14) else 66; ost.n(b + k * .25, .2, R + 24 + (7 if k in (6, 14) else 0), v); ost2.n(b + k * .25, .2, R + 12, v)
-    blech.n(b, 2.6, R + 12, 96); blech.n(b, 2.6, R + 19, 84); hor2.n(b + 3, .9, R + 24, 84); hor2.n(b, 2.8, R + 19, 84)
-    for p in (0, .75, 1.5, 2, 2.75, 3.5): war.n(b + p, .3, 41 if p in (0, 2) else 47, 112 if p in (0, 2) else 84)
-    for p in V: see.n(b, 4, p + 12, 70)
+
+# Alarm can fade in on any beat. A brass warning across two bars, with
+# space for a reply. The bowed parts hold the tension through each rest.
+for i, chord in enumerate(FORM):
+    R, V = CH[chord]
+    b = 4*i
+    ost.n(b, 3.78, V[1], 70)
+    ost2.n(b, 1.36, R+12, 89)
+    ost2.n(b+2, 1.72, R+12, 78)
+    if i % 2 == 0:
+        blech.n(b, .64, R+12, 104)
+        blech.n(b+1, 1.78, R+19, 100)
+        hor2.n(b+1, 2.2, R+24, 84)
+        hits = [(0, 41, 118), (.75, 45, 80), (1, 41, 105), (3.5, 47, 74)]
+    else:
+        blech.n(b, 2.42, R+12, 92)
+        hor2.n(b+.5, 1.45, V[2], 90)
+        hor2.n(b+2, 1.28, V[1], 82)
+        hits = [(0, 41, 113), (2, 45, 94), (2.5, 41, 106)]
+        if i % 4 == 3:
+            hits.extend([(3.25, 47, 71), (3.5, 47, 88), (3.75, 45, 98)])
+    for offset, pitch, velocity in hits:
+        war.n(b+offset, .35, pitch, velocity)
+    see.n(b, 3.85, V[0]+12, 68)
+    see.n(b, 3.85, V[2]+12, 60)
 for x in (cel, vio, voc, horn): # breathing
     for b in np.arange(0, BEATS, .25): x.cc(b, 11, 88 + 30 * np.sin(np.pi * ((b / 4) % 1)))
 for b in np.arange(0, BEATS, .25): blech.cc(b, 11, 127 - 75 * min(1, (b % 4) / 2.6))
@@ -57,10 +76,11 @@ for b in np.arange(0, BEATS, .25): blech.cc(b, 11, 127 - 75 * min(1, (b % 4) / 2
 mix({'grund': .56, 'schlag': .83, 'alarm': .55}, {
     pia: piano,
     hoch: soft(2550, .39), glas: soft(2450, .45), voc: soft(2300, .49),
-    cel: cello(cel), horn: horn_section(horn),
+    cel: cello(cel, 12),
+    horn: dynamics(horn_section(horn), (19.9, 0), (20, -5), (22.95, -5), (23.3, 0)),
     vio: soft(3200, .78), stri: strings,
-    taik: section(taik, 'skin', .57, 3100), tom: fell,
-    ost: section(ost, 'bow', .89, 3500), ost2: section(ost2, 'bow', .63, 2650),
-    blech: soft(1800, .57), hor2: section(hor2, 'horn', .88, 2750),
-    war: section(war, 'skin', .52, 3300), see: soft(2900, .77),
+    taik: drum(taik, gain=1.32), tom: fell,
+    ost: soft(2700, .65), ost2: soft(2650, .84),
+    blech: soft(2950, .95), hor2: section(hor2, 'horn', .88, 2750),
+    war: drum(war, .52, 1.28), see: soft(2900, .77),
 }, [CH[c][0] for c in FORM])
