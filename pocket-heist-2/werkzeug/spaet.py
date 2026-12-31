@@ -11,8 +11,8 @@ Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik
 20  A waltz at 168, 64 bars, three layers that add up: far away (measured 21 to 56 s), half way (10 to 25 s, one may already be glad),
     close to the stove (16 to 32 s, everything). A sentence of the tune lasts 17 s, so every layer is heard with a whole one.
 alarm  Four bars, started from the beginning with every sighting, the music steps far back meanwhile. A sighting lasts 1.5 to
-    2.6 seconds, so each beat repeats the alarm. Its top goes a, b flat, a, b flat. One alarm for all pieces, all share these notes.
-    `hoerner` pushed chords, `zupfer` plucked strings, also both together.
+    2.6 seconds, so each beat repeats the alarm. Nothing in it is high. One alarm for all pieces, all share these notes.
+    `tief` pushed low brass, `heuler` a low siren, once up and down in a beat. High horns and plucked strings were turned down.
 """
 import os, sys
 import numpy as np
@@ -215,23 +215,25 @@ def m20():
 
 def alarm():
     o.begin(o.OUT, 84, 4)
-    horn = T('hoerner', 60, -15, -.15, .35); pos = T('hoerner', 57, -18, .2, .3); trp = T('hoerner', 59, -21, .1, .35); war = T('hoerner', 116, -17, 0, .35)
-    piz = T('zupfer', 45, -15, -.2, .3); piz2 = T('zupfer', 45, -17, .25, .3); bow = T('zupfer', 48, -23, 0, .25); tick = T('zupfer', 116, -21, 0, .3)
-    # d minor and its neighbour over the same d: only the step a, b flat on top moves
-    calm, sharp = (62, 65, 69), (62, 64, 70)
-    for b in range(16):
-        c = sharp if b % 2 else calm
-        for k, d, v in ((0, .22, 120), (.5, .14, 92), (.75, .14, 104)):
-            for p in c: horn.n(b + k, d, p, v); trp.n(b + k, d, p + 12, v - 10)
-            pos.n(b + k, d, 50, v); pos.n(b + k, d, 57 if b % 2 == 0 else 58, v - 6)
-            war.n(b + k, .2, 41 if k == 0 else 45, v)
-        for k in range(4):
-            top = c[2] + 12
-            piz.n(b + k / 4, .12, top if k % 2 == 0 else top - 12, 118 if k == 0 else 92); piz2.n(b + k / 4, .12, c[1] + 12 if k % 2 == 0 else 74, 104 if k == 0 else 84)
-            bow.n(b + k / 4, .1, c[k % 3], 96)
-        tick.n(b, .2, 45, 100); tick.n(b + .5, .2, 48, 72)
-    sharpen = lambda gain: lambda x: o.weich(x, 5200) * gain
-    render({'hoerner': .56, 'zupfer': .62}, {horn: section(horn, 'horn', .5, 4200), pos: sharpen(1), trp: sharpen(1), war: drum(war, .5, 1.1), piz: sharpen(1.1), piz2: sharpen(1), bow: section(bow, 'bow', .7, 4000), tick: drum(tick)})
+    pos = T('tief', 57, -15, .15, .35); tub = T('tief', 58, -18, 0, .3); horn = T('tief', 60, -18, -.2, .4); war = T('tief', 116, -16, 0, .35)
+    under = T('heuler', 57, -20, .1, .35); drum2 = T('heuler', 116, -19, 0, .35)
+    # d minor and its neighbour over the same d, nothing above b flat 3. Two beats: a long push, two short ones.
+    for b in range(0, 16, 2):
+        for k, d, v, c in ((0, .8, 122, (50, 53, 57)), (1, .28, 104, (50, 55, 58)), (1.5, .3, 112, (50, 55, 58))):
+            for p in c: pos.n(b + k, d, p, v)
+            for p in c[1:]: horn.n(b + k, d, p, v - 8)
+            tub.n(b + k, d, 38, v); war.n(b + k, .3, 38 if k == 0 else 41, v)
+        for k in (0, 1): under.n(b + k, .7, 45, 92); under.n(b + k, .7, 38, 96); drum2.n(b + k, .3, 38, 104 if k == 0 else 84)
+
+    def siren(*_):                                                               # wee-ooh once a beat: up to d in a moment, down to f in the rest
+        beat = o.N / 16; x = (np.arange(o.N) % beat) / beat
+        pitch = np.interp(x, (0, .22, .36, .92, 1), (53, 62, 62, 53.5, 53)); y = np.zeros((o.N, 2))
+        for tune, side in ((-.07, 0), (.07, 1), (-12, 0), (-12, 1)):
+            f = o.hz(pitch + tune); turns = np.cumsum(f) / o.SR; turns *= round(turns[-1]) / turns[-1]     # whole turns, a silent seam
+            y[:, side] += sum(np.sin(2 * np.pi * h * turns) / h * np.exp(-h / 4) for h in range(1, 13))
+        return np.tanh(1.2 * y) * np.interp(x, (0, .08, .4, .9, 1), (.55, 1, 1, .7, .55))[:, None]
+    dark = lambda x: o.weich(x, 1900)
+    render({'heuler': .7, 'tief': .7}, {pos: dark, tub: dark, horn: section(horn, 'horn', .7, 2200), war: drum(war, .5, 1.1), under: dark, drum2: drum(drum2)}, None, siren, (-90, -17))
 
 
 if __name__ == '__main__':
