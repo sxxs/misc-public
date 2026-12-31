@@ -265,62 +265,72 @@ def m20():
 
 
 def m20nah():
-    """The guard has opened the last door: full strings and drums, the electricity twice as fast."""
-    o.begin(o.OUT, 84, 24)
-    render({'m20nah': .4}, full('m20nah', True), None, lambda *_: synth(sparks(16), .3, 3.5), (-90, -26))
+    """The guard follows the core. Brass, soft violins and electricity of m20 go on as they are (another instrumentation all at once was
+    felt too much), the same run-up as in mission 19 leads to the bar line, there the drums join (m20trommel), and over the next bars
+    everybody else on the same tune (m20voll). When nobody flies on, m20voll leaves again."""
+    o.begin(o.OUT, 84, 24); b = Band('m20voll'); d = Band('m20trommel')
+    vio = b.add('violins', -19, -.3, .75, cut=4800); vla = b.add('violas', -22, .12, .65); cel = b.add('celli', -21, .25, .6); horn = b.add('horns', -21, -.2, .75); trp = b.add('trumpets', -28, .15, .85, cut=4200)
+    bas = d.add('bass', -19, 0, .3); ost = d.add('celli_spic', -23, .15, .4); ost2 = d.add('bass_spic', -23, 0, .3); ost3 = d.add('violas_spic', -25, -.15, .45); taik = d.synth(116, -17, 0, .65, drum)
+    for h in (0, 12):
+        vio.line(h, A, 0, 94); vla.line(h, A, 0, 84); horn.line(h, A, 0, 80)                        # not an octave lower: there its a rubs against the b flat of the brass
+        vio.line(h + 4, A, 0, 98); vla.line(h + 4, AB, 0, 80); cel.line(h + 4, AB, -12, 90); trp.line(h + 4, A, 0, 78)
+        vio.line(h + 8, B2, 0, 98); horn.line(h + 8, B2, 0, 76)
+    for i, c in enumerate(WAY):
+        R, lo, mi, hi = PARTS[c]; at = i * 4; bas.n(at, 4, R, 92)
+        if not 3 < i % 12 < 8: cel.n(at, 4, lo, 82)
+        if i % 12 > 7: vla.n(at, 4, mi, 72)
+        for k, v in ((0, 118), (1.5, 80), (2.75, 88), (3.5, 74)): taik.n(at + k, .5, 38 if k == 0 else 45, v)
+        if i % 4 == 3: [taik.n(at + 2 + k / 4, .2, 50 if k % 2 else 45, 62 + 6 * k) for k in range(8)]
+    ostinato([(ost, 0), (ost2, 0)], WAY, [.5] * 24, 90); ostinato([(ost3, 12)], WAY, [.5] * 24, 80)
+    breathe(cel, vla); render({'m20voll': .4, 'm20trommel': .4}, {**b.fx, **d.fx}, None, None)
 
 
-# What the single violin sings in the last mission, four bars that lead back to their beginning
-SONG = [(.1, 2.9, 74), (3, .5, 76), (3.5, .6, 78), (4.1, 1.9, 79), (6, 1, 78), (7, 1, 76), (8, 1, 74), (9, 1.1, 78), (10.1, 1.9, 81), (12, 1.5, 79), (13.5, .5, 78), (14, 2, 76)]
+# What the single violin sings at the end of the last mission: four bars that climb and end in a run upwards
+SONG = [(0, 3, 74), (3, .5, 76), (3.5, .6, 78), (4.1, 1.9, 79), (6, 1, 78), (7, 1, 76), (8, 1, 74), (9, 1.1, 78), (10.1, 1.9, 81), (12, 1.5, 79), (13.5, .5, 78), (14, .5, 76), (14.5, .5, 78), (15, .5, 79), (15.5, .5, 81)]
 SOFT = ((0, 4, 38, 50, 57, 66), (4, 4, 31, 50, 59, 67), (8, 4, 30, 50, 57, 66), (12, 2, 31, 50, 59, 67), (14, 2, 33, 49, 57, 64))
 HORN = ((1, .5, 57), (1.5, .5, 62), (2, 2, 66), (4, 2, 67), (6, 2, 62), (8, 2, 66), (10, 2, 69), (12, 2, 71), (14, 2, 69))
 
 
-def m20geige():
-    """For whoever stops behind the door: those four bars go round, even, until the core is in its place. Then the player goes on with
-    beat 20 of m20sieg on the next bar line."""
-    S = 'm20geige'; o.begin(o.OUT, 84, 4); b = Band(S)
-    vio = b.add('violin', -17.5, -.12, .95, cut=4200, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -21, .3, .9, swell=.35)
-    tutti = b.add('violins', -26, -.4, .85, cut=4400); vla = b.add('violas', -27, .15, .8); cel = b.add('celli', -26, .3, .7); bas = b.add('bass', -24, 0, .4); pia = b.synth(0, -24, 0, 1, piano)
-    for x in SONG: vio.n(*x, 92)
-    for x in HORN: horn.n(*x, 82)
-    for at, d, R, c, v, w in SOFT:
-        bas.n(at, d, R, 84); cel.n(at, d, c, 82); vla.n(at, d, v, 82); tutti.n(at, d, w, 62)
-        if at % 4 == 0: pia.n(at, min(3.5, d), R, 58); pia.n(at, min(3.5, d), R + 12, 54)
-    for at, v in ((0, 112), (3, 108), (4.5, 120), (7, 104), (8, 102), (10.5, 125), (14, 108)): vio.cc(at, 11, v)
-    render({S: .42}, b.fx, None, None)
+def m20tuer():
+    """Behind the last door, until the core is in its place, 1 to 3 s or as long as somebody waits: four even bars over the bass note a, all
+    of them the way to D major. Every half bar can be followed by the beginning of m20sieg, that is the point of it. The single violin
+    (m20solo) begins on a, which is in every chord of the orchestra before, the others (m20tuer) come in behind it as the orchestra leaves."""
+    o.begin(o.OUT, 84, 4); b = Band('m20tuer'); d = Band('m20solo')
+    vio = d.add('violin', -20, -.12, .95, cut=4000, legato=.17, swell=.25, slide=.1)
+    vla = b.add('violas', -25, .15, .85); cel = b.add('celli', -25, .3, .75); bas = b.add('bass', -23, 0, .4); horn = b.add('horns', -27, .3, .95, cut=3400); tutti = b.add('violins', -29, -.4, .95, cut=3800)
+    for x in ((0, 4, 69), (4, 2, 66), (6, 2, 69), (8, 2, 71), (10, 2, 74), (12, 2, 73), (14, 2, 71)): vio.n(*x, 84)
+    for at, c, v, h, w in ((0, 52, 57, 57, 62), (4, 50, 57, 57, 66), (8, 50, 59, 55, 67), (12, 52, 57, 57, 64)):
+        bas.n(at, 4, 33, 74); cel.n(at, 4, c, 76); vla.n(at, 4, v, 74); horn.n(at, 4, h, 62); tutti.n(at, 4, w, 66)
+    render({'m20tuer': .42, 'm20solo': .42}, {**b.fx, **d.fx}, None, None)
 
 
 def m20sieg():
-    """Whoever carries the core goes through the last door: once, over the end of the mission, in the tempo of the piece before it, so the
-    player changes on a beat. One bar leads over: the orchestra leaves and only the note a stays, which was in every chord before, and
-    opens into the dominant. Four bars: a single violin, warm register, D major. Four bars: the theme itself comes back in major and now
-    everybody plays it. Then horns and
-    trumpets call it once more over D, G and D, and the last chord is struck by all. 29 s to the last chord. No bells. The core is in its
-    place 1 to 3 s after the beginning; whoever takes longer hears m20geige from beat 20 on."""
-    S = 'm20sieg'; o.begin(o.OUT, 84, 14); b = Band(S); end = ((9, 0), (10.6, 0), (11.2, -5), (12, -16), (13.2, -50))
-    arc = ((0, -12), (.6, -6), (1, -5), (3, -5), (4.6, -3), (5, 0), *end); late = ((0, -60), (4.4, -40), (5, 0), *end)
-    vio = b.add('violin', -16, -.12, .95, (0, -12), (.6, -4), (1, -1.5), (4.6, -1.5), (5, -1), (9, -2), *end[2:], cut=4200, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -19, .3, .9, (0, -8), (1, -2), *end, swell=.35)
+    """The core is in its place. At once the single violin sings its happy tune, four bars that climb and end in a run upwards; there the
+    whole orchestra comes in with the theme in D major, four bars, horns and trumpets call it once more over D, G and D, and the last chord
+    is struck by all, 26 s after the beginning. No bells."""
+    S = 'm20sieg'; o.begin(o.OUT, 84, 13); b = Band(S); end = ((8, 0), (9.6, 0), (10.2, -5), (11, -16), (12.2, -50))
+    arc = ((0, -1.5), (.5, -2.5), (2, -2), (3.4, 0), (4, 0), *end); late = ((0, -60), (3.4, -40), (4, 0), *end); light = ((0, -30), (1, -13), (3, -8), (4, 0), *end)
+    vio = b.add('violin', -14, -.12, .95, (0, 0), (3.8, 0), (4.2, -3), (8, -4), (9.6, -4), *end[2:], cut=4200, legato=.17, swell=.3, slide=.13); horn = b.add('horns', -19, .3, .9, (0, -3), (3.6, 0), *end, swell=.35)
     tutti = b.add('violins', -21, -.4, .85, *arc, cut=4400); vla = b.add('violas', -22, .15, .8, *arc); cel = b.add('celli', -21, .3, .7, *arc); bas = b.add('bass', -19, 0, .4, *arc)
     trp = b.add('trumpets', -24, .15, .9, *late, cut=4400); pos = b.add('trombones', -26, .25, .8, *late, cut=2800); tub = b.add('tuba', -24, 0, .6, *late)
-    high = b.add('violins', -25, -.3, .9, *late, cut=5200); run = b.add('violas_spic', -27, -.2, .6, *late); run2 = b.add('celli_spic', -26, .2, .5, *late); pia = b.synth(0, -24, 0, 1, piano); taik = b.synth(116, -22, 0, .8, drum)
-    # the violin holds on to the a, climbs, and sings
-    for x in [(0, 3, 69), (3, .5, 71), (3.5, .6, 73)] + [(4 + s, d, q) for s, d, q in SONG]: vio.n(*x, 92)
+    high = b.add('violins', -25, -.3, .9, *late, cut=5200); run = b.add('violas_spic', -27, -.2, .6, *light); run2 = b.add('celli_spic', -26, .2, .5, *light); pia = b.synth(0, -24, 0, 1, piano); taik = b.synth(116, -22, 0, .8, drum)
+    for x in SONG: vio.n(*x, 92)
+    for q in (62, 66, 74): pia.n(0, 3.5, q, 64)                                                 # the moment itself has an edge
     theme = [(0, 1, 62), (1, 1, 69, 2), (2, 1.9, 76, 8), (4, 1.4, 74), (5.5, .5, 73, -4), (6, 1.9, 69, -2), (8, 1, 62), (9, 1, 69, 4), (10, 1.9, 78, 12), (12, 1.4, 76, 4), (13.5, .5, 74), (14, 1, 69), (15, .5, 71), (15.5, .5, 73), (16, 2, 74), (18, 1, 79), (19, 1, 76), (20, 8, 78)]
-    tutti.line(5, theme, 0, 92); horn.line(5, theme[:-4], 0, 90); trp.line(5, theme[:-4], 0, 78); high.line(5, theme, 12, 82); pia.line(5, theme, 0, 70); pia.line(5, theme[:-1], 12, 48)
-    for x in ((20, 3.9, 78), (24, 1.9, 78), (26, 1.9, 81), (28, 2, 79), (30, 2, 81), (32, 1.9, 81), (34, 1, 79), (35, 1, 76), (36, 2, 78), (38, 1, 83), (39, 1, 79), (40, 8, 81)): vio.n(*x, 88)
-    for x in [(4 + s, d, q) for s, d, q in HORN] + [(36, .75, 62), (36.75, .25, 62), (37, 1, 69), (38, 1, 74), (39, 1, 71), (40, 8, 69), (40, 8, 62)]: horn.n(*x, 88)
-    for x in ((37, .75, 69), (37.75, .25, 69), (38, 1, 74), (39, 1, 76), (40, 7, 78), (40, 7, 74)): trp.n(*x, 84)
-    chords = ((0, 2, 33, 52, 57, 62), (2, 2, 33, 52, 57, 61), *((4 + s, *more) for s, *more in SOFT),
-              (20, 4, 38, 54, 57, 0), (24, 4, 35, 50, 54, 0), (28, 2, 31, 50, 59, 0), (30, 2, 30, 50, 57, 0), (32, 2, 33, 52, 57, 0), (34, 2, 33, 52, 61, 0), (36, 2, 38, 54, 57, 0), (38, 2, 38, 55, 59, 0), (40, 8, 38, 54, 57, 74))
+    tutti.line(4, theme, 0, 92); horn.line(4, theme[:-4], 0, 90); trp.line(4, theme[:-4], 0, 78); high.line(4, theme, 12, 82); pia.line(4, theme, 0, 70); pia.line(4, theme[:-1], 12, 48)
+    for x in ((16, 3.9, 81), (20, 1.9, 78), (22, 1.9, 81), (24, 2, 79), (26, 2, 81), (28, 1.9, 81), (30, 1, 79), (31, 1, 76), (32, 2, 78), (34, 1, 83), (35, 1, 79), (36, 8, 81)): vio.n(*x, 88)
+    for x in (*HORN, (32, .75, 62), (32.75, .25, 62), (33, 1, 69), (34, 1, 74), (35, 1, 71), (36, 8, 69), (36, 8, 62)): horn.n(*x, 88)
+    for x in ((33, .75, 69), (33.75, .25, 69), (34, 1, 74), (35, 1, 76), (36, 7, 78), (36, 7, 74)): trp.n(*x, 84)
+    chords = (*SOFT,
+              (16, 4, 38, 54, 57, 0), (20, 4, 35, 50, 54, 0), (24, 2, 31, 50, 59, 0), (26, 2, 30, 50, 57, 0), (28, 2, 33, 52, 57, 0), (30, 2, 33, 52, 61, 0), (32, 2, 38, 54, 57, 0), (34, 2, 38, 55, 59, 0), (36, 8, 38, 54, 57, 74))
     for at, d, R, c, v, w in chords:
         bas.n(at, d, R, 84); cel.n(at, d, c, 82); vla.n(at, d, v, 82); w and tutti.n(at, d, w, 62)
-        if at >= 4 and at % 4 == 0: pia.n(at, min(3.5, d), R, 58); pia.n(at, min(3.5, d), R + 12, 54)
-        if at >= 20:
+        if at % 4 == 0: pia.n(at, min(3.5, d), R, 58); pia.n(at, min(3.5, d), R + 12, 54)
+        if at >= 16:
             tub.n(at, d, R, 74); pos.n(at, d, c, 70); pos.n(at, d, v, 70)
-            for k in range(0, 2 * d if at < 40 else 0): run2.n(at + k / 2, .3, (c, v)[k % 2], 70); run.n(at + k / 2, .3, (v, c + 12)[k % 2], 70)
-    for at, v in ((4, 60), (12, 56), (18, 60), (19, 70), (19.5, 80), (20, 112), (22.75, 66), (24, 92), (26.75, 66), (28, 98), (30, 80), (32, 96), (34, 84), (35, 88), (35.5, 96), (36, 112), (36.75, 70), (37.5, 78), (38, 98), (38.75, 76), (39, 80), (39.25, 84), (39.5, 92), (39.75, 100), (40, 124)): taik.n(at, .6, 38 if at % 1 == 0 else 45, v)
-    for at, v in ((0, 70), (2, 96), (3.5, 108), (4.5, 118), (7, 108), (8.5, 120), (11, 104), (12, 102), (14.5, 125), (18, 108), (20, 100), (26, 112), (36, 108), (40, 112), (44, 90), (50, 40), (55.9, 40)): vio.cc(at, 11, v)
+        for k in range(0, 2 * d if at < 36 else 0): run2.n(at + k / 2, .3, (c, v)[k % 2], 70); run.n(at + k / 2, .3, (v, c + 12)[k % 2], 70)
+    for at, v in ((0, 104), (8, 70), (14, 60), (15, 70), (15.5, 80), (16, 112), (18.75, 66), (20, 92), (22.75, 66), (24, 98), (26, 80), (28, 96), (30, 84), (31, 88), (31.5, 96), (32, 112), (32.75, 70), (33.5, 78), (34, 98), (34.75, 76), (35, 80), (35.25, 84), (35.5, 92), (35.75, 100), (36, 124)): taik.n(at, .6, 38 if at % 1 == 0 else 45, v)
+    for at, v in ((0, 112), (3, 108), (4.5, 120), (7, 106), (8, 104), (10.5, 125), (13.9, 108), (15.8, 127), (18, 108), (22, 112), (32, 108), (36, 112), (40, 90), (46, 40), (51.9, 40)): vio.cc(at, 11, v)
     render({S: .42}, b.fx, None, None)
 
 
@@ -344,6 +354,6 @@ def alarm():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', '20sieg', '20geige', 'alarm']:
+    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', '20sieg', '20tuer', 'alarm']:
         o.OUT = os.path.join(sys.argv[1], name)
-        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, '20sieg': m20sieg, '20geige': m20geige, 'alarm': alarm}[name]()
+        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, '20sieg': m20sieg, '20tuer': m20tuer, 'alarm': alarm}[name]()
