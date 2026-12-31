@@ -1,4 +1,4 @@
-"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18k 19 20 alarm]
+"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18k 19 20 20da alarm]
 Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik.py (VSCO, MUSESCORE_SF).
 
 18  The theme climbs, the bass goes down step by step (d c b flat a): the core stands in its place.
@@ -6,14 +6,17 @@ Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik
     as everybody knows it over b flat, F, d, C, and home in D major. Not in F major and no bells: that was Christmas.
     Bars 6 to 21 go round while the core is carried. Every later pull begins there. The last two bars are only for the end to ring.
     Measured, a pull lasts 6 to 26 s, the first one 10 to 20 s.
-19  A cheerful walk in F that gathers company. Measured, a guard follows almost from the beginning to the end, so the piece grows
-    with the switches that have been pressed: `m19` alone (2 to 4 s), `m19folge` the first one sings along in thirds and sixths and
-    trots half a beat behind, `m19zwei` after the first switch (29 to 42 s), `m19alle` after the second (14 to 21 s).
-20  A waltz at 168, 64 bars, three layers that add up: far away (measured 21 to 56 s), half way (10 to 25 s, one may already be glad),
-    close to the stove (16 to 32 s, everything). A sentence of the tune lasts 17 s, so every layer is heard with a whole one.
-alarm  Four bars, started from the beginning with every sighting, the music steps far back meanwhile. A sighting lasts 1.5 to
-    2.6 seconds, so each beat repeats the alarm. Nothing in it is high. One alarm for all pieces, all share these notes.
-    `tief` pushed low brass, `heuler` a low siren, once up and down in a beat. High horns and plucked strings were turned down.
+19, 20  The flight score itself, whose room opens. A cheerful march and a waltz were turned down: too far from the theme, and Christmas.
+    We are on a station in space: wide fifths, low brass, the pulse. No bells, no choir, no pure F major.
+19  Two switches are needed to get on, only they open the music. That a guard follows is no reason to be glad, nothing reacts to it.
+    `m19` empty station (9 to 16 s), `m19eins` joins after the first switch (29 to 42 s), `m19zwei` takes over after the second and
+    begins with the whole theme (14 to 21 s are left, the theme lasts 11.4).
+20  `m20` far away (21 to 56 s), `m20halb` joins half way (10 to 25 s), `m20nah` takes over close to the stove (16 to 32 s),
+    `m20da` once when the core is back in its place.
+alarm  Four bars, started from the beginning with every sighting. A sighting lasts 1.5 to 2.6 seconds. Turned down: a heartbeat,
+    high horns, plucked strings, low brass, a siren. So no orchestra, no tune, nothing high:
+    `puls` a synthetic bass in sixteenths, the player's filter opens as long as somebody looks (live, not in the file).
+    `riss` the running music itself breaks: chopped, dark and distorted by the player, the file is only the growl under it.
 """
 import os, sys
 import numpy as np
@@ -27,7 +30,6 @@ C = {'Dm': (38, [57, 62, 64]), 'F/C': (36, [57, 60, 69]), 'Bb': (34, [53, 62, 65
      'Gm': (31, [55, 62, 67]), 'F': (41, [57, 60, 69]), 'C': (36, [55, 60, 64])}
 J = {**C, 'Dm': (38, [57, 62, 69]), 'Bb7': (34, [50, 57, 62])}                                                # the cheerful pieces have an f over it
 STEPS = [p for p in range(24, 108) if p % 12 in (0, 2, 4, 5, 7, 9, 10)]
-TRIAD = {'Dm': (2, 5, 9), 'F/C': (5, 9, 0), 'F/A': (5, 9, 0), 'F': (5, 9, 0), 'Bb': (10, 2, 5), 'Am': (9, 0, 4), 'Gm': (7, 10, 2), 'C': (0, 4, 7)}
 drone, puls = o.drone, o.puls
 
 
@@ -125,117 +127,120 @@ def m18k():
            ost: section(ost, 'bow', .85, 3000), taik: drum(taik), beck: soft(6000, .7)}, roots, (-28, -28))
 
 
-def along(notes, form, bar):
-    """A second voice for a tune: a third or a sixth below, whichever belongs to the chord and lies nearer to its last note."""
-    out, last = [], None
-    for n in notes:
-        c = TRIAD[form[int(n[0] // bar) % len(form)]]; i = STEPS.index(n[2]); two = [STEPS[i - 2], STEPS[i - 5]]
-        fit = [p for p in two if p % 12 in c] or two
-        p = min(fit, key=lambda q: abs(q - (last if last is not None else n[2] - 9))); last = p; out.append((n[0], n[1], p, *n[3:]))
-    return out
+# Missions 19 and 20 are the flight score of musik.py itself: tempo, themes, chords, piano, cello, horn, hum and pulse. Only the
+# room around it opens. 24 bars: A | A and the cello's answer at once | B, and the same again.
+WAY = 'Dm Bb F C Dm Bb F C Bb F Gm Am'.split() * 2
+RISE = [(0, 7.8, 57), (8, 7.8, 60), (16, 4, 62), (20, 4, 60), (24, 4, 65), (28, 3.8, 67)]             # a slow climb over A and AB
+CALL = [(0, 1, 50), (1, 2.8, 57, 6), (8, 1, 53), (9, 2.8, 60, 6)]                                       # the fifth, from far away
+
+
+def full(S):
+    """Everything the score has: the theme in low brass and strings, the answer in the cellos, big drums. No bells, no choir."""
+    horn = T(S, 60, -17, -.1, .65); pos = T(S, 57, -21, .2, .5); tub = T(S, 58, -23, 0, .4); pia = T(S, 0, -20, -.15, .7); cel = T(S, 42, -20, .16, .6)
+    stri = T(S, 49, -22, 0, .7); vio = T(S, 48, -25, -.25, .8); kb = T(S, 43, -20, 0, .3); ost = T(S, 48, -22, -.1, .3); taik = T(S, 116, -17, 0, .65)
+    for h in (0, 12):
+        for q in (0, 4):
+            horn.line(h + q, A, 0, 106); horn.line(h + q, A, -12, 88); pia.line(h + q, A, 0, 86); pia.line(h + q, A, -12, 74); vio.line(h + q, A, 12 if q else 0, 72)
+        cel.line(h + 4, AB, -12, 98); cel.line(h + 8, B2, -12, 98); horn.line(h + 8, B2, -12, 98); vio.line(h + 8, B2, 0, 78); pia.line(h + 8, B2, 0, 66)
+    for i, c in enumerate(WAY):
+        R, V = J[c]; b = i * 4
+        kb.n(b, 3.95, R, 98); tub.n(b, 3.4, low(R) - (12 if low(R) > 47 else 0), 82)
+        for p in V: stri.n(b, 4.05, p, 82); pos.n(b, 3.7, p if p < 66 else p - 12, 82)
+        for k in range(8): ost.n(b + k / 2, .42, low(R) + (7 if k in (3, 6) else 0), 96 if k in (0, 3, 6) else 70)
+        for k, v in ((0, 118), (1.5, 82), (2, 98), (2.75, 74), (3.5, 86)): taik.n(b + k, .5, 38 if k in (0, 2) else 45, v)
+        if i % 4 == 3: [taik.n(b + 3 + k / 4, .2, 48, 72 + 8 * k) for k in range(4)]
+    breathe(vio, cel)
+    return {horn: horn_section(horn), pos: soft(2000, .9), tub: soft(1200, .9), pia: piano, cel: cello(cel), stri: strings, vio: soft(2900, .75), kb: soft(1470, .9), ost: section(ost, 'bow', .85, 2900), taik: drum(taik)}
 
 
 def m19():
+    ch = [C[c] for c in WAY]; o.begin(o.OUT, 84, 24)
+    # alone in the empty station: only the beginnings of the theme, long pauses, a horn far away
+    pia = T('m19', 0, -18, -.12, .85); kb = T('m19', 43, -22, 0, .3); far = T('m19', 60, -27, .3, 1)
+    vio = T('m19eins', 49, -21, 0, .8); cel = T('m19eins', 42, -18, .16, .6); horn = T('m19eins', 60, -21, -.25, .8); ost = T('m19eins', 48, -25, -.1, .3); taik = T('m19eins', 116, -21, 0, .8)
+    for h in (0, 12):
+        pia.line(h, A[:3], 0, 74); pia.line(h + 2, A[6:9], 0, 74); pia.line(h + 4, A[:6], 0, 70)
+        pia.line(h + 8, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 56)
+        far.line(h + 6, CALL[:2], 3, 70); far.line(h + 10, [(1, 5.5, 55)], 0, 58)
+        horn.line(h, RISE, 0, 78); cel.line(h + 4, AB, -12, 82); cel.line(h + 8, B2, -12, 92)
+    for i, (R, V) in enumerate(ch):
+        b = i * 4; r = low(R)
+        kb.n(b, 3.95, R, 62)
+        for p in V: vio.n(b, 4.05, p, 66)
+        for k in range(8): ost.n(b + k / 2, .42, r + (7 if k in (3, 6) else 0), 80 if k in (0, 3, 6) else 56)
+        taik.n(b, .5, 38, 100); taik.n(b + 2.75, .4, 45, 62)
+    breathe(cel, horn, far)
+    fx = {pia: piano, kb: soft(1470, .9), far: horn_section(far), vio: strings, cel: cello(cel, 12), horn: horn_section(horn), ost: section(ost, 'bow', .85, 2700), taik: drum(taik)}
+    o.mix({'m19': .62, 'm19eins': .6}, fx, [c[0] for c in ch], (-24, -27))
     o.begin(o.OUT, 84, 24)
-    one = 'F C Dm Bb F Am Bb C'.split(); two = 'Dm Am Bb F Gm F/A Bb C'.split(); form = one + two + one
-    P = [(0, 1, 77, 4), (1, 1, 72), (2, 1.9, 69), (4, 1.5, 67), (5.5, .5, 69), (6, 1.9, 72, 4), (8, 1, 77, 4), (9, 1, 74), (10, 1.9, 69), (12, 1.5, 70), (13.5, .5, 72), (14, 1.9, 74, 4),
-         (16, 1, 77, 4), (17, 1, 72), (18, 1.9, 69), (20, 1.5, 72), (21.5, .5, 74), (22, 1.9, 76, 6), (24, 1, 77), (25, 1, 74), (26, 1, 70), (27, 1, 74), (28, 1, 76), (29, 1, 79, 6), (30, 1.8, 76)]
-    Q = [(0, 1.5, 74), (1.5, .5, 76), (2, 2, 77, 4), (4, 1, 76), (5, 1, 72), (6, 2, 69), (8, 1.5, 70), (9.5, .5, 72), (10, 2, 74, 4), (12, 3, 72), (15, .9, 69),
-         (16, 1, 70), (17, 1, 74), (18, 2, 79, 8), (20, 1, 77), (21, 1, 76), (22, 2, 72), (24, 1, 74), (25, 1, 72), (26, 1, 70), (27, 1, 74), (28, 1.9, 76, 6), (30, 1.8, 72)]
-    tune = [(at + n[0], *n[1:]) for at, t in ((0, P), (32, Q), (64, P)) for n in t]
-    pia = T('m19', 0, -18, -.2, .6); harp = T('m19', 46, -22, .1, .5); piz = T('m19', 45, -26, .25, .5); kb = T('m19', 43, -23, 0, .3); stri = T('m19', 49, -28, 0, .7); fl = T('m19', 73, -27, .3, .7)
-    cel = T('m19folge', 42, -19, .25, .5); fag = T('m19folge', 70, -24, .1, .5); trot = T('m19folge', 115, -28, .3, .5); horn = T('m19folge', 60, -25, -.3, .7)
-    beats(pia, 0, tune, 0, 80); beats(fl, 32, Q, 0, 72); beats(fl, 64, P, 12, 66); beats(pia, 64, P, 12, 58)
-    second = along(tune, form, 4)
-    vio = T('m19zwei', 48, -21, -.25, .7); glock = T('m19zwei', 9, -27, .3, .8); hor2 = T('m19zwei', 60, -23, .2, .7); trom = T('m19zwei', 116, -23, 0, .5)
-    trp = T('m19alle', 56, -23, .2, .6); hor3 = T('m19alle', 60, -18, -.1, .6); pos = T('m19alle', 57, -24, .25, .5); voc = T('m19alle', 52, -25, 0, .9); taik = T('m19alle', 116, -18, 0, .5); beck = T('m19alle', 0, -28, .1, .8, True); hoch = T('m19alle', 48, -25, -.3, .8)
-    beats(vio, 0, tune, 0, 80); beats(glock, 0, tune, 12, 60); beats(hor3, 0, tune, -12, 102); beats(trp, 0, tune, 0, 80); beats(hoch, 0, tune, 12, 72)
-    for i, c in enumerate(form):
-        R, V = J[c]; b = i * 4
-        hor2.n(b, 1.9, V[1], 76); hor2.n(b + 2, 1.9, V[2], 76)
-        for k, v in ((0, 90), (1, 60), (2, 80), (3, 60), (3.5, 66)): trom.n(b + k, .3, 45 if k % 2 == 0 else 50, v)
-        for p in V: pos.n(b, 1.7, p, 86); pos.n(b + 2, 1.7, p, 78); voc.n(b, 3.9, p + 12, 78)
-        for k, v in ((0, 118), (1.5, 74), (2, 100), (3, 80), (3.5, 92)): taik.n(b + k, .4, 38 if k in (0, 2) else 45, v)
-        if i % 4 == 0: beck.n(b, 3, 49, 100 if i % 8 == 0 else 80)
-    beats(cel, 0, second, 0, 84); beats(fag, 0, second, -12, 78)
-    for i, c in enumerate(form):
-        R, V = J[c]; b = i * 4; r = low(R)
-        kb.n(b, 1.6, R, 78); kb.n(b + 2, 1.6, R + (7 if c != 'F/A' else 0), 64); harp.n(b, 1, r, 80); harp.n(b + 2, 1, r + (7 if c != 'F/A' else 0), 66)
-        for k in (.5, 1.5, 2.5, 3.5):
-            for p in V[1:]: piz.n(b + k, .3, p, 72 if k in (.5, 2.5) else 58)
-        for p in V: stri.n(b, 4.05, p, 56)
-        for k in range(4): trot.n(b + k + .5, .1, 62, 76 if k % 2 == 0 else 56); trot.n(b + k + .75, .1, 67, 50)   # short legs
-        horn.n(b, 3.8, V[1], 60)
-    breathe(cel, stri, vio, voc, hoch)
-    render({'m19': .62, 'm19folge': .6, 'm19zwei': .6, 'm19alle': .6}, {vio: soft(3600, .85), hor2: horn_section(hor2), trom: drum(trom), trp: soft(3600, .8), hor3: horn_section(hor3), pos: soft(2300, .85), voc: soft(2800, .8), taik: drum(taik), beck: soft(7000, .8), hoch: soft(4200, .75),
-        pia: piano, harp: soft(3400, .9), piz: soft(3200, .9), kb: soft(1470, .9), stri: strings, fl: soft(4200, .7), cel: cello(cel), fag: soft(2400, .8), trot: soft(3000, .7), horn: horn_section(horn)})
+    o.mix({'m19zwei': .52}, full('m19zwei'), [c[0] for c in ch], (-28, -28))
 
 
 def m20():
-    o.begin(o.OUT, 168, 48)
-    a = 'F F Dm Dm Bb Bb C C F F/A Bb Gm F/C C F F'.split(); b_ = 'Dm Dm Am Am Bb Bb F F Gm Gm Dm Dm Bb Bb C C'.split(); form = (a + b_) * 2
-    P = [(0, 1, 65), (1, 1, 72, 2), (2, 1, 79, 6), (3, 2, 81, 8), (5, 1, 79), (6, 2, 77), (8, 1, 76), (9, 2.8, 72), (12, 1, 65), (13, 1, 70, 2), (14, 1, 77, 4), (15, 2, 79, 6), (17, 1, 77), (18, 2, 76), (20, 1, 74), (21, 2.8, 72),
-         (24, 1, 65), (25, 1, 72, 2), (26, 1, 79, 6), (27, 2, 81, 8), (29, 1, 84, 8), (30, 2, 82, 8), (32, 1, 81), (33, 2, 79), (35, 1, 77), (36, 2, 77), (38, 1, 81, 4), (39, 2, 79), (41, 1, 76), (42, 5.6, 77)]
-    Q = [(0, 2, 81, 6), (2, 1, 79), (3, 1, 77), (4, 1, 79), (5, 1, 81), (6, 3, 76), (9, 2, 72), (11, 1, 76), (12, 2, 74), (14, 1, 72), (15, 1, 70), (16, 1, 72), (17, 1, 74), (18, 5.6, 72, 4),
-         (24, 2, 74), (26, 1, 72), (27, 1, 70), (28, 1, 74), (29, 1, 79, 6), (30, 3, 77, 4), (33, 2, 74), (35, 1, 77), (36, 2, 82, 8), (38, 1, 81), (39, 2, 77), (41, 1, 74), (42, 3, 79, 6), (45, 1, 76), (46, 1, 72), (47, .9, 76)]
-    HP = [(0, 3, 53), (3, 3, 60), (6, 6, 69, 8), (12, 3, 58), (15, 3, 65), (18, 6, 67, 6), (24, 3, 65), (27, 3, 69), (30, 3, 74, 8), (33, 3, 70), (36, 3, 69), (39, 3, 67), (42, 5.7, 65)]
-    HQ = [(0, 6, 62), (6, 6, 64), (12, 6, 65), (18, 6, 69, 4), (24, 6, 70), (30, 6, 69), (36, 6, 74, 8), (42, 5.7, 76, 10)]
-    pia = T('m20', 0, -18, -.2, .6); kla = T('m20', 71, -23, .25, .6); bas = T('m20', 43, -21, 0, .3); pah = T('m20', 46, -23, .1, .5)
-    vio = T('m20halb', 48, -20, -.25, .7); cel = T('m20halb', 42, -22, .2, .5); piz = T('m20halb', 45, -24, .3, .5); glock = T('m20halb', 9, -27, .3, .8); tri = T('m20halb', 0, -31, .3, .6, True); hor1 = T('m20halb', 60, -24, .2, .7)
-    horn = T('m20da', 60, -17, -.1, .6); trp = T('m20da', 56, -23, .2, .6); pos = T('m20da', 57, -22, .25, .5); voc = T('m20da', 52, -21, 0, .9); hoch = T('m20da', 48, -24, -.3, .8); taik = T('m20da', 116, -16, 0, .6); beck = T('m20da', 0, -26, .1, .8, True); ost = T('m20da', 48, -22, -.1, .3)
-    for q, at in enumerate((0, 96)):
-        beats(pia, at, P, 0, 82); beats(kla, at + 48, Q, 0, 84); beats(pia, at + 48, Q, 0, 60)
-        if q: beats(kla, at, P, 0, 70); beats(pia, at, P, 12, 60)
-        for off, t, h in ((0, P, HP), (48, Q, HQ)):
-            beats(vio, at + off, t, 0, 84); beats(vio, at + off, t, -12, 66); beats(glock, at + off, t, 12, 60)
-            beats(cel, at + off, h, -12, 80); beats(hor1, at + off, h, 0, 60)
-            beats(horn, at + off, h, 0, 108); beats(trp, at + off, h, 12, 88); beats(hoch, at + off, t, 12, 80); beats(voc, at + off, h, 12, 92)
-    spark, deep = [], []
-    for i, c in enumerate(form):
-        R, V = J[c]; b = i * 3; r = low(R)
-        bas.n(b, 1.3, R if i % 2 == 0 or c in ('F/A', 'F/C') else R + 7 if R < 38 else R - 5, 92); pah.n(b, .9, r, 70)
-        for k, v in ((1, 74), (2, 62)):
-            for p in V: pah.n(b + k, .5, p, v)
-            for p in V[1:]: piz.n(b + k, .3, p, v)
-        tri.n(b, .3, 81, 72 if i % 2 == 0 else 50)
-        for p in V: pos.n(b, 2.9, p, 84)
-        for k in range(6): ost.n(b + k / 2, .4, r + (7 if k in (2, 5) and c not in ('F/A', 'F/C') else 0), 104 if k == 0 else 76)
-        for k, v in (((0, 124), (2, 84)) if i % 2 == 0 else ((0, 104), (1, 80), (2, 92))): taik.n(b + k, .4, 38 if k == 0 else 45, v)
-        if i % 8 == 7: [taik.n(b + k / 2, .3, 48, 70 + 9 * k) for k in range(6)]
-        if i % 8 == 0: beck.n(b, 3, 49, 112 if i % 16 == 0 else 90)
-        t = sorted(p for p in range(77, 103) if p % 12 in TRIAD[c])
-        spark += [(b + k / 2, t[(0, 2, 4, 5, 3, 1)[k] if i % 2 == 0 else (1, 3, 5, 4, 2, 0)[k]], 1 if k == 0 else .6) for k in range(6)]
-        deep += [(b, r - 12 if r > 47 else r, 1), (b + 1.5, r, .5)]
-    breathe(vio, cel, voc, hoch, bar=6)
-    render({'m20da': .6, 'm20': .62, 'm20halb': .6}, {pia: piano, kla: soft(3200, .85), bas: soft(1470, .9), pah: soft(3400, .9), vio: soft(3600, .85), cel: cello(cel), piz: soft(3200, .9), hor1: horn_section(hor1),
-           horn: horn_section(horn), trp: soft(3800, .8), pos: soft(2400, .85), voc: soft(2800, .85), hoch: soft(4200, .75), taik: drum(taik), beck: soft(7000, .8), ost: section(ost, 'bow', .8, 3400)},
-           lambda: synth(deep, .5, 3, None), lambda *_: synth(spark, .4, 3), (-24, -23))
+    ch = [C[c] for c in WAY]; o.begin(o.OUT, 84, 24)
+    pia = T('m20', 0, -18, -.12, .75); cel = T('m20', 42, -19, .16, .6); kb = T('m20', 43, -21, 0, .3); stri = T('m20', 49, -27, 0, .8)
+    vio = T('m20halb', 48, -22, -.25, .8); horn = T('m20halb', 60, -19, .25, .7); ost = T('m20halb', 48, -23, -.1, .3); taik = T('m20halb', 116, -19, 0, .7); stri2 = T('m20halb', 49, -23, 0, .7)
+    for h in (0, 12):
+        pia.line(h, A, 0, 74); pia.line(h + 4, A, 0, 80); pia.line(h + 4, A, -12, 58); cel.line(h + 4, AB, -12, 86); cel.line(h + 8, B2, -12, 92)
+        pia.line(h + 8, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 52)
+        horn.line(h, RISE, 0, 92); horn.line(h + 8, B2, -12, 84); vio.line(h, A, 0, 70); vio.line(h + 4, AB, 0, 76); vio.line(h + 8, B2, 0, 76)
+    for i, (R, V) in enumerate(ch):
+        b = i * 4; r = low(R)
+        kb.n(b, 3.95, R, 70)
+        for p in V: stri.n(b, 4.05, p, 56); stri2.n(b, 4.05, p, 70)
+        for k in range(8): ost.n(b + k / 2, .42, r + (7 if k in (3, 6) else 0), 88 if k in (0, 3, 6) else 62)
+        for k, v in ((0, 104), (1.5, 62), (2.75, 72)): taik.n(b + k, .5, 38 if k == 0 else 45, v)
+    breathe(cel, vio)
+    fx = {pia: piano, cel: cello(cel, 12), kb: soft(1470, .9), stri: strings, vio: soft(2900, .8), horn: horn_section(horn), ost: section(ost, 'bow', .85, 2800), taik: drum(taik), stri2: strings}
+    o.mix({'m20': .6, 'm20halb': .6}, fx, [c[0] for c in ch], (-25, -28))
+    # close to the stove: everything, and the pulse of the station begins to dance two octaves higher
+    o.begin(o.OUT, 84, 24); fx = full('m20nah')
+    dance = [(i * 4 + k / 4, low(R) + (24, 31, 36, 31, 24, 31, 43, 36)[k % 8], 1 if k % 8 in (0, 3, 6) else .55) for i, (R, _) in enumerate(ch) for k in range(16)]
+    render({'m20nah': .52}, fx, None, lambda *_: synth(dance, .3, 3.5), (-90, -25))
+
+
+def m20da():
+    """The core is back in its place: three steps up to D major, then the piano alone in the hum. Runs once."""
+    S = 'm20da'; o.begin(o.OUT, 84, 12)
+    horn = T(S, 60, -17, -.1, .7); pos = T(S, 57, -21, .2, .6); stri = T(S, 49, -21, 0, .8); kb = T(S, 43, -20, 0, .3); pia = T(S, 0, -19, -.12, .85); taik = T(S, 116, -17, 0, .7); cel = T(S, 42, -21, .16, .6)
+    for b, d, R, V in ((0, 2, 34, (53, 58, 62, 65)), (2, 2, 36, (55, 60, 64, 67)), (4, 8, 38, (50, 57, 62, 66))):
+        kb.n(b, d, R, 108); [(horn.n(b, d, p, 110), pos.n(b, d, p, 96), stri.n(b, d + .5, p, 96)) for p in V]
+        for k, v in ((0, 122), (.75, 84), (1, 100)): taik.n(b + k, .5, 38, v)
+    beats(pia, 0, [(0, 1, 62), (1, 1, 69), (2, 1, 76), (3, 1, 79), (4, 4, 78, 6)], 0, 96); beats(horn, 0, [(0, 1, 62), (1, 1, 69), (2, 1, 76), (3, 1, 79), (4, 6, 78)], 0, 112)
+    for b, d, v in ((12, 8, 54), (20, 8, 40)): [stri.n(b, d, p, v) for p in (50, 57, 62)]
+    beats(pia, 12, [(0, 1, 62), (1, 1, 69), (2, 3.5, 76), (8, 1, 62), (9, 1, 69), (10, 5, 78)], 0, 62); cel.n(14, 6, 50, 60); cel.n(22, 5, 45, 52)
+    render({S: .5}, {horn: horn_section(horn), pos: soft(2100, .9), stri: strings, kb: soft(1470, .9), pia: piano, taik: drum(taik), cel: cello(cel)})
 
 
 def alarm():
-    o.begin(o.OUT, 84, 4)
-    pos = T('tief', 57, -15, .15, .35); tub = T('tief', 58, -18, 0, .3); horn = T('tief', 60, -18, -.2, .4); war = T('tief', 116, -16, 0, .35)
-    under = T('heuler', 57, -20, .1, .35); drum2 = T('heuler', 116, -19, 0, .35)
-    # d minor and its neighbour over the same d, nothing above b flat 3. Two beats: a long push, two short ones.
-    for b in range(0, 16, 2):
-        for k, d, v, c in ((0, .8, 122, (50, 53, 57)), (1, .28, 104, (50, 55, 58)), (1.5, .3, 112, (50, 55, 58))):
-            for p in c: pos.n(b + k, d, p, v)
-            for p in c[1:]: horn.n(b + k, d, p, v - 8)
-            tub.n(b + k, d, 38, v); war.n(b + k, .3, 38 if k == 0 else 41, v)
-        for k in (0, 1): under.n(b + k, .7, 45, 92); under.n(b + k, .7, 38, 96); drum2.n(b + k, .3, 38, 104 if k == 0 else 84)
+    """Electricity only, on d and a, which belong to every chord of the score."""
+    o.begin(o.OUT, 84, 4); beat = o.N // 16; t = np.arange(o.N) / o.SR
 
-    def siren(*_):                                                               # wee-ooh once a beat: up to d in a moment, down to f in the rest
-        beat = o.N / 16; x = (np.arange(o.N) % beat) / beat
-        pitch = np.interp(x, (0, .22, .36, .92, 1), (53, 62, 62, 53.5, 53)); y = np.zeros((o.N, 2))
-        for tune, side in ((-.07, 0), (.07, 1), (-12, 0), (-12, 1)):
-            f = o.hz(pitch + tune); turns = np.cumsum(f) / o.SR; turns *= round(turns[-1]) / turns[-1]     # whole turns, a silent seam
-            y[:, side] += sum(np.sin(2 * np.pi * h * turns) / h * np.exp(-h / 4) for h in range(1, 13))
-        return np.tanh(1.2 * y) * np.interp(x, (0, .08, .4, .9, 1), (.55, 1, 1, .7, .55))[:, None]
-    dark = lambda x: o.weich(x, 1900)
-    render({'heuler': .7, 'tief': .7}, {pos: dark, tub: dark, horn: section(horn, 'horn', .7, 2200), war: drum(war, .5, 1.1), under: dark, drum2: drum(drum2)}, None, siren, (-90, -17))
+    def saw(turns, bright):                                                      # bright: how many partials, may change in time
+        return sum(np.sin(2 * np.pi * h * turns) / h * np.exp(-h / bright) for h in range(1, 40))
+
+    def bass(*_):                                                                # sixteenths, all alike: nothing that could be a heart
+        y = np.zeros((o.N, 2)); q = np.arange(beat // 4) / o.SR; env = np.clip(q / .003, 0, 1) * np.exp(-q * 7) * np.clip((q[-1] - q) / .012, 0, 1)
+        for k in range(64):
+            f = o.hz((50, 50, 57, 50, 50, 62, 50, 57)[k % 8]); v = 1 if k % 8 in (0, 3, 6) else .72; i = k * beat // 4
+            for side, d in ((0, .997), (1, 1.003)):
+                x = saw(f * d * q, 18) + .55 * saw(f * d / 2 * q, 10); x += .05 * o.rng.standard_normal(len(q)) * np.exp(-q * 60)
+                y[i:i + len(q), side] += v * env * np.tanh(1.6 * x)
+        return y
+
+    def tear(*_):                                                                # a machine loses its power: falls a fourth, then growls on
+        y = np.zeros((o.N, 2)); q = t % (4 * beat / o.SR); first = t < 4 * beat / o.SR
+        bend = np.where(first, 5, 1) * np.exp(-q / .13); bright = 2.5 + 13 * np.exp(-q / .4)
+        for side, d in ((0, -.09), (1, .09)):
+            for note, g in ((26, .4), (38, .9), (45, .4), (50, .7)):
+                f = o.hz(note + d + bend); y[:, side] += g * saw(np.cumsum(f) / o.SR, bright)
+        shake = 1 - .3 * (.5 + .5 * np.sin(2 * np.pi * 8 * t * o.SR / beat / 2)) ** 2
+        return np.tanh(.9 * y) * (np.clip(q / .008, 0, 1) * (.42 + .58 * np.exp(-q / .7)) * shake * np.clip((4 * beat / o.SR - q) / .03, 0, 1))[:, None]
+    render({'puls': .8}, {}, None, bass, (-90, -14))
+    render({'riss': .8}, {}, None, tear, (-90, -14))
 
 
 if __name__ == '__main__':
-    for name in sys.argv[2:] or ['18', '18k', '19', '20', 'alarm']:
+    for name in sys.argv[2:] or ['18', '18k', '19', '20', '20da', 'alarm']:
         o.OUT = os.path.join(sys.argv[1], name)
-        {'18': m18, '18k': m18k, '19': m19, '20': m20, 'alarm': alarm}[name]()
+        {'18': m18, '18k': m18k, '19': m19, '20': m20, '20da': m20da, 'alarm': alarm}[name]()
