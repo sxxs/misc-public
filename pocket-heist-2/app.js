@@ -5,7 +5,7 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,heard as begun} from './audio.js'
 import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.32.0'
+const V='2.33.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -592,7 +592,7 @@ function subject(){ // during a mission the help opens at what the drone stands 
   return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',near.t==='L'&&look?'nachsehen':what[near.t]]:[]
 }
 function help(){
-  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Klang: OpenAI Astra 6.3 · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General und VSCO 2 · Chor aus <a href="https://doi.org/10.5281/zenodo.1442513" target="_blank" rel="noopener">VocalSet</a> (CC BY 4.0), bearbeitet · Klang: OpenAI Astra 6.3 · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
   guide($('.help'),met(),icon,subject())
 }
 function share(payload){
@@ -692,16 +692,22 @@ function cheer(){
   if(goal(level))sound('riegel')
   if(!goal(level)||k>=0||bonus()>=0)fetchVoice(glory.id)
   glory.still=k>14 // from there on Vera has nothing to celebrate: no fanfare, no light running through the floor
+  if(level===missions[19]&&audioEnabled()&&scored())Object.assign(glory,{long:true,...paced(2)})
   view.cheer(glory);if(!glory.still&&!scored())sound(size>2?'triumph':'triumph2');sound('sieg',{volume:glory.still?.8:.55})
 }
+// The last mission ends with a piece of its own (m20sieg): a violin alone, the orchestra after 11.4 seconds, the last chord after
+// 25.7. The picture goes with it. It begins on a beat, so what counts is when it really began (`shift`, seconds after the win).
+const paced=shift=>({end:shift+11.4,say:shift+26.3,over:shift+31})
 function celebrate(dt){
   glory.t+=dt
+  if(glory.long){const s=begun('m20sieg');if(s>0)Object.assign(glory,paced(glory.t-s))}
   view.cheer(glory)
   const box=$('#glory')
   if(glory.t>=glory.end&&!box.innerHTML)
     box.innerHTML='<h2 aria-label="'+praise()+'">'+praise().toUpperCase().split(' ').map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join(' ')+'</h2>'
-  if(glory.t>glory.end+1.4)comment(glory.id)
-  if(glory.t>glory.end+(glory.size>2?3:2.3)){uncheer();finish()}
+  if(glory.long)box.classList.toggle('gone',glory.t>glory.end+4)
+  if(glory.t>(glory.long?glory.say:glory.end+1.4))comment(glory.id)
+  if(glory.t>(glory.long?glory.over:glory.end+(glory.size>2?3:2.3))){uncheer();finish()}
 }
 function comment(id){
   if(said||goal(level)&&number(level)<0&&bonus()<0)return // she says nothing in a trial level
@@ -716,7 +722,8 @@ function uncheer(){
 for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
   if(!glory)return
   e.stopPropagation();e.preventDefault()
-  if(glory.t<glory.end){if(glory.t>.9)glory.t=glory.end}
+  if(glory.t<glory.end){if(glory.t>.9){glory.t=glory.end;glory.long=false}}
+  else if(glory.long&&glory.t>glory.end+1.2){glory.long=false;glory.t=glory.end+3}
   else if(glory.t>glory.end+1.2)glory.t=Math.max(glory.t,glory.end+3)
 },true)
 // The moment of being caught: the picture stands, one sees which guard it was and which drone. No time runs in the

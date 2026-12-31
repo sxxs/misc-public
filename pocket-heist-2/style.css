@@ -76,6 +76,7 @@ h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;ov
 .cheering main,.cheering header,.cheering #toast{opacity:0;pointer-events:none;transition:opacity .3s}
 #glory{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:6}
 #glory h2{margin:0;font:italic 800 clamp(58px,12vw,150px)/.88 Cond,sans-serif;color:#fff;text-align:center;letter-spacing:.01em;text-shadow:0 0 26px #ffb126,0 0 80px #ff8a1ecc,0 5px 0 #a85800}
+#glory h2{transition:opacity 1.2s}#glory.gone h2{opacity:0}
 #glory.big h2{font-size:clamp(68px,15.5vw,210px)}
 #glory span{display:block}#glory span:last-child{color:#ffc24d}
 #glory i{display:inline-block;animation:slam .42s cubic-bezier(.15,.9,.25,1) both}

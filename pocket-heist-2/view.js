@@ -1292,9 +1292,13 @@ function lines(g,t){
 }
 // The bolt is open: warm light out of the floor. Nobody is pulled away here.
 // Mission 20: no rays and no sparks, it just gets warm. The light creeps out over the floor.
-function homely(g,{t}){
+function homely(g,{t,long,end,say}){
   const m=aimed(g),[x,y]=iso(m.x-.4,m.y),on=soft(since(t,.4,2.6)),v=.94+.06*sin(t*7)*sin(t*2.3)
   c.save();c.globalCompositeOperation='lighter'
+  if(long){ // the warmth goes through the whole house in two steps, the second with the last chord
+    const wide=soft(since(t,end-.4,6)),last=soft(since(t,say-.7,2.5))
+    if(wide>0){const {rows}=g.level,[a,b]=iso(rows[0].length/2,rows.length/2);glow(x+(a-x)*wide,y+(b-y)*wide,700+1300*wide,400+800*wide,'#ff9a3c',(.42*wide+.2*last)*v)}
+  }
   glow(x+20,y+4,150+520*on,80+280*on,'#ff9a3c',.34*v);glow(x,y-50,90+60*on,80+50*on,'#ffc978',.5*v)
   c.restore()
 }
@@ -1757,6 +1761,11 @@ export class View {
     this.glory=glory
     if(!glory){lift=0;riser=null;pull={k:1,back:0,x:0,shut:false};return}
     const aim=aimed(this.game)
+    if(glory.long&&aim){ // slowly away from it, and with the orchestra the whole house
+      if(glory.t<glory.end-.4)this.look(aim,this.natural*(1.35-.25*since(glory.t,1,glory.end-1)))
+      else{const {left,top,w,h}=this.bounds;this.following=false;this.shot={x:left+w/2,y:top+h/2-30,scale:clamp(this.base*.95,...this.range)}}
+      return
+    }
     if(aim){if(glory.t<glory.end-.05){this.look(aim,this.natural*1.35);if(riser)this.shot.y-=lift*.62}else this.shot=null;return}
     if(glory.t<glory.end-.05){this.look(this.game.player,this.natural*1.5);this.shot.x+=lift*.2;this.shot.y-=lift*.3}
     else{const {left,top,w,h}=this.bounds;this.following=false;this.shot={x:left+w/2,y:top+h/2-30,scale:clamp(this.base*.95,...this.range)}}
