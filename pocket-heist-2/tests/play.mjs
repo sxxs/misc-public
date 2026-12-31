@@ -866,8 +866,8 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
     assert.equal(one.result,'win');assert.equal(one.total,3);console.log(m.name,one.tick,one.result);replayed(one)
   }
 }
-{ // Trial level 18, the last one of the bonus: a maze of wind. Nobody gets stuck in it, and both sockets are needed.
-  const l=proben[17].level,start=create(l),all=[];assert.equal(validate(l),undefined);assert.equal(zugabe[5].level,l)
+{ // Trial level 18, the first one of the bonus: a maze of wind. Nobody gets stuck in it, and both sockets are needed.
+  const l=proben[17].level,start=create(l),all=[];assert.equal(validate(l),undefined);assert.equal(zugabe[0].level,l)
   possible(start,undefined,all);assert(all.length>20);for(const s of all)assert(possible(create(l),[s]),'stuck in the maze')
   const without=k=>({...l,rows:l.rows.map((r,y)=>[...r].map((c,x)=>c==='F'&&x+','+y===k||c==='G'&&l.links.some(q=>q[0]===x&&q[1]===y&&q[2]+','+q[3]===k)?c==='F'?'.':' ':c).join('')),links:l.links.filter(q=>q[2]+','+q[3]!==k)})
   for(const k of ['9,7','7,5'])assert(!possible(create(without(k))),'the maze without '+k)

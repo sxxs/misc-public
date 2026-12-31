@@ -939,8 +939,8 @@ async function encore(){ // after the last mission: maps that were cut out of th
     // Only the first one is open, the address opens all of them.
     assert.deepEqual(await game(()=>[...document.querySelectorAll('dialog .tile')].map(b=>b.disabled)),zugabe.map((z,i)=>i>=OUT));for(const z of zugabe.slice(OUT))assert(!(await page.textContent('dialog')).includes(z.name))
     await page.tap('dialog [data-id=zug-0]');await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');await won();assert.equal(await page.locator('dialog [data-id=zug-1]').count(),0)
-    await game(()=>{localStorage.removeItem('heist2.zug0');history.replaceState(null,'',location.search+'&zugabe')});await page.tap('dialog [data-id=encore]');assert.equal(await page.locator('dialog .tile:disabled').count(),0);assert(await fits(),'all of them at '+w);await picture('zugabe-alle-'+w)
-    for(const n of w===1024?[0,2,4]:w===375?[1,5]:[3]){
+    await game(()=>{localStorage.removeItem('heist2.zug6');history.replaceState(null,'',location.search+'&zugabe')});await page.tap('dialog [data-id=encore]');assert.equal(await page.locator('dialog .tile:disabled').count(),0);assert(await fits(),'all of them at '+w);await picture('zugabe-alle-'+w)
+    for(const n of w===1024?[1,2]:w===375?[0,4]:[3]){
       await page.tap('dialog [data-id=zug-'+n+']');await page.waitForTimeout(300);assert.equal(await page.textContent('h1'),zugabe[n].name);assert.deepEqual((await see()).rows,zugabe[n].level.rows)
       await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');const b=briefings.find(b=>b.id==='z'+n);await page.waitForFunction(t=>window.heist().text===t,b.lines[0].text);await page.waitForTimeout(700);await picture('zugabe-'+n+'-funk')
       await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');if(zugabe[n].level.pin)assert.equal(new Set(await game(()=>window.heist.game().pin)).size,3)
@@ -948,7 +948,7 @@ async function encore(){ // after the last mission: maps that were cut out of th
       await game(()=>{window.heist.stuck().t=90;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+'a').lines[0].text
       await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),tip,{timeout:20000})
       await won();const said=await page.textContent('dialog');for(const l of briefings.find(b=>b.id==='zs'+n).lines)assert(said.includes(l.text),said)
-      assert.equal(await game(k=>localStorage.getItem('heist2.zug'+k),n),'true');assert(await fits(),'the end at '+w);assert.equal(await page.locator('dialog [data-id=zug-'+(n+1)+']').count(),+(n<5))
+      assert.equal(await game(k=>localStorage.getItem('heist2.'+k),zugabe[n].key),'true');assert(await fits(),'the end at '+w);assert.equal(await page.locator('dialog [data-id=zug-'+(n+1)+']').count(),+(n<zugabe.length-1))
       await page.tap('dialog [data-id=encore]');assert(await page.isVisible('dialog [data-id=zug-'+n+'] em'))
     }
     await page.tap('dialog [data-id=missions]');assert.equal(await page.locator('dialog [data-id=mission-19]').count(),1)
@@ -957,7 +957,7 @@ async function encore(){ // after the last mission: maps that were cut out of th
   // Played by its address before it is reached, a mission keeps nothing and brings no film with it. ?zugabe opens the bonus.
   const {page,errors}=await open(1024,768,2);await page.goto(address+'?mission=20&test');await page.waitForFunction(()=>window.heist);await page.waitForTimeout(400);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().mode==='play');assert(!await page.isVisible('#film video').catch(()=>false))
   await page.evaluate(()=>window.heist.win());await page.waitForSelector('dialog[open]',{timeout:20000});assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.won19')),null);assert.equal(await page.locator('dialog [data-id=encore]').count(),0)
-  await page.goto(address+'?zugabe&test');await page.waitForSelector('dialog [data-id=zug-5]');assert.deepEqual(errors,[]);await page.context().close()
+  await page.goto(address+'?zugabe&test');await page.waitForSelector('dialog [data-id=zug-4]');assert.deepEqual(errors,[]);await page.context().close()
 }
 await Promise.all([encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

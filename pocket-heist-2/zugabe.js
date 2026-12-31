@@ -4,5 +4,6 @@ import proben from './proben.js'
 // What Vera says: z0 before it, zs0 after it, zp0a and zp0b are the hints.
 // How many of them are open, the first ones: the others are meant to come one by one, about one a month, after the game is finished.
 export const OUT=1
-const names=['Zu leicht','Die Falsche kommt','Drei Ziffern','Zweimal rufen','Eine liest, eine tippt','Verweht']
-export default [16,2,12,13,14,17].map((n,i)=>({level:proben[n].level,name:names[i]}))
+// [trial level, its name here, the number under which a success is kept: never use one twice, also not for a map that was changed]
+const list=[[17,'Verweht',6],[2,'Die Falsche kommt',1],[12,'Drei Ziffern',2],[13,'Zweimal rufen',3],[14,'Eine liest, eine tippt',4]]
+export default list.map(([n,name,key])=>({level:proben[n].level,name,key:'zug'+key}))

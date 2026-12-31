@@ -524,10 +524,10 @@ function options(){ // everything on one screen: a tile per mission, between the
 // After the last mission: maps that were cut out of the game, see zugabe.js. The first ones are open, the others come later; the address
 // ?zugabe opens all of them for trying out.
 const finished=()=>read('won'+(OPEN-1),false)||/[?&]zugabe\b/.test(location.search)
-const released=i=>i<OUT||read('zug'+i,false)||/[?&]zugabe\b/.test(location.search)
+const released=i=>i<OUT||read(zugabe[i].key,false)||/[?&]zugabe\b/.test(location.search)
 function encore(){
   show('encore','Zugabe','<p>Diese Missionen haben es nicht ins Spiel geschafft. Vera weiß, warum.'+(zugabe.every((z,i)=>released(i))?'':' Weitere folgen.')+'</p><div class="map plain">'+zugabe.map((z,i)=>{
-    const won=read('zug'+i,false),shut=!released(i)
+    const won=read(z.key,false),shut=!released(i)
     return '<div><button data-id="zug-'+i+'" class="tile'+(won?' won':'')+'"'+(shut?' disabled title="Kommt später"':'')+'><b>'+(i+1)+'</b><span>'+(shut?icon('lock-keyhole'):esc(z.name))+'</span>'+(won?'<em>'+icon('check')+'</em>':'')+'</button></div>'
   }).join('')+'</div><div class="aside">'+btn('missions','arrow-left','Alle Missionen','Alle Missionen','clean')+'</div>')
 }
@@ -725,7 +725,7 @@ function finish(){
       replays=[{...record,won:win,date:Date.now()},...replays].slice(0,12)
       store('runs',replays)
       if(num>=0)learn(num,win)
-      if(win&&bonus()>=0)store('zug'+bonus(),true)
+      if(win&&bonus()>=0)store(zugabe[bonus()].key,true)
       if(win&&num>=0){
         great()
         const hard=harder[num]===level
