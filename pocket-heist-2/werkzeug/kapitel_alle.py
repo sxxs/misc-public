@@ -322,9 +322,11 @@ def schieflage_alle():
 
 
 # ---------------------------------------------------------------- the way home, for all six
-UP = [(0, 2, 70), (2, 1, 72), (3, 1, 74), (4, 2.9, 76), (7, 1, 72), (8, 2, 74), (10, 1, 76), (11, 1, 79), (12, 3.8, 78)]
-HOME = [(34, [53, 62, 65]), (36, [55, 60, 64]), (31, [55, 62, 67]), (38, [57, 62, 66])]
-AGAINST = [(0, 4, 62), (4, 4, 60), (8, 3, 58), (11, 1, 55), (12, 3.8, 57)]
+# The change can come in any bar, and in three bars out of four a note of the old chord lies a semitone beside one of B flat, where this once began.
+# So nothing overlaps any more: the old stops, `bruecke` holds the dominant (the note a, no third), and it leads into D major, whatever was before.
+UP = [(0, 2, 69), (2, 1, 74), (3, 1, 76), (4, 2.9, 77), (7, 1, 74), (8, 2, 76), (10, 2, 79), (12, 3.8, 78)]
+HOME = [(38, [57, 62, 66]), (34, [53, 62, 65]), (36, [55, 60, 64]), (38, [57, 62, 66])]
+AGAINST = [(0, 4, 57), (4, 4, 58), (8, 4, 60), (12, 3.8, 62)]
 LAST = [(0, .9, 74), (1, .9, 76), (2, 7, 78)]
 
 
@@ -361,15 +363,22 @@ def ziel(name):
 def schluss(name):
     """Once: two steps up and the third stays, D major. It rings out within the four bars"""
     fx, layer = lead(name, 0, LAST, 72); kb = V('bass', -20, .05, .4); va = V('violas', -22, .2, .8); h2 = V('horns', -22, -.3, .9); tim = T('', 116, -22, 0, .7); lay = []
-    for b, r in ((0, 34), (1, 36)): kb.n(b, 1, r, 80); va.n(b, 1, 62 if b == 0 else 60, 66); va.n(b, 1, 65 if b == 0 else 64, 62); h2.n(b, 1, 58 if b == 0 else 60, 60); tim.n(b, .5, 45, 74)
+    for b in (0, 1): kb.n(b, 1, 33, 80); va.n(b, 1, 62 if b == 0 else 64, 66); va.n(b, 1, 66 if b == 0 else 67, 62); h2.n(b, 1, 57, 60); tim.n(b, .5, 45, 74)      # d over a, a with e and g, d: the cadence
     kb.n(2, 7, 38, 82); [va.n(2, 7, p, 64) for p in (62, 66)]; [h2.n(2, 7, p, 60) for p in (50, 57)]; tim.n(2, 1, 38, 110)
     if name == 'glasfaser': lay = [(hand([(0, .9, 74, 84), (1, .9, 76, 84), *[(2 + k / 4, 7 - k / 4, p, 82 - 3 * k) for k, p in enumerate((50, 57, 62, 66, 69, 74, 78))]]), -19, .5)]
-    if name == 'zehen': p = V('celli_pizz', -20, 0, .5); [p.n(b, .5, r, 84) for b, r in ((0, 46), (1, 48), (2, 50), (4, 45), (5, 38))]; fx[p] = play(p, 3400)
+    if name == 'zehen': p = V('celli_pizz', -20, 0, .5); [p.n(b, .5, r, 84) for b, r in ((0, 45), (1, 45), (2, 50), (4, 45), (5, 38))]; fx[p] = play(p, 3400)
     if name == 'maschinenraum': lay = [(hits([(0, 'hand', 'mp', 60, .2), (.5, 'hand', 'mp', 50, -.2), (1, 'hand', 'mp', 66, .2), (1.5, 'hand', 'mp', 56, -.2), (2, 'mallet', 'ff', 90, 0), (2, 'brake', None, 50, -.5)], 1.6, 4000, .7), -22, .5)]
     finish(name + '_schluss', {**fx, kb: play(kb, 1900, 1, 0), va: play(va, 4000), h2: play(h2, 4000), tim: drum(tim)}, lay, hum=None, loud=-16.5)
 
 
-ALL = {}
+def bruecke():
+    """Four beats of the dominant that swell, then it stops: goes with the roll or the cymbal of wusch.py. Every chord of the pieces can go to it"""
+    kb = V('bass', -20, .05, .3); ce = V('celli', -23, .2, .5); va = V('violas_trem', -23, .3, .6); v2 = V('violins_trem', -26, -.3, .7); ho = V('horns', -22, -.2, .8); tr = (kb, ce, va, v2, ho)
+    for t, p in zip(tr, (33, 45, 57, 69, 57)): t.n(0, 3.95, p, 74); swell(t, (0, 46), (2, 78), (3.8, 124), (4, 124), (12, 124))
+    va.n(0, 3.95, 64, 60); finish('bruecke', {kb: play(kb, 1900, 1, 0), ce: play(ce, 3000), va: play(va, 3600), v2: play(v2, 4000), ho: play(ho, 4000)}, hum=None, loud=-19)
+
+
+ALL = {'bruecke': (bruecke, 3)}
 for _n in FORMS:
     for _s in ('weg', 'trieb', 'alle'): ALL[f'{_n}_{_s}'] = (globals()[f'{_n}_{_s}'], 24 * Q / 4 if _n == 'schieflage' else 24)
 for _n in ('gespraech', *FORMS): ALL[_n + '_ziel'] = (lambda n=_n: ziel(n), Q if _n == 'schieflage' else 4); ALL[_n + '_schluss'] = (lambda n=_n: schluss(n), 4)
