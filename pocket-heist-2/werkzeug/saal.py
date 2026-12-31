@@ -25,8 +25,10 @@ KINDS = {
     'violin': ('Strings/Solo Violin/Arco Vib', -12, 1),
     'horns': ('Brass/F Horn/sus', 0, 1), 'horns_stac': ('Brass/F Horn/stac', 0, 0), 'trombones': ('Brass/Tenor Trombone/sus', 0, 1), 'trombones_stac': ('Brass/Tenor Trombone/stac', 0, 0),
     'tuba': ('Brass/Tuba/sus', 0, 1), 'trumpets': ('Brass/Trumpet/sus', 0, 1),
+    # without a pitch: 60 is the recording as it is, 55 a fourth lower and slower
+    'bigdrum': ('Percussion/BDrumNewhit*', 0, 0), 'logdrum': ('Percussion/LogDrumLo*', 0, 0), 'brakedrum': ('Percussion/BrakeDrum*', 0, 0),
 }
-NEEDS = sorted({k[0] for k in KINDS.values()} | {'Percussion/Timpani'}) + ['Percussion/BDrumNewhit*']
+NEEDS = sorted({k[0] for k in KINDS.values()} | {'Percussion/Timpani'})
 NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
 
@@ -34,7 +36,9 @@ NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 def shelf(kind):
     """{pitch: [layers from soft to loud, each a list of takes]}"""
     folder, shift, _ = KINDS[kind]; found = {}
-    for f in sorted((ROOT / folder).glob('*.wav')):
+    if '*' in folder:
+        for f in sorted(ROOT.glob(folder + '.wav')): found.setdefault(60, {}).setdefault(re.search(r'_(v\d)', f.name)[1], []).append(str(f))
+    for f in sorted((ROOT / folder).glob('*.wav')) if '*' not in folder else ():
         m = re.search(r'_([A-G])(#?)(-?\d)_(v\d|[pf])', f.name)
         if m: found.setdefault(NAMES[m[1]] + bool(m[2]) + 12 * (int(m[3]) + 2) + shift, {}).setdefault({'p': 'v1', 'f': 'v2'}.get(m[4], m[4]), []).append(str(f))
     if not found: raise FileNotFoundError(f'{ROOT / folder}: see NEEDS in saal.py')
@@ -62,7 +66,7 @@ def sample(path, pitch, held):
     first = int(np.argmax(e > (.22 if held else .08) * top)); speaks = int(np.argmax(e[first:] > .7 * top)) / sr
     x = x[max(0, first - int(.004 * sr)):]; last = len(e) - int(np.argmax(e[::-1] > .25 * top)) - first
     if held: x = x[:max(sr, last)]
-    return x / top, min(speaks, .16), tuning(x, pitch)
+    return x / top, min(speaks, .16), 0 if '/Percussion/' in path else tuning(x, pitch)
 
 
 def stretch(x, n, ratio):
@@ -91,7 +95,7 @@ def perform(track, kind, legato=.13, swell=.2):
     for on, off, pitch, vel, *more in notes:
         root = min(keys, key=lambda p: (abs(p - pitch), p)); layers = keys[root]; k = takes[pitch] = takes.get(pitch, -1) + 1
         joined = held and legato and any(abs(q[1] - on) < .12 and q[2] != pitch and abs(q[2] - pitch) < 13 for q in notes)
-        rel = legato if held and legato else {0: .25, 1: .2}[held]; rel = rel if held else (.9 if 'pizz' in kind else .22)
+        rel = legato if held and legato else {0: .25, 1: .2}[held]; rel = rel if held else (3 if '*' in KINDS[kind][0] else .9 if 'pizz' in kind else .22)
         n = int(((off - on) * beat + rel) * o.SR); t = np.arange(n) / o.SR; b = on + t / beat
         loud = np.full(n, vel / 100.)
         if more: loud = np.interp(b, [on] + [m[0] + .2 for m in more], [vel / 100.] + [m[1] / 100. for m in more])

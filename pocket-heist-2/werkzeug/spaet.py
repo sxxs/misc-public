@@ -1,11 +1,9 @@
-"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18k 19 20 20nah alarm]
-Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik.py (VSCO, MUSESCORE_SF).
+"""The scores of missions 18 to 20 and the alarm: python spaet.py <work folder> [18 18dark 18light 19 20 20nah alarm]
+Writes loops into <work folder>/<piece>/, not into the game. Same needs as musik.py (VSCO, MUSESCORE_SF) and the folders that saal.py names.
 
 18  The theme climbs, the bass goes down step by step (d c b flat a): the core stands in its place.
-18k The core has been pulled. Bars 0 to 5 are the feast, once in the mission, at the first pull: a run, a blow in D major, theme A
-    as everybody knows it over b flat, F, d, C, and home in D major. Not in F major and no bells: that was Christmas.
-    Bars 6 to 21 go round while the core is carried. Every later pull begins there. The last two bars are only for the end to ring.
-    Measured, a pull lasts 6 to 26 s, the first one 10 to 20 s.
+18dark   The core has been pulled, 18light it has reached the light: see there. A triumph at the first pull was turned down, too much
+    like Mario: cheering belongs to the ends of missions and to Vera.
 19, 20  The flight score itself, whose room opens. A cheerful march and a waltz were turned down: too far from the theme, and Christmas.
     We are on a station in space: wide fifths, low brass, the pulse. No bells, no choir, no pure F major.
 19  Two switches are needed to get on, only they open the music. That a guard follows is no reason to be glad, nothing reacts to it.
@@ -24,28 +22,50 @@ import os, sys
 import numpy as np
 import orchester as o
 from orchester import T
-from kammer import drum, section, soft, piano, cello, horn_section, strings
+from kammer import drum, dynamics, piano, soft
 from musikthemen import A, AB, B, B2
+from saal import Player, play
 
-# Open voicings: b flat stays in the bass where the tunes have an a, and f where they have an e.
-C = {'Dm': (38, [57, 62, 64]), 'F/C': (36, [57, 60, 69]), 'Bb': (34, [53, 62, 65]), 'Am': (33, [55, 60, 64]), 'F/A': (33, [57, 60, 69]),
-     'Gm': (31, [55, 62, 67]), 'F': (41, [57, 60, 69]), 'C': (36, [55, 60, 64])}
-J = {**C, 'Dm': (38, [57, 62, 69]), 'Bb7': (34, [50, 57, 62])}                                                # the cheerful pieces have an f over it
+# Layers come and go every four bars. But these loops go round for minutes, so none of them swells up and dies away (asked for): growing
+# belongs to an event of the game, and there the player fades over. Four real string parts with as few steps as possible instead of block chords.
+#           bass   celli violas violins
+PARTS = {'Dm': (38, 50, 57, 62), 'Bb': (34, 50, 53, 62), 'F': (41, 48, 57, 65), 'C': (36, 48, 55, 64), 'Gm': (31, 50, 58, 67), 'Am': (33, 48, 57, 64),
+         'F/C': (36, 48, 57, 65), 'F/A': (33, 48, 57, 65)}
 STEPS = [p for p in range(24, 108) if p % 12 in (0, 2, 4, 5, 7, 9, 10)]
 drone, puls = o.drone, o.puls
 
 
-def low(r): return r + 12 if r < 41 else r                                      # where small speakers still hear it
+class Band:
+    """Who plays, how loud over the bars, and through which filter. b.add('horns', -18, -.1, .7, (0, -6), (8, 0)) -> a track"""
+    def __init__(s, stem): s.stem = stem; s.fx = {}
+    def add(s, kind, gain, pan, rev, *curve, cut=None, **how):
+        x = Player(s.stem, kind, gain, pan, rev); e = play(x, cut, **how); s.fx[x] = dynamics(e, *curve) if curve else e; return x
+    def synth(s, prog, gain, pan, rev, effect, *curve, drums=False):
+        x = T(s.stem, prog, gain, pan, rev, drums); s.fx[x] = dynamics(effect(x) if effect is drum else effect, *curve) if curve else (effect(x) if effect is drum else effect); return x
+    def strings(s, form, gain=-22, *curve, top=True, first=0):
+        """The four parts under everything; common notes are held over the bar line"""
+        who = [s.add('bass', gain + 2, 0, .3, *curve), s.add('celli', gain, .25, .5, *curve), s.add('violas', gain - 1, .1, .6, *curve)] + ([s.add('violins', gain - 4, -.3, .7, *curve, cut=4200)] if top else [])
+        for i, c in enumerate(form):
+            for x, p in zip(who, PARTS[c]): x.n((first + i) * 4, 4, p, 72)
+        return who
+
+
+def ostinato(who, form, steps, v=84, first=0):
+    """Short bows on root and fifth. steps: length of a step for every bar, None: silence"""
+    for i, (c, step) in enumerate(zip(form, steps)):
+        if not step: continue
+        r = PARTS[c][0]; r = r + 12 if r < 41 else r
+        for k, b in enumerate(np.arange(0, 4, step)):
+            fifth = 7 if step <= .5 and b % 2 == 1.5 else 0
+            for x, tr in who: x.n((first + i) * 4 + b, .3, r + tr + fifth, v - (0 if b % 1 == 0 else 16) - (10 if step >= 1 else 0))
+
+
 def quiet(*_): return np.full((o.N, 2), 1e-3)
 
 
 def breathe(*tracks, bar=4):
     for x in tracks:
         for b in np.arange(0, o.BEATS, .25): x.cc(b, 11, 90 + 28 * np.sin(np.pi * ((b / bar) % 1)))
-
-
-def beats(track, at, notes, tr=0, v=80):
-    for x in notes: track.n(at + x[0], x[1], x[2] + tr, v + (x[3] if len(x) > 3 else 0))
 
 
 def synth(notes, tail=.45, bright=4, echo=(.75, .45), attack=.004):
@@ -68,112 +88,129 @@ def render(G, fx, hum=None, dance=None, levels=(-90, -90)):
     finally: o.drone, o.puls = drone, puls
 
 
+def low(r): return r + 12 if r < 41 else r                                      # where small speakers still hear it
+NODS = [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)]                     # only the ends of the other's phrases
+
+
 def m18():
-    o.begin(o.OUT, 84, 24)
-    form = 'Dm F/C Bb Am Bb F/A Gm Am Dm F/C Bb Am Bb F/A Gm Am Dm Dm F/C F/C Bb Bb Am Am'.split(); ch = [C[c] for c in form]; S = 'm18'
-    pia = T(S, 0, -18, -.12, .75); kb = T(S, 43, -21, 0, .3); stri = T(S, 49, -25, 0, .7); cel = T(S, 42, -19, .16, .6); horn = T(S, 60, -24, .3, .8); voc = T(S, 53, -29, -.25, .9)
+    """The core stands in its place. The theme climbs, the bass goes down: d c b flat a."""
+    S = 'm18'; o.begin(o.OUT, 84, 24); b = Band(S)
+    form = 'Dm F/C Bb Am Bb F/A Gm Am Dm F/C Bb Am Bb F/A Gm Am Dm Dm F/C F/C Bb Bb Am Am'.split()
+    pia = b.synth(0, -18, -.12, .75, piano, (0, 0))
     broad = [(2 * n[0], 2 * n[1], *n[2:]) for n in A]
-    pia.line(0, A, 0, 72); pia.line(8, A, 0, 80); pia.line(16, broad, 0, 78); pia.line(16, broad, -12, 58)
-    for b in (4, 12): pia.line(b, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 50)           # only the ends of the other's phrases
-    cel.line(4, B, -12, 84); cel.line(12, B2, -12, 94); voc.line(12, B2, 0, 70)
-    cel.line(16, [(0, 8, 53), (8, 8, 57), (16, 8, 50), (24, 4, 52), (28, 3.8, 57)], 0, 78)
-    for b, v in ((0, 60), (8, 74)): horn.line(b, [(0, 4, 57), (4, 4, 60), (8, 4, 62), (12, 2, 64), (14, 1.8, 60)], 0, v)  # up against the bass
-    horn.line(16, [(0, 7.8, 57), (8, 7.8, 60), (16, 7.8, 62), (24, 7.6, 64)], 0, 70)
-    for i, (R, V) in enumerate(ch):
-        kb.n(i * 4, 3.95, R, 66 if i < 8 else 80)
-        for p in V: stri.n(i * 4, 4.05, p, 52 if i < 8 else 68)
-    breathe(cel, voc, horn)
-    o.mix({S: .6}, {pia: piano, kb: soft(1470, .9), stri: strings, cel: cello(cel, 12), horn: horn_section(horn), voc: soft(2300, .5)}, [c[0] for c in ch], (-26, -30))
+    pia.line(0, A, 0, 74); pia.line(4, NODS, 0, 50); pia.line(8, A, 0, 80); pia.line(8, A, -12, 58); pia.line(12, NODS, 0, 54); pia.line(16, broad, 0, 78); pia.line(16, broad, -12, 58)
+    b.strings(form, -24, (0, -5), (4, -3), (8, -4), (12, -3), (16, -3), (24, -5), top=False)
+    cel = b.add('celli', -18, .16, .6, (0, 0)); cel.line(4, B, -12, 88); cel.line(12, B2, -12, 88); cel.line(20, [(0, 8, 50), (8, 7.6, 52)], 0, 64)
+    vla = b.add('violas', -24, -.2, .7); vla.line(12, B2, 0, 60); vla.line(16, [(0, 8, 62), (8, 8, 65), (16, 8, 62), (24, 7.6, 60)], 0, 62)
+    vio = b.add('violins', -27, -.35, .9, cut=4200); vio.line(12, [(0, 8, 77), (8, 4, 74), (12, 4, 72)], 0, 70); vio.line(16, [(0, 8, 74), (8, 7, 72)], 0, 56)
+    horn = b.add('horns', -22, .3, .85); horn.line(8, [(0, 4, 57), (4, 4, 60), (8, 4, 62), (12, 3.4, 60)], 0, 66); horn.line(12, [(0, 4, 53), (4, 4, 57), (8, 4, 58), (12, 3.6, 57)], 0, 62); horn.line(16, [(0, 8, 57), (8, 7.6, 60)], 0, 62)
+    breathe(cel, vla, vio, horn)
+    o.mix({S: .56}, b.fx, [PARTS[c][0] for c in form], (-26, -30))
 
 
-def m18k():
-    o.begin(o.OUT, 84, 24); S = 'm18gezogen'
-    feast = ['Bb7', 'F', 'Dm', 'C']; carry = 'Bb7 F Dm C Bb F/A Gm Am Dm Bb F C Dm Bb F C'.split()
-    horn = T(S, 60, -17, -.1, .6); pos = T(S, 57, -22, .2, .5); trp = T(S, 56, -25, .2, .6); stri = T(S, 49, -23, 0, .65); vio = T(S, 48, -26, -.25, .8)
-    pia = T(S, 0, -18, -.15, .7); cel = T(S, 42, -19, .16, .6); kb = T(S, 43, -20, 0, .3); ost = T(S, 48, -23, -.1, .3); taik = T(S, 116, -17, 0, .6); beck = T(S, 0, -28, .1, .8, True)
-    # bar 0: two beats up, then the blow, D major like in triumph.py
-    up = [p for p in STEPS if 50 <= p <= 74]
-    for k, p in enumerate(up): stri.n(k * 2 / len(up), .2, p, 60 + 3 * k); ost.n(k * 2 / len(up), .2, p, 70 + 3 * k)
-    for k in range(8): taik.n(k / 4, .2, 45 + k % 2 * 3, 44 + 8 * k)
-    kb.n(0, 1, 34, 90); kb.n(1, 1, 36, 96); [pos.n(b, .95, p, 88) for b, t in ((0, (53, 58, 62)), (1, (55, 60, 64))) for p in t]
-
-    def major(b, d, v):
-        for p in (50, 57, 62, 66): horn.n(b, d, p, v); pos.n(b, d, p, v - 10); stri.n(b, d, p, v - 14)
-        for p in (69, 74): trp.n(b, d, p, v - 14)
-        kb.n(b, d, 38, v); pia.n(b, d, 38, v - 14); pia.n(b, d, 50, v - 14); beck.n(b, 3, 49, v - 6)
-        for k, w in ((0, 124), (.75, 86), (1, 104)): taik.n(b + k, .5, 38, w)
-    major(2, 2, 116)
-    # bars 1 to 4: theme A as everybody knows it, its harmony turned to the light
-    horn.line(1, A, 0, 112); trp.line(1, A, 0, 82); pia.line(1, A, 0, 92); pia.line(1, A, 12, 74); pia.line(1, A, -12, 80); vio.line(1, A, 12, 70); cel.line(1, A, -12, 92)
-    for i, c in enumerate(feast):
-        R, V = J[c]; b = 4 + i * 4
-        kb.n(b, 3.9, R, 104)
-        for p in V: stri.n(b, 4, p, 86); pos.n(b, 3.7, p, 88)
-        for k in range(8): ost.n(b + k / 2, .42, low(R) + (7 if k in (3, 6) else 0), 100 if k in (0, 3, 6) else 74)
-        for k, v in ((0, 120), (1.5, 88), (2, 104), (3, 80), (3.5, 94)): taik.n(b + k, .4, 38 if k in (0, 2) else 45, v)
-    # bar 5: home in D major, the third lets go before the way begins
-    major(20, 2.4, 120)
-    for p in (50, 57): horn.n(22.5, 1.4, p, 80); stri.n(22.5, 1.5, p, 70)
-    # bars 6 to 21, round and round while the core is carried: the sound of the game, a step brighter and always moving
-    pia.line(6, A, 0, 80); horn.line(6, A, -12, 74); cel.line(10, B2, -12, 94); pia.line(10, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 52)
-    pia.line(14, A, 0, 86); pia.line(14, A, 12, 58); horn.line(14, A, 0, 80); cel.line(18, AB, -12, 92); horn.line(18, [(0, 3.9, 57), (4, 3.9, 58), (8, 3.9, 60), (12, 3.8, 55)], 0, 70); pia.line(18, A, 0, 66)
-    for i, c in enumerate(carry):
-        R, V = J[c]; b = 24 + i * 4
-        kb.n(b, 3.9, R, 80)
-        for p in V: stri.n(b, 4.05, p, 62 if i < 8 else 72)
-        for k in range(8): ost.n(b + k / 2, .4, low(R) + (7 if k in (3, 6) and c != 'F/A' else 0), 78 if k in (0, 3, 6) else 54)
-        for k, v in ((0, 92), (1.5, 58), (3, 66)): taik.n(b + k, .4, 41 if k == 0 else 45, v)
-    breathe(vio, cel)
-    roots = [38] + [J[c][0] for c in feast] + [38] + [J[c][0] for c in carry] + [34, 41]
-    o.mix({S: .5}, {horn: horn_section(horn), pos: soft(2100, .85), trp: soft(3000, .75), stri: strings, vio: soft(3000, .7), pia: piano, cel: cello(cel), kb: soft(1470, .9),
-           ost: section(ost, 'bow', .85, 3000), taik: drum(taik), beck: soft(6000, .7)}, roots, (-28, -28))
+def m18dark():
+    """The core has been pulled: the light goes, it gets cold. No triumph (asked for): pulling it is no feat, the way is. Joy about the big
+    core is quieter and heavier. The theme is kept back until the core reaches the light. A pull lasts 6 to 26 s.
+    `m18schlag` muffled blows and a ticking. Single blows in even distance: two close together were a heartbeat, turned down.
+    `m18ruf` low calls, da-dumm, a fifth down on to a long note: tuba, trombones, low voices in unison, no harmony (that was Christmas)."""
+    form = 'Dm Dm Bb C Dm Dm Gm Am Dm Dm Bb C Bb F Gm Am'.split(); roots = [PARTS[c][0] for c in form]
+    o.begin(o.OUT, 84, 16); a = Band('m18schlag'); c = Band('m18ruf')
+    big = a.add('bigdrum', -15, 0, .75, cut=900); log = a.add('logdrum', -20, .3, .7, cut=1700); metal = a.add('brakedrum', -30, -.4, 1, cut=1500); bas = a.add('bass', -21, 0, .35)
+    trem = a.add('celli_trem', -27, .25, .7, (0, -30), (3, -12), (4, -5), (8, -2), (15, 0), (16, -30), cut=1500); cel = a.add('celli', -20, .15, .75)
+    for i, R in enumerate(roots):
+        at = i * 4; big.n(at, .5, 53, 104 if i % 2 == 0 else 88); bas.n(at, 4, R, 62)
+        if i % 4 == 3: big.n(at + 2, .5, 55, 72)                                                            # one step more every fourth bar
+        for k in range(4):
+            if i or k > 1: log.n(at + k, .3, 53 if k % 2 == 0 else 50, 60 if k else 78)
+        if i % 2: metal.n(at + 2, .5, 48, 70)
+        trem.n(at, 4, PARTS[form[i]][1] - 12 if PARTS[form[i]][1] > 47 else PARTS[form[i]][1], 60)
+    for at, notes in ((24, [(0, 2, 50), (2, 5.6, 57)]), (40, [(0, 2, 50), (2, 2, 57), (4, 3.6, 64)]), (52, [(0, 4, 57), (4, 4, 55), (8, 3.4, 52)])):
+        for x in notes: cel.n(at + x[0], x[1], x[2], 72)                                                     # three notes of the theme, then it breaks off
+    skin = a.fx[big]; a.fx[big] = lambda x: 1.6 * o.fell(skin(x))                                          # small speakers hear a drum by its skin
+    tub = c.add('tuba', -17, 0, .6, cut=1500); pos = c.add('trombones', -20, .2, .75, cut=1300, swell=0); low8 = c.add('bass', -18, 0, .4); sec = c.add('celli', -20, -.2, .6, cut=2200, swell=0)
+    voc = c.synth(52, -21, 0, .9, soft(1100, 1)); horn = c.add('horns', -23, .4, .95, cut=1900); drum2 = c.add('bigdrum', -20, 0, .7, cut=700)
+    for i, R in enumerate(roots):
+        at = i * 4; up = low(R) if R > 34 else R + 12                                                        # da on the fifth, dumm on the root
+        for x, tr, v in ((tub, 0, 92), (low8, 0, 90), (pos, 12, 84), (sec, 12, 84), (voc, 12, 96)):
+            r = R + tr; x.n((at - .5) % o.BEATS, .42, r + 7, v - 14); x.n(at, 2.3 if i % 2 else 3, r, v)
+        drum2.n(at, .5, 52, 90)
+        if i % 2: horn.n(at + 1.5, .42, up + 19, 60); horn.n(at + 2, 1.7, up + 12, 72)                       # another one answers from far away
+    breathe(cel)
+    render({'m18schlag': .62, 'm18ruf': .56}, {**a.fx, **c.fx}, drone, None, (-24, -90))
 
 
-# Missions 19 and 20 are the flight score of musik.py itself: tempo, themes, chords, piano, cello, horn, hum and pulse. Only the
-# room around it opens. 24 bars: A | A and the cello's answer at once | B, and the same again.
+def m18light():
+    """The core has reached the light. Once: the beginning of the theme, half as fast, low and in earnest, then open fifths that ring out."""
+    S = 'm18licht'; o.begin(o.OUT, 84, 12); b = Band(S); rise = ((0, -7), (2, -3), (3, 0), (4, 0), (6, -4), (8, -12))
+    broad = [(2 * n[0], 2 * n[1] + .1, *n[2:]) for n in A[:5]] + [(12, 3.9, 69)]
+    horn = b.add('horns', -18, -.15, .85, *rise, cut=3400); cel = b.add('celli', -18, .2, .7, *rise); vla = b.add('violas', -21, .1, .75, *rise); pia = b.synth(0, -20, -.1, .9, piano)
+    bas = b.add('bass', -17, 0, .4, *rise); tub = b.add('tuba', -22, 0, .6, *rise, cut=1600); vio = b.add('violins', -25, -.35, .9, (0, -30), (1.9, -12), (3, -2), (4, 0), (8, -10), cut=3800)
+    horn.line(0, broad, -12, 84); cel.line(0, broad, -12, 90); vla.line(0, broad, 0, 74); pia.line(0, broad, 0, 66); pia.line(0, broad, -12, 58)
+    for at, d, R, p, hi in ((0, 8, 38, 45, None), (8, 4, 34, 41, 74), (12, 4, 36, 43, 76), (16, 12, 38, 45, 74)): bas.n(at, d, R, 86); tub.n(at, min(d, 7), R, 76); hi and vio.n(at, d, hi, 66)
+    for p, x in ((50, cel), (57, cel), (62, vla), (69, vla)): x.n(16, 11, p, 76)
+    pia.line(5, [(0, 1, 62), (1, 1, 69), (2, 5, 76)], 0, 50)
+    render({S: .56}, b.fx, None, None)
+
+
+# Missions 19 and 20 are the flight score of musik.py itself: tempo, themes, chords, hum and pulse. Only the room around it opens.
+# 24 bars: A | A and the cello's answer at once | B, and the same again.
 WAY = 'Dm Bb F C Dm Bb F C Bb F Gm Am'.split() * 2
+ROOTS = [PARTS[c][0] for c in WAY]
 CALL = [(0, 1, 50), (1, 2.8, 57, 6), (8, 1, 53), (9, 2.8, 60, 6)]                                       # the fifth, from far away
 
 
-def full(S):
-    """Everything the score has: the theme in low brass and strings, the answer in the cellos, big drums. No bells, no choir."""
-    horn = T(S, 60, -17, -.1, .65); pos = T(S, 57, -21, .2, .5); tub = T(S, 58, -23, 0, .4); pia = T(S, 0, -20, -.15, .7); cel = T(S, 42, -20, .16, .6)
-    stri = T(S, 49, -22, 0, .7); vio = T(S, 48, -25, -.25, .8); kb = T(S, 43, -20, 0, .3); ost = T(S, 48, -22, -.1, .3); taik = T(S, 116, -17, 0, .65)
+def full(S, bright):
+    """Everybody. Bars 0 to 3 the theme in the horns, 4 to 7 the strings take it over the answer of the celli, 8 to 11 step back,
+    then the same once more from the trombones up. bright: with trumpets and violins an octave higher, only for the end of mission 20."""
+    b = Band(S); wave = ((0, -1), (4, 0), (7.8, 0), (8.2, -3), (11.5, -3), (12, -1), (16, 0), (19.8, 0), (20.2, -3), (23.5, -3), (24, -1))
+    horn = b.add('horns', -17, -.2, .65); pos = b.add('trombones', -20, .25, .6, *wave); tub = b.add('tuba', -21, 0, .5, *wave)
+    vio = b.add('violins', -20, -.35, .7, cut=4800); vla = b.add('violas', -21, .12, .6); cel = b.add('celli', -18, .25, .55); bas = b.add('bass', -17, 0, .3)
+    ost = b.add('celli_spic', -20, .15, .35, *wave); ost2 = b.add('bass_spic', -21, 0, .3, *wave); ost3 = b.add('violas_spic', -23, -.15, .4, *wave)
+    pia = b.synth(0, -21, -.12, .7, piano); taik = b.synth(116, -17, 0, .65, drum, *wave); beck = b.synth(0, -30, .15, .8, soft(6000, .7), drums=True)
     for h in (0, 12):
-        for q in (0, 4):
-            horn.line(h + q, A, 0, 106); horn.line(h + q, A, -12, 88); pia.line(h + q, A, 0, 86); pia.line(h + q, A, -12, 74); vio.line(h + q, A, 12 if q else 0, 72)
-        cel.line(h + 4, AB, -12, 98); cel.line(h + 8, B2, -12, 98); horn.line(h + 8, B2, -12, 98); vio.line(h + 8, B2, 0, 78); pia.line(h + 8, B2, 0, 66)
+        horn.line(h, A, 0, 100); vla.line(h, A, 0, 84); pia.line(h, A, 0, 84); pia.line(h, A, -12, 72)
+        if h: pos.line(h, A[:6], -12, 92); pos.line(h, A[6:], -12, 92)
+        vio.line(h + 4, A, 0, 98); vla.line(h + 4, A, 0, 88); pia.line(h + 4, A, 0, 80); cel.line(h + 4, AB, -12, 100)
+        horn.line(h + 4, [(0, 4, 57), (4, 4, 62), (8, 4, 60), (12, 1.9, 60), (14, 1.8, 64)], 0, 92)      # climbs under it
+        cel.line(h + 8, B2, -12, 108); horn.line(h + 8, [(0, 4, 53), (4, 4, 57), (8, 4, 58), (12, 3.6, 57)], 0, 86); vio.line(h + 8, [(0, 8, 77), (8, 4, 74), (12, 3.7, 76)], 0, 62); pia.line(h + 8, NODS, 0, 60)
+        if bright: vio.line(h + 4, A, 12, 84)
+    if bright:
+        trp = b.add('trumpets', -23, .15, .75, cut=5000); trp.line(4, A, 0, 86); trp.line(16, A, 0, 92)
     for i, c in enumerate(WAY):
-        R, V = J[c]; b = i * 4
-        kb.n(b, 3.95, R, 98); tub.n(b, 3.4, low(R) - (12 if low(R) > 47 else 0), 82)
-        for p in V: stri.n(b, 4.05, p, 82); pos.n(b, 3.7, p if p < 66 else p - 12, 82)
-        for k in range(8): ost.n(b + k / 2, .42, low(R) + (7 if k in (3, 6) else 0), 96 if k in (0, 3, 6) else 70)
-        for k, v in ((0, 118), (1.5, 82), (2, 98), (2.75, 74), (3.5, 86)): taik.n(b + k, .5, 38 if k in (0, 2) else 45, v)
-        if i % 4 == 3: [taik.n(b + 3 + k / 4, .2, 48, 72 + 8 * k) for k in range(4)]
-    breathe(vio, cel)
-    return {horn: horn_section(horn), pos: soft(2000, .9), tub: soft(1200, .9), pia: piano, cel: cello(cel), stri: strings, vio: soft(2900, .75), kb: soft(1470, .9), ost: section(ost, 'bow', .85, 2900), taik: drum(taik)}
+        R, lo, mi, hi = PARTS[c]; at = i * 4; back = i % 12 > 7
+        bas.n(at, 4, R, 74 if back else 96)
+        if i % 12 < 4: cel.n(at, 4, lo, 84); vio.n(at, 4, hi, 66)
+        if back: vla.n(at, 4, mi, 66)
+        else:
+            tub.n(at, 2.5, R, 94)
+            if i < 12 or i > 15: [pos.n(at, 2.5, p, 90) for p in (R + 12, mi if mi < 58 else 53)]
+        for k, v in ((0, 104), (2.75, 60)) if back else ((0, 120), (1.5, 82), (2.75, 90), (3.5, 76)): taik.n(at + k, .5, 38 if k == 0 else 45, v)
+        if i % 12 in (3, 11): [taik.n(at + 2 + k / 4, .2, 50 if k % 2 else 45, 66 + 7 * k) for k in range(8)]
+        if i % 12 == 4: beck.n(at, 3, 49, 100)
+    ostinato([(ost, 0), (ost2, 0)], WAY, [.5] * 8 + [1] * 2 + [.5] * 2 + [.5] * 8 + [1] * 2 + [.5] * 2, 94)
+    ostinato([(ost3, 12)], WAY, [None] * 3 + [.25] + [.5] * 4 + [None] * 4 + [.5] * 3 + [.25] * 5 + [None] * 4, 86)
+    breathe(cel, vla)
+    return b.fx
 
 
 def m19():
-    ch = [C[c] for c in WAY]; o.begin(o.OUT, 84, 24)
+    o.begin(o.OUT, 84, 24)
     # alone in the empty station: only the beginnings of the theme, long pauses, a horn far away. In bar 4 the piano strikes e and f
     # together, a mistake at first: it sounds slightly broken, the author likes the tension. It stays.
-    pia = T('m19', 0, -18, -.12, .85); kb = T('m19', 43, -22, 0, .3); far = T('m19', 60, -27, .3, 1)
+    a = Band('m19'); pia = a.synth(0, -18, -.12, .85, piano); far = a.add('horns', -26, .35, 1, cut=2600); bas = a.add('bass', -21, 0, .4)
     # after the first switch one voice more and nothing else (asked for). The piano breaks off, the other one ends its sentence
-    cel = T('m19eins', 42, -18, .16, .6); horn = T('m19einshorn', 60, -18, .2, .75)
+    c = Band('m19eins'); d = Band('m19einshorn'); cel = c.add('celli', -18, .2, .7, swell=.35); horn = d.add('horns', -18, .25, .8, cut=4200, swell=.3)
     for h in (0, 12):
-        pia.line(h, A[:3], 0, 74); pia.line(h + 2, A[6:9], 0, 74); pia.line(h + 4, A[:6], 0, 70)
-        pia.line(h + 8, [(3, 1, 69), (7, 1, 65), (11, 1, 62), (14, 1.8, 60)], 0, 56)
-        far.line(h + 6, CALL[:2], 3, 70); far.line(h + 10, [(1, 5.5, 55)], 0, 58)
+        pia.line(h, A[:3], 0, 74); pia.line(h + 2, A[6:9], 0, 74); pia.line(h + 4, A[:6], 0, 70); pia.line(h + 8, NODS, 0, 56)
+        far.line(h + 6, CALL[:2], 3, 62); far.line(h + 10, [(1, 5.5, 55)], 0, 56)
         for x in (cel, horn):
-            x.line(h, A[3:6], -12, 84); x.line(h, AB[4:] if h else [(12, 3.6, 67)], -12, 78); x.line(h + 4, A[6:], -12, 90)
-            x.line(h + 8, B2 if h else [(0, 3, 69), (3, 1, 72), (4, 3.6, 74), (8, 3.6, 70), (12, 3.6, 64)], -12, 84)
-    for i, (R, V) in enumerate(ch): kb.n(i * 4, 3.95, R, 62)
+            x.line(h, A[3:6], -12, 80); x.line(h, AB[4:] if h else [(12, 3.6, 67)], -12, 70); x.line(h + 4, A[6:], -12, 86)
+            x.line(h + 8, B2 if h else [(0, 3, 69), (3, 1, 72), (4, 3.6, 74), (8, 3.6, 70), (12, 3.6, 64)], -12, 80)
+    for i, R in enumerate(ROOTS): bas.n(i * 4, 4, R, 60)
     breathe(cel, horn, far)
-    fx = {pia: piano, kb: soft(1470, .9), far: horn_section(far), cel: cello(cel, 12), horn: horn_section(horn)}
-    o.mix({'m19': .62, 'm19eins': .5, 'm19einshorn': .5}, fx, [c[0] for c in ch], (-24, -27))
+    o.mix({'m19': .6, 'm19eins': .5, 'm19einshorn': .5}, {**a.fx, **c.fx, **d.fx}, ROOTS, (-24, -27))
     o.begin(o.OUT, 84, 24)
-    o.mix({'m19zwei': .52}, full('m19zwei'), [c[0] for c in ch], (-28, -28))
+    o.mix({'m19zwei': .39}, full('m19zwei', False), ROOTS, (-28, -28))
 
 
 # Mission 20 begins small (asked for): only what accompanies, in the brass, solemn and without a tune. No hymn: that would be Christmas
@@ -182,43 +219,43 @@ TOP = [(0, 3.6, 57), (4, 3.6, 58), (8, 7.6, 60), (16, 7.6, 62), (24, 3.8, 65), (
 MID = [(50, 57), (53, 58), (53, 57), (52, 55), (50, 57), (53, 58), (53, 60), (55, 60), (53, 58), (53, 57), (50, 58), (52, 57)]
 
 
-def sparks(ch, steps):
+def sparks(steps):
     """The pulse of the station dances two octaves higher. steps: how many in a bar"""
     n = 16 // steps
-    return [(i * 4 + k / 4, low(R) + (24, 31, 36, 31, 24, 31, 43, 36)[k // n % 8], 1 if k // n % 8 in (0, 3, 6) else .55) for i, (R, _) in enumerate(ch) for k in range(0, 16, n)]
+    return [(i * 4 + k / 4, low(R) + (24, 31, 36, 31, 24, 31, 43, 36)[k // n % 8], 1 if k // n % 8 in (0, 3, 6) else .55) for i, R in enumerate(ROOTS) for k in range(0, 16, n)]
 
 
 def m20():
-    ch = [C[c] for c in WAY]; S = 'm20'; o.begin(o.OUT, 84, 24)
-    horn = T(S, 60, -18, -.15, .9); far = T(S, 60, -26, .35, 1); pos = T(S, 57, -21, .2, .8); tub = T(S, 58, -21, 0, .6)
+    S = 'm20'; o.begin(o.OUT, 84, 24); b = Band(S); wave = ((0, 0), (4, -1), (12, -1), (24, 0))
+    horn = b.add('horns', -18, -.2, .85, *wave, cut=3800, swell=.35); far = b.add('horns', -27, .4, 1, cut=2200); pos = b.add('trombones', -22, .25, .75, *wave, cut=2600, swell=.35); tub = b.add('tuba', -20, 0, .5, *wave, swell=.3); bas = b.add('bass', -23, 0, .3)
     for h in (0, 12):
-        for b, d, p in TOP: horn.n(h * 4 + b + 1, d - 1, p, 84 if h else 74)                                # the horns come a beat later
+        for at, d, p in TOP: horn.n(h * 4 + at + 1, d - 1, p, 78)                             # the horns come a beat later
         far.line(h + 2, CALL[:2], 3, 60); far.line(h + 10, [(2, 5, 55)], 0, 58)
-    for i, (R, _) in enumerate(ch):
-        tub.n(i * 4, 3.7, low(R) - (12 if low(R) > 43 else 0), 78)
-        if i % 12 > 3 or i > 11: [pos.n(i * 4 + k / 2, 3.5 - k / 2, p, 72) for k, p in enumerate(MID[i % 12])]
-    for x in (horn, pos, tub, far): breathe(x)
-    render({S: .6}, {horn: horn_section(horn), far: horn_section(far), pos: soft(1700, .95), tub: soft(1100, 1)}, drone, None, (-26, -90))
+    for i, R in enumerate(ROOTS):
+        tub.n(i * 4, 3.7, R, 74); bas.n(i * 4, 4, R, 60)
+        if i % 12 > 3 or i > 11: [pos.n(i * 4 + k / 2, 3.5 - k / 2, p, 68) for k, p in enumerate(MID[i % 12])]
+    render({S: .56}, b.fx, drone, None, (-26, -90))
     # half way: the theme for the first time, in soft strings, and the high electricity, eight to a bar. Still no drums
-    S = 'm20halb'; o.begin(o.OUT, 84, 24)
-    vio = T(S, 48, -21, -.25, .85); bra = T(S, 48, -24, .25, .8); stri = T(S, 49, -26, 0, .85)
+    S = 'm20halb'; o.begin(o.OUT, 84, 24); b = Band(S)
+    vio = b.add('violins', -21, -.3, .85, cut=4200); vla = b.add('violas', -22, .15, .8); cel = b.add('celli', -22, .3, .7)
     for h in (0, 12):
-        vio.line(h, A, 0, 74); vio.line(h + 4, A, 0, 80); vio.line(h + 8, B2, 0, 80); bra.line(h + 4, AB, -12, 72); bra.line(h + 8, B2, -12, 72)
-    for i, (_, V) in enumerate(ch): [stri.n(i * 4, 4.05, p, 58) for p in V]
-    breathe(vio, bra)
-    render({S: .5}, {vio: soft(2900, .85), bra: soft(2200, .9), stri: strings}, None, lambda *_: synth(sparks(ch, 8), .4, 3), (-90, -29))
+        vio.line(h, A, 0, 70); vio.line(h + 4, A, 0, 78); vio.line(h + 8, B2, 0, 76); vla.line(h + 4, AB, -12, 76); cel.line(h + 8, B2, -12, 72)
+        for i in (0, 1, 2, 3, 8, 9, 10, 11): vla.n((h + i) * 4, 4, PARTS[WAY[i]][2], 60)
+        for i in range(8): cel.n((h + i) * 4, 4, PARTS[WAY[i]][1], 60)
+    breathe(vio)
+    render({S: .5}, b.fx, None, lambda *_: synth(sparks(8), .4, 3), (-90, -29))
 
 
 def m20nah():
     """Close to the stove: full strings and drums, the electricity twice as fast. When the core is back there is no music of its own
     (asked for), the player lets this one fade."""
-    o.begin(o.OUT, 84, 24); fx = full('m20nah')
-    render({'m20nah': .52}, fx, None, lambda *_: synth(sparks([C[c] for c in WAY], 16), .3, 3.5), (-90, -25))
+    o.begin(o.OUT, 84, 24)
+    render({'m20nah': .4}, full('m20nah', True), None, lambda *_: synth(sparks(16), .3, 3.5), (-90, -26))
 
 
 def alarm():
     """Electricity only, on d and a, which belong to every chord of the score."""
-    o.begin(o.OUT, 84, 4); beat = o.N // 16; t = np.arange(o.N) / o.SR
+    o.begin(o.OUT, 84, 4); beat = o.N // 16
 
     def saw(turns, bright):                                                      # bright: how many partials, may change in time
         return sum(np.sin(2 * np.pi * h * turns) / h * np.exp(-h / bright) for h in range(1, 40))
@@ -236,6 +273,6 @@ def alarm():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[2:] or ['18', '18k', '19', '20', '20nah', 'alarm']:
+    for name in sys.argv[2:] or ['18', '18dark', '18light', '19', '20', '20nah', 'alarm']:
         o.OUT = os.path.join(sys.argv[1], name)
-        {'18': m18, '18k': m18k, '19': m19, '20': m20, '20nah': m20nah, 'alarm': alarm}[name]()
+        {'18': m18, '18dark': m18dark, '18light': m18light, '19': m19, '20': m20, '20nah': m20nah, 'alarm': alarm}[name]()
