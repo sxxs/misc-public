@@ -151,7 +151,7 @@ def mix(name, fx, layers=(), hum=-28, loud=-17):
     def add(tag, y, rev):
         dry.__iadd__(y); send.__iadd__(y * rev)
         e = [20 * np.log10(np.sqrt((y[int(k * o.N / 4):int((k + 1) * o.N / 4)] ** 2).mean()) + 1e-6) for k in range(4)]; print('  %-8s' % tag, ' '.join('%4.0f' % v for v in e))
-    for k, x in enumerate(T.all): add(x.prog, fx.get(x, lambda y: y)(o.pan(o.norm(raw[k], x.gain), x.pan)), x.rev)
+    for k, x in enumerate(T.all): add(getattr(x, 'kind', x.prog), fx.get(x, lambda y: y)(o.pan(o.norm(raw[k], x.gain), x.pan)), x.rev)
     for k, (y, db, rev) in enumerate(layers): add(f'layer{k}', o.norm(y, db), rev)
     if hum: add('hum', o.norm(o.drone(), hum), 0)
     f2 = lambda s, x: sosfilt(s, np.vstack([x, x]), axis=0)[o.N:]

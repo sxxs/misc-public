@@ -9,12 +9,10 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 import orchester as o
 import skizzen as s
-from kammer import cello, drum, dynamics, horn_section, piano, soft
+from saal import Player, play
+from kammer import cello, drum, dynamics, piano
 from orchester import T
 from skizzen import B, B2, R1, R2, R4, C, flat, ln, low
-
-try: import saal                                                                 # recorded strings and brass
-except ImportError: saal = None
 
 
 def part(track, at, notes, v): [track.n(at + b, d + .06, p, v) for b, d, p in notes]
@@ -35,8 +33,8 @@ def run(track, at, form, bars, v, up=0):
 def gespraech():
     """Zwiegespräch, 24 bars: question | answer | lively, the cello tells | breath | all, the line in the violins | afterglow, the main theme from afar"""
     F = [C[c] for c in 'Dm Dm Bb As Bb F/A Eb As Bb F Gm Am Dm Dm/F Eb As Bb F/A Eb As Dm Bb Gm As'.split()]
-    pia = T('', 0, -18, -.18, .7); cel = T('', 42, -19, .2, .6); v1 = T('', 48, -22, -.4, .75); v2 = T('', 48, -25, -.2, .75); va = T('', 48, -24, .15, .7)
-    kb = T('', 43, -19, .05, .35); spi = T('', 48, -23, -.1, .35); spv = T('', 48, -26, .3, .4); horn = T('', 60, -21, .3, .85); pos = T('', 57, -25, -.25, .7); tim = T('', 116, -20, 0, .6)
+    pia = T('', 0, -18, -.18, .7); cel = T('', 42, -19, .2, .6); v1 = Player('', 'violins', -22, -.4, .7); v2 = Player('', 'violins', -25, -.2, .7); va = Player('', 'violas', -24, .2, .65)
+    kb = Player('', 'bass', -19, .05, .3); spi = Player('', 'celli_spic', -23, -.1, .35); spv = Player('', 'violas_spic', -26, .3, .4); horn = Player('', 'horns', -21, .3, .8); pos = Player('', 'trombones_stac', -25, -.25, .7); tim = T('', 116, -20, 0, .6)
     # --- question: the piano alone, below it one low tone
     ln(pia, 0, [(0, 1, 62), (1, 1, 62, -12), (2, 1, 65), (3, 2.6, 62, -8), (6, 1, 67, 2), (7, 2.6, 69, 6), (11, .5, 70, -8), (11.5, .5, 69, -8), (12, 2, 67), (14, 1.8, 64, -8)], 0, 70)
     for b, p, v in ((0, 38, 50), (4, 45, 40), (8, 46, 52), (12, 45, 50)): pia.n(b, 3.8, p, v)
@@ -78,11 +76,9 @@ def gespraech():
     swell(v1, (0, 100), (32, 78), (44, 110), (48, 96), (56, 58), (57, 90), (64, 100), (76, 122), (80, 104), (86, 40), (96, 90)); swell(v2, (0, 60), (16, 60), (24, 92), (32, 78), (46, 110), (62, 80), (76, 118), (80, 90), (88, 36), (96, 60))
     swell(va, (0, 60), (16, 66), (26, 100), (32, 84), (46, 112), (48, 84), (56, 40), (78, 110), (88, 74), (95, 44), (96, 60))
     db = lambda f, *p: dynamics(f, *p)
-    rec = saal is not None
-    S = lambda t, kind, plain, cut, gain=1: saal.section(t, kind, .92, cut, gain) if rec else soft(plain, gain)
     fx = {pia: db(piano, (0, 2), (7.7, 1), (8, -3), (11.8, -3), (12, 4), (15.7, 4), (16, 0), (19.7, 0), (20, 3), (24, 2)), cel: db(cello(cel), (0, 0), (7.6, 0), (8, -1.5), (12, -1.5), (16, 1), (20, 0), (24, 0)),
-          v1: db(S(v1, 'violin', 3300, 4600), (0, 0), (11, 0), (12, 1), (15.7, 1), (16, 3.5), (20, 3), (24, 0)), v2: db(S(v2, 'violin', 2900, 3800), (0, 0), (15.7, 0), (16, 2.5), (20, 1), (24, 0)), va: S(va, 'viola', 2700, 3600), kb: S(kb, 'bass', 1470, 1900), pos: S(pos, 'trombone', 1900, 2300),
-          spi: db(S(spi, 'cellospic', 3000, 3800), (0, 0), (8, -7), (11, -2), (12, 0), (15, -3), (16, 0), (24, 0)), spv: db(S(spv, 'violaspic', 3000, 3900), (0, 0), (15, -2), (16, 0), (24, 0)), horn: horn_section(horn), tim: drum(tim)}
+          v1: db(play(v1, 5200), (0, 0), (11, 0), (12, 1), (15.7, 1), (16, 3.5), (20, 3), (24, 0)), v2: db(play(v2, 4200), (0, 0), (15.7, 0), (16, 2.5), (20, 1), (24, 0)), va: play(va, 4000), kb: play(kb, 1900, 1, 0), pos: play(pos, 2600),
+          spi: db(play(spi, 4200), (0, 0), (8, -7), (11, -2), (12, 0), (15, -3), (16, 0), (24, 0)), spv: db(play(spv, 4200), (0, 0), (15, -2), (16, 0), (24, 0)), horn: play(horn, 3000), tim: drum(tim)}
     finish('gespraech', fx, hum=-24)
 
 
