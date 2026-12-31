@@ -50,6 +50,7 @@ nav button.active svg{stroke-width:2.5}
 .brief small{color:var(--grey);font-weight:600}
 h1,h2,h3,p{margin:0}
 h1{font:700 clamp(38px,3.8vw,64px)/1.08 Cond;margin:6px 0 20px;max-width:28vw;overflow-wrap:anywhere}
+.lot{display:none}
 .objective{font-size:16px;font-weight:600;gap:11px;margin:12px 0;color:#dbe5ed}
 .objective strong{font:500 15px Mono;color:var(--accent);margin-left:3px}
 .objective svg{color:#50efba}
@@ -288,6 +289,10 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
   .flying .brief{display:flex;flex-wrap:wrap;gap:4px 12px;top:calc(var(--head) + 8px);max-width:62vw}
   .flying .brief small,.flying .brief h1,.flying #cores:not(.done)~.exit,.flying #bolt~.exit{display:none}
   .flying .objective{margin:0;gap:4px;font-size:0}
+  .flying .lot{display:inline-flex;align-items:center;gap:5px;position:relative;pointer-events:auto;min-height:22px;height:22px;padding:0 6px;border:1px solid var(--edge);border-radius:6px;background:#0b141ecc}
+  .flying .lot b{font:700 17px/1 Cond;color:var(--accent)}.flying .lot svg{width:15px;height:15px}
+  .flying button.lot:after{content:'';position:absolute;inset:-11px -8px} /* a finger needs 44 pixels */
+  .flying .left [data-id=brief]{display:none}
   .flying .objective strong{font-size:12px;margin:0}.flying .objective svg{width:14px;height:14px}
   .flying #cores.done~.exit{font-size:12px}
 }

@@ -10,13 +10,14 @@ export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join
 export const fitting=(id,level)=>harder[number(level)]===level&&texts.some(b=>b.id==='h'+id)?'h'+id:id
 export class Briefing{
   // one: only this piece instead of a briefing, for example r1. guard: index of the guard on the telephone (z).
-  constructor(level,view,one,guard){
-    this.level=level;this.view=view;this.guard=guard
+  // again: the version that is to be heard once more.
+  constructor(level,view,one,guard,again){
+    this.level=level;this.view=view;this.guard=guard;this.heard=new Set()
     if(one){this.set=texts.find(b=>b.id===one);this.t=-.55;this.line=-1;fetchVoice(one);return}
     const k=number(level),z=zugabe.findIndex(m=>m.level===level),key=z>=0?'z'+z:k<0?'x':String(k),set=texts.filter(b=>z>=0?b.id===key:harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)
     const wish=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
-    const turn=wish<0?read('funk'+key,0)%set.length:wish
-    if(wish<0)store('funk'+key,turn+1)
+    const same=set.findIndex(b=>b.id===again),turn=same>=0?same:wish<0?read('funk'+key,0)%set.length:wish
+    if(same<0&&wish<0)store('funk'+key,turn+1)
     this.set=set[turn]
     this.t=-.55;this.line=-1
     view.script=this.set.lines.some(l=>this.pane(l.see))
@@ -60,6 +61,7 @@ export class Briefing{
       this.line=n;this.place=this.spot(lines[n].see)
       if(this.pane(lines[n].see))this.view.shop={s:.1,wait:0} // what happens behind the pane begins when she talks about it
     }
+    if(n>=0&&this.t>lines[n].at+.7*((lines[n+1]?.at??time)-lines[n].at))this.heard.add(n)
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
     if(!this.call)return !this.offer&&this.t>=time+.25 // a question waits for its answer
@@ -67,6 +69,13 @@ export class Briefing{
     else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
     return false
   }
+  next(){ // a tap on the picture: on to her next sentence. False: that was the last one
+    const l=this.set.lines[this.line+1]
+    if(!l)return false
+    hush();this.t=Math.max(0,l.at-.05);this.spoken=false
+    return true
+  }
+  get missed(){return (this.set.gist||[]).filter(i=>!this.heard.has(i))} // what one has to know and has not heard
   get mood(){return this.set.mood||''}
   get now(){ // what happens in her picture, for how long already and for how long still
     const {lines,time}=this.set,l=lines[this.line]
