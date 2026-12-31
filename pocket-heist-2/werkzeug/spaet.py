@@ -209,9 +209,10 @@ def m19():
     # only one switch is missing: everything goes on as it is, piano, pulse and horn, and the strings and drums join them (asked for: no
     # other instruments all at once). It can come in at any bar, so every four bars have a tune and the same drive. No brass of its own. The strings stay behind piano and
     # horn (asked for), what one notices are the drums.
-    S = 'm19zwei'; o.begin(o.OUT, 84, 24); b = Band(S)
-    vio = b.add('violins', -26, -.3, .95, cut=3800); vla = b.add('violas', -28, .12, .85, cut=3000); cel = b.add('celli', -28, .25, .75, cut=2600); bas = b.add('bass', -20, 0, .3)
-    ost = b.add('celli_spic', -26, .15, .45); ost2 = b.add('bass_spic', -25, 0, .35); ost3 = b.add('violas_spic', -28, -.15, .5); taik = b.synth(116, -18, 0, .65, drum)
+    # Drums, bass and short bows (m19zwei) enter on a bar line, the tune of the strings (m19weit) fades in over the next bars.
+    o.begin(o.OUT, 84, 24); b = Band('m19weit'); d = Band('m19zwei')
+    vio = b.add('violins', -26, -.3, .95, cut=3800); vla = b.add('violas', -28, .12, .85, cut=3000); cel = b.add('celli', -28, .25, .75, cut=2600); bas = d.add('bass', -20, 0, .3)
+    ost = d.add('celli_spic', -26, .15, .45); ost2 = d.add('bass_spic', -25, 0, .35); ost3 = d.add('violas_spic', -28, -.15, .5); taik = d.synth(116, -18, 0, .65, drum)
     for h in (0, 12):
         vio.line(h, A, 0, 80)
         vio.line(h + 4, A, 0, 82); vla.line(h + 4, AB, 0, 78); cel.line(h + 4, AB, -12, 84)
@@ -223,7 +224,15 @@ def m19():
         for k, v in ((0, 116), (1.5, 78), (2.75, 86), (3.5, 72)): taik.n(at + k, .5, 38 if k == 0 else 45, v)
         if i % 4 == 3: [taik.n(at + 2 + k / 4, .2, 50 if k % 2 else 45, 60 + 6 * k) for k in range(8)]
     ostinato([(ost, 0), (ost2, 0)], WAY, [.5] * 24, 88); ostinato([(ost3, 12)], WAY, [.5] * 24, 78)
-    breathe(cel, vla); render({S: .4}, b.fx, None, None)
+    breathe(cel, vla); render({'m19weit': .4, 'm19zwei': .4}, {**b.fx, **d.fx}, None, None)
+    # the way there: begins within a moment after the switch and ends on the bar line, so the player starts it somewhere in its first bar.
+    # Drums that gather, and the note a, which fits every chord of the piece, growing in the violins until the tune takes it over
+    S = 'm19auftakt'; o.begin(o.OUT, 84, 2); b = Band(S); taik = b.synth(116, -18, 0, .65, drum); low8 = b.add('bigdrum', -24, 0, .8, cut=700)
+    vio = b.add('violins', -25, -.3, .95, (0, -16), (1, -7), (1.45, 0), (1.55, -6), (1.75, -30), (2, -60), cut=3800); vla = b.add('violas', -27, .12, .9, (0, -16), (1, -7), (1.45, 0), (1.55, -6), (1.75, -30), (2, -60), cut=3000)
+    vio.n(.05, 6, 69, 76); vla.n(.05, 6, 57, 72)
+    for at, p, v in ((0, 38, 52), (1, 45, 44), (2, 38, 62), (3, 45, 54), (3.5, 45, 58), (4, 38, 76), (4.5, 45, 66), (5, 45, 74), (5.25, 45, 78), (5.5, 50, 84), (5.75, 50, 92)): taik.n(at, .2, p, v)
+    for at, v in ((0, 60), (2, 72), (4, 88)): low8.n(at, .5, 50, v)
+    render({S: .4}, b.fx, None, None)
 
 
 # Mission 20 begins small (asked for): only what accompanies, in the brass, solemn and without a tune. No hymn: that would be Christmas
