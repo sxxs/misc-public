@@ -35,7 +35,7 @@ def even(*tracks):
     for x in tracks: swell(x, *[(b, (94, 106, 112, 100)[b % 4]) for b in range(int(o.BEATS) + 1)])
 
 
-TAKT = os.environ.get('TAKT', '7'); Q = 4 if TAKT == '4' else 3.5; N3 = (0, 1.5, 3) if TAKT == '4' else (0, 1.5, 2.5)      # Schieflage in 7/8, or level: 4/4 as 3+3+2
+TAKT = os.environ.get('TAKT', '4'); Q = 4 if TAKT == '4' else 3.5; N3 = (0, 1.5, 3) if TAKT == '4' else (0, 1.5, 2.5)      # Schieflage: 4/4 as 3+3+2 (chosen), or 7/8
 def seven(notes):
     """A line in four quarters becomes one in seven eighths, 3+2+2: the long note at the beginning loses its half.
     Never the upbeats: a shortened upbeat stumbles into the next bar (Dominik: against all feeling for the melody)"""

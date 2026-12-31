@@ -2,6 +2,23 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
+import {existsSync} from 'node:fs'
+import {action,create,harder,missions,step} from '../engine.js'
+import {files,pieces} from '../partitur.js'
+import {mood,piece} from '../stimmung.js'
+missions.forEach((m,i)=>{
+  assert.equal(!!pieces[piece(m)],i>2&&i<17,m.name);if(harder[i])assert.equal(piece(harder[i]),piece(m))
+})
+for(const k in pieces)for(const f of files(pieces[k]))assert(existsSync(new URL('../klang/musik/'+f+'.mp3',import.meta.url)),f)
+// In a level without guards all states come one after the other. A guard that looks along the way home: nobody is safe there.
+const states=rows=>{
+  const g=create({rows}),seen=[];action(g,1,0)
+  for(let i=0;i<1500&&!g.result;i++){if(g.taken.size&&!g.path.length)action(g,0,2);step(g);const m=mood(g);if(m!==seen.at(-1))seen.push(m)}
+  return seen
+}
+const long=['S*'+'.'.repeat(28),'#'.repeat(29)+'.','E'+'.'.repeat(29)]
+assert.deepEqual(states(long),['weg','kerne','ziel','schluss'])
+assert(!states([...long,'#'.repeat(9)+'7'+'#'.repeat(20)]).includes('ziel'))
 const require=createRequire(import.meta.url)
 const {chromium}=(()=>{try{return require('playwright')}catch{return createRequire(execSync('npm root -g').toString().trim()+'/x')('playwright')}})()
 const url=process.argv[2]||'http://localhost:8231/'
