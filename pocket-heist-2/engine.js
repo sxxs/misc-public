@@ -118,21 +118,18 @@ export const missions = [
     '          ...        ',
     '         5.*.        '
   ]},
-  // One wide gate for the loot and for three guards. Whoever leaves it open does not get home: measured with real
-  // alarm, no way at any moment. The guards sit directly behind it for that reason. No cloak, it would get past them.
-  {name:'Tür zu', cloak:false, kind:[[10,5]], rows:[
-    '########          ',
-    '#.....*#          ',
-    '#.....*#          ',
-    '#...*..#          ',
-    '#......########   ',
-    '#.....3#5.5.5.#   ',
-    '####GGGGGGGGGG####',
-    '  ..............  ',
-    '  .F.         ... ',
-    '  ...         .Sk.',
-    '              ... ',
-    '               E  '
+  // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
+  // opens a way round on the far side first, and before the exit the gate has to be shut again.
+  {name:'Tür zu', cloak:false, kind:[[10,3]], links:[[4,4,17,6],[5,8,3,7]], rows:[
+    '########            ',
+    '#..*...#            ',
+    '#......##########   ',
+    '#.*..*.#5.5.5.5.#   ',
+    '####GGGGGGGGGGGG####',
+    '  ................  ',
+    '  ...      E   ..F. ',
+    '  .F.          ..S. ',
+    '  ...G.........kk.. '
   ]},
   // From the front she sees you, from behind her cores are yours. Two guards walk in step: whoever passes the first
   // at the right moment comes at the wrong one for the second, so a pause in the corner between them is needed.
@@ -362,19 +359,6 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     ' ...............',
     '  ...   ...     '
   ]},
-  // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
-  // opens a way round on the far side first, and before the exit the gate has to be shut again.
-  7:{name:'Auf der falschen Seite', cloak:false, kind:[[10,3]], links:[[4,4,17,6],[5,8,3,7]], rows:[
-    '########            ',
-    '#..*...#            ',
-    '#......##########   ',
-    '#.*..*.#5.5.5.5.#   ',
-    '####GGGGGGGGGGGG####',
-    '  ................  ',
-    '  ...      E   ..F. ',
-    '  .F.          ..S. ',
-    '  ...G.........kk.. '
-  ]},
   // Either gate open means eyes on the way to the exit. Both keys come out from the inside: everything shuts, and the exit
   // is inside. Four times in or out, none without a way.
   9:{name:'Von innen zu', cloak:false, kind:[[8,6]], backs:[[7,2,'**k']], links:[[3,7,2,3],[12,7,1,8]], rows:[
@@ -420,9 +404,9 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // The guards that answer the telephone when Vera calls, first and second. Fixed and measured: a sleeping guard takes the edge
 // off the timing and never opens a way round the thought of the mission. A guard with cores in its back must not sleep,
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
-// How many missions can be played so far. The last two wait for the films around them, ?mission=19 and 20 lead there.
-export const OPEN=18
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[[6,5]],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
+// How many missions can be played so far.
+export const OPEN=20
+const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.

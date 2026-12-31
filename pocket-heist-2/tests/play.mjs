@@ -5,6 +5,7 @@ import {Editor} from '../editor.js'
 import {headings} from '../input.js'
 import briefings from '../briefings.js'
 import proben from '../proben.js'
+import zugabe from '../zugabe.js'
 import {existsSync} from 'node:fs'
 import {encode,decode} from '../share.js'
 import {createRequire} from 'node:module'
@@ -18,13 +19,12 @@ const paths=[
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
   [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]],
   [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,7]],
-  [[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]],
+  [[15,8],[16,8],[3,7,1],[17,6,1],[3,7],[5,3],[2,3],[3,1],[3,7],[17,6,1],[11,6]],
   [[1,1],[11,4],[14,4]],
   [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[18,9]]
 ]
 const mine={ // the harder versions that have a map of their own
   6:[[8,7],[11,6,1],[9,0],[8,1],[1,6,1],[11,6,1],[2,1,1],[1,6,1],[11,6,1],[15,0],[15,4],[14,7]],
-  7:[[15,8],[16,8],[3,7,1],[17,6,1],[3,7],[5,3],[2,3],[3,1],[3,7],[17,6,1],[11,6]],
   9:[[7,2],[2,3,1],[0,7],[1,7],[1,8,1],[2,3,1],[12,9],[1,8,1],[19,8],[19,7],[20,7],[21,8]]
 }
 function testMission(level,way,sleep=[]){
@@ -83,6 +83,7 @@ for(let tick=0;tick<600;tick++){
   assert(!g.result&&!g.wary&&g.charge,'unsafe first pickup at tick '+tick)
 }
 paths.forEach((way,i)=>testMission(missions[i],way))
+testMission(proben[16].level,[[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]])
 for(const i in harder){
   if(i in mine)testMission(harder[i],mine[i])
   else if(paths[i]){testMission(harder[i],paths[i]);assert.equal(create(harder[i]).guards.length,create(missions[i]).guards.length+1)}
@@ -124,20 +125,20 @@ for(const i in harder){
     assert.equal(limit(start(m,n)),40+6*n,m.name)
     const old=create(m,6);action(old,'mercy',n);assert.equal(limit(old),40+(m.cloak===false?0:6*n),m.name)
   }
-  const g=create(missions[7],6);action(g,'mercy',3);action(g,'rest',answering(missions[7])[0]);action(g,4,8)
+  const g=create(missions[6],6);action(g,'mercy',3);action(g,'rest',answering(missions[6])[0]);action(g,4,8)
   while(!g.result&&g.tick<900)step(g)
   replayed(g)
 }
 { // Whom Vera can call: which guard sleeps, in which version, and that the mission stays a mission with it.
   for(const m of [...missions,...Object.values(harder)]){
     const all=answering(m),i=number(m),own=harder[i]===m
-    assert(all.length||own||i>15,m.name);assert.equal(new Set(all).size,all.length)
+    assert(all.length||own||i===7||i>15,m.name);assert.equal(new Set(all).size,all.length)
     const g=create(m);for(const n of all){assert(g.guards[n]&&!g.guards[n].back,m.name);action(g,'rest',n);assert(g.guards[n].asleep)}
     assert.equal(g.log.length,all.length);assert(possible(g))
     const way=!own||i==3||i==5?paths[i]:mine[i]
     if(way&&all.length)testMission(m,way,all.slice(0,1))
   }
-  assert.deepEqual(Object.values(harder).map(m=>answering(m).length),[2,2,1,0,0,1,1])
+  assert.deepEqual(Object.values(harder).map(m=>answering(m).length),[2,2,1,0,1,1])
   for(const i of [3,5]){ // the additional guard sleeps first: that is the normal mission
     const where=(m,n)=>{const b=create(m).guards[n];return [b.x,b.y,b.t].join()},all=answering(harder[i])
     assert.deepEqual(create(harder[i]).guards.map((_,k)=>k).filter(k=>k!==all[0]).map(k=>where(harder[i],k)),create(missions[i]).guards.map((_,k)=>where(missions[i],k)))
@@ -603,7 +604,7 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
 }
 // A lure lies flat too: whoever does not see the plate has no idea what is possible.
 { // Trial levels 13 to 15: other versions of missions 4, 10 and 12, in several stages. No help, the cloak untouched, every window is close to three seconds or longer.
-  const [three,twice,held]=proben.slice(12).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},near=(g,x,y)=>g.player.x===x&&g.player.y===y
+  const [three,twice,held]=proben.slice(12,15).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},near=(g,x,y)=>g.player.x===x&&g.player.y===y
   for(const l of [three,twice,held]){assert.equal(validate(l),undefined,l.name);assert.deepEqual(decode(encode({level:l})),{level:l});assert(possible(create(l)),l.name)}
   // 13: whatever sign comes first, all three can be had, and only then the gate has its digits.
   for(const signs of [[[2,13],[2,1],[8,7]],[[8,7],[2,13],[2,1]],[[2,1],[8,7],[2,13]]]){
@@ -693,8 +694,8 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
 { // The harder seventh is pure logic: a key that is locked in keeps working.
   assert.deepEqual(knot(harder[6]),{least:6,states:15,stuck:0})
 }
-{ // The harder eighth: with the big gate open nobody passes, and three times in or out are needed instead of one.
-  const m=harder[7],R=[17,6],L=[3,7],set=g=>{g.plugged.add(field(...R));g.plugged.add(field(...L))},shut=g=>g.plugged.add(field(...L))
+{ // The eighth: with the big gate open nobody passes, and three times in or out are needed instead of one.
+  const m=missions[7],R=[17,6],L=[3,7],set=g=>{g.plugged.add(field(...R));g.plugged.add(field(...L))},shut=g=>g.plugged.add(field(...L))
   const front=create(m);front.plugged.add(field(...R))
   const open=g=>g.plugged.add(field(...R))
   assert.equal(flights(m,open,R,stops(8,16,5,[4,4])),0,'in');assert.equal(flights(m,open,[4,4],stops(8,15,5,R)),0,'out')
@@ -708,8 +709,8 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert.equal(flights(m,set(R),[20,8],stops(14,18,8,[12,8])),0,'right gate, back');assert.equal(flights(m,set(),R,[[[19,7],[20,7],[21,8]]]),100,'locked in')
   assert.equal(knot(m).least,1);assert.deepEqual(knot(m,g=>[...g.plugged.has(field(...L))?strip(8,5,9):[],...g.plugged.has(field(...R))?strip(8,14,18):[]]),{least:4,states:12,stuck:0})
 }
-{ // The eighth: with the gate open nobody gets home, with the gate closed always. And there is no cloak.
-  const m=missions[7],home=(open,phase,help=0)=>{const g=start(m,help);g.tick=phase;if(open)g.plugged.add(8*32+3);Object.assign(g.player,{x:3,y:8});action(g,16,9);step(g);while(g.path.length&&!g.result)step(g);return !g.result}
+{ // The old eighth, now in the bonus: with the gate open nobody gets home, with the gate closed always. And there is no cloak.
+  const m=proben[16].level,home=(open,phase,help=0)=>{const g=start(m,help);g.tick=phase;if(open)g.plugged.add(8*32+3);Object.assign(g.player,{x:3,y:8});action(g,16,9);step(g);while(g.path.length&&!g.result)step(g);return !g.result}
   for(let phase=1000;phase<3100;phase+=7){assert(!home(true,phase)&&!home(true,phase,3),'open, start '+phase);assert(home(false,phase),'closed, start '+phase)}
   const g=create(m);action(g,'cloak');assert.equal(g.cloak,0);assert.equal(decode(encode({level:m})).level.cloak,false)
 }
@@ -879,7 +880,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
 const wrong=[],check=f=>{try{f()}catch(e){wrong.push(e.message.split('\n')[0])}}
 const hung=(m,f)=>[...create(m).cables.values()].filter(k=>k===f.y*32+f.x).length // yellow gates on this socket
 const words=['','','zwei','drei','vier','fünf','sechs','sieben']
-const said=[...missions.map((m,i)=>[m,b=>b.id.slice(0,-1)===String(i),3]),[null,b=>b.id[0]==='x',3],...Object.entries(harder).map(([i,m])=>[m,b=>b.id==='h'+i,1])]
+const said=[...missions.map((m,i)=>[m,b=>b.id.slice(0,-1)===String(i),3]),[null,b=>b.id[0]==='x',3],...Object.entries(harder).map(([i,m])=>[m,b=>b.id==='h'+i,1]),...zugabe.map(({level},i)=>[level,b=>b.id==='z'+i,1])]
 for(const [m,mine,many] of said)check(()=>{
   const set=briefings.filter(mine)
   assert.equal(set.length,many,(m?.name||'x')+(Object.values(harder).includes(m)?' (harder)':'')+' has '+set.length+' of '+many+' briefings')
@@ -904,13 +905,13 @@ for(const [m,mine,many] of said)check(()=>{
   })
 })
 // Two hints for every mission and two more where the harder version has a map of its own: short, and they point at something.
-for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).filter(([i])=>i!=3&&i!=5).map(([i,m])=>['hp'+i,m])])for(const v of 'ab')check(()=>{
+for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).filter(([i])=>i!=3&&i!=5).map(([i,m])=>['hp'+i,m]),...zugabe.map(({level},i)=>['zp'+i,level])])for(const v of 'ab')check(()=>{
   const b=briefings.find(b=>b.id===k+v);assert(b?.time&&existsSync(new URL('../klang/stimme/'+k+v+'.mp3',import.meta.url)),'hint '+k+v+' is missing')
   assert(b.time<9&&b.lines.length===1,k+v+' is long: '+b.time)
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7','r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7',...zugabe.map((z,i)=>'zs'+i),'zp5v','r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
@@ -923,7 +924,7 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
 // The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
 {
   const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
-  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4,0,0,0]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,1,2,0,1])
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4,0,0,0]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,2,0,1])
   for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
     assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
     const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])

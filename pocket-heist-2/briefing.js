@@ -1,5 +1,6 @@
 import texts from './briefings.js'
 import {number,harder,isGuard} from './engine.js'
+import zugabe from './zugabe.js'
 import {speak,hush,fetchVoice,voiceLevel} from './audio.js'
 import {read,store} from './share.js'
 
@@ -12,7 +13,7 @@ export class Briefing{
   constructor(level,view,one,guard){
     this.level=level;this.view=view;this.guard=guard
     if(one){this.set=texts.find(b=>b.id===one);this.t=-.55;this.line=-1;fetchVoice(one);return}
-    const k=number(level),key=k<0?'x':String(k),set=texts.filter(b=>harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)
+    const k=number(level),z=zugabe.findIndex(m=>m.level===level),key=z>=0?'z'+z:k<0?'x':String(k),set=texts.filter(b=>z>=0?b.id===key:harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)
     const wish=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
     const turn=wish<0?read('funk'+key,0)%set.length:wish
     if(wish<0)store('funk'+key,turn+1)
