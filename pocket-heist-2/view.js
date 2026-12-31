@@ -1297,7 +1297,7 @@ function homely(g,{t,long,end,say}){
   c.save();c.globalCompositeOperation='lighter'
   if(long){ // the warmth goes through the whole house in two steps, the second with the last chord
     const wide=soft(since(t,end-.4,6)),last=soft(since(t,say-.7,2.5))
-    if(wide>0)glow(x-60,y-160,700+1500*wide,400+900*wide,'#ff9a3c',(.2*wide+.1*last)*v)
+    if(wide>0){const {rows}=g.level,[a,b]=iso(rows[0].length/2,rows.length/2);glow(x+(a-x)*wide,y+(b-y)*wide,700+1300*wide,400+800*wide,'#ff9a3c',(.42*wide+.2*last)*v)}
   }
   glow(x+20,y+4,150+520*on,80+280*on,'#ff9a3c',.34*v);glow(x,y-50,90+60*on,80+50*on,'#ffc978',.5*v)
   c.restore()

@@ -1,5 +1,7 @@
 // Recorded sound: effects, loops, the score in three stems and Vera's voice.
 // Everything is made in advance by the scripts in werkzeug/.
+import {glitch,known} from './alarm.js'
+import {BEAT,files,pieces,player} from './partitur.js'
 const AC=window.AudioContext||window.webkitAudioContext
 // Without this iPads mute the game together with the ringer.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -35,12 +37,15 @@ const panel=['click','wecken','auf','zu','wahl']
 const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','torzu','warnung','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const more=['luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
-const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag','alarm','menue'],EDGE=.1
+// The alarm: the music itself gets stuck and breaks (alarm.js), nothing is added. The others are kept in reserve, by address:
+// ?alarm=kippt, puls (a low pulse that opens), alt (the layer of high strings until 2.32).
+const ALARM=(k=>[...known,'puls','alt'].includes(k)?k:'stockt')(new URLSearchParams(globalThis.location?.search).get('alarm'))
+const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag',...ALARM==='alt'?['alarm']:[],'menue'],EDGE=.1
 const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
-let on=true,playing=null,parts=null,pending
+let on=true,playing=null,parts=null,pending,line=0 // line: a bar line of the stems
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
@@ -65,6 +70,7 @@ export const load=()=>pending??=(async()=>{
   await Promise.all([...stems,'triumph','triumph2'].map(k=>fetchSound(musicKey(k),'musik/'+k+'.mp3')))
   if(stems.every(k=>ready(musicKey(k)))){
     const when=ctx.currentTime+.08
+    line=when
     parts=Object.fromEntries(stems.map(k=>{const g=gain(0,score);loop(musicKey(k),/grund|alarm/.test(k)?even(g,k==='alarm'):g,when);return [k,g]}))
   }
 })()
@@ -146,23 +152,75 @@ export function enable(v){
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
 let state='',calm=0
+const breaks=known.includes(ALARM)?glitch(ctx,tunes,ALARM):null
+let ends=0,lid // ends: the beat on which the music comes back
+const sounding=()=>chapter.piece?chapter.list:['grund','schlag'].map(k=>({buffer:ready(musicKey(k)),start:line,gain:parts[k].gain.value,from:EDGE}))
+const beat=(t,n=1)=>line+Math.ceil((t-line)/BEAT*n)*BEAT/n
+function shatter(danger,scene){
+  const now=ctx.currentTime
+  if(!breaks)return danger
+  if(danger){ends=0;if(!breaks.on)breaks.start(sounding(),beat(now+.02,4),.65);breaks.more();return true}
+  if(!breaks.on)return false
+  if(scene!=='play'){breaks.stop();return false}
+  ends||=beat(now+.03);breaks.more()
+  if(now<ends-.02)return true
+  breaks.stop(ends);return false
+}
+function pulse(yes){ // the reserve: a low pulse behind a lid that opens
+  if(!ready('puls')){if(yes)fetchSound('puls','musik/puls.mp3');return}
+  if(!lid&&!yes)return
+  if(!lid){const f=ctx.createBiquadFilter(),g=gain(0,tunes);f.type='lowpass';f.Q.value=5;f.connect(g);lid={f,g}}
+  if(yes&&!lid.s){const s=lid.s=loop('puls',lid.f),q=lid.f.frequency,t=ctx.currentTime;q.cancelScheduledValues(0);q.setValueAtTime(260,t);q.exponentialRampToValueAtTime(2600,t+1.8);aim(lid.g.gain,.8,.03)}
+  else if(!yes&&lid.s){aim(lid.g.gain,0,.07);lid.s.stop(ctx.currentTime+.6);lid.s=null}
+}
+if(ALARM==='puls')fetchSound('puls','musik/puls.mp3')
+// Some missions have a piece of their own (partitur.js). It takes the place of the bed and the drums. Only one is kept: it is large.
+const chapter=player({ctx,out:score,even,get:f=>ready('stueck/'+f)})
+// What belongs to one piece alone is let go with it, what several use stays.
+const heavy=new Set(Object.values(pieces).flatMap(files).filter((f,i,l)=>l.indexOf(f)===l.lastIndexOf(f)))
+let wanted=null,fetched=0
+function fetchPiece(name){
+  if(wanted===name)return
+  wanted=name;const mine=++fetched,own=files(pieces[name]),all=heavy
+  for(const k of Object.keys(bank))if(k.startsWith('stueck/')&&all.has(k.slice(7))&&!own.includes(k.slice(7)))delete bank[k]
+  for(const k of ['triumph','triumph2'])if(ready(k))bank['stueck/'+k]=bank[k]
+  Promise.all([...own,'triumph','triumph2'].map(f=>fetchSound('stueck/'+f,'musik/'+f+'.mp3'))).then(()=>{
+    if(mine!==fetched){for(const f of own)if(all.has(f)&&!files(pieces[wanted]).includes(f))delete bank['stueck/'+f]} // somebody chose another mission meanwhile
+    else if(!whole(name))broken=name
+  })
+}
+let broken=null // could not be fetched: the old music plays there
+const whole=name=>[...files(pieces[name]),'triumph','triumph2'].every(f=>ready('stueck/'+f))
+export const scored=()=>!!chapter.piece // a piece plays that brings its own ending
+export const heard=file=>chapter.heard(file)
+export const chapterStatus=()=>chapter.status
 const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 // In flight the music stays in the background. It opens when a mission begins and again when the last core is taken (`open`).
-export function music(scene,alarm=0,cloak=false,open=true){
+// own: {piece,state} of a mission with a piece of its own. It is fetched while the menu still plays.
+export function music(scene,alarm=0,cloak=false,open=true,own=null){
   title(scene==='title')
   if(!parts)return
+  if(own)fetchPiece(own.piece)
+  const mine=!!own&&broken!==own.piece,k={brief:.28,play:1,end:.8,glory:1,rest:.39}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
-  const danger=scene==='play'&&now<calm
-  const next=scene+danger+cloak+open
+  const danger=shatter(scene==='play'&&now<calm,scene),duck=breaks?0:ALARM==='puls'?.3:.72
+  if(ALARM==='puls')pulse(danger)
+  if(!mine||!k)chapter.stop()
+  else if(whole(own.piece)){
+    const low=scene==='play'&&!open&&own.state==='weg'
+    chapter.play(pieces[own.piece],own.state,k*(low?.56:1)*(danger?duck:1),danger?breaks?.008:.1:breaks&&now<ends+.1?.03:low?2.2:.5,line)
+  }
+  const next=scene+danger+cloak+open+mine
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
-  aim(parts.grund.gain,danger?bed*.72:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
+  if(mine)bed=drums=0
+  aim(parts.grund.gain,danger?bed*duck:bed,danger?breaks?.008:.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
-  aim(parts.schlag.gain,danger?drums*1.2:drums,danger?.06:slow?back?2.2:.9:.35)
-  aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
+  aim(parts.schlag.gain,danger?drums*(ALARM==='alt'?1.2:0):drums,danger?breaks?.008:.06:slow?back?2.2:.9:.35)
+  if(parts.alarm)aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
   state=next
 }
@@ -286,7 +344,7 @@ export function speak(id,from=0,wait=false,until){
     g.gain.setValueAtTime(1,end-.05);g.gain.linearRampToValueAtTime(0,end-.01);source.stop(end)
   }
   const mine=playing={source,g}
-  if(!silent)aim(room.gain,id[0]==='s'?.15:state.startsWith('brief')?.5:.32,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
+  if(!silent)aim(room.gain,id[0]==='s'?chapter.under??.15:state.startsWith('brief')?.5:.32,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
   source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }

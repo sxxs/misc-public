@@ -6,7 +6,7 @@ const kinds={
   stockt:[[8,3,1,3],[4,4,1,5],[0,3],[2,7,1,8],[12,1,.5,4],[4,3,1,3],[0,2],[1,11,1,10],[8,2,.5,5],[14,1,1,3],[3,5,1,6],[0,4],[2,5,.5,8],[6,3,1,4],[1,8,1,12]],
   kippt:[[6,2,1,4],[22,1,'s',4],[0,5],[14,1,-1,3],[5,3,.5,6],[0,7],[2,6,.5,9],[18,1,-.5,4],[0,3],[10,2,1,3],[26,1,'s',5],[0,6],[3,4,.5,7]]}
 // voices: what sounds at the moment, [{buffer, start (when its loop began), offset (seconds into the loop), gain, from, to (seconds, the loop)}]
-export function broken(ctx,to,kind='stockt'){
+export function glitch(ctx,to,kind='stockt'){
   const cut=ctx.createBiquadFilter(),out=ctx.createGain(),sr=ctx.sampleRate,unit=UNIT*sr
   cut.type='lowpass';cut.frequency.value=5200;out.gain.value=0;cut.connect(out);out.connect(to)
   let voices=[],due=0,k=0,sources=[]
