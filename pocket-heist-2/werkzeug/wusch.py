@@ -1,40 +1,42 @@
-"""A rush of air that ends on a bar line and covers the change from one loop to the next: python wusch.py <folder>
-RISE seconds up to the stroke, then it rings out. The player starts it somewhere inside the rise, so that the stroke meets the bar line.
-Air of the station (filtered noise that opens), a recorded cymbal played backwards, on the line the same cymbal very softly and a big drum (VCSL and VSCO-2-CE, both CC0)."""
+"""What leads into a new part: a swell of four beats that ends on a bar line. python wusch.py <folder> <m20wirbel.mp3>
+becken   two hanging cymbals under soft mallets (recorded crescendos), slowed to about half: twice as large and an octave lower; on the line a big drum
+trommel  the muffled roll of mission 20 (`wirbel` in spaet.py), with some of the skin made audible: 9 tenths of it lie below 120 Hz, where a laptop is silent
+First version was filtered noise and a cymbal backwards: too high (Dominik). Cymbals from VCSL, drum from VSCO-2-CE, both CC0."""
 import os, subprocess, sys
 from pathlib import Path
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, resample_poly, sosfilt
-SR = 44100; RISE = 1.8; TAIL = 2.6
-V = Path(os.environ['VCSL']) / 'Idiophones/Struck Idiophones'; O = Path(os.environ['VSCO']) / 'Percussion'
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfilt
+SR = 44100; RISE = 4 * 60 / 84; TAIL = 4.2; EDGE = .1
+S = Path(os.environ.get('VCSL', 'VCSL')) / 'Idiophones/Struck Idiophones'; D = Path(os.environ.get('VSCO', 'VSCO-2-CE')) / 'Percussion'
 
 
-def load(f):
-    x, sr = sf.read(f, always_2d=True); x = np.repeat(x, 2, 1) if x.shape[1] == 1 else x
-    if sr != SR: x = resample_poly(x, SR // 300, sr // 300)
-    e = abs(x).max(1); return x[int(np.argmax(e > .1 * e.max())):] / e.max()
+def low(y, f, n=2): return sosfilt(butter(n, f, fs=SR, output='sos'), y, axis=0)
+def loud(y): return np.sqrt(uniform_filter1d((y ** 2).mean(1), int(.12 * SR)) + 1e-12)
 
 
-def air(rng, t):
-    """Bands of noise that take over from one another, low to high, and move from left to right"""
-    y = np.zeros((len(t), 2)); u = np.clip(t / RISE, 0, 1); centre = 250 * 14 ** (u ** 1.4); after = np.clip(t - RISE, 0, None)
-    centre = centre * np.exp(-after * 1.1)
-    for f in np.geomspace(180, 5200, 18):
-        w = np.exp(-(np.log2(centre / f) / .7) ** 2); x = sosfilt(butter(2, [f / 1.18, f * 1.18], 'bandpass', fs=SR, output='sos'), rng.standard_normal(len(t)))
-        side = .5 * np.sin((u - .5) * np.pi) + .15 * np.sin(f); y += (x * w)[:, None] * np.array([np.sqrt((1 - side) / 2), np.sqrt((1 + side) / 2)]).T
-    y /= np.sqrt((y ** 2).mean()); return y * (u ** 2.6 * np.exp(-after / .28))[:, None]
+def swell(name, speed, y, g):
+    """Its loudest moment lies on the line"""
+    x, sr = sf.read(S / name, always_2d=True); x = np.repeat(x, 2, 1) if x.shape[1] == 1 else x
+    i = np.arange(0, len(x) - 1, speed * sr / SR); x = np.stack([np.interp(i, np.arange(len(x)), c) for c in x.T], 1); e = loud(x); top = int(np.argmax(e)); x = x / e.max()
+    a = int((EDGE + RISE) * SR) - top; n = min(len(y) - max(a, 0), len(x) - max(-a, 0)); y[max(a, 0):max(a, 0) + n] += g * x[max(-a, 0):max(-a, 0) + n]
 
 
-def main(out):
-    n = int((RISE + TAIL) * SR); t = np.arange(n) / SR; k = int(RISE * SR); y = .075 * air(np.random.default_rng(4), t)
-    c = load(V / 'Clash Cymbals 2/cymbal_crash2_mp1.wav'); r = c[:k][::-1]; r = r * (np.linspace(0, 1, len(r)) ** 1.5)[:, None]; y[k - len(r):k] += .22 * r
-    p = load(V / 'Clash Cymbals 1/cymbal_crash1_pp1.wav')[:n - k]; y[k:k + len(p)] += .13 * p
-    b = load(sorted(O.glob('BDrumNewhit_v3*'))[0])[:n - k]; y[k:k + len(b)] += .42 * b
-    y = sosfilt(butter(1, 7500, fs=SR, output='sos'), y, axis=0); y[-SR // 2:] *= np.linspace(1, 0, SR // 2)[:, None]
-    y = np.vstack([np.zeros((int(.1 * SR), 2)), y])                               # EDGE, as in every file of the game
-    f = os.path.join(out, 'wusch.wav'); sf.write(f, y, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f, '-b:a', '160k', os.path.join(out, 'wusch.mp3')], check=True)
-    print(*np.round(20 * np.log10(np.sqrt((y[:len(y) // 8820 * 8820].reshape(-1, 8820, 2) ** 2).mean((1, 2))) + 1e-6)).astype(int), 'peak %.2f' % abs(y).max())
+def save(y, name, out, level):
+    k = int(EDGE * SR); t = np.arange(len(y)) / SR; y = y * (np.clip((t - EDGE) / .5, 0, 1) * np.clip((t[-1] - t) / .8, 0, 1))[:, None]
+    y = y * level / loud(y).max(); f = os.path.join(out, name + '.wav'); sf.write(f, y, SR); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f, '-b:a', '160k', f[:-3] + 'mp3'], check=True)
+    X = abs(np.fft.rfft(y.mean(1))) ** 2; q = np.fft.rfftfreq(len(y), 1 / SR); s = [round(100 * X[(q >= a) & (q < b)].sum() / X.sum()) for a, b in ((0, 120), (120, 400), (400, 1500), (1500, 4000), (4000, 20000))]
+    print(name, 'share by pitch', s, 'loudest at %.2f, line at %.2f' % (loud(y).argmax() / SR, EDGE + RISE), 'peak %.2f' % abs(y).max(), *(20 * np.log10(loud(y)[::SR // 2])).round().astype(int))
 
 
-if __name__ == '__main__': main(sys.argv[1])
+def main(out, roll):
+    n = int((EDGE + RISE + TAIL) * SR); k = int((EDGE + RISE) * SR)
+    y = np.zeros((n, 2)); swell('Suspended Cymbal 2/susCymb2_cresc_2.5s2.wav', .55, y, 1); swell('Suspended Cymbal 1/susCymb1_cresc_2s.wav', .42, y, .8); y = low(y, 1500, 1); y = low(y, 4200)
+    b, sr = sf.read(sorted(D.glob('BDrumNewhit_v3*'))[0], always_2d=True); b = np.repeat(b, 2, 1) if b.shape[1] == 1 else b; assert sr == SR
+    b = b[int(np.argmax(abs(b).max(1) > .1 * abs(b).max())):][:n - k]; y[k:k + len(b)] += 1.1 * b / abs(b).max(); save(y, 'becken', out, .2)
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', roll, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, 'f4').reshape(-1, 2)[:n].astype(float)
+    x = np.vstack([x, np.zeros((n - len(x), 2))]); skin = sosfilt(butter(2, [130, 700], 'bandpass', fs=SR, output='sos'), np.tanh(x * 12) , axis=0); save(x + .28 * skin, 'trommel', out, .24)
+
+
+if __name__ == '__main__': main(*sys.argv[1:])
