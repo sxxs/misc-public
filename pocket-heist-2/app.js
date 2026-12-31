@@ -591,7 +591,7 @@ function subject(){ // during a mission the help opens at what the drone stands 
   return g.wary>0||g.alarm?['verstecken','entdeckt']:near?['raum',near.t==='L'&&look?'nachsehen':what[near.t]]:[]
 }
 function help(){
-  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
+  show('help','Spielhilfe',`<div class="help"></div><div class="credits"><p>Idee und Spielleitung: Dominik Herrmann. ${built}</p><details><summary>Version ${V}</summary>Stimme: Qwen3-TTS · Musik mit MuseScore General · Klang: OpenAI Astra 6.3 · Geräusche: OpenAI Sound, SFX Kit und Freesound (CC0) · Icons von Lucide · Barlow und IBM Plex Mono</details></div>`)
   guide($('.help'),met(),icon,subject())
 }
 function share(payload){
