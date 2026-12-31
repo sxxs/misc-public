@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
-SF = '/usr/share/sounds/sf3/MuseScore_General_Full.sf3'
+SF = os.environ.get('MUSESCORE_SF', '/usr/share/sounds/sf3/MuseScore_General_Full.sf3')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'klang', 'musik'); SR = 44100
 def begin(w, bpm, bars):
     global W, BPM, BARS, BEATS, N, r, rng, IR

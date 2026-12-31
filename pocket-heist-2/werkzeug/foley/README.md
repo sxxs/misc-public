@@ -1,0 +1,46 @@
+# Aufnahmen für Einheit Eins
+
+Alle 20 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Der Schnitt erfolgt in `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+
+## Nutzungsbedingungen
+
+Für die generierten Aufnahmen gelten die zum Erzeugungszeitpunkt anwendbaren Vertragsbedingungen des verwendeten OpenAI-Kontos. Siehe [europäische Nutzungsbedingungen](https://openai.com/policies/europe-terms-of-use/) und [Terms of Use](https://openai.com/policies/terms-of-use/). Im Verhältnis zu OpenAI liegen die Rechte an der Ausgabe im gesetzlich zulässigen Umfang beim Nutzer. Ähnliche Ausgaben sind möglich. Eine exklusive oder gesonderte CC0-Freigabe dieser Takes ist damit nicht verbunden. Die anderen Quellen des Spiels stehen in [QUELLEN.md](../../klang/QUELLEN.md).
+
+## 30. Dezember 2026
+
+Das Sound-Archiv gibt für diese 18 älteren Takes nur die ersten 160 Zeichen zurück. Die Zuordnung wurde mit den gespeicherten WAV-Dateien abgeglichen. Der gemeinsame Anfang ist wörtlich
+
+> Isolated realistic film Foley library recording, pristine detailed sound effects only, no music, no dialogue.
+
+Die Tabelle setzt diesen Text fort. Das Auslassungszeichen markiert jeweils das Ende der verfügbaren Vorschau.
+
+| Datei | Fortsetzung im Archiv |
+| --- | --- |
+| air.flac | Soft cold wind current through cracks in a broken… |
+| arc.flac | Close electrical switch cabinet: three short burst… |
+| bolt.flac | Series of satisfying close up hardware sounds, ste… |
+| buttons.flac | Various short separated mechanical button sounds.… |
+| chime.flac | Single delicate glass crystal clinks, a crystal ba… |
+| clock.flac | Close recording on a silent Foley stage of a littl… |
+| coil.flac | Soft continuous electric magnetic field: smooth in… |
+| fan.flac | Continuous steady low industrial air extractor fan… |
+| gust.flac | Several separate short bursts of compressed air re… |
+| hall.flac | Stereo location ambience of a vast empty abandoned… |
+| hatch.flac | Heavy industrial sliding steel blast door opens wi… |
+| knock.flac | Foley studio very close, someone taps on the thin… |
+| metal.flac | A set of separate precise mechanical sounds from r… |
+| orb.flac | A single heavy glass marble rolling down a long ho… |
+| rock.flac | Heavy solid iron machine colliding with a bare con… |
+| servo.flac | A camera autofocus lens with a small electric serv… |
+| tread.flac | Close up of a small tracked industrial robot drivi… |
+| wood.flac | A heavy sheet metal toolbox is slammed against the… |
+
+## 31. Dezember 2026
+
+**grid.flac**
+
+> Realistic cinematic location sound, empty space station electronics bay. Quiet steady airy computer rack fans with a soft electrical transformer buzz and several delicate moving midrange harmonics, faint distant data chirps, very occasional tiny relay ticks. Detailed, clean, seamless steady state. No impacts, no construction sounds, no speech or music.
+
+**slide.flac**
+
+> Dry isolated cinematic sound effects in a quiet Foley studio. A compact powered horizontal metal hatch in a precision machine opens briskly on steel rails, short hiss, seats with a sharp light metal double latch. Silence, then it slides shut on the same tracks and locks with a decisive firm clack. Detailed rollers, brushed steel, crisp and close. No cavernous boom, no ambient sounds, no speech, no music.
