@@ -17,7 +17,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.29.1'
+const V='2.30.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -407,11 +407,11 @@ function cinema(id,next){
   const back=()=>{movie=null;if(loud){enable(true);unlock()}top()}
   // A skip still counts for progression. A local bookmark is only for the first
   // viewing. Skipping a replay must never mark a familiar film as unfinished.
-  const known=skipped=>{
-    if(skipped?!read(id,false):read('skipped.'+id,false))store('skipped.'+id,skipped)
-    store(id,true)
+  const known=(skipped,which)=>{
+    if(skipped?!read(which,false):read('skipped.'+which,false))store('skipped.'+which,skipped)
+    store(which,true)
   }
-  const close=film(id,{sound:loud,known,done(){back();next()}})
+  const close=film(id,{sound:loud,known,follow:other=>!read(other,false),done(){back();next()}})
   if(!close)return false
   movie=()=>{close();back()}
   hide();input.stop()
@@ -425,6 +425,13 @@ function opening(next){
   if(!id)return pass(number(level),next)
   offered.add(id)
   return cinema(id,()=>offers(id)?keepsake(id,next):next())
+}
+// Whoever won the last mission before the last films were there gets them before the bonus.
+function ending(next){
+  const id=read('won'+(OPEN-1),false)&&due(OPEN)
+  if(!id)return next()
+  offered.add(id)
+  if(!cinema(id,next))next()
 }
 // The save as a picture (stand.js): after three of the films without being asked, once each, otherwise from the dialog of the save.
 let then=null // what goes on when it is closed
@@ -504,11 +511,12 @@ function options(){ // everything on one screen: a tile per mission, between the
     const missed=read('skipped.'+id,false)
     return btn('see-'+id,'film',films[id].title+(missed?' nachholen (übersprungen)':' ansehen'),label,missed?'reel missed':'reel')
   }
+  // The credits stand beside the bonus, two buttons in one place would make the row too high for a phone.
   // Where no film has its place there may be a short moment, open as soon as the mission after it is.
   // A film that is not open yet looks like no film at all. In an old save a mission in between may never have been won:
   // there the film that was seen on the way counts.
   const link=k=>{
-    const list=Object.entries(films).filter(([id,f])=>f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
+    const list=Object.entries(films).filter(([id,f])=>id!=='abspann'&&f.after===k&&(read('won'+k,false)||k<last&&read(id,false)))
     const short=!list.length&&moments[k+1]&&k<last&&!Object.values(films).some(f=>f.after===k)?btn('glimpse-'+(k+1),'image',titled(k+1)+' ansehen','','reel glance'):''
     return '<span class="link">'+(list.map(([id])=>reel(id)).join('')||short||'<i aria-hidden="true">'+icon('chevron-right')+'</i>')+'</span>'
   }
@@ -519,7 +527,7 @@ function options(){ // everything on one screen: a tile per mission, between the
     return '<div>'+(two?'<div class="'+look+' two'+(chosen(i)?' tough':'')+'">'+go(' class="go"')+
       '<button data-id="fassung-'+i+'" class="strip" role="switch" aria-checked="'+!!chosen(i)+'" aria-label="Mission '+(i+1)+' schwer'+(read('schwer'+i,false)?', geschafft':'')+'"><i></i>schwer'+(read('schwer'+i,false)?icon('check'):'')+'</button></div>':go(' class="'+look+'"'))+
       (i<OPEN-1||films&&Object.values(films).some(f=>f.after===i)?link(i):'')+'</div>'
-  }).join('')+(finished()?'<div><button data-id="encore" class="tile extra"><b>+'+zugabe.filter((z,i)=>released(i)).length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
+  }).join('')+(finished()?'<div>'+(read('won'+(OPEN-1),false)?'<span class="link">'+reel('abspann')+'</span>':'')+'<button data-id="encore" class="tile extra"><b>+'+zugabe.filter((z,i)=>released(i)).length+'</b><span>Zugabe</span></button></div>':'')+'</div><div class="aside">'+btn('load','link','Code laden','Code laden','clean')+btn('saving','save','Spielstand mitnehmen','Spielstand','clean')+btn('editor','pencil-ruler','Level bauen','Level bauen','clean')+'</div>')
 }
 // After the last mission: maps that were cut out of the game, see zugabe.js. The first ones are open, the others come later; the address
 // ?zugabe opens all of them for trying out.
@@ -851,7 +859,7 @@ document.addEventListener('click',async e=>{
       break
     case 'help':help();break
     case 'missions':options();break
-    case 'encore':encore();break
+    case 'encore':ending(encore);break
     case 'replays':listRuns();break
     case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
     case 'wake':$('#title').classList.remove('asleep');break

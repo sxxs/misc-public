@@ -115,10 +115,25 @@ const tests={
     await win();await on('mission-15');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film3')==='true');await t.gone()
     await win();await on('mission-16') // nothing between these two
     await win();await on('mission-17');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.r5')==='true');await t.gone()
-    await win();await on('mission-18') // the films after 18 and 20 are still missing
-    await win();await on('mission-19')
-    await win();await on('encore');await page.tap('dialog [data-id=missions]')
-    await t.menu();for(const id of ['r4','film3','r5'])assert(await page.$('dialog [data-id=see-'+id+']'),id);assert(await page.$('dialog [data-id=encore]'));assert.deepEqual(t.errors,[])
+    await win();await on('mission-18');await t.running();await t.video(v=>{v.currentTime=9});await page.waitForFunction(()=>/Ohne den Kern/.test(document.querySelector('#film p').textContent));await t.picture('fenster');await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.film4')==='true');await t.gone()
+    await win();await on('mission-19') // nothing between these two
+    // The credits follow the last film at once, in the same video: an iPad would refuse the sound to another one.
+    await win();await on('see-film5');await t.running();await t.video(v=>{v.id='same';v.currentTime=42});await page.waitForFunction(()=>document.querySelector('#film p').textContent==='Ruhe.');await t.picture('ruhe')
+    await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>document.querySelector('#film').getAttribute('aria-label')==='Abspann'&&localStorage.getItem('heist2.film5')==='true');await t.running()
+    assert(await t.video(v=>v.id==='same'&&v.src.includes('abspann')&&!v.muted));assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.abspann')),null)
+    await t.video(v=>{v.currentTime=29.5});await page.waitForFunction(()=>/Druckfehler/.test(document.querySelector('#film p').textContent));await t.picture('abspann')
+    await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.abspann')==='true');await t.gone()
+    await t.menu();for(const id of ['r4','film3','r5','film4','film5','abspann'])assert(await page.$('dialog [data-id=see-'+id+']'),id);assert(await page.$('dialog [data-id=encore]'));await t.picture('alle-filme')
+    // Seen again the film ends where it ends.
+    await page.tap('dialog [data-id=see-film5]');await t.running();await t.video(v=>{v.currentTime=v.duration-.3});await t.gone();await t.menu();assert.deepEqual(t.errors,[])
+  },
+  async ending(){ // who had won the last mission before the last films were there gets them before the bonus, and a skip leads on
+    const t=await open({store:{...upto(20),film1:true,r1:true,r2:true,film2:true,r3:true,dach2:true,r4:true,film3:true,r5:true,film4:true,zwei:true}}),{page}=t
+    await page.tap('[data-id=missions]');await t.menu();await page.tap('dialog [data-id=encore]');await t.running();await page.waitForTimeout(500)
+    await page.tap('#film button');await page.waitForFunction(()=>document.querySelector('#film').getAttribute('aria-label')==='Abspann');await t.running();await page.waitForTimeout(500)
+    await page.tap('#film button');await t.gone();await page.waitForSelector('dialog[open] [data-id=zug-0]');await page.tap('dialog [data-id=missions]');await t.menu()
+    for(const id of ['film5','abspann'])assert(await page.$('dialog [data-id=see-'+id+'].missed'),id)
+    await page.tap('dialog [data-id=encore]');await page.waitForSelector('dialog[open] [data-id=zug-0]');assert(!await page.$('#film'),'only once');assert.deepEqual(t.errors,[])
   },
   async old(){ // who was further before the film existed gets it now, and keeps every mission
     const t=await open({store:{film:true,dach:true,won7:true}}),{page}=t

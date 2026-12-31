@@ -929,7 +929,7 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
 async function encore(){ // after the last mission: maps that were cut out of the game, the first one open, all of them by the address, with her words, a hint and a mark of their own
   await Promise.all([[1024,768],[375,667],[844,390]].map(async([w,h])=>{
     const {page,see,until,errors,picture}=await open(w,h,20),game=(f,a)=>page.evaluate(f,a),fits=()=>game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('.tile,.go')].every(t=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1)})
-    await game(()=>{for(const k of ['r4','film3','r5','zwei'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.funk18','0')})
+    await game(()=>{for(const k of ['r4','film3','r5','film4','film5','abspann','zwei'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.funk18','0')})
     await page.tap('[data-id=missions]');await page.waitForSelector('dialog [data-id=encore]');assert.equal(await page.locator('dialog [data-id^=mission-]').count(),20);assert(await fits(),'20 missions and the bonus at '+w);await picture('karte-20-'+w)
     // The last mission leads there.
     await page.tap('dialog [data-id=mission-19]');await page.waitForTimeout(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
