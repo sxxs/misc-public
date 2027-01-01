@@ -15,17 +15,17 @@ const paths=[
   [[0,5],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[14,0]],
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
-  [[2,13],[3,1],[8,7],[13,1],[9,14]],
+  [[2,13],[3,1],[8,7],[13,1],[9,15]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
-  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[12,13]],
-  [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,7]],
-  [[15,8],[16,8],[3,7,1],[17,6,1],[3,7],[5,3],[2,3],[3,1],[3,7],[17,6,1],[11,6]],
-  [[1,1],[11,4],[14,4]],
-  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[18,9]]
+  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[15,14]],
+  [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[20,18]],
+  [[15,11],[16,11],[3,10,1],[17,9,1],[3,10,1],[2,3],[3,1],[3,2,1],[0,10],[3,2,1],[3,10,1],[17,9,1],[9,7]],
+  [[1,1],[11,4],[12,9],[4,9,1],[15,16]],
+  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[15,19]]
 ]
 const mine={ // the harder versions that have a map of their own
-  6:[[8,7],[11,6,1],[9,0],[8,1],[1,6,1],[11,6,1],[2,1,1],[1,6,1],[11,6,1],[15,0],[15,4],[14,7]],
-  9:[[7,2],[2,3,1],[0,7],[1,7],[1,8,1],[2,3,1],[12,9],[1,8,1],[19,8],[19,7],[20,7],[21,8]]
+  6:[[8,7],[11,6,1],[9,0],[8,1],[1,6,1],[11,6,1],[2,1,1],[1,6,1],[11,6,1],[15,0],[15,4],[18,7],[18,13],[2,13]],
+  9:[[7,2],[2,3,1],[0,7],[1,7],[1,8,1],[2,3,1],[12,9],[1,8,1],[19,8],[19,7],[20,7],[13,11],[21,16]]
 }
 function testMission(level,way,sleep=[]){
   assert.equal(validate(level),undefined)
@@ -183,20 +183,30 @@ assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
     assert(from([8,12],phase,[9,12],[12,8],[8,7],[12,8]),'lure and side, start '+phase)
   }}
   const cores=[[3,1],[13,1],[8,7],[2,13]]
-  for(const l of [m,harder[3]])for(const first of cores)assert(solve(l,[first,...cores.filter(c=>c!==first),[9,14]]),'first '+first)
+  for(const l of [m,harder[3]])for(const first of cores)assert(solve(l,[first,...cores.filter(c=>c!==first),[21,6],[9,15]]),'first '+first)
+  // The digits hang beside the way that is always safe, and behind the gate nobody is seen any more.
+  for(const l of [m,harder[3]])for(let phase=0;phase<1680;phase+=29){
+    const g=create(l);Object.assign(g.player,{x:19,y:3});g.tick=phase;for(const [x,y] of [[20,3],[21,4],[21,6],[21,9],[21,10],[20,12]]){action(g,x,y);step(g);while(g.path.length&&!g.result&&!g.pinPrompt)step(g)}
+    assert(g.pinPrompt&&g.note&&!g.wary,'the gate, start '+phase);action(g,'pin',l.pin);g.total=0;action(g,9,15);step(g);while(g.path.length&&!g.result)step(g)
+    assert(g.result==='win'&&!g.wary,'home, start '+phase)
+  }
 }
-{ // The ninth: the first guard gives its cores without danger, straight to the second one never works, whichever way.
+{ // The ninth: the first guard has to turn away before one comes near, straight to the second one never works, whichever way.
   const m=missions[8],at=(phase,help)=>{const g=start(m,help);g.tick=phase;return g},fly=(g,x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g);return g}
   const rear=[[11,4],[10,2],[10,3],[10,4],[10,5],[11,0],[11,1],[11,2],[11,3],[11,5],[11,6],[12,3],[12,4]].filter(([x,y])=>!'#B '.includes(m.rows[y][x]))
   for(let phase=1000;phase<3100;phase+=29){
-    const g=fly(at(phase),1,2);for(let i=0;i<90;i++)step(g) // it may look aside for a moment
-    assert(g.guards[0].asleep&&g.taken.size===3&&!g.result,'first guard, start '+phase)
     for(const help of helped)for(const p of rear){const g=at(phase,help);g.guards[0].asleep=1;Object.assign(g.player,{x:3,y:3});assert(!fly(g,...p).guards.at(-1).asleep||g.result,'straight to '+p+', start '+phase)}
   }
   assert.equal(create(m).total,6)
+  for(const help of helped){ // She looks down the way from the start: one has to wait for her to turn away, then there is time enough.
+    const clean=[];for(let phase=1000;phase<1333;phase+=3){const g=at(phase,help);action(g,1,2);step(g);while(g.tick<phase+200&&!g.result&&!g.guards[0].asleep)step(g);clean.push(!!g.guards[0].asleep&&!g.result&&!(g.wary>0))}
+    const open=clean.filter(Boolean).length/clean.length;assert(open>.4&&open<.6,'first guard, unseen '+open)
+    const g=at(1000,help);for(let i=0;i<1000;i++)step(g);assert(!g.result&&!(g.wary>0),'the start is safe')
+  }
   // Whoever taps the guard itself stops behind it, and it knows where not to turn its face.
   for(let phase=1000;phase<3100;phase+=3){
     const g=fly(at(phase),1,1),b=g.guards[0];for(let i=0;i<150&&!b.asleep;i++)step(g)
+    if(g.result||g.wary>0)continue // started while she looked down the way
     assert(b.asleep,'start '+phase);assert.deepEqual([g.player.x,g.player.y],[1,2],'start '+phase)
     assert(b.from>Math.PI/4,'start '+phase)
   }
@@ -226,7 +236,7 @@ assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
     if(plugged)g.plugged.add(plugged);else g.keys=1
     return g
   }
-  const key=4*32+12,last=16*32+14,home=[18,9],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
+  const key=4*32+12,last=16*32+14,home=[15,19],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
   for(const tick of [1000,1111,1333]){
     assert(solve(m,[...down.slice(1),...top,home],24,mid(lower,[key],[18,11],tick)),'lower gate first')
     assert(solve(m,[...top.slice(1),...down,home],24,mid(upper,[key],[9,8],tick)),'upper gate first')
@@ -280,15 +290,15 @@ const about=(v,a,b,what)=>assert(v>=a&&v<=b,what+' '+v.toFixed())
   for(const help of helped)assert.equal(arriving(m,help,false,[4,2],[14,2]),0)
   about(arrive(m,false,[17,7],[17,3]),33,52,'first bridge')
   assert.equal(wires(false,[14,2],[4,2]),9)
-  for(const p of [[4,2],[1,12],[9,6]])assert.equal(wires(true,p,[15,9]),2)
+  for(const p of [[4,2],[1,12],[9,6]])assert.equal(wires(true,p,[15,9]),5)
 }
 { // The sixth: safe outside while the gates are closed, watched as soon as they are open, never hopeless.
   const m=missions[5]
   for(const [a,b] of [[[2,7],[8,2]],[[8,2],[12,7]],[[12,7],[8,11]],[[8,11],[13,2]],[[13,2],[4,0]]])assert.equal(arrive(m,false,a,b),100)
   assert.equal(route(create(m),9,7),null)
-  for(const way of [[[4,0],[9,7]],[[13,2],[9,7]],[[9,7],[12,13]],[[13,2],[12,7],[13,2]],[[12,13],[8,11],[12,13]],[[4,0],[8,2],[4,0]]])about(arrive(m,true,...way),18,65,way.join(' > '))
+  for(const way of [[[4,0],[9,7]],[[13,2],[9,7]],[[9,7],[15,14]],[[13,2],[12,7],[13,2]],[[15,14],[8,11],[15,14]],[[4,0],[8,2],[4,0]]])about(arrive(m,true,...way),18,65,way.join(' > '))
   assert.equal(arrive(m,true,[9,8],[9,7],[9,8]),100)
-  assert(solve(m,[[4,0],[13,2],[8,2],[12,7],[8,11],[9,7],[12,13]]),'too early must not mean lost')
+  assert(solve(m,[[4,0],[13,2],[8,2],[12,7],[8,11],[9,7],[15,14]]),'too early must not mean lost')
 }
 // The stick: diagonals of the picture are the axes of the grid.
 assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])
@@ -697,14 +707,14 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
 { // The harder seventh is pure logic: a key that is locked in keeps working.
   assert.deepEqual(knot(harder[6]),{least:6,states:15,stuck:0})
 }
-{ // The eighth: with the big gate open nobody passes, and three times in or out are needed instead of one.
-  const m=missions[7],R=[17,6],L=[3,7],set=g=>{g.plugged.add(field(...R));g.plugged.add(field(...L))},shut=g=>g.plugged.add(field(...L))
+{ // The eighth: with the big gate open nobody passes, and seven times in or out are needed instead of five: each key works in two places.
+  const m=missions[7],R=[17,9],L=[3,10],I=[3,2],set=g=>{g.plugged.add(field(...R));g.plugged.add(field(...L))},shut=g=>g.plugged.add(field(...L))
   const front=create(m);front.plugged.add(field(...R))
   const open=g=>g.plugged.add(field(...R))
   assert.equal(flights(m,open,R,stops(8,16,5,[4,4])),0,'in');assert.equal(flights(m,open,[4,4],stops(8,15,5,R)),0,'out')
-  assert.equal(flights(m,open,R,[[[11,6]]]),0,'exit from the right');assert.equal(flights(m,open,[4,4],[[[11,6]]]),0,'exit from the left')
-  assert.equal(flights(m,set,R,[[L,[5,3],[2,3],[3,1],L,R]]),100,'round the back');assert.equal(flights(m,shut,R,[[[11,6]]]),100)
-  assert.equal(knot(m).least,1);assert.deepEqual(knot(m,g=>g.plugged.has(field(...R))?strip(5,7,16):[]),{least:3,states:8,stuck:0})
+  assert.equal(flights(m,open,R,[[[9,7]]]),0,'exit from the right');assert.equal(flights(m,open,[4,4],[[[9,7]]]),0,'exit from the left')
+  assert.equal(flights(m,set,R,[[L,[2,3],[3,1],L,R]]),100,'round the back');assert.equal(flights(m,shut,R,[[[9,7]]]),100)
+  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,g=>g.plugged.has(field(...R))?strip(5,7,16):[]),{least:7,states:14,stuck:0})
 }
 { // The harder tenth: whichever gate is open, its corridor is closed for everybody. Locked in from the inside everything is safe.
   const m=harder[9],L=[2,3],R=[1,8],set=(...f)=>g=>{for(const p of f)g.plugged.add(field(...p))}
@@ -725,7 +735,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert(validate({name:'x',rows:['SkG*E']}),'a gate without a socket')
 }
 { // The eleventh: three cores wake the empty guard, then two drones fly in turns, and both have to leave.
-  const m=missions[10],E=[14,1]
+  const m=missions[10],E=[20,13]
   assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(create(m).total,5)
   const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result)step(g);return ok}
   // Nobody passes it, and with less than three cores nothing happens.
