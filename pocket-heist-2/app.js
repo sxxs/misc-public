@@ -505,9 +505,10 @@ function posted(){
   return !lies(end)?0:g.noise?.at===0?3:[g.player,g.other?.drone].some(d=>d&&d.x>8&&d.x<11&&d.y>5)?2:1 // 2: somebody waits before the yellow gate
 }
 // The last part of a mission has a hint of its own: before it nobody knows what it speaks of, in it the others are of no use any more.
-const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===18&&cloaked()?['p18c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
-// In mission 19 the cloak is of use in one place only. Whoever has found it and waits there, or has both hints already, hears about it.
-const cloaked=()=>{const a=g.objects.find(o=>o.t==='A'&&o.x<5),p=g.player;return !g.switches.has(a.y*32+a.x)&&(g.cape.found&&p.x<7&&p.y<7||tips().given>1)}
+const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===18&&cloaked()?['p18c','p18d']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
+// In mission 19 the cloak is of use in one place only. Two hints for it: for whoever has found it and waits there, has pressed both
+// other switches or has heard the two hints about them. Once both were told those about the other switches can still come.
+const cloaked=()=>{const a=g.objects.find(o=>o.t==='A'&&o.x<5),p=g.player;return !g.switches.has(a.y*32+a.x)&&(tips().given>1||!read('p18d',false)&&(g.switches.size>1||g.cape.found&&p.x<7&&p.y<7))}
 const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).lines[0].see)
 // What she says once in a lifetime about something that is to be seen.
 function remark(){

@@ -1012,7 +1012,7 @@ async function rime(){
     await page.tap('#cloak');await page.waitForFunction(()=>window.heist.game().cape.rime===1,null,{timeout:9000});assert.equal(await label(),'Getarnt');await picture('reif-'+w)
     await page.waitForFunction(()=>localStorage.getItem('heist2.f18b')==='true',null,{timeout:20000});await page.waitForFunction(()=>!window.heist.game().cloak,null,{timeout:20000});await page.waitForTimeout(200);assert.equal(await label(),'Leer')
     await page.tap('#cloak');await page.waitForFunction(()=>/Wo es warm ist/.test(document.querySelector('#toast').textContent))
-    await asks(briefings.find(b=>b.id==='p18c').lines[0].text)
+    for(const id of ['p18c','p18d','p18a'])await asks(briefings.find(b=>b.id===id).lines[0].text) // both about the cloak, then those about the other switches
     await game(()=>{const g=window.heist.game(),o=g.other.drone;g.core.at=null;g.core.by=o;Object.assign(o,{x:5,y:1})});await page.waitForFunction(()=>window.heist.game().charge===1,null,{timeout:20000})
     await game(()=>window.heist.act(3,1));await arrived();await page.tap('#cloak');await game(()=>window.heist.act(1,8));await page.waitForTimeout(700);await picture('warm-'+w);await arrived()
     assert.deepEqual(await game(()=>[window.heist.game().result||'',window.heist.game().switches.size]),['',1]);assert.deepEqual(errors,[]);await page.context().close()
