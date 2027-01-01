@@ -44,6 +44,7 @@ const m20={tracks:Object.fromEntries(['m20','m20halb','m20tief','m20trommel','m2
   weit:{mix:{m20:.54},slow:{m20halb:1,m20tief:1,m20trommel:1,m20voll:1}},
   halb:{mix:{m20:.54,m20halb:.29},slow:{m20halb:2.2,m20tief:1,m20trommel:1,m20voll:1}},
   unten:{mix:low,slow:{m20halb:1,m20tief:1.8,m20trommel:1,m20voll:1}},
+  lockt:{mix:{...low,m20trommel:.55},slow:{m20tief:1.8,m20trommel:1.8,m20voll:1.8}},
   folgt:{mix:{...low,m20trommel:.72,m20voll:.72},slow:{m20voll:2.4},grid:4,least:1.5,leads:[['m19auftakt',6,.72,.12]]},
   niemand:{mix:{...low,m20trommel:.65},slow:{m20trommel:1.8,m20voll:1.8}},
   tuer:{mix:{m20solo:.61,m20tuer:.54},fresh:true,slow:{m20tuer:.7},away:1.2,grid:.5,least:3,leads:[['m20wirbel',4,.72,.12]]},

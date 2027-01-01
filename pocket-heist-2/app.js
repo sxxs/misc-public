@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.33.1'
+const V='2.34.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -401,7 +401,7 @@ function lost(){
     if(texts.some(b=>b.id===id)&&!read(id,false)){store(id,true);stuck.t=0;radio(id,pointed(id))}
     return
   }
-  const last=further();if(last){if(!read(last,false)){store(last,true);stuck.t=0;radio(last,pointed(last))}return}
+  const more=further();if(more){const last=more.find(id=>!read(id,false));if(last){store(last,true);stuck.t=0;radio(last,pointed(last))}return}
   const {id,key,given}=tips()
   if(!id)return
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
@@ -413,7 +413,7 @@ function lost(){
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
 // The last part of a mission has a hint of its own: before it nobody knows what it speaks of, in it the others are of no use any more.
-const further=()=>number(level)===17&&g.found.size?'p17c':number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>14.5?'p19c':''
+const further=()=>number(level)===17&&g.found.size?['p17c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
 const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).lines[0].see)
 // What she says once in a lifetime about something that is to be seen.
 function remark(){
@@ -424,7 +424,7 @@ function remark(){
     if(Math.hypot(d.x-x,d.y-y)<1.6)say('f14',{x,y})
   }
   if(n===17&&!read('f17',false)&&misted(g,0))say('f17',g.core.by||g.player)
-  if(n===19&&!read('f19',false)&&g.player.t==='S'&&[g.player,g.other?.drone].some(d=>d&&!d.second&&d.y>14.5))say('f19',g.player)
+  if(n===19&&!read('f19',false)&&g.player.t==='S'&&[g.player,g.other?.drone].some(d=>d&&!d.second&&d.y>5.5))say('f19',g.player)
   if(n===16&&!read('f16',false)){const b=g.guards.find(b=>b.tie&&g.tick>b.tie.from+100);if(b)say('f16',{x:b.cx,y:b.cy})}
 }
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.

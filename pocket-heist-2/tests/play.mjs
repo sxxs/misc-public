@@ -675,15 +675,16 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
     const g=create(m);for(let i=0;i<400;i++)step(g);assert.equal(g.ice,0);assert(!misted(g,0))
     const old=create(m,13);assert.equal(old.ice,undefined,'older flights know no frost')
   }
-  { // 19 is trial level 16. 20: the one that freezes has to be drawn up first and then along to the switch.
+  { // 19 is trial level 16. 20: the core has to be fetched from the left hatch again, and the one that freezes led away from the switch first.
     same(missions[18],proben[15].level)
-    const m=missions[19],one=['S 1,0','S use 2,0','Z 3,0','Z use 2,0','Z 4,3','S 1,8'],two=['Z 9,5','Z use 9,6','Z 4,11','Z 9,7','Z use 9,6','Z 4,12','S 2,15'],down=['Z 10,13','Z use 10,14','S 10,15','S use 10,14'],end=['S 4,15','wait 200','S 7,18','wait 200','S use 6,22']
-    assert.equal(validate(m),undefined)
-    for(const pause of [0,60,180])every(m,[...one,...two,...down,...end],'win',{pause})
-    replayed(flown(m,[...one,...two,...down,...end]))
-    for(const w of [['S 1,8'],[...one,'Z 4,9'],[...one,...two,...down,'S 7,19','wait 300','S use 6,22'],[...one,...two,...down,'S 7,18','wait 300','S use 6,22']])every(m,w,'lost')
-    const g=flown(m,[...one,...two,...down,'S 4,15','wait 200']),b=g.guards.find(b=>b.cold);assert(b.cy<18,'drawn up '+[b.cx,b.cy])
-for(const lost of [['S 8,19','S 10,15'],['S use 10,14','wait 400','S use 10,14'],['S 9,19','wait 300']])every(m,[...one,...two,...down,...lost,...end],'win') // wherever it was drawn before, the way stays open
+    const m=missions[19],down=['S use 4,1','S 1,7','S use 2,6','Z 10,5'],fetch=['S use 4,1','S use 10,1','Z use 10,1'],join=['Z 6,6','S 0,7'],over=['Z use 5,7','S use 5,7'],back=['S use 5,7','Z use 5,7'],end=['S 0,11','wait 300',...back,'Z 8,6','wait 300','Z use 5,14'],all=[]
+    assert.equal(validate(m),undefined);possible(create(m),null,all);assert(all.length>100&&all.every(s=>possible(create(m),[s])),'no state without a way out')
+    for(const pause of [5,60,180])every(m,[...down,...fetch,...join,...over,...end],'win',{pause})
+    replayed(flown(m,[...down,...fetch,...join,...over,...end]))
+    for(const w of [['S 0,7'],['S use 10,1','S 0,7'],['S use 4,1','S 1,7','S use 2,6','Z use 4,1','Z 10,5'],[...down,...fetch,'S 0,7'], // the right hatch is too far, nobody passes with the core, and it has to stand beside the left wall
+      [...down,...fetch,...join,'Z 8,6','wait 300','Z 8,11','wait 300','Z use 5,14'],[...down,...fetch,...join,...over,...back,'Z 8,6','wait 300','Z use 5,14']])every(m,w,'lost')
+    const g=flown(m,[...down,...fetch,...join,...over,'S 0,11','wait 300']),b=g.guards.find(b=>b.cold);assert.deepEqual([b.cold.x,b.cold.y,!!g.open],[2,11,false])
+    for(const lost of [['Z 8,11','wait 300'],['Z 10,11','wait 400'],['Z use 5,7','wait 300','Z use 5,7']])every(m,[...down,...fetch,...join,...lost,...over,...end],'win') // wherever it was drawn before, the way stays open
   }
 }
 for(const m of [...missions,...Object.values(harder),...proben.filter((_,i)=>i!==4).map(p=>p.level)])m.rows.forEach((row,y)=>[...row].forEach((t,x)=>assert(t!=='L'||!'#BGD'.includes(m.rows[y+1]?.[x+1]||' '),m.name+': lure '+[x,y]))) // the fifth stays as it was flown, 34 times without a win
@@ -941,7 +942,7 @@ for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
