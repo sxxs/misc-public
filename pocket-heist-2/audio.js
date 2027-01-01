@@ -1,6 +1,5 @@
 // Recorded sound: effects, loops, the score in three stems and Vera's voice.
 // Everything is made in advance by the scripts in werkzeug/.
-import {glitch,known} from './alarm.js'
 import {BEAT,files,pieces,player} from './partitur.js'
 const AC=window.AudioContext||window.webkitAudioContext
 // Without this iPads mute the game together with the ringer.
@@ -37,9 +36,9 @@ const panel=['click','wecken','auf','zu','wahl']
 const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','torzu','warnung','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const more=['luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
-// The alarm: the music itself gets stuck and breaks (alarm.js), nothing is added. The others are kept in reserve, by address:
-// ?alarm=kippt, puls (a low pulse that opens), alt (the layer of high strings until 2.32).
-const ALARM=(k=>[...known,'puls','alt'].includes(k)?k:'stockt')(new URLSearchParams(globalThis.location?.search).get('alarm'))
+// The alarm: a layer of its own over the music, which steps back a little. To compare, by address: ?alarm=doedd (two low tones, a
+// rest, nothing else) and ?alarm=puls (a low pulse that opens).
+const ALARM=(k=>['doedd','puls'].includes(k)?k:'alt')(new URLSearchParams(globalThis.location?.search).get('alarm'))
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag',...ALARM==='alt'?['alarm']:[],'menue'],EDGE=.1
 const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
@@ -152,19 +151,23 @@ export function enable(v){
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
 let state='',calm=0
-const breaks=known.includes(ALARM)?glitch(ctx,tunes,ALARM):null
-let ends=0,lid // ends: the beat on which the music comes back
-const sounding=()=>chapter.piece?chapter.list:['grund','schlag'].map(k=>({buffer:ready(musicKey(k)),start:line,gain:parts[k].gain.value,from:EDGE}))
+let lid,horn
 const beat=(t,n=1)=>line+Math.ceil((t-line)/BEAT*n)*BEAT/n
-function shatter(danger,scene){
-  const now=ctx.currentTime
-  if(!breaks)return danger
-  if(danger){ends=0;if(!breaks.on)breaks.start(sounding(),beat(now+.02,4),.65);breaks.more();return true}
-  if(!breaks.on)return false
-  if(scene!=='play'){breaks.stop();return false}
-  ends||=beat(now+.03);breaks.more()
-  if(now<ends-.02)return true
-  breaks.stop(ends);return false
+// "Dödd-dödd": twice the note d, low and blunt, in the beat of the music. Two beats long, the second one is silent. The harmonics up to
+// 1200 Hz are what the small loudspeaker of a phone can play.
+function tones(){
+  const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(2*BEAT*sr),sr),x=b.getChannelData(0),long=.2
+  for(const at of [0,BEAT/2])for(let i=0;i<long*sr;i++){
+    const t=i/sr,e=Math.min(1,t/.006,(long-t)/.03)
+    let y=0;for(let n=1;n<9;n++)y+=Math.sin(2*Math.PI*146.83*n*t)*(n%2?1:.45)/n**.8
+    x[Math.round(at*sr)+i]=Math.tanh(y*.9)*e
+  }
+  return b
+}
+function call(yes){
+  if(!horn){if(!yes)return;horn={g:gain(.34,tunes),b:tones()}}
+  if(yes&&!horn.s){const s=horn.s=ctx.createBufferSource();s.buffer=horn.b;s.loop=true;s.connect(horn.g);s.start(horn.at=beat(ctx.currentTime+.02,2))}
+  else if(!yes&&horn.s){horn.s.stop(horn.at+Math.ceil(Math.max(0,ctx.currentTime-horn.at)/BEAT)*BEAT);horn.s=null} // never in the middle of a pair
 }
 function pulse(yes){ // the reserve: a low pulse behind a lid that opens
   if(!ready('puls')){if(yes)fetchSound('puls','musik/puls.mp3');return}
@@ -204,12 +207,13 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   const mine=!!own&&broken!==own.piece,k={brief:.28,play:1,end:.8,glory:1,rest:.39}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
-  const danger=shatter(scene==='play'&&now<calm,scene),duck=breaks?0:ALARM==='puls'?.3:.72
+  const danger=scene==='play'&&now<calm,duck=ALARM==='puls'?.3:.72
   if(ALARM==='puls')pulse(danger)
+  if(ALARM==='doedd')call(danger)
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
-    chapter.play(pieces[own.piece],own.state,k*(low?.56:1)*(danger?duck:1),danger?breaks?.008:.1:breaks&&now<ends+.1?.03:low?2.2:.5,line)
+    chapter.play(pieces[own.piece],own.state,k*(low?.56:1)*(danger?duck:1),danger?.1:low?2.2:.5,line)
   }
   const next=scene+danger+cloak+open+mine
   if(next===state)return
@@ -217,9 +221,9 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
   if(mine)bed=drums=0
-  aim(parts.grund.gain,danger?bed*duck:bed,danger?breaks?.008:.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
+  aim(parts.grund.gain,danger?bed*duck:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
-  aim(parts.schlag.gain,danger?drums*(ALARM==='alt'?1.2:0):drums,danger?breaks?.008:.06:slow?back?2.2:.9:.35)
+  aim(parts.schlag.gain,danger?drums*(ALARM==='puls'?0:ALARM==='alt'?1.2:1):drums,danger?.06:slow?back?2.2:.9:.35)
   if(parts.alarm)aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
   state=next
