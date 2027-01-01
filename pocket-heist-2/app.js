@@ -19,7 +19,7 @@ import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 
-const V='2.43.0'
+const V='2.44.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'

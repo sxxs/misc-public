@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.43.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.44.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.43.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.44.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -170,7 +170,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - These rooms are lived in (asked for: the trial levels were too clean): each has a thing that answers to the drone (steam over a mug, tins that roll), a trace nobody explains (gloves that are gone once it has been dark) and a consequence one does not read from the map. Nobody is ever seen
 - The objective says "Zum Ausgang", never "Beide zum Ausgang": Vera denies the other one. That both have to be there is said by a message as soon as one stands there alone (asked for)
 - The fog runs with the wind of the fans (`stir` in `haze.js`, a picture only). It never covers the signs on gates and sockets (`spare`), and over an open floor it is thinner than over the walls of a hall, or it outshines the whole map
-- What is to be seen in 14 to 16 (`props`): a hat that flies with the wind and lies still without it, a scarf that shows whether it blows, a pane that fogs in the rhythm of a breath without a fan, a cloth round the tube. None can be touched. `f14` and `f16` are said once in a lifetime (`remark` in `app.js`)
+- What is to be seen in 14 to 16 (`props`): a hat that flies with the wind and lies still without it, a scarf that shows whether it blows, a pane that fogs in the rhythm of a breath without a fan, a cloth round the tube (rendered, `schaltuch` in `werkzeug/spuren.py`). None can be touched. `f14` and `f16` are said once in a lifetime (`remark` in `app.js`)
+- The edge of the floor (`edges`, `gap` in `haze.js`, asked for): a wall stands only where there is nothing but the shaft behind it. Where floor lies within three fields behind the edge there is a low rail: a wall there hid the gap, and the abyss looked like a box on the floor or the floor behind it like a step. Gaps up to four fields wide are dark and hold hardly any fog, or they do not look deep. One straight edge has one look from end to end
 - Nothing high may stand directly in front of a socket, no crate in front of a switch and nothing high in front of a lever (`tests/play.mjs`): where light can fall on a goal, it has to be seen there. The first flights of Blickkontakt all failed, half of them at a lever whose light a crate hid: the sign beside it is not enough
 - Decoration (`props` in `view.js`: the room behind a pane in 12, the blankets in 13; models from `werkzeug/spuren.py`) stands on fields nobody can reach or lies flat. It shows traces, never the one who left them: behind the pane only a dark arm out of focus, never a face, a body or a figure. What it shows begins when Vera talks about it (`script`, `wait` in a line of `briefings.js`). Vera may comment on it, she does not explain it
 - Cores in the back of a guard (`backs` in a level, first in missions 9 and 10): whoever comes within 1.3 fields behind it gets all of them at once, and the guard sleeps for good. The open back must be readable from every side, from the front only a faint glow shows; asleep it breathes with closed eyes, never looks broken, and nobody explains the eyes, least of all a briefing before they were seen. A tap on the guard itself is safe from behind: the thief waits one field before it until the back turns up and stays there (`drain`, `step`), it must not hide the face. Overview and briefing show the cores above a guard whose back is turned away (`tell` in `view.js`)
