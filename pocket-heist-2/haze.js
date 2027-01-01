@@ -13,8 +13,10 @@ uniform sampler2D height,light,wake,noise,wind;
 uniform vec2 size,origin,extent,grid;
 uniform vec3 cam;
 uniform float time,dense,lift,haste;
+uniform vec4 room;uniform vec3 known; // a room nobody knows yet stands full of fog: its middle and half its size, and how far it has lifted (x, y, r)
 vec2 cell(vec2 w){return vec2(w.x/120.+w.y/60.,w.y/60.-w.x/120.);}
 float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float bank_(vec2 g){return smoothstep(.36,.64,texture2D(noise,g*.045+vec2(time*.006,-time*.004)).r*.6+texture2D(noise,g*.11-vec2(time*.009,time*.003)).g*.4);}
 // Shafts of daylight fall from the upper right, like those in the backdrop.
 float beam(vec2 g,float z){
   vec2 q=g+vec2(-.2,1.)*z*.0135;
@@ -55,7 +57,7 @@ void main(){
     vec3 blow=texture2D(wind,m).rgb*on;
     vec2 dir=(blow.rg*255.-128.)/127.*on;
     float wind_=smoothstep(.12,.7,length(dir))*step(0.,z)*free;
-    float pale=0.,thin=mix(.36,1.,smoothstep(2.,24.,ground)); // over an open floor one looks through more of it than over a wall
+    float hush=0.,pale=0.,thin=mix(.36,1.,smoothstep(2.,24.,ground)); // over an open floor one looks through more of it than over a wall
     if(wind_>0.){
       dir=normalize(dir);
       float along=dot(g,dir)-time*haste,across=dot(g,vec2(-dir.y,dir.x));
@@ -66,9 +68,14 @@ void main(){
       pale=wind_*torn*lid;
       d+=wind_*blow.b*(.4+1.2*torn)*lid*thin;
     }
+    if(room.z>0.){
+      vec2 o=abs(g-room.xy)-room.zw;
+      float full=(1.-smoothstep(-1.5,.5,max(o.x,o.y)+(n-.5)*2.2))*smoothstep(-2.6,0.,length(g-known.xy)-known.z)*(1.-smoothstep(36.,96.,up+(n-.5)*50.))*smoothstep(-70.,0.,z);
+      if(full>.002){float c=bank_(g);d=mix(d,2.6+2.2*c,full);pale+=full*(.16+.3*c);hush=full;}
+    }
     d*=1.-.86*clear*exp(-up/60.);
     float s=beam(g,z);
-    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)*(1.-1.1*wind_*(1.-thin))+vec3(.26,.56,.64)*s*1.15+vec3(.25,.42,.46)*pale;
+    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)*(1.-1.1*wind_*(1.-thin))+vec3(.26,.56,.64)*s*1.15*(1.-.8*hush)+vec3(.25,.42,.46)*pale;
     float t=exp(-d*dense*stepz*.0132);
     col+=through*(1.-t)*lit;
     through*=t;
@@ -139,7 +146,7 @@ export class Haze{
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(prog,'p'),2,gl.FLOAT,false,0,0)
-    this.at=Object.fromEntries(['size','origin','extent','grid','cam','time','dense','lift','haste'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+    this.at=Object.fromEntries(['size','origin','extent','grid','cam','time','dense','lift','haste','room','known'].map(k=>[k,gl.getUniformLocation(prog,k)]))
     this.tex={}
     ;['height','light','wake','noise','wind'].forEach((k,i)=>{
       this.tex[k]=gl.createTexture()
@@ -156,15 +163,17 @@ export class Haze{
     gl.activeTexture(gl.TEXTURE0+i)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
   }
-  load(g,bounds,props={}){
+  load(g,bounds,props={},less=null){ // less: the same place without the room nobody knows yet
     this.props=props
     const fresh=this.game?.level!==g.level
     this.game=g;this.bounds=bounds
     if(!this.gl)return
-    this.upload('height',this.high=this.heights(g,bounds));this.spared=''
+    this.less=less;this.upload('height',this.high=this.heights(less||g,bounds));this.spared=''
+    this.part=less&&{low:this.high,top:this.heights(g,bounds),mix:sheet(this.high.width,this.high.height)}
     const cols=g.level.rows[0].length+2*PAD+1,rows=g.level.rows.length+2*PAD+1
     this.grid=[cols,rows]
-    this.lamps=this.fixed(g,cols,rows)
+    this.lamps=this.fixed(less||g,cols,rows)
+    if(less){this.part.dark=this.lamps;this.part.bright=this.fixed(g,cols,rows);this.part.lit=sheet(this.lamps.width,this.lamps.height)}
     this.light=sheet(cols*UNIT,rows*UNIT)
     if(fresh||!this.wind||this.wind.width!==cols||this.wind.height!==rows){this.wind=sheet(cols,rows);this.blown=new Map()}
     this.stirred=true
@@ -172,6 +181,20 @@ export class Haze{
       this.wake=sheet(cols*8,rows*8)
       const x=this.wake.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cols*8,rows*8)
     }
+  }
+  // The room is uncovered as far as r fields from at: its floor rises out of the fog and its lamps go on.
+  unveil([a,b],r,soft){
+    const q=this.part;if(!this.gl||!q)return
+    const lay=(to,from,over,draw)=>{
+      const x=to.getContext('2d'),s=this.spare0??=sheet(1,1);if(s.width!==to.width||s.height!==to.height){s.width=to.width;s.height=to.height}
+      const y=s.getContext('2d');y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='copy';y.drawImage(over,0,0);y.globalCompositeOperation='destination-in'
+      draw(y);const f=y.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,'#000');f.addColorStop(Math.max(0,1-soft/Math.max(r,soft)),r<soft?'rgba(0,0,0,'+r/soft+')':'#000');f.addColorStop(1,'#0000')
+      y.fillStyle=f;y.fillRect(-99,-99,198,198)
+      x.globalCompositeOperation='copy';x.drawImage(from,0,0);x.globalCompositeOperation='source-over';x.drawImage(s,0,0);return to
+    }
+    const {left,top,w}=this.bounds,k=q.low.width/w,[u,v]=iso(a,b)
+    this.upload('height',this.high=lay(q.mix,q.low,q.top,y=>y.setTransform(84.85*k,0,0,42.43*k,(u-left)*k,(v-top)*k)))
+    this.lamps=lay(q.lit,q.dark,q.bright,y=>y.setTransform(UNIT,0,0,UNIT,(a+PAD+.5)*UNIT,(b+PAD+.5)*UNIT))
   }
   // What the eye meets at each point of the floor plan, as height above the floor.
   heights(g,{left,top,w,h}){
@@ -335,6 +358,7 @@ export class Haze{
     gl.viewport(0,0,W,H)
     gl.uniform2f(u.size,W,H);gl.uniform2f(u.origin,b.left,b.top);gl.uniform2f(u.extent,b.w,b.h)
     gl.uniform2f(u.grid,...this.grid);gl.uniform3f(u.cam,view.x*q,view.y*q,view.scale*q)
+    const q0=view.veil;gl.uniform4f(u.room,...q0?q0.bank:[0,0,0,0]);gl.uniform3f(u.known,...q0?[...q0.at,q0.r*1.25]:[0,0,0])
     gl.uniform1f(u.time,t%4000);gl.uniform1f(u.dense,view.edit?.42:1);gl.uniform1f(u.lift,1);gl.uniform1f(u.haste,calm.matches?.8:3.2)
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES,0,3)

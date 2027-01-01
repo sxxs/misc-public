@@ -500,6 +500,7 @@ const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).
 function remark(){
   if(time<talk||g.alarm)return
   const say=(id,place)=>{store(id,true);radio(id,place)},n=number(level)
+  if(n===2&&!read('f2',false)&&g.taken.size===g.total&&view.veil&&!view.veil.r)say('f2',{x:view.veil.door[0],y:view.veil.door[1]})
   if(n===14&&!read('f14',false)&&g.other&&g.other.still>120&&view.props.breath){ // somebody waits before the pane that fogs by itself
     const [x,y]=view.props.breath,d=g.other.drone
     if(Math.hypot(d.x-x,d.y-y)<1.6)say('f14',{x,y})
@@ -1098,6 +1099,7 @@ function maze(x,y){
 }
 function move(x,y){
   const o=g.other?.drone
+  if(view.hides(x,y))return
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
   else if(/[FOVMUKQR]/.test(at(level,x,y)))use(y*32+x)

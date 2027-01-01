@@ -58,7 +58,13 @@ async function polish(){
 async function board(){
   const {page,until,errors}=await open(1180,820,2);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-2]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
   const shown=()=>page.evaluate(()=>window.heist.view.loose.stands.get(20).at),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
-  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=5})
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=9})
+  // The hall lies in the fog: no tap leads there, nothing points at the exit, and it comes out when she is behind the open gate.
+  const known=()=>page.evaluate(()=>{const v=window.heist.view;return [v.hides(23,0),v.shown({t:'E',x:23,y:0}).x]})
+  assert.deepEqual(await known(),[true,17]);await page.waitForTimeout(600);await page.evaluate(()=>window.heist.view.look({x:20,y:2}))
+  await page.waitForTimeout(1500);const at=await page.evaluate(()=>window.heist.view.screen({x:20,y:2}));await page.touchscreen.tap(...at);assert.deepEqual(await page.evaluate(()=>window.heist.game().path),[],'a tap into the fog');assert.deepEqual(await known(),[true,17],'the gate is shut')
+  await page.waitForFunction(()=>localStorage.getItem('heist2.f2')==='true',null,{timeout:40000})
+  await page.evaluate(()=>{const g=window.heist.game();g.unlocked=true;g.path=[];g.player.x=17;g.player.y=5});await page.waitForTimeout(500);assert.deepEqual(await known(),[true,17],'not before the plate with the arrow');await to(17,2);await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});assert.deepEqual(await known(),[false,23])
   await page.waitForTimeout(400);const a=await shown();await to(19,6);await until(s=>s.player[0]===19&&s.player[1]===6,'in the hall');await page.waitForTimeout(1700);const b=await shown()
   assert.notDeepEqual(b,a,'it rattles');assert(new Set(b).size>4,'in all directions '+b)
   await to(22,2);await until(s=>s.player[0]===22&&s.player[1]===2,'nearly there');await page.waitForTimeout(1900);assert.deepEqual(await shown(),Array(8).fill(0),'now they all know')
