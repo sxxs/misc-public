@@ -239,21 +239,19 @@ export const missions = [
     '    ...B.......B.. ..BB',
     '     ...B..H.B...*  E  '
   ]},
-  // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out puts the corridor under current
-  // too (rules 15) and locks the other one in behind it: nobody flies home against the wave, at no moment and with no pause.
-  // The corridor leads towards larger x on the way home, the other way round anybody flies behind the wave. Until 2.46 three
-  // guards behind a shutter stood there, that window had come up in five missions (asked for).
+  // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out opens the shutter of three
+  // guards too and locks the other one in behind them: with it open nobody passes the corridor, measured with real alarm.
   // The way out is the first key, forgotten in the socket at the beginning: the hero brings it to the side door and back.
   // Six times in or out, 36 states, none without a way, one drone alone cannot do it. Windows of 5 s and more.
-  {name:'Jede für die andere', cloak:false, links:[[17,3,2,5],[14,4,16,6],[10,4,16,1],[3,2,2,5]], rows:[
-    '               ..S.',
-    '   B  B  B     .F.E',
-    '...TTTTTTT.... ....',
-    '.           ..##GG#',
-    '..........G...G..*.',
-    '..F.......G...G....',
-    'k...B.....  ..#.F.k',
-    '.*....2.*      ..Z.'
+  {name:'Jede für die andere', cloak:false, links:[[1,3,16,5],[4,4,2,6],[8,4,2,1],[9,1,16,5]], rows:[
+    '.S..    #.5.5.5.#  ',
+    'E.F.    #GGGGGGG#  ',
+    '.... ..............',
+    '#GG##..           .',
+    '.*..G...G..........',
+    '....G...G.......F..',
+    'k.F.#..  .....B...k',
+    '.Z..      *.0....*.'
   ]},
   // Whoever calls is looked at, and through the open gates she is seen: at the lure nobody survives while the key is in.
   // So the key comes out and locks her in with the lure. Then the roles change: the guard robbed first has cleared the way
@@ -484,7 +482,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
 // How many missions can be played so far.
 export const OPEN=20
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[6,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
+const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.

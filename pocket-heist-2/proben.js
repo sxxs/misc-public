@@ -5,7 +5,7 @@
 // 13 to 15: other versions of missions 4, 10 and 12 in several stages: three digits at three places (`digits`), a lure that is needed
 // twice (`calls`), digits that only glow while the other drone stands on them, 16: guards that freeze, 17: the old eighth mission, 18: a
 // maze of wind, 19: the old eighth mission turned into a maze of gates, both found by a search over every state,
-// 20: mission 12 mirrored, with a floor under current instead of the gate before three guards,
+// 20: one key opens the gate and puts the corridor before it under current: in with the wave, home only in the dark,
 // 21: guards that charge (rules 16): plugged in one gets past them, pulled out from the inside one gets at their backs
 export default [
   {text:'Diese Wachen fliegen zum Köder und sehen nach. Ruf sie weg, dann ist die Tür frei.',level:{name:'Eine geht nachsehen',cloak:false,kin:[[3,1]],rows:[
@@ -260,15 +260,18 @@ export default [
     '  G        ',
     '..E.*      '
   ]}},
-  {text:'Hier hängt auch der Boden an einem Kabel. Dunkel heißt: kein Strom.',level:{name:'Strom im Gang',cloak:false,links:[[17,3,2,5],[14,4,16,6],[10,4,16,1],[3,2,2,5]],rows:[
-    '               ..S.',
-    '   B  B  B     .F.E',
-    '...TTTTTTT.... ....',
-    '.           ..##GG#',
-    '..........G...G..*.',
-    '..F.......G...G....',
-    'k...B.....  ..#.F.k',
-    '.*....2.*      ..Z.'
+  {text:'Hier hängt auch der Boden an einem Kabel. Dunkel heißt: kein Strom.',level:{name:'Strom im Gang',cloak:false,links:[[5,2,17,0],[7,2,17,0],[1,7,3,3],[15,8,3,3],[18,2,17,0],[20,2,6,1]],rows:[
+    '*....        ....F    ',
+    '..... F      ..kZ.    ',
+    '.....G.TTTTTT.....G.G.',
+    '...F.        .....  ..',
+    '.....          T    .E',
+    '.....          T      ',
+    '..2k.          T      ',
+    ' G             T      ',
+    ' .             G      ',
+    '................      ',
+    '....*...S...*...      '
   ]}},
   {text:'Hier laden die Wachen. Wer lädt, schläft. Und lehnt mit dem Rücken an der Wand.',level:{name:'Ladepause',cloak:false,backs:[[2,9,'**k'],[9,3,'**'],[11,3,'**']],stare:[[9,3],[11,3],[20,4]],docks:[[9,3,9,1],[11,3,11,1],[20,4,20,1]],links:[[9,1,2,11],[11,1,2,11],[9,1,6,3],[11,1,6,3],[20,1,15,3]],rows:[
     '    ############## ###  ',

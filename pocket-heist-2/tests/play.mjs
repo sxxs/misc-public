@@ -806,38 +806,58 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   const calls=(rows,n)=>{const g=create({rows});let c=0;for(let i=0;i<n;i++){action(g,1,0);for(let k=0;k<400;k++)step(g);action(g,0,0);for(let k=0;k<40;k++)step(g)}return g.events.filter(e=>e==='lure').length}
   assert.equal(calls(['SL...*E'],3),1);assert.equal(calls(['SL..Z*E'],3),3)
 }
-{ // The twelfth, which is trial level 20 too, rules 15: the socket that lets the hero out puts the corridor under current.
-  // Towards larger x on the way home: behind the wave anybody flies home the other way.
-  const m=missions[11],F0=[2,5],F1=[16,6],F2=[16,1],W=[11,2],E=[1,2],wires=Array.from({length:7},(_,i)=>[3+i,2])
-  same(m,proben[19].level);assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(at(m,3,2),'T')
-  const go=(from,to,on,phase,help=0,late=0)=>{const g=start(m,help);g.tick=phase;Object.assign(g.player,{x:from[0],y:from[1]});Object.assign(g.other.drone,{x:17,y:1});if(on){g.plugged.add(field(...F0));g.since.set(field(...F0),phase-late)}
-    action(g,...to);do step(g);while(g.path.length&&!g.result);return g.result}
-  for(let i=0;i<210;i++){
-    for(const help of helped)assert.equal(go(E,W,true,1000+i,help,300),'trap','home against the wave, start '+i)
-    assert(!go(E,W,false,1000+i)&&!go(W,E,false,1000+i),'without the core the floor is dead')
+{ // The twelfth: the key that lets the hero out locks the other one in behind three guards. Nobody passes them, neither at
+  // once nor with a stop, also when the guard on the telephone sleeps. The way out needs the forgotten first key.
+  const m=missions[11],F0=[16,5],F1=[2,6],F2=[2,1],W=[7,2],E=[18,2],at=(who,...f)=>g=>{Object.assign(g.other.drone,{x:who[0],y:who[1]});g.other.still=300;for(const p of f)g.plugged.add(field(...p))}
+  for(const tired of [false,true]){
+    const open=g=>{at([2,1],F0,F1)(g);if(tired)asleep(m,g)},closed=g=>{at([2,1],F1)(g);if(tired)asleep(m,g)}
+    assert.equal(flights(m,open,E,stops(9,17,2,W)),0,'home with the shutter open');assert.equal(flights(m,open,W,stops(8,16,2,E)),0,'in with the shutter open')
+    assert.equal(flights(m,closed,E,[[W]]),100);assert.equal(flights(m,closed,W,[[E]]),100)
+    for(const [a,...way] of [[[18,3],[17,7],[17,4]],[[9,4],[10,7],[9,4]],[[18,3],[18,6],F0]]){const n=flights(m,closed,a,[way],12,82);assert(tired?n===100:n>55,way.join(' > ')+' '+n)}
   }
-  { // No pause helps either: every field and every moment of the wave, against it.
-    const g=create(m);g.plugged.add(field(...F0));const hot=(x,t)=>{g.tick=t+2100;return at(m,x,2)==='T'&&trap(g,{x,y:2})<88},seen=new Set(),todo=Array.from({length:210},(_,t)=>[2,t]);let far=2
-    while(todo.length){const [x,t]=todo.pop(),k=x*210+t%210;if(seen.has(k))continue;seen.add(k);far=Math.max(far,x);if(x>9)continue
-      if(!hot(x,t+1))todo.push([x,t+1])
-      for(const d of [1,-1])if(x+d>1&&Array.from({length:16},(_,i)=>i+1).every(i=>!hot(Math.round(x+d*i/16),t+i)))todo.push([x+d,t+16])}
-    assert(far<10,'against the wave with pauses, as far as '+far)
+  const dead=g=>g.plugged.has(field(...F0))?strip(2,9,15):[]
+  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,dead),{least:6,states:36,stuck:0})
+  for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},dead).least,Infinity,'one alone')
+  for(const rest of [[],answering(m)]){
+    const g=create(m);for(const n of rest)action(g,'rest',n)
+    const end=pair(m,[['Z',0,6],['Z',1,4],['Z',...F1,1],['Z',18,3],['Z',17,7],['Z',17,4],['Z',9,4],['Z',10,7],['Z',9,4],['Z',18,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',7,4],['S',...F2,1],['S',...F1,1],['Z',0,1],['S',0,1]],{g})
+    assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
   }
-  { // The core goes in: a second of yellow before the first field strikes. Out again: dead at once.
-    for(let i=0;i<210;i+=7){const g=create(m);g.guards=[];g.tick=1000+i;g.keys=1;Object.assign(g.player,{x:2,y:5});action(g,'use',field(...F0));step(g);assert(g.plugged.size)
-      for(let n=0;n<SOON-2;n++){assert(wires.every(([x,y])=>trap(g,{x,y})>176));step(g)}for(let n=0;n<4;n++)step(g);assert(wires.some(([x,y])=>trap(g,{x,y})!==180))
-      action(g,'use',field(...F0));step(g);assert(wires.every(([x,y])=>dead(g,{x,y})&&trap(g,{x,y})>=88))}
+}
+{ // Trial level 20, rules 15: one key opens the gate at the far end of the corridor and puts the corridor under current. In one flies
+  // with the wave, home only in the dark, when somebody else has pulled the key. Asked for: the current has to be needed.
+  const m=proben[19].level,K=([x,y])=>y*32+x,A=[17,0],B=[3,3],C=[6,1],E=[13,2],W=[6,2],low=[15,8],high=[15,3],wires=Array.from({length:6},(_,i)=>[7+i,2]),up=[4,5,6,7].map(y=>[15,y])
+  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
+  const go=(from,to,on,phase,help=0)=>{const g=start(m,help);g.guards=[];g.tick=2100+phase;Object.assign(g.player,{x:from[0],y:from[1]});g.plugged.add(K(B));if(on){g.plugged.add(K(A));g.since.set(K(A),1)}
+    action(g,...to);let n=0;do step(g);while(g.path.length&&!g.result&&n++<900);return !g.result&&g.player.x===to[0]&&g.player.y===to[1]}
+  const all=(...a)=>Array.from({length:210},(_,i)=>+go(a[0],a[1],a[2],i,a[3])).reduce((a,b)=>a+b)
+  for(const help of helped){assert.equal(all(W,E,true,help),0,'home against the wave');assert.equal(all(high,low,false,help),0,'down the other one');assert(all(E,W,true,help)>90,'in with the wave');assert(all(low,high,false,help)>70)}
+  assert.equal(all(W,E,false),210);assert.equal(all(E,W,false),210)
+  for(const [a,b,dx,dy] of [[W,E,1,0],[high,low,0,1]]){ // no pause helps either: every field and every moment of the wave
+    const g=create(m);g.plugged.add(K(A));g.since.set(K(A),1);const q=n=>[a[0]+dx*n,a[1]+dy*n],hot=(n,t)=>{g.tick=t+2100;const [x,y]=q(n);return at(m,x,y)==='T'&&trap(g,{x,y})<88},end=(b[0]-a[0])+(b[1]-a[1]),seen=new Set(),todo=Array.from({length:210},(_,t)=>[0,t]);let far=0
+    while(todo.length){const [n,t]=todo.pop(),k=n*210+t%210;if(seen.has(k))continue;seen.add(k);far=Math.max(far,n);if(n>=end)continue
+      if(!hot(n,t+1))todo.push([n,t+1])
+      for(const d of [1,-1])if(n+d>=0&&Array.from({length:16},(_,i)=>i+1).every(i=>!hot(Math.round(n+d*i/16),t+i)))todo.push([n+d,t+16])}
+    assert(far<end,'against the wave with pauses, as far as '+far)
+  }
+  for(let i=0;i<210;i+=7){ // the core goes in: a second of yellow before the first field strikes, too short to be through. Out again: dead at once
+    const g=create(m);g.guards=[];g.tick=1000+i;g.keys=1;Object.assign(g.player,{x:A[0],y:A[1]});action(g,'use',K(A));step(g);assert(g.plugged.size)
+    for(let n=0;n<SOON-2;n++){assert(wires.every(([x,y])=>trap(g,{x,y})>176));step(g)}for(let n=0;n<4;n++)step(g);assert(wires.some(([x,y])=>trap(g,{x,y})!==180))
+    action(g,'use',K(A));step(g);assert(wires.every(([x,y])=>dead(g,{x,y})&&trap(g,{x,y})>=88))
   }
   { // A tap flies straight over a dead floor and around a live one.
     const l={name:'x',links:[[2,0,0,1]],rows:['S.T.*E','Fk....']},g=create(l),n=()=>route(g,4,0).some(p=>at(l,p.x,p.y)==='T');assert.equal(validate(l),undefined);assert(n());g.plugged.add(32);assert(!n())
     const e=new Editor(l);e.shift({x:2,y:0},{x:3,y:0});assert.deepEqual(e.level.links,[[3,0,0,1]])
     const plain=create({name:'x',rows:l.rows});assert(!plain.since&&!plain.cables.size);assert(!route(plain,4,0).some(p=>p.x===2&&p.y===0))}
-  const no=g=>g.plugged.has(field(...F0))?wires:[]
-  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,no),{least:6,states:36,stuck:0})
-  for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},no).least,Infinity,'one alone')
-  const way=[['Z',18,6],['Z',17,4],['Z',...F1,1],['Z',0,3],['Z',1,7],['Z',1,4],['Z',9,4],['Z',8,7],['Z',9,4],['Z',0,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',11,4],['S',...F2,1],['S',...F1,1],['Z',18,1],['S',18,1]]
-  for(const rest of [[],answering(m)]){const g=create(m);for(const n of rest)action(g,'rest',n)
-    const end=pair(m,way,{g});assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)}
+  const on=g=>g.plugged.has(K(A)),no=g=>[...up,...on(g)?wires:[]],ride=g=>[[low,high],...on(g)?[[E,W]]:[]]
+  // The current makes the puzzle: six times in or out, four without it, and whoever never flies while it is on gets nowhere.
+  const k=knot(m,no,ride);assert.equal(k.least,6);console.log(m.name,k)
+  assert(k.stuck<=2,'only when one waits at the exit with the second key while the other flies in without it')
+  assert.deepEqual(knot(m),{least:4,states:77,stuck:0});assert.equal(knot(m,no,()=>[[low,high]]).least,Infinity,'nobody rides')
+  assert.equal(knot(m,undefined,undefined,i=>i===1).least,4,'without current one of them does it all');for(const i of [0,1])assert.equal(knot(m,no,ride,j=>j===i).least,Infinity,'one of them alone')
+  for(const help of helped){
+    const end=pair(m,[['Z',15,1],['Z',...A,1],['Z',...E],['Z',...W],['Z',0,0],['Z',3,6],['Z',...B,1],['S',4,10],['S',15,9],['S',...high],['Z',...B,1],['Z',...C,1],['Z',...W],['S',...A,1],['Z',16,3],['S',...A,1],['Z',21,4],['S',21,4]],{g:start(m,help)})
+    assert.equal(end?.result,'win');assert(end.wary<=0);console.log(m.name,end.tick,end.result);replayed(end)}
 }
 { // Trial level 21, rules 16: guards that charge. Plugged in they fly to the wall, see nothing and nobody gets at their backs, pulled out
   // they fly home and look at the entrance. So one has to be inside when they wake, by the second socket.
