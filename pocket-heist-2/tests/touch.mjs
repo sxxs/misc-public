@@ -803,6 +803,7 @@ async function settings(){ // everything on one screen, kept, silent with two ta
     await drag('musik',30);await drag('klang',100);assert.equal(await kept('sound'),true,'moving a slider turns the sound on')
     const hears=()=>page.evaluate(()=>{window.heard=0;setInterval(()=>{if(window.heist().voice>.02)window.heard++},30)});await hears()
     await drag('vera',50);await page.waitForFunction(()=>window.heard>3,null,{timeout:9000})
+    for(const [word,choice] of [['alle','alle'],['wenige','wenige'],['automatisch','auto']]){await page.tap('[data-id=effekte]');assert((await page.textContent('[data-id=effekte]')).includes(word));assert.equal(await kept('effekte'),choice)}
     let v=await kept('laut');assert(Math.abs(v.musik-30)<6&&Math.abs(v.vera-50)<6&&v.klang>94,JSON.stringify(v))
     await page.tap('dialog .close');assert(await page.isVisible('#title [data-id=go]'),'back on the first screen')
     await page.reload();await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
@@ -991,6 +992,24 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
     assert.deepEqual(errors,[]);await page.context().close()
   }}))
 }
+// The first bonus level: the light fails soon after the start, stays away and comes back with the success. A coarse picture shows the same fields.
+async function dark(){
+  const {page,until,errors,picture}=await open(844,390,20),game=(f,a)=>page.evaluate(f,a),black=()=>game(()=>window.heist.view.night?.k1||0)
+  await page.goto(address+'?test&zugabe');await page.waitForSelector('dialog [data-id=zug-0]');await page.tap('dialog [data-id=zug-0]');await page.waitForTimeout(400);assert.equal(await black(),0)
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');assert.equal(await black(),0,'light while Vera talks');await page.tap('[data-id=skip]')
+  await until(s=>s.tick>170,'flies');assert.equal(await black(),1,'the light has failed');await picture('dunkel')
+  const [n,other]=await game(async()=>{
+    const {Night,shining}=await import('./dunkel.js'),{solid}=await import('./engine.js'),g=window.heist.game(),v=window.heist.view,c=document.createElement('canvas').getContext('2d'),free=g.objects.filter(o=>!solid(g,o.x,o.y))
+    const A=new Night(g,v.bounds),B=new Night(g,v.bounds),at=(q,o)=>{const d=q.dark,s=v.screen(o),k=d.width/v.width,x=Math.round(s[0]*k),y=Math.round(s[1]*k);return x<0||y<0||x>=d.width||y>=d.height?null:d.getContext('2d').getImageData(x,y,1,1).data[3]/255}
+    let n=0,other=0
+    for(const s of free.filter((_,i)=>i%4===0)){const heads=[[{x:s.x,y:s.y,t:'S'},0]];A.draw(c,v,heads,shining(g),0,null,false);B.draw(c,v,heads,shining(g),0,null,true);for(const o of free){const a=at(A,o),b=at(B,o);if(a===null)continue;n++;if(Math.abs(a-b)>.15)other++}}
+    return [n,other]
+  })
+  assert(n>300&&other<n*.04,'both pictures show the same: '+other+' of '+n)
+  await game(()=>window.heist.win());await until(s=>s.glory>1.2,'success');assert.equal(await black(),0,'the light is back')
+  await page.goto(address+'?test&probe=19');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=start]');await until(s=>s.tick>170,'flies');assert.equal(await black(),0,'no other level')
+  assert.deepEqual(errors,[]);await page.context().close();console.log('dark ok')
+}
 async function encore(){ // after the last mission: maps that were cut out of the game, the first one open, all of them by the address, with her words, a hint and a mark of their own
   await Promise.all([[1024,768],[375,667],[844,390]].map(async([w,h])=>{
     const {page,see,until,errors,picture,asks}=await open(w,h,20),game=(f,a)=>page.evaluate(f,a),fits=()=>game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('.tile,.go')].every(t=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1)})
@@ -1137,5 +1156,5 @@ async function talks(){ // key 0 goes on with the story, and gold shows what is 
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('talks ok')
 }
-await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

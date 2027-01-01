@@ -1,6 +1,9 @@
 import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen} from './engine.js'
-import {Haze, lamp} from './haze.js'
+import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
+import {shine,sides} from './licht.js'
+import {shaft as deep} from './schacht.js'
+import {Night,shining} from './dunkel.js'
 
 const images={}
 const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
@@ -280,11 +283,28 @@ function tile(g,p,rng){
   }
   c.restore()
 }
-// Raised retaining panels follow the back edges of any floor plan.
-function rim(x,y,sign,n,lit){
+// Raised retaining panels follow the back edges of any floor plan, a rail where floor lies behind the gap (`edges` in haze.js).
+function rim({x:a,y:b,sign,open,first,last},lit){
+  const [x,y]=iso(a,b),n=sign<0?b:a
   c.save();c.translate(x+sign*30,y-15)
   c.transform(1,sign*.5,0,1,0,0)
+  const end=sign*31 // the end one can see: of a line along y the lower left one, along x the lower right one
+  const back=(h,d)=>{path([[-30,-h],[-30+d*sign,-h-d],[30+d*sign,-h-d],[30,-h]])} // the upper side, level and away from the floor
+  const face=(h,d)=>{path([[end,2],[end,-h],[end+d*sign,-h-d],[end+d*sign,2-d]])}
+  if(open){
+    const h=7,top=29
+    if(last){face(h,6);fill('#0b151b')}
+    rect(-31,-h,62,h+2,'#0c1820');rect(-30,-h+2,60,h-2,'#22343f')
+    if(lit){rect(-19,-h+2,38,3.4,'#dcfbff');glow(0,-h+4,52,18,cyan,.5)}
+    back(h,6);fill('#4a5f6b');stroke('#121c21',.8)
+    const post=u=>{rect(u-2,-top-3,4,top,'#0a1319');rect(u-1.3,-top-3,1.5,top,'#8ea1a8')}
+    c.translate(3*sign,-3)
+    for(const [z,w] of [[top,3.4],[17,2.2]]){rect(-30,-z-1,60,w+1.6,'#0a1319');rect(-30,-z-.4,60,w*.5,w>3?'#a9babf':'#70848c')}
+    post(0);if(first)post(-29*sign);if(last)post(29*sign)
+    c.restore();return
+  }
   const h=lit?40:32
+  if(last){face(h,7);fill('#0b151b');stroke('#31454f',.7)}
   rect(-31,-h,62,h+2,'#0c1820')
   rect(-29,-h+3,58,h-6,'#243846')
   rect(-26,-h+6,52,h-11,'#172732')
@@ -303,9 +323,7 @@ function rim(x,y,sign,n,lit){
     rect(-11,-h+7,22,17,'#3b505c')
     rect(-6,-h+10,12,2,gold)
   }
-  c.transform(1,0,0,1,0,-h)
-  path([[-30,0],[-30-7*sign,-7],[30-7*sign,-7],[30,0]])
-  fill('#425663');stroke('#121c21',1)
+  back(h,7);fill('#425663');stroke('#121c21',1)
   c.restore()
 }
 function buildFloor(g,bounds,edit,quick){
@@ -317,6 +335,7 @@ function buildFloor(g,bounds,edit,quick){
   c.scale(res,res);c.translate(-left,-top)
   const rng=random(12)
   const list=g.objects.slice().sort((a,b)=>a.x+a.y-b.x-b.y)
+  g.level.rows.forEach((r,j)=>[...r].forEach((_,i)=>{if(gap(g.level,i,j))glow(...iso(i,j),118,60,'#01070b',1,'source-over')}))
   for(const p of list){
     const [x,y]=iso(p.x,p.y)
     const right=at(g.level,p.x+1,p.y)===' ',front=at(g.level,p.x,p.y+1)===' '
@@ -337,6 +356,9 @@ function buildFloor(g,bounds,edit,quick){
           c.beginPath();c.moveTo(-20+j*4,47);c.bezierCurveTo(-15,77+j*11,46+j*4,72+j*6,56,58)
           stroke('#070e14',3.3);stroke('#3d515b',.65)
         }
+      }
+      if(sign===1?gap(g.level,p.x+1,p.y):gap(g.level,p.x,p.y+1)){ // down there no light arrives
+        const f=c.createLinearGradient(0,6,0,62);f.addColorStop(0,'#01070b00');f.addColorStop(1,'#01070bf0');rect(-30,2,60,72,f)
       }
       c.restore()
     }
@@ -395,11 +417,9 @@ function buildFloor(g,bounds,edit,quick){
   }
   c.restore()
   if(!quick)puddles(g,bounds,list,lights)
-  for(const p of list){
-    const [x,y]=iso(p.x,p.y)
-    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,lamp(p))
-    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,lamp(p))
-  }
+  const {stands={},wrecks=[],table=[]}=edit?{}:props(g.level),low=new Set([...Object.values(stands).flat(),...wrecks,table].map(String))
+  for(const e of edges(g.level).sort((a,b)=>a.x+a.y-b.x-b.y))if(!stone.includes(at(g.level,e.x,e.y))||at(g.level,e.x,e.y)==='Y'||low.has(e.x+','+e.y))rim(e, // nothing of it is to be seen behind a block
+   lamp({...e,t:at(g.level,e.x,e.y)}))
   if(edit){
     for(let y=0;y<g.level.rows.length;y++)for(let x=0;x<g.level.rows[y].length;x++)
       diamond(...iso(x,y),59,'#5daacd12','#b2efff46',1)
@@ -1092,16 +1112,8 @@ function parcel(g,k,t){
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.3;oval(x-7,h-13,15,5,'#e6fbff');c.restore() // the glass over it
 }
 // ---- fans and wind. The fan sits in a block of the wall: from above one sees it turn and where it blows.
-const onto=(x,y,d,paint)=>{c.save();c.translate(x,y);c.transform(1,.5,-1,.5,0,0);c.rotate(d*Math.PI/2);paint();c.restore()} // lying on a level surface, one field is 60 wide, +x is ahead
-function blower(p,x,y,t){
-  onto(x,y-73,turned[p.t],()=>{
-    c.beginPath();c.roundRect(-25,-25,50,50,6);fill('#06141b');stroke('#8fa7ae',2.4)
-    c.beginPath();c.arc(0,0,21,0,tau);fill('#0b2630');stroke('#c8dbe0',2)
-    for(let i=0;i<5;i++){const a=i*tau/5+t*15;c.beginPath();c.moveTo(0,0);c.arc(0,0,19,a,a+.62);c.closePath();fill(i%2?'#9fc4cf':'#d7eef4')}
-    c.beginPath();c.arc(0,0,5,0,tau);fill('#e0a02c')
-    for(const u of [-1,1]){path([[31,u*21],[43,u*21-7*u],[31,u*7]]);fill('#e0a02c')} // painted on: this way it blows
-    path([[31,-9],[46,0],[31,9]]);fill('#ffd27a')
-  })
+function blower(p,x,y,t){ // rendered (luefter in werkzeug/spuren.py): collar, hood and grille, in it the rotor
+  part('luefter'+turned[p.t],x,y,.75);part('laeufer'+Math.floor(t*(quiet.matches?6:23)+p.x)%6,x,y,.75)
 }
 const fraction=n=>n-Math.floor(n),scatter=i=>fraction(sin(i*127.1)*43758.5)
 function gusts(g,t){
@@ -1197,15 +1209,15 @@ function berth(g,p,x,y,t){ // its place, with or without it
   if(!full)ghost(x,y-52,1.05,ask?.65+.3*sin(t*4):.4,t)
   const all=marks(g),i=all.indexOf(p.y*32+p.x);if(all.length>1&&i>=0)sign(...free(g,p),i,full,7.5)
 }
-// A hatch in the wall, open at the top so that both sides see what lies in it: Q is wide enough for the big core, R only for a key core.
+// A hatch through a wall, open at the top so that both sides see what lies in it: Q is wide enough for the big core, R only for a key core
+// (luke in werkzeug/spuren.py). Whatever lies in it lights it up from below.
 function flap(g,p,x,y,t){
-  const wide=p.t==='Q',k=p.y*32+p.x,key=g.flaps.has(k),big=g.core?.flap===k,near=Math.abs(g.player.x-p.x)+Math.abs(g.player.y-p.y)<1.6,r=wide?46:30,col=wide?'#ffab3d':yellow
-  for(const [dx,dy,m] of [[1,0,1],[0,1,-1]])if(!solid(g,p.x+dx,p.y+dy)){ // the opening in the face one can see
-    const w=wide?.38:.24,P=(u,h)=>[x+m*(30+60*u),y+15-30*u-h];path([P(-w,6),P(w,6),P(w,wide?62:50),P(-w,wide?62:50)]);fill('#02080bf0');stroke(col,3)
-  }
-  path([[x-r-7,y-73],[x,y-73-(r+7)/2],[x+r+7,y-73],[x,y-73+(r+7)/2]]);fill(wide?'#7a5312':'#4c5d64');stroke(col,2)
-  diamond(x,y-73,r,'#02080b','#0b1418',2)
-  c.save();path([[x-r,y-73],[x,y-73-r/2],[x+r,y-73],[x,y-73+r/2]]);c.clip();glow(x,y-66,r,r/2,col,key||big?.7:.22);c.restore()
+  const wide=p.t==='Q',k=p.y*32+p.x,key=g.flaps.has(k),big=g.core?.flap===k,near=Math.abs(g.player.x-p.x)+Math.abs(g.player.y-p.y)<1.6,r=wide?42:28,col=wide?'#ffab3d':yellow
+  const along=!solid(g,p.x+1,p.y)||!solid(g,p.x-1,p.y),name='luke'+(wide?'w':'s')+(along?'x':'y')
+  if(!loaded(name)){sprite('block',x,y,1,p.x*7+p.y*13);return}
+  part(name,x,y,.5)
+  c.save();path([[x-r-8,y-66],[x,y-66-(r+8)/2],[x+r+8,y-66],[x,y-66+(r+8)/2]]);c.clip();glow(x,y-52,r*1.25,r*.8,col,key||big?.75:.2);c.restore()
+  if(key||big)glow(x+(along?31:-31),y-30,26,30,col,.3)
   if(key){glow(x,y-88,50,44,yellow,.4);keycore(x,y-90,t,1.15)}
   else if(!big){const ask=near&&(wide&&wanted(g)||g.keys>0);wide&&(wanted(g)||!g.keys)?ghost(x,y-98,.78,ask?.65+.3*sin(t*4):.35,t):(c.save(),c.globalAlpha=ask?.75+.25*sin(t*4):.4,ring(x,y-80,15,true),ring(x,y-80,15,false),c.restore())}
 }
@@ -1376,8 +1388,8 @@ const wayside=[
   [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],...across(16,10,11,12,13),...across(17,10,11,12,13,15,16),[14,18],[16,19]],pile:[[12,16.6,40],[11,16.1,40],[11.5,16.6,78],[13,16.1,38]],cable:[18.4,17.6],rad:true,cans:[[6,18]]}],
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
   [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
-const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.links&&l.rows.join()===missions[11].rows.join()?{shop:[11.5,1.5],stands:{spule:across(1,3,6,9)}}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
-const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
+const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
+const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.cloth?['rohrtuch']:[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1750,15 +1762,7 @@ function breath(x,y,t){
   c.beginPath();c.arc(0,0,26,0,tau);fill(f);c.restore()
 }
 // Mission 16: somebody has tied a grey cloth round the tube.
-function cloth(x,y,t){
-  const h=y-PIPE*UP
-  path([[x-15,h-22],[x+13,h-9],[x+15,h+17],[x-14,h+5]]);const f=c.createLinearGradient(x,h-22,x,h+18);f.addColorStop(0,'#c3c8c5');f.addColorStop(.5,'#8f9895');f.addColorStop(1,'#535d5c');fill(f);stroke('#2c3433',1)
-  for(const u of [-8,-1,6])line([[x+u,h-17+u*.45],[x+u+1.5,h+9+u*.4]],'#5d676680',1.3)
-  const w=1.6*sin(t*1.1) // the knot and its two ends hang down
-  path([[x-3,h+9],[x-13+w,h+37],[x-4+w,h+40],[x+2,h+13]]);fill('#8b9491');stroke('#2c3433',.9)
-  path([[x+1,h+10],[x+7-w,h+32],[x+15-w,h+30],[x+6,h+9]]);fill('#a4adaa');stroke('#2c3433',.9)
-  c.beginPath();c.ellipse(x+1,h+9,7,5.5,.3,0,tau);fill('#b5bcb9');stroke('#2c3433',1)
-}
+function cloth(x,y){part('rohrtuch',x,y,PIPE-.1,1.6)} // werkzeug/spuren.py
 // Where it freezes: rime on the floor, thickest along the walls. The big core melts it for good, so its way stays visible as a dark wet
 // trail. What was pressed into the rime goes with it.
 function rime(g,{left,top,w,h},prints){
@@ -2020,6 +2024,8 @@ const near=[
 export class View {
   shot=null       // where the camera is headed: {x,y,scale} in the world
   following=false // it rides along with the thief
+  shadows=true    // the light of the drones on floor and walls
+  sharp=2         // at most so many pixels per point
   hands=0
   hold=null       // the moment of being caught, from app.js
   words={right:0,bottom:0,head:0} // what the text at the top left covers, and the bar
@@ -2030,9 +2036,13 @@ export class View {
   }
   resize(){
     this.width=innerWidth;this.height=innerHeight
-    this.dpr=Math.min(devicePixelRatio,2)
+    this.dpr=Math.min(devicePixelRatio,this.sharp)
     this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr
     if(this.game&&!this.following)this.fit()
+  }
+  effects({shadows,fog,wind,sharp}){ // how much the device manages, see takt.js
+    this.shadows=shadows;Object.assign(this.haze,{fixedQuality:true,quality:fog,calm:!wind})
+    if(sharp!==this.sharp){this.sharp=sharp;this.dpr=Math.min(devicePixelRatio,sharp);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr}
   }
   // Size at which one plays: about the same number of fields on every device.
   get natural(){return clamp(Math.sqrt(this.width*this.height)/1050,.56,1.25)}
@@ -2043,10 +2053,15 @@ export class View {
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
     this.floor=buildFloor(g,this.bounds,edit,quick)
+    const all=edges(g.level),rails=all.filter(e=>e.open) // what the light of the drones falls on: walls, and the posts of the rails
+    this.rims={walls:all.filter(e=>!e.open),posts:rails.flatMap(({x,y,sign,first,last})=>[...first?[-.48]:[],0,...last?[.48]:[]].map(u=>sign<0?[x-.52,y+u]:[x+u,y-.52]))}
     if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
     if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k).catch(()=>{}))
     for(const k of wants(props(g.level)))if(!images[k])load(k).catch(()=>{})
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
+    const map=g.level.rows.join('')
+    if(/[<>vu]/.test(map)&&!images.luefter0)[...turns('luefter',0,3),...turns('laeufer',0,5)].forEach(k=>load(k).catch(()=>{}))
+    if(/[QR]/.test(map)&&!images.lukewx)['lukewx','lukewy','lukesx','lukesy'].forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
     this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},mail:[],pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
@@ -2219,10 +2234,15 @@ export class View {
     const {left,top,w,h}=this.bounds
     // The backdrop is far away, so it hardly moves; the cables are close and move more than the level.
     const mx=W/2-this.x-(left+w/2)*this.scale,my=H/2-this.y-(top+h/2)*this.scale
-    if(this.back)this.back.style.transform='translate3d('+clamp(-mx*.09,-W*.07,W*.07).toFixed(1)+'px,'+clamp(-my*.09,-H*.07,H*.07).toFixed(1)+'px,0) scale(1.16)'
+    const shift=[clamp(-mx*.09,-W*.07,W*.07),clamp(-my*.09,-H*.07,H*.07)]
+    if(this.back)this.back.style.transform='translate3d('+shift[0].toFixed(1)+'px,'+shift[1].toFixed(1)+'px,0) scale(1.16)'
+    if(!this.edit&&!this.glory)deep(c,t,{W,H,shift,glow,still:quiet.matches},()=>{this.failed=true})
     c.save();const jolt=this.glory?shake(this.glory):0
     c.translate(this.x+jolt*sin(t*71),this.y+jolt*cos(t*59));c.scale(this.scale,this.scale)
     c.drawImage(this.floor,left,top,w,h)
+    const lights=this.edit||this.glory||!this.shadows?[]:[...g.player.t==='S'?[[g.player,1]]:[],...g.other?[[g.other.drone,.55]]:[]]
+    for(const [p,k] of lights)shine(c,g,p,k,this.rims,iso)
+    const onto=lights.map(([p,k])=>[p,p===g.player&&g.cloak?.15*k:k])
     wires(g,t,this.tell);if(goal(g.level)==='levers')lines(g,t)
     if(this.props.shop){ // warm light falls out of the pane
       const [x,y]=iso(this.props.shop[0]-.25,this.props.shop[1]+.65),k=this.lamp??1
@@ -2350,17 +2370,26 @@ export class View {
         const own=!this.edit&&this.loose.stands.get(p.y*32+p.x)
         if(own)stand(this,g,own.kind,own,p,x,y,t,dt)
         else if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
-        else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
+        else if('<>vu'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);blower(p,x,y,t)}
+        else if('QR'.includes(p.t))flap(g,p,x,y,t)
         else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)
         else if(p.t==='B'&&this.props.table&&p.x===this.props.table[0]&&p.y===this.props.table[1])model('tisch',p.x,p.y+.1,1.8,.3)
-        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
+        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
+        if(lights.length&&(stone.includes(p.t)&&p.t!=='Y'||'DPG'.includes(p.t)&&solid(g,p.x,p.y)))sides(c,g,p.x,p.y,[x,y],onto)
         if(this.props.fuse&&!this.edit&&p.x===this.props.fuse[0]&&p.y===this.props.fuse[1]){c.globalAlpha=1;failing(this.props.fuse,this.loose.fuse,g.unlocked,t)}
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
+    if(this.dark&&!this.edit){ // the light has failed: what comes after this shines in the dark
+      if(this.night?.g!==g)this.night=new Night(g,this.bounds)
+      const heads=[g.player,...o?[o]:[]].filter(p=>p.t==='S').map(p=>[p,poses.get(p)?.turn??0])
+      this.night.draw(c,this,heads,shining(g),t,this.glory)
+      const air=this.night.k1;this.haze.canvas.style.opacity=air?1-.93*air:''
+      if(air&&g.path.length){c.save();c.globalAlpha=.55*air;const pts=[g.player,...g.path].map(p=>iso(p.x,p.y));c.setLineDash([6,6]);line(pts,cyan,2);c.setLineDash([]);diamond(...pts.at(-1),42,null,cyan,1.6);c.restore()}
+    }else if(this.night){this.night=null;this.haze.canvas.style.opacity=''}
     if(this.props.sparks&&!this.edit)leaping(g,this.props.sparks,t)
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
@@ -2406,7 +2435,7 @@ export class View {
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
         const k=Math.min(1,...lit.map(([a,b])=>Math.max(.12,(Math.hypot(a-x-30*sign,(b-y)*1.5)-30)/90))) // whoever stands before a lamp keeps the own colours
-        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
+        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(1-(this.night?.k1||0))*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
       }
     }
     const missing=this.edit||!(g.switches.size||this.locked>t)||g.open?[]:g.objects.filter(p=>p.t==='A'&&!g.switches.has(p.y*32+p.x))
