@@ -19,8 +19,9 @@ import {send,where} from './flug.js'
 import {Takt,STEPS} from './takt.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
+import {failing,FAILS} from './dunkel.js'
 
-const V='2.45.0'
+const V='2.47.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -376,7 +377,7 @@ function setup(next,mission=level,brief=false){
   const run=next==='play'||next==='replay'
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
-  if(goal(level)||fresh(level)||level.gaze)loadMore()
+  if(goal(level)||fresh(level)||level.gaze||failing(level))loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   if(brief)queue.push(brief===true?()=>start():brief)
@@ -1338,6 +1339,8 @@ function update(){
   else if(!g.path.length&&(!push.length||holding()))walk()
   const cloaked=g.cloak
   step(g)
+  if(failing(level)&&g.tick===FAILS){sound('versiegen');sound('sinken',{volume:.9,rate:.7})}
+  if(failing(level)&&g.tick===FAILS+46)sound('klack',{rate:.7})
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
@@ -1482,6 +1485,7 @@ function ambience(running,dt){
   machines(running,pace,loud(near),loud(rolls),busy,running&&g.guards.some(b=>b.tie)&&!g.alarm)
   if(running&&!busy)creak()
 }
+const run=()=>mode==='play'||mode==='replay'
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
   const ms=now-last;last=now
@@ -1522,6 +1526,7 @@ function frame(now){
       while(acc>=1&&!modal&&!hold&&!glory){update();acc--} // on a slow device the cheering must not be skipped
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
+    view.dark=run()&&failing(level)
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
     beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.failed){view.failed=false;if(running)creak(true)}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}

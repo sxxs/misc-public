@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.45.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.47.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.45.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.47.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -171,6 +171,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The objective says "Zum Ausgang", never "Beide zum Ausgang": Vera denies the other one. That both have to be there is said by a message as soon as one stands there alone (asked for)
 - The light of a drone casts shadows (`licht.js`, asked for): a picture only, guards see neither better nor worse for it. It is worked out in fields and then tilted. The cones of the guards have to stay clearly readable in it, and under the cloak it nearly goes out
 - Life in the shaft (`schacht.js`, asked for): rare, far away, pale, never explained; a light passes or a lamp on the far wall fails together with a distant noise. Not in warm colours
+- The light fails in the first bonus level (`dunkel.js`, asked for): 1.4 s after the start, for the whole flight, back with the success. The surprise of mission 18 stays another one: there the room stays recognisable and the light hangs on the core. A picture only. What one needs shines by itself (`shining`: cores, gates, sockets, fans, exit, switches, lures), the wind is seen, where she has been stays faintly visible. Not more than two dips when it flickers. What is seen must not depend on the device: the coarse version lights the same fields (`dark` in `tests/touch.mjs`). `?dunkel` shows any level that way
 - Effects follow what a device manages (`takt.js`, asked for): measured while nothing is drawn (that is the clock of the device, an iPhone saving power shows 30 pictures a second and must lose nothing), while Vera talks and all through the flight. It only ever goes down, one step after the other (`STEPS`), is kept, and tries one step more after two weeks; if nothing helped everything comes back. Settings: automatic, all, few. `?takt` shows the numbers on a real device. A new expensive effect belongs into `STEPS`
 - The fog runs with the wind of the fans (`stir` in `haze.js`, a picture only). It never covers the signs on gates and sockets (`spare`), and over an open floor it is thinner than over the walls of a hall, or it outshines the whole map
 - What is to be seen in 14 to 16 (`props`): a hat that flies with the wind and lies still without it, a scarf that shows whether it blows, a pane that fogs in the rhythm of a breath without a fan, a cloth round the tube (rendered, `schaltuch` in `werkzeug/spuren.py`). None can be touched. `f14` and `f16` are said once in a lifetime (`remark` in `app.js`)

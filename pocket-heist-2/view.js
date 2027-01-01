@@ -3,6 +3,7 @@ import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
 import {shine,sides} from './licht.js'
 import {shaft as deep} from './schacht.js'
+import {Night,shining} from './dunkel.js'
 
 const images={}
 const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
@@ -2363,6 +2364,13 @@ export class View {
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
+    if(this.dark&&!this.edit){ // the light has failed: what comes after this shines in the dark
+      if(this.night?.g!==g)this.night=new Night(g,this.bounds)
+      const heads=[g.player,...o?[o]:[]].filter(p=>p.t==='S').map(p=>[p,poses.get(p)?.turn??0])
+      this.night.draw(c,this,heads,shining(g),t,this.glory)
+      const air=this.night.k1;this.haze.canvas.style.opacity=air?1-.93*air:''
+      if(air&&g.path.length){c.save();c.globalAlpha=.55*air;const pts=[g.player,...g.path].map(p=>iso(p.x,p.y));c.setLineDash([6,6]);line(pts,cyan,2);c.setLineDash([]);diamond(...pts.at(-1),42,null,cyan,1.6);c.restore()}
+    }else if(this.night){this.night=null;this.haze.canvas.style.opacity=''}
     if(this.props.sparks&&!this.edit)leaping(g,this.props.sparks,t)
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
@@ -2408,7 +2416,7 @@ export class View {
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
         const k=Math.min(1,...lit.map(([a,b])=>Math.max(.12,(Math.hypot(a-x-30*sign,(b-y)*1.5)-30)/90))) // whoever stands before a lamp keeps the own colours
-        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
+        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(1-(this.night?.k1||0))*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
       }
     }
     const missing=this.edit||!(g.switches.size||this.locked>t)||g.open?[]:g.objects.filter(p=>p.t==='A'&&!g.switches.has(p.y*32+p.x))

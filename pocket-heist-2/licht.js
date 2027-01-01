@@ -3,9 +3,9 @@
 import {at,solid,cloakTime,frozen} from './engine.js'
 
 const tau=Math.PI*2,R=5.2
-const LAMP=[[0,0],[.13,.05],[-.1,.1]] // a lamp is no point: three of them, and the shadows get softer the further away they fall
+export const LAMP=[[0,0],[.13,.05],[-.1,.1]] // a lamp is no point: three of them, and the shadows get softer the further away they fall
 // What can stand in her light within reach: whole fields, and round things like a guard or the post of a rail.
-function around(g,p,posts){
+export function around(g,p,posts){
   const boxes=[],rounds=[],X=Math.round(p.x),Y=Math.round(p.y),n=Math.ceil(R),dark=(x,y)=>{const t=at(g.level,x,y);return t!==' '&&!'YW'.includes(t)&&solid(g,x,y)}
   for(let y=Y-n;y<=Y+n;y++)for(let x=X-n;x<=X+n;x++) // only what turns a side towards her
     if((x!==X||y!==Y)&&Math.hypot(x-p.x,y-p.y)<R+.7&&dark(x,y)&&(x!==X&&!dark(x-Math.sign(x-X),y)||y!==Y&&!dark(x,y-Math.sign(y-Y))))boxes.push([x-.5,y-.5,x+.5,y+.5])
