@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.38.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.36.2)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.38.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.36.2). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -213,7 +213,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - What sounds in the place has the hall of the station around it (`hall` in `audio.js`, computed), the further away the more; panel, telephone and fanfares stay dry. Effects stand behind the music (`PLACE`), the air of the station has to be heard without listening for it (asked for)
 - "Shortly before the goal" means nobody can lose any more: `safe` in `stimmung.js` plays the way home in a copy of the game. Where a guard has to be waited for, or less than four seconds are left, this part does not come
 - The music has a leveler (`even` in `audio.js`, asked for: the high notes were much louder than the low ones). In flight it steps back by about 5 dB and opens only at the beginning and with the last core
-- Patrols are two pictures: the tracks (`kette<way>_<step>`) never turn, they run forwards and backwards with the way they have come, only the head (`kopf0` to `kopf47`) turns on them (`chassis`, `jerk` in `view.js`). Turning the whole box looked cheap
+- Patrols are two pictures: the tracks (`raupe<way>_<step>`) never turn, they run forwards and backwards with the way they have come (every third link carries a bright bar: what moves has to be coarse, or nobody sees it on a phone; `tracks` in `tests/touch.mjs`), only the head (`kopf0` to `kopf47`) turns on them (`chassis`, `jerk` in `view.js`). Turning the whole box looked cheap
 - The digits of the number gate are others in every attempt at a mission (`pin` before the first step, rules 12); a level somebody built keeps its own. Since rules 12 the way finding does not see the wind either
 - Safari on the iPad ends the full screen at every quick swipe down and no page can prevent it: the game pauses and offers the way back and the home screen. The save goes there as a code, see `save.js`
 - The save as a code (`save.js`, asked for): "Missionen", "Spielstand" shows it, copies it, makes a link and takes one in. Short enough to be typed (`STAND-7K3M-…`, with a check sign), it only ever adds. One bit per name in `kept`: only append, never reorder, a new film fills a free place in `early`. Old codes (`STAND.…`) still work

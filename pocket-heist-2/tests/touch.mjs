@@ -24,6 +24,18 @@ async function open(width=1180,height=820,won=0){
   const still=async()=>{for(let a=[0],b;;a=b){await page.waitForTimeout(250);b=(await see()).camera;if(b.every((v,i)=>Math.abs(v-a[i])<1))return}} // the camera has arrived
   return {page,touch,see,until,still,errors,picture:n=>folder&&page.screenshot({path:folder+'/'+n+'.png'})}
 }
+// The tracks of a patrol run while it drives and stand still while it stands: which of their pictures are drawn.
+async function tracks(){
+  const {page,until,errors}=await open()
+  await page.evaluate(()=>{const draw=CanvasRenderingContext2D.prototype.drawImage;window.seen=new Set;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){const m=/raupe\d_\d+/.exec(i.src||'');if(m)window.seen.add(m[0]);return draw.call(this,i,...a)}})
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+  const drawn=(from,to)=>page.evaluate(([from,to])=>new Promise(done=>{const b=window.heist.game().guards.find(b=>b.length),all=120+42*b.length,at=()=>window.heist.game().tick%all
+    const look=()=>{const t=at();if(t<from||t>=to){if(window.on){window.on=false;return done([...window.seen])}window.seen.clear()}else window.on=true;requestAnimationFrame(look)};look()}),[from,to])
+  const n=await page.evaluate(()=>68+42*window.heist.game().guards.find(b=>b.length).length)
+  const runs=await drawn(20,n-20),rests=await drawn(n+10,n+45)
+  assert(runs.length>=8,'the tracks run: '+runs);assert.equal(rests.length,1,'and stand: '+rests)
+  assert.deepEqual(errors,[]);await page.context().close();console.log('tracks ok')
+}
 async function play(){
   const {page,touch,see,until,still,errors,picture}=await open()
   await page.tap('[data-id=start]')
@@ -986,5 +998,5 @@ async function skipper(){
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('skipper ok')
 }
-await Promise.all([skipper,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([tracks,skipper,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
