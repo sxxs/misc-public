@@ -1,0 +1,20 @@
+# Do the words of the internal level overview still belong to the maps? See pocket-heist-2/werkzeug/uebersicht/LIESMICH.md.
+name: Einheit Eins, Levelübersicht
+on:
+  pull_request:
+    paths: ['pocket-heist-2/**']
+  push:
+    branches: [main]
+    paths: ['pocket-heist-2/**']
+permissions:
+  contents: read
+jobs:
+  texte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pocket-heist-2/tests/uebersicht.mjs
