@@ -535,8 +535,8 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
     // One alone at the exit, then both.
-    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/fehlt noch die andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
-    await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:15,y:1})});await page.tap('[data-id=swap]');await tap(14,1)
+    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:20,y:12})});await tap(20,13);await page.waitForFunction(()=>/fehlt noch die andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
+    await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:20,y:12})});await page.tap('[data-id=swap]');await tap(20,13)
     const past=t=>page.waitForFunction(t=>window.heist().glory>t||document.querySelector('dialog[open] [data-id=retry]'),t,{timeout:60000}) // a slow machine may miss the cheering, then the tap must not hit the dialog
     await past(.6);await picture('jubel'+w);await past(1);await page.touchscreen.tap(w/2,6);await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});await page.waitForTimeout(400);await picture('ende'+w)
     assert(await game(()=>localStorage.getItem('heist2.won10')==='true'));assert.deepEqual(errors,[]);await page.context().close()

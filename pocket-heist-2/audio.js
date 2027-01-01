@@ -48,9 +48,9 @@ const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','k
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const inserts=['streu','suchlicht','zaehler','leer','versiegen','standby','blende','sinken']
 const more=[...inserts,'luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
-// The alarm: a layer of its own over the music, which steps back a little. To compare, by address: ?alarm=doedd (two low tones, a
-// rest, nothing else) and ?alarm=puls (a low pulse that opens).
-const ALARM=(k=>['doedd','puls'].includes(k)?k:'alt')(new URLSearchParams(globalThis.location?.search).get('alarm'))
+// The alarm: two low tones and a rest over the music, which steps back. To compare, by address: ?alarm=klingel, sirene, beides (the
+// same with a bell, a horn, both; werkzeug/sirene.py), ?alarm=alt (a layer of music, nobody heard it) and ?alarm=puls (a low pulse).
+const MIXED=['klingel','sirene','beides'],ALARM=(k=>[...MIXED,'alt','puls'].includes(k)?k:'doedd')(new URLSearchParams(globalThis.location?.search).get('alarm'))
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag',...ALARM==='alt'?['alarm']:[],'menue'],EDGE=.1
 const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
@@ -192,25 +192,25 @@ export function enable(v){
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],start:[.45,0,6000,0],brief:[.36,0,1800,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.36,0,1800,0]}
-let state='',calm=0
-// Seen: the layer of the alarm says it, at once. A sound of its own before it was heard as a second alarm. It is only needed where the music is turned off.
+let state='',calm=0,hit=0 // hit: when they saw her
+// Seen: the alarm says it, at once (call). A sound of its own before it was heard as a second alarm. It is only needed where the music is turned off.
 export const alarmed=again=>{if(!parts||tunes.gain.value<.06)sound(again?'warnung':'alarm')}
 let lid,horn
 const beat=(t,n=1)=>line+Math.ceil((t-line)/BEAT*n)*BEAT/n
 // "Dödd-dödd": twice the note d, low and blunt, in the beat of the music. Two beats long, the second one is silent. The harmonics up to
 // 1200 Hz are what the small loudspeaker of a phone can play.
 function tones(){
-  const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(2*BEAT*sr),sr),x=b.getChannelData(0),long=.2
+  const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round((2*BEAT+2*EDGE)*sr),sr),x=b.getChannelData(0),long=.2
   for(const at of [0,BEAT/2])for(let i=0;i<long*sr;i++){
     const t=i/sr,e=Math.min(1,t/.006,(long-t)/.03)
     let y=0;for(let n=1;n<9;n++)y+=Math.sin(2*Math.PI*146.83*n*t)*(n%2?1:.45)/n**.8
-    x[Math.round(at*sr)+i]=Math.tanh(y*.9)*e
+    x[Math.round((EDGE+at)*sr)+i]=Math.tanh(y*.9)*e
   }
   return b
 }
 function call(yes){
-  if(!horn){if(!yes)return;horn={g:gain(.34,tunes),b:tones()}}
-  if(yes&&!horn.s){const s=horn.s=ctx.createBufferSource();s.buffer=horn.b;s.loop=true;s.connect(horn.g);s.start(horn.at=beat(ctx.currentTime+.02,2))}
+  if(!horn){if(!yes)return;const b=ready('ruf');horn={g:gain(b?.65:.34,tunes),b:b||tones()}}
+  if(yes&&!horn.s){const s=horn.s=ctx.createBufferSource();s.buffer=horn.b;s.loop=true;s.loopStart=EDGE;s.loopEnd=horn.b.duration-EDGE;s.connect(horn.g);s.start(horn.at=beat(ctx.currentTime+.01,8),EDGE)} // an eighth of a beat at most: she is caught after .3 s
   else if(!yes&&horn.s){horn.s.stop(horn.at+Math.ceil(Math.max(0,ctx.currentTime-horn.at)/BEAT)*BEAT);horn.s=null} // never in the middle of a pair
 }
 function pulse(yes){ // the reserve: a low pulse behind a lid that opens
@@ -221,6 +221,7 @@ function pulse(yes){ // the reserve: a low pulse behind a lid that opens
   else if(!yes&&lid.s){aim(lid.g.gain,0,.07);lid.s.stop(ctx.currentTime+.6);lid.s=null}
 }
 if(ALARM==='puls')fetchSound('puls','musik/puls.mp3')
+if(MIXED.includes(ALARM))fetchSound('ruf','musik/alarm-'+ALARM+'.mp3')
 // Some missions have a piece of their own (partitur.js). It takes the place of the bed and the drums. Only one is kept: it is large.
 const chapter=player({ctx,out:score,even,get:f=>ready('stueck/'+f)})
 // What belongs to one piece alone is let go with it, what several use stays.
@@ -251,26 +252,29 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   const mine=!!own&&broken!==own.piece,k={start:.8,brief:.5,play:1,end:.8,glory:1,rest:.5}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
-  const danger=scene==='play'&&now<calm,duck=ALARM==='puls'?.3:.72
+  const danger=scene==='play'&&now<calm
+  if(!danger)hit=now
+  // Who flies straight into the light is caught after a third of a second: the layer has to stand out from its very first moment.
+  const first=ALARM!=='puls'&&danger&&now<hit+.9,duck=ALARM==='puls'?.3:first?.4:.72
   if(ALARM==='puls')pulse(danger)
-  if(ALARM==='doedd')call(danger)
+  if(ALARM==='doedd'||MIXED.includes(ALARM))call(danger)
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
-    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),danger?.1:low?2.2:.5,line)
+    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),first?.03:danger?.1:low?2.2:.5,line)
   }
   const late=scene==='start'&&mine&&!whole(own.piece) // on its way: the menu plays on until then
-  const next=scene+danger+cloak+open+mine+late
+  const next=scene+danger+first+cloak+open+mine+late
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
   if(mine)bed=drums=0
   if(late)home=scenes.menu[3]
-  aim(parts.grund.gain,danger?bed*duck:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
+  aim(parts.grund.gain,danger?bed*duck:bed,first?.03:danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*(ALARM==='puls'?0:ALARM==='alt'?1.2:1):drums,danger?.06:slow?back?2.2:.9:.35)
-  if(parts.alarm)aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
+  if(parts.alarm)aim(parts.alarm.gain,first?1.2:danger?.6:0,first?.015:danger?.3:.55)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
   state=next
 }
