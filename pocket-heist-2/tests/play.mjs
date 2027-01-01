@@ -14,7 +14,7 @@ globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 const paths=[
   [[0,5],[6,1],[8,8],[10,2]],
   [[6,10],[4,3],[3,1],[13,8],[13,2],[22,10]],
-  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[16,3]],
+  [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[23,0]],
   [[2,13],[3,1],[8,7],[13,1],[9,15]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
   [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[15,14]],
@@ -159,9 +159,10 @@ assert(route(old,4,0).some(p=>p.x===2&&p.y===0))
 assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
 assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
-{ // From the last core of the second mission it is long enough to the exit for the bright music, and nobody sees her there.
-  const g=create(missions[1]);for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
-  const r=route(Object.assign(g,{open:true,player:{...g.player,x:13,y:2}}),22,10);assert(r.length>=36,'way home '+r.length)
+// From the last core of the second and the third mission it is long enough to the exit for the bright music.
+for(const [i,x,y,ex,ey] of [[1,13,2,22,10],[2,16,10,23,0]]){
+  const g=create(missions[i]);for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
+  const r=route(Object.assign(g,{open:true,unlocked:true,player:{...g.player,x,y}}),ex,ey);assert(r.length>=36,i+' way home '+r.length)
 }
 { // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
   for(let phase=0;phase<600;phase+=7){

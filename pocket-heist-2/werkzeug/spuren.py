@@ -7,7 +7,7 @@ decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
 along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
-schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung, fach, huelse, stapel, wischer: what the rooms beside the ways home are for (missions 2 to 16).
+schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung, fach, huelse, stapel, wischer, tafel, bank: what the rooms beside the ways home are for (missions 2 to 16).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -456,5 +456,22 @@ def wischer(): # an arm on a foot that polishes the plate beside it: wischer0 to
             rund(S, (.16, .16, .16), M['PORZ'], 1, to=e); rohr(S, K, .085, M['PORZ'], e, r2=.07); rund(K, (.105,) * 3, M['DUNKEL'], 1, to=e); rohr(K, T, .062, M['PORZ'], e, r2=.05); rund(T, (.07,) * 3, M['DUNKEL'], 1, to=e)
             k = leer((x, y, h), (-.9 * u, 0, w if n < 8 else 0), e); rohr((0, 0, .02), (0, 0, .11), .06, M['EISEN'], k); rohr((0, 0, -.03), (0, 0, .03), .235, M['WAND'], k, seg=48); rohr((0, 0, -.10), (0, 0, -.03), .25, M['FILZ'], k, r2=.235, seg=48)
             draussen(); kamera(3.2, (0, 0, .6)); bild(f'{name}{n}')
+def tafel(): # an old board with flaps in a waiting hall, five fields wide, it looks along -y; view.js draws the flaps into its eight windows
+    neu(); M = stahl(); F = mat((.006, .009, .011), .1, .8)
+    for x in (-2.1, 2.1): kasten((x, 0, .05), (.34, .62, .10), M['DUNKEL']); rohr((x, 0, .1), (x, 0, 1.0), .075, M['EISEN'])
+    kasten((0, 0, 1.60), (4.7, .34, 1.42), M['WAND'], r=.04); kasten((0, 0, 2.34), (4.8, .42, .08), M['EISEN'], r=.015); kasten((0, 0, .87), (4.8, .42, .07), M['EISEN'], r=.015)
+    for i in range(4):
+        for j in range(2):
+            x = -1.65 + i * 1.1; z = 1.93 - j * .66; kasten((x, -.17, z), (.98, .02, .58), F, r=.01)
+            for k in (-.5, .5): kasten((x + k, -.185, z), (.03, .03, .60), M['EISEN'], r=.006)
+    for x in (-1.9, 0, 1.9): rohr((x, .05, 2.36), (x, .05, 2.50), .04, M['DUNKEL'])
+    draussen(); kamera(6.4, (0, 0, 1.3)); bild('tafel')
+def bank(): # a row of seats in a waiting hall, one field of it, back to back along x
+    neu(); M = stahl()
+    for x in (-.36, .36): kasten((x, 0, .03), (.07, .62, .06), M['DUNKEL'], r=.01); rohr((x, 0, .05), (x, 0, .34), .03, M['EISEN'])
+    kasten((0, 0, .34), (1.0, .10, .06), M['EISEN'], r=.01)
+    for s in (-1, 1):
+        for x in (-.25, .25): kasten((x, s * .21, .39), (.45, .34, .05), M['FILZ'], (-s * .06, 0, 0), .02); kasten((x, s * .045, .60), (.45, .045, .36), M['FILZ'], (s * .14, 0, 0), .02)
+    draussen(); kamera(2.4, (0, 0, .5)); bild('bank')
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

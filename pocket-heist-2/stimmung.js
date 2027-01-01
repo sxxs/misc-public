@@ -1,6 +1,6 @@
 // What the music of a mission has to know: which piece belongs to it, and how far the player has come. No drawing, no sound.
 import {action,at,cells,goal,harder,loose,number,route,step,warmed} from './engine.js'
-const PIECES={1:'flug',3:'maschinenraum',4:'maschinenraum',5:'maschinenraum',6:'glasfaser',7:'glasfaser',8:'zehen',9:'zehen',
+const PIECES={1:'flug',2:'flug',3:'maschinenraum',4:'maschinenraum',5:'maschinenraum',6:'glasfaser',7:'glasfaser',8:'zehen',9:'zehen',
   10:'gespraech',11:'gespraech',12:'gespraech',13:'schieflage',14:'schieflage',15:'klavier',16:'klavier',17:'m18',18:'m19',19:'m20'} // index of the mission
 export const piece=level=>PIECES[number(level)]
 const lever=(g,p)=>at(g.level,p.x,p.y)==='h'

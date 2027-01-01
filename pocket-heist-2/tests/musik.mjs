@@ -7,7 +7,7 @@ import {action,create,harder,missions,step} from '../engine.js'
 import {files,pieces} from '../partitur.js'
 import {mood,piece} from '../stimmung.js'
 missions.forEach((m,i)=>{
-  assert.equal(!!pieces[piece(m)],i===1||i>2&&i<20,m.name);if(harder[i])assert.equal(piece(harder[i]),piece(m))
+  assert.equal(!!pieces[piece(m)],i>0&&i<20,m.name);if(harder[i])assert.equal(piece(harder[i]),piece(m))
 })
 for(const k in pieces)for(const f of files(pieces[k]))assert(existsSync(new URL('../klang/musik/'+f+'.mp3',import.meta.url)),f)
 // In a level without guards all states come one after the other. A guard that looks along the way home: nobody is safe there.
