@@ -66,7 +66,7 @@ export class Briefing{
     if(n!==this.line&&n>=0){
       // Heard: a topic once its useful part is over, a talk when it comes to its last line.
       if(this.call&&id!=='t6d'&&n>=(/^t[1-5]/.test(id)?1:lines.length-1))note(id)
-      this.line=n;this.fresh=this.t>1;this.place=this.spot(lines[n].see)
+      this.line=n;this.fresh=this.t>1;this.place=this.view.shown(this.spot(lines[n].see))
       if(this.pane(lines[n].see))this.view.shop={s:.1,wait:0} // what happens behind the pane begins when she talks about it
     }
     if(n>=0&&this.t>lines[n].at+.7*((lines[n+1]?.at??time)-lines[n].at))this.heard.add(n)
