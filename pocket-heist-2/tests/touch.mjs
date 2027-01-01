@@ -47,12 +47,12 @@ async function tracks(){
 async function polish(){
   const {page,until,errors}=await open(1180,820,1);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-1]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
   const arm=(x,y)=>page.evaluate(k=>{const s=window.heist.view.loose.stands.get(k);return [s.up,s.clean]},y*32+x),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
-  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=8})
-  await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});await page.waitForTimeout(600);assert.equal((await arm(18,9))[0],0,'it polishes')
-  await to(18,10);await until(s=>s.player[0]===18&&s.player[1]===10,'on the plate');await page.waitForTimeout(700);const [up,clean]=await arm(18,9);assert(up===1&&clean<.1,'it makes room, the plate is dusty '+[up,clean])
-  await to(20,5);await until(s=>s.player[1]===5,'away');await page.waitForTimeout(1500);const [u,c]=await arm(18,9);assert(u===0&&c>clean,'it begins again '+[u,c])
-  await to(22,4);await until(s=>s.player[0]===22&&s.player[1]===4,'the last aisle');await page.waitForTimeout(400);assert.equal((await arm(21,7))[0],1,'the last one makes room early')
-  await to(22,10);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('polish ok')
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=8;g.player.y=17})
+  await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});await page.waitForTimeout(600);assert.equal((await arm(9,18))[0],0,'it polishes')
+  await to(10,18);await until(s=>s.player[0]===10&&s.player[1]===18,'on the plate');await page.waitForTimeout(700);const [up,clean]=await arm(9,18);assert(up===1&&clean<.1,'it makes room, the plate is dusty '+[up,clean])
+  await to(5,20);await until(s=>s.player[0]===5,'away');await page.waitForTimeout(1500);const [u,c]=await arm(9,18);assert(u===0&&c>clean,'it begins again '+[u,c])
+  await to(4,22);await until(s=>s.player[0]===4&&s.player[1]===22,'the last aisle');await page.waitForTimeout(400);assert.equal((await arm(7,21))[0],1,'the last one makes room early')
+  await to(10,22);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('polish ok')
 }
 // Mission 3: the board in the waiting hall shows arrows in all directions, and the way only when she is nearly there.
 async function board(){
@@ -73,15 +73,15 @@ async function board(){
 async function queue(){
   const {page,see,until,still,errors,picture}=await open(1180,820,6),game=f=>page.evaluate(f)
   await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
-  await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);for(let k=0;g.taken.size<g.total;k++)g.taken.add(5000+k);g.player.x=13;g.player.y=14;g.path=[]})
+  await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);for(let k=0;g.taken.size<g.total;k++)g.taken.add(5000+k);g.player.x=14;g.player.y=13;g.path=[]})
   await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});await page.waitForTimeout(600)
   const at=async()=>(await see()).player.slice(0,2).join(),quiet=async()=>{for(let a='',b;;a=b){b=await at();if(a===b)return b;await page.waitForTimeout(250)}}
   const tap=async(x,y)=>{await page.evaluate(()=>window.heist.view.fit());await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p);await page.waitForTimeout(400);return quiet()} // the whole map, nothing covered
-  assert.equal(await tap(22,21),'14,14','as far as the first fork');assert.match(await page.textContent('#toast'),/selbst suchen/)
-  assert.equal(await tap(22,21),'14,14','no further');await picture('labyrinth')
-  assert.equal(await tap(16,18),'16,18','the wrong one');assert.equal(await tap(14,16),'14,16','back')
-  assert.equal(await tap(16,11),'16,11','the right one');assert.equal(await tap(22,21),'18,14','the second fork');assert.equal(await tap(22,21),'18,14');assert.equal(await tap(20,20),'20,20');assert.equal(await tap(18,15),'18,15')
-  assert.equal(await tap(18,14),'18,14');assert.equal(await tap(20,11),'20,11');assert.equal(await tap(22,18),'22,18');await game(()=>{window.heist.view.following=true});await still();await page.touchscreen.tap(...await game(()=>window.heist().where(22,22)));await page.waitForFunction(()=>window.heist.game().result==='win',null,{timeout:20000})
+  assert.equal(await tap(21,22),'14,14','as far as the first fork');assert.match(await page.textContent('#toast'),/selbst suchen/)
+  assert.equal(await tap(21,22),'14,14','no further');await picture('labyrinth')
+  assert.equal(await tap(18,16),'18,16','the wrong one');assert.equal(await tap(16,14),'16,14','back')
+  assert.equal(await tap(11,16),'11,16','the right one');assert.equal(await tap(21,22),'14,18','the second fork');assert.equal(await tap(21,22),'14,18');assert.equal(await tap(20,20),'20,20');assert.equal(await tap(15,18),'15,18')
+  assert.equal(await tap(14,18),'14,18');assert.equal(await tap(11,20),'11,20');assert.equal(await tap(18,22),'18,22');await game(()=>{window.heist.view.following=true});await still();await page.touchscreen.tap(...await game(()=>window.heist().where(22,22)));await page.waitForFunction(()=>window.heist.game().result==='win',null,{timeout:20000})
   assert.deepEqual(errors,[]);await page.context().close()
   const c=await open(1180,820,10);await c.page.tap('[data-id=start]');await c.until(s=>s.briefing,'briefing');await c.page.tap('[data-id=skip]');await c.until(s=>s.tick>0,'flies')
   const crane=()=>c.page.evaluate(()=>window.heist.view.loose.gantry.y),runs=()=>c.page.evaluate(()=>new Promise(done=>{const ys=[],t=setInterval(()=>{ys.push(window.heist.view.loose.gantry.y);if(ys.length>130){clearInterval(t);done(ys)}},100)}))
@@ -252,14 +252,14 @@ async function key(){
   await until(s=>s.tick>0,'mission runs')
   const tap=async(x,y)=>{await still();const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
-  await tap(9,2);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
-  await tap(9,3);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
+  await tap(2,9);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
+  await tap(3,9);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
   const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','brief','pause'].map(k=>box('[data-id='+k+']')))
   all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'buttons overlap')))
   await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
-  await tap(8,3);assert(!await button())
-  await touch('touchStart',[200,500]);await touch('touchMove',[215,507]);await touch('touchMove',[250,525]) // the stick: down right, over the socket
-  await until(s=>s.player[0]>=11,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
+  await tap(3,8);assert(!await button())
+  await touch('touchStart',[200,500]);await touch('touchMove',[185,507]);await touch('touchMove',[150,525]) // the stick: down left, over the socket
+  await until(s=>s.player[1]>=11,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
   assert.equal(await word(),'dabei','flying past changes nothing')
   assert.deepEqual(errors,[]);console.log('key ok')
 }

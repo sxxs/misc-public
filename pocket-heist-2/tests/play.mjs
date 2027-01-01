@@ -13,12 +13,12 @@ globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
 
 const paths=[
   [[0,5],[6,1],[8,8],[10,2]],
-  [[6,10],[4,3],[3,1],[13,8],[13,2],[22,10]],
+  [[10,6],[3,4],[1,3],[8,13],[2,13],[10,22]],
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[23,0]],
   [[2,13],[3,1],[8,7],[13,1],[9,15]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
   [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[9,8],[15,14]],
-  [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[22,22]],
+  [[2,9],[3,12,1],[7,1],[3,12,1],[3,9,1],[7,19],[7,20],[3,9,1],[3,12,1],[10,11],[12,0],[13,6],[22,22]],
   [[15,11],[16,11],[3,10,1],[17,9,1],[3,10,1],[2,3],[3,1],[3,2,1],[0,10],[3,2,1],[3,10,1],[17,9,1],[9,7]],
   [[1,1],[11,4],[12,9],[4,9,1],[15,16]],
   [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[15,19]]
@@ -125,7 +125,7 @@ for(const i in harder){
     assert.equal(limit(start(m,n)),40+6*n,m.name)
     const old=create(m,6);action(old,'mercy',n);assert.equal(limit(old),40+(m.cloak===false?0:6*n),m.name)
   }
-  const g=create(missions[6],6);action(g,'mercy',3);action(g,'rest',answering(missions[6])[0]);action(g,4,8)
+  const g=create(missions[6],6);action(g,'mercy',3);action(g,'rest',answering(missions[6])[0]);action(g,8,4)
   while(!g.result&&g.tick<900)step(g)
   replayed(g)
 }
@@ -160,17 +160,17 @@ assert(!route(wire,4,0).some(p=>p.x===2&&p.y===0))
 assert.equal(decode(encode({level:missions[0],moves:[[1,1,8]],ticks:9})).rules,1)
 assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
 // From the last core of the second and the third mission it is long enough to the exit for the bright music.
-for(const [i,x,y,ex,ey] of [[1,13,2,22,10],[2,16,10,23,0]]){
+for(const [i,x,y,ex,ey] of [[1,2,13,10,22],[2,16,10,23,0]]){
   const g=create(missions[i]);for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
   const r=route(Object.assign(g,{open:true,unlocked:true,player:{...g.player,x,y}}),ex,ey);assert(r.length>=36,i+' way home '+r.length)
 }
 { // The lure in the second mission is worth it: whoever used it walks past the guard, whatever it was doing.
   for(let phase=0;phase<600;phase+=7){
     const g=create(missions[1]),go=(x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g)}
-    Object.assign(g.player,{x:13,y:8});g.open=true;g.tick=phase
+    Object.assign(g.player,{x:8,y:13});g.open=true;g.tick=phase
     for(const o of g.objects)if(o.t==='A')g.switches.add(o.y*32+o.x)
-    go(12,9);for(let i=0;i<40;i++)step(g)
-    go(13,5);go(12,4);assert(!g.result,'seen in spite of the lure, start '+phase)
+    go(9,12);for(let i=0;i<40;i++)step(g)
+    go(5,13);go(4,12);assert(!g.result,'seen in spite of the lure, start '+phase)
   }
 }
 { // The fourth mission: straight to the core in the court never works. After the lure it does from the side, not straight on.
@@ -460,7 +460,7 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
 // Rules 10, trial levels 6 to 8: fans, panes that fog, the big core. Moves as above, 'S ! 10,7 10,5': looks until the way there and
 // back was free for a second, then goes.
 {
-  const [wind6,pane,big]=proben.slice(5,8).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},fly=g=>{for(let still=0;still<3&&!g.result;){step(g);still=g.path.length||g.other.path.length?0:still+1}}
+  const [wind6,pane,big]=proben.slice(5,8).map(p=>p.level),run=(g,n)=>{while(n-->0&&!g.result)step(g)},fly=g=>{for(let still=0;still<3&&!g.result&&!g.pinPrompt;){step(g);still=g.path.length||g.other.path.length?0:still+1}}
   const play=(level,way,{from=0,mercy=0,tap=60,swap=90,rest=[]}={})=>{
     const g=create(level);let who='S';if(mercy)action(g,'mercy',mercy);for(const n of rest)action(g,'rest',n);run(g,from)
     for(const m of way){
@@ -471,6 +471,7 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
       if(look)for(let n=0,k=0;n<10&&k<400;k++){n=dash(structuredClone(g))?n+1:0;run(g,6)}
       if(look){dash(g);continue}
       run(g,tap);assert(action(g,...use?['use',to[0][1]*32+to[0][0]]:to[0])!==false,level.name+' no way '+m);fly(g)
+      if(g.pinPrompt){run(g,tap);action(g,'pin',g.pin);run(g,tap);action(g,...to[0]);fly(g)} // the digits of the gate before the exit
     }
     run(g,60);return g
   }
@@ -484,10 +485,10 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   {const l={name:'Wind',rows:['.......','#.###.#','S.....<','.......','..*...E']},to=r=>route(create(l,r),5,2).length;assert.equal(to(11),7);assert.equal(to(12),5)} // since rules 12 she does not see the wind
   for(const l of [wind6,pane,big]){assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})).level,l)}
   const first=['S 3,9','S 2,10','S use 2,9','S 16,8','Z 6,2','Z 7,2','Z use 6,1']
-  win(wind6,[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 8,1','Z 8,1'],3)
+  win(wind6,[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 9,1','S 12,1','Z 12,1'],3)
   end(wind6,[...first,'S 10,7'],'2,5') // past the open door, all the way
   { // Mission 14 is the same map. In its harder version one has to be in the hall before the wind is shut off. Also while a guard sleeps.
-    const way=[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 8,1','Z 8,1'],m=missions[13],h=harder[13]
+    const way=[...first,'Z 2,7','Z use 2,9','S 10,5','S ! 10,7 10,5','Z use 2,9','S 2,7','S use 2,9','S 9,1','S 12,1','Z 12,1'],m=missions[13],h=harder[13]
     same(m,wind6)
     const hard=['S 3,9','S 2,10','S use 2,9','Z 6,2','Z 7,2','Z use 6,1','S 2,5','Z use 6,1','S 16,8',...way.slice(6)]
     win(m,way,3);win(h,hard,3);end(m,[...first,'S 10,7'],'2,5')
@@ -495,11 +496,11 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
     const all=[];possible(create(h),undefined,all);assert(all.length>10);all.forEach((s,i)=>i%16||assert(possible(create(h),[s]),h.name+' stuck'))
   }
   const both=['Z 4,10','Z 3,11','Z use 2,11'];same(missions[14],pane)
-  win(pane,[...both,'S 15,10','S 7,10','Z 2,2','Z 5,2','S use 2,11','Z use 2,1','Z 14,4','Z ! 14,2 14,4','Z 5,1','S use 2,11','Z use 2,1','Z 3,11','Z 15,11','S 15,11'],3)
+  win(pane,[...both,'S 15,10','S 7,10','Z 2,2','Z 5,2','S use 2,11','Z use 2,1','Z 14,4','Z ! 14,1','Z ! 14,4','Z 5,1','S use 2,11','Z use 2,1','Z 3,11','Z 15,11','S 15,11'],3)
   end(pane,['Z 4,10','Z 3,11','S 7,10'],'caught');end(pane,[...both,'Z 2,2','Z 14,2'],'6,4');end(pane,[...both,'S 7,10','Z 2,2','S use 2,11','Z 14,2'],'caught')
   { // Mission 15 with its guard asleep: still not by the obvious way.
     const m=missions[14],rest=answering(m);assert.equal(rest.length,1)
-    assert.equal(play(m,[...both,'S 15,10','S 7,10','Z 2,2','Z 5,2','S use 2,11','Z use 2,1','Z 14,4','Z ! 14,2 14,4','Z 5,1','S use 2,11','Z use 2,1','Z 3,11','Z 15,11','S 15,11'],{rest,mercy:3,from:7}).result,'win')
+    assert.equal(play(m,[...both,'S 15,10','S 7,10','Z 2,2','Z 5,2','S use 2,11','Z use 2,1','Z 14,4','Z ! 14,1','Z ! 14,4','Z 5,1','S use 2,11','Z use 2,1','Z 3,11','Z 15,11','S 15,11'],{rest,mercy:3,from:7}).result,'win')
     for(let from=0;from<1000;from+=83)assert.equal(play(m,['Z 4,10','Z 3,11','S 7,10'],{from,rest,mercy:3}).result,'caught')
   }
   const way8=['S use 12,1','S 7,4','Z 1,8','Z 2,1','S 7,14','Z 14,18']
@@ -609,20 +610,21 @@ function flown(help,level,set,from,ways,step_=29,n=58){
 }
 const field=(x,y)=>y*32+x,stops=(a,b,y,to)=>[[to],...Array.from({length:b-a+1},(_,i)=>[0,40,90,150].map(w=>[[a+i,y,w],to])).flat()]
 const strip=(y,a,b)=>Array.from({length:b-a+1},(_,i)=>[[a+i,y],[a+i,y-1]]).flat() // a corridor and the row of gates above it
+const flip=q=>q.map(e=>Array.isArray(e[0])?flip(e):[e[1],e[0],...e.slice(2)]) // a map laid the other way round
 const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
 { // The seventh: guards look through the gate that is open. Through its own arm nobody comes at any moment, crosswise always.
-  const m=missions[6],L=[9,3],R=[12,3]
+  const m=missions[6],L=[3,9],R=[3,12]
   for(const tired of [false,true]){
     const set=f=>g=>{g.open=true;g.plugged.add(field(...f));if(tired)asleep(m,g)}
-    assert.equal(flights(m,set(L),L,stops(4,7,7,[1,7])),0,'left arm, left gate');assert.equal(flights(m,set(L),[1,7],[[L]]),0,'back')
-    assert.equal(flights(m,set(R),R,stops(15,18,7,[20,7])),0,'right arm, right gate');assert.equal(flights(m,set(R),[20,7],[[R]]),0,'back')
-    assert.equal(flights(m,set(R),R,[[[1,7],R],[[0,7]]]),100,'crosswise to the left');assert.equal(flights(m,set(L),L,[[[20,7],L]]),100,'crosswise to the right')
-    const core=flights(m,set(R),R,[[[11,10],R]],7);assert(tired?core===100:core>60&&core<90,'the core at the bottom '+core)
+    assert.equal(flights(m,set(L),L,flip(stops(4,7,7,[1,7]))),0,'left arm, left gate');assert.equal(flights(m,set(L),[7,1],[[L]]),0,'back')
+    assert.equal(flights(m,set(R),R,flip(stops(15,18,7,[20,7]))),0,'right arm, right gate');assert.equal(flights(m,set(R),[7,20],[[R]]),0,'back')
+    assert.equal(flights(m,set(R),R,[[[7,1],R],[[7,0]]]),100,'crosswise to the left');assert.equal(flights(m,set(L),L,[[[7,20],L]]),100,'crosswise to the right')
+    const core=flights(m,set(R),R,[[[10,11],R]],7);assert(tired?core===100:core>60&&core<90,'the core at the bottom '+core)
   }
   // Trying out the sockets is not enough: without the light one time in or out would do, with it five.
   assert.equal(knot(m).least,1)
-  assert.deepEqual(knot(m,g=>[...g.plugged.has(field(...L))?strip(7,3,7):[],...g.plugged.has(field(...R))?strip(7,15,19):[]]),{least:5,states:8,stuck:0})
-  assert.equal(action(create(m),'use',field(2,3)),false)
+  assert.deepEqual(knot(m,g=>[...g.plugged.has(field(...L))?flip(strip(7,3,7)):[],...g.plugged.has(field(...R))?flip(strip(7,15,19)):[]]),{least:5,states:8,stuck:0})
+  assert.equal(action(create(m),'use',field(3,2)),false)
   // One charge in, the core fills it, the next one out: with a cloak one time in would be enough.
   assert.equal(m.cloak,false);assert.equal(harder[6].cloak,false)
 }
@@ -683,6 +685,12 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
       if(w==='glass'){for(let i=0;i<900&&misted(g,0)!==(c[0]==='blind');i++)wait(1);continue}
       if(w!==who){wait(pause);action(g,'swap');who=w}
       wait(pause);if(g.result)break
+      if(c[0]==='!'){ // in the back of a patrol: looks until the way to the socket and out of the light again was free for a second, then goes
+        const [u,v]=c.slice(2).map(q=>q.split(',').map(Number)),run=g=>{let i=0;do{step(g);i=g.path.length||g.other.path.length?0:i+1}while(i<3&&!g.result)}
+        const dash=g=>{action(g,'use',u[1]*32+u[0]);run(g);for(let i=0;i<pause&&!g.result;i++)step(g);action(g,...v);run(g);return !g.result&&!g.alarm&&!g.wary}
+        for(let n=0,k=0;n<10&&k<400;k++){n=dash(structuredClone(g))?n+1:0;wait(6)}
+        dash(g);continue
+      }
       const [x,y]=c.at(-1).split(',').map(Number)
       if((c[0]==='use'?action(g,'use',y*32+x):action(g,x,y))===false)return {...g,result:'no way'}
       for(let i=0;i<3&&!g.result;){wait(1);i=g.path.length||g.other.path.length?0:i+1}
@@ -691,9 +699,9 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   }
   const leads=[0,29,87,174,319,638],every=(m,plan,want,o={})=>{for(const lead of leads)for(const help of want==='win'?[0]:helped){const g=flown(m,plan,{...o,lead,help});assert(want==='win'?g.result==='win'&&g.alarm===0:g.result!=='win',m.name+' '+plan+' '+[lead,help,g.result])}}
   { // 18: gates need the core in a place, the glass needs the cold without it. No state without a way out.
-    const m=missions[17],over=['S use 1,9','glass blind','Z 18,4','S use 1,9'],home=['Z 17,7','S use 1,9','Z use 17,8','S 1,5','Z use 17,8','S use 2,4','Z 17,4','S use 2,4','glass blind','Z use 7,4','S use 1,0'],all=[]
+    const m=missions[17],over=['S use 1,9','glass blind','Z 18,4','S use 1,9'],home=['Z 17,7','S use 1,9','Z ! use 17,9 17,7','S 1,5','Z ! use 17,9 17,7','S use 2,4','Z 17,4','S use 2,4','glass blind','Z use 7,4','S use 1,0'],all=[]
     assert.equal(validate(m),undefined);assert(possible(create(m)));possible(create(m),null,all);assert(all.length>100)
-    for(const pause of [0,60,180])every(m,[...over,...home],'win',{pause})
+    for(const pause of [0,60,90])every(m,[...over,...home],'win',{pause}) // slow hands too: 1.5 seconds on the socket
     replayed(flown(m,[...over,...home]))
     for(const w of [['Z 18,4'],['S use 1,9','S use 1,0'],['S use 1,9','Z 5,2','S use 1,9','glass clear','Z 16,2'],[...over,'glass clear','Z 6,4']])every(m,w,'lost')
     const g=create(m);for(let i=0;i<400;i++)step(g);assert.equal(g.ice,0);assert(!misted(g,0))
@@ -749,21 +757,23 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
 { // The eleventh: three cores wake the empty guard, then two drones fly in turns, and both have to leave.
   const m=missions[10],E=[20,13]
   assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(create(m).total,5)
-  const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result)step(g);return ok}
+  const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result&&!g.pinPrompt)step(g);return ok}
   // Nobody passes it, and with less than three cores nothing happens.
   const g=create(m);assert.equal(route(g,16,8),null);assert.equal(action(g,...E),false);assert.equal(action(g,11,8),false)
   fly(g,'wake');assert.deepEqual([g.player.x,g.player.y],[10,8]);assert(g.events.includes('few')&&!g.other);action(g,'swap');assert(!g.other)
   // The whole mission with the way of a player: solve() finds the unseen ways of the one that flies, the other waits out of sight.
   const go=(...targets)=>{
-    const s={...create(m),guards:structuredClone(g.guards),awake:g.awake,tick:g.tick,taken:g.taken};Object.assign(s.player,{x:g.player.x,y:g.player.y})
+    const s={...create(m),guards:structuredClone(g.guards),awake:g.awake,unlocked:g.unlocked,tick:g.tick,taken:g.taken};Object.assign(s.player,{x:g.player.x,y:g.player.y})
     const way=solve(m,targets,24,s);assert(way,'no way to '+targets)
     for(const [t,...a] of way){while(g.tick<t&&!g.result)step(g);action(g,...a)}
     while(g.path.length&&!g.result)step(g)
     run(g,8);assert(!g.result||g.result==='win',g.result)
   }
-  go([3,4],[10,8]);assert.equal(g.taken.size,3);fly(g,'wake');assert(g.other&&g.events.includes('wake'));assert.deepEqual([g.other.drone.x,g.other.drone.y],[11,8])
+  // The sign hangs beside the start, the gate before the hall is far away: nothing says what it is for until then.
+  go([2,10],[3,4],[10,8]);assert(g.note&&!g.unlocked);assert.equal(g.taken.size,3);fly(g,'wake');assert(g.other&&g.events.includes('wake'));assert.deepEqual([g.other.drone.x,g.other.drone.y],[11,8])
   go([4,2],[17,13],[10,8]);assert.equal(g.taken.size,5);assert(g.other.ducked)
-  go([16,8],[16,5],E);assert(!g.result,'one alone does not win');assert(g.events.includes('apart'))
+  go([16,8],[16,5],[16,1]);fly(g,17,1);assert(g.pinPrompt);action(g,'pin',m.pin);assert(g.unlocked)
+  go(E);assert(!g.result,'one alone does not win');assert(g.events.includes('apart'))
   const first=g.player;action(g,'swap');assert.equal(g.other.drone,first);assert.deepEqual([g.player.x,g.player.y],[11,8])
   go([16,8],[16,5],E);assert.equal(g.result,'win')
   const p=decode(encode({level:m,moves:g.log,ticks:g.tick,rules:g.rules})),again=create(p.level,p.rules)
@@ -774,7 +784,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   const h=create(m);for(let i=0;i<3;i++)h.taken.add(2000+i);Object.assign(h.player,{x:10,y:8});fly(h,'wake');action(h,16,8);run(h,20);action(h,'swap');run(h,40)
   assert(Number.isInteger(h.other.drone.x)&&h.other.drone.y===8&&!h.other.path.length&&h.other.drone.x<14)
   // The core at the bottom right is never fetched there and back without a stop, the room at the exit is easy: there one learns to switch.
-  const straight=(from,awake,help,...way)=>{let n=0;for(let i=0;i<300;i++){const g=start(m,help);g.tick=1000+i*7;g.awake=awake;Object.assign(g.player,{x:from[0],y:from[1]});for(const to of way)fly(g,...to);if(!g.result||g.result==='win')n++}return n/3}
+  const straight=(from,awake,help,...way)=>{let n=0;for(let i=0;i<300;i++){const g=start(m,help);g.tick=1000+i*7;g.awake=awake;g.unlocked=true;Object.assign(g.player,{x:from[0],y:from[1]});for(const to of way)fly(g,...to);if(!g.result||g.result==='win')n++}return n/3}
   for(let y=0;y<14;y++)for(let x=0;x<8;x++)if('.S'.includes(m.rows[y][x])&&route(create(m),x,y)&&y>8){for(const help of helped){const n=straight([x,y],0,help,[17,13],[x,y]);assert(!n,'straight from '+[x,y]+' '+n)}}
   about(straight([16,8],1,0,E),45,85,'room at the exit')
   // A waiting drone is found when it stands in the light, but not when it had the time to duck.
