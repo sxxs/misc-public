@@ -435,8 +435,8 @@ export function draught(volume,pan){
   if(blast.p)aim(blast.p.pan,Math.max(-.7,Math.min(.7,pan||0)),.15)
 }
 let distant=0,last
-export function creak(){ // distant relays, motors and electronics
-  if(ctx.currentTime<distant)return
+export function creak(now){ // distant relays, motors and electronics. now: something failed out there
+  if(ctx.currentTime<distant&&!now)return
   if(distant){
     const all=[1,2,3,4,5,6].map(i=>'fern'+i).filter(k=>k!==last&&ready(k))
     last=all[Math.floor(Math.random()*all.length)]
