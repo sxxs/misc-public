@@ -1,7 +1,7 @@
 // Is there a way through a mission that never touches a cone of light, without the cloak,
 // with `spare` ticks before and after each moment? Searches fields and time together, returns the moves [tick,x,y] or null.
 // `g` may be a game that has already begun: the search starts from there and leaves it at the end of the way.
-import {resting,create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs} from '../engine.js'
+import {resting,create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs,shared} from '../engine.js'
 export function solve(level,targets,spare=24,g=create(level)){
   const grid=4,cache=new Map()
   const lit=(x,y,t)=>{
@@ -65,7 +65,7 @@ export function solve(level,targets,spare=24,g=create(level)){
     for(let p=found;p[2];p=p[2])leg.unshift([p[3],p[0],p[1]])
     if(use&&!b){const k=ty*32+tx;if(leg.length)leg.at(-1).splice(1,2,'use',k);else leg.push([t,'use',k]);if(!g.plugged.delete(k))g.plugged.add(k)}
     moves.push(...leg)
-    if(at(level,x,y)==='A'){g.switches.add(y*32+x);g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length}
+    if(at(level,x,y)==='A'){g.switches.add(y*32+x);g.open=shared(g).every(o=>g.switches.has(o.y*32+o.x))}
   }
   Object.assign(g.player,{x,y});g.tick=t
   return moves
