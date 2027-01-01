@@ -1328,6 +1328,8 @@ function home(g){
 // stands: what stands on a field instead of its block or crate (drawn by `stand`).
 // fuse: the lamp at this number gate flickers, and fails as soon as the gate opens, then, when she comes near, cabinet after cabinet, in the order of the list. Each
 // starts again when she passes. Only their own small lamps go out, never the room (that is the surprise of mission 18).
+// maze: [x0, y0, x1, y1]: between the turnstiles she does not find the way by herself (`lost` in app.js), two of them lead nowhere. still: those two stand
+// still, the others are still turning as if somebody had just gone through. Nobody says so.
 // sparks: [wire, coils]: when the wave of current has reached this wire it leaps from coil to coil, white (yellow would be a core).
 // rinse: fields between the brushes where she is sprayed.
 // wrecks: old guards that broke down for good, only those with tracks; they see nothing. pile: more of them on top [x,y,height], the first slides down.
@@ -1335,22 +1337,20 @@ function home(g){
 // obstacle, out of sight of every guard. Their lamp flickers when they open and goes out when they shut, the last one jams.
 // sweeper: the way of a flat cleaning machine that makes room whenever she comes up behind it, and so leads to the exit. A device: it is not
 // startled, has no face, its lamp is dull white (yellow would be a core), and it never disappears: at the end it stands at its post.
-// hook: the way of the hook the empty guard hung on. It goes ahead to the gantry crane, never behind her: it must not look as if it wants to grab.
-// mail: the way of the tube over the pigeonholes (`fach`) of the tube post. Each one she passes opens a lid and sends its capsule ahead through the tube
-// into the basket at the end. They are empty, and nobody takes them out.
-// gantry: [x, from, to]: the crane takes the container from the block at `from` as soon as the hook is there, rolls ahead of her down the hall and sets it on
-// the scale at `to` (`waage`), whose hand leaps. Nobody is there who wanted it weighed.
+// hook: the way of the hook the empty guard hung on. It goes ahead to the hall, never behind her: it must not look as if it wants to grab.
+// gantry: [x, from, to]: a crane that carries the same container from the block at `from` to the scale at `to` (`waage`) and back, for ever (asked for).
 const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
 const wayside=[
   ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
   [missions[4],{sparks:[[4,19],[[3,19],[4,20],[7,20],[10,20],[13,20]]],stands:{spule:[[3,19],...across(20,4,7,10,13)]}}],
   ...[missions[5],harder[5]].map(m=>[m,{stands:{buerste:washing},rinse:bay}]),
-  [missions[6],{stands:{kreuz:[[15,13],[17,14],[19,13]],gelaender:[[15,12],[15,14],[15,15],[15,16],[15,17],[17,11],[17,12],[17,13],[17,15],[17,16],[19,12],[19,14],[19,15],[19,16],[19,17]]}}],[harder[6],{stands:{kreuz:across(15,5,9,13,17),gelaender:[...across(14,6,14),...across(15,4,6,8,10,12,14,16,18,19),[10,16]]}}],
+  [missions[6],{maze:[14,11,22,21],still:[[15,16],[19,18]],stands:{kreuz:[[15,12],[15,16],[17,13],[19,12],[19,18],[21,15]],gelaender:[[15,13],[15,14],[15,15],[15,18],[16,15],[17,11],[17,12],[17,15],[17,16],[17,17],[17,18],[17,19],[19,13],[19,14],[19,15],[19,16],[19,17],[19,20],[20,17],[21,11],[21,12],[21,13],[21,14],[21,17],[21,18],[21,19],[21,20]]}}],
+  [harder[6],{maze:[11,15,21,23],still:[[16,16],[14,20]],stands:{kreuz:[[20,16],[16,16],[19,18],[20,20],[14,20],[17,22]],gelaender:[[19,16],[18,16],[17,16],[14,16],[17,17],[21,18],[20,18],[17,18],[16,18],[15,18],[14,18],[13,18],[19,20],[18,20],[17,20],[16,20],[15,20],[12,20],[15,21],[21,22],[20,22],[19,22],[18,22],[15,22],[14,22],[13,22],[12,22]]}}],
   [missions[7],{bulks:[[13,8,'x'],[9,9,'y'],[6,8,'x']]}],
   [missions[8],{sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]],stands:{schrauben:[[9,11],[10,13],[11,15]]}}],
   [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],...across(16,10,11,12,13),...across(17,10,11,12,13,15,16),[14,18],[16,19]],pile:[[12,16.6,40],[11,16.1,40],[11.5,16.6,78],[13,16.1,38]],cable:[18.4,17.6],rad:true,cans:[[6,18]]}],
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
-  [missions[10],{hook:[[11,8],[16,8],[16,1],[20,1],[20,2]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
+  [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
 const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
@@ -1438,18 +1438,18 @@ function rinsing(g,s,fields,t){ // three bursts from both sides, only while she 
   if(u>1.5&&u<3.2){const d=g.player,[p,q]=iso(d.x,d.y);for(let i=0;i<3;i++){const k=(u-1.6-i*.35)/.5;if(k<0||k>1)continue;const a=p+[-17,15,2][i],b=q-[46,58,30][i],r=15*Math.sin(k*Math.PI);line([[a-r,b],[a+r,b]],'#ffffff',1.8);line([[a,b-r],[a,b+r]],'#ffffff',1.8);glow(a,b,r+5,r+5,'#eafcff',.9)}}
 }
 const PITCH=Math.PI/24
-function turnstile(g,s,x,y,t,dt){ // it turns on for a while after she has gone through, and it was turning when she came in
+function turnstile(g,s,x,y,t,dt,still){ // it turns on for a while after she has gone through, and it was turning when she came in
   s.a??=0;s.v??=0
-  if(!s.seen&&beside(g,x,y,4.6)){s.seen=true;s.v=3.4}
+  if(!s.seen&&!still&&beside(g,x,y,5.5)){s.seen=true;s.v=3.4}
   for(const d of [g.player,g.other?.drone]){
     if(!d)continue
-    let q=d.x-x,r=d.y-y;if(at(g.level,x,y-1)==='.'&&at(g.level,x,y+1)==='.')[q,r]=[r,-q] // the way leads along x
+    let q=d.x-x,r=d.y-y;const along=Math.abs(r)>Math.abs(q);if(along)[q,r]=[r,-q];if(s.along!==along){s.along=along;s.last=undefined} // she passes along x
     if(Math.abs(Math.abs(q)-1)>.5||Math.abs(r)>.75)continue
     const way=s.last!==undefined?Math.sign(r-s.last):0;s.last=r
-    if(way){if(!s.push){s.push=true;s.clack=true}s.v=way*Math.sign(q)*5.2}
+    if(way){if(!s.push){s.push=true;s.clack=true}s.used=true;s.v=way*Math.sign(q)*5.2}
   }
   if(!beside(g,x,y,1.6)){s.push=false;s.last=undefined}
-  s.v*=Math.exp(-dt*(Math.abs(s.v)<.5?1.6:.75));if(Math.abs(s.v)<.06)s.v=0
+  s.v*=Math.exp(-dt*(Math.abs(s.v)<.5?1.6:.75));if(s.seen&&!s.used)s.v=Math.max(.7,s.v);else if(Math.abs(s.v)<.06)s.v=0
   s.a+=s.v*dt
   model('kreuz'+((Math.floor(s.a/PITCH)%12)+12)%12,x,y,2.4,.7)
 }
@@ -1510,40 +1510,45 @@ function tube(way,sent,t,dt,land){ // glass on the cabinets, and what rushes thr
   c.restore()
 }
 const eased=(u,d)=>u<=0?0:u>=d?1:.5-.5*Math.cos(Math.PI*u/d)
-function gantry([x,from,to],s,end,t,dt){ // end: when the hook has reached it
-  s.y??=from;s.up??=0
-  if(end===undefined)return
-  s.way??=(to-from)/2.9;const u=t-end,go=u-.7,put=go-s.way-.15
-  s.y=from+(to-from)*eased(go,s.way);s.up=.22*(eased(u-.2,.5)-eased(put,.45))
-  const v=(s.y-(s.was??s.y))/Math.max(dt,.001);s.was=s.y;s.lean=(s.lean||0)+(v*.03-(s.lean||0))*Math.min(1,dt*4)
-  if(put>.45&&!s.down){s.down=t;s.slam=true}
-  if(s.down)s.free=eased(t-s.down-.5,.8)
+// Its round, in seconds: up, over to the scale, down, weighed, up, back, down, a rest. Nobody is there who wants to know the weight. It waits for whoever
+// is in the way of a leg or of the load: nobody can be hurt by it.
+const ROUND=[.6,2.6,.5,1.9,.5,2.6,.5,1.1]
+function gantry(g,[x,from,to],s,t,dt){
+  s.u??=0;s.y??=from
+  let n=0,u=s.u;while(u>=ROUND[n]){u-=ROUND[n];n++}
+  const way=n===1?1:n===5?-1:0,near=[g.player,g.other?.drone].some(d=>d&&[-2,0,2].some(k=>Math.abs(d.x-x-k)<.8)&&(d.y-s.y)*way>-.6&&(d.y-s.y)*way<1.7)
+  s.pace=(s.pace??1)+((way&&near?0:1)-(s.pace??1))*Math.min(1,dt*7);if(s.pace<.02)s.pace=0
+  s.u=(s.u+dt*s.pace)%ROUND.reduce((a,b)=>a+b)
+  const k=eased(u,ROUND[n]),was=s.y
+  s.y=n===1?from+(to-from)*k:n===5?to+(from-to)*k:n>1&&n<5?to:from
+  s.up=.22*(n===0||n===4?k:n===1||n===5?1:n===2||n===6?1-k:0)
+  s.lean=(s.lean||0)+((s.y-was)/Math.max(dt,.001)*.03-(s.lean||0))*Math.min(1,dt*4)
+  const on=n===3;if(on!==!!s.on){s.on=on;s.turned=t;if(on)s.slam=true}
 }
 function rails([x,from,to]){
   for(const a of [x-2.02,x+2.02]){const p=iso(a,from-.95),q=iso(a,to+.95);line([p,q],'#05090b',8);line([[p[0],p[1]-2],[q[0],q[1]-2]],'#7c8a8e',2.6);for(const e of [p,q])oval(e[0],e[1]-2,7,5,'#27343a')}
 }
-function freight([x],s,end,t){ // the container, and the hook once it has come
-  const w=end===undefined?0:s.down?Math.exp(-(t-s.down)*.9)*.05*sin((t-s.down)*3.3):-s.lean+.012*sin(t*2.6)*(s.up>.2),[a,b]=above(x,s.y,3),k=.86+s.up
-  c.save();c.translate(a,b);c.rotate(s.down?0:w);c.translate(-a,-b);model('ladung',x,s.y,2.4,.7+k);c.restore()
-  if(end===undefined)return
-  const top=above(x,s.y,k+.99+(s.free||0)*.17)[1]+40
-  c.save();c.translate(a,b);c.rotate(w);c.translate(-a,-b);for(let v=top-100,i=0;v>b-4;v-=11,i++)link(a,v,i%2);c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
+function freight([x],s,t){ // the container on its hook
+  const w=s.up>.02?-s.lean+.012*sin(t*2.6)*s.up*4:0,[a,b]=above(x,s.y,3),k=.86+s.up
+  c.save();c.translate(a,b);c.rotate(w);c.translate(-a,-b);model('ladung',x,s.y,2.4,.7+k)
+  const top=above(x,s.y,k+.99)[1]+40;for(let v=top-100,i=0;v>b-4;v-=11,i++)link(a,v,i%2)
+  c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
 }
-function scale(g,s,x,y,down,t){ // the big hand jumps when the container lands, and trembles when she comes by; the small one stays where it is
+function scale(g,s,x,y,load,t){ // the big hand jumps when the container lands, falls back without it, and trembles when she comes by; the small one stays where it is
   model('waage',x,y,2.4,.9)
-  const [u,v0]=above(x,y,1.42),v=v0+4,d=down===undefined?-1:t-down,near=nudge(g,s,x,y,t,1.3)
-  const e=d<0?0:1-Math.exp(-d*2.1)*cos(d*9),hand=(w,l,ink,b)=>{const a=-Math.PI/2+w;line([[u-cos(a)*7,v-sin(a)*6],[u+cos(a)*l,v+sin(a)*l*.87]],ink,b)}
+  const [u,v0]=above(x,y,1.42),v=v0+4,d=load.turned===undefined?-1:t-load.turned,near=nudge(g,s,x,y,t,1.3)
+  const f=Math.exp(-d*2.4)*cos(d*9),e=d<0?0:load.on?1-f:Math.max(-.05,f),hand=(w,l,ink,b)=>{const a=-Math.PI/2+w;line([[u-cos(a)*7,v-sin(a)*6],[u+cos(a)*l,v+sin(a)*l*.87]],ink,b)}
   hand(1.1,19,'#6c6a60',2.2);hand(-2.27+3.3*e+.16*near*sin((t-(s.at||0))*21),29,'#10181b',3.2);oval(u,v,4,3.6,'#10181b')
 }
 function stand(view,g,kind,s,p,x,y,t,dt){
   if(kind==='schrank'){const all=view.props.stands.schrank,i=all.findIndex(([a,b])=>a===p.x&&b===p.y),f=view.loose.fuse;if(!i&&f.out!==undefined&&f.go===undefined&&beside(g,p.x,p.y,4.2))f.go=t;cabinet(g,s,p.x,p.y,t,f.go===undefined?undefined:t-f.go-.1-i*.17);if(s.bang){s.bang=false;view.kicked=p}}
-  else if(kind==='waage')scale(g,s,p.x,p.y,view.loose.gantry.down,t)
+  else if(kind==='waage')scale(g,s,p.x,p.y,view.loose.gantry,t)
   else if(kind==='spule')model('spule',p.x,p.y,2.4,.7)
   else if(kind==='buerste')brush(g,s,p.x,p.y,t,dt)
-  else if(kind==='gelaender')model('gelaender',p.x,p.y,2.4,.7,0,[-1,1].some(k=>at(g.level,p.x+k,p.y)==='B')) // turned in a queue that leads along x
+  else if(kind==='gelaender')model('gelaender',p.x,p.y,2.4,.7,0,(k=>k(1,0)>k(0,1))((a,b)=>(at(g.level,p.x+a,p.y+b)==='B')+(at(g.level,p.x-a,p.y-b)==='B'))) // turned where it leads along x
   else if(kind==='fach')pigeonholes(view,g,s,p.x,p.y,t)
   else if(kind==='korb'){const k=nudge(g,s,p.x,p.y,t),l=s.hit===undefined?0:Math.exp(-(t-s.hit)*7);c.save();c.translate(x,y);c.rotate(.02*k*sin(t*23)+.03*l*sin(t*50));c.translate(-x,-y);model('korb',p.x,p.y,2.4,.5,3*l);c.restore()}
-  else if(kind==='kreuz'){turnstile(g,s,p.x,p.y,t,dt);if(s.clack){s.clack=false;view.kicked=p}}
+  else if(kind==='kreuz'){turnstile(g,s,p.x,p.y,t,dt,view.props.still?.some(([a,b])=>a===p.x&&b===p.y));if(s.clack){s.clack=false;view.kicked=p}}
   else if(kind==='schrauben'){const k=nudge(g,s,p.x,p.y,t,1.4);sprite('crate',x,y,1,p.x);screws(p.x,p.y,k>.25?1:0);if(s.at===t)view.kicked=p}
 }
 function leaping(g,[[a,b],coils],t){ // the wave has run into the first coil: on from ball to ball, towards the exit
@@ -2225,9 +2230,9 @@ export class View {
       for(const [i,q] of (this.props.pile||[]).entries())items.push({t:'pile',i,x:q[0],y:q[1]})
       if(this.props.mail)items.push({t:'tube',x:40,y:40})
       if(this.props.cable)items.push({t:'cable',x:this.props.cable[0],y:this.props.cable[1]})
-      if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt)&&!(this.props.gantry&&this.loose.hook.end))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
+      if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
       if(this.props.gantry){
-        const q=this.props.gantry,s=this.loose.gantry;gantry(q,s,this.loose.hook.end,t,dt);if(s.slam){s.slam=false;this.slammed={x:q[0],y:q[2]}}
+        const q=this.props.gantry,s=this.loose.gantry;gantry(g,q,s,t,dt);if(s.slam){s.slam=false;this.slammed={x:q[0],y:q[2]}}
         items.push({t:'rails',x:0,y:0},{t:'leg',x:q[0]-2,y:s.y+.45},{t:'load',x:q[0],y:s.y+.05},{t:'span',x:q[0]+2,y:s.y+.45})
       }
     }
@@ -2258,7 +2263,7 @@ export class View {
       else if(p.t==='hook')hook(this.loose.hook,t)
       else if(p.t==='tube'){const q=this.props.mail,[a,b]=q.at(-1);tube(q,this.loose.mail,t,dt,()=>{this.kicked={x:a,y:b};this.loose.stands.get(b*32+a).hit=t})}
       else if(p.t==='rails')rails(this.props.gantry)
-      else if(p.t==='load'){if(show.some(hides(x,y-40)))c.globalAlpha=.42;freight(this.props.gantry,this.loose.gantry,this.loose.hook.end,t);c.globalAlpha=1}
+      else if(p.t==='load'){if(show.some(hides(x,y-40)))c.globalAlpha=.42;freight(this.props.gantry,this.loose.gantry,t);c.globalAlpha=1}
       else if(p.t==='leg'||p.t==='span'){
         const q=this.props.gantry[0],b=this.loose.gantry.y // seen through as soon as somebody is behind the bridge or a leg
         if(show.some(([u,v])=>{const [a,d]=iso(q,b),[e]=iso(q+1,b),[,f]=iso(q+1,b),k=(u-a)/(e-a);return p.t==='span'&&Math.abs(k)<2.4&&Math.abs(d+k*(f-d)-228-v+45)<50||hides(x,y)([u,v])}))c.globalAlpha=.42

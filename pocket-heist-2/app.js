@@ -1,5 +1,5 @@
 import icons from './lib/icons.js'
-import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing} from './engine.js'
+import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route} from './engine.js'
 import {View,ready,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
@@ -999,11 +999,25 @@ main.addEventListener('input',e=>{
   }
 })
 // -------------------------------------------------- hands on the picture
+// Between the turnstiles of mission 7 she does not find the way by herself: a tap on something far away leads to the next fork, and from a
+// fork nowhere. Only the hand knows this, the rules and the replays see ordinary orders.
+let mazed
+function maze(x,y){
+  const m=view.props.maze;if(!m||mode!=='play')return false
+  const inside=p=>p.x>=m[0]&&p.y>=m[1]&&p.x<=m[2]&&p.y<=m[3],start=g.path[0]||g.player,path=route(g,x,y)
+  if(!path||path.length<9||!path.some(inside))return false // what lies near is simply flown to
+  const fork=p=>inside(p)&&dirs.filter(([a,b])=>!solid(g,p.x+a,p.y+b)).length>2,stop=path.findIndex(p=>fork(p)&&(p.x!==start.x||p.y!==start.y))
+  if(!fork(start)&&(stop<0||stop===path.length-1))return false
+  if(mazed!==g||fork(start)){mazed=g;toast('Zwischen den Drehkreuzen musst du den Weg selbst suchen, Stück für Stück.')}
+  if(fork(start))return true
+  action(g,path[stop].x,path[stop].y);ride();return true
+}
 function move(x,y){
   const o=g.other?.drone
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
   else if(/[FOVMUKQR]/.test(at(level,x,y)))use(y*32+x)
+  else if(maze(x,y))return
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
     const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
