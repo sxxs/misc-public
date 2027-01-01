@@ -294,6 +294,8 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 /* The long explanation: a telephone. */
 .keys{position:fixed;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-58%);display:grid;grid-template-columns:repeat(3,84px);gap:8px;padding:14px;border-radius:16px;background:#08121ae8;border:1px solid #ffb45e55;box-shadow:0 18px 60px #000a}
 .keys button{display:grid;place-content:center;gap:1px;height:56px;padding:0;text-align:center}
+.pick.more{position:relative}.pick.more:after{content:'';position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;background:#ffb43c;box-shadow:0 0 8px #ffae32}
+.keys .fresh{border-color:#ffb43c;background:#4a3413;box-shadow:0 0 14px #ffae3244}.keys .fresh b{color:#ffe0a6}.keys .fresh small{color:#ffe7c4}
 .keys b{font:22px/1 Mono,monospace;color:#ffc98a}.keys small{font-size:11.5px;line-height:1.1;color:#b9cdd3}
 @media(max-width:590px),(max-height:560px){.keys{right:50%;top:74px;transform:translateX(50%);grid-template-columns:repeat(6,1fr);width:min(420px,calc(100vw - 24px));padding:8px;gap:5px}.keys button{height:48px;min-width:0}.keys small{font-size:10px}}
 [hidden]{display:none!important}

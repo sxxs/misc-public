@@ -3,6 +3,7 @@ import {number,harder,isGuard} from './engine.js'
 import zugabe from './zugabe.js'
 import {speak,hush,fetchVoice,voiceLevel} from './audio.js'
 import {read,store} from './share.js'
+import {piece,note} from './telefon.js'
 
 // Vera explains the mission while the camera looks at what she talks about.
 export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join(' ')
@@ -35,17 +36,18 @@ export class Briefing{
   // The long explanation is a telephone menu: useful things first, then the very beginning of everything.
   // It never ends by itself, whoever has heard enough hangs up.
   dial(key){
+    const first=!this.call
     this.call=true;this.asked=false
-    const has=t=>this.level.rows.some(r=>r.includes(t))
-    const second={12:'z',13:'l',14:'g',15:'p',16:'b'}[number(this.level)] // what is new there
-    const own=key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&this.level.cloak===false?'k':key==='5'&&this.level.backs?'r':key==='5'&&has('M')||key==='5'&&has('Q')?this.level.frost?'m':'n':''
-    this.say(key==='#'?'t0':key==='0'?'t6':'12345'.includes(key)?'t'+key+own:key==='c'?'c3':'t9')
+    if(!first&&key!=='#')note('t0') // whoever presses a key has understood the list
+    if(this.polls){note('t6d');return this.say('t6u')} // every answer is the right one
+    this.say(piece(key==='#'&&first?'k':key,this.level))
   }
+  get polls(){return this.set.id==='t6d'&&this.line>0} // she has asked and waits for any key
   say(id){
     hush()
     this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
     fetchVoice(id)
-    for(const next of ['t1','t1w','t2','t2z','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
+    for(const next of ['t1',piece('0',this.level),...id==='t6d'?['t6u']:[],'t1w','t2','t2z','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
   }
   step(dt){
     this.t+=dt
@@ -58,6 +60,8 @@ export class Briefing{
     let n=-1
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){
+      // Heard: a topic once its useful part is over, a talk when it comes to its last line.
+      if(this.call&&id!=='t6d'&&n>=(/^t[1-5]/.test(id)?1:lines.length-1))note(id)
       this.line=n;this.place=this.spot(lines[n].see)
       if(this.pane(lines[n].see))this.view.shop={s:.1,wait:0} // what happens behind the pane begins when she talks about it
     }
@@ -65,7 +69,9 @@ export class Briefing{
     // The camera goes close to what she talks about and keeps creeping nearer.
     if(n>=0)this.view.look(this.place,this.view.natural*(1.62+.05*Math.min(5,this.t-lines[n].at)))
     if(!this.call)return !this.offer&&this.t>=time+.25 // a question waits for its answer
-    if(/t[0-689]|c3/.test(id)&&this.t>time+(id==='t0'?9:.6)&&!(id==='t8'))this.say(id==='t0'&&!this.asked?(this.asked=true,'t8'):'t7')
+    const keys=/^t0/.test(id)||id==='t6d' // she waits for a key
+    if(id==='t6f')return false // this once she stays on the line and says nothing more
+    if(/t[0-69]|c3/.test(id)&&this.t>time+(keys?9:.6))this.say(keys&&!this.asked?(this.asked=true,'t8'):'t7')
     else if(id==='t7'&&this.t>time+13&&!this.asked){this.asked=true;this.say('t8')}
     return false
   }

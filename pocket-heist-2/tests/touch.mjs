@@ -428,7 +428,7 @@ async function phone(){ // after three failures: she asks once. Key 6 calls a gu
     await page.touchscreen.tap(w*.3,h*.35);await wait(200);assert((await see()).briefing,'a tap beside the buttons is no answer')
     if(w===844){await page.keyboard.press('6')} // straight from the question
     else{
-      await page.tap('[data-id="dial-#"]');await until(s=>/Ausführliche/.test(s.text),'her menu');await wait(400);assert(await page.isVisible('.keys .new[data-id=dial-6]'));assert.match(await page.textContent('[data-id=dial-6]'),/Wache/);await picture('taste'+w);assert(await clear(),'keys at '+w)
+      await page.tap('[data-id="dial-#"]');await until(s=>/Du kennst die Tasten/.test(s.text),'her short menu');await wait(400);assert(await page.isVisible('.keys .new[data-id=dial-6]'));assert.match(await page.textContent('[data-id=dial-6]'),/Wache/);await picture('taste'+w);assert(await clear(),'keys at '+w)
       await page.tap('[data-id=dial-6]')
     }
     await page.touchscreen.tap(w*.3,h*.35);await until(s=>/tutet/.test(s.text),'it rings');assert((await see()).briefing,'a second tap of a quick finger is too early');assert.equal(await resting(),0,'still awake');await picture('tutet'+w)
@@ -1112,11 +1112,30 @@ async function calls(){
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=restart]');await until(s=>s.tick<200&&s.tick>0,'again');await sign();await page.waitForFunction(()=>/\d · \d · \d/.test(document.querySelector('#toast').textContent))
     if(w===390){ // after a failure the same menu, and the telephone begins a new try
       await game(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await page.waitForTimeout(900)
-      await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Ausführliche/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+      await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
     }
     if(w===1180){await page.keyboard.press('v');assert(await page.isVisible('dialog .calls'),'key V')}
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('calls ok')
 }
-await Promise.all([tracks,polish,board,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+async function talks(){ // key 0 goes on with the story, and gold shows what is new
+  const all=['t6','t6b','t6c','t6d','t6e','t6f','t6g'],won=[0,3,6,9,11,15,20],line=(id,i)=>briefings.find(b=>b.id===id).lines.at(i).text
+  await Promise.all(all.map(async(id,i)=>{
+    const [w,h]=[[390,844],[1180,820],[320,568],[844,390]][i%4],{page,until,errors,picture}=await open(w,h,won[i])
+    const gold=()=>page.$$eval('.keys .fresh',l=>l.map(b=>b.dataset.id.slice(5))),kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('heist2.telefon')||'[]'))
+    await page.evaluate(l=>{localStorage.setItem('heist2.telefon',JSON.stringify(l));localStorage.setItem('heist2.zeichen','true');for(const k of ['kasten','suche','fest','liste','gesichter','richtung'])localStorage.setItem('heist2.'+k,'true')},i?['t0',...all.slice(0,i),'t3']:[])
+    await page.tap('[data-id=start]');await until(s=>s.briefing&&s.text,'briefing');await page.tap('[data-id="dial-#"]')
+    await until(s=>s.text===line(i?'t0k':'t0',0),'the menu, short for whoever knows it');assert((await gold()).includes('0'));await page.waitForTimeout(300);await picture('gold-'+id+'-'+w)
+    await page.tap('[data-id=dial-0]');await until(s=>s.text===line(id,0),'call '+id);assert(!(await kept()).includes(id),'not heard yet')
+    if(id==='t6d'){await page.waitForFunction(t=>window.heist().text===t,line(id,-1));await page.tap('[data-id=dial-3]');await until(s=>s.text===line('t6u',0),'every answer is right')}
+    else{await page.waitForFunction(id=>localStorage.getItem('heist2.telefon').includes('"'+id+'"'),id,{timeout:90000});await page.waitForTimeout(100)} // heard with its last line; on a slow machine that line may be gone before it was looked at
+    await picture('ruf-'+id+'-'+w);assert((await kept()).includes(id));assert(!(await gold()).includes('0'),'nothing new any more')
+    if(id==='t6f'){await page.waitForTimeout(7000);await until(s=>s.text===line(id,-1)&&s.briefing,'she stays on the line');assert(await page.evaluate(()=>window.heist().voice<.02),'and is silent')}
+    await page.tap('[data-id=dial-0]');await until(s=>s.text===line(id,0),'the last one again')
+    await page.tap('[data-id=skip]');await until(s=>!s.briefing,'hangs up')
+    if(w!==320){await page.tap('.vera-call',{force:true});await page.waitForSelector('dialog .calls');await picture('menue-'+id+'-'+w)}
+    assert.deepEqual(errors,[]);await page.context().close()
+  }));console.log('talks ok')
+}
+await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
