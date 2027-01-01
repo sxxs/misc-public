@@ -3,16 +3,16 @@
 // (height map), through drifting fog that the lamps, drones and cores light up
 // (light map) and that hovering robots push aside (wake map). The world below is
 // never read back, so the layer costs one pass and can simply be left out.
-import {at,ray,spread,trap,solid} from './engine.js'
+import {at,ray,spread,trap,solid,air,dirs} from './engine.js'
 
 const UNIT=16, PAD=3, LOW=-90, SPAN=220 // light map cells per tile, margin in tiles, heights in the map
 export const tall={'#':66,B:49,O:66,I:66,'=':66,'^':66,Y:66}
 const VERTEX='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
 const FRAGMENT=`precision highp float;
-uniform sampler2D height,light,wake,noise;
+uniform sampler2D height,light,wake,noise,wind;
 uniform vec2 size,origin,extent,grid;
 uniform vec3 cam;
-uniform float time,dense,lift;
+uniform float time,dense,lift,haste;
 vec2 cell(vec2 w){return vec2(w.x/120.+w.y/60.,w.y/60.-w.x/120.);}
 float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // Shafts of daylight fall from the upper right, like those in the backdrop.
@@ -51,9 +51,24 @@ void main(){
     float on=step(0.,min(min(m.x,m.y),min(1.-m.x,1.-m.y)));
     vec3 glow=texture2D(light,m).rgb*on;
     float clear=texture2D(wake,m).r*on;
+    // In a draught the fog is torn into long banks that run with the wind, and where it ends they pile up and rise.
+    vec3 blow=texture2D(wind,m).rgb*on;
+    vec2 dir=(blow.rg*255.-128.)/127.*on;
+    float wind_=smoothstep(.12,.7,length(dir))*step(0.,z);
+    float pale=0.;
+    if(wind_>0.){
+      dir=normalize(dir);
+      float along=dot(g,dir)-time*haste,across=dot(g,vec2(-dir.y,dir.x));
+      float c=texture2D(noise,vec2(along*.0625,across*.16+up*.0021)).r*.68+texture2D(noise,vec2(along*.1875,across*.43-up*.004)).g*.32;
+      float torn=smoothstep(.44,.66,c);
+      float lid=1.-smoothstep(62.,104.,up); // the halls are deep: only what stands above the front wall is seen
+      d=mix(d,(torn*2.6+.05)*lid,wind_);
+      pale=wind_*torn*lid;
+      d+=wind_*blow.b*(.4+1.2*torn)*lid;
+    }
     d*=1.-.86*clear*exp(-up/60.);
     float s=beam(g,z);
-    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)+vec3(.26,.56,.64)*s*1.15;
+    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)+vec3(.26,.56,.64)*s*1.15+vec3(.25,.42,.46)*pale;
     float t=exp(-d*dense*stepz*.0132);
     col+=through*(1.-t)*lit;
     through*=t;
@@ -73,6 +88,7 @@ void main(){
 }`
 
 export const lamp=p=>(p.x+p.y)%4===1&&!'*kMU'.includes(p.t) // on the wall behind this field; it would drown the glow of a core
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
 const iso=(x,y)=>[(x-y)*60,(x+y)*30],clampTo=(v,n)=>Math.max(0,Math.min(n-1,v))
 const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c}
 // Smooth tiling noise in two channels.
@@ -123,9 +139,9 @@ export class Haze{
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(prog,'p'),2,gl.FLOAT,false,0,0)
-    this.at=Object.fromEntries(['size','origin','extent','grid','cam','time','dense','lift'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+    this.at=Object.fromEntries(['size','origin','extent','grid','cam','time','dense','lift','haste'].map(k=>[k,gl.getUniformLocation(prog,k)]))
     this.tex={}
-    ;['height','light','wake','noise'].forEach((k,i)=>{
+    ;['height','light','wake','noise','wind'].forEach((k,i)=>{
       this.tex[k]=gl.createTexture()
       gl.uniform1i(gl.getUniformLocation(prog,k),i)
       gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.tex[k])
@@ -136,7 +152,7 @@ export class Haze{
     this.upload('noise',this.clouds??=clouds())
   }
   upload(k,source){
-    const gl=this.gl,i=['height','light','wake','noise'].indexOf(k)
+    const gl=this.gl,i=['height','light','wake','noise','wind'].indexOf(k)
     gl.activeTexture(gl.TEXTURE0+i)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
   }
@@ -150,6 +166,8 @@ export class Haze{
     this.grid=[cols,rows]
     this.lamps=this.fixed(g,cols,rows)
     this.light=sheet(cols*UNIT,rows*UNIT)
+    if(fresh||!this.wind||this.wind.width!==cols||this.wind.height!==rows){this.wind=sheet(cols,rows);this.blown=new Map()}
+    this.stirred=true
     if(fresh||!this.wake||this.wake.width!==cols*8||this.wake.height!==rows*8){
       this.wake=sheet(cols*8,rows*8)
       const x=this.wake.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cols*8,rows*8)
@@ -268,6 +286,25 @@ export class Haze{
     if(g.other)push(g.other.drone.x,g.other.drone.y,.8,.12)
     for(const b of g.guards)push(b.cx,b.cy,.8,.12)
   }
+  // One dot per field: where the wind goes (red, green, 128 is calm) and where it ends (blue). It sets in and dies down within half a second.
+  stir(dt){
+    const {draught,ends}=air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
+    for(const [k,d] of draught){const b=this.blown.get(k);if(!b||b.d!==d)this.blown.set(k,{d,a:0,end:0})}
+    let moved=this.stirred
+    for(const [k,b] of this.blown){
+      const to=draught.has(k)?1:0,end=stop.has(k)?1:0
+      if(b.a===to&&b.end===end)continue
+      const near=(v,w)=>Math.abs(w-v)<.01?w:v+(w-v)*Math.min(1,dt*5)
+      b.a=near(b.a,to);b.end=near(b.end,end);moved=true
+      if(!b.a&&!to)this.blown.delete(k)
+    }
+    if(!moved)return
+    this.stirred=false
+    const {width:w,height:h}=this.wind,x=this.wind.getContext('2d'),p=x.createImageData(w,h)
+    for(let i=0;i<w*h;i++)p.data.set([128,128,0,255],i*4)
+    for(const [k,{d,a,end}] of this.blown)p.data.set([128+127*a*dirs[d][0],128+127*a*dirs[d][1],255*a*end,255],((k>>5)+PAD)*w*4+(k%32+PAD)*4)
+    x.putImageData(p,0,0);this.upload('wind',this.wind)
+  }
   draw(view,t,dt){
     const gl=this.gl
     if(!gl||!this.light)return
@@ -278,13 +315,13 @@ export class Haze{
     if(this.quality<.24){this.canvas.style.display='none';return}
     const W=Math.round(view.width*this.quality),H=Math.round(view.height*this.quality)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
-    this.paint(t)
+    this.paint(t);this.stir(dt)
     this.upload('light',this.light);this.upload('wake',this.wake)
     const q=W/view.width,u=this.at,b=this.bounds
     gl.viewport(0,0,W,H)
     gl.uniform2f(u.size,W,H);gl.uniform2f(u.origin,b.left,b.top);gl.uniform2f(u.extent,b.w,b.h)
     gl.uniform2f(u.grid,...this.grid);gl.uniform3f(u.cam,view.x*q,view.y*q,view.scale*q)
-    gl.uniform1f(u.time,t%4000);gl.uniform1f(u.dense,view.edit?.42:1);gl.uniform1f(u.lift,1)
+    gl.uniform1f(u.time,t%4000);gl.uniform1f(u.dense,view.edit?.42:1);gl.uniform1f(u.lift,1);gl.uniform1f(u.haste,calm.matches?.8:3.2)
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
