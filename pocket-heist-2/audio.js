@@ -126,12 +126,13 @@ document.addEventListener('visibilitychange',()=>{
 export function sound(k,{volume=1,rate=1,pan=0}={}){
   if(k==='start'&&tail)stopImpact()
   if(!on||ctx.state!=='running'||volume<.02)return
-  if(k==='erwischt'&&paired){
+  if((k==='erwischt'||k==='kurz')&&paired){ // caught, or struck by the current
     caught=true
     stopCall()
     if(boom&&ready('verlust'))impact(volume,pan)
+    struck=k==='kurz'
     const lock='erwischt-'+pair
-    if(ready(lock)){k=lock;volume*=presence()}
+    if(!struck&&ready(lock)){k=lock;volume*=presence()}
   }
   if(!ready(k)){if(k==='click')load();return}
   playBuffer(k,volume,rate,pan)
@@ -230,7 +231,7 @@ function tones(){
 }
 // The pairs keep one source through brief gaps in sight.
 // At capture the lock takes over, including during the frozen picture.
-let caught=false,warning,tail,pair=calls[0] // pair: whose call sounds, the catch belongs to it
+let caught=false,struck=false,warning,tail,pair=calls[0] // pair: whose call sounds, the catch belongs to it
 // The dry latch and the loss share one attack. The stereo tail carries
 // its own space. Keep it on the effects slider even with music muted.
 function impact(volume,pan){
@@ -244,7 +245,7 @@ function stopImpact(){
   if(!tail)return
   aim(tail.bus.gain,0,.03)
   tail.s.stop(ctx.currentTime+.16)
-  tail=null
+  tail=null;struck=false
 }
 // Leave room for Vera while keeping the short warning audible over the radio.
 const presence=()=>Math.min(2,1/Math.sqrt(Math.max(.01,room.gain.value)))
@@ -319,7 +320,7 @@ const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 // own: {piece,state} of a mission with a piece of its own. It is fetched while the menu still plays.
 export function music(scene,alarm=0,cloak=false,open=true,own=null){
   title(scene==='title')
-  if(tail&&!(scene==='end'||scene==='play'&&caught&&alarm>0))stopImpact()
+  if(tail&&!(scene==='end'||scene==='play'&&(struck||caught&&alarm>0)))stopImpact()
   if(!parts)return
   if(own)fetchPiece(own.piece)
   const mine=!!own&&broken!==own.piece,k={start:.8,brief:.5,play:1,end:.8,glory:1,rest:.5}[scene]
