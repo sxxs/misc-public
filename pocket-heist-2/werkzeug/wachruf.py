@@ -22,6 +22,7 @@ def take(key):
     return np.frombuffer(raw, '<f4')
 
 bell, latch = take('rufglocke'), take('fangriegel')
+piston, gong, relay = take('anschlag'), take('wecker'), take('schuetz')
 
 def cut(x, at, speed, hi):
     y = band(np.interp((at+t*speed)*24000, np.arange(len(x)), x, right=0), 180, hi)
@@ -36,14 +37,11 @@ def phase(freq):
 def chime(f, modes):
     return sum(a*np.sin(tau*f*n*t)*env(0,r) for n,a,r in modes)
 
-# Rise of the scanning coil (semitones), speed of the clapper tape,
-# amount of real bell, amount of coil, length of the first syllable.
-voices = {'rost': (.58, .345, .74, .115, .142),
-          'stahl': (1.72, .416, .38, .225, .174),
-          'licht': (3.08, .553, .11, .33, .179)}
-
 def warning(name, answer):
-    rise, speed, grit, current, length = voices[name]
+    if name != 'rost':
+        return machine(name, answer)
+    # Keep the first worn bell exactly as auditioned.
+    rise, speed, grit, current, length = .58, .345, .74, .115, .142
     if answer:
         length *= .77
         rise *= .42
@@ -58,36 +56,51 @@ def warning(name, answer):
     whirr *= 1+.115*np.sin(tau*(22*t-4*t*t))
     ring = chime(8*D, [(1,.28,.093),(1.501,.15,.062),(2.36,.08,.026),(3.18,.06,.019)])
     metal = cut(bell, .189 if not answer else .662, speed, 3600)
-    if name == 'rost':
-        # The clapper buzzes within the first strike. The worn housing
-        # keeps a little ring after the coil has cut out.
-        ring += .145*np.sin(tau*D*10*t)*(1+.55*np.sin(tau*29*t))*env(.065,.067)
-        body *= 1+.115*np.sin(tau*32*t)
-    elif name == 'licht':
-        # A cleaner, glassy pickup at the same instant, no separate ping.
-        ring = .21*np.sin(2*wheel)*env(0,.071) + .13*np.sin(3*wheel)*env(0,.058)
-        whirr = np.sin(wheel+.24*np.sin(2*wheel))*(1+.07*np.sin(tau*26*t))
-        body *= .84
+    ring += .145*np.sin(tau*D*10*t)*(1+.55*np.sin(tau*29*t))*env(.065,.067)
+    body *= 1+.115*np.sin(tau*32*t)
     return (.48*body+current*whirr+grit*metal*env(.042,.119))*mouth + ring*(.74 if answer else 1)
 
+def machine(name, answer):
+    # Both domes strike with the armature. Use the actual partials of the
+    # large bell at 1313 Hz and the relay at 1054 Hz as tuning references.
+    flight = name == 'licht'
+    length = (.132 if flight else .186)*(.78 if answer else 1)
+    f = D*(6 if flight else 4)
+    cup = cut(gong, .468 if answer else .185, f/1313, 3800)
+    motor = cut(relay, 1.53 if answer else 1.29, (6 if flight else 4)*D/1054, 2600)
+    key = cut(relay, 1.052, .96 if flight else .75, 3200)
+    # The field pulls slightly sharp and settles, without a pitch sweep.
+    p = phase(D*(1+.064*env(0,.01)+.006*np.sin(tau*24*t)-.021*(1-env(length,.03))))
+    body = sum(a*np.sin(n*p)*env(length*.44,.027+.21/n) for n,a in
+               [(1,.44),(2,.26),(3,.31),(4,.17),(5,.12),(6,.09),(9,.052)])
+    mask = env(length,.022)
+    body *= 1+.08*np.sin(tau*28*t)
+    casing = chime(f, [(1,.15,.124),(1.008,.09,.078),(2.71,.075,.038)])
+    if flight:
+        # Smooth laminated core, with a bright edge as the magnet releases.
+        edge = cut(bell,.189 if not answer else .662,.278,3400)
+        # Shorter armature contact. The two sides of the thin housing
+        # ring out at slightly different frequencies around the same A.
+        air = chime(f, [(1,.125,.159),(.994,.11,.14),(1.335,.084,.085)])
+        return ((.68*body + .104*motor + .17*key)*mask + .48*casing + air +
+                .43*cup*env(.018,.056) + .36*edge*env(.017,.095))
+    return ((.87*body + .138*motor + .45*key)*mask + casing +
+            .58*cup*env(.026,.075))
+
 def capture(name):
-    # The same mechanism closes. Its field winds down to D in the time
-    # the picture freezes. No second impact in the tail.
-    rise, speed, grit, current, _ = voices[name]
-    strike = cut(latch,.753, speed-.005,4000)
-    p = phase(D*(.5+.18*env(.008,.046)+.7*env(0,.006)))
-    shell = chime(D, [(1,.31,.215),(2,.22,.155),(3,.19,.102),
-                      (4.013,.16,.17),(6.03,.12,.08),(8,.17,.052),(12.2,.09,.04)])
-    field = phase(2*D*(1+(.09+rise*.178)*env(.015,.05)))
-    coast = np.sin(field+.5*np.sin(field*2)*env(0,.13))+.33*np.sin(2*field)
-    if name == 'licht':
-        shell += .145*np.sin(2*field)*env(.025,.092)
-        strike *= .64
-    elif name == 'rost':
-        shell += .12*np.sin(tau*D*10*t)*env(0,.066)
-    return (1.26*strike + grit*.48*cut(bell,.66,speed,3000)*env(0,.07) + shell
-            + .51*(np.sin(p)+.42*np.sin(2*p))*env(.065,.083)
-            + .72*current*coast*env(.05,.074))
+    # The pin, the armature and the rubber stop make one contact. Leave
+    # the low impact intact and let the steel carry it on small speakers.
+    speed = {'rost':.34, 'stahl':.32, 'licht':.39}[name]
+    pin = cut(latch,.753,speed,4400)
+    stop = np.interp((.262+t*1.04)*24000, np.arange(len(piston)), piston, right=0)
+    stop = band(stop,39,1200)
+    stop /= np.max(abs(stop))
+    plate = cut(relay,1.052,.61,2600)
+    edge = cut(bell,.66,speed,3000) if name=='rost' else cut(gong,.185,.447 if name=='stahl' else .67,3300)
+    shell = chime(D, [(1,.16,.17),(2,.14,.088),(3.02,.16,.095),
+                      (4.013,.115,.114),(6.03,.095,.064),(8,.085,.038)])
+    impact = 1.02*stop*env(.092,.074) + .36*plate*env(.022,.067)
+    return impact + .86*pin + .18*edge*env(.008,.041) + shell
 
 def room(x, loop):
     ears = []
@@ -109,10 +122,11 @@ def rms(x):
 
 def render(name, x, loop):
     dry = room(x,loop)
-    target = .133 if loop else .148
-    size = N if loop else SR//4
-    level = rms(band(x[:size],400,6500))
-    y = .92*np.tanh(dry*target/level/.92)
+    if loop:
+        level = rms(band(x,400,6500))
+        y = .92*np.tanh(dry*.133/level/.92)
+    else:
+        y = .91*np.tanh(dry*1.38)
     if loop:
         y = np.pad(y, ((0,0),(EDGE,EDGE)), mode='wrap')
         out = 'musik/alarm-'
@@ -131,7 +145,7 @@ def render(name, x, loop):
           *[round(float(20*np.log10(rms(s))),1) for s in (phone[:SR//20],phone)])
 
 if __name__ == '__main__':
-    for name in voices:
+    for name in ('rost','stahl','licht'):
         pair = warning(name,False) + .89*np.roll(warning(name,True),BEAT//2)
         render(name,pair,True)
         render(name,capture(name),False)

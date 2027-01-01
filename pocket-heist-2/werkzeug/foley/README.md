@@ -1,6 +1,6 @@
 # Aufnahmen für Einheit Eins
 
-Alle 23 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+Alle 26 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
 
 ## Nutzungsbedingungen
 
@@ -62,3 +62,19 @@ OpenAI Sound (AudioGen, generate_audio), je drei Sekunden. Beide Aufnahmen sind 
 **fangriegel.flac**
 
 > Dry studio Foley, close mic. A heavy steel safety clasp on a mechanical arm snaps tightly shut in one quick movement. Sharp compact sprung click with a solid low cushioned clunk and a very short soft metallic resonance. Single action, silence after. No music, no ambience.
+
+## Riegel und Wachen · 01.01.2027 UTC
+
+OpenAI Sound (AudioGen, generate_audio), je 3,5 Sekunden. Die Arbeitskopien liegen in Mono mit 24 kHz und 16 Bit vor. Die Nutzungsbedingungen oben gelten auch für diese Aufnahmen.
+
+**anschlag.flac**
+
+> Dry isolated professional studio foley, tight close mic with extended low end. A massive steel piston hits a thick rubber stop mounted on a hollow iron vault door. One very solid, deep, muffled THUNK, with a short resonating metal body shudder immediately behind the impact. Real weight, not an explosion. After a second of silence, one more slightly different firm hit. No voices, music, background noise or reverb.
+
+**wecker.flac**
+
+> Authentic isolated close field recording of an old industrial electromechanical evacuation bell, a large domed steel gong resonating with a warm low ringing and the fast, rough, vibrating sound of the motor striker. One short half-second burst, let it ring, then a second brief burst and a clean natural decay. Dry recording in an acoustically dead studio. No other sounds, no voice, no music.
+
+**schuetz.flac**
+
+> Intimate dry studio foley recording, a large electromagnetic contactor snaps into place with a powerful short husky electric buzz for half a second, then instantly releases with a metallic click. Repeat once. Rich midrange, fine turbulent detail, chunky and precise. Silence around it. No voices, music or reverb.
