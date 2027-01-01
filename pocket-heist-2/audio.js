@@ -192,7 +192,7 @@ export function enable(v){
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],start:[.45,0,6000,0],brief:[.36,0,1800,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.36,0,1800,0]}
-let state='',calm=0
+let state='',calm=0,hit=0 // hit: when they saw her
 // Seen: the layer of the alarm says it, at once. A sound of its own before it was heard as a second alarm. It is only needed where the music is turned off.
 export const alarmed=again=>{if(!parts||tunes.gain.value<.06)sound(again?'warnung':'alarm')}
 let lid,horn
@@ -251,26 +251,29 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   const mine=!!own&&broken!==own.piece,k={start:.8,brief:.5,play:1,end:.8,glory:1,rest:.5}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
-  const danger=scene==='play'&&now<calm,duck=ALARM==='puls'?.3:.72
+  const danger=scene==='play'&&now<calm
+  if(!danger)hit=now
+  // Who flies straight into the light is caught after a third of a second: the layer has to stand out from its very first moment.
+  const first=ALARM==='alt'&&danger&&now<hit+.9,duck=ALARM==='puls'?.3:first?.4:.72
   if(ALARM==='puls')pulse(danger)
   if(ALARM==='doedd')call(danger)
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
-    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),danger?.1:low?2.2:.5,line)
+    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),first?.03:danger?.1:low?2.2:.5,line)
   }
   const late=scene==='start'&&mine&&!whole(own.piece) // on its way: the menu plays on until then
-  const next=scene+danger+cloak+open+mine+late
+  const next=scene+danger+first+cloak+open+mine+late
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
   if(mine)bed=drums=0
   if(late)home=scenes.menu[3]
-  aim(parts.grund.gain,danger?bed*duck:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
+  aim(parts.grund.gain,danger?bed*duck:bed,first?.03:danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*(ALARM==='puls'?0:ALARM==='alt'?1.2:1):drums,danger?.06:slow?back?2.2:.9:.35)
-  if(parts.alarm)aim(parts.alarm.gain,danger?.45:0,danger?.05:.55)
+  if(parts.alarm)aim(parts.alarm.gain,first?1.2:danger?.6:0,first?.015:danger?.3:.55)
   aim(veil.frequency,cloak&&scene==='play'?620:bright,cloak?.05:.3)
   state=next
 }
