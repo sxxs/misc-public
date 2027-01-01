@@ -662,7 +662,7 @@ function pad(g,p,x,y,time){
       const w=kind==='held'?26:19
       rect(x-w,y-38,2*w,kind==='each'?42:34,'#130d20');rect(x-w+1,y-37,2*w-2,kind==='each'?40:31,col+(kind==='held'&&!on?'38':'70'))
       if(on)glow(x,y-20,90,60,col,.9)
-      label(i>=0&&g.known.has(i)?g.pin[i]:on?g.pin:kind==='held'?'···':'?',x,y-12,on?22:26,'white')
+      label(i>=0&&g.known.has(i)?g.pin[i]:on?g.pin:kind==='held'?'···':g.blank?'– – –':'?',x,y-12,on?22:26,'white')
       if(i>=0)for(let n=0;n<3;n++)oval(x+(n-1)*10,y-3,3,3,n===i?'white':'#ffffff45')
     }
   }
