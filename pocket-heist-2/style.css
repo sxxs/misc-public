@@ -537,4 +537,4 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
   .wishes{grid-template-columns:1fr 1fr;gap:26px}.duo>.aside{grid-column:1/-1}
 }
 
-#takt{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;padding:3px 10px;border-radius:6px;background:#000b;color:#cfe;font:600 13px/1.4 ui-monospace,monospace;white-space:nowrap;pointer-events:none}
+#takt{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:99;padding:0 8px;border-radius:6px 6px 0 0;background:#000b;color:#cfe;font:600 11px/1.4 ui-monospace,monospace;white-space:nowrap;pointer-events:none}

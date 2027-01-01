@@ -1,12 +1,12 @@
-// The light fails shortly after the start: from then on only the lamp of the drone and the cones of the guards show the place, and what
-// shines by itself (cores, signs on gates and sockets, the exit). A trial, only with ?dunkel in the address. A picture only: rules and
-// replays know nothing of it, it hangs on the ticks and so is the same in a replay.
-// ?dunkel=einfach draws it cheaply. What can be seen has to be the same in both, or a weak device would change the puzzle: the cheap one
-// is a coarser picture, with the same lights and the same edges of the shadows.
+// The first bonus level: shortly after the start the light fails (asked for). From then on only the lamp of the drone and the cones of the
+// guards show the place, and what shines by itself (cores, signs on gates and sockets, fans, the exit). A picture only: rules and replays
+// know nothing of it, and it hangs on the ticks, so a replay shows the same. ?dunkel does it in every level, for trying.
+// Where a device goes without the shadows (takt.js), or with ?dunkel=einfach, the picture of the darkness is coarser. What can be seen has
+// to be the same in both, or a weak device would change the puzzle: the lit area is always worked out with its shadows.
 import {ray,spread} from './engine.js'
 import {around,outline,LAMP} from './licht.js'
 const wish=new URLSearchParams(location.search).get('dunkel')
-export const asked=wish!==null
+export const failing=l=>wish!==null||l.name==='Verweht'&&!!l.links
 export const FAILS=84 // the tick at which it begins
 const END=FAILS+76,tau=Math.PI*2,iso=(x,y)=>[(x-y)*60,(x+y)*30],calm=matchMedia('(prefers-reduced-motion:reduce)')
 const clamp=v=>Math.max(0,Math.min(1,v)),soft=u=>u*u*(3-2*u)
