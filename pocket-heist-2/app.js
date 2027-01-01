@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.36.2'
+const V='2.38.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -69,6 +69,7 @@ function radio(id,place){ // she says something without stopping the game, and w
   const text=briefingText(id),long=Math.max(texts.find(b=>b.id===id).time,2.5+text.length*.055)
   speak(id,0,true);toast('Vera: „'+text+'“',long*1000+900,'radio')
   talk=time+long;if(place)view.hint={...place,from:time,until:time+long+4}
+  mark()
 }
 // Whoever skips the briefing of a mission that is still to be won hears what has to be done while flying already: the lines
 // marked with `gist` that were not heard, one after the other, each with its place on the map. It holds nobody up.
@@ -89,13 +90,27 @@ const speaks=()=>mode==='play'&&!testing&&probe()<0
 const start=again=>{briefing=new Briefing(level,view,'',undefined,again&&told.level===level?told.id:'');briefing.again=!!again;told={level,id:briefing.set.id}}
 // Children tap all the time: a tap turns the page, only the button skips. The call with the guard ends with any tap.
 const leaf=()=>briefing.rings?begin():briefing.call||briefing.offer||briefing.next()||begin()
-function rebrief(){
-  if(!speaks()||briefing||hold||glory)return
-  if(modal==='end')return setup('play',level,'again')
+function rebrief(id){ // or one of her hints, told the same way
+  if(!speaks()&&!(id&&mode==='preview')||briefing||hold||glory)return
+  const go=()=>{if(!id)return start(true);briefing=new Briefing(level,view,id);briefing.again=briefing.short=true}
+  if(modal==='end'||lostBox)return lostBox=null,setup('play',level,go)
   if(modal)hide()
   input.stop();release();push=[];fingers.clear();toast('');gist=[];talk=0;tour=0;view.hint=null
-  start(true);hud()
+  go();hud()
 }
+// What she has said about this mission: the briefing and every hint that was given, each to be heard again. Before the first
+// hint the button leads straight to the briefing.
+let lostBox=null // the dialog after a failure, while this list stands in its place
+function again(){
+  const n=given()
+  if(!n.length)return rebrief()
+  if(briefing||hold||glory)return
+  const row=(id,k,text)=>'<button data-id="'+id+'" class="says">'+k+'<span>'+esc(text)+'</span></button>',was=modal,html=dialog.innerHTML
+  came=was==='pause'?()=>pause(paused):null;lostBox=was==='end'?()=>{modal='end';dialog.innerHTML=html}:null
+  show('said','Vera nochmal','<div class="stack">'+(mode==='play'?row('rebrief',eye,'Briefing'):'')+n.map((id,i)=>row('say-'+id,'<b>'+(i+1)+'</b>',briefingText(id))).join('')+'</div>')
+}
+const nochmal=()=>given().length?'Vera nochmal':'Briefing nochmal'
+const mark=()=>document.querySelectorAll('main [data-id=brief]').forEach(b=>{const n=given().length;n?b.dataset.n=n:delete b.dataset.n;b.ariaLabel=b.ariaLabel.replace(/(Briefing|Vera) nochmal/,nochmal());if(b.title)b.title=nochmal()})
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
 const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
 // Safari on the iPad ends the full screen at every quick swipe down, and no page can prevent it. From the home screen nothing does.
@@ -142,14 +157,14 @@ function hud(){
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
     preview&&probe()>=0?hops(probe()):
-    preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen'):
+    preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen')+(given().length?'<button data-id="brief" class="icon" title="Vera nochmal" aria-label="Vera nochmal">'+eye+'</button>':''):
     (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')+(speaks()?'<button data-id="brief" class="icon" title="Briefing nochmal" aria-label="Briefing nochmal">'+eye+'</button>':'')
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
     '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(/[FMQR]/.test(level.rows.join(''))?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(/[WZ]/.test(level.rows.join(''))?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'+(read('zwei',false)?'':' new')):'')
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
-  lenses();status();measure()
+  lenses();status();measure();mark()
 }
 const hops=n=>(n?btn('probe-'+(n-1),'chevron-left','Vorige Probe','Probe '+n):'')+(proben[n+1]?btn('probe-'+(n+1),'chevron-right','Nächste Probe','Probe '+(n+2)):'')
 function measure(){ // what the words at the top left cover: nothing one needs may lie there
@@ -252,7 +267,8 @@ function show(id,title,html,close=true){
 function dismiss(){ // another version may have been chosen in the list of missions: then its map is the one to be seen
   const list=modal==='missions',next=modal==='card'&&then
   if(modal==='settings'){hush();if(briefing)briefing.spoken=false} // she goes on where she was
-  const back=modal==='settings'&&came
+  const back=(modal==='settings'||modal==='said')&&came,end=modal==='said'&&lostBox
+  if(end){lostBox=null;return end()}
   hide()
   if(back)return back()
   if(next)next()
@@ -306,7 +322,7 @@ function setup(next,mission=level,brief=false){
   if(goal(level)||fresh(level)||level.gaze)loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
-  if(brief)queue.push(()=>start(brief==='again'))
+  if(brief)queue.push(brief===true?()=>start():brief)
   if(own)queue.push(offer)
   if(!following()&&run)view.follow(view.natural)
   hud()
@@ -391,17 +407,19 @@ function giveUp(){
 // after 90 more a second one that says nearly everything. t: that time, all: the whole time, known: what was there before.
 let stuck={level:null,t:0,all:0,known:new Set()}
 const tips=()=>{const n=number(level),id=bonus()>=0?'zp'+bonus():n<0?'':fitting('p'+n+'a',level).slice(0,-1);return {id,key:'tipp'+id.replace('p',''),given:id?read('tipp'+id.replace('p',''),0):0}}
+// Everything of it that she has said already, in the order of the mission.
+const given=()=>{const {id,given}=tips();return id?[id+'v',...[id+'a',id+'b'].slice(0,number(level)===15?0:given),...number(level)===15?TUBE:[id+'c',id+'d']].filter(k=>texts.some(b=>b.id===k)&&(/[ab]$/.test(k)&&number(level)!==15||read(k,false))):[]}
 function lost(){
   const now=['f'+[...g.plugged].sort()+'|'+g.keys+'|'+(g.other?.keys||0),'u'+!!g.unlocked,'n'+!!g.note,...(g.post||[]).map(k=>'p'+k.at),'v'+(porch===level),...g.guards.flatMap((b,i)=>b.tie?['b'+i]:[]),'w'+!!(g.awake&&g.empty),...[...g.taken].map(k=>'c'+k),...[...g.switches].map(k=>'a'+k),...[...g.found].map(k=>'k'+k)]
   stuck.t+=1/60;stuck.all+=1/60
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
-  if(stuck.t<90||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
+  if(stuck.t<patience()||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
   if(level.porch&&porch!==level){ // in the small room before the real one only the hint about it is of any use
     const id=tips().id+'v'
     if(texts.some(b=>b.id===id)&&!read(id,false)){store(id,true);stuck.t=0;radio(id,pointed(id))}
     return
   }
-  const more=further();if(more){const last=more.find(id=>!read(id,false));if(last){store(last,true);stuck.t=0;radio(last,pointed(last))}return}
+  const more=further();if(more){const next=more.find(id=>!read(id,false));if(next){store(next,true);stuck.t=0;radio(next,pointed(next))}return}
   const {id,key,given}=tips()
   if(!id)return
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
@@ -412,8 +430,17 @@ function lost(){
   store(key,given+1);stuck.t=0
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
+// Rohrpost was too hard for the smallest: there a hint comes sooner, in the small room and as soon as somebody was caught once.
+const patience=()=>number(level)===15&&(porch!==level||failed(15))?45:90
+// Five hints for its five steps, one after the other. What is done already is left out.
+const TUBE=['p15a','p15b','p15c','p15d','p15e']
+function posted(){
+  const end=level.tube.length-1,lies=k=>g.post.some(p=>p.at===k&&!p.moving)
+  if(g.keys&&g.player.x>8||g.other?.keys&&g.other.drone.x>8)return 4 // the key from the far end is taken
+  return !lies(end)?0:g.noise?.at===0?3:1
+}
 // The last part of a mission has a hint of its own: before it nobody knows what it speaks of, in it the others are of no use any more.
-const further=()=>number(level)===17&&g.found.size?['p17c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
+const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
 const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).lines[0].see)
 // What she says once in a lifetime about something that is to be seen.
 function remark(){
@@ -516,6 +543,7 @@ function begin(){
   }
   if(briefing)skipped(briefing)
   briefing?.stop();briefing=null
+  if(mode==='preview'){hud();view.fit();return}
   if(following()){hud();return}
   if(!newer())near()
   hud();sound('start')
@@ -793,7 +821,7 @@ function finish(){
     (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
-      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Briefing nochmal</span></button>':'')+
+      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>'+nochmal()+'</span></button>':'')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
       (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):bonus()>=0?btn('encore','arrow-left','Alle Zugaben','Alle Zugaben')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+'</div>':num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
@@ -804,8 +832,7 @@ function pause(fell=false){
   show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
-    (flies&&tips().given&&!(g.empty&&g.other&&number(level)===10)?btn('tip','lightbulb','Tipp von Vera','Tipp')+'<p class="said" id="tip" hidden></p>':'')+
-    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>Briefing nochmal</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
+    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>'+nochmal()+'</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
 }
 // ---- settings. How loud things are. Closed, they lead back to where one was, also into the pause.
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
@@ -835,15 +862,6 @@ dialog.addEventListener('input',e=>{
   if(k==='vera'&&!speaking())speak('0a',.25,true,2.5)
   if(k==='klang'&&performance.now()>quiet){quiet=performance.now()+450;sound('schalter')}
 })
-// The hints that were given can be heard again, the last one first.
-let turn=0
-function tip(){
-  const {id,given}=tips(),box=$('#tip'),k=box.hidden?turn=given-1:turn=(turn+1)%given
-  box.hidden=false;box.textContent='Vera: „'+briefingText(id+'ab'[k])+'“'
-  if(given>1)$('[data-id=tip] span').textContent=k?'Der erste Tipp':'Der zweite Tipp'
-  speak(id+'ab'[k],0,true)
-  const p=pointed(id+'ab'[k]);view.hint={...p,from:time,until:time+9}
-}
 document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.dataset.id
   if(!id&&e.target.closest('.vera')&&briefing&&!modal)leaf()
@@ -851,7 +869,7 @@ document.addEventListener('click',async e=>{
   // Whoever still taps from the cheering does not end up in the mission just won or in a replay: only the way on works at once.
   if(modal==='end'&&g.result==='win'&&performance.now()-ended<800&&!e.target.closest('.primary'))return
   unlock(id==='wake')
-  if(/^(settings|missions|replays|editor|help|pause|tip)$/.test(id))sound('auf')
+  if(/^(settings|missions|replays|editor|help|pause|brief)$/.test(id))sound('auf')
   else if(/^(close|home|leave|title)$/.test(id))sound('zu')
   else if(/^(mission|hard|norm|run)-/.test(id))sound('wahl')
   else if(!/^(wake|start|skip|dial-.|fassung-.+|test|retry|cloak|ok)$/.test(id))sound(id.startsWith('digit-')?'taste':'click')
@@ -865,6 +883,7 @@ document.addEventListener('click',async e=>{
   }
   if(id.startsWith('fassung-'))return toggle(+id.slice(8))
   if(id.startsWith('digit-'))return digit(id.slice(6))
+  if(id.startsWith('say-')){rebrief(id.slice(4));return}
   if(id.startsWith('zug-')){trying=false;giveUp();setup('preview',zugabe[+id.slice(4)].level);return}
   if(id.startsWith('probe-')){trying=true;const n=+id.slice(6);history.replaceState(null,'','?probe='+(n+1)+(window.heist?'&test':''));setup('preview',proben[n].level);return}
   if(id.startsWith('run-'))return openPayload(replays[+id.slice(4)])
@@ -904,7 +923,6 @@ document.addEventListener('click',async e=>{
     case 'title':setup('preview',suited(missions[reached()]));welcome(true);break
     case 'wake':$('#title').classList.remove('asleep');break
     case 'go':setup('preview',suited(missions[reached()]));play();break
-    case 'tip':tip();break
     case 'home':giveUp();setup('preview',mode==='edit'?missions[0]:level);break
     case 'leave':setup('preview',validate(level)?missions[0]:structuredClone(level));break
     case 'close':dismiss();break
@@ -919,7 +937,8 @@ document.addEventListener('click',async e=>{
     case 'fill':edited(editor.fill(),editor.loaded?'setzen':'weg');break
     case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
-    case 'brief':rebrief();break
+    case 'brief':again();break
+    case 'rebrief':rebrief();break
     case 'retry':play(true);break
     case 'restart':giveUp();mode==='replay'?setup('replay'):play(true);break
     case 'anew':porch=null;play(true);break
@@ -1447,7 +1466,7 @@ if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.le
 if(window.heist)window.heist.game=()=>g
 if(window.heist)window.heist.view=view
 if(window.heist)window.heist.act=(...a)=>action(g,...a)
-if(window.heist)window.heist.stuck=()=>stuck
+if(window.heist){window.heist.stuck=()=>stuck;window.heist.quiet=()=>{talk=0}}
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   if(goal(level)){g.bolt=true;g.result='win';finish();return}
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)

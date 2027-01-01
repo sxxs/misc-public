@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.36.2)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.38.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.36.2). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.38.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -180,6 +180,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - What stands between two `*` in `briefings.js` is a sound: it is shown and not spoken, `hear` says which one, rendered into the voice by `telefon` in `werkzeug/stimme.py`. `nods` is the moment the guard falls asleep
 - Harder versions (`harder`): missions 4 and 6 have one more guard, 7, 10, 12 and 14 a map of their own with a harder knot. They come when two of the last three new missions were won at the first try, by the switch on the tile of the mission or by the button after a success. What was chosen by hand stays, nothing changes the version after a failure. Briefing `h` and the index. Vera never says which version it is, the dialog and the list show it. Always look up a mission with `number(level)`, never with `missions.indexOf`
 - Whoever is stuck gets a hint over the radio (`stuck` in `app.js`): after 90 seconds without anything new, after 90 more a second one that says nearly everything (`p0a`, `p0b` and so on, `hp6a` for a harder map). They can be asked for again after a failure. A hint is one line under nine seconds, points at something and has to be true at every moment of the mission: it may depend on nothing but the mission
+- Every hint she gave stays (asked for): `again` in `app.js`, the button with her optic counts them and, once there is one, opens a list with the briefing and all hints of this mission, also in the pause, after a failure and before the start. A hint from the list is told like a briefing, the flight waits. `given` says which ones: a new kind of hint has to be named there. What she merely remarks (`f…`) is not in it
+- Rohrpost was too hard for the five-year-old (asked for): five hints, one for each step (`TUBE`, `posted`), what is done already is left out. They come after 45 seconds without anything new instead of 90, in the small room and once somebody was caught. Each says when it holds ("Klappert es rechts …"), because it can be heard again at any moment; `tests/play.mjs` flies exactly what they say
 - Children skip the briefing (asked for): whoever does, in a mission still to be won, hears the lines marked with `gist` in `briefings.js` that were not heard yet over the radio while flying (`skipped`, `essential` in `app.js`), at most ten seconds, each with its place marked. It holds nobody up and nothing says that somebody skipped. A tap on the picture turns to Vera's next sentence, only the button skips. The briefing can be seen again at any moment and the flight goes on where it was (`rebrief`): the button with her amber optic (`eye`, for whoever cannot read yet), in the pause and after a failure
 - On a phone the number of the mission stands before the cores and is that button (`lot`)
 - Replay and sharing stand small at the bottom after a mission, large only after levels somebody built

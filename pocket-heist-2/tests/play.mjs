@@ -381,6 +381,8 @@ f.undo(true);f.undo(true);f.undo(true);f.undo(true);assert.equal(f.level.rows[0]
   const lit=(g,x,y)=>g.guards.some(b=>{const dx=x-b.cx,dy=y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);return d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d})
   const tube=proben[3].level,way=['S 2,3','S use 1,1','Z 2,5','Z use 0,3','S 10,6','Z use 1,1','Z use 0,3','S 17,4','S use 17,2','S 10,6','Z use 0,3','Z use 1,6','S use 12,6']
   assert.equal(validate(tube),undefined);wins(tube,way)
+  wins(tube,way.map(m=>m.replace('10,6','10,7'))) // the way the hints p15a to p15e tell: waiting right in front of the yellow gate, for as long as one likes
+  for(const n of [5,10])assert.equal(play(tube,[...way.slice(0,n).map(m=>m.replace('10,6','10,7')),'~1800']).result,undefined)
   for(const w of [['S 2,3','S 2,5','S use 1,1','S use 0,3','S 17,4'],['S 2,3','S use 1,1','Z 2,5','Z use 0,3','S 17,4'],['S 2,3','S 17,4'],['S 2,3','S 10,6']])fails(tube,w)
   replayed(play(tube,way));assert.deepEqual(decode(encode({level:tube})).level,tube)
   {const g=play(tube,way);assert.equal(decode(encode({level:tube,moves:g.log,ticks:g.tick,rules:g.rules})).moves.length,g.log.length);assert(g.bolt)}
@@ -942,7 +944,7 @@ for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p15c','p15d','p15e','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)
