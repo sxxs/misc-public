@@ -97,12 +97,13 @@ void main(){
 export const lamp=p=>(p.x+p.y)%4===1&&!'*kMU'.includes(p.t) // on the wall behind this field; it would drown the glow of a core
 // The edges at the back of the floor: {x,y,sign} (-1 along y, 1 along x). A wall stands only where there is nothing behind it. Where floor lies
 // behind the gap (`open`), a wall would hide how deep it is and the gap would look like a box standing on the floor: there is only a rail.
+// Where the floor goes on in the fog (`dim`, see veil in view.js) there is neither.
 // One straight line has one look from end to end. last: here it ends, one sees its end.
 export function edges(l){
-  const out=[],void_=(x,y)=>at(l,x,y)===' '
-  const behind=(x,y,sign)=>{for(let i=1;i<=3;i++)for(let j=0;j<=3;j++)if(sign<0?!void_(x-i,y-j):!void_(x-j,y-i))return true;return false}
+  const out=[],none=(x,y)=>at(l,x,y)===' ',void_=(x,y)=>none(x,y)&&!l.dim?.(x,y)
+  const behind=(x,y,sign)=>{for(let i=1;i<=3;i++)for(let j=0;j<=3;j++)if(sign<0?!none(x-i,y-j):!none(x-j,y-i))return true;return false}
   for(const sign of [-1,1]){
-    const on=(x,y)=>!void_(x,y)&&(sign<0?void_(x-1,y):void_(x,y-1)&&at(l,x,y)!=='E'),[dx,dy]=sign<0?[0,1]:[1,0]
+    const on=(x,y)=>!none(x,y)&&(sign<0?void_(x-1,y):void_(x,y-1)&&at(l,x,y)!=='E'),[dx,dy]=sign<0?[0,1]:[1,0]
     l.rows.forEach((r,y)=>[...r].forEach((_,x)=>{
       if(!on(x,y)||on(x-dx,y-dy))return
       const run=[];for(let a=x,b=y;on(a,b);a+=dx,b+=dy)run.push({x:a,y:b,sign})
@@ -113,7 +114,7 @@ export function edges(l){
 }
 // A field of a gap that is up to four fields wide: one looks down between two edges, it is dark there.
 export const gap=(l,x,y)=>{
-  if(at(l,x,y)!==' ')return false
+  if(at(l,x,y)!==' '||l.dim?.(x,y))return false
   const far=(dx,dy)=>[1,2,3,4].find(i=>at(l,x+i*dx,y+i*dy)!==' ')||9
   return far(-1,0)+far(1,0)<6||far(0,-1)+far(0,1)<6
 }

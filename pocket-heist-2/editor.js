@@ -1,4 +1,4 @@
-import {at,dirs,isGuard} from './engine.js'
+import {at,dirs,isGuard,cabled} from './engine.js'
 const brushes=[
   ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen. Wachen tragen auf Wunsch drei Kerne im Rücken.'],
   ['#','box','Wand','Blockiert Wege und Sicht. Ziehen malt mehrere Felder.'],
@@ -155,6 +155,6 @@ export class Editor{
     this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
-    if(this.level.links){this.level.links=this.level.links.filter(c=>'GI'.includes(at(this.level,c[0],c[1]))&&/[FMU]/.test(at(this.level,c[2],c[3])));if(!this.level.links.length)delete this.level.links}
+    if(this.level.links){this.level.links=this.level.links.filter(c=>cabled(this.level,c));if(!this.level.links.length)delete this.level.links}
   }
 }

@@ -1,5 +1,5 @@
 import icons from './lib/icons.js'
-import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route} from './engine.js'
+import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route,shared} from './engine.js'
 import {View,ready,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
@@ -281,7 +281,7 @@ function status(){
   }
   if($('#switches')){
     $('#switches strong').textContent=g.switches.size+' / '+g.objects.filter(o=>o.t==='A').length
-    $('#switches').classList.toggle('done',!!g.open)
+    $('#switches').classList.toggle('done',g.objects.every(o=>o.t!=='A'||g.switches.has(o.y*32+o.x)))
   }
   const exit=$('.exit span'),want=aim()||'Zum Ausgang' // not that both have to: Vera denies the other one, and a message says it as soon as one stands there alone
   if(exit.textContent!==want){exit.textContent=want;measure()}
@@ -1106,8 +1106,8 @@ function move(x,y){
   else if(maze(x,y))return
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
-    const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
-    toast('Verriegelt. '+(all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
+    const tie=g.ties?.has(y*32+x),all=tie?1:shared(g).length,left=shared(g).filter(o=>!g.switches.has(o.y*32+o.x)).length
+    toast('Verriegelt. '+(tie?'Diese Tür hat einen eigenen Schalter.':all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
     view.locked=time+6;sound('klemmt')
   }
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
@@ -1364,7 +1364,8 @@ function update(){
     if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
-    if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
+    if(event==='door')toast(number(level)===5?'Die Tür neben dem Start ist offen.':'Eine Tür ist aufgegangen.')
+    if(event==='switch')toast('Schalter '+shared(g).filter(o=>g.switches.has(o.y*32+o.x)).length+' von '+shared(g).length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
     if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
@@ -1399,7 +1400,7 @@ function several(){ // does the socket the drone stands on open more than one ga
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
+const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',door:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
