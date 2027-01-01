@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.34.1)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.35.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.34.1). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.35.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -206,6 +206,9 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Her hover is a field that hums (`schweben`, `schub`, computed, notes of the music), never a motor: a recorded one sounded like a lawn trimmer. Flying guards have a coil too, but theirs pulses (`wache`, computed), those on tracks rattle (`raupe`) and are silent while they stand (asked for)
 - Missions 4 to 17 have music of their own, a piece per chapter (`partitur.js` the player and the pieces, `stimmung.js` which state counts, `klang/musik/kapitel/`, scores `werkzeug/kapitel.py` and `kapitel_alle.py`, all chosen by the user): 4 to 6 Maschinenraum, 7 and 8 Glasfaser, 9 and 10 Auf Zehenspitzen, 11 to 13 Zwiegespräch, 14 and 15 Schieflage, 16 and 17 Klavier mit Schaden. On the way an even loop, with the last core drums on the bar line and slowly the melody, shortly before the goal four bars in D major, then an ending of the piece itself. The fanfare is only for harder versions (asked for). It is fetched when the mission is chosen, only one piece is kept
 - Two different harmonies are never crossfaded: what sounds fades under the swell (always the drum before the goal, always the cymbal before the end) and is silent exactly on the stroke, the note a leads to the new key. Every change comes in the pulse of what is sounding, otherwise it stumbles
+- The music of a mission begins on its start screen and goes on, darker and quieter, under the briefing; the menu plays on until it is loaded, and in the list of missions. Under her radio in flight the room steps back by about 5 dB only (all asked for). `loud` in `partitur.js`: pieces that stand low are lifted on the way, compared above 400 Hz, which is what a phone plays
+- Being seen gives one sound, the alarm layer of the music (`alarmed` in `audio.js`): an effect before it was heard as a second alarm. The effect only plays where the music is turned off
+- What sounds in the place has the hall of the station around it (`hall` in `audio.js`, computed), the further away the more; panel, telephone and fanfares stay dry. Effects stand behind the music (`PLACE`), the air of the station has to be heard without listening for it (asked for)
 - "Shortly before the goal" means nobody can lose any more: `safe` in `stimmung.js` plays the way home in a copy of the game. Where a guard has to be waited for, or less than four seconds are left, this part does not come
 - The music has a leveler (`even` in `audio.js`, asked for: the high notes were much louder than the low ones). In flight it steps back by about 5 dB and opens only at the beginning and with the last core
 - Patrols are two pictures: the tracks (`kette<way>_<step>`) never turn, they run forwards and backwards with the way they have come, only the head (`kopf0` to `kopf47`) turns on them (`chassis`, `jerk` in `view.js`). Turning the whole box looked cheap

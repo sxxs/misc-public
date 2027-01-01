@@ -30,8 +30,8 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort())
   await page.addInitScript(()=>{
     for(const k of ['film','dach','film1','r1','r2','film2','r3','dach2','zwei','hebel'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<20;i++)localStorage.setItem('heist2.won'+i,'true')
-    window.starts=0;const start=AudioBufferSourceNode.prototype.start
-    AudioBufferSourceNode.prototype.start=function(...a){window.starts++;return start.apply(this,a)}
+    window.starts=[];const start=AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start=function(...a){window.starts.push(this.buffer?.duration||0);return start.apply(this,a)}
   })
   await page.goto(url+'?test');await page.waitForFunction(()=>window.heist)
   const status=()=>page.evaluate(async()=>(await import('./audio.js')).chapterStatus())
@@ -39,11 +39,12 @@ try{
   const until=async(what,test,ms=12000)=>{let s;for(const end=Date.now()+ms;Date.now()<end;await page.waitForTimeout(100)){s=await status();if(s&&test(s))return s}assert.fail(what+' '+JSON.stringify(s))}
   const reach=(state,ms)=>until(state,s=>s.state===state,ms)
   const open=async n=>{await page.click('[data-id=missions]');await page.click('dialog [data-id=mission-'+n+']')}
-  await open(11);await page.click('[data-id=start]');await page.click('[data-id=skip]')
+  await open(11);await until('it begins on the start screen',s=>s.state==='weg'&&s.gains['kapitel/gespraech-weg']>.5,20000);await page.click('[data-id=start]');await page.click('[data-id=skip]')
   await page.waitForFunction(()=>window.heist().tick>0)
   let s=await until('the loop is there',s=>s.state==='weg'&&s.gains['kapitel/gespraech-weg']>.65,20000)
   assert.equal(s.gains['kapitel/gespraech-alle'],0)
   await page.evaluate(()=>{const g=heist.game();for(let i=0;i<g.total;i++)g.taken.add(2048+i)})
+  assert.equal(await page.evaluate(async()=>{const g=heist.game(),n=starts.length;g.guards=[];g.events.push('alert');await new Promise(r=>setTimeout(r,300));return starts.slice(n).filter(d=>Math.abs(d-.96)<.01||Math.abs(d-1.6)<.01).length}),0,'one alarm, not two')
   const from=s.t,bar=240/84;s=await reach('kerne')
   assert.ok(Math.abs((s.at-from)/bar-Math.round((s.at-from)/bar))<1e-6,'not on a bar line '+JSON.stringify([from,s]))
   await page.waitForTimeout(6500);s=await status()
