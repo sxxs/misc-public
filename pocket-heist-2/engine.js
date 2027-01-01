@@ -409,72 +409,17 @@ export const missions = [
 // For players who fly through everything at the first try. Either the same mission with one more guard, measured so that a
 // hasty flight fails twice as often, a patient one hardly more, or a map of its own with a harder knot. Briefing: h and the index.
 const plus=(m,x,y,t)=>({...m,rows:m.rows.map((r,i)=>i===y?r.slice(0,x)+t+r.slice(x+1):r)})
+const more=(m,o,...put)=>({...put.reduce((l,p)=>plus(l,...p),m),...o})
 export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
-  // A key that is locked in keeps working: the gate on the right hangs on the socket in the small room, so one key stays
-  // there behind the closed door. Six times in or out, 15 states, none without a way.
-  6:{name:'Zwei Schlüssel, drei Tore', cloak:false, links:[[10,2,2,1]], rows:[
-    ' ...  ...*#H...*      ',
-    ' .F.  ..k.#...B.      ',
-    ' ...  ....G..B.6      ',
-    ' ...  ....#...B.      ',
-    ' #G#  ##G##H...*      ',
-    '..... .....           ',
-    '.F.........F... ....  ',
-    '...S....k............ ',
-    ' ............... .BB. ',
-    '  ...   ...      .BB. ',
-    '                 0... ',
-    '                 .BB. ',
-    '                 .BB. ',
-    '                 .... ',
-    '                  .   ',
-    '               .......',
-    '              B.BBBBB.',
-    '              ...B....',
-    '             BBBBB.BBB',
-    '             .........',
-    '            B.BBBBBBB.',
-    '            ...B......',
-    '            BBBB.BBBBB',
-    '          E......     '
-  ]},
-  // Either gate open means eyes on the way to the exit. Both keys come out from the inside: everything shuts, and the exit
-  // is inside. Four times in or out, none without a way.
-  9:{name:'Von innen zu', cloak:false, kind:[[8,6]], backs:[[7,2,'**k']], links:[[3,7,2,3],[12,7,1,8]], rows:[
-    ' ...   ....           ',
-    ' .S...........        ',
-    ' ......4.......       ',
-    ' .F..... ......       ',
-    ' .....     .....      ',
-    '   .#######..#####    ',
-    '   .##5.5###.##5.5##  ',
-    '*k.GGGGGGG##GGGGGGG**.',
-    '.F.................*..',
-    '....       .*.     ...',
-    '                    ..',
-    '   ...........     ...',
-    '   ...      ..........',
-    '   ..     0......B... ',
-    '   ..        ......   ',
-    '   ...                ',
-    '   ..     BBBB      .E',
-    '   ..  BB BBBB BB   ..',
-    '   ...........B.......',
-    '    ..... ......B.... '
-  ]},
-  // A lock: with one key only one door is open at a time, so the one outside changes the socket behind the one inside. The
-  // second key gets one of them through, and has to come all the way back for the other. Eight times in or out, 90 states,
-  // none without a way. One guard only, at the core on the floor.
-  11:{name:'Die Schleuse', cloak:false, links:[[1,3,0,1],[3,4,3,1]], rows:[
-    '.S..      #...#    ',
-    'F..F      #*.*#    ',
-    '.Zk.      ##G##    ',
-    '#GG#...............',
-    '...G..............E',
-    '.k.G.....F.........',
-    '       .........   ',
-    '        0...*...   '
-  ]},
+  // All of them grow out of the map of the mission (asked for): what was learned there still holds, one thing comes on top.
+  // 7: a third socket for the gate before the last core, and the same key opens a window on the way home (those guards never turn: nobody slips past). Its key lies with
+  // the cores, so whoever has them has to pull it again. Seven times in or out instead of five.
+  6:more(missions[6],{name:'Zwei Schlüssel, vier Tore', stare:[[9,2],[9,4],[9,6]], links:[[6,1,3,9],[6,13,3,12],[7,20,9,12],[10,2,9,12]]},
+    [12,0,'B'],...[2,3,4,5,6].flatMap(y=>[[9,y,y%2?'.':'4'],[10,y,'G']]),[7,20,'G'],[7,21,'*'],[7,17,'k'],[9,12,'F']),
+  // 10: the guard at the exit carries the seventh core, and a second socket for its station lies behind it. Eight times instead of five.
+  9:more(missions[9],{name:'Nachladen', backs:[...missions[9].backs,[20,4,'*']], links:[...missions[9].links,[20,1,22,5]]},[6,5,'.'],[22,5,'F']),
+  // 12: the socket of the last gate opens one below as well, between the two drones. Eight times instead of six.
+  11:more(missions[11],{name:'Wechselstrom', links:[...missions[11].links,[11,9,6,1]]},[11,9,'G'],[11,10,'G']),
   // One gate more, at the room where the hero begins: it is open only while the fan blows.
   13:{name:'Windstill', pin:'274', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
     '     ....          ',
@@ -497,7 +442,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 export const OPEN=20
 const rests=[[[4,4],[7,6]],[[2,7]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[10,9]],[],[[9,3]],[[20,4]],[[12,10],[8,10]],[[2,6]],[[0,7]],[[10,9]],[[15,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
-const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
+const spare={6:[[10,9]],11:[[2,6]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
 export function answering(level){
   const n=number(level),list=n<0?[]:harder[n]!==level?rests[n]:extra[n]?[extra[n],...rests[n]]:spare[n]||[]

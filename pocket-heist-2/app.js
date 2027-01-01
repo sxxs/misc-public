@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.54.0'
+const V='2.55.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -447,7 +447,9 @@ const answered=()=>store('angebot'+number(level),true)
 function ring(guard){
   const b=g.guards[guard],known=read('angerufen',false)
   store(line(),[...calls(),failed(number(level))]);store('angerufen',true);answered()
-  b.angle=b.d*Math.PI/2;action(g,'rest',guard);b.asleep=0 // settled now, whenever the call is cut short; the picture shows it when she nods off
+  b.angle=b.d*Math.PI/2
+  const digits=g.log.filter(m=>m[1]==='pin');g.log=g.log.filter(m=>m[1]!=='pin') // who sleeps comes before the digits of this attempt, otherwise the replay does not know of it
+  action(g,'rest',guard);g.log.push(...digits);b.asleep=0 // settled now, whenever the call is cut short; the picture shows it when she nods off
   briefing.stop();briefing=new Briefing(level,view,known?'c2':'c1',guard)
   Object.assign(briefing,{short:true,rings:b,from:time});hud()
 }
