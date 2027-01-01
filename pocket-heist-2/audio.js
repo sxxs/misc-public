@@ -335,7 +335,7 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
-    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),first?.03:danger?.1:low?2.2:.5,line)
+    chapter.play(pieces[own.piece],own.state,k*(low?pieces[own.piece].low||.68:1)*(danger?duck:1),first?.03:danger?.1:low?2.2:.5,line)
   }
   const late=scene==='start'&&mine&&!whole(own.piece) // on its way: the menu plays on until then
   const next=scene+danger+first+cloak+open+mine+late
