@@ -91,25 +91,38 @@ def klaxon(answer):
     return (.48*reed+throat+.31*rasp)*env(length,.029)+lip
 
 def loss():
-    # A separate, non-looping tail. Let the original latch cut through
-    # the centre and move only the turbulent upper part out to the sides.
-    u = np.arange(round(1.86*SR))/SR
-    field = np.interp((.049+u*1.1)*24000, np.arange(len(hit)), hit, right=0)
-    fall = np.exp(-np.maximum(u-.25,0)/.464)
-    weight = band(field,34,260)
-    weight /= np.max(abs(weight))
-    grain = band(field,240,2400)
-    grain = np.tanh(grain/(3*rms(grain[:SR//2])))
-    p = phase(D*(.25+.245*np.exp(-u/.118)+.55*np.exp(-u/.013)))
-    sub = np.sin(p)+.42*np.sin(2*p)+.26*np.sin(3*p)
-    growl = np.tanh(2.7*weight+.84*grain)
-    mids = band(growl,365,2350)
-    centre = (.52*weight+.27*sub+.42*grain+.79*mids)*fall
-    side = .19*(np.roll(grain,499)-np.roll(grain,883))*fall
-    side[:883] = 0
-    side *= np.minimum(1,np.maximum(0,(u-.021)*42))
-    stereo = np.array([centre+side,centre-side])
-    return .86*np.tanh(1.32*stereo)*np.clip((1.86-u)/.28,0,1)
+    # Keep one attack, but spread the pressure over the first half second.
+    # Aim the collapsing field at speakers which lose the lowest octave.
+    u = np.arange(round(3.6*SR))/SR
+    def layer(source, start, rate, lo, hi):
+        x = np.interp((start+u*rate)*24000, np.arange(len(source)), source, right=0)
+        x = band(x,lo,hi)
+        return x/rms(x[:SR//2])
+
+    chamber = layer(take('druckwelle'),.044,.88, 42,2800)
+    field = layer(hit,.049,.89,35,1100)
+    motor = layer(take('reaktor'),.032,1.08,125,1900)
+    # A descending fundamental with audible upper harmonics.
+    p = phase(D*(.38+.175*np.exp(-u/.49)+.37*np.exp(-u/.038)))
+    core = np.sin(p)+.52*np.sin(2*p)+.33*np.sin(3*p)
+    pressure = .15*chamber+.144*field+.165*core*np.exp(-u/.7)
+    body = band(pressure,105,465)
+    bite = band(np.tanh(pressure*3.1+.36*motor),185,1600)
+    # Keep weight centred and widen the room, never the sub.
+    shape = np.exp(-np.maximum(u-.245,0)/1.07)
+    growl = (.105*motor+.33*bite)*shape
+    centre = pressure+.96*body+growl
+    ears = []
+    for side in range(2):
+        rng = np.random.default_rng(349+side)
+        h = band(rng.standard_normal(len(u)),140,2400)*np.exp(-u/.49)
+        h[:round(.032*SR)] = 0
+        h /= np.linalg.norm(h)
+        wet = fftconvolve(.24*chamber+growl,h)[:len(u)]
+        wet *= .069/rms(wet[:SR])
+        ears.append(centre+wet)
+    stereo = np.array(ears)
+    return .89*np.tanh(1.43*stereo)*np.clip((3.6-u)/.6,0,1)
 
 def capture(name):
     # The pin, the armature and the rubber stop make one contact. Leave

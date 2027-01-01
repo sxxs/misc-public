@@ -1,6 +1,6 @@
 # Aufnahmen für Einheit Eins
 
-Alle 29 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+Alle 31 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
 
 ## Nutzungsbedingungen
 
@@ -94,3 +94,15 @@ OpenAI Sound (AudioGen, generate_audio), je drei Sekunden. Die Arbeitskopien lie
 **membran.flac**
 
 > Studio sound design recording. A compressed air industrial marine warning diaphragm starts and stops in two short blasts, thick coarse layered buzzing, like the short raspy growling BRRRAAP of a heavy electrical station klaxon. Solid low mids, vibrating harmonics, air pressure, slight pitch droop at cutoff. Isolated, dry and close, no chime, no music, no voice, no other sounds.
+
+## Langer Einschlag · 01.01.2027 UTC
+
+OpenAI Sound (AudioGen, generate_audio), je 4,5 Sekunden. Die Arbeitskopien liegen in Mono mit 24 kHz und 16 Bit vor. Die Nutzungsbedingungen oben gelten auch für diese Aufnahmen.
+
+**druckwelle.flac**
+
+> Single huge designed cinematic impact, close stereo sound effect. Instant massive air-pressure WHUMMM of a vast steel hull being slammed, with a round punchy chest hit and a dense midbass roar swelling inside the impact, stretching into a long resonant thunder roll in a gigantic underground hangar. Leave four seconds of rich slowly decaying reflections and air moving. Clear low-mid detail, satisfying and commanding even on small speakers. No secondary impacts, crackling, debris, music, voices or rhythm.
+
+**reaktor.flac**
+
+> A single sustained heavy sci-fi reactor power collapse. It hits hard immediately, like an enormous magnetic field imploding, then a very present textured thick resonant electric growl drops an octave, roaring through a metal tunnel, hanging in the air for three seconds and finally fading. Strong mids with low pressure, harmonic detail, luxurious cinematic action sound effect, well defined on small speakers. No buildup, no pulses, no animal, no screech, no voice, no music.
