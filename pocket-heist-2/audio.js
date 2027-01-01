@@ -48,14 +48,17 @@ const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','k
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const inserts=['streu','suchlicht','zaehler','leer','versiegen','standby','blende','sinken']
 const pairs=['rost','stahl','licht'] // werkzeug/wachruf.py, each warning has its own catch
-const more=[...inserts,...pairs.map(k=>'erwischt-'+k),'luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
+const more=[...inserts,'verlust',...pairs.map(k=>'erwischt-'+k),'luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
 // The alarm: two low tones and a rest over the music, which steps back. To compare, by address: ?alarm=klingel, sirene, beides (the
 // same with a bell, a horn, both; werkzeug/sirene.py), ?alarm=alt (a layer of music, nobody heard it) and ?alarm=puls (a low pulse).
-const MIXED=['klingel','sirene','beides',...pairs],ALARM=(k=>[...MIXED,'alt','puls'].includes(k)?k:'doedd')(new URLSearchParams(globalThis.location?.search).get('alarm'))
+const options=new URLSearchParams(globalThis.location?.search)
+const MIXED=['klingel','sirene','beides',...pairs],ALARM=(k=>[...MIXED,'alt','puls'].includes(k)?k:'doedd')(options.get('alarm'))
 const paired=pairs.includes(ALARM),lock='erwischt-'+ALARM
+const boom=paired&&options.get('boom')!=='0'
 if(paired)sounds.push(lock)
+if(boom)sounds.push('verlust')
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag',...ALARM==='alt'?['alarm']:[],'menue'],EDGE=.1
-const level={click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
+const level={verlust:.96,click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
@@ -63,7 +66,7 @@ let on=true,playing=null,parts=null,pending,line=0 // line: a bar line of the st
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.37.1-ruf2') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.37.1-ruf3') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -121,10 +124,12 @@ document.addEventListener('visibilitychange',()=>{
   else if(on)ctx.resume().catch(()=>{})
 })
 export function sound(k,{volume=1,rate=1,pan=0}={}){
+  if(k==='start'&&tail)stopImpact()
   if(!on||ctx.state!=='running'||volume<.02)return
   if(k==='erwischt'&&paired){
     caught=true
     stopCall()
+    if(boom&&ready('verlust'))impact(volume,pan)
     if(ready(lock)){k=lock;volume*=presence()}
   }
   if(!ready(k)){if(k==='click')load();return}
@@ -224,7 +229,22 @@ function tones(){
 }
 // The experimental pairs keep one source through brief gaps in sight.
 // At capture the lock takes over, including during the frozen picture.
-let caught=false,warning
+let caught=false,warning,tail
+// The dry latch and the loss share one attack. The stereo tail carries
+// its own space. Keep it on the effects slider even with music muted.
+function impact(volume,pan){
+  stopImpact()
+  const bus=gain(1,effects)
+  const s=playBuffer('verlust',volume,1,pan,bus)
+  tail={bus,s}
+  s.onended=()=>{bus.disconnect();if(tail?.s===s)tail=null}
+}
+function stopImpact(){
+  if(!tail)return
+  aim(tail.bus.gain,0,.03)
+  tail.s.stop(ctx.currentTime+.16)
+  tail=null
+}
 // Leave room for Vera while keeping the short warning audible over the radio.
 const presence=()=>Math.min(2,1/Math.sqrt(Math.max(.01,room.gain.value)))
 function startCall(effect){
@@ -296,6 +316,7 @@ const aim=(p,v,s)=>p.setTargetAtTime(v,ctx.currentTime,s)
 // own: {piece,state} of a mission with a piece of its own. It is fetched while the menu still plays.
 export function music(scene,alarm=0,cloak=false,open=true,own=null){
   title(scene==='title')
+  if(tail&&!(scene==='end'||scene==='play'&&caught&&alarm>0))stopImpact()
   if(!parts)return
   if(own)fetchPiece(own.piece)
   const mine=!!own&&broken!==own.piece,k={start:.8,brief:.5,play:1,end:.8,glory:1,rest:.5}[scene]

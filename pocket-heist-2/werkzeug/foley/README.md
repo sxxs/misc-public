@@ -1,6 +1,6 @@
 # Aufnahmen für Einheit Eins
 
-Alle 26 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+Alle 29 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
 
 ## Nutzungsbedingungen
 
@@ -78,3 +78,19 @@ OpenAI Sound (AudioGen, generate_audio), je 3,5 Sekunden. Die Arbeitskopien lieg
 **schuetz.flac**
 
 > Intimate dry studio foley recording, a large electromagnetic contactor snaps into place with a powerful short husky electric buzz for half a second, then instantly releases with a metallic click. Repeat once. Rich midrange, fine turbulent detail, chunky and precise. Silence around it. No voices, music or reverb.
+
+## Scanner, Membran und Einschlag · 01.01.2027 UTC
+
+OpenAI Sound (AudioGen, generate_audio), je drei Sekunden. Die Arbeitskopien liegen in Mono mit 24 kHz und 16 Bit vor. Die Nutzungsbedingungen oben gelten auch für diese Aufnahmen.
+
+**verlust.flac**
+
+> One huge designed futuristic sustained growl boom for the instant a containment field locks. Single immediate, very loud wideband impact, then a dark, thick mid-bass power reactor growl plunging in pitch and slowly dissipating in a steel chamber. Weight, tactile grain, sub pressure, detailed upper harmonics and a soft airy tail. Cinematic sci-fi game failure sound effect, imposing but clean. No buildup, no beat, no extra hits, no explosion debris, no animal, no vocals, no music.
+
+**scanner.flac**
+
+> Precision futuristic flying sentry locks on. One instant, sleek electronic alarm call, like a phased array scanning beam suddenly focusing with a bright glassy resonant edge, an urgent smooth downward spectral sweep and an airy electric turbine texture, extremely compact half-second gesture. A second different take after silence. Premium cinematic sound design, crisp, close, controlled, clean and clear. No mechanical clicks or bells, no 8 bit bleeps, no music, no voice, no other sounds.
+
+**membran.flac**
+
+> Studio sound design recording. A compressed air industrial marine warning diaphragm starts and stops in two short blasts, thick coarse layered buzzing, like the short raspy growling BRRRAAP of a heavy electrical station klaxon. Solid low mids, vibrating harmonics, air pressure, slight pitch droop at cutoff. Isolated, dry and close, no chime, no music, no voice, no other sounds.
