@@ -41,7 +41,7 @@ export function facts(l){
   put('Kerne',g.total);put('Kerne im Rücken',(l.backs||[]).length);put('Schlüssel',n('k')+backs.split('k').length-1);put('Großer Kern',!!g.core)
   put('Wachen',g.guards.length);put('Patrouillen',g.guards.filter(b=>b.length).length);put('Wachen sehen nach',(l.kin||[]).length);put('Frierende Wachen',(l.cold||[]).length);put('Blickkontakt',!!l.gaze)
   put('Fassungen',n('F'));put('Gelbe Tore',groups(l,'G'));put('Schalter',n('A'));put('Blaue Tore',groups(l,'D'));put('Zahlentor',n('P')>0)
-  put('Köder',n('L'));put('Stromfelder',n('T'));put('Dunkle Ecken',n('H'));put('Lüfter',some(/[<>vu]/g));put('Glas',n('Y')>0);put('Frost',!!l.frost)
+  put('Köder',n('L'));put('Stromfelder',n('T'));put('Dunkle Ecken',n('H'));put('Ladeplätze',n('J'));put('Lüfter',some(/[<>vu]/g));put('Glas',n('Y')>0);put('Frost',!!l.frost)
   put('Rohr',!!l.tube);put('Riegel',n('V')>0);put('Hebel',n('h'));put('Klappen',some(/[QR]/g));put('Vorraum',!!l.porch)
   return {was:out,ziel:GOALS[goal(l)](l),tarnung:l.cloak!==false,mass:[Math.max(...l.rows.map(r=>r.length)),l.rows.length]}
 }
