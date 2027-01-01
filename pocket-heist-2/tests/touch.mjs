@@ -516,11 +516,11 @@ async function twelve(){ // two from the start: the way over by button, by the d
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     assert.match(await page.textContent('#toast'),/Umschalten/);assert(await page.isVisible('[data-id=swap].new'));await still();await picture('zwoelf-anfang'+w)
     const first=(await see()).player;await page.tap('[data-id=swap]');await still();assert.notDeepEqual((await see()).player,first);assert(!await page.$('[data-id=swap].new'))
-    await tap(0,6);await tap(1,4);assert.equal((await see()).taken,1);await tap(2,6)
+    await tap(18,6);await tap(17,4);assert.equal((await see()).taken,1);await tap(16,6)
     assert(await game(()=>window.heist.game().plugged.size===1));assert.match(await page.textContent('#toast'),/Eingesteckt/);await page.waitForTimeout(400);await picture('zwoelf-steckt'+w)
     // Her gate is open. Flown far off, the other one shows at the edge.
-    await tap(5,4);assert.equal(await page.textContent('#key strong'),'steckt')
-    await game(()=>{window.heist.game().guards=[];Object.assign(window.heist.game().player,{x:16,y:4});window.heist.game().path=[]});await still();await page.waitForTimeout(500)
+    await tap(13,4);assert.equal(await page.textContent('#key strong'),'steckt')
+    await game(()=>{window.heist.game().guards=[];Object.assign(window.heist.game().player,{x:2,y:4});window.heist.game().path=[]});await still();await page.waitForTimeout(500)
     const badge=await game(()=>window.heist.view.badge);await picture('zwoelf-rand'+w)
     if(badge){await page.touchscreen.tap(...badge);await page.waitForTimeout(300);assert.deepEqual((await see()).player,first,'the face at the edge switches')}else assert(w>1000,'a face at the edge')
     assert.deepEqual(errors,[]);await page.context().close()
@@ -925,8 +925,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
-    assert.equal(await page.locator('[data-id=probe-20]').count(),0);for(const k of [18,17,16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-21]').count(),0);for(const k of [19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)

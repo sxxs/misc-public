@@ -1,14 +1,14 @@
 // Is there a way through a mission that never touches a cone of light, without the cloak,
 // with `spare` ticks before and after each moment? Searches fields and time together, returns the moves [tick,x,y] or null.
 // `g` may be a game that has already begun: the search starts from there and leaves it at the end of the way.
-import {create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs} from '../engine.js'
+import {resting,create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs} from '../engine.js'
 export function solve(level,targets,spare=24,g=create(level)){
   const grid=4,cache=new Map()
   const lit=(x,y,t)=>{
     g.tick=t;positionGuards(g)
     const dark=at(level,Math.round(x),Math.round(y))==='H'
     return g.guards.some(b=>{
-      if(b.asleep)return false
+      if(b.asleep||resting(b))return false
       const dx=x-b.cx,dy=y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
       return d<.6||(!dark||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d
     })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {SOON,dead,at,air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {SOON,dead,resting,at,air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -806,28 +806,10 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   const calls=(rows,n)=>{const g=create({rows});let c=0;for(let i=0;i<n;i++){action(g,1,0);for(let k=0;k<400;k++)step(g);action(g,0,0);for(let k=0;k<40;k++)step(g)}return g.events.filter(e=>e==='lure').length}
   assert.equal(calls(['SL...*E'],3),1);assert.equal(calls(['SL..Z*E'],3),3)
 }
-{ // The twelfth: the key that lets the hero out locks the other one in behind three guards. Nobody passes them, neither at
-  // once nor with a stop, also when the guard on the telephone sleeps. The way out needs the forgotten first key.
-  const m=missions[11],F0=[16,5],F1=[2,6],F2=[2,1],W=[7,2],E=[18,2],at=(who,...f)=>g=>{Object.assign(g.other.drone,{x:who[0],y:who[1]});g.other.still=300;for(const p of f)g.plugged.add(field(...p))}
-  for(const tired of [false,true]){
-    const open=g=>{at([2,1],F0,F1)(g);if(tired)asleep(m,g)},closed=g=>{at([2,1],F1)(g);if(tired)asleep(m,g)}
-    assert.equal(flights(m,open,E,stops(9,17,2,W)),0,'home with the shutter open');assert.equal(flights(m,open,W,stops(8,16,2,E)),0,'in with the shutter open')
-    assert.equal(flights(m,closed,E,[[W]]),100);assert.equal(flights(m,closed,W,[[E]]),100)
-    for(const [a,...way] of [[[18,3],[17,7],[17,4]],[[9,4],[10,7],[9,4]],[[18,3],[18,6],F0]]){const n=flights(m,closed,a,[way],12,82);assert(tired?n===100:n>55,way.join(' > ')+' '+n)}
-  }
-  const dead=g=>g.plugged.has(field(...F0))?strip(2,9,15):[]
-  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,dead),{least:6,states:36,stuck:0})
-  for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},dead).least,Infinity,'one alone')
-  for(const rest of [[],answering(m)]){
-    const g=create(m);for(const n of rest)action(g,'rest',n)
-    const end=pair(m,[['Z',0,6],['Z',1,4],['Z',...F1,1],['Z',18,3],['Z',17,7],['Z',17,4],['Z',9,4],['Z',10,7],['Z',9,4],['Z',18,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',7,4],['S',...F2,1],['S',...F1,1],['Z',0,1],['S',0,1]],{g})
-    assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
-  }
-}
-{ // Trial level 20, rules 15: the twelfth mirrored, the socket that lets the hero out puts the corridor under current instead of opening
-  // the shutter of three guards. The same knot. Mirrored, because behind the wave anybody flies home the other way.
-  const m=proben[19].level,F0=[2,5],F1=[16,6],F2=[16,1],W=[11,2],E=[1,2],wires=Array.from({length:7},(_,i)=>[3+i,2])
-  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(at(m,3,2),'T')
+{ // The twelfth, which is trial level 20 too, rules 15: the socket that lets the hero out puts the corridor under current.
+  // Towards larger x on the way home: behind the wave anybody flies home the other way.
+  const m=missions[11],F0=[2,5],F1=[16,6],F2=[16,1],W=[11,2],E=[1,2],wires=Array.from({length:7},(_,i)=>[3+i,2])
+  same(m,proben[19].level);assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(at(m,3,2),'T')
   const go=(from,to,on,phase,help=0,late=0)=>{const g=start(m,help);g.tick=phase;Object.assign(g.player,{x:from[0],y:from[1]});Object.assign(g.other.drone,{x:17,y:1});if(on){g.plugged.add(field(...F0));g.since.set(field(...F0),phase-late)}
     action(g,...to);do step(g);while(g.path.length&&!g.result);return g.result}
   for(let i=0;i<210;i++){
@@ -854,7 +836,51 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert.equal(knot(m).least,2);assert.deepEqual(knot(m,no),{least:6,states:36,stuck:0})
   for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},no).least,Infinity,'one alone')
   const way=[['Z',18,6],['Z',17,4],['Z',...F1,1],['Z',0,3],['Z',1,7],['Z',1,4],['Z',9,4],['Z',8,7],['Z',9,4],['Z',0,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',11,4],['S',...F2,1],['S',...F1,1],['Z',18,1],['S',18,1]]
-  const end=pair(m,way);assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
+  for(const rest of [[],answering(m)]){const g=create(m);for(const n of rest)action(g,'rest',n)
+    const end=pair(m,way,{g});assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)}
+}
+{ // Trial level 21, rules 16: guards that charge. Plugged in they fly to the wall, see nothing and nobody gets at their backs, pulled out
+  // they fly home and look at the entrance. So one has to be inside when they wake, by the second socket.
+  const m=proben[20].level,A=[2,11],B=[6,3],C=[15,3],key=(x,y)=>y*32+x
+  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
+  for(const docks of [[[9,3,9,2]],[[0,0,9,1]],[[9,3,9,1],[11,3,9,1]]])assert(validate({...m,docks}),JSON.stringify(docks))
+  const begin=(help,t=0)=>{const g=start(m,help);g.tick+=t;g.guards.find(b=>b.length).asleep=1;return g},fly=g=>{let n=0;do step(g);while(g.path.length&&!g.result&&n++<600);return g}
+  for(const help of helped){
+    for(let t=0;t<420;t+=3)for(const w of [[5,5],[12,2],B]){const g=begin(help,t);Object.assign(g.player,{x:10,y:8});action(g,...w);fly(g);for(let i=0;i<60&&!g.result;i++)step(g);assert.equal(g.result,'caught','in while they are awake '+t)}
+    const g=begin(help);g.keys=1;Object.assign(g.player,{x:2,y:11});action(g,'use',key(...A));step(g);action(g,10,3);fly(g)
+    assert(!g.result&&!g.guards.some(b=>b.dock&&b.asleep),'nobody gets there before they are at the wall');for(let i=0;i<300;i++)step(g);assert(!g.result&&g.guards.filter(resting).length===2&&!g.guards.some(b=>b.dock&&b.asleep))
+    for(const b of g.guards.filter(resting)){action(g,Math.round(b.cx),Math.round(b.cy));fly(g);assert(!g.result&&!b.asleep,'the back is at the wall')}
+  }
+  // Every state that can be reached by taps without being noticed, cheapest first.
+  const name=g=>[[...g.plugged].sort(),[...g.taken].sort(),[...g.found],g.keys,g.guards.map(b=>+!!b.asleep).join(''),Math.round(g.player.x),Math.round(g.player.y)].join('|')
+  const settle=g=>{for(let n=0;n<200&&!g.result;n++)step(g);return g},first=settle(create(m)),known=new Map([[name(first),0]]),back=new Map(),won=new Set(),rows=[[[name(first),first]]];let least=Infinity
+  const aims=[...first.objects.filter(o=>'*kFE'.includes(o.t)),...first.guards.map((b,i)=>({t:'b',i})).filter(({i})=>first.guards[i].back)]
+  for(let n=0;n<rows.length;n++)for(const [k,s] of rows[n]||[])if(known.get(k)===n)for(const q of aims){
+    const b=q.t==='b'&&s.guards[q.i];if(b?b.asleep||resting(b):q.t==='*'?s.taken.has(key(q.x,q.y)):q.t==='k'&&s.found.has(key(q.x,q.y)))continue
+    for(let w=0;w<(s.guards.every(b=>!b.length||b.asleep)?24:360);w+=24){ // once the patrol sleeps nothing there changes by waiting
+      const g=structuredClone(s);for(let i=0;i<w&&!g.result;i++)step(g);if(g.result||g.wary)break
+      if(!(b?action(g,Math.round(g.guards[q.i].cx),Math.round(g.guards[q.i].cy)):q.t==='F'?action(g,'use',key(q.x,q.y)):action(g,q.x,q.y)))break
+      let i=0;while((g.path.length||b&&!g.guards[q.i].asleep)&&!g.result&&i++<900)step(g)
+      if(g.result==='win'){won.add(k);least=Math.min(least,n);break}
+      if(g.result||g.wary||i>900)continue
+      settle(g);if(g.result||g.wary)continue
+      const c=name(g),cost=n+(g.plugged.size!==s.plugged.size);(back.get(c)||back.set(c,[]).get(c)).push(k)
+      if(!(known.get(c)<=cost)){known.set(c,cost);(rows[cost]||=[]).push([c,g])}
+      break
+    }
+  }
+  for(const k of won)for(const p of back.get(k)||[])won.add(p)
+  console.log(m.name,'switchings',least,'states',known.size,'stuck',known.size-won.size);assert.equal(least,5);assert.equal(known.size,won.size,'nobody gets stuck')
+  for(const help of helped){
+    const g=start(m,help);let end
+    const b=g.guards.find(b=>b.length);for(let n=0;n<9&&!b.asleep&&!g.result;n++){action(g,Math.round(b.cx),Math.round(b.cy));fly(g)} // the first back
+    for(let i=0;i<60;i++)step(g)
+    for(const w of [['use',...A],[15,2],['use',...B],['use',...A],[6,2],['use',...B],[9,3],[11,3],[6,5],['use',...C],[21,7]]){
+      w[0]==='use'?action(g,'use',key(w[1],w[2])):action(g,...w);let n=0;while(g.path.length&&!g.result&&n++<900)step(g);for(let i=0;i<260&&!g.result;i++)step(g);end=w}
+    assert.equal(g.result,'win',end+'');assert(g.wary<=0);replayed(g)
+  }
+  const e=new Editor(m),own=JSON.stringify(m);e.shift({x:11,y:3},{x:12,y:3});assert.deepEqual(e.level.docks[1],[12,3,11,1],'the charging point goes along with the guard')
+  e.put(9,1,'.');assert.deepEqual(e.level.docks.map(d=>d[0]),[12,20]);assert(!e.level.links.some(c=>c[0]===9));assert.equal(JSON.stringify(m),own)
 }
 { // The harder twelfth: a lock. Eight times in or out, one alone cannot do it, nobody gets stuck.
   const m=harder[11];assert.deepEqual(knot(m),{least:8,states:90,stuck:0})

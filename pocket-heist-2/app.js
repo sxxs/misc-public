@@ -19,7 +19,7 @@ import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 
-const V='2.46.0'
+const V='2.48.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -1329,7 +1329,7 @@ function update(){
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
-  if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
+  if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&!b.dock?.lid&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
     store('ruecken',true);toast('Der Rücken dieser Wache ist offen. Komm von hinten.')
   }
@@ -1347,9 +1347,9 @@ function update(){
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
-    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt. '+hangs(' offen.')+(feeds('T')?' Der Boden steht unter Strom.':''))
+    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt.'+hangs(' offen.')+(feeds('T')?' Der Boden steht unter Strom.':'')+(loads()?loads().filter(k=>g.plugged.has(k)).length>1?' Die Wachen laden schon.':' Die Wachen fliegen zur Ladestation.':''))
     if(event==='pull')shutAt=g.tick
-    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen. '+hangs(' zu.')+(feeds('T')?' Der Strom im Boden ist aus.':''))
+    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen.'+hangs(' zu.')+(feeds('T')?' Der Strom im Boden ist aus.':'')+(loads()?loads().some(k=>g.plugged.has(k))?' Die Wachen laden weiter.':' Die Wachen fliegen zurück auf ihren Posten.':''))
     if(event==='calling')toast('Der Köder ruft noch.')
     if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
@@ -1391,11 +1391,12 @@ function glazed(){
   if(now&&!whole()&&looks++<1&&mode==='play'){tour=time+2.2;view.look({x:12,y:1.5},view.natural*.9)}
 }
 const feeds=t=>[...g.cables].some(([a,k])=>k===Math.round(g.player.y)*32+Math.round(g.player.x)&&at(level,a%32,a>>5)===t)
-const hangs=what=>feeds('I')?'Klappe'+what:feeds('G')?(several()?'Gelbe Tore':'Gelbes Tor')+what:'' // what the socket she stands on moves
+const loads=()=>{const k=Math.round(g.player.y)*32+Math.round(g.player.x),l=(level.links||[]).filter(c=>at(level,c[0],c[1])==='J'),mine=l.find(c=>c[3]*32+c[2]===k);return mine&&l.filter(c=>c[0]===mine[0]&&c[1]===mine[1]).map(c=>c[3]*32+c[2])} // all sockets of the charging points that hang on the one she stands on
+const hangs=what=>feeds('I')?' Klappe'+what:feeds('G')?(several()?' Gelbe Tore':' Gelbes Tor')+what:'' // what the socket she stands on moves
 let shutAt=-999 // when a flap was shut last
 let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
-  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&at(level,c[0]%32,c[0]>>5)!=='T').map(c=>c[0])
+  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&!'TJ'.includes(at(level,c[0]%32,c[0]>>5))).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
 const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
@@ -1403,7 +1404,8 @@ function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
   else if(event==='drain')sound('schalter',{rate:1.3,volume:.8})
-  else if(event==='plug'){sound('schalter');sound('tor');if(feeds('T'))sound('laden')}
+  else if(event==='plug'){sound('schalter');if(!loads()||feeds('G'))sound('tor');if(feeds('T')||loads())sound('laden')}
+  else if(event==='dock'||event==='undock')sound(event==='dock'?'drehen':'standby',{volume:.5})
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
@@ -1465,7 +1467,7 @@ function ambience(running,dt){
     nearFan=n.volume>.28
     draught(q?.08+.5*n.volume:0,from?heard(from.from,99).pan:n.pan) // from the side where the fan is
   }else draught(0,0)
-  const near=g.guards.filter(b=>!b.asleep&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
+  const near=g.guards.filter(b=>!b.asleep&&!(b.dock?.lid>.5)&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
   const loud=l=>l.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   const busy=!!g.noise||nearFan
   machines(running,pace,loud(near),loud(rolls),busy,running&&g.guards.some(b=>b.tie)&&!g.alarm)

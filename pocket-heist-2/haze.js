@@ -260,7 +260,7 @@ export class Haze{
     if(g.core){const q=g.core.by||{x:(g.core.at??g.core.flap)%32,y:(g.core.at??g.core.flap)>>5};this.spot(x,q.x,q.y,3.2,'#d8781c',.95)}
     for(const b of g.guards){
       if(b.back&&!b.asleep)this.spot(x,b.cx-.45*Math.cos(b.angle),b.cy-.45*Math.sin(b.angle),.8,'#d07a14',.55)
-      if(b.asleep)continue
+      if(b.asleep||b.dock?.lid>.5)continue
       const X=v=>(v+PAD+.5)*UNIT
       x.save()
       const f=x.createRadialGradient(X(b.cx),X(b.cy),0,X(b.cx),X(b.cy),b.range*UNIT)
