@@ -94,7 +94,7 @@ export const scenes={
   pin:{name:'Zahlentor',sign:'lock-keyhole',met:m=>m.has('P'),room:{...room('....#...','.N..P..*','.S.. ...'),pin:'258'},do:[[30,go(1,1)],[118,go(4,1)],[238,g=>action(g,'pin','258')],[262,go(7,1)]],end:380,pose:80,
     prop:()=>'<div class="ziffern"></div>',
     each(s,g,n){const on=n>48&&n<128||n>168&&n<246;lit(s,'.ziffern',on);s.words('.ziffern',n<150?'8 · 5 · 2':[0,1,2].map(i=>n>184+i*16?'258'[i]:'_').join(' '))},
-    text:'Flieg zum violetten Fragezeichen. Es zeigt dir drei Ziffern und wie du sie lesen musst. Tippe dann das violette Tor an und gib sie ein.'},
+    text:'Flieg zum violetten Fragezeichen. Es zeigt dir drei Ziffern und wie du sie lesen musst. Merk sie dir, tippe dann das violette Tor an und gib sie ein.'},
   schluessel:{name:'Schlüssel',sign:'key-round',met:m=>m.has('F'),room:room('....#...','.k..G..*','.... ...','.SF. ...'),do:[[30,go(1,1)],[112,g=>action(g,'use',3*32+2)],[205,go(7,1)]],end:350,pose:190,
     hand:(s,n)=>[press(n,112,field(s,2,3))],
     text:m=>'Der Kern mit dem grauen Ring ist ein Schlüssel. Tippe auf die Fassung: Er steckt, und das gelbe Tor ist offen. Noch ein Tipp zieht ihn heraus.'+(m.two?' Einstecken kann ihn nur, wer ihn dabeihat.':'')+(mouse?' Taste: E.':'')},

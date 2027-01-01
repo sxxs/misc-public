@@ -1409,7 +1409,6 @@ function arrive(g,p){
   else if(t==='N'){
     if(digits(g.level)==='each'){
       const i=g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===p.x&&o.y===p.y)
-      if(g.known.has(i))return
       g.known.add(i);g.note=g.known.size===3
     }else g.note=true
     g.events.push('note')

@@ -878,15 +878,17 @@ async function ciphers(){
   const {page,see,errors,picture}=await open(390,844),wait=t=>page.waitForTimeout(t),game=f=>page.evaluate(f)
   const begin=async n=>{await page.goto(address+'?probe='+n+'&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist.game().tick>5,null,{timeout:20000})}
   const put=(x,y)=>page.evaluate(([x,y])=>{const g=window.heist.game();Object.assign(g.player,{x,y:y-1});g.path=[{x,y}]},[x,y])
-  await begin(13)
+  await begin(13);await game(()=>{window.heist.game().guards.length=0}) // nobody is to catch her on a slow machine
   const pin=await game(()=>window.heist.game().pin);assert(/^\d{3}$/.test(pin)&&new Set(pin).size===3)
   await put(2,1);await page.waitForFunction(()=>window.heist.game().known.size===1);assert(await game(()=>!window.heist.game().note));await wait(100);assert((await page.textContent('#toast')).includes(pin[0]+' · _ · _'),await page.textContent('#toast'))
   await wait(300);await picture('ziffer-eine')
-  await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
+  await put(8,7);await page.waitForFunction(()=>window.heist.game().known.size===2);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'only the digit that is found here')
+  await put(5,7);await wait(300);await picture('ziffern-gelesen');await put(8,7);await page.waitForFunction(()=>!window.heist.game().path.length);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'again')
+  await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);assert(!/\d · |· \d/.test(await page.textContent('body')),'the gate shows no digit');await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
   await begin(15);const held=await game(()=>window.heist.game().pin)
   await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/dunkel/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')))
   await picture('ziffern-dunkel');for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');assert.match(await page.textContent('dialog .error'),/dunkel/);await page.keyboard.press('Escape');await wait(400)
-  await page.evaluate(()=>Object.assign(window.heist.game().other.drone,{x:18,y:3}));await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert((await page.textContent('dialog')).includes(held.split('').join(' · ')));await picture('ziffern-hell')
+  await page.evaluate(()=>Object.assign(window.heist.game().other.drone,{x:18,y:3}));await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/leuchten/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')),'the gate shows no digits');await picture('ziffern-hell')
   for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');await wait(200);assert(await game(()=>window.heist.game().unlocked))
   assert.deepEqual(errors,[]);await page.context().close();console.log('ciphers ok')
 }
@@ -1135,6 +1137,15 @@ async function calls(){
     assert(!(await see()).text?.includes(text('c1')));await page.tap('[data-id=skip]');await until(s=>!s.briefing,'hung up');assert(!await game(()=>window.heist.game().log.some(m=>m.includes('rest'))))
     // The next attempt is as it always was.
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=restart]');await until(s=>s.tick<200&&s.tick>0,'again');await sign();await page.waitForFunction(()=>/\d · \d · \d/.test(document.querySelector('#toast').textContent))
+    // They are only at the sign, as long as one stays and whenever one comes back. The gate does not show them.
+    if(w===390||w===1180){
+      const code=await game(()=>[...window.heist.game().pin].reverse().join(' · '));await page.waitForTimeout(4000);assert((await toast()).includes(code),'as long as she stays')
+      const gate=()=>game(()=>{const g=window.heist.game();g.path=[];g.player.x-=1;g.pinPrompt=true;g.events.push('pin')})
+      await gate();await page.waitForSelector('dialog .pin');assert(!(await page.textContent('body')).includes(code),'the gate shows no digits');assert.match(await page.textContent('dialog'),/die letzte zuerst/);await picture('tor-'+w)
+      for(const d of '000')await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');assert.match(await page.textContent('dialog .error'),/noch einmal/);await picture('tor-falsch-'+w)
+      assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'fits');await page.keyboard.press('Escape');await page.waitForTimeout(300)
+      await sign();await page.waitForFunction(c=>document.querySelector('#toast').textContent.includes(c),code)
+    }
     if(w===390){ // after a failure the same menu, and the telephone begins a new try
       await game(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await page.waitForTimeout(900)
       await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')

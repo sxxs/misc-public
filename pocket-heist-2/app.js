@@ -21,7 +21,7 @@ import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 
-const V='2.49.0'
+const V='2.50.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -614,7 +614,7 @@ function begin(){
   const box=$('.vera')?.getBoundingClientRect(),signs=briefing?.signs
   briefing?.stop();briefing=null
   from=box&&{box,t:.9} // the line leads from her window to her button
-  if(signs)setTimeout(()=>{if(mode==='play'&&g.note&&!modal)toast(ciphers()+'  – lies sie rückwärts',7000)},300)
+  if(signs)setTimeout(()=>{if(mode==='play'&&g.note&&!modal)toast(ciphers(),7000)},300)
   if(mode==='preview'){hud();view.fit();return}
   if(following()){hud();return}
   if(!newer())near()
@@ -755,25 +755,33 @@ function configure(fresh){
     '<div class="stack"><div class="row"><label>Breite<input id="w" type="number" min="5" max="24" value="'+(fresh?11:l.rows[0].length)+'"></label><label>Höhe<input id="h" type="number" min="5" max="24" value="'+(fresh?11:l.rows.length)+'"></label></div>'+
     '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Das Level, an dem du zuletzt gebaut hast, geht dabei verloren.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
 }
-// The digits as they are known by now. At a single sign they stand the wrong way round, that is its riddle.
+// What the sign says under the drone that is flown. The digits are only to be seen there, never at the gate: they have to be remembered
+// (asked for). Whoever forgot them flies back: the sign tells them again, and as long as she stays. Only Vera's first call names them anywhere.
+// At a single sign they stand the wrong way round, that is its riddle.
 function ciphers(){
   const kind=digits(level),d=g.pin.split('')
-  return (kind==='each'?d.map((n,i)=>g.known.has(i)?n:'_'):kind==='held'?d:d.reverse()).join(' · ')
+  if(kind==='held')return 'Die Ziffern leuchten, solange hier jemand steht.'
+  if(kind!=='each')return d.reverse().join(' · ')+'  – lies sie rückwärts'
+  const here=g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===Math.round(g.player.x)&&o.y===Math.round(g.player.y))
+  return d.map((n,i)=>i===here?n:'_').join(' · ')+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.')
 }
 function unknown(){ // nobody can type what only Vera knows
   action(g,'pin','');sound('nein',{volume:.5})
   toast(g.note?'Das Tor will drei Ziffern. Vera hat sie.':'Das Tor will drei Ziffern. Flieg zum violetten Zeichen.')
 }
 function askPin(){
-  pin=''
-  show('pin','PIN eingeben','<p>'+(digits(level)==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten:<br><b>'+ciphers()+'</b>':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':digits(level)==='each'?(g.known.size===3?'Alle drei Ziffern:':g.known.size?'Es fehlen noch Ziffern:':'Die Ziffern liegen bei den violetten Zeichen.')+(g.known.size?'<br><b>'+ciphers()+'</b>':''):g.note?'Lies von rechts nach links:<br><b>'+ciphers()+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
+  pin='';$('#toast .hint')?.remove() // it may still show the digits
+  const kind=digits(level),text=kind==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten. Tippe sie ein.':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':
+    kind==='each'?g.note?'Tippe die drei Ziffern ein. Die Punkte am Zeichen sagen, wohin jede gehört.':g.known.size?'Es fehlen noch Ziffern.':'Die Ziffern liegen bei den violetten Zeichen.':
+    g.note?'Tippe die drei Ziffern ein, die letzte zuerst.':'Den Hinweis findest du beim violetten Fragezeichen.'
+  show('pin','PIN eingeben','<p>'+text+'</p><div class="pin">_ _ _</div><div class="digits">'+
     [...'123456789','del','0','ok'].map(d=>btn('digit-'+d,d==='del'?'arrow-left':d==='ok'?'check':null,d,d.length===1?d:'',d==='ok'?'primary':'')).join('')+'</div><p class="error"></p>')
 }
 function digit(d){
   if(d==='ok'){
     if(digits(level)==='held'&&!glowing(g)){$('.error').textContent='Solange die Ziffern dunkel sind, nimmt das Tor nichts an.';pin='';sound('nein')}
     else if(pin===g.pin){action(g,'pin',pin);hide()}
-    else{$('.error').textContent='Falsche PIN.';pin='';sound('nein')}
+    else{$('.error').textContent='Falsche PIN. '+(digits(level)==='each'?'Die Zeichen zeigen':'Das Zeichen zeigt')+' die Ziffern noch einmal.';pin='';sound('nein')}
   }else if(d==='del')pin=pin.slice(0,-1)
   else if(pin.length<3)pin+=d
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
@@ -1345,6 +1353,7 @@ function update(){
   if(failing(level)&&g.tick===FAILS+46)sound('klack',{rate:.7})
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
+  if(!g.path.length&&(g.note||g.known.size)&&digits(level)!=='held'&&at(level,g.player.x,g.player.y)==='N'&&(r||!empty())&&!$('#toast .hint'))toast(ciphers())
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
   if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&!b.dock?.lid&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
@@ -1360,7 +1369,7 @@ function update(){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note'&&!r&&empty()){g.blank=true;radio('k1',g.objects.find(o=>o.t==='N'))}
-    else if(event==='note')toast(digits(level)==='each'?ciphers()+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.'):digits(level)==='held'?'Die Ziffern leuchten, solange hier jemand steht.':ciphers()+'  – lies sie rückwärts')
+    else if(event==='note')toast(ciphers())
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
