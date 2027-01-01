@@ -267,6 +267,9 @@ small{display:block;color:var(--grey);font:500 13px Barlow;margin-top:3px}
 #film video,#film canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
 #film p{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:5px 14px;border-radius:6px;background:#04090fb0;color:#fff;font-weight:600;font-size:clamp(18px,2.6vw,30px);line-height:1.3;text-align:center;white-space:pre-line}
 #film p:empty{display:none}
+#film.carded>div,#film.carded button{visibility:hidden}
+#film h2{position:absolute;margin:0;padding:0 16px;text-align:center;color:#fff;font-weight:500;font-size:clamp(24px,4.4vw,52px);animation:carded 2.9s both}
+@keyframes carded{0%,10%{opacity:0}22%,86%{opacity:1}93%,100%{opacity:0}}
 #film button{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));min-width:44px;min-height:44px;background:#0b141ecc}
 @media(orientation:portrait){#film p{bottom:auto;top:calc(100% + 14px)}}
 .stack>.small{justify-self:center;font-size:14px;color:var(--grey)}
@@ -458,7 +461,8 @@ a{color:#7fdcff}
 #moment.over{opacity:0}
 #moment:not(.suche){background:#000}
 #moment .still{position:relative;overflow:hidden;aspect-ratio:3/2;width:min(100vw,150vh);width:min(100vw,150dvh)}
-#moment img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#moment.richtung .still{aspect-ratio:16/9;width:min(100vw,177.7vh);width:min(100vw,177.7dvh)}
+#moment img,#moment video{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #moment.gesichter img{animation:sleeps 3.4s ease-in-out infinite alternate}
 @keyframes sleeps{from{transform:scale(1.02)}to{transform:scale(1.02) translateY(1%)}}
 #moment p{position:absolute;left:50%;bottom:calc(7% + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:5px 14px;border-radius:6px;background:#04090fb0;color:#fff;font-weight:600;font-size:clamp(18px,2.6vw,30px);line-height:1.3;text-align:center;text-wrap:balance}
@@ -478,7 +482,7 @@ a{color:#7fdcff}
 .screen strong{font-size:1.45em;text-align:right;color:#ffc05a}.screen .told strong{text-shadow:0 0 18px #ffae3280}
 #moment .screen b{position:static;align-self:center;font-size:clamp(17px,4.4cqw,34px)}
 @media(prefers-reduced-motion:reduce){.paper i,#moment.gesichter img{animation:none}}
-@media(orientation:portrait){#moment:not(.suche) p{bottom:auto;top:calc(50% + 33.4vw + 14px)}}
+@media(orientation:portrait){#moment:not(.suche) p{bottom:auto;top:calc(50% + 33.4vw + 14px)}#moment.richtung p{top:calc(50% + 28.2vw + 14px)!important}}
 header,main{transition:opacity .5s}
 .searching header,.searching main,.searching #toast{opacity:0;pointer-events:none}.searching #air{opacity:0}
 /* Passing on: the link comes first, the code is for the case that it does not work. */

@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.34.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.35.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.34.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.35.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -141,6 +141,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Missions open one after the other (`reached` in `app.js`), nobody loses what was open before
 - Films are listed in `films` (`film.js`): title, subtitles, `after` = index of the mission they follow. They run once, before the next mission, or later for whoever is already further; afterwards they are in the list of missions. `film/dach.mp4` (small scene after mission 3, 1600 wide) and `film/diebe.mp4` (after mission 6, 1600 wide) and `film/logbuch1.mp4` (after mission 8, 1600 wide) and `film/logbuch2.mp4` (after mission 10, 1600 wide) and `film/lampen.mp4` (after mission 11, 1600 wide) and `film/logbuch3.mp4` (after mission 12, 1600 wide) and `film/dach2.mp4` (after mission 13, 1600 wide), `film/logbuch4.mp4` (after 14), `film/aufzug.mp4` (after 15, two films joined), `film/logbuch5.mp4` (after 17, no words), `film/fenster.mp4` (after 18), `film/ruhe.mp4` (after 20) and the credits `film/abspann.mp4`, all rendered on the user's Mac, their sources are not in this repository; raise `?v=` when a film is replaced. A new film also needs its name in `early` in `save.js`, and an entry in both browser tests
 - The intro film (`film/vorspann.mp4`, 1600 wide, scenes `werkzeug/vorspann.py`, haze, dust, dirt and grain of the backdrop `werkzeug/patina.py`, first sound `werkzeug/filmton.py`, since 2.30.1 a mix by Codex with the same six takes of her voice, its separate tracks are in the private film repository, player and subtitles `film.js`) runs once before mission 1 and may never hold up the game. It has to be understood without sound. It must not explain why six hatches are empty
+- The logbooks of Vera (`r1` to `r4`) begin with a black card, "Vor ein paar Tagen" (`card` in `films`, asked for): without it readers took them for the present
+- The cloak is out of order from mission 7 on. In mission 13 Vera says it is repaired but mislaid (`12a`, decided by the user); from there on the button says "Verlegt"
 - The cheering after mission 1 is far too much on purpose, Vera comments on it (`s0` to `s2`): she praises loudest when she does not want questions. Not every mission may be celebrated that way
 - While Vera speaks everything else steps back (`room` in `audio.js`), a fanfare most of all; she must stay clearly louder
 - A lure must be out of sight of the guard it calls, and useful: checked by `tests/play.mjs`
@@ -184,7 +186,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Messages have two lines, Vera above (`radio`), controls below: each replaces only itself, long ones stay longer. The advice after a failure has to be true in every mission
 - No wall lamp hangs behind a core (`lamp` in `haze.js`). The cloak runs out in the ring under the drone, in six pieces
 - The huge cheering belongs to missions 1 and 3, and to the harder versions of 4 and 10 at the first win (`great` in `app.js`)
-- `interlude.js`: short moments of about five seconds between missions, at most places without a film but not at all of them: Vera's box after mission 1, the search for cores before 3, one core too many after 4, her list after 7, two faces after 9. Each shows something new, is understood without sound, is shown once, never together with a film, and any tap ends it. `cut` in `briefings.js` says where her comment stops in the result dialog, a whole joke has to be left there. In the list of missions a moment has a smaller, quieter button than a film (`glimpse` in `app.js`), as soon as the mission after it is open; before that only the arrow
+- `interlude.js`: short moments of about five seconds between missions, at most places without a film but not at all of them: Vera's box after mission 1, the search for cores before 3, one core too many after 4, her list after 7, two faces after 9, the periscope after 19 (`film/periskop.mp4`, a short film without sound). Each shows something new, is understood without sound, is shown once, never together with a film, and any tap ends it, but only after 1.2 seconds (`HELD`): children tap "Weiter" twice, and the second tap used to end it unseen, for good. `cut` in `briefings.js` says where her comment stops in the result dialog, a whole joke has to be left there. In the list of missions a moment has a smaller, quieter button than a film (`glimpse` in `app.js`), as soon as the mission after it is open; before that only the arrow
 - For 0.8 s after a success only the way on reacts in the dialog; a test waits 900 ms before it presses anything else
 - After a failure the picture stands 0.7 s before the dialog (`stand` in `app.js`): the guard that caught and the caught drone must both be seen. It may never feel like waiting: any tap shortens it, R skips it, no tap may press a button that just appeared
 - The ring under the drone tells the charge of the cloak. A core from the floor counts at once, its leap (`hops`) is only a picture
