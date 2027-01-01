@@ -131,7 +131,7 @@ export const scenes={
       lit(s,'.funk',n>60);const c=s.box.querySelector('.funk canvas');if(c)face(c,s.time,{line:0,mood:'',act:'',mute:true,since:n/60,left:9})
       s.view.hint=n>80&&n<230?{x:5,y:1,from:s.time-(n-80)/60,until:s.time+(230-n)/60}:null
     },
-    text:'Kommst du anderthalb Minuten lang nicht weiter, gibt dir Vera über Funk einen Tipp. Du findest ihn danach auch im Pausenmenü.'},
+    text:'Kommst du zwei Minuten lang nicht weiter, blinkt der Knopf mit Veras Bild. Ruf sie an, dann hörst du einen Tipp. Im selben Menü: das Briefing, das Telefon und alle Tipps von vorher.'},
   anruf:{name:'Anruf',met:m=>m.call,room:room('.......','...S...','.......','...5...','.......','.......'),do:[[96,g=>{g.guards[0].asleep=g.tick}]],end:330,pose:60,
     hand:(s,n)=>[press(n,60,middle(s,'.wahl'))],
     prop:()=>'<div class="wahl"><b>6</b><small>Wache</small></div>',each(s,g,n){lit(s,'.wahl',n>58&&n<80)},
