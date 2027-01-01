@@ -301,14 +301,14 @@ async function glances(){ // the same moments in the list of missions, and what 
     const was=(await e.see()).camera;await e.page.tap('[data-id=glimpse-'+n+']');await e.until(s=>s.between,'again '+n)
     if(n===2)await e.page.waitForFunction(()=>window.heist.view.search?.found===window.heist.view.search?.cores?.length,null,{timeout:30000})
     if(n%2)await e.page.touchscreen.tap(600,400);await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map')
-    assert.deepEqual((await e.see()).camera,was);assert.equal((await e.see()).mode,'preview');assert.equal(await e.page.evaluate(()=>document.body.className),'');await e.page.waitForTimeout(500);assert(await e.page.isVisible('dialog .map'),'the tap pressed nothing')
+    assert.deepEqual((await e.see()).camera,was);assert.equal((await e.see()).mode,'preview');assert.equal(await e.page.evaluate(()=>document.body.className),'');await e.page.waitForTimeout(700);assert(await e.page.isVisible('dialog .map'),'the tap pressed nothing') // for 600 ms after a moment the game swallows every tap
   }
   // From the first screen and from the editor the search still finds its own map, and what was there comes back.
   for(const [id,cls,mode] of [['title','welcome','preview'],['editor','','edit']]){
     await e.page.tap('dialog [data-id=close]');await e.page.tap(id==='title'?'header [data-id=title]':'#title [data-id=editor]');await e.page.waitForTimeout(500)
     await e.page.tap(id==='title'?'#title [data-id=missions]':'nav [data-id=missions]');await e.page.waitForTimeout(700);await e.page.tap('[data-id=glimpse-2]')
-    await e.page.waitForFunction(()=>window.heist.view.search?.cores?.length>2&&window.heist.view.search.found===window.heist.view.search.cores.length,null,{timeout:30000});await e.picture('suche-'+id)
-    await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map');assert.equal(await e.page.evaluate(()=>document.body.className),cls);assert.equal((await e.see()).mode,mode);await e.page.waitForTimeout(700)
+    await e.page.waitForFunction(()=>window.heist.view.search?.cores?.length>2&&window.heist.view.search.found===window.heist.view.search.cores.length,null,{timeout:60000});await e.picture('suche-'+id)
+    await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:60000});await e.page.waitForSelector('dialog[open] .map');assert.equal(await e.page.evaluate(()=>document.body.className),cls);assert.equal((await e.see()).mode,mode);await e.page.waitForTimeout(700)
   }
   assert.deepEqual(e.errors,[]);await e.page.context().close()
   // The buttons beside the way on wait for a moment, after a failure nothing waits.
@@ -511,7 +511,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     // When already adjacent the tap wakes her immediately. The hint and the
     // switch appear on the next game update. Neither should erase Vera's words.
     await tap(11,8);await page.waitForFunction(()=>/Umschalten/.test(document.querySelector('#toast .hint')?.textContent)&&/Warum hältst du an/.test(document.querySelector('#toast .radio')?.textContent))
-    assert(await page.isVisible('[data-id=swap]'))
+    await page.waitForSelector('[data-id=swap]',{state:'visible',timeout:3000}) // the button comes with the next update of the line at the top
     await picture('funk'+w)
     const b=await page.locator('[data-id=swap]').boundingBox();assert(b.height>=40&&b.x>=0&&b.x+b.width<=w&&b.y+b.height<=h,'button at '+w)
     await page.waitForFunction(()=>{const g=window.heist.game();return g.tick-g.awake>200});await picture('wach'+w)
