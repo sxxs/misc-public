@@ -569,8 +569,10 @@ function wires(g,t,tell){
   }
 }
 // Circle, triangle, square, cross ...: painted on enamel, bright while the core is in.
+let signs=[] // where signs were drawn in this picture, the haze leaves them free
 function sign(x,y,k,on,r=9){
   r=Math.max(r,8/zoomed-4.5) // about 15 pixels on the screen, also in the overview of a phone
+  signs.push([x,y,r])
   c.beginPath();c.roundRect(x-r-5,y-r-4,2*r+10,2*r+8,4);fill('#0c171cf0');stroke(on?yellow:'#76868d',1.8)
   const col=on?yellow:'#d9e2df';c.lineJoin='round'
   if(on)glow(x,y,30,26,yellow,.55)
@@ -2119,7 +2121,7 @@ export class View {
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
     this.steer(dt);steering(g,dt);riding(g,dt);charging(g,dt)
-    c=this.canvas.getContext('2d');zoomed=this.scale
+    c=this.canvas.getContext('2d');zoomed=this.scale;signs=this.signs=[]
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
     const {left,top,w,h}=this.bounds

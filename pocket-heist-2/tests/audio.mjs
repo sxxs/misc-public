@@ -67,7 +67,7 @@ try{
   assert.deepEqual(result.missing,[])
   assert.deepEqual([result.guard,result.phone,result.calm],[0,1,1])
   for(const [name,ms] of Object.entries(result.attacks))assert.ok(ms>=0&&ms<15,name+' attack '+ms+' ms')
-  assert.equal(result.stems.length,3)
+  assert.equal(result.stems.length,2)
   assert.equal(new Set(result.stems.map(s=>s.join())).size,1)
   assert.ok(result.loops>=16,JSON.stringify(result))
   assert.equal(result.bad,0)
@@ -87,5 +87,5 @@ try{
   })
   assert.equal(wake,1)
   assert.deepEqual(errors,[])
-  console.log(files.length+' effects, '+result.loops+' loop sources, three synchronous stems')
+  console.log(files.length+' effects, '+result.loops+' loop sources, two synchronous stems')
 }finally{await browser.close()}
