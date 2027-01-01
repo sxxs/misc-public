@@ -403,8 +403,9 @@ function giveUp(){
   if(mode!=='play'||testing||g.result||g.stored||number(level)<0||g.tick<3600)return
   g.stored=true;learn(number(level),false)
 }
-// Whoever is stuck gets a hint over the radio: 90 seconds of flying without anything new, all tries of a mission together, and
-// after 90 more a second one that says nearly everything. t: that time, all: the whole time, known: what was there before.
+// Whoever is stuck gets a hint over the radio: two minutes of flying without anything new, all tries of a mission together, and
+// after two more a second one that says nearly everything. t: that time, all: the whole time, known: what was there before.
+const PATIENCE=120 // at 90 it was too easy
 let stuck={level:null,t:0,all:0,known:new Set()}
 const tips=()=>{const n=number(level),id=bonus()>=0?'zp'+bonus():n<0?'':fitting('p'+n+'a',level).slice(0,-1);return {id,key:'tipp'+id.replace('p',''),given:id?read('tipp'+id.replace('p',''),0):0}}
 // Everything of it that she has said already, in the order of the mission.
@@ -413,7 +414,7 @@ function lost(){
   const now=['f'+[...g.plugged].sort()+'|'+g.keys+'|'+(g.other?.keys||0),'u'+!!g.unlocked,'n'+!!g.note,...(g.post||[]).map(k=>'p'+k.at),'v'+(porch===level),...g.guards.flatMap((b,i)=>b.tie?['b'+i]:[]),'w'+!!(g.awake&&g.empty),...[...g.taken].map(k=>'c'+k),...[...g.switches].map(k=>'a'+k),...[...g.found].map(k=>'k'+k)]
   stuck.t+=1/60;stuck.all+=1/60
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
-  if(stuck.t<patience()||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
+  if(stuck.t<PATIENCE||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
   if(level.porch&&porch!==level){ // in the small room before the real one only the hint about it is of any use
     const id=tips().id+'v'
     if(texts.some(b=>b.id===id)&&!read(id,false)){store(id,true);stuck.t=0;radio(id,pointed(id))}
@@ -433,8 +434,7 @@ function lost(){
   store(key,given+1);stuck.t=0
   radio(id+'ab'[given],pointed(id+'ab'[given]))
 }
-// Rohrpost was too hard for the smallest: there a hint comes sooner, in the small room and as soon as somebody was caught once.
-const patience=()=>number(level)===15&&(porch!==level||failed(15))?45:90
+// Rohrpost was too hard for the smallest.
 // Five hints for its five steps, one after the other. What is done already is left out.
 const TUBE=['p15a','p15b','p15c','p15d','p15e']
 function posted(){

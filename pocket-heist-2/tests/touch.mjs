@@ -434,21 +434,21 @@ async function choice(){ // the switch on a tile of the map: it only changes the
   }
   console.log('choice ok')
 }
-async function hint(){ // 90 seconds of flying without anything new, over all tries: a hint on the radio, another one later, both again in the pause menu
+async function hint(){ // two minutes of flying without anything new, over all tries: a hint on the radio, another one later, both again in the pause menu
   for(const [w,h] of [[1180,820],[390,844],[844,390]]){
     const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast .radio')
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     await page.tap('[data-id=pause]');assert.match(await page.textContent('dialog [data-id=brief]'),/^Briefing nochmal/,'none yet');await page.tap('dialog .stack [data-id=close]')
-    await late(60);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>60&&t<70);await page.waitForTimeout(700)
+    await late(100);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>100&&t<110);assert(!await page.$('#toast .radio'));await page.waitForTimeout(700)
     await page.evaluate(()=>window.heist.game().taken.add(9999));await page.waitForTimeout(300);assert(await page.evaluate(()=>window.heist.stuck().t<5),'something new sets it back');await page.evaluate(()=>window.heist.game().taken.delete(9999))
-    await late(89.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
+    await late(119.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
     await page.waitForFunction(()=>/Vera:.*blaue/i.test(document.querySelector('#toast').textContent),null,{timeout:20000});await page.waitForTimeout(700);await picture('tipp'+w)
     const a=(await see()).tick;await page.waitForTimeout(300);assert((await see()).tick>a,'the game goes on')
     await page.evaluate(()=>{window.heist.game().charge=0});await page.tap('#cloak');await page.waitForTimeout(200);assert.match(await page.textContent('#toast .hint'),/^Tarnung leer/);assert.match(await said(),/^Vera/,'both can be read');await picture('zweizeilig'+w)
     const [box,...bars]=await page.evaluate(()=>['#toast','[data-id=pause]','[data-id=retry]','[data-id=restart]','[data-id=cloak]'].map(q=>document.querySelector(q)?.getBoundingClientRect()).filter(r=>r?.width).map(r=>[r.left,r.top,r.right,r.bottom]))
     assert(box[0]>=0&&box[2]<=w&&box[3]<=h,'the hint is on the screen');for(const b of bars)assert(box[2]<=b[0]||b[2]<=box[0]||box[3]<=b[1]||b[3]<=box[1],'covers a button at '+w)
     const first=await said();await page.waitForFunction(()=>!document.querySelector('#toast').textContent,null,{timeout:25000})
-    await late(89.9);await page.waitForSelector('#toast .radio',{timeout:20000});assert.notEqual(await said(),first)
+    await late(119.9);await page.waitForSelector('#toast .radio',{timeout:20000});assert.notEqual(await said(),first)
     const second=await said(),list=()=>page.$$eval('dialog .says span',l=>l.map(e=>'Vera: „'+e.textContent+'“'))
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=brief]');assert.deepEqual((await list()).slice(1),[first,second]);await picture('tipp-liste'+w)
     assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&[...d.querySelectorAll('.says')].every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth)}),'fits '+w)
@@ -519,7 +519,7 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await game(()=>{const g=window.heist.game();g.guards=[];Object.assign(g.player,{x:8,y:8});g.path=[]});await page.waitForTimeout(900)
     assert(await page.isHidden('[data-id=swap]'))
     await tap(11,8);await page.waitForFunction(()=>/Drei leere Felder/.test(document.querySelector('#toast').textContent));assert(await game(()=>!window.heist.game().other))
-    const exit=()=>page.textContent('.exit span'),late=()=>game(()=>{window.heist.stuck().t=90}),given=()=>game(()=>localStorage.getItem('heist2.tipp10'));assert.equal(await exit(),'Zum Ausgang')
+    const exit=()=>page.textContent('.exit span'),late=()=>game(()=>{window.heist.stuck().t=120}),given=()=>game(()=>localStorage.getItem('heist2.tipp10'));assert.equal(await exit(),'Zum Ausgang')
     await late();await page.waitForFunction(()=>/Im unteren Raum/.test(document.querySelector('#toast .radio')?.textContent),null,{timeout:20000});assert.equal(await given(),'1')
     await game(()=>{for(let i=0;i<5;i++)window.heist.game().taken.add(3000+i)});await page.waitForTimeout(400);await picture('haken'+w)
     // When already adjacent the tap wakes her immediately. The hint and the
@@ -924,7 +924,7 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
       await game(()=>window.heist.act('use',9*32+1));await page.waitForFunction(()=>window.heist.game().ice===0,null,{timeout:20000})
     }
     // The first hint. In front of the door of 16 it is the one about the small room.
-    await game(()=>{window.heist.stuck().t=90});const id=n===15?'p15v':'p'+n+'a',text=briefings.find(b=>b.id===id).lines[0].text
+    await game(()=>{window.heist.stuck().t=120});const id=n===15?'p15v':'p'+n+'a',text=briefings.find(b=>b.id===id).lines[0].text
     await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),text,{timeout:9000})
     if(n===14){ // somebody waits in front of the pane that fogs by itself
       await page.waitForFunction(()=>!document.querySelector('#toast .radio')?.textContent.trim(),null,{timeout:15000}).catch(()=>{})
@@ -959,7 +959,7 @@ async function encore(){ // after the last mission: maps that were cut out of th
       await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');const b=briefings.find(b=>b.id==='z'+n);await page.waitForFunction(t=>window.heist().text===t,b.lines[0].text);await page.waitForTimeout(700);await picture('zugabe-'+n+'-funk')
       await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs');if(zugabe[n].level.pin)assert.equal(new Set(await game(()=>window.heist.game().pin)).size,3)
       await page.waitForTimeout(700);await picture('zugabe-'+n)
-      await game(()=>{window.heist.stuck().t=90;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+'a').lines[0].text
+      await game(()=>{window.heist.stuck().t=120;window.heist.game().tick+=240});const tip=briefings.find(b=>b.id==='zp'+n+'a').lines[0].text
       await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),tip,{timeout:20000})
       await won();const said=await page.textContent('dialog');for(const l of briefings.find(b=>b.id==='zs'+n).lines)assert(said.includes(l.text),said)
       assert.equal(await game(k=>localStorage.getItem('heist2.'+k),zugabe[n].key),'true');assert(await fits(),'the end at '+w);assert.equal(await page.locator('dialog [data-id=zug-'+(n+1)+']').count(),+(n<zugabe.length-1))
@@ -973,22 +973,22 @@ async function encore(){ // after the last mission: maps that were cut out of th
   await page.evaluate(()=>window.heist.win());await page.waitForSelector('dialog[open]',{timeout:20000});assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.won19')),null);assert.equal(await page.locator('dialog [data-id=encore]').count(),0)
   await page.goto(address+'?zugabe&test');await page.waitForSelector('dialog [data-id=zug-4]');assert.deepEqual(errors,[]);await page.context().close()
 }
-// Rohrpost: a hint for each of its steps, sooner than elsewhere, and everything she said can be heard again: in flight, after a failure
+// Rohrpost: a hint for each of its steps, and everything she said can be heard again: in flight, after a failure
 // and before the start.
 async function again(){
   await Promise.all([[390,844],[844,390],[320,568],[1180,820]].map(async([w,h])=>{
     const {page,see,until,errors,picture}=await open(w,h,15),game=(f,a)=>page.evaluate(f,a),line=id=>briefings.find(b=>b.id===id).lines[0].text,small=w<=590||h<=530
     // What was just changed has to be noticed first, it sets the time back.
-    const hears=async(id,t=45)=>{const now=(await see()).tick;await page.waitForFunction(n=>window.heist().tick>n+4,now);await game(t=>{window.heist.stuck().t=t;window.heist.game().tick+=240;document.querySelector('#toast .radio')?.remove()},t-.3);await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(id),{timeout:25000})}
+    const hears=async(id,t=120)=>{const now=(await see()).tick;await page.waitForFunction(n=>window.heist().tick>n+4,now);await game(t=>{window.heist.stuck().t=t;window.heist.game().tick+=240;document.querySelector('#toast .radio')?.remove()},t-.3);await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(id),{timeout:25000})}
     const quiet=()=>game(()=>{document.querySelector('#toast .radio')?.remove();window.heist.quiet()}),eye=small?'.lot':'.left [data-id=brief]'
     assert.equal(await page.locator('main [data-id=brief]').count(),0,'nothing said yet')
     await game(()=>{for(const k of ['r4','film3','r5'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.zwei','true')})
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     await page.waitForTimeout(300);await quiet();await hears('p15v');assert.equal(await page.getAttribute(eye,'data-n'),'1')
-    // The small room is done: nothing before 90 seconds, sooner after somebody was caught.
+    // The small room is done: nothing before two minutes.
     await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:3,y:3});g.keys=1});await page.waitForTimeout(300);await quiet()
-    await game(()=>{window.heist.stuck().t=50});await page.waitForTimeout(700);assert(!await page.$('#toast .radio'),'not yet')
-    await game(()=>{window.heist.stuck().t=0;localStorage.setItem('heist2.fehl15','1')});await hears('p15a');await picture('rohr-a'+w);await quiet()
+    await game(()=>{window.heist.stuck().t=100});await page.waitForTimeout(700);assert(!await page.$('#toast .radio'),'not yet')
+    await game(()=>{window.heist.stuck().t=0});await hears('p15a');await picture('rohr-a'+w);await quiet()
     // Every hint fits what is done already: the first key is through, then the second one rattles on the left, then the first is fetched.
     await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=0);g.keys=0;g.post=[{at:g.level.tube.length-1,moving:false}]});await hears('p15b');await picture('rohr-b'+w);await quiet()
     await game(()=>{window.heist.game().post.push({at:0,moving:false})});await page.waitForTimeout(300);await hears('p15d');await quiet()
