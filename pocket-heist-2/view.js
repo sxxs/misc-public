@@ -1340,9 +1340,11 @@ function home(g){
 // sweeper: the way of a flat cleaning machine that makes room whenever she comes up behind it, and so leads to the exit. A device: it is not
 // startled, has no face, its lamp is dull white (yellow would be a core), and it never disappears: at the end it stands at its post.
 // hook: the way of the hook the empty guard hung on. It goes ahead to the hall, never behind her: it must not look as if it wants to grab.
+// wischer, wischerx: an arm that polishes the plate beside it, in y or in x. Whoever flies over it blows dust on it: it lifts its pad, waits and begins again. patient: the one that has learned and makes room early.
 // gantry: [x, from, to]: a crane that carries the same container from the block at `from` to the scale at `to` (`waage`) and back, for ever (asked for).
 const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
 const wayside=[
+  [missions[1],{patient:[21,9],stands:{wischer:[[18,9],[21,0]],wischerx:[[21,9]],stapel:[18,21].flatMap(x=>[0,1,2,3,4,5,6,7,8].filter(y=>x===18||y>1).map(y=>[x,y]))}}],
   ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
   [missions[4],{sparks:[[4,19],[[3,19],[4,20],[7,20],[10,20],[13,20]]],stands:{spule:[[3,19],...across(20,4,7,10,13)]}}],
   ...[missions[5],harder[5]].map(m=>[m,{stands:{buerste:washing},rinse:bay}]),
@@ -1354,7 +1356,7 @@ const wayside=[
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
   [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
-const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
+const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1428,6 +1430,17 @@ function brush(g,s,x,y,t,dt){
   s.v??=0;const near=beside(g,x,y,2.1);s.v=near?Math.min(1,s.v+dt*3):Math.max(0,s.v-dt*.55);s.a=(s.a||0)+s.v*dt*26
   model('buerste'+Math.floor(s.a)%4,x,y,2.4,.7)
   if(s.v>.3)for(let i=0;i<7;i++){const u=fraction(t*1.9+i/7),w=i*2.1+Math.floor(t*1.9+i/7)*1.3,[a,b]=above(x,y,.35+(i*.37)%1),r=24+34*u;line([[a+cos(w)*r,b+sin(w)*r*.5+30*u*u],[a+cos(w)*(r-5),b+sin(w)*(r-5)*.5+30*u*u-3]],'#d5eef2'+(u>.6?'66':'bb'),1.7)}
+}
+function wiper(g,s,kind,x,y,t,dt,patient){
+  const a=kind==='wischerx'?x+1:x,b=kind==='wischerx'?y:y+1,over=beside(g,a,b,.62),near=beside(g,a,b,patient?3.6:1.15)
+  s.clean??=.8;s.up??=0;s.a??=x*.3;if(near){if(!s.near)s.click=true;s.last=t}s.near=near;if(over)s.clean=Math.max(0,s.clean-dt*4)
+  const wait=near||s.last!==undefined&&t-s.last<.8;s.up=wait?Math.min(1,s.up+dt*4.5):Math.max(0,s.up-dt*1.6)
+  if(!s.up){s.a+=dt*.95;s.clean=Math.min(1,s.clean+dt/7)}
+  const spot=(r,k)=>{c.beginPath();for(const [i,[u,v]] of [[-r,-r],[r,-r],[r,r],[-r,r]].entries()){const [p,q]=iso(a+u,b+v);i?c.lineTo(p,q):c.moveTo(p,q)}c.closePath();c.globalAlpha=k};c.save()
+  spot(.45,.16+.5*s.clean);c.fillStyle='#b4c9cd';c.fill();spot(.45,.5+.4*s.clean);c.strokeStyle='#e3eeee';c.lineWidth=1.6;c.stroke()
+  const k=(t*.22+x*.37)%1;if(s.clean>.9&&k<.3){spot(.44,1);c.clip();const [p,q]=iso(a,b),d=-90+600*k;c.globalAlpha=.75;line([[p+d-22,q+44],[p+d+22,q-44]],'#ffffff',9)}
+  c.restore();for(let i=0;i<16;i++){const f=clamp(1-s.clean*1.5+(i%5)*.1,0,1);if(f){c.globalAlpha=f*.8;const [p,q]=iso(a+fraction(i*.618)*.8-.4,b+fraction(i*.377+.2)*.8-.4);oval(p,q,3.5+i%3,1.9+i%3*.5,'#232c2b')}}c.globalAlpha=1
+  model(kind+(s.up?7+Math.ceil(s.up*3):Math.floor(s.a*8)%8),x,y,3.2,.6)
 }
 function rinsing(g,s,fields,t){ // three bursts from both sides, only while she is there; then she shines for a moment
   const [x,y]=fields[0],here=beside(g,x+.5,y,1.05);if(here&&!s.in){s.at=t}s.in=here
@@ -1545,6 +1558,8 @@ function scale(g,s,x,y,load,t){ // the big hand jumps when the container lands, 
 function stand(view,g,kind,s,p,x,y,t,dt){
   if(kind==='schrank'){const all=view.props.stands.schrank,i=all.findIndex(([a,b])=>a===p.x&&b===p.y),f=view.loose.fuse;if(!i&&f.out!==undefined&&f.go===undefined&&beside(g,p.x,p.y,4.2))f.go=t;cabinet(g,s,p.x,p.y,t,f.go===undefined?undefined:t-f.go-.1-i*.17);if(s.bang){s.bang=false;view.kicked=p}}
   else if(kind==='waage')scale(g,s,p.x,p.y,view.loose.gantry,t)
+  else if(kind==='stapel')model('stapel',p.x,p.y,2.4,.5)
+  else if(kind.startsWith('wischer')){const q=view.props.patient;wiper(g,s,kind,p.x,p.y,t,dt,q&&q[0]===p.x&&q[1]===p.y);if(s.click){s.click=false;view.kicked=p}}
   else if(kind==='spule')model('spule',p.x,p.y,2.4,.7)
   else if(kind==='buerste')brush(g,s,p.x,p.y,t,dt)
   else if(kind==='gelaender')model('gelaender',p.x,p.y,2.4,.7,0,(k=>k(1,0)>k(0,1))((a,b)=>(at(g.level,p.x+a,p.y+b)==='B')+(at(g.level,p.x-a,p.y-b)==='B'))) // turned where it leads along x
