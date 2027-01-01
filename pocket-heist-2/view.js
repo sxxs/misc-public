@@ -732,13 +732,14 @@ function pad(g,p,x,y,time){
       oval(x,y-3,21,11,col+'38');led('o',x,y-3,21,col,seed+2,time,1.2)
       oval(x,y-4,9,5,col)
     }else{
+      // Digits are only to be read while a drone stands there, and never while the gate asks for them. A sign that was read gets a tick.
       // Three signs with one digit each: the dots say which place it has. Digits that only glow while somebody stands there.
       const kind=digits(g.level),i=kind==='each'?g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===p.x&&o.y===p.y):-1
-      const on=kind==='held'&&[g.player,g.other?.drone].some(d=>d&&Math.round(d.x)===p.x&&Math.round(d.y)===p.y)
+      const on=kind&&!g.pinPrompt&&[g.player,g.other?.drone].some(d=>d&&Math.round(d.x)===p.x&&Math.round(d.y)===p.y)
       const w=kind==='held'?26:19
-      rect(x-w,y-38,2*w,kind==='each'?42:34,'#130d20');rect(x-w+1,y-37,2*w-2,kind==='each'?40:31,col+(kind==='held'&&!on?'38':'70'))
+      rect(x-w,y-38,2*w,kind==='each'?42:34,'#130d20');rect(x-w+1,y-37,2*w-2,kind==='each'?40:31,col+(kind==='held'&&!on||i>=0&&!on&&g.known.has(i)?'38':'70'))
       if(on)glow(x,y-20,90,60,col,.9)
-      label(i>=0&&g.known.has(i)?g.pin[i]:on?g.pin:kind==='held'?'···':g.blank?'– – –':'?',x,y-12,on?22:26,'white')
+      label(i>=0?on&&g.known.has(i)?g.pin[i]:g.known.has(i)?'✓':'?':on?g.pin:kind==='held'?'···':g.blank?'– – –':'?',x,y-12,on?22:26,'white')
       if(i>=0)for(let n=0;n<3;n++)oval(x+(n-1)*10,y-3,3,3,n===i?'white':'#ffffff45')
     }
   }
