@@ -51,3 +51,17 @@ python werkzeug/geraeusche.py /tmp/einheit-klang streu suchlicht zaehler leer ve
 ```
 
 Der Test `node tests/zwischenklang.mjs http://localhost:8231/` erwartet einen lokalen Server mit dem Spiel unter dieser Adresse. Er prüft die Einsätze im Web-Audio-Mischer, den Abbruch, die Stummschaltung und die Wiedergabe mit dem Periskopvideo.
+
+## Alarm und Fang zur Auswahl
+
+`python3 werkzeug/wachruf.py` erzeugt mit NumPy, SciPy und ffmpeg die Paare `musik/alarm-{rost,stahl,licht}.mp3` und `sfx/erwischt-{rost,stahl,licht}.mp3` sowie `sfx/verlust.mp3`. Alle zehn verwendeten Aufnahmen stammen aus OpenAI Sound. [Prompts und Nutzungsbedingungen](../werkzeug/foley/README.md).
+
+| Parameter | Warnruf | Abstand der Einsätze |
+|---|---|---|
+| `?alarm=rost` | Verschlissene Klingel aus `rufglocke.flac` mit schwingendem Gehäuse | 357 ms |
+| `?alarm=stahl` | Druckluft aus `membran.flac` und Schütz aus `schuetz.flac` | 536 ms |
+| `?alarm=licht` | Suchstrahl aus `scanner.flac` mit zwei absinkenden Frequenzen über dem tiefen D | 268 ms |
+
+Die Angaben gelten für die zwei Einsätze innerhalb eines Rufs. Alle Schleifen dauern zwei Schläge bei 84 BPM. Der Ruf beginnt spätestens am nächsten 64stel eines Schlags (11,2 ms). Bei einer Flucht läuft er im Takt aus. Mit ausgeschalteter Musik kommt das erste Paar über den Geräuschregler. Die Auswahl gilt für alle Wachen. Ohne Parameter bleibt der bisherige Standard.
+
+Beim Fang schließen Stift, Schütz und Kolben aus `fangriegel.flac`, `schuetz.flac` und `anschlag.flac`. Der Metallanteil kommt aus `rufglocke.flac` oder `wecker.flac`. Nur bei einem Fang kommt der 3,60 Sekunden lange Einschlag hinzu. `verlust.flac` liefert die tiefe Bewegung, `druckwelle.flac` die Resonanz des Rumpfs und `reaktor.flac` das raue Nachklingen. Die Funktion `loss()` ergänzt die hörbaren Obertöne für kleine Lautsprecher und zwei unterschiedliche Raumantworten. Der Bass bleibt mittig. Er folgt dem Geräuschregler und blendet beim Neustart aus. Mit `?alarm=licht&boom=0` bleibt der Riegel allein. Der Schalter funktioniert auch bei Rost und Stahl.
