@@ -6,6 +6,7 @@ import {headings} from '../input.js'
 import briefings from '../briefings.js'
 import proben from '../proben.js'
 import zugabe from '../zugabe.js'
+import {safe} from '../stimmung.js'
 import {existsSync} from 'node:fs'
 import {encode,decode} from '../share.js'
 import {createRequire} from 'node:module'
@@ -21,7 +22,7 @@ const paths=[
   [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[22,22]],
   [[15,11],[16,11],[3,10,1],[17,9,1],[3,10,1],[2,3],[3,1],[3,2,1],[0,10],[3,2,1],[3,10,1],[17,9,1],[9,7]],
   [[1,1],[11,4],[12,9],[4,9,1],[15,16]],
-  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[15,19]]
+  null // guards fly off to charge, the search only knows guards at their place: flown in a block of its own
 ]
 const mine={ // the harder versions that have a map of their own
   6:[[8,7],[11,6,1],[9,0],[8,1],[1,6,1],[11,6,1],[2,1,1],[1,6,1],[11,6,1],[15,0],[15,4],[18,7],[18,13],[10,23]],
@@ -82,7 +83,7 @@ for(let tick=0;tick<600;tick++){
   for(let i=0;i<60&&!g.result;i++)step(g)
   assert(!g.result&&!g.wary&&g.charge,'unsafe first pickup at tick '+tick)
 }
-paths.forEach((way,i)=>testMission(missions[i],way))
+paths.forEach((way,i)=>way&&testMission(missions[i],way))
 testMission(proben[16].level,[[16,9],[3,8,1],[4,3],[6,2],[6,1],[3,8,1],[15,11]])
 for(const i in harder){
   if(i in mine)testMission(harder[i],mine[i])
@@ -214,40 +215,6 @@ for(const [i,x,y,ex,ey] of [[1,13,2,22,10],[2,16,10,23,0]]){
     if(g.result||g.wary>0)continue // started while she looked down the way
     assert(b.asleep,'start '+phase);assert.deepEqual([g.player.x,g.player.y],[1,2],'start '+phase)
     assert(b.from>Math.PI/4,'start '+phase)
-  }
-}
-{ // The tenth: whichever gate is open, nobody passes its corridor at any moment, in neither direction. Closed, everybody
-  // does. The two patrols of the room on the left sleep here, they have nothing to do with it.
-  const m=missions[9],upper=8*32+9,lower=11*32+18
-  const pass=(open,phase,[x,y],to,halt=0,help=0)=>{
-    const g=start(m,help);g.tick=phase;g.guards.forEach(b=>{if(b.x<6&&b.length)b.asleep=1});if(open)g.plugged.add(open);Object.assign(g.player,{x,y})
-    const fly=(...to)=>{action(g,...to);step(g);while(g.path.length&&!g.result)step(g)}
-    if(halt){fly(halt,y);for(let i=0;i<phase%200;i++)step(g)}
-    fly(...to)
-    return !g.result
-  }
-  for(let phase=1000;phase<5000;phase+=phase%2?16:13)for(const [open,a,b] of [[upper,[4,6],[17,6]],[lower,[4,12],[18,12]]])for(const [from,to] of [[a,b],[b,a]]){
-    for(const help of helped)assert(!pass(open,phase,from,to,0,help),'open, from '+from+', start '+phase)
-    assert(pass(0,phase,from,to),'closed, from '+from+', start '+phase)
-  }
-  // Not even with a stop on the way.
-  for(let phase=1000;phase<3000;phase+=37)for(let halt=5;halt<17;halt+=2){
-    for(const help of helped)assert(!pass(upper,phase,[17,6],[4,6],halt,help)&&!pass(lower,phase,[4,12],[18,12],halt,help),'with a stop, start '+phase)
-  }
-  // Nobody gets stuck: from every way of leaving things behind there is still a way to the exit.
-  const mid=(plugged,got,at,tick)=>{
-    const g=create(m);g.tick=tick;[g.player.x,g.player.y]=at
-    for(const b of g.guards)if(got.includes(b.x*32+b.y))b.asleep=1
-    if(plugged)g.plugged.add(plugged);else g.keys=1
-    return g
-  }
-  const key=4*32+12,last=16*32+14,home=[15,19],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
-  for(const tick of [1000,1111,1333]){
-    assert(solve(m,[...down.slice(1),...top,home],24,mid(lower,[key],[18,11],tick)),'lower gate first')
-    assert(solve(m,[...top.slice(1),...down,home],24,mid(upper,[key],[9,8],tick)),'upper gate first')
-    assert(solve(m,[[18,11,1],home],24,mid(lower,[key,last],[17,15],tick)),'in the lower room, key in the socket')
-    assert(solve(m,[[9,8,1],...down,home],24,mid(upper,[key],[6,1],tick)),'in the upper room, key in the socket')
-    assert(solve(m,[...top,home],24,mid(0,[key,last],[18,11],tick)),'only the upper room left')
   }
 }
 { // Cores in the back of a guard: they count, fill the cloak, open the exit, and the guard is no danger any more.
@@ -806,28 +773,10 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   const calls=(rows,n)=>{const g=create({rows});let c=0;for(let i=0;i<n;i++){action(g,1,0);for(let k=0;k<400;k++)step(g);action(g,0,0);for(let k=0;k<40;k++)step(g)}return g.events.filter(e=>e==='lure').length}
   assert.equal(calls(['SL...*E'],3),1);assert.equal(calls(['SL..Z*E'],3),3)
 }
-{ // The twelfth: the key that lets the hero out locks the other one in behind three guards. Nobody passes them, neither at
-  // once nor with a stop, also when the guard on the telephone sleeps. The way out needs the forgotten first key.
-  const m=missions[11],F0=[16,5],F1=[2,6],F2=[2,1],W=[7,2],E=[18,2],at=(who,...f)=>g=>{Object.assign(g.other.drone,{x:who[0],y:who[1]});g.other.still=300;for(const p of f)g.plugged.add(field(...p))}
-  for(const tired of [false,true]){
-    const open=g=>{at([2,1],F0,F1)(g);if(tired)asleep(m,g)},closed=g=>{at([2,1],F1)(g);if(tired)asleep(m,g)}
-    assert.equal(flights(m,open,E,stops(9,17,2,W)),0,'home with the shutter open');assert.equal(flights(m,open,W,stops(8,16,2,E)),0,'in with the shutter open')
-    assert.equal(flights(m,closed,E,[[W]]),100);assert.equal(flights(m,closed,W,[[E]]),100)
-    for(const [a,...way] of [[[18,3],[17,7],[17,4]],[[9,4],[10,7],[9,4]],[[18,3],[18,6],F0]]){const n=flights(m,closed,a,[way],12,82);assert(tired?n===100:n>55,way.join(' > ')+' '+n)}
-  }
-  const dead=g=>g.plugged.has(field(...F0))?strip(2,9,15):[]
-  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,dead),{least:6,states:36,stuck:0})
-  for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},dead).least,Infinity,'one alone')
-  for(const rest of [[],answering(m)]){
-    const g=create(m);for(const n of rest)action(g,'rest',n)
-    const end=pair(m,[['Z',0,6],['Z',1,4],['Z',...F1,1],['Z',18,3],['Z',17,7],['Z',17,4],['Z',9,4],['Z',10,7],['Z',9,4],['Z',18,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',7,4],['S',...F2,1],['S',...F1,1],['Z',0,1],['S',0,1]],{g})
-    assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
-  }
-}
-{ // Trial level 20, rules 15: one key opens the gate at the far end of the corridor and puts the corridor under current. In one flies
+{ // The twelfth, trial level 20 as well, rules 15: one key opens the gate at the far end of the corridor and puts the corridor under current. In one flies
   // with the wave, home only in the dark, when somebody else has pulled the key. Asked for: the current has to be needed.
-  const m=proben[19].level,K=([x,y])=>y*32+x,A=[17,0],B=[3,3],C=[6,1],E=[13,2],W=[6,2],low=[15,8],high=[15,3],wires=Array.from({length:6},(_,i)=>[7+i,2]),up=[4,5,6,7].map(y=>[15,y])
-  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
+  const m=missions[11],K=([x,y])=>y*32+x,A=[17,0],B=[3,3],C=[6,1],E=[13,2],W=[6,2],low=[15,8],high=[15,3],wires=Array.from({length:6},(_,i)=>[7+i,2]),up=[4,5,6,7].map(y=>[15,y])
+  same(m,proben[19].level);assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
   const go=(from,to,on,phase,help=0)=>{const g=start(m,help);g.guards=[];g.tick=2100+phase;Object.assign(g.player,{x:from[0],y:from[1]});g.plugged.add(K(B));if(on){g.plugged.add(K(A));g.since.set(K(A),1)}
     action(g,...to);let n=0;do step(g);while(g.path.length&&!g.result&&n++<900);return !g.result&&g.player.x===to[0]&&g.player.y===to[1]}
   const all=(...a)=>Array.from({length:210},(_,i)=>+go(a[0],a[1],a[2],i,a[3])).reduce((a,b)=>a+b)
@@ -855,14 +804,15 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert(k.stuck<=2,'only when one waits at the exit with the second key while the other flies in without it')
   assert.deepEqual(knot(m),{least:4,states:77,stuck:0});assert.equal(knot(m,no,()=>[[low,high]]).least,Infinity,'nobody rides')
   assert.equal(knot(m,undefined,undefined,i=>i===1).least,4,'without current one of them does it all');for(const i of [0,1])assert.equal(knot(m,no,ride,j=>j===i).least,Infinity,'one of them alone')
-  for(const help of helped){
-    const end=pair(m,[['Z',15,1],['Z',...A,1],['Z',...E],['Z',...W],['Z',0,0],['Z',3,6],['Z',...B,1],['S',4,10],['S',15,9],['S',...high],['Z',...B,1],['Z',...C,1],['Z',...W],['S',...A,1],['Z',16,3],['S',...A,1],['Z',21,4],['S',21,4]],{g:start(m,help)})
+  for(const help of helped)for(const rest of [[],answering(m)]){
+    const begun=start(m,help);for(const n of rest)action(begun,'rest',n)
+    const end=pair(m,[['Z',15,1],['Z',...A,1],['Z',...E],['Z',...W],['Z',0,0],['Z',3,6],['Z',...B,1],['S',4,10],['S',15,9],['S',...high],['Z',...B,1],['Z',...C,1],['Z',...W],['S',...A,1],['Z',16,3],['S',...A,1],['Z',21,4],['S',21,4]],{g:begun})
     assert.equal(end?.result,'win');assert(end.wary<=0);console.log(m.name,end.tick,end.result);replayed(end)}
 }
-{ // Trial level 21, rules 16: guards that charge. Plugged in they fly to the wall, see nothing and nobody gets at their backs, pulled out
+{ // The tenth, trial level 21 as well, rules 16: guards that charge. Plugged in they fly to the wall, see nothing and nobody gets at their backs, pulled out
   // they fly home and look at the entrance. So one has to be inside when they wake, by the second socket.
-  const m=proben[20].level,A=[2,11],B=[6,3],C=[15,3],key=(x,y)=>y*32+x
-  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
+  const m=missions[9],A=[2,11],B=[6,3],C=[15,3],key=(x,y)=>y*32+x
+  same(m,proben[20].level);assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m)
   for(const docks of [[[9,3,9,2]],[[0,0,9,1]],[[9,3,9,1],[11,3,9,1]]])assert(validate({...m,docks}),JSON.stringify(docks))
   const begin=(help,t=0)=>{const g=start(m,help);g.tick+=t;g.guards.find(b=>b.length).asleep=1;return g},fly=g=>{let n=0;do step(g);while(g.path.length&&!g.result&&n++<600);return g}
   for(const help of helped){
@@ -891,13 +841,15 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   }
   for(const k of won)for(const p of back.get(k)||[])won.add(p)
   console.log(m.name,'switchings',least,'states',known.size,'stuck',known.size-won.size);assert.equal(least,5);assert.equal(known.size,won.size,'nobody gets stuck')
-  for(const help of helped){
-    const g=start(m,help);let end
+  for(const help of helped)for(const rest of [[],answering(m)]){ // with the last guard asleep on the telephone its station is not needed
+    const g=start(m,help);let end,last=0,calm=0;for(const n of rest)action(g,'rest',n)
     const b=g.guards.find(b=>b.length);for(let n=0;n<9&&!b.asleep&&!g.result;n++){action(g,Math.round(b.cx),Math.round(b.cy));fly(g)} // the first back
     for(let i=0;i<60;i++)step(g)
-    for(const w of [['use',...A],[15,2],['use',...B],['use',...A],[6,2],['use',...B],[9,3],[11,3],[6,5],['use',...C],[21,7]]){
-      w[0]==='use'?action(g,'use',key(w[1],w[2])):action(g,...w);let n=0;while(g.path.length&&!g.result&&n++<900)step(g);for(let i=0;i<260&&!g.result;i++)step(g);end=w}
+    for(const w of [['use',...A],[15,2],['use',...B],['use',...A],[6,2],['use',...B],[9,3],[11,3],...rest.length?[]:[['use',...C]],[21,5],[11,15]]){
+      const to=w[0]==='use'?w.slice(1):w,had=g.taken.size;if(to[1]===15)calm=safe(g)
+      w[0]==='use'?action(g,'use',key(w[1],w[2])):action(g,...w);let n=0;while(g.path.length&&!g.result&&n++<900)step(g);for(let i=0;i<(to[1]===5&&to[0]===21?0:260)&&!g.result;i++)step(g);if(g.taken.size>had)last=g.tick;end=w}
     assert.equal(g.result,'win',end+'');assert(g.wary<=0);replayed(g)
+    assert(calm>300,'the happy bars have time '+calm);console.log(m.name,g.tick,'from the last core',((g.tick-last)/60).toFixed(1),'s, safe',(calm/60).toFixed(1),'s')
   }
   const e=new Editor(m),own=JSON.stringify(m);e.shift({x:11,y:3},{x:12,y:3});assert.deepEqual(e.level.docks[1],[12,3,11,1],'the charging point goes along with the guard')
   e.put(9,1,'.');assert.deepEqual(e.level.docks.map(d=>d[0]),[12,20]);assert(!e.level.links.some(c=>c[0]===9));assert.equal(JSON.stringify(m),own)
@@ -999,7 +951,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   e.paint({x:2,y:2},true);assert.equal(links(),undefined);e.undo(true)
   e.tool='Z';e.paint({x:1,y:0},true);assert.deepEqual(e.level.rows,['SZkFG*','....GE','..F...']);e.tool='W';e.paint({x:3,y:1},true);assert(!e.level.rows.join('').includes('Z'))
   e.configure(6,3,'417',false);assert.equal(links().length,1);e.configure(4,3,'417',false);assert.equal(links(),undefined)
-  const own=new Editor(missions[11]);own.configure(20,9,'417',false);assert.deepEqual(own.level.links,missions[11].links);assert.equal(validate(own.level),undefined)
+  const own=new Editor(missions[11]);own.configure(23,12,'417',false);assert.deepEqual(own.level.links,missions[11].links);assert.equal(validate(own.level),undefined)
 }
 // The briefings: three each, they look at things that exist, and their numbers are right. Last of all, everything that is
 // missing in one list: maps come before their words.
@@ -1050,7 +1002,7 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
 // The second kind of guard (`kind` in a level) is only another picture: marked or not, nothing happens differently.
 {
   const drawn=l=>create(l).guards.filter(b=>b.kind||b.kin||b.back).length,bare=l=>{const {kind,...rest}=l;return rest}
-  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,2,1,0,2,1,0,2,4,0,0,0]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,2,0,1])
+  assert.deepEqual(missions.map(drawn),[0,0,0,0,0,0,1,1,2,3,1,0,2,1,0,2,4,0,0,0]);assert.deepEqual(Object.values(harder).map(drawn),[0,0,0,2,0,1])
   for(const l of [...missions,...Object.values(harder)].filter(l=>l.kind)){
     assert.equal(validate(l),undefined);assert.deepEqual(decode(encode({level:l})),{level:l})
     const a=create(l),b=create(bare(l)),look=g=>JSON.stringify([g.tick,g.result,g.alarm,g.player,g.guards.map(({kind,...rest})=>rest)])

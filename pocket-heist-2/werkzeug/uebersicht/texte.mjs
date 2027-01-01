@@ -8,7 +8,7 @@
 // karte: the fingerprint of the map these words were written for (`mark` in flug.js). tests/uebersicht.mjs fails when the map is
 // another one now. Read the words against the new map first, then: node werkzeug/uebersicht/stempel.mjs 6
 // beiwerk: the same for the table of decoration in view.js, which `sehen` tells about: node werkzeug/uebersicht/stempel.mjs beiwerk
-export const beiwerk='fcdd2c36'
+export const beiwerk='3d545d4e'
 export default {
   1:{karte:'1jvr4v7',idee:'Kerne holen und dabei hinter Kisten bleiben, bis die Wache wegsieht.',neu:'Fliegen, Kerne, Wachen, Kisten, Ausgang',
     weg:[['Linken Kern holen',0,5],['Rechten Kern holen, Kisten als Deckung',6,1],['Unteren Kern holen',8,8],['Zum grünen Tor',10,2]],
@@ -53,10 +53,10 @@ export default {
   9:{karte:'h48bkf',idee:'Die Kerne stecken im Rücken der Wachen: von hinten ganz nah heran.',neu:'Kerne im Rücken, leergeräumte Wachen schlafen',
     weg:[['Warten, bis die erste Wache wegsieht, dann von hinten heran: drei Kerne',1,1],['Neben dem Gang warten, bis keine Wache hersieht',7,5],['Von hinten an die letzte Wache: drei Kerne',11,4],['Schlüssel nehmen, ab hier ist keine Gefahr mehr',12,9],['Einstecken, das gelbe Tor vor dem Ausgang geht auf',4,9],['Durch das Schraubenlager zum Ausgang',15,16]],
     sehen:['Schraubenlager: Eine flache Putzmaschine schiebt einen Haufen vor sich her, macht Platz und führt so zum Ausgang.','Danach „Zwei Gesichter“, ein kurzer Augenblick.']},
-  10:{karte:'77mjcz',idee:'Den Schlüssel aus dem Rücken einer Wache holen und jedes Tor hinter sich wieder schließen.',
-    weg:[['Der Wache links von hinten zwei Kerne und den Schlüssel nehmen',4,12],['Oben einstecken, das obere Tor geht auf',9,8],['Zwei Kerne im oberen Raum',9,3],['Schlüssel ziehen, das Tor geht zu, der Gang ist sicher',9,8],['Unten rechts einstecken, das untere Tor geht auf',18,11],['Der Wache im unteren Raum von hinten drei Kerne nehmen',16,14],['Schlüssel ziehen',18,11],['Am Haufen alter Wachen vorbei zum Ausgang',15,19]],
-    sehen:['Ein Haufen kaputter alter Wachen mit losem Kabel, sie sehen nichts.'],
-    hinweis:'Oben oder unten zuerst ist egal. Verbindet 8 und 9, kein eigener neuer Gedanke.'},
+  10:{karte:'14y0450',idee:'Wer lädt, schläft, lehnt aber mit dem Rücken an der Wand. Man muss drinnen sein, wenn die Wachen wieder aufwachen.',neu:'Ladestationen',
+    weg:[['Der Wache links von hinten zwei Kerne und den Schlüssel nehmen',2,9],['Draußen einstecken: Die zwei Wachen fliegen zur Ladestation und schlafen',2,11],['Hinein, Kern und zweiten Schlüssel holen',15,2],['Zweiten Schlüssel drinnen einstecken',6,3],['Hinaus und den ersten Schlüssel ziehen, die Wachen laden weiter',2,11],['Wieder hinein, Kern holen',6,2],['Drinnen den Schlüssel ziehen: Die Wachen fliegen auf ihre Posten und sehen zum Eingang',6,3],['Beiden von hinten je zwei Kerne nehmen',9,3],['Rechts einstecken, die letzte Wache fliegt laden',15,3],['An ihr vorbei',20,4],['Am Haufen alter Wachen vorbei zum Ausgang',11,15]],
+    sehen:['Die Wachen haben beim Laden die Augen zu.','Ein Haufen kaputter alter Wachen mit losem Kabel, sie sehen nichts.'],
+    hinweis:'Mindestens fünfmal stecken oder ziehen, ohne Sackgasse. Die schwere Fassung ist noch die zur alten Mission 10.'},
   h10:{karte:'p0iwkj',idee:'Das rechte Tor lässt sich auch von innen schließen: Erst wenn beide Schlüssel draußen sind, ist der Weg sicher.',
     weg:[['Der Wache oben von hinten zwei Kerne und den Schlüssel nehmen',7,2],['Oben einstecken, das linke Tor geht auf',2,3],['Dahinter links Kern und zweiten Schlüssel holen',0,7],['Links einstecken, das rechte Tor geht auf',1,8],['Zurück hinauf und den oberen Schlüssel ziehen, das linke Tor geht zu',2,3],['Durch das rechte Tor hinunter, Kern holen',12,9],['Links den Schlüssel ziehen: Beide Tore sind zu, man ist sicher eingeschlossen',1,8],['Drei Kerne rechts',19,8],['Außen herum zum Ausgang',21,16]],
     sehen:['Der Haufen alter Wachen mit Kabel und Zahnrad.']},
@@ -64,10 +64,10 @@ export default {
     weg:[['Der Wache oben links von hinten drei Kerne nehmen',3,4],['Vor die leere Wache am Haken: Sie bekommt die Kerne und wacht auf',10,8],['Kern oben, falls noch nicht geholt',4,2],['Kern unten, von Kiste zu Kiste',17,13],['Die erste Drohne an der Wache vorbei zum Ausgang',20,13],['Umschalten und die zweite ebenfalls zum Ausgang',20,13]],
     sehen:['Die leere Wache hängt schlaff an einem Kran. Nach dem Wecken fährt der Haken voraus in die Waage-Halle.','Ein Portalkran trägt denselben Container zur Waage und zurück, endlos.','Vera leugnet die zweite Drohne.'],
     hinweis:'Eine Stelle verlangt genaues Timing: der Kern im unteren Raum. Das ist die Obergrenze im ganzen Spiel.'},
-  12:{karte:'1dihg1r',idee:'Jede Drohne öffnet der anderen den Weg, und der erste Schlüssel wird am Ende noch einmal gebraucht.',neu:'Zwei Drohnen von Anfang an',
-    weg:[['Zweite: Schlüssel links nehmen',0,6],['Zweite: links einstecken, das Tor zur Kammer geht auf',2,6],['Zweite: durch den Gang nach rechts unten, Schlüssel und zwei Kerne holen',18,6],['Zweite: rechts einstecken. Das Tor der Ersten geht auf, aber auch das Fenster der drei Wachen',16,5],['Erste: Kern holen und den ersten Schlüssel ziehen',2,6],['Erste: oben beim Ausgang einstecken, die Seitentür geht auf',2,1],['Zweite: durch die Seitentür in die Kammer',7,4],['Erste: Schlüssel zurück nach links, die Kammer geht auf',2,6],['Beide zum Ausgang',0,1]],
+  12:{karte:'1dwqnr0',idee:'Ein Schlüssel öffnet das Tor und setzt den Gang davor unter Strom. Hin fliegt man mit der Welle, zurück nur im Dunkeln, wenn die andere den Schlüssel zieht.',neu:'Zwei Drohnen von Anfang an, Strom an einer Fassung',
+    weg:[['Zweite: Schlüssel nehmen',15,1],['Zweite: einstecken, das Tor hinter dem Gang geht auf und der Strom an',17,0],['Zweite: hinter der Welle durch den Gang',6,2],['Zweite: Kern oben',0,0],['Zweite: zweiten Schlüssel holen, dort fährt eine Wache',3,6],['Zweite: einstecken, die Tore der Ersten gehen auf',3,3],['Erste: beide Kerne holen',4,10],['Erste: hinter der Welle hinauf',15,3],['Zweite: Schlüssel ziehen und vor dem Gang einstecken',6,1],['Erste: den ersten Schlüssel ziehen, der Gang ist dunkel',17,0],['Zweite: durch den dunklen Gang zurück',13,2],['Erste: Schlüssel wieder einstecken, beide Tore zum Ausgang sind offen',17,0],['Beide zum Ausgang',21,4]],
     sehen:['Hinter einer Scheibe eine Werkstatt: nur ein dunkler, unscharfer Arm, sonst niemand.'],
-    hinweis:'Ohne Sackgasse.'},
+    hinweis:'Sechsmal stecken oder ziehen, ohne Strom nur viermal. Zwei von 75 Zuständen sind Sackgassen: Eine wartet mit dem zweiten Schlüssel am Ausgang, während die andere ohne ihn hineinfliegt.'},
   h12:{karte:'1gbwbo8',idee:'Eine Schleuse: Es ist immer nur eine Tür offen, darum steckt die Drohne draußen für die drinnen um.',
     weg:[['Erste: Schlüssel oben nehmen und in die linke Fassung stecken, die erste Tür geht auf',0,1],['Erste: in die Schleuse, dort liegt der zweite Schlüssel',1,5],['Zweite: umstecken von links nach rechts, die erste Tür geht zu, die zweite auf',3,1],['Erste: mit dem zweiten Schlüssel nach rechts und unten einstecken, die Kammer geht auf',9,5],['Erste: zwei Kerne in der Kammer',11,1],['Erste: Kern unten',12,7],['Erste: Schlüssel unten ziehen und zurück in die Schleuse',9,5],['Zweite: wieder nach links umstecken, dann ist die Erste wieder bei ihr',0,1],['Erste: den anderen Schlüssel rechts einstecken, beide Türen sind offen',3,1],['Beide zum Ausgang',18,4]],
     sehen:['Hinter einer Scheibe die Werkbank.'],
