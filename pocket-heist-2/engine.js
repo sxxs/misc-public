@@ -229,11 +229,11 @@ export const missions = [
     '  ...#....   #... .....',
     '  ...###.#####... B....',
     '  .S.......W..... .....',
-    '  ...############   E  ',
-    '  ....##5###5#####     ',
-    '   ......B....B...     ',
-    '    ...B.......B..     ',
-    '     ...B..H.B...*     '
+    '  ...############  ....',
+    '  ....##5###5##### ....',
+    '   ......B....B... ...B',
+    '    ...B.......B.. ..BB',
+    '     ...B..H.B...*  E  '
   ]},
   // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out opens the shutter of three
   // guards too and locks the other one in behind them: with it open nobody passes the corridor, measured with real alarm.

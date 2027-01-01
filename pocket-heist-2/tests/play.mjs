@@ -733,7 +733,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert(validate({name:'x',rows:['SkG*E']}),'a gate without a socket')
 }
 { // The eleventh: three cores wake the empty guard, then two drones fly in turns, and both have to leave.
-  const m=missions[10],E=[20,9]
+  const m=missions[10],E=[20,13]
   assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(create(m).total,5)
   const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result)step(g);return ok}
   // Nobody passes it, and with less than three cores nothing happens.
