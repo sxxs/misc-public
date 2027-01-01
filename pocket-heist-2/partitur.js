@@ -18,16 +18,17 @@ const PRE=.08 // a piece begins a moment before its line, out of silence: cut in
 const pedal=(roll,k,a,soft)=>[[roll,4,k,roll==='kapitel/trommel'?.12:.05],['kapitel/bruecke',4,a,soft]] // the swell, and the note a, which leads from any chord to the new key
 // Six pieces after one plan: an even loop; with the last core drums on the bar line and slowly the melody; four bars in D major
 // shortly before the goal; an ending of their own, or the fanfare for the harder versions.
-const chapter=name=>{
+// loud: what stands low in the small loudspeakers of phones and tablets has to be louder on the way.
+const chapter=(name,loud)=>{
   const f=k=>'kapitel/'+name+'-'+k,fan=(file,level)=>({once:file,level,early:.6,grid:1,least:1.3,leads:pedal('kapitel/becken',.45,.65,.6)})
   return {tracks:{weg:f('weg'),trieb:f('trieb'),alle:f('alle'),ziel:f('ziel')},plain:['trieb'],files:[f('schluss'),'kapitel/auftakt','kapitel/trommel','kapitel/becken','kapitel/bruecke'],states:{
-    weg:{mix:{weg:.72}},
-    kerne:{mix:{weg:.6,trieb:.8,alle:.74},slow:{weg:2.2,alle:2.2},grid:4,least:1.5,leads:[['kapitel/auftakt',6,.8,.05]]},
+    weg:{mix:{weg:.72*loud}},
+    kerne:{mix:{weg:.6*loud,trieb:.8,alle:.74},slow:{weg:2.2,alle:2.2},grid:4,least:1.5,leads:[['kapitel/auftakt',6,.8,.05]]},
     ziel:{mix:{ziel:1.08},fresh:true,grid:2,least:1.8,leads:pedal('kapitel/trommel',.62,1.05,1.1)},
     schluss:{once:f('schluss'),level:1.2,grid:1,least:1,leads:pedal('kapitel/becken',.62,1.05,.6),under:.4},
     fanfare:fan('triumph2',.75),jubel:fan('triumph',.9)}}
 }
-export const pieces=Object.fromEntries(['maschinenraum','glasfaser','zehen','gespraech','schieflage','klavier'].map(k=>[k,chapter(k)]))
+export const pieces=Object.fromEntries(Object.entries({maschinenraum:1.9,glasfaser:1.55,zehen:1.45,gespraech:1.2,schieflage:1.2,klavier:1.2}).map(([k,loud])=>[k,chapter(k,loud)]))
 // Missions 18 to 20 (werkzeug/spaet.py): each has a course of its own, and its own ending.
 const m18={tracks:{m18:'m18',m18ruf:'m18ruf'},files:['m18licht'],states:{
   steckt:{mix:{m18:.72},over:.5},
