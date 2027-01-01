@@ -24,7 +24,7 @@ export const films={
     [41.36,43.18,'Wir hatten sie gerade erst gestohlen.'],
     [44.13,46.37,'Nur noch drei Kerne, dann hole ich dich ab.']
   ]},
-  r1:{title:'Logbuch: Das Fest',after:7,source:'film/logbuch1.mp4?v=1',known:18,lines:[
+  r1:{title:'Logbuch: Das Fest',after:7,source:'film/logbuch1.mp4?v=2',known:18,lines:[
     [.61,2.08,'Logbuch. Ich feiere.'],
     [2.08,3.96,'Der Grund: Es ist Dienstag.'],
     [9.3,10.7,'Noch eine Runde.'],
@@ -39,7 +39,7 @@ export const films={
     [13.49,16.24,'Da unten leuchtet etwas. Energiekerne!'],
     [16.83,19.57,'Ich brauche sie. Sonst gehe ich aus.']
   ]},
-  film2:{title:'Film 2: Die Lampen',after:10,source:'film/lampen.mp4?v=1',known:44,lines:[
+  film2:{title:'Film 2: Die Lampen',after:10,source:'film/lampen.mp4?v=2',known:44,lines:[
     [7.28,9.35,'Vera an Einheit eins. Bitte winken.'],
     [9.99,11.34,'Ist da noch jemand?'],
     [11.44,14.23,'Einheit eins sagt nichts. Also ist da niemand.'],
@@ -48,7 +48,7 @@ export const films={
     [49.22,50.56,'War das alles?'],
     [51.69,53.93,'Nur noch drei Kerne, dann hole ich dich ab.']
   ]},
-  r3:{title:'Logbuch: Der Plan',after:11,source:'film/logbuch3.mp4?v=1',known:20,lines:[
+  r3:{title:'Logbuch: Der Plan',after:11,source:'film/logbuch3.mp4?v=2',known:20,lines:[
     [0.42,1.91,'Ich kann nicht hinunter.'],
     [2.14,4.13,'Aber ich habe sieben Drohnen.'],
     [5.16,6.73,'Ich könnte sie wecken.'],
@@ -61,7 +61,7 @@ export const films={
     [20.16,22.13,'Unten wachen sie auf und holen Kerne.'],
     [22.13,23.59,'Und niemand fragt.']
   ]},
-  dach2:{title:'Zwei Kerne',after:12,source:'film/dach2.mp4?v=1',known:9,lines:[
+  dach2:{title:'Zwei Kerne',after:12,source:'film/dach2.mp4?v=2',known:9,lines:[
     [3.55,4.73,'Ich hatte mehr erwartet.'],
     [4.78,6.08,'Ich feiere trotzdem.']
   ]},
