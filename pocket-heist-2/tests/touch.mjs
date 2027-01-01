@@ -466,7 +466,7 @@ async function choice(){ // the switch on a tile of the map: it only changes the
     const on=i=>page.getAttribute('.map [data-id=fassung-'+i+']','aria-checked'),name=i=>page.textContent('.map [data-id=mission-'+i+'] span')
     await page.tap('[data-id=missions]');await page.waitForSelector('dialog .map')
     assert.deepEqual(await page.$$eval('.strip',l=>l.map(b=>b.dataset.id)),[3,5,6].map(i=>'fassung-'+i),'open missions only')
-    assert.deepEqual([await on(5),await on(6)],['false','true'],'without a choice the tile shows what would come');assert.equal(await name(6),'Zwei Schlüssel, drei Tore')
+    assert.deepEqual([await on(5),await on(6)],['false','true'],'without a choice the tile shows what would come');assert.equal(await name(6),'Zwei Schlüssel, vier Tore')
     const size=await page.evaluate(()=>[...document.querySelectorAll('.strip')].map(b=>b.offsetHeight));assert(size.every(n=>n>=(w>1000?44:36)),'high enough '+size)
     for(let i=0;i<5;i++)await page.tap('[data-id=fassung-6]',{delay:0}) // tapped in a hurry
     assert.equal(await on(6),'false');assert.equal(await name(6),'Ein Kern, zwei Tore');assert(await page.isVisible('dialog .map'),'starts nothing')
