@@ -1000,6 +1000,24 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
     assert.deepEqual(errors,[]);await page.context().close()
   }}))
 }
+// Mission 19: the cloak lies on the floor. In the cold rime settles on her, near the big core it does not, and there it fills again.
+async function rime(){
+  await Promise.all([[1180,820],[390,844]].map(async([w,h])=>{
+    const {page,until,errors,picture,asks}=await open(w,h,18),game=(f,a)=>page.evaluate(f,a),label=()=>page.textContent('#cloak span'),arrived=()=>page.waitForFunction(()=>!window.heist.game().path.length,null,{timeout:20000})
+    await game(()=>{for(const k of ['r4','film3','r5','film4','film5'])localStorage.setItem('heist2.'+k,'true')})
+    await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
+    assert.equal(await label(),'Verlegt');await page.tap('#cloak');await page.waitForFunction(()=>/verlegt/.test(document.querySelector('#toast').textContent));assert(!await game(()=>window.heist.game().cloak))
+    await picture('tarnung-liegt-'+w)
+    await game(()=>{window.heist.act('swap');window.heist.act(5,0)});await arrived();await page.waitForFunction(()=>localStorage.getItem('heist2.f18')==='true',null,{timeout:40000});assert.equal(await label(),'Tarnung')
+    await page.tap('#cloak');await page.waitForFunction(()=>window.heist.game().cape.rime===1,null,{timeout:9000});assert.equal(await label(),'Getarnt');await picture('reif-'+w)
+    await page.waitForFunction(()=>localStorage.getItem('heist2.f18b')==='true',null,{timeout:20000});await page.waitForFunction(()=>!window.heist.game().cloak,null,{timeout:20000});await page.waitForTimeout(200);assert.equal(await label(),'Leer')
+    await page.tap('#cloak');await page.waitForFunction(()=>/Wo es warm ist/.test(document.querySelector('#toast').textContent))
+    for(const id of ['p18c','p18d','p18a'])await asks(briefings.find(b=>b.id===id).lines[0].text) // both about the cloak, then those about the other switches
+    await game(()=>{const g=window.heist.game(),o=g.other.drone;g.core.at=null;g.core.by=o;Object.assign(o,{x:5,y:1})});await page.waitForFunction(()=>window.heist.game().charge===1,null,{timeout:20000})
+    await game(()=>window.heist.act(3,1));await arrived();await page.tap('#cloak');await game(()=>window.heist.act(1,8));await page.waitForTimeout(700);await picture('warm-'+w);await arrived()
+    assert.deepEqual(await game(()=>[window.heist.game().result||'',window.heist.game().switches.size]),['',1]);assert.deepEqual(errors,[]);await page.context().close()
+  }));console.log('rime ok')
+}
 // The first bonus level: the light fails soon after the start, stays away and comes back with the success. A coarse picture shows the same fields.
 async function dark(){
   const {page,until,errors,picture}=await open(844,390,20),game=(f,a)=>page.evaluate(f,a),black=()=>game(()=>window.heist.view.night?.k1||0)
@@ -1173,5 +1191,5 @@ async function talks(){ // key 0 goes on with the story, and gold shows what is 
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('talks ok')
 }
-await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

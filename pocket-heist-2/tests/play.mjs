@@ -639,8 +639,31 @@ const asleep=(level,g)=>{g.guards[answering(level)[0]].asleep=1}
   assert.equal(validate(m),undefined);assert(create(m).guards.filter(b=>b.cold).length===2)
   for(const lead of [0,61,333]){assert.equal(run(one,lead).switches.size,1);assert.equal(run([...one,...two],lead).switches.size,2)}
   const straight=run([['use',big],[12,15],[600]],0);assert.equal(straight.switches.size,0,'past the wall it stays in its corner')
-  const left=[[7,4],[60],['swap'],[1,8]],won=run([...one,...two,...left,...end],0);assert.equal(won.result,'win');replayed(won);console.log(m.name,won.tick)
+  const left=[[5,1],[60],['swap'],[5,0],[3,1],['cloak'],[1,8]],won=run([...one,...two,...left,...end],0);assert.equal(won.result,'win');replayed(won);console.log(m.name,won.tick)
   assert.notEqual(run([...one,...left,...end],0).result,'win','one of the two is not enough')
+  // Rules 17: two guards look into the corridor to the left switch, and wherever the core is held, one of them still does. Only the cloak
+  // helps, and only in the warmth of the core: in the cold rime shows her outline within a fifth of a second.
+  const pass=(at,cloak,help=0,lead=0)=>{
+    const g=start(m,help),q={x:3,y:at&&at[0]===3&&at[1]===1?0:1};g.tick=lead
+    if(at){g.core.at=null;Object.assign(g.player,{x:at[0],y:at[1]});g.core.by=g.player}
+    const first=g.player;action(g,'swap');Object.assign(g.player,q);if(at)g.core.by=first
+    wait(g,60);if(cloak){g.cape.found=true;g.charge=1;action(g,'cloak')}
+    action(g,1,8);for(let n=0;g.path.length&&!g.result&&n<900;n++)step(g);return !g.result
+  }
+  for(const help of helped){
+    assert(!pass(null,0,help)&&!pass(null,1,help),'without the core')
+    for(let y=0;y<2;y++)for(let x=0;x<17;x++){assert(!pass([x,y],0,help),'without the cloak '+[x,y]);assert.equal(pass([x,y],1,help),x<9,'with it '+[x,y])}
+  }
+  for(let lead=0;lead<400;lead+=13)assert(pass([5,0],1,0,lead),'start '+lead)
+  { // It lies on the floor, holds nobody up, and it is never lost: in the warmth it fills again, in the cold it does not.
+    const g=create(m);assert.deepEqual([g.charge,g.cape.found],[0,false]);action(g,'cloak');assert(!g.cloak)
+    action(g,'swap');action(g,5,0);fly(g);assert(g.cape.found&&g.charge===1);g.guards.length=0
+    action(g,'cloak');const rimed=[];while(g.cloak&&rimed.length<300){step(g);rimed.push(g.cape.rime)}
+    assert(rimed[11]>.99&&rimed.length<146);wait(g,600);assert.equal(g.charge,0)
+    g.core.at=null;g.core.by=g.other.drone;Object.assign(g.other.drone,{x:7,y:1});wait(g,200);assert.equal(g.charge,1)
+    action(g,'cloak');wait(g,60);assert.equal(g.cape.rime,0);action(g,'swap');wait(g,20);assert(g.cape.rime===1,'whoever carries the core is never hidden')
+    assert.equal(create(m,16).cape,undefined)
+  }
 }
 { // Missions 18 to 20. A plan: who, "use" for a tap on a place or a hatch, where; "wait" ticks. Waits until everybody has arrived.
   const flown=(m,plan,{lead=0,pause=60,help=0}={})=>{
@@ -736,10 +759,10 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
     while(g.path.length&&!g.result)step(g)
     run(g,8);assert(!g.result||g.result==='win',g.result)
   }
-  // The sign hangs beside the start, the gate before the hall is far away: nothing says what it is for until then.
-  go([2,10],[3,4],[10,8]);assert(g.note&&!g.unlocked);assert.equal(g.taken.size,3);fly(g,'wake');assert(g.other&&g.events.includes('wake'));assert.deepEqual([g.other.drone.x,g.other.drone.y],[11,8])
+  // The sign hangs behind the empty guard, where both fly past: one guard's light lies between the digits and the gate.
+  go([3,4],[10,8]);assert(!g.note&&!g.unlocked);assert.equal(g.taken.size,3);fly(g,'wake');assert(g.other&&g.events.includes('wake'));assert.deepEqual([g.other.drone.x,g.other.drone.y],[11,8])
   go([4,2],[17,13],[10,8]);assert.equal(g.taken.size,5);assert(g.other.ducked)
-  go([16,8],[16,5],[16,1]);fly(g,17,1);assert(g.pinPrompt);action(g,'pin',m.pin);assert(g.unlocked)
+  go([16,7]);assert(g.note);go([16,8],[16,5],[16,1]);fly(g,17,1);assert(g.pinPrompt);action(g,'pin',m.pin);assert(g.unlocked)
   go(E);assert(!g.result,'one alone does not win');assert(g.events.includes('apart'))
   const first=g.player;action(g,'swap');assert.equal(g.other.drone,first);assert.deepEqual([g.player.x,g.player.y],[11,8])
   go([16,8],[16,5],E);assert.equal(g.result,'win')
@@ -1006,7 +1029,8 @@ for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','k1','k2','k3','k4','k5','p15v','p15c','p15d','p15e','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const b of briefings.filter(b=>/^(h?p\d|f1[0-8]|h?1[0-8][abc]|19[abc]|s1\d)/.test(b.id)))for(const l of b.lines)assert(!/\b(euch|euer|eure)\b|\bihr (?!ist|Glas|Kabel|Rücken|Kopf)|(zweite|andere) Drohne|Einheit zwei/i.test(l.text),b.id+': she denies the other one: '+l.text)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f18','f18b','p18c','p18d','f19','k1','k2','k3','k4','k5','p15v','p15c','p15d','p15e','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)

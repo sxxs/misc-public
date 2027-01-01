@@ -1,5 +1,5 @@
 import icons from './lib/icons.js'
-import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route,shared} from './engine.js'
+import {NEED,OPEN,FILL,unseen,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route,shared} from './engine.js'
 import {View,names as sprites,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.53.0'
+const V='2.54.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -307,8 +307,8 @@ function status(){
     const empty=!g.charge&&!g.cloak
     $('#cloak').classList.toggle('empty',empty)
     $('#cloak').classList.toggle('active',!!g.cloak)
-    $('#cloak span').textContent=level.cloak===false?mislaid()?'Verlegt':'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
-    $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
+    $('#cloak span').textContent=level.cloak===false||g.cape&&!g.cape.found?mislaid()?'Verlegt':'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
+    $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge||(g.cape?.fill||0)/FILL)+'%'
   }
 }
 function hide(){
@@ -505,18 +505,23 @@ function posted(){
   return !lies(end)?0:g.noise?.at===0?3:[g.player,g.other?.drone].some(d=>d&&d.x>8&&d.x<11&&d.y>5)?2:1 // 2: somebody waits before the yellow gate
 }
 // The last part of a mission has a hint of its own: before it nobody knows what it speaks of, in it the others are of no use any more.
-const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
+const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===18&&cloaked()?['p18c','p18d']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
+// In mission 19 the cloak is of use in one place only. Two hints for it: for whoever has found it and waits there, has pressed both
+// other switches or has heard the two hints about them. Once both were told those about the other switches can still come.
+const cloaked=()=>{const a=g.objects.find(o=>o.t==='A'&&o.x<5),p=g.player;return !g.switches.has(a.y*32+a.x)&&(tips().given>1||!read('p18d',false)&&(g.switches.size>1||g.cape.found&&p.x<7&&p.y<7))}
 const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).lines[0].see)
 // What she says once in a lifetime about something that is to be seen.
 function remark(){
-  if(time<talk||g.alarm)return
   const say=(id,place)=>{store(id,true);radio(id,place)},n=number(level)
+  if(n===18&&g.cape.white&&!read('f18b',false)){store('f18',true);return say('f18b',g.player)} // the rime only lasts as long as the cloak: this cannot wait until she has finished
+  if(time<talk||g.alarm)return
   if(n>=0&&!read('f2',false)&&g.taken.size===g.total&&view.veil&&!view.veil.r)say('f2',{x:view.veil.door[0],y:view.veil.door[1]})
   if(n===14&&!read('f14',false)&&g.other&&g.other.still>120&&view.props.breath){ // somebody waits before the pane that fogs by itself
     const [x,y]=view.props.breath,d=g.other.drone
     if(Math.hypot(d.x-x,d.y-y)<1.6)say('f14',{x,y})
   }
   if(n===17&&!read('f17',false)&&misted(g,0))say('f17',g.core.by||g.player)
+  if(n===18&&!read('f18',false)&&g.cape.found)say('f18',g.objects.find(o=>o.t==='C'))
   if(n===19&&!read('f19',false)&&g.player.t==='S'&&[g.player,g.other?.drone].some(d=>d&&!d.second&&d.y>5.5))say('f19',g.player)
   if(n===16&&!read('f16',false)){const b=g.guards.find(b=>b.tie&&g.tick>b.tie.from+100);if(b)say('f16',{x:b.cx,y:b.cy})}
 }
@@ -886,6 +891,7 @@ for(const kind of ['pointerdown','keydown','click'])window.addEventListener(kind
 },true)
 // What went wrong, in one or two sentences that are true in every mission. The waiting drone is the one not flown now.
 function caughtHint(){
+  if(g.cape&&g.cloak&&!unseen(g)&&g.watched===g.player&&!g.contact)return 'Der Reif zeigt deinen Umriss. Nah am großen Kern hält die Tarnung.'
   if(goal(level)==='bolt'&&g.noise&&!g.contact)return 'Es klappert noch. Alle Wachen sehen dorthin.'
   if(goal(level)==='bolt'&&!g.contact)return 'Im Rohr war es still. Die Wachen haben sich umgesehen.' // no waiting helps there
   if(goal(level)==='levers'&&!g.contact)return (g.other&&g.watched===g.other.drone?'Eine Wache sah die wartende Drohne.':'Eine Wache sah dich.')+' Sie hatte gerade nichts anderes im Blick.'
@@ -1331,9 +1337,9 @@ window.addEventListener('keydown',e=>{
 })
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
-  else if(level.cloak===false){toast(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.');sound('nein',{volume:.5})}
+  else if(level.cloak===false||g.cape&&!g.cape.found){toast(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.');sound('nein',{volume:.5})}
   else if(!g.cloak){
-    toast('Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
+    toast(g.cape?'Tarnung leer. Wo es warm ist, lädt sie wieder auf.':'Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
       g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
     sound('nein',{volume:.5})
   }
@@ -1455,7 +1461,7 @@ function several(){ // does the socket the drone stands on open more than one ga
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&!'TJ'.includes(at(level,c[0]%32,c[0]>>5))).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',door:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
+const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',door:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',cape:'setzen',full:'aufhorchen',rime:'enttarnt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})

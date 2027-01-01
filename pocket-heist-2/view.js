@@ -154,6 +154,18 @@ function sprite(name,x,y,k=1,which=0){
   if(!img){load(name,0);return}
   c.drawImage(img,x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
 }
+// The same picture covered with rime: pale, with the grain of the frost in it, so that her outline stands out on the dark floor.
+const pale={}
+function whitened(name,x,y,k){
+  const r=101.82*k,img=images[name];if(!img)return
+  let s=pale[name]
+  if(!s){
+    s=pale[name]=sheet(256);const q=s.getContext('2d')
+    q.drawImage(img,0,0,256,256);q.globalCompositeOperation='source-atop'
+    q.fillStyle='#cfe6ef9c';q.fillRect(0,0,256,256);q.drawImage(frosty[1],0,0,256,256);q.globalAlpha=.8;q.drawImage(frosty[0],0,0,128,128);q.drawImage(frosty[0],128,128,128,128)
+  }
+  c.drawImage(s,x-r,y-r-26.45*k,r*2,r*2)
+}
 function random(seed){
   let i=seed
   return ()=>((i=Math.imul(i,1664525)+1013904223>>>0)/4294967296)
@@ -724,6 +736,12 @@ function pad(g,p,x,y,time){
     if(on){led('o',x,y,40,yellow,seed,time,.8+.2*sin(time*2.2));glow(x,y,95,48,yellow,.35)}
     if(all.length>1)from.forEach((k,i)=>sign(x-34+i*28,y+32+i*14,all.indexOf(k),g.plugged.has(k),7.5))
   }
+  if(p.t==='C'&&!g.cape?.found){ // her ring lies on the floor without her: six pieces, and now and then one of them is not there either. It is cloaked
+    oval(x,y,50,25,'#06121ab8');glow(x,y,95,52,cyan,.5);led('o',x,y,43,cyan,3,time,.3)
+    c.save();c.beginPath();for(let j=0;j<6;j++)if(sin(time*1.1+j*2.1)>-.35){const a=(j/6-.25)*tau+.09;c.moveTo(x,y);c.ellipse(x,y,86,43,0,a,a+tau/6-.18);c.closePath()}
+    c.clip();led('o',x,y,43,cyan,3,time,1.1);led('o',x,y,43,cyan,3,time,1);c.restore()
+    for(let i=0;i<9;i++){const a=i*2.4+seed,r=.35+.6*scatter(seed+i);oval(x+43*r*cos(a),y+21*r*sin(a),2.2,1.3,'#dff1f7')}
+  }
   if('AN'.includes(p.t)){
     const col=p.t==='N'?violet:g.switches.has(key)?green:'#48acff'
     glow(x,y,75,40,col,.4)
@@ -749,7 +767,7 @@ function pad(g,p,x,y,time){
 let ring6=1,flying=[],seized=null // cores on their way from the floor, and the drone that was just caught
 export function settle(ring=1){const was=ring6;flying=[];ring6=ring;return was} // another game is drawn now (help.js): nothing of the last one goes on
 function charging(g,dt){
-  const ready=!g.cloak&&(g.level.cloak===false||(g.rules>2?g.charge:!g.cool))
+  const ready=!g.cloak&&(g.level.cloak===false||g.cape&&!g.cape.found||(g.rules>2?g.charge:!g.cool))
   ring6=ready?Math.min(1,ring6+dt/.4):-.5
 }
 // A wedge on the floor in front of her: coming towards the camera her left is on the right. In front of her body it is drawn
@@ -798,7 +816,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
   if(box){glow(x,y,74,37,'#00010a',1,'source-over');glow(x,y+2,58,28,'#00010a',.9,'source-over')} // it stands on the floor
   else glow(x,y,53,24,'#00010a',1,'source-over')
   if(hero){
-    const other=p.drone!==g.player,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
+    const other=p.drone!==g.player,white=other||!g.cape?0:g.cape.rime,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
     if(seized===p.drone){oval(x,y,43,21,red+'26');led('o',x,y,43,red,3,time,1.1);glow(x,y,90,58,red,.4)}
     else if(other)oval(x,y,34,17,null,cyan+'55',1.6)
     else{
@@ -812,7 +830,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       }else led('o',x,y,43,cyan,3,time,1.1)
     }
     if(other)c.globalAlpha=g.other.ducked?.7:1
-    else if(g.cloak||g.hidden)c.globalAlpha=.55
+    else if(g.cloak||g.hidden)c.globalAlpha=.55+.45*white
     const a=(poses.get(p.drone)?.turn??0)-Math.PI/4,i=(Math.round(a*16/tau)%16+16)%16,bright=s>1.36||s>1.2&&s<1.27
     const hop=s<2.4?-HANG*(1-since(s,1.6,.24)**2)+11*sin(Math.PI*since(s,1.84,.32)):0 // falls off the hook
     if(p.second&&s<1.6)swinging(x,y,time,1,()=>{ // the lights come on, and there is tension in her again
@@ -820,7 +838,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       if(bright)glow(x-24*sin(a),y-15-HANG-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     })
     else{
-      const k=!riser||p.drone===riser?pull.k:1;sprite(p.second?'zwei'+i:'hero'+i,x,z+hop-26*(1-k),1.19*k)
+      const k=!riser||p.drone===riser?pull.k:1;sprite(p.second?'zwei'+i:'hero'+i,x,z+hop-26*(1-k),1.19*k);if(white)c.globalAlpha=white,whitened(p.second?'zwei'+i:'hero'+i,x,z+hop,1.19),glow(x,z-30,62,50,'#dff1f7',.25*white,'source-over')
       if(p.second&&s<2.5)chain(x,y,34*since(s,1.6,.9),!behind(g))
     }
     c.globalAlpha=1
@@ -2173,7 +2191,7 @@ export class View {
     this.x=(W+side)/2-(left+w/2)*this.scale
     this.y=H/2+(this.edit&&!side?-65:W<=700?38:1)-(top+h/2)*this.scale
     if(!this.edit&&W>700){ // nobody and nothing one needs may lie under the words at the top left: aside first, then smaller
-      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>!this.hides(p.x,p.y)&&(this.game.beeps||this.game.core||'SZWk*FLAENOVh^'.includes(p.t))).map(p=>iso(p.x,p.y));if(this.veil)want.push(iso(...this.veil.door))
+      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>!this.hides(p.x,p.y)&&(this.game.beeps||this.game.core||'SZWk*FLAENOVh^C'.includes(p.t))).map(p=>iso(p.x,p.y));if(this.veil)want.push(iso(...this.veil.door))
       const under=()=>want.some(p=>p[0]*this.scale+this.x<r+34*this.scale&&p[1]*this.scale+this.y<b+70*this.scale)
       for(let i=0;i<48&&under();i++){
         this.scale=this.base*(1-.02*(i>>2))
@@ -2393,7 +2411,7 @@ export class View {
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of objects){
-      if('ANTHLJ'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
+      if('ANTHLJC'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)
