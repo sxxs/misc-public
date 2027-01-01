@@ -23,6 +23,17 @@ const her=gain(1,master),speech=gain(SPEECH,limit(-20,12,.12,round(.5,.74,her)))
 const veil=ctx.createBiquadFilter() // closes when the thief is cloaked or somebody speaks
 veil.type='lowpass';veil.frequency.value=2400;veil.Q.value=.6;veil.connect(tunes)
 const score=gain(.8,veil)
+// The station around what happens in it: a hall of steel, dark, a good second long. It is computed, two different ears.
+const hall=ctx.createConvolver()
+{
+  const sr=ctx.sampleRate,n=Math.round(1.5*sr),b=ctx.createBuffer(2,n,sr)
+  for(let c=0;c<2;c++){
+    const x=b.getChannelData(c);let y=0
+    for(let i=Math.round(.014*sr);i<n;i++){const t=i/sr;y+=(Math.random()*2-1-y)*(.1+.5*Math.exp(-t*5));x[i]=y*Math.exp(-t*4.6)} // it gets darker as it fades
+    for(const t of [.017,.029,.041,.063])x[Math.round((t+c*.0037)*sr)]+=.5*Math.exp(-t*14)
+  }
+  hall.buffer=b;hall.connect(gain(.9,noises))
+}
 // Evens out a stem: the piano between 400 and 2500 Hz stood far above everything low, and loud bars 9 dB above quiet ones.
 function even(to,alarm){
   const l=ctx.createDynamicsCompressor(),h=ctx.createBiquadFilter(),d=ctx.createBiquadFilter()
@@ -32,7 +43,7 @@ function even(to,alarm){
 }
 const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstant=.5;speech.connect(listen)
 
-const panel=['click','wecken','auf','zu','wahl']
+const panel=['click','wecken','auf','zu','wahl'],PLACE=.72 // what sounds in the place and not at the panel is this much quieter, and has the hall around it
 const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','torzu','warnung','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
 const more=['luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
@@ -114,7 +125,8 @@ function playBuffer(k,volume,rate,pan){
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
   s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
-  const g=gain(volume*(level[k]??.6),/^triumph/.test(k)?tunes:effects)
+  const here=!/^triumph/.test(k)&&k!=='taste'&&!panel.includes(k),v=volume*(level[k]??.6)*(here?PLACE:1),g=gain(v,/^triumph/.test(k)?tunes:effects)
+  if(here)g.connect(gain(/^fern/.test(k)?1:.32*Math.max(volume,.01)**-.35,hall)) // what is far away is heard by its echo
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
   }else s.connect(g)
@@ -149,8 +161,10 @@ export function enable(v){
 }
 // ------------------------------------------------------------------ score
 // What sounds in each place: [bed and themes, drums, brightness of the veil, the menu's own piece]
-const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],brief:[.2,0,900,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.28,0,900,0]}
+const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],start:[.45,0,6000,0],brief:[.36,0,1800,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.36,0,1800,0]}
 let state='',calm=0
+// Seen: the layer of the alarm says it, at once. A sound of its own before it was heard as a second alarm. It is only needed where the music is turned off.
+export const alarmed=again=>{if(!parts||tunes.gain.value<.06)sound(again?'warnung':'alarm')}
 let lid,horn
 const beat=(t,n=1)=>line+Math.ceil((t-line)/BEAT*n)*BEAT/n
 // "Dödd-dödd": twice the note d, low and blunt, in the beat of the music. Two beats long, the second one is silent. The harmonics up to
@@ -204,7 +218,7 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   title(scene==='title')
   if(!parts)return
   if(own)fetchPiece(own.piece)
-  const mine=!!own&&broken!==own.piece,k={brief:.28,play:1,end:.8,glory:1,rest:.39}[scene]
+  const mine=!!own&&broken!==own.piece,k={start:.8,brief:.5,play:1,end:.8,glory:1,rest:.5}[scene]
   const now=ctx.currentTime
   if(alarm>0)calm=now+1.4 // the alarm stays a moment longer than the red light
   const danger=scene==='play'&&now<calm,duck=ALARM==='puls'?.3:.72
@@ -213,14 +227,16 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
-    chapter.play(pieces[own.piece],own.state,k*(low?.56:1)*(danger?duck:1),danger?.1:low?2.2:.5,line)
+    chapter.play(pieces[own.piece],own.state,k*(low?.68:1)*(danger?duck:1),danger?.1:low?2.2:.5,line)
   }
-  const next=scene+danger+cloak+open+mine
+  const late=scene==='start'&&mine&&!whole(own.piece) // on its way: the menu plays on until then
+  const next=scene+danger+cloak+open+mine+late
   if(next===state)return
   let [bed,drums,bright,home]=scenes[scene]
   const back=scene==='play'&&!open,slow=scene==='play'&&state.startsWith('play')&&!danger
   if(back){bed*=.45;drums*=.5}
   if(mine)bed=drums=0
+  if(late)home=scenes.menu[3]
   aim(parts.grund.gain,danger?bed*duck:bed,danger?.1:scene==='glory'?.12:slow?back?2.2:.9:.5)
   aim(parts.menue.gain,home,home?.9:.35)
   aim(parts.schlag.gain,danger?drums*(ALARM==='puls'?0:ALARM==='alt'?1.2:1):drums,danger?.06:slow?back?2.2:.9:.35)
@@ -278,8 +294,8 @@ function breathe(run,busy){
   for(const w of winds){
     if(now<w.next)continue
     const still=Math.random()<.22,k=1.5+Math.random()*3.5
-    aim(w.g.gain,still?.055:.16+.14*Math.random(),k)
-    aim(w.f.frequency,w.speed<1?410+420*Math.random():1000+960*Math.random(),k)
+    aim(w.g.gain,still?.08:.23+.2*Math.random(),k)
+    aim(w.f.frequency,w.speed<1?560+620*Math.random():1000+960*Math.random(),k)
     aim(w.source.playbackRate,w.speed*(.92+.16*Math.random()),k)
     w.next=now+k+1+Math.random()*7
   }
@@ -348,7 +364,7 @@ export function speak(id,from=0,wait=false,until){
     g.gain.setValueAtTime(1,end-.05);g.gain.linearRampToValueAtTime(0,end-.01);source.stop(end)
   }
   const mine=playing={source,g}
-  if(!silent)aim(room.gain,id[0]==='s'?chapter.under??.15:state.startsWith('brief')?.5:.32,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
+  if(!silent)aim(room.gain,id[0]==='s'?chapter.under??.15:state.startsWith('brief')?.62:.55,.07) // everything steps back while she speaks, a fanfare most of all, the quiet piece of the briefing least
   source.onended=()=>{if(playing===mine){playing=null;aim(room.gain,1,.6)}}
   return true
 }

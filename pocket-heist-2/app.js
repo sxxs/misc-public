@@ -5,7 +5,7 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,heard as begun} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,alarmed,heard as begun} from './audio.js'
 import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
@@ -1302,7 +1302,7 @@ function report(event){
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
-  else if(event==='alert')sound(g.wary>0?'warnung':'alarm')
+  else if(event==='alert')alarmed(g.wary>0)
   else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }
@@ -1373,7 +1373,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(between)between.step(dt)
-  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':modal!=='settings'?'rest':briefing?'brief':'play',0,false,true,$('#title').hidden?tune():null) // in the settings the music is heard as it is in flight
+  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='edit'||/^(missions|encore|replays)$/.test(modal)&&mode==='preview'?'menu':mode==='preview'?'start':modal!=='settings'?'rest':briefing?'brief':'play',0,false,true,$('#title').hidden?tune():null) // in the settings the music is heard as it is in flight
   if(!modal){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
@@ -1384,7 +1384,7 @@ function frame(now){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
-    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'start':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
     if(mode==='preview'||briefing&&!g.tick){ // in the middle of a flight they stand as they are
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
