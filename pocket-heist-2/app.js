@@ -817,6 +817,7 @@ function absent(now){
     box.hidden=!what
     if(what==='lost')box.innerHTML='<span>Keine Verbindung. Die Karte ist noch nicht ganz da.</span>'+btn('again-map','rotate-ccw','Noch einmal versuchen','Noch einmal versuchen')
     else if(what){if(!box.querySelector('i'))box.innerHTML='<i></i><span></span>';box.lastChild.textContent=what}
+    else box.innerHTML=''
   }
   return yes
 }
