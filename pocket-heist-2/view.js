@@ -1344,7 +1344,7 @@ function home(g){
 // gantry: [x, from, to]: a crane that carries the same container from the block at `from` to the scale at `to` (`waage`) and back, for ever (asked for).
 const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
 const wayside=[
-  [missions[1],{patient:[21,9],stands:{wischer:[[18,9],[21,0]],wischerx:[[21,9]],stapel:[18,21].flatMap(x=>[0,1,2,3,4,5,6,7,8].filter(y=>x===18||y>1).map(y=>[x,y]))}}],
+  [missions[1],{patient:[21,7],stands:{wischer:[[18,9],[21,0]],wischerx:[[21,7]],stapel:[[23,7],[21,8],[21,9],...[0,1,2,3,4,5,6,7,8].map(y=>[18,y]),...[2,3,4,5,6].map(y=>[21,y])]}}],
   ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
   [missions[4],{sparks:[[4,19],[[3,19],[4,20],[7,20],[10,20],[13,20]]],stands:{spule:[[3,19],...across(20,4,7,10,13)]}}],
   ...[missions[5],harder[5]].map(m=>[m,{stands:{buerste:washing},rinse:bay}]),

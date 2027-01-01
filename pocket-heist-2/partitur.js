@@ -29,6 +29,10 @@ const chapter=(name,loud)=>{
     fanfare:fan('triumph2',.75),jubel:fan('triumph',.9)}}
 }
 export const pieces=Object.fromEntries(Object.entries({maschinenraum:1.9,glasfaser:1.55,zehen:1.45,gespraech:1.2,schieflage:1.2,klavier:1.2}).map(([k,loud])=>[k,chapter(k,loud)]))
+// Mission 2 keeps the music of the first flights. Only shortly before the goal it gets the bright bars of the chapter that follows, and the fanfare as before.
+// low: how far it steps back on the way.
+const {ziel,jubel,fanfare}=pieces.maschinenraum.states,all={weg:.72,trieb:.62}
+pieces.flug={low:.45,tracks:{weg:'grund',trieb:'schlag',ziel:'kapitel/maschinenraum-ziel'},plain:['trieb'],files:['kapitel/trommel','kapitel/becken','kapitel/bruecke'],states:{weg:{mix:all},kerne:{mix:all},ziel,fanfare,jubel}}
 // Missions 18 to 20 (werkzeug/spaet.py): each has a course of its own, and its own ending.
 const m18={tracks:{m18:'m18',m18ruf:'m18ruf'},files:['m18licht'],states:{
   steckt:{mix:{m18:.72},over:.5},
