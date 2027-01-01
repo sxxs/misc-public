@@ -33,7 +33,7 @@ async function open(width=1180,height=820,won=0){
 // The tracks of a patrol run while it drives and stand still while it stands: which of their pictures are drawn.
 async function tracks(){
   const {page,until,errors}=await open()
-  await page.evaluate(()=>{const draw=CanvasRenderingContext2D.prototype.drawImage;window.seen=new Set;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){const m=/raupe\d_\d+/.exec(i.src||'');if(m)window.seen.add(m[0]);return draw.call(this,i,...a)}})
+  await page.evaluate(()=>{const draw=CanvasRenderingContext2D.prototype.drawImage;window.seen=new Set;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){const m=/raupe\d_\d+/.exec(i.alt||'');if(m)window.seen.add(m[0]);return draw.call(this,i,...a)}})
   await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
   const drawn=(from,to)=>page.evaluate(([from,to])=>new Promise(done=>{const b=window.heist.game().guards.find(b=>b.length),all=120+42*b.length,at=()=>window.heist.game().tick%all
     const look=()=>{const t=at();if(t<from||t>=to){if(window.on){window.on=false;return done([...window.seen])}window.seen.clear()}else window.on=true;requestAnimationFrame(look)};look()}),[from,to])

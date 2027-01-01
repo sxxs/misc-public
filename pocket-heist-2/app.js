@@ -1,15 +1,15 @@
 import icons from './lib/icons.js'
 import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route} from './engine.js'
-import {View,ready,aimed,tracked,rolling} from './view.js'
+import {View,names as sprites,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,alarmed,heard as begun} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,prepareMusic,scored,alarmed,heard as begun} from './audio.js'
 import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
-import {Briefing,face,briefingText,fitting} from './briefing.js'
-import {interference,film,films,prepare} from './film.js'
+import {Briefing,face,briefingText,fitting,upcoming,prepareVera} from './briefing.js'
+import {interference,film,films,prepare,reelStatus} from './film.js'
 import {moments,moment,prepareMoment,titled} from './interlude.js'
 import texts from './briefings.js'
 import proben from './proben.js'
@@ -20,8 +20,9 @@ import {Takt,STEPS} from './takt.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
+import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.47.0'
+const V='2.48.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -785,6 +786,32 @@ const praise=()=>great()?'Voller Erfolg':'Bravo'
 const WORDS=['s0','s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20'] // what Vera says after each mission, s3 after a level from somebody else
 const words=()=>bonus()>=0?'zs'+bonus():fitting(WORDS[number(level)]||'s3',level)
 const tune=()=>{const p=piece(level);return p&&g?{piece:p,state:mood(g)}:null} // the music of this mission, see stimmung.js
+// What comes after this mission is fetched on the way home, on a bad line from the first core on: the film or the moment, then the
+// pictures, her voice and the music of the next mission.
+function soon(k){
+  if(k<1||testing||unreached(k-1))return
+  if(due(k))prepare(due(k));else prepareMoment(k)
+  if(k>=OPEN||thrifty())return
+  const l=suited(missions[k])
+  view.ahead(l);fetchVoice(upcoming(l),5);prepareMusic(piece(l))
+}
+// The level is only shown once all is there that it cannot be without, above all its guards. Until then nothing moves. What is missing
+// is said after a quarter of a second, and when it cannot be had there is a button.
+let since0=0,said0=''
+function absent(now){
+  const part=view.here,yes=part<1&&$('#title').hidden&&!between,box=$('#load')
+  document.body.classList.toggle('absent',yes)
+  if(!yes)since0=0;else since0||=now
+  const what=!yes||now-since0<250||modal?'':view.lost?'lost':'Die Karte wird geladen · '+Math.round(part*100)+' %'
+  if(what!==said0){
+    said0=what
+    box.hidden=!what
+    if(what==='lost')box.innerHTML='<span>Keine Verbindung. Die Karte ist noch nicht ganz da.</span>'+btn('again-map','rotate-ccw','Noch einmal versuchen','Noch einmal versuchen')
+    else if(what){if(!box.querySelector('i'))box.innerHTML='<i></i><span></span>';box.lastChild.textContent=what}
+  }
+  return yes
+}
+window.addEventListener('online',()=>{if(view.lost)view.again()})
 function cheer(){
   view.hint=null;talk=0;gist=[]
   const size=great()?3:2,k=number(level)
@@ -792,7 +819,7 @@ function cheer(){
   said=''
   const box=$('#glory');box.className=size>2?'big':'';box.innerHTML=''
   document.body.classList.add('cheering')
-  if(due(k+1))prepare(due(k+1));else prepareMoment(k+1)
+  soon(k+1)
   if(goal(level))sound('riegel')
   if(!goal(level)||k>=0||bonus()>=0)fetchVoice(glory.id)
   glory.still=k>14 // from there on Vera has nothing to celebrate: no fanfare, no light running through the floor
@@ -1009,6 +1036,7 @@ document.addEventListener('click',async e=>{
     case 'fit':view.fit();lenses();break
     case 'ride':ride();break
     case 'start':play();break
+    case 'again-map':view.again();break
     case 'skip':begin();break
     case 'dial-#':case 'dial-*':case 'dial-0':case 'dial-1':case 'dial-2':case 'dial-3':case 'dial-4':case 'dial-5':case 'dial-6':case 'dial-7':case 'dial-8':case 'dial-9':call(id[5]);break
     case 'turn':edited(editor.turn(),'drehen');break
@@ -1503,13 +1531,14 @@ function frame(now){
   }
   if(!modal){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
-    const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
+    const gone=absent(now),running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold&&!gone
+    if(running&&!g.soon&&mode==='play'&&number(level)>=0&&(goal(level)||g.taken.size>=g.total||weak()&&g.taken.size)){g.soon=true;soon(number(level)+1)}
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
     music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'start':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
     if(mode==='preview'||briefing&&!g.tick){ // in the middle of a flight they stand as they are
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }
-    if(briefing){
+    if(briefing&&!gone){
       const done=briefing.step(dt),text=$('.vera p')
       if(text.textContent!==briefing.text){text.textContent=briefing.text;if(briefing.call)shine()}
       $('.vera').classList.toggle('scene',!!briefing.now.act) // something happens there: look here
@@ -1530,11 +1559,14 @@ function frame(now){
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
     beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.failed){view.failed=false;if(running)creak(true)}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
-    if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
-  }else ambience(false,dt)
+    if(!gone&&(!between||view.search))view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
+  }else{absent(now);ambience(false,dt)}
   requestAnimationFrame(frame)
 }
-await ready
+{ // the style sheet does not hold up the first picture (index.html), but everything that is measured needs it
+  const css=document.querySelector('link[rel=stylesheet]')
+  if(css?.media==='print')await new Promise(done=>{css.onload=()=>{css.media='all';$('#erst')?.remove();done()};css.onerror=done})
+}
 enable(read('sound',true));loudness(laut)
 setup('preview',suited(missions[reached()]))
 function fromLink(){ // true: there is something to see or to answer
@@ -1559,6 +1591,7 @@ if(trial&&!linked)setup('preview',trial.level)
 const early=+lateOne>18&&missions[lateOne-1];if(early&&!linked)setup('preview',early)
 if(!linked&&!trial&&!early&&!/[?&]test\b(?!.*titel)/.test(location.search))welcome(true) // the tests begin behind it
 if(!linked&&!trial&&!early&&due(0))prepare(due(0))
+fetchVoice(upcoming(level),1);prepareVera(1);if(!thrifty())view.rest();openLine()
 if(!linked&&/[?&]zugabe\b/.test(location.search)){welcome(false);encore()}
 window.onhashchange=fromLink
 requestAnimationFrame(frame)
@@ -1566,7 +1599,8 @@ requestAnimationFrame(frame)
 if(/[?&]test\b/.test(location.search))window.heist=()=>({mode,guards:g.guards.length,tick:g.tick,player:[g.player.x,g.player.y],rows:[...level.rows],backs:level.backs,taken:g.taken.size,following:view.following,
   camera:[view.x,view.y,view.scale],briefing:!!briefing,between:!!between,glory:glory?.t,hold:hold?.t,text:briefing?.text,voice:voiceLevel(),result:g.result,where:(x,y)=>view.screen({x,y})})
 if(window.heist)window.heist.game=()=>g
-if(window.heist)window.heist.view=view
+if(window.heist){window.heist.view=view;window.heist.names=sprites}
+if(window.heist)window.heist.loading=()=>({...lineStatus(),here:view.here,reels:reelStatus()})
 if(window.heist)window.heist.act=(...a)=>action(g,...a)
 if(window.heist){window.heist.stuck=()=>stuck;window.heist.quiet=()=>{talk=0}}
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success

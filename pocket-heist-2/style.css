@@ -1,9 +1,9 @@
-@font-face{font-family:Barlow;src:url(lib/barlow-latin-500-normal.woff2);font-weight:500}
-@font-face{font-family:Barlow;src:url(lib/barlow-latin-600-normal.woff2);font-weight:600}
-@font-face{font-family:Barlow;src:url(lib/barlow-latin-700-normal.woff2);font-weight:700}
-@font-face{font-family:Cond;src:url(lib/barlow-condensed-latin-700-normal.woff2);font-weight:700}
-@font-face{font-family:Cond;src:url(lib/barlow-condensed-latin-800-italic.woff2);font-weight:800;font-style:italic}
-@font-face{font-family:Mono;src:url(lib/ibm-plex-mono-latin-500-normal.woff2)}
+@font-face{font-family:Barlow;font-display:swap;src:url(lib/barlow-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Barlow;font-display:swap;src:url(lib/barlow-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:Barlow;font-display:swap;src:url(lib/barlow-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Cond;font-display:swap;src:url(lib/barlow-condensed-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Cond;font-display:swap;src:url(lib/barlow-condensed-latin-800-italic.woff2);font-weight:800;font-style:italic}
+@font-face{font-family:Mono;font-display:swap;src:url(lib/ibm-plex-mono-latin-500-normal.woff2)}
 :root{--top:env(safe-area-inset-top,0px);--shaft:url(art/shaft.webp);--accent:#ffae32;--edge:#b2d8fa32;--glass:#0b141eea;--grey:#a2b3c2;--head:calc(78px + var(--top));--pad:clamp(22px,3vw,60px);color-scheme:dark;font:500 16px Barlow,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;color:#f2f7fc;overflow:hidden;background:#050d15;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;position:fixed;inset:0}
@@ -538,3 +538,10 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
 }
 
 #takt{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:99;padding:0 8px;border-radius:6px 6px 0 0;background:#000b;color:#cfe;font:600 11px/1.4 ui-monospace,monospace;white-space:nowrap;pointer-events:none}
+/* What is still on its way: the map, a film, a moment. Nothing that moves quickly: it is about waiting. */
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);text-align:center;font-weight:600;color:#c5d6e0}#load[hidden],.loading[hidden]{display:none}
+#load i,.loading i{display:block;width:200px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent) 0/50% 100% no-repeat #b2d8fa22;animation:seek 1.3s ease-in-out infinite alternate}
+.absent :is(#world,#air){visibility:hidden}
+.loading,#film>.loading{position:absolute;aspect-ratio:auto;width:max-content;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:12px;color:#dbe8f0;font-weight:600;text-shadow:0 1px 6px #000;pointer-events:none}
+#moment .loading{display:none}#moment.loads .loading{display:grid}#film.carded .loading{display:none}
+#netz{position:fixed;left:0;bottom:0;z-index:99;padding:2px 8px;background:#000b;color:#cfe;font:600 11px/1.4 ui-monospace,monospace;white-space:pre;pointer-events:none}

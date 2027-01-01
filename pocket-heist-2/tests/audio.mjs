@@ -17,7 +17,7 @@ try{
     window.starts=[]
     const start=AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start=function(...args){
-      window.starts.push({source:this,when:args[0]})
+      window.starts.push({source:this,when:args[0],from:args[1]})
       return start.apply(this,args)
     }
   })
@@ -61,14 +61,14 @@ try{
     audio.draught(.4,.1)
     audio.music('play',1)
     const loops=starts.map(e=>e.source).filter(s=>s.loop)
-    return {guard,phone,calm,attacks,missing:[...missing],stems:stems.map(({source:s,when})=>[s.buffer.length,when]),loops:loops.length,
+    return {guard,phone,calm,attacks,missing:[...missing],stems:stems.map(({source:s,when,from})=>{const long=s.buffer.duration-.2,p=((from-.1-when)%long+long)%long;return [s.buffer.length,Math.round(p*1000)%Math.round(long*1000)]}),loops:loops.length,
       bad:loops.filter(s=>s.loopStart!==.1||Math.abs(s.loopEnd+.1-s.buffer.duration)>.00001).length}
   },files)
   assert.deepEqual(result.missing,[])
   assert.deepEqual([result.guard,result.phone,result.calm],[0,1,1])
   for(const [name,ms] of Object.entries(result.attacks))assert.ok(ms>=0&&ms<15,name+' attack '+ms+' ms')
   assert.equal(result.stems.length,2)
-  assert.equal(new Set(result.stems.map(s=>s.join())).size,1)
+  assert.equal(new Set(result.stems.map(s=>s.join())).size,1,'in step, whenever each of them has come: '+JSON.stringify(result.stems))
   assert.ok(result.loops>=16,JSON.stringify(result))
   assert.equal(result.bad,0)
   // A locked title screen must start the relay exactly once, even with an asynchronous resume.
