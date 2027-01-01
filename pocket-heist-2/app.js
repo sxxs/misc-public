@@ -19,7 +19,7 @@ import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 
-const V='2.41.0'
+const V='2.42.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -1511,7 +1511,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
+    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)

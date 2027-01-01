@@ -1,6 +1,6 @@
 // What the music of a mission has to know: which piece belongs to it, and how far the player has come. No drawing, no sound.
 import {action,at,cells,goal,harder,loose,number,route,step,warmed} from './engine.js'
-const PIECES={3:'maschinenraum',4:'maschinenraum',5:'maschinenraum',6:'glasfaser',7:'glasfaser',8:'zehen',9:'zehen',
+const PIECES={1:'flug',2:'flug',3:'maschinenraum',4:'maschinenraum',5:'maschinenraum',6:'glasfaser',7:'glasfaser',8:'zehen',9:'zehen',
   10:'gespraech',11:'gespraech',12:'gespraech',13:'schieflage',14:'schieflage',15:'klavier',16:'klavier',17:'m18',18:'m19',19:'m20'} // index of the mission
 export const piece=level=>PIECES[number(level)]
 const lever=(g,p)=>at(g.level,p.x,p.y)==='h'
@@ -51,7 +51,7 @@ export function mood(g){
   const m=memo.get(g)||{state:'weg',next:0,since:0};memo.set(g,m)
   const own=courses[number(g.level)]
   if(own)return own(g,m)
-  if(g.result==='win')return m.state=harder[number(g.level)]!==g.level?'schluss':g.great?'jubel':'fanfare'
+  if(g.result==='win')return m.state=harder[number(g.level)]!==g.level&&piece(g.level)!=='flug'?'schluss':g.great?'jubel':'fanfare'
   if(g.result)return m.state='weg'
   if(m.state==='weg'&&late(g)){m.state='kerne';m.since=g.tick}
   else if(m.state==='ziel'&&g.alarm)m.state='kerne'

@@ -43,6 +43,27 @@ async function tracks(){
   assert.deepEqual(errors,[]);await page.context().close();console.log('tracks ok')
 }
 // Between the turnstiles of mission 7 a tap leads only to the next fork, and both wrong ones end in a corner. The crane of mission 11 waits for whoever is in its way.
+// Mission 2: the arms in the store of plates. Who flies over a plate makes it dusty, the arm lifts its pad and begins again. The way home is long enough for the bright music.
+async function polish(){
+  const {page,until,errors}=await open(1180,820,1);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-1]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
+  const arm=(x,y)=>page.evaluate(k=>{const s=window.heist.view.loose.stands.get(k);return [s.up,s.clean]},y*32+x),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=8})
+  await page.waitForTimeout(600);assert.equal((await arm(18,9))[0],0,'it polishes')
+  await to(18,10);await until(s=>s.player[0]===18&&s.player[1]===10,'on the plate');await page.waitForTimeout(700);const [up,clean]=await arm(18,9);assert(up===1&&clean<.1,'it makes room, the plate is dusty '+[up,clean])
+  await to(20,5);await until(s=>s.player[1]===5,'away');await page.waitForTimeout(1500);const [u,c]=await arm(18,9);assert(u===0&&c>clean,'it begins again '+[u,c])
+  await to(22,4);await until(s=>s.player[0]===22&&s.player[1]===4,'the last aisle');await page.waitForTimeout(400);assert.equal((await arm(21,7))[0],1,'the last one makes room early')
+  await to(22,10);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('polish ok')
+}
+// Mission 3: the board in the waiting hall shows arrows in all directions, and the way only when she is nearly there.
+async function board(){
+  const {page,until,errors}=await open(1180,820,2);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-2]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
+  const shown=()=>page.evaluate(()=>window.heist.view.loose.stands.get(20).at),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=5})
+  await page.waitForTimeout(400);const a=await shown();await to(19,6);await until(s=>s.player[0]===19&&s.player[1]===6,'in the hall');await page.waitForTimeout(1700);const b=await shown()
+  assert.notDeepEqual(b,a,'it rattles');assert(new Set(b).size>4,'in all directions '+b)
+  await to(22,2);await until(s=>s.player[0]===22&&s.player[1]===2,'nearly there');await page.waitForTimeout(1900);assert.deepEqual(await shown(),Array(8).fill(0),'now they all know')
+  await to(23,0);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('board ok')
+}
 async function queue(){
   const {page,see,until,still,errors,picture}=await open(1180,820,6),game=f=>page.evaluate(f)
   await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
@@ -1116,5 +1137,5 @@ async function talks(){ // key 0 goes on with the story, and gold shows what is 
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('talks ok')
 }
-await Promise.all([talks,tracks,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
