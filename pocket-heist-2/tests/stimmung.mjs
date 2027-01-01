@@ -4,7 +4,7 @@ import {action,create,misted,missions,step} from '../engine.js'
 import {mood} from '../stimmung.js'
 import {pieces} from '../partitur.js'
 export const plans={
-  17:['S use 1,9','glass blind','Z 18,4','S use 1,9','Z 17,7','S use 1,9','Z use 17,8','S 1,5','Z use 17,8','S use 2,4','Z 17,4','S use 2,4','glass blind','Z use 7,4','S use 1,0'],
+  17:['S use 1,9','glass blind','Z 18,4','S use 1,9','Z 17,7','S use 1,9','safe 17,9 17,7','S 1,5','safe 17,9 17,7','S use 2,4','Z 17,4','S use 2,4','glass blind','Z use 7,4','S use 1,0'],
   19:['S use 4,1','S 1,7','S use 2,6','Z 10,5','S use 4,1','S use 10,1','Z use 10,1','Z 6,6','S 0,7','Z use 5,7','S use 5,7','S 0,11','wait 300','S use 5,7','Z use 5,7','Z 8,6','wait 300','Z use 5,14']}
 function course(index,plan){ // the states in their order, each with the second in which it begins
   const g=create(missions[index]),seen=[];let who='S'
@@ -13,6 +13,12 @@ function course(index,plan){ // the states in their order, each with the second 
   for(const s of plan){
     const [w,...c]=s.split(' ');if(w==='wait'){wait(+c[0]);continue}
     if(w==='glass'){for(let i=0;i<900&&!misted(g,0);i++)wait(1);continue}
+    if(w==='safe'){ // the second drone, in the back of the patrol: to the socket and out of its light again
+      const [u,v]=c.map(q=>q.split(',').map(Number)),dash=(g,tell)=>{for(const to of [['use',u[1]*32+u[0]],v]){action(g,...to);for(let i=0;i<3&&!g.result;){tell?wait(1):step(g);i=g.path.length||g.other.path.length?0:i+1}}return !g.result&&!g.alarm&&!g.wary}
+      if(who!=='Z'){action(g,'swap');who='Z'}
+      for(let n=0,k=0;n<10&&k<400;k++){n=dash(structuredClone(g))?n+1:0;wait(6)}
+      dash(g,true);continue
+    }
     if(w!==who){action(g,'swap');who=w}
     const [x,y]=c.at(-1).split(',').map(Number);if(c[0]==='use')action(g,'use',y*32+x);else action(g,x,y)
     for(let i=0;i<3&&!g.result;){wait(1);i=g.path.length||g.other.path.length?0:i+1}

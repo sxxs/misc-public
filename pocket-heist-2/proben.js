@@ -58,23 +58,23 @@ export default [
     ' ........#####YY.',
     '        .........'
   ]}},
-  {text:'Der Lüfter bläst alles durch den Flur, dich auch.',level:{name:'Probe 6',cloak:false,links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]],rows:[
+  {text:'Der Lüfter bläst alles durch den Flur, dich auch.',level:{name:'Probe 6',pin:'274',cloak:false,links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]],rows:[
     '     ....          ',
-    '    ..F.E.         ',
+    '    ..F..P..E      ',
     '    .Zk*..         ',
     '     ....          ',
     ' #####G##########  ',
     ' #.......G......G< ',
     ' #.#######G####.## ',
     ' ....   ..*..  ... ',
-    '..S..   .....  ... ',
+    '..S..   .....  .N. ',
     '..F*.    .4.   ... ',
     ' .k.               '
   ]}},
   {text:'Vier Wachen stehen hinter Glas und sehen in beide Gänge.',level:{name:'Probe 7',cloak:false,links:[[15,4,2,11],[0,6,2,11],[15,8,2,1]],rows:[
     '  .....     ...   ',
-    ' .F.....   .....  ',
-    '.....*..   .5.*.  ',
+    ' .F.....   ..B..  ',
+    '.....*..   ...*2  ',
     '.#####.#######.## ',
     '.####Y.........G<#',
     '.####YYYYYYY##### ',

@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.51.0'
+const V='2.52.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'

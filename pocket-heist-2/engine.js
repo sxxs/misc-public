@@ -18,17 +18,30 @@ export const missions = [
     '   ....    '
   ]},
   {name:'Doppelschleuse', rows:[
-    '   ......#........#..#..',
-    ' ..A..B..#.##.. ..#.....',
-    ' ..##..5.#...*. ..#..#..',
-    ' ...*....D..T.. ..#..#..',
-    '..B...##.###D## ..#..#..',
-    '...##..T.#..... ..#..#..',
-    '..3..H...#..2.. ..#..#..',
-    '.B..B..#.#.##.. ..#..#.#',
-    '.....#...D...*. ..#..#..',
-    '.S.#...#.#.BL.  ..#..#..',
-    '...#..A..#....  .....#E#'
+    '    .......',
+    ' ......B.S.',
+    ' ...B.2....',
+    '.A#..#...##',
+    '..#*.#.B...',
+    '......H.#..',
+    '.B..#.....A',
+    '..4.#T.#.#.',
+    '...........',
+    '   D####D##',
+    '.... ......',
+    '.#.. ..#.B.',
+    '.#.TD.3#.L.',
+    '..*. ...*..',
+    '.... ....  ',
+    '.          ',
+    '...........',
+    '...........',
+    '##########.',
+    '...........',
+    '...........',
+    '#.#########',
+    '..........E',
+    '.......#..#'
   ]},
   {name:'Das Zahlenschloss', pin:'417', rows:[
     '    ..A..##.....  #####E',
@@ -131,30 +144,30 @@ export const missions = [
   // open gate at any moment, crosswise always. The guard at the bottom has nothing to do with it, windows of 2 s and more.
   // No cloak: one charge leads in, the core inside fills it and it leads out again, and the thought would be gone.
   // Home: behind the patrol, above or below it, then through a queue with turnstiles.
-  {name:'Ein Kern, zwei Tore', cloak:false, kind:[[6,5]], rows:[
-    '          ...          ',
-    '        ..S...         ',
-    '        .k....         ',
-    '        .F..F..        ',
-    '#########.....#######  ',
-    '##5.5.5##.###.##5.5##  ',
-    '#GGGGGGGGG###GGGGGGG#  ',
-    '.A............D....**  ',
-    '.        .....         ',
-    '.         ...          ',
-    '.        5.*.          ',
-    '.......       ...B...B ',
-    '.BB.BB.       .B.B.B.B ',
-    '.BB1BB.       .B.B.B.B ',
-    '..........B....B...B.B ',
-    '        ..... .BBB.B.B ',
-    '              .B.B.B...',
-    '              ...B.BBB.',
-    '               B.B.B.B.',
-    '                 B...B.',
-    '                   B.B.',
-    '                      .',
-    '                      E'
+  {name:'Ein Kern, zwei Tore', cloak:false, kind:[[5,6]], rows:[
+    '    ###........        ',
+    '    ##GA   .BB.        ',
+    '    #4G.   .BB.        ',
+    '    #.G.   ..0.        ',
+    '    #4G.   .BB.        ',
+    '    #.G.   .BB.        ',
+    '    #4G.   ....        ',
+    '    ##G.      .        ',
+    ' ...##G.      ..       ',
+    ' .kF..G.. 4   ..       ',
+    '.S...##....   B.       ',
+    '.....##...*   ..       ',
+    '...F.##....   ..       ',
+    ' .....G..     .        ',
+    '   .##GD   .......     ',
+    '    ##G.   .BBBBB.B    ',
+    '    #4G.   ....B...    ',
+    '    #.G.   BBB.BBBBB   ',
+    '    #4G.   .........   ',
+    '    ##G*   .BBBBBBB.B  ',
+    '    ###*   ......B...  ',
+    '           BBBBB.BBBB  ',
+    '                ......E'
   ]},
   // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
   // opens a way round on the far side first. The key that kept this way open then goes into the inner room and opens the small one outside,
@@ -224,9 +237,9 @@ export const missions = [
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
   // The exit lies at the end of a calm hall.
-  {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
+  {name:'Die leere Wache', pin:'639', cloak:false, backs:[[3,4,'***']], rows:[
     '    .....    ####      ',
-    '   .......   #.........',
+    '   .......   #...P.....',
     '  ..*.....   ###. ..B..',
     '  ....B...   #... .....',
     '  .0......   #... .....',
@@ -235,7 +248,7 @@ export const missions = [
     '  ...###.#####... ..BB.',
     '  .S.......W..... .....',
     '  ...############  ...B',
-    '  ....##5###5##### ...B',
+    '  N...##5###5##### ...B',
     '   ......B....B... ...B',
     '    ...B.......B.. ..BB',
     '     ...B..H.B...*  E  '
@@ -269,16 +282,16 @@ export const missions = [
   ]},
   // A fan blows through the hall. A shut gate stops the wind: before it one stays, behind it the air is still. So one key keeps the hall
   // calm for the other drone. The hat that lies there shows it by itself (`props` in view.js).
-  {name:'Zugluft', kind:[[10,9]], cloak:false, links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]], rows:[
+  {name:'Zugluft', pin:'274', kind:[[10,9]], cloak:false, links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]], rows:[
     '     ....          ',
-    '    ..F.E.         ',
+    '    ..F..P..E      ',
     '    .Zk*..         ',
     '     ....          ',
     ' #####G##########  ',
     ' #.......G......G< ',
     ' #.#######G####.## ',
     ' ....   ..*..  ... ',
-    '..S..   .....  ... ',
+    '..S..   .....  .N. ',
     '..F*.    .4.   ... ',
     ' .k.               '
   ]},
@@ -286,8 +299,8 @@ export const missions = [
   // sockets are crossed.
   {name:'Beschlagen', cloak:false, links:[[15,4,2,11],[0,6,2,11],[15,8,2,1]], rows:[
     '  .....     ...   ',
-    ' .F.....   .....  ',
-    '.....*..   .5.*.  ',
+    ' .F.....   ..B..  ',
+    '.....*..   ...*2  ',
     '.#####.#######.## ',
     '.####Y.........G<#',
     '.####YYYYYYY##### ',
@@ -336,7 +349,7 @@ export const missions = [
   ]},
   // Gates need the big core in a place, the glass before the three guards needs the cold without it: there without it, then it goes back.
   // Two cables are crossed, and its second place lies halfway up. The end is the patch of light under the hole.
-  {name:'Der große Kern', cloak:false, frost:true, links:[[1,3,1,9],[1,7,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[18,6,2,4],[1,3,7,4],[1,7,17,8],[18,6,17,8]], rows:[
+  {name:'Der große Kern', cloak:false, frost:true, links:[[1,3,1,9],[1,7,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[18,6,2,4],[1,3,7,4],[1,7,17,9],[18,6,17,9]], rows:[
     '.K..    #.5.5.5.#   ',
     '.S..    #YYYYYYY#   ',
     '....................',
@@ -345,9 +358,9 @@ export const missions = [
     '....  .Z..       ...',
     '....  ....      ##G#',
     '#G##            ....',
-    '....            .F..',
-    'BM..            ....',
-    '...B                '
+    '....            ....',
+    'BM..            BF..',
+    '...B            0...'
   ]},
   // Two of the switches are walled in. Whoever sits beside them freezes and moves after the big core on the own side of the wall.
   {name:'Falsche Richtung', cloak:false, goal:'gate', gate:[12,17], cold:[[10,3],[9,10]], rows:[
@@ -464,16 +477,16 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '        0...*...   '
   ]},
   // One gate more, at the room where the hero begins: it is open only while the fan blows.
-  13:{name:'Windstill', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
+  13:{name:'Windstill', pin:'274', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
     '     ....          ',
-    '    ..F.E.         ',
+    '    ..F..P..E      ',
     '    .Zk*..         ',
     '     ....          ',
     ' #####G##########  ',
     ' #.......G......G< ',
     ' #G#######G####.## ',
     ' ....   ..*..  ... ',
-    '..S..   .....  ... ',
+    '..S..   .....  .N. ',
     '..F*.    .4.   ... ',
     ' .k.               '
   ]}
@@ -483,7 +496,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
 // How many missions can be played so far.
 export const OPEN=20
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
+const rests=[[[4,4],[7,6]],[[2,7]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[10,9]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[15,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
