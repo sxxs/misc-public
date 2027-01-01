@@ -207,7 +207,7 @@ async function key(){
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
   await tap(9,2);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
   await tap(9,3);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
-  const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','restart','pause'].map(k=>box('[data-id='+k+']')))
+  const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','brief','pause'].map(k=>box('[data-id='+k+']')))
   all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'buttons overlap')))
   await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
   await tap(8,3);assert(!await button())
@@ -522,7 +522,7 @@ async function title(){ // the first screen goes on where one was; all missions 
 }
 async function pair(){ // mission 11: wake the empty guard with a tap, switch, both to the exit
   for(const [w,h] of [[1180,820],[390,844],[844,390]]){
-    const {page,until,errors,picture,still}=await open(w,h,10)
+    const {page,until,errors,picture,still,asks}=await open(w,h,10)
     await page.tap('[data-id=start]');await until(s=>s.briefing&&s.text,'briefing');assert(await page.isHidden('[data-id=swap]').catch(()=>true))
     await page.waitForTimeout(300);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     const game=f=>page.evaluate(f),tap=async(x,y)=>{await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p)}
