@@ -30,7 +30,10 @@ function reach(g,x,y,range,from,to,n){
 const RISE=Array.from({length:11},(_,i)=>-7*i) // the light climbs the walls behind the floor it falls on
 function shape(x,pts,rise=RISE){x.beginPath();for(const up of rise){pts.forEach(([a,b],i)=>i?x.lineTo(a,b+up):x.moveTo(a,b+up));x.closePath()}}
 export class Night{
-  constructor(g,bounds){this.g=g;this.b=bounds;this.k=.25;this.known=sheet(bounds.w*this.k,bounds.h*this.k);this.was=''}
+  constructor(g,bounds){this.g=g;this.b=bounds;this.k=.25;this.known=sheet(bounds.w*this.k,bounds.h*this.k);this.was=''
+    this.ground=new Path2D() // every field that is not an abyss, with the height of a wall on it: her lamp shines over a gap, but there is nothing to light in it
+    for(const p of g.objects)if(p.t!==' '){const [a,b]=iso(p.x,p.y),q=this.ground;q.moveTo(a-61,b);q.lineTo(a-61,b-70);q.lineTo(a,b-101);q.lineTo(a+61,b-70);q.lineTo(a+61,b);q.lineTo(a,b+31);q.closePath()}
+  }
   // The cones of the guards, and a little light around each of them, as they are now: {at, pts, r} in pixels of the level.
   cones(){
     const g=this.g,out=[]
@@ -50,8 +53,8 @@ export class Night{
   }
   // One lamp on a canvas: a round light around her and a cone ahead. paint(r, pts) fills one of the lit areas.
   cast(x,lamp,paint){
-    lamp.lit.forEach((pts,i)=>paint(HALO*72,pts,i))
-    x.save();shape(x,lamp.wedge);x.clip();lamp.lit.forEach((pts,i)=>paint(BEAM*76,pts,i));x.restore()
+    x.save();x.clip(this.ground);lamp.lit.forEach((pts,i)=>paint(HALO*72,pts,i))
+    shape(x,lamp.wedge);x.clip();lamp.lit.forEach((pts,i)=>paint(BEAM*76,pts,i));x.restore()
   }
   draw(c,view,heads,signs,t,glory,cheap=wish==='einfach'||!view.shadows){
     const g=this.g,k=darkness(g,glory);this.k1=k
