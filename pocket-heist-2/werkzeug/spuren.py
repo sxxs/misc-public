@@ -7,7 +7,7 @@ decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
 along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
-schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung: what the rooms beside the ways home are for (missions 4 to 11).
+schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung, fach, huelse: what the rooms beside the ways home are for (missions 4 to 11).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -414,5 +414,27 @@ def waage(): # the dial of a floor scale, it looks between -y and x; view.js dra
     for i in range(21):
         w = math.radians(-130 + i * 13); l = .09 if i % 5 == 0 else .045; kasten(((.375 - l / 2) * math.sin(w), -.112, 1.42 + (.375 - l / 2) * math.cos(w)), (.016 if i % 5 == 0 else .009, .006, l), M['DUNKEL'], (0, w, 0), .001, e)
     draussen(); kamera(2.4, (0, 0, .9)); bild('waage')
+def fach(): # pigeonholes of the tube post instead of a block: round ports in rows, they look along -y and x. view.js draws the lids that move and the tube on top
+    neu(); M = stahl(); kasten((0, 0, .42), (.90, .90, .80), M['WAND'], r=.02); kasten((0, 0, .03), (.94, .94, .06), M['DUNKEL'], r=.01); kasten((0, 0, .84), (.95, .95, .05), M['TUER'], r=.012)
+    for w in range(2):
+        e = leer((0, 0, 0), (0, 0, w * math.pi / 2)) # -y, then x
+        for i in range(3):
+            for j in range(2):
+                x, z = -.28 + .28 * i, .26 + .33 * j; ring((x, -.455, z), .105, .018, M['EISEN'], (math.pi / 2, 0, 0), e); rohr((x, -.44, z), (x, -.458, z), .098, M['DUNKEL'], e); kasten((x, -.462, z - .145), (.11, .012, .026), M['PORZ'], r=.004, to=e)
+    for a in (-.3, .3): rohr((a, 0, 0.86), (a, 0, .96), .03, M['EISEN']); rohr((0, a, 0.86), (0, a, .96), .03, M['EISEN'])
+    draussen(); kamera(2.4, (0, 0, .5)); bild('fach')
+def huelse(): # the capsules of the tube post: one alone, seen in 2 directions, and a wire basket full of them, its foot at 0
+    neu(); M = stahl(); G = mat((.55, .68, .70), .1, .15)
+    def eine(ort, dreh, to=None):
+        e = leer(ort, dreh, to); return [rohr((-.13, 0, 0), (.13, 0, 0), .062, G, e), rohr((-.17, 0, 0), (-.12, 0, 0), .078, M['FILZ'], e), rohr((.12, 0, 0), (.17, 0, 0), .078, M['FILZ'], e), rohr((-.19, 0, 0), (-.16, 0, 0), .05, M['DUNKEL'], e), rohr((.16, 0, 0), (.19, 0, 0), .05, M['DUNKEL'], e)]
+    q = []; import random; z = random.Random(4)
+    for k in range(46):
+        h = .14 + .62 * (k / 46) ** .8; r = .30 if h < .6 else .24; a = k * 2.4; q += eine((math.cos(a) * r * (k % 3) / 2, math.sin(a) * r * (k % 3) / 2, h), (0, z.uniform(-.35, .35), z.uniform(0, 3.1)))
+    for h in (.04, .28, .52, .70):
+        for a, b, c in ((0, -.45, 0), (0, .45, 0), (-.45, 0, 1), (.45, 0, 1)): q.append(kasten((a, b, h), (.025 if c else .92, .92 if c else .025, .03), M['EISEN'], r=.006))
+    for a in range(-3, 4):
+        for b in (-.45, .45): q.append(rohr((a * .15, b, .02), (a * .15, b, .70), .009, M['EISEN'])); q.append(rohr((b, a * .15, .02), (b, a * .15, .70), .009, M['EISEN']))
+    q.append(kasten((0, 0, .03), (.9, .9, .04), M['DUNKEL']))
+    a = eine((0, 0, 0), (0, 0, 0)); b = eine((0, 0, 0), (0, 0, math.pi / 2)); draussen(); kamera(2.4, (0, 0, .5)); bild('korb', q); kamera(.5, (0, 0, 0)); bild('huelse0', a); bild('huelse1', b)
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

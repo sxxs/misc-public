@@ -42,6 +42,26 @@ async function tracks(){
   assert(runs.length>=8,'the tracks run: '+runs);assert.equal(rests.length,1,'and stand: '+rests)
   assert.deepEqual(errors,[]);await page.context().close();console.log('tracks ok')
 }
+// Between the turnstiles of mission 7 a tap leads only to the next fork, and both wrong ones end in a corner. The crane of mission 11 waits for whoever is in its way.
+async function queue(){
+  const {page,see,until,still,errors,picture}=await open(1180,820,6),game=f=>page.evaluate(f)
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+  await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);for(let k=0;g.taken.size<g.total;k++)g.taken.add(5000+k);g.player.x=13;g.player.y=14;g.path=[]})
+  await page.waitForTimeout(600)
+  const at=async()=>(await see()).player.slice(0,2).join(),quiet=async()=>{for(let a='',b;;a=b){b=await at();if(a===b)return b;await page.waitForTimeout(250)}}
+  const tap=async(x,y)=>{await page.evaluate(()=>window.heist.view.fit());await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p);await page.waitForTimeout(400);return quiet()} // the whole map, nothing covered
+  assert.equal(await tap(22,21),'14,14','as far as the first fork');assert.match(await page.textContent('#toast'),/selbst suchen/)
+  assert.equal(await tap(22,21),'14,14','no further');await picture('labyrinth')
+  assert.equal(await tap(16,18),'16,18','the wrong one');assert.equal(await tap(14,16),'14,16','back')
+  assert.equal(await tap(16,11),'16,11','the right one');assert.equal(await tap(22,21),'18,14','the second fork');assert.equal(await tap(22,21),'18,14');assert.equal(await tap(20,20),'20,20');assert.equal(await tap(18,15),'18,15')
+  assert.equal(await tap(18,14),'18,14');assert.equal(await tap(20,11),'20,11');assert.equal(await tap(22,18),'22,18');await game(()=>{window.heist.view.following=true});await still();await page.touchscreen.tap(...await game(()=>window.heist().where(22,22)));await page.waitForFunction(()=>window.heist.game().result==='win',null,{timeout:20000})
+  assert.deepEqual(errors,[]);await page.context().close()
+  const c=await open(1180,820,10);await c.page.tap('[data-id=start]');await c.until(s=>s.briefing,'briefing');await c.page.tap('[data-id=skip]');await c.until(s=>s.tick>0,'flies')
+  const crane=()=>c.page.evaluate(()=>window.heist.view.loose.gantry.y),runs=()=>c.page.evaluate(()=>new Promise(done=>{const ys=[],t=setInterval(()=>{ys.push(window.heist.view.loose.gantry.y);if(ys.length>130){clearInterval(t);done(ys)}},100)}))
+  const ys=await runs();assert(Math.min(...ys)<2.1&&Math.max(...ys)>6.9,'to and fro '+Math.min(...ys)+' '+Math.max(...ys))
+  await c.page.evaluate(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);g.player.x=18;g.player.y=4;g.path=[]});const zs=await runs();assert(Math.max(...zs.slice(-40))-Math.min(...zs.slice(-40))<.05,'it waits');assert(Math.abs(await crane()-4)>.9,'before her')
+  assert.deepEqual(c.errors,[]);await c.page.context().close();console.log('queue ok')
+}
 async function play(){
   const {page,touch,see,until,still,errors,picture}=await open()
   await page.tap('[data-id=start]')
@@ -1077,5 +1097,5 @@ async function calls(){
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('calls ok')
 }
-await Promise.all([tracks,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([tracks,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
