@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.52.0'
+const V='2.53.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -629,7 +629,7 @@ function begin(){
   }
   greet()
 }
-const idea=['Wachen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Der Schlüssel fliegt Patrouille','Zwei Drohnen','Zwei Drohnen, zwei Schlüssel','Eine ruft, eine stiehlt','Ein Lüfter im Flur','Wachen hinter Glas','Ein Schlüssel im Rohr','Zwei Hebel zugleich']
+const idea=['Wachen & Impulsfelder','Schalter & Tore','PIN-Rätsel & Schleusen','Vier Kerne, freie Reihenfolge','Brücken unter Strom','Käfig mit drei Toren','Ein Schlüssel, zwei gelbe Tore','Ohne Tarnung zurück','Kerne im Rücken der Wachen','Wachen an der Ladestation','Zwei Drohnen','Zwei Drohnen, Strom im Gang','Eine ruft, eine stiehlt','Ein Lüfter im Flur','Wachen hinter Glas','Ein Schlüssel im Rohr','Zwei Hebel zugleich']
 const called=i=>version(i).name.replace(/(?<=\w)schl/,'\u00adschl')
 const about=i=>version(i).name+(chosen(i)?', schwere Fassung':': '+idea[i])+(read(chosen(i)?'schwer'+i:'won'+i,false)&&(chosen(i)||!read('nurschwer'+i,false))?', geschafft':'')
 function toggle(i){ // the switch on a tile: only the choice changes, and the tile shows it

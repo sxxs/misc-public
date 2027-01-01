@@ -209,30 +209,27 @@ export const missions = [
     '        .BBBBB   ',
     '        ......GE '
   ]},
-  // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its
-  // corridor, measured with real alarm. No cloak for the same reason as in the eighth, it could even get you stuck.
-  {name:'Tür zu, die zweite', cloak:false, backs:[[4,12,'**k'],[16,14,'***']], rows:[
-    '     ######             ',
-    '     #*...#             ',
-    '     #..H.#             ',
-    '     #...*#######       ',
-    '     #0...#5.5.5#       ',
-    '     ##GGGGGGGGG##      ',
-    '  .................     ',
-    '.....1....       ...    ',
-    '.........F       .S.    ',
-    '......           .....  ',
-    '......               .  ',
-    '......           .F. .  ',
-    '....0............... .  ',
-    '     #GGGGGGGGGGGG# ....',
-    '     #7.7.7#1...1.# BBB.',
-    '     #######......# BBB.',
-    '           #......# BBB.',
-    '           #......# BB..',
-    '           ######## ....',
-    '               E........',
-    '                 ...... '
+  // Guards that charge (rules 16). Plugged in they fly to the wall, sleep and keep their backs to it, pulled out they fly home and
+  // look at the entrance. So one has to be inside when they wake, by the second socket. Until 2.48 a map with two gates and eight
+  // guards behind them stood here, it was missions 8 and 9 once more (asked for: a key that does not open a gate).
+  {name:'Ladepause',cloak:false,backs:[[2,9,'**k'],[9,3,'**'],[11,3,'**']],stare:[[9,3],[11,3],[20,4]],docks:[[9,3,9,1],[11,3,11,1],[20,4,20,1]],links:[[9,1,2,11],[11,1,2,11],[9,1,6,3],[11,1,6,3],[20,1,15,3]],rows:[
+    '    ############## ###  ',
+    '    #....J.J.....# #J#  ',
+    '    #..........k.# #.#  ',
+    '    #.F..5.5...F.###.## ',
+    '    #...............6.. ',
+    '    #.*..........####.. ',
+    '    ######.#######   .  ',
+    '          .          .  ',
+    ' ..........          .  ',
+    ' .0.......          ....',
+    ' .........          BBB.',
+    ' .F.....S.          BBB.',
+    '                    BBB.',
+    '                    BB..',
+    '                    ....',
+    '           E............',
+    '             .......... '
   ]},
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
@@ -253,19 +250,21 @@ export const missions = [
     '    ...B.......B.. ..BB',
     '     ...B..H.B...*  E  '
   ]},
-  // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out opens the shutter of three
-  // guards too and locks the other one in behind them: with it open nobody passes the corridor, measured with real alarm.
-  // The way out is the first key, forgotten in the socket at the beginning: the hero brings it to the side door and back.
-  // Six times in or out, 36 states, none without a way, one drone alone cannot do it. Windows of 5 s and more.
-  {name:'Jede für die andere', cloak:false, links:[[1,3,16,5],[4,4,2,6],[8,4,2,1],[9,1,16,5]], rows:[
-    '.S..    #.5.5.5.#  ',
-    'E.F.    #GGGGGGG#  ',
-    '.... ..............',
-    '#GG##..           .',
-    '.*..G...G..........',
-    '....G...G.......F..',
-    'k.F.#..  .....B...k',
-    '.Z..      *.0....*.'
+  // Two drones from the start (Z). One key opens the gate at the far end of the corridor and puts the corridor under current
+  // (rules 15): in one flies with the wave, home only in the dark, when the other one pulls the key. Six times in or out, four
+  // without the current, one drone alone cannot do it. Until 2.48 a gate before three guards stood in the corridor.
+  {name:'Strom im Gang',cloak:false,links:[[5,2,17,0],[7,2,17,0],[1,7,3,3],[15,8,3,3],[18,2,17,0],[20,2,6,1]],rows:[
+    '*....        ....F    ',
+    '..... F      ..kZ.    ',
+    '.....G.TTTTTT.....G.G.',
+    '...F.        .....  ..',
+    '.....          T    .E',
+    '.....          T      ',
+    '..2k.          T      ',
+    ' G             T      ',
+    ' .             G      ',
+    '................      ',
+    '....*...S...*...      '
   ]},
   // Whoever calls is looked at, and through the open gates she is seen: at the lure nobody survives while the key is in.
   // So the key comes out and locks her in with the lure. Then the roles change: the guard robbed first has cleared the way
@@ -496,7 +495,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
 // How many missions can be played so far.
 export const OPEN=20
-const rests=[[[4,4],[7,6]],[[2,7]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[10,9]],[],[[9,3]],[[5,7],[6,4]],[[12,10],[8,10]],[[12,7]],[[0,7]],[[10,9]],[[15,2]],[[9,2]],[],[],[],[]]
+const rests=[[[4,4],[7,6]],[[2,7]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[10,9]],[],[[9,3]],[[20,4]],[[12,10],[8,10]],[[2,6]],[[0,7]],[[10,9]],[[15,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
