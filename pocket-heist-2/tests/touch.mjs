@@ -803,6 +803,7 @@ async function settings(){ // everything on one screen, kept, silent with two ta
     await drag('musik',30);await drag('klang',100);assert.equal(await kept('sound'),true,'moving a slider turns the sound on')
     const hears=()=>page.evaluate(()=>{window.heard=0;setInterval(()=>{if(window.heist().voice>.02)window.heard++},30)});await hears()
     await drag('vera',50);await page.waitForFunction(()=>window.heard>3,null,{timeout:9000})
+    for(const [word,choice] of [['alle','alle'],['wenige','wenige'],['automatisch','auto']]){await page.tap('[data-id=effekte]');assert((await page.textContent('[data-id=effekte]')).includes(word));assert.equal(await kept('effekte'),choice)}
     let v=await kept('laut');assert(Math.abs(v.musik-30)<6&&Math.abs(v.vera-50)<6&&v.klang>94,JSON.stringify(v))
     await page.tap('dialog .close');assert(await page.isVisible('#title [data-id=go]'),'back on the first screen')
     await page.reload();await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')

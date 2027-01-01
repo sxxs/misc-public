@@ -140,6 +140,7 @@ function clouds(){
 export class Haze{
   quality=.7
   slow=0
+  calm=false // no wind in it
   constructor(canvas){
     this.canvas=canvas
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null})
@@ -327,7 +328,7 @@ export class Haze{
   }
   // One dot per field: where the wind goes (red, green, 128 is calm) and where it ends (blue). It sets in and dies down within half a second.
   stir(dt){
-    const {draught,ends}=air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
+    const {draught,ends}=this.calm?{draught:new Map(),ends:[]}:air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
     for(const [k,d] of draught){const b=this.blown.get(k);if(!b||b.d!==d)this.blown.set(k,{d,a:0,end:0})}
     let moved=this.stirred
     for(const [k,b] of this.blown){
@@ -347,11 +348,12 @@ export class Haze{
   draw(view,t,dt){
     const gl=this.gl
     if(!gl||!this.light)return
-    // Less resolution first, no fog at all as the last resort.
+    // In the game takt.js decides how much of it there is (fixedQuality). Elsewhere: less resolution first, no fog at all as the last resort.
     if(dt>.027&&dt<.2)this.slow++
     else this.slow=Math.max(0,this.slow-.4)
     if(this.slow>50&&!this.fixedQuality){this.quality*=.72;this.slow=0}
-    if(this.quality<.24){this.canvas.style.display='none';return}
+    if(this.quality<.24){this.canvas.style.display='none';this.away=true;return}
+    if(this.away){this.canvas.style.display='';this.away=false}
     const W=Math.round(view.width*this.quality),H=Math.round(view.height*this.quality)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
     this.paint(t);this.stir(dt);this.spare(view.signs||[])
