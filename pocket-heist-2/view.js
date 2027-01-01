@@ -1335,7 +1335,9 @@ function home(g){
 // obstacle, out of sight of every guard. Their lamp flickers when they open and goes out when they shut, the last one jams.
 // sweeper: the way of a flat cleaning machine that makes room whenever she comes up behind it, and so leads to the exit. A device: it is not
 // startled, has no face, its lamp is dull white (yellow would be a core), and it never disappears: at the end it stands at its post.
-// hook: the way of the hook the empty guard hung on. It goes ahead to its place above the exit, never behind her: it must not look as if it wants to grab.
+// hook: the way of the hook the empty guard hung on. It goes ahead to the gantry crane, never behind her: it must not look as if it wants to grab.
+// gantry: [x, from, to]: the crane takes the container from the block at `from` as soon as the hook is there, rolls ahead of her down the hall and sets it on
+// the scale at `to` (`waage`), whose hand leaps. Nobody is there who wanted it weighed.
 const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
 const wayside=[
   ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
@@ -1345,9 +1347,9 @@ const wayside=[
   [missions[7],{bulks:[[13,8,'x'],[9,9,'y'],[6,8,'x']]}],
   [missions[8],{sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]],stands:{schrauben:[[9,11],[10,13],[11,15]]}}],
   [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],[12,17],[15,17]]}],
-  [missions[10],{hook:[[11,8],[16,8],[16,1],[20,1],[20,13]]}]]
+  [missions[10],{hook:[[11,8],[16,8],[16,1],[20,1],[20,2]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
-const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[]]
+const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1475,8 +1477,35 @@ function hook(s,t){
   c.save();c.translate(x,y-TOP-170);c.rotate(s.lean+e+swings(t)*.5);c.translate(-x,TOP+170-y);chain(x,y,40,true);c.restore()
   glow(x,y+2,26,13,'#000308',.6,'source-over')
 }
+const eased=(u,d)=>u<=0?0:u>=d?1:.5-.5*Math.cos(Math.PI*u/d)
+function gantry([x,from,to],s,end,t,dt){ // end: when the hook has reached it
+  s.y??=from;s.up??=0
+  if(end===undefined)return
+  s.way??=(to-from)/2.9;const u=t-end,go=u-.7,put=go-s.way-.15
+  s.y=from+(to-from)*eased(go,s.way);s.up=.22*(eased(u-.2,.5)-eased(put,.45))
+  const v=(s.y-(s.was??s.y))/Math.max(dt,.001);s.was=s.y;s.lean=(s.lean||0)+(v*.03-(s.lean||0))*Math.min(1,dt*4)
+  if(put>.45&&!s.down){s.down=t;s.slam=true}
+  if(s.down)s.free=eased(t-s.down-.5,.8)
+}
+function rails([x,from,to]){
+  for(const a of [x-2.02,x+2.02]){const p=iso(a,from-.95),q=iso(a,to+.95);line([p,q],'#05090b',8);line([[p[0],p[1]-2],[q[0],q[1]-2]],'#7c8a8e',2.6);for(const e of [p,q])oval(e[0],e[1]-2,7,5,'#27343a')}
+}
+function freight([x],s,end,t){ // the container, and the hook once it has come
+  const w=end===undefined?0:s.down?Math.exp(-(t-s.down)*.9)*.05*sin((t-s.down)*3.3):-s.lean+.012*sin(t*2.6)*(s.up>.2),[a,b]=above(x,s.y,3),k=.86+s.up
+  c.save();c.translate(a,b);c.rotate(s.down?0:w);c.translate(-a,-b);model('ladung',x,s.y,2.4,.7+k);c.restore()
+  if(end===undefined)return
+  const top=above(x,s.y,k+.99+(s.free||0)*.17)[1]+40
+  c.save();c.translate(a,b);c.rotate(w);c.translate(-a,-b);for(let v=top-100,i=0;v>b-4;v-=11,i++)link(a,v,i%2);c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
+}
+function scale(g,s,x,y,down,t){ // the big hand jumps when the container lands, and trembles when she comes by; the small one stays where it is
+  model('waage',x,y,2.4,.9)
+  const [u,v0]=above(x,y,1.42),v=v0+4,d=down===undefined?-1:t-down,near=nudge(g,s,x,y,t,1.3)
+  const e=d<0?0:1-Math.exp(-d*2.1)*cos(d*9),hand=(w,l,ink,b)=>{const a=-Math.PI/2+w;line([[u-cos(a)*7,v-sin(a)*6],[u+cos(a)*l,v+sin(a)*l*.87]],ink,b)}
+  hand(1.1,19,'#6c6a60',2.2);hand(-2.27+3.3*e+.16*near*sin((t-(s.at||0))*21),29,'#10181b',3.2);oval(u,v,4,3.6,'#10181b')
+}
 function stand(view,g,kind,s,p,x,y,t,dt){
   if(kind==='schrank'){const all=view.props.stands.schrank,i=all.findIndex(([a,b])=>a===p.x&&b===p.y),f=view.loose.fuse;if(!i&&f.out!==undefined&&f.go===undefined&&beside(g,p.x,p.y,4.2))f.go=t;cabinet(g,s,p.x,p.y,t,f.go===undefined?undefined:t-f.go-.1-i*.17);if(s.bang){s.bang=false;view.kicked=p}}
+  else if(kind==='waage')scale(g,s,p.x,p.y,view.loose.gantry.down,t)
   else if(kind==='spule')model('spule',p.x,p.y,2.4,.7)
   else if(kind==='buerste')brush(g,s,p.x,p.y,t,dt)
   else if(kind==='gelaender')model('gelaender',p.x,p.y,2.4,.7)
@@ -1926,7 +1955,7 @@ export class View {
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -2161,7 +2190,11 @@ export class View {
     if(!this.edit){
       for(const [i,q] of (this.props.pile||[]).entries())items.push({t:'pile',i,x:q[0],y:q[1]})
       if(this.props.cable)items.push({t:'cable',x:this.props.cable[0],y:this.props.cable[1]})
-      if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
+      if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt)&&!(this.props.gantry&&this.loose.hook.end))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
+      if(this.props.gantry){
+        const q=this.props.gantry,s=this.loose.gantry;gantry(q,s,this.loose.hook.end,t,dt);if(s.slam){s.slam=false;this.slammed={x:q[0],y:q[2]}}
+        items.push({t:'rails',x:0,y:0},{t:'leg',x:q[0]-2,y:s.y+.45},{t:'load',x:q[0],y:s.y+.05},{t:'span',x:q[0]+2,y:s.y+.45})
+      }
     }
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
     for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
@@ -2188,6 +2221,13 @@ export class View {
       else if(p.t==='sweeper'){const q=this.loose.sweeper,front=cos(q.look)+sin(q.look)>0;if(!front)litter(q,t);sweeper(q,x,y,t);if(front)litter(q,t)}
       else if(p.t==='bulk'){if(show.some(hides(x,y)))c.globalAlpha=.42;bulk(g,this.props.bulks[p.i],this.loose.bulks[p.i],x,y,t,dt,()=>{this.slammed=p},p.i===this.props.bulks.length-1);c.globalAlpha=1}
       else if(p.t==='hook')hook(this.loose.hook,t)
+      else if(p.t==='rails')rails(this.props.gantry)
+      else if(p.t==='load'){if(show.some(hides(x,y-40)))c.globalAlpha=.42;freight(this.props.gantry,this.loose.gantry,this.loose.hook.end,t);c.globalAlpha=1}
+      else if(p.t==='leg'||p.t==='span'){
+        const q=this.props.gantry[0],b=this.loose.gantry.y // seen through as soon as somebody is behind the bridge or a leg
+        if(show.some(([u,v])=>{const [a,d]=iso(q,b),[e]=iso(q+1,b),[,f]=iso(q+1,b),k=(u-a)/(e-a);return p.t==='span'&&Math.abs(k)<2.4&&Math.abs(d+k*(f-d)-228-v+45)<50||hides(x,y)([u,v])}))c.globalAlpha=.42
+        model(p.t==='leg'?'portal0':'portal1',q,b,6.4,1.5);c.globalAlpha=1
+      }
       else if(p.t==='cable')loosecable(this.props.cable,this.loose.cable,t)
       else if(p.t==='pile'){ // the first one slides down a little when she comes by
         const s=this.loose.pile[p.i],z=this.props.pile[p.i][2];if(!p.i&&!s.slid&&beside(g,p.x,p.y,1.5)){s.slid=t;this.kicked=p}

@@ -7,7 +7,7 @@ decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
 along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
-schrank, spule, buerste, drehkreuz, gelaender, rad: what the rooms beside the ways home are for (missions 4 to 10).
+schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung: what the rooms beside the ways home are for (missions 4 to 11).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -388,5 +388,31 @@ def rad(): # a sprocket that lost its track: 0 lies, 1 to 5 roll along y, a fift
         for k in range(Z): w = k * 2 * math.pi / Z; kasten((.117 * math.cos(w), .117 * math.sin(w), 0), (.035, .024, .034), M['EISEN'], (0, 0, w), .004, d)
         for k in range(5): w = k * 2 * math.pi / 5; rohr((0, 0, 0), (.08 * math.cos(w), .08 * math.sin(w), 0), .011, M['EISEN'], d, seg=12)
         draussen(); kamera(.6, (0, 0, .06)); bild(f'rad{n}')
+def portal(): # a gantry crane four fields wide: portal0 its left leg, portal1 bridge, trolley and right leg. 0,0,0 is the floor below its middle
+    neu(); M = stahl(); H = 3.0; L = 2.02; links, rest = [], []
+    def bein(x, wo):
+        for y in (-.46, .46): wo.append(kasten((x, y, .13), (.20, .34, .17), M['DUNKEL'], r=.03)); wo.extend(rohr((x - .11, y + d, .075), (x + .11, y + d, .075), .075, M['EISEN']) for d in (-.10, .10)); wo.append(rohr((x, y, .18), (x, y * .28, H - .06), .062, M['PORZ'], r2=.05))
+        wo.append(kasten((x, 0, .24), (.13, .82, .09), M['PORZ'], r=.015)); wo.append(kasten((x, 0, 1.5), (.08, .50, .07), M['PORZ'], r=.012)); wo.append(kasten((x, 0, H - .05), (.24, .42, .10), M['DUNKEL'], r=.02))
+    bein(-L, links); bein(L, rest)
+    for y in (-.13, .13): rest.append(kasten((0, y, H + .11), (2 * L + .34, .10, .24), M['PORZ'], r=.014))
+    for i in range(12): rest.append(kasten((-1.98 + i * .36, -.184, H + .11), (.13, .008, .20), M['DUNKEL'], (0, .45, 0), .003))
+    rest += [kasten((0, 0, H + .27), (.52, .46, .14), M['WAND'], r=.025), kasten((.05, 0, H + .39), (.28, .30, .13), M['TUER'], r=.02), rohr((0, -.16, H - .02), (0, .16, H - .02), .09, M['EISEN']), kasten((1.62, -.30, H - .16), (.44, .34, .42), M['WAND'], r=.03), kasten((1.62, -.478, H - .12), (.34, .012, .20), mat((.16, .34, .38), .1, .15, .35), r=.01)]
+    for x in (-.95, .95): rest += [rohr((x, -.13, H - .02), (x, -.13, H - .12), .05, M['DUNKEL']), rohr((x, -.13, H - .12), (x, -.13, H - .20), .07, M['TUER'], r2=.12)]
+    draussen(); kamera(6.4, (0, 0, 1.5)); bild('portal0', links); bild('portal1', rest)
+def ladung(): # a container the gantry carries, its foot at 0
+    neu(); M = stahl(); kasten((0, 0, .36), (.74, .74, .60), M['FILZ'], r=.02)
+    for a in (-.35, .35):
+        for z in (.05, .67): kasten((0, a, z), (.82, .09, .08), M['EISEN'], r=.012); kasten((a, 0, z), (.09, .82, .08), M['EISEN'], r=.012)
+        for b in (-.35, .35): kasten((a, b, .36), (.10, .10, .70), M['EISEN'], r=.015)
+    for i in range(-3, 4): kasten((i * .085, -.375, .36), (.035, .03, .50), M['FILZ'], r=.01); kasten((.375, i * .085, .36), (.03, .035, .50), M['FILZ'], r=.01)
+    for a, b in ((-.3, -.3), (.3, -.3), (.3, .3), (-.3, .3)): rohr((a, b, .70), (0, 0, .98), .014, M['DUNKEL'])
+    ring((0, 0, .99), .05, .016, M['EISEN'], (math.pi / 2, 0, math.pi / 4)); draussen(); kamera(2.4, (0, 0, .7)); bild('ladung')
+def waage(): # the dial of a floor scale, it looks between -y and x; view.js draws its two hands
+    neu(); M = stahl(); e = leer((0, 0, 0), (0, 0, math.pi / 4)) # -y of e looks into the camera
+    kasten((0, 0, .06), (.56, .40, .12), M['DUNKEL'], to=e); kasten((0, .02, .58), (.17, .14, .98), M['WAND'], r=.03, to=e)
+    rohr((0, .13, 1.42), (0, -.10, 1.42), .47, M['WAND'], e, seg=96); ring((0, -.10, 1.42), .435, .035, M['EISEN'], (math.pi / 2, 0, 0), e); rohr((0, -.09, 1.42), (0, -.108, 1.42), .41, M['PORZ'], e, seg=96)
+    for i in range(21):
+        w = math.radians(-130 + i * 13); l = .09 if i % 5 == 0 else .045; kasten(((.375 - l / 2) * math.sin(w), -.112, 1.42 + (.375 - l / 2) * math.cos(w)), (.016 if i % 5 == 0 else .009, .006, l), M['DUNKEL'], (0, w, 0), .001, e)
+    draussen(); kamera(2.4, (0, 0, .9)); bild('waage')
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()
