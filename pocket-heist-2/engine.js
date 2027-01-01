@@ -68,12 +68,12 @@ export const missions = [
     ' .*.3...........   .. ',
     '  ....... ....     .. ',
     '       S E         .. ',
-    '        ..         .. ',
-    '     .....         .. ',
-    '     ..           ... ',
-    '     ................ ',
-    '     .#.#.#.#.#.#.#.. ',
-    '     ................ '
+    '         .         .. ',
+    '         .         .. ',
+    '         .         .. ',
+    '         .#########.. ',
+    '         ............ ',
+    '         ............ '
   ], pin:'582'},
   // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
   // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
@@ -98,11 +98,10 @@ export const missions = [
     '            ..  ..  ',
     ' ...TTTTT.....  ..  ',
     ' ..             ..  ',
-    ' .. TTTTTTTTT   ..  ',
-    ' ...           ...  ',
-    '  .....B..........  ',
-    '     .......B...    ',
-    '         ....       '
+    ' ..BTTTTTTTTT   ..  ',
+    ' ...B  B  B  B...   ',
+    '  ...............   ',
+    '    ...........     '
   ]},
   // Closed gates block the sight of the guards too. The last switch opens all of them at once.
   // Home: out by the gate whose guard looks away, then through four more gates in a row that the same switch has opened, no guard behind them.
@@ -122,9 +121,9 @@ export const missions = [
     '.. ...........   ',
     '..  .........    ',
     '...           .E.',
-    '... #.B#..#.B#...',
+    '... #B.#..#B.#...',
     '....D..D..D..D...',
-    '.B..#..#B.#..#...'
+    '....#.B#..#.B#...'
   ]},
   // One key core for two yellow gates, and guards behind both: an open gate is their window. What lies on the left is
   // reached while the RIGHT gate is open, and the other way round. Measured with real alarm: no way through the arm of the
@@ -143,13 +142,14 @@ export const missions = [
     '.        .....       ',
     '.         ...        ',
     '.        5.*.        ',
-    '.......       .......',
-    '.BB.BB.       ..   ..',
-    '.BB1BB.       .    . ',
-    '..........B....    . ',
-    '        ......     ..',
-    '                   ..',
-    '               E.....'
+    '.......       ...B...',
+    '.BB.BB.       .B.B.B.',
+    '.BB1BB.       .B.B.B.',
+    '..........B....B.B.B.',
+    '        ...... B.B.B.',
+    '               B.B.B.',
+    '               B...B.',
+    '                    E'
   ]},
   // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
   // opens a way round on the far side first. The key that kept this way open then goes into the inner room and opens the small one outside,
@@ -184,57 +184,56 @@ export const missions = [
     '  ............   ',
     ' ...F..B....k.   ',
     ' .               ',
-    ' .....B.......   ',
-    ' ..B.....B....   ',
-    '         B B .   ',
-    '       B......B  ',
-    '        . B B    ',
-    '       B......GE '
+    ' ..BBBBBBB...    ',
+    ' .............   ',
+    '        BBBBB.   ',
+    '        ......   ',
+    '        .BBBBB   ',
+    '        ......GE '
   ]},
   // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its
   // corridor, measured with real alarm. No cloak for the same reason as in the eighth, it could even get you stuck.
   {name:'Tür zu, die zweite', cloak:false, backs:[[4,12,'**k'],[16,14,'***']], rows:[
-    '     ######           ',
-    '     #*...#           ',
-    '     #..H.#           ',
-    '     #...*#######     ',
-    '     #0...#5.5.5#     ',
-    '     ##GGGGGGGGG##    ',
-    '  .................   ',
-    '.....1....       ...  ',
-    '.........F       .S.  ',
-    '......           .....',
-    '......               .',
-    '......           .F. .',
-    '....0............... .',
-    '     #GGGGGGGGGGGG#  .',
-    '     #7.7.7#1...1.# B.',
-    '     #######......# B.',
-    '           #......#  .',
-    '           #......#  .',
-    '           ######## B.',
-    '            B  BB    .',
-    '        E.............',
-    '            ....      '
+    '     ######             ',
+    '     #*...#             ',
+    '     #..H.#             ',
+    '     #...*#######       ',
+    '     #0...#5.5.5#       ',
+    '     ##GGGGGGGGG##      ',
+    '  .................     ',
+    '.....1....       ...    ',
+    '.........F       .S.    ',
+    '......           .....  ',
+    '......               .  ',
+    '......           .F. .  ',
+    '....0............... .  ',
+    '     #GGGGGGGGGGGG# ....',
+    '     #7.7.7#1...1.# BBB.',
+    '     #######......# BBB.',
+    '           #......# BBB.',
+    '           #......# BB..',
+    '           ######## ....',
+    '               E........',
+    '                 ...... '
   ]},
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
   // The exit lies further on, behind a calm way.
   {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
     '    .....    ####      ',
-    '   .......   #......   ',
-    '  ..*.....   ###.  ..  ',
-    '  ....B...   #...   .. ',
-    '  .0......   #...   .. ',
-    '  ........   4..H  ... ',
-    '  ...#....   #...  ..  ',
-    '  ...###.#####...  ..  ',
-    '  .S.......W.....  ....',
-    '  ...############    ..',
-    '  ....##5###5#####   ..',
-    '   ......B....B...  ...',
-    '    ...B.......B..  .. ',
-    '     ...B..H.B...*  E. '
+    '   .......   #.........',
+    '  ..*.....   ###. .....',
+    '  ....B...   #... ....B',
+    '  .0......   #... ....B',
+    '  ........   4..H .....',
+    '  ...#....   #... .....',
+    '  ...###.#####... B....',
+    '  .S.......W..... .....',
+    '  ...############   E  ',
+    '  ....##5###5#####     ',
+    '   ......B....B...     ',
+    '    ...B.......B..     ',
+    '     ...B..H.B...*     '
   ]},
   // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out opens the shutter of three
   // guards too and locks the other one in behind them: with it open nobody passes the corridor, measured with real alarm.

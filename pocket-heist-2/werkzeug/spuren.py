@@ -7,6 +7,7 @@ decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
 along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
+schrank, spule, buerste, drehkreuz, gelaender, rad: what the rooms beside the ways home are for (missions 4 to 10).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
@@ -328,5 +329,64 @@ def dose(): # rolls along x or y: 0 stands, 1 to 5 lie, a fifth of a turn each
         if n: tin(M, (0, .065, .052), .13, .052, 'ROT', rot=(math.pi / 2, 0, 0)).rotation_euler = (math.pi / 2, (n - 1) * 2 * math.pi / 5, 0); kasten((0, 0, 0), (.001, .001, .001), M['ROT'])
         else: tin(M, (0, 0, 0), .13, .052, 'ROT')
         draussen(); kamera(.6, (0, 0, .06)); bild(f'dose{n}')
+def stahl(): # colours of the rooms beside the ways home
+    return dict(blech(), WAND=mat((.062, .088, .104), .5, .44, fleck=(.033, .046, .054), scale=4, rau=.18), TUER=mat((.10, .128, .138), .45, .46, fleck=(.055, .066, .070), scale=5, rau=.15), DUNKEL=mat((.012, .018, .022), .3, .5), OCKER=mat((.50, .24, .035), .1, .5, fleck=(.27, .12, .03), scale=9),
+        FILZ=mat((.07, .20, .23), 0, .8, fleck=(.045, .13, .15), scale=7), TON=mat((.42, .20, .10), 0, .22, fleck=(.28, .125, .06), scale=6), PORZ=mat((.66, .62, .52), 0, .2, fleck=(.44, .38, .29), scale=7))
+def schrank(): # a switch cabinet instead of a block, its doors look along -y and x. view.js lights its lamps
+    neu(); M = stahl()
+    kasten((0, 0, .05), (.90, .90, .10), M['DUNKEL']); kasten((0, 0, .70), (.86, .86, 1.22), M['WAND'], r=.02); kasten((0, 0, 1.33), (.90, .90, .05), M['TUER'], r=.012)
+    for w in (0, math.pi / 2):
+        e = leer((0, 0, 0), (0, 0, w))
+        for s in (-1, 1):
+            kasten((s * .205, -.437, .53), (.385, .03, .78), M['TUER'], r=.01, to=e); kasten((s * .05, -.462, .58), (.025, .03, .15), M['EISEN'], r=.006, to=e)
+            for i in range(6): kasten((s * .22, -.455, .24 + i * .045), (.25, .012, .016), M['DUNKEL'], r=.003, to=e)
+        kasten((0, -.437, 1.11), (.80, .03, .29), M['DUNKEL'], r=.01, to=e)
+        for i in range(5):
+            for z in (1.18, 1.08): ring((-.31 + i * .095, -.456, z), .026, .007, M['EISEN'], (math.pi / 2, 0, 0), e)
+        ring((.27, -.456, 1.12), .085, .012, M['EISEN'], (math.pi / 2, 0, 0), e); rohr((.27, -.45, 1.12), (.27, -.458, 1.12), .08, M['CREME'], e); kasten((.25, -.462, 1.145), (.008, .006, .09), M['ROT'], (0, -.7, 0), .002, e)
+        kasten((-.205, -.457, .78), (.13, .008, .10), M['GELB'], r=.003, to=e); kasten((-.205, -.463, .78), (.018, .006, .07), M['DUNKEL'], (0, .5, 0), .002, e)
+    for y in (-.25, 0, .25): rohr((-.25, y, 1.35), (-.25, y, 1.47), .05, M['DUNKEL']); rohr((-.25, y, 1.45), (-.46, y, 1.45), .04, M['CREME'])
+    draussen(); kamera(2.4, (0, 0, .7)); bild('schrank')
+def spule(): # a transformer with three insulators, view.js lets sparks jump between the balls
+    neu(); M = stahl()
+    kasten((0, 0, .05), (.90, .90, .10), M['DUNKEL']); kasten((0, 0, .36), (.66, .66, .52), M['WAND'], r=.03); kasten((0, 0, .65), (.74, .74, .06), M['TUER'], r=.015)
+    for w in (0, math.pi / 2):
+        e = leer((0, 0, 0), (0, 0, w)); [kasten((-.27 + i * .09, -.375, .35), (.022, .13, .42), M['TUER'], r=.008, to=e) for i in range(7)]; kasten((0, -.445, .35), (.30, .012, .09), M['GELB'], r=.003, to=e)
+    for x, y, h in ((-.20, -.20, 1.35), (.20, -.02, 1.35), (-.06, .22, 1.35)):
+        rohr((x, y, .66), (x, y, h), .045, M['TON'])
+        for i in range(6): rohr((x, y, .72 + i * .095), (x, y, .76 + i * .095), .125 - i * .008, M['TON'], None, .055, 48)
+        rohr((x, y, h - .06), (x, y, h), .055, M['KUPFER']); rund((x, y, h + .05), (.085,) * 3, M['KUPFER'], 1)
+    draussen(); kamera(2.4, (0, 0, .7)); bild('spule')
+def buerste(): # a standing brush of a washing bay, four pictures of one turn from tooth to tooth
+    for n in range(4):
+        neu(); M = stahl(); Z = 14
+        kasten((0, 0, .06), (.86, .86, .12), M['DUNKEL']); kasten((0, 0, .13), (.74, .74, .03), M['GELB'], r=.006); rohr((0, 0, .12), (0, 0, 1.52), .05, M['EISEN']); rohr((0, 0, .15), (0, 0, .21), .2, M['EISEN'], r2=.14)
+        rohr((0, 0, 1.44), (0, 0, 1.56), .13, M['EISEN'], r2=.16); rund((0, 0, 1.58), (.10, .10, .05), M['OCKER'], 1)
+        for j in range(24):
+            z = .25 + j * .049; P = []; A = (n / 4 + j * .22) * 2 * math.pi / Z
+            for i in range(Z * 8 + 1):
+                w = i / (Z * 8) * 2 * math.pi; r = .27 + .055 * math.cos(w * Z) + .012 * math.sin(w * 5 + j); P.append([(.05 * math.cos(w + A), .05 * math.sin(w + A), z + .02), (r * .8 * math.cos(w + A), r * .8 * math.sin(w + A), z + .016), (r * math.cos(w + A), r * math.sin(w + A), z - .022), (.05 * math.cos(w + A), .05 * math.sin(w + A), z - .008)])
+            flaeche('b', P, M['FILZ'] if j % 8 < 4 else M['PORZ'])
+        draussen(); kamera(2.4, (0, 0, .7)); bild(f'buerste{n}')
+def drehkreuz(): # a turnstile, its four arms reach into the lanes beside it; twelve pictures of a quarter of a turn
+    for n in range(12):
+        neu(); M = stahl(); e = leer((0, 0, 0), (0, 0, -n * math.pi / 24))
+        kasten((0, 0, .05), (.46, .46, .10), M['DUNKEL']); rohr((0, 0, .1), (0, 0, .36), .15, M['WAND'], seg=48); rohr((0, 0, .36), (0, 0, 1.12), .055, M['EISEN']); rund((0, 0, 1.14), (.10, .10, .06), M['DOSE'], 1)
+        for z in (.52, .74, .96):
+            rohr((0, 0, z - .045), (0, 0, z + .045), .085, M['DOSE'], e, seg=48)
+            for k in range(4): c, s = math.cos(k * math.pi / 2 + .5), math.sin(k * math.pi / 2 + .5); rohr((0, 0, z), (.92 * c, .92 * s, z), .024, M['DOSE'], e); rund((.92 * c, .92 * s, z), (.032,) * 3, M['DUNKEL'], 1, to=e)
+        draussen(); kamera(2.4, (0, 0, .7)); bild(f'kreuz{n}')
+def gelaender(): # a rail that leads a queue, one field long in y
+    neu(); M = stahl()
+    for y in (-.25, .25): kasten((0, y, .03), (.24, .16, .06), M['DUNKEL'], r=.01); rohr((0, y, .05), (0, y, .98), .034, M['EISEN'])
+    for z in (.42, .70, .98): rohr((0, -.5, z), (0, .5, z), .027 if z < .9 else .036, M['DOSE'])
+    draussen(); kamera(2.4, (0, 0, .7)); bild('gelaender')
+def rad(): # a sprocket that lost its track: 0 lies, 1 to 5 roll along y, a fifth of a tooth each
+    for n in range(6):
+        neu(); M = stahl(); Z = 10; e = leer((0, 0, .03) if not n else (0, 0, .13), (0, 0, 0) if not n else (0, math.pi / 2, 0)); d = leer((0, 0, 0), (0, 0, (n or 1) * 2 * math.pi / Z / 5), e)
+        ring((0, 0, 0), .085, .024, M['EISEN'], to=d); rohr((0, 0, -.022), (0, 0, .022), .032, M['EISEN'], d)
+        for k in range(Z): w = k * 2 * math.pi / Z; kasten((.117 * math.cos(w), .117 * math.sin(w), 0), (.035, .024, .034), M['EISEN'], (0, 0, w), .004, d)
+        for k in range(5): w = k * 2 * math.pi / 5; rohr((0, 0, 0), (.08 * math.cos(w), .08 * math.sin(w), 0), .011, M['EISEN'], d, seg=12)
+        draussen(); kamera(.6, (0, 0, .06)); bild(f'rad{n}')
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

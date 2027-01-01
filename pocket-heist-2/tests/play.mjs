@@ -18,10 +18,10 @@ const paths=[
   [[2,13],[3,1],[8,7],[13,1],[9,15]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
   [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[15,14]],
-  [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[15,17]],
+  [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[20,18]],
   [[15,11],[16,11],[3,10,1],[17,9,1],[3,10,1],[2,3],[3,1],[3,2,1],[0,10],[3,2,1],[3,10,1],[17,9,1],[9,7]],
   [[1,1],[11,4],[12,9],[4,9,1],[15,16]],
-  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[8,20]]
+  [[4,12],[9,8,1],[9,3],[6,1],[9,8,1],[18,11,1],[16,14],[18,11,1],[15,19]]
 ]
 const mine={ // the harder versions that have a map of their own
   6:[[8,7],[11,6,1],[9,0],[8,1],[1,6,1],[11,6,1],[2,1,1],[1,6,1],[11,6,1],[15,0],[15,4],[18,7],[18,13],[2,13]],
@@ -236,7 +236,7 @@ assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
     if(plugged)g.plugged.add(plugged);else g.keys=1
     return g
   }
-  const key=4*32+12,last=16*32+14,home=[8,20],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
+  const key=4*32+12,last=16*32+14,home=[15,19],top=[[9,8,1],[9,3],[6,1],[9,8,1]],down=[[18,11,1],[16,14],[18,11,1]]
   for(const tick of [1000,1111,1333]){
     assert(solve(m,[...down.slice(1),...top,home],24,mid(lower,[key],[18,11],tick)),'lower gate first')
     assert(solve(m,[...top.slice(1),...down,home],24,mid(upper,[key],[9,8],tick)),'upper gate first')
@@ -733,7 +733,7 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
   assert(validate({name:'x',rows:['SkG*E']}),'a gate without a socket')
 }
 { // The eleventh: three cores wake the empty guard, then two drones fly in turns, and both have to leave.
-  const m=missions[10],E=[20,13]
+  const m=missions[10],E=[20,9]
   assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(create(m).total,5)
   const run=(g,n=1)=>{for(let i=0;i<n&&!g.result;i++)step(g)},fly=(g,...a)=>{const ok=action(g,...a);step(g);while((g.path.length||g.other?.path.length)&&!g.result)step(g);return ok}
   // Nobody passes it, and with less than three cores nothing happens.
