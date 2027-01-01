@@ -54,6 +54,12 @@ try{
   assert.ok(!(s.gains['kapitel/gespraech-weg']>.01),'the old key goes on: '+JSON.stringify(s))
   await page.waitForSelector('[data-id=retry]',{timeout:20000});await page.waitForTimeout(1000);await page.click('[data-id=retry]')
   await until('a new attempt',s=>s.state==='weg'&&s.voices===3&&s.gains['kapitel/gespraech-weg']>.6)
+  // Missions 2 and 3: with the last core the theme begins at its beginning, at once, and what was there is gone
+  await page.goto(url+'?test');await page.waitForFunction(()=>window.heist);await open(1);await page.click('[data-id=start]');await page.click('[data-id=skip]')
+  await page.waitForFunction(()=>window.heist().tick>0);await until('the flight music',s=>s.state==='weg'&&s.gains.grund>.3,20000)
+  const c=await page.evaluate(async()=>{const a=await import('./audio.js'),g=heist.game();g.guards=[];for(let i=0;i<g.total;i++)g.taken.add(2048+i);for(let i=0;i<40&&a.chapterStatus().state!=='kerne';i++)await new Promise(r=>setTimeout(r,50));const s=a.chapterStatus();return {...s}})
+  assert.equal(c.state,'kerne');await page.waitForTimeout(4000);s=await status()
+  assert.ok(s.state==='kerne'||s.state==='ziel',JSON.stringify(s));if(s.state==='kerne')assert.ok(s.voices===4&&s.gains['kapitel/flug-alle']>.5,JSON.stringify(s))
   assert.deepEqual(errors,[])
   console.log('music of the missions: way, last core, ending, new attempt')
 }finally{await browser.close()}
