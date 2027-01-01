@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed,misted,frozen} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen} from './engine.js'
 import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
 import {shine,sides} from './licht.js'
@@ -449,6 +449,7 @@ function puddles(g,{left,top,w,h},list,lights){
   c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
 }
 function vision(g,p,hold){ // hold: this one has just caught somebody
+  p=napping(g,p)
   const last=p.asleep?1-(g.tick-p.asleep)/20:1 // the cone dies away with the red light
   if(last<=0)return
   if(tied(g,p))return gaze(g,p)
@@ -553,7 +554,7 @@ function lane(g){ // the shortest way over the floor, fields only
   if(lanes.has(g.level))return lanes.get(g.level)
   const out=[],done=new Set(),sockets=marks(g)
   for(const p of g.objects){
-    if(!'GI'.includes(p.t)||done.has(p.y*32+p.x))continue
+    if(!'GITJ'.includes(p.t)||p.t==='T'&&!g.cables.has(p.y*32+p.x)||done.has(p.y*32+p.x))continue
     const gate=[p]
     for(const a of gate)for(const b of g.objects)if(b.t===p.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&!gate.includes(b))gate.push(b)
     for(const a of gate)done.add(a.y*32+a.x)
@@ -658,15 +659,26 @@ function pad(g,p,x,y,time){
     }
   }
   if(p.t==='T'){
-    const n=trap(g,p),hot=n<88
-    const color=hot?red:n>176?gold:'#74949f'
-    diamond(x,y,52,'#17262b');led('d',x,y,51,color,seed,time,hot?1.2:.8)
+    const n=trap(g,p),hot=n<88,off=dead(g,p) // off: no current at all, no light in it
+    const color=off?'#3d4c52':hot?red:n>176?gold:'#74949f'
+    diamond(x,y,52,'#17262b');if(off)path([[x,y-25.5],[x+51,y],[x,y+25.5],[x-51,y]]),stroke('#2c3a40',3);else led('d',x,y,51,color,seed,time,hot?1.2:.8)
     for(let i=-2;i<=2;i++){
       const a=i*10
       line([[x+a-23,y+(a+23)/2],[x+a+23,y+(a-23)/2]],color,hot?3:1.6)
       if(hot)flare(x+a-23,y+(a+23)/2,red,.41)
     }
-    glow(x,y,82,42,color,hot?.6:.15)
+    if(!off)glow(x,y,82,42,color,hot?.6:.15)
+    if(g.since&&g.cables.has(key)){ // the middle of it carries the sign of its socket, like a gate
+      const from=g.cables.get(key),all=marks(g),mine=[...g.cables].filter(([k,f])=>f===from&&at(g.level,k%32,k>>5)==='T').map(([k])=>k).sort((a,b)=>a-b)
+      if(all.length>1&&mine[mine.length>>1]===key)sign(x,y+20,all.indexOf(from),!off,8)
+    }
+  }
+  if(p.t==='J'){ // a charging point: a plate with two contacts, and the signs of the sockets that feed it
+    const from=sources(g,key),on=from.some(k=>g.plugged.has(k)),all=marks(g)
+    diamond(x,y,50,'#141d22');path([[x,y-25],[x+50,y],[x,y+25],[x-50,y]]);stroke(on?'#8a7426':'#3c4a50',3)
+    oval(x,y,33,16.5,'#0a1114',on?yellow:'#5d6c70',3);for(const s of [-1,1])rect(x+s*11-3,y-4+s*3,6,8,on?'#fff3b8':'#8fa0a6')
+    if(on){led('o',x,y,40,yellow,seed,time,.8+.2*sin(time*2.2));glow(x,y,95,48,yellow,.35)}
+    if(all.length>1)from.forEach((k,i)=>sign(x-34+i*28,y+32+i*14,all.indexOf(k),g.plugged.has(k),7.5))
   }
   if('AN'.includes(p.t)){
     const col=p.t==='N'?violet:g.switches.has(key)?green:'#48acff'
@@ -780,7 +792,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       rect(x-28,h-13,56,5,'#0d161c')
       rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
-  }else if(p.asleep)sleeper(g,p,x,y,time)
+  }else if(p.asleep||p.dock?.lid>0)sleeper(g,napping(g,p),x,y,time)
   else{
     const warm=p.cold?thawed(g,p):0;if(p.cold&&warm<.5)x+=1.3*sin(time*47+p.x)*(.55+.45*sin(time*2.3+p.y))
     const all=box?48:16,i=Math.round((p.angle-Math.PI*.25)*all/tau),n=(i%all+all)%all
@@ -945,6 +957,13 @@ function small(x,y,kind,w=1,k=1){
 }
 // Without power. An old guard stops where it is and sinks down. The second kind: the red light goes out, it turns round, two
 // bright lights look about and fall shut. From then on it breathes.
+// A guard that charges shuts its eyes too, but it keeps its cores and stays as it stands.
+const naps=new WeakMap()
+function napping(g,p){
+  const m=p.dock;if(!m||p.asleep||!m.lid){if(m)naps.delete(p);return p}
+  const on=naps.get(p)||{from:g.tick,lid:0};if(m.lid>=on.lid)on.lid=m.lid;else on.up=true;naps.set(p,on)
+  return {...p,nap:true,asleep:on.up?g.tick-60*.5*m.lid:on.from}
+}
 function dozing(g,p,time){
   const s=(g.tick-p.asleep)/60,which=sort(p)
   if(which!=='modul'){
@@ -953,7 +972,7 @@ function dozing(g,p,time){
   }
   const from=p.angle-Math.PI/4,wrap=v=>Math.atan2(sin(v),cos(v))
   const back=wrap((p.from??p.angle)-Math.PI/4),to=Math.abs(back)<1.1?(back>0?-.79:.79):back>0?.79:-.79 // to the side of the thief, or past it when it would cover the face
-  const a=Math.round((from+wrap(to-from)*soft(since(s,.75,.65)))*16/tau)*tau/16
+  const a=Math.round((from+(p.nap?0:wrap(to-from)*soft(since(s,.75,.65))))*16/tau)*tau/16
   const down=soft(since(s,3.7,.9)),breath=sin(time*1.5+p.cx*2)*down,[x,y]=iso(p.cx,p.cy)
   return {s,a,x,z:y-15+(sin(time*2.4+p.cx)*3.2)*(1-down)+9*down-1.3*breath}
 }
@@ -961,11 +980,11 @@ function sleeper(g,p,x,y,time){
   const pose=dozing(g,p,time),{s,a,z}=pose,which=sort(p),i=(Math.round(a*16/tau)%16+16)%16
   const on=s<.34||s>.42&&s<.5,[u,v]=lens(p,x,z,a) // the red light flickers once more
   if(on)glow(x,y-3,55,31,red,.4)
-  if(p.back&&cos(a)>.05)rear(x,z,a,'',time)
+  if(p.back&&cos(a)>.05)rear(x,z,a,p.nap?p.back:'',time)
   const off=p.back&&i>2&&i<14?'modulleer':which==='modul'?'modulaus':which+'aus',lit=p.back&&i>2&&i<14?'modulauf':which
   if(which==='kette'){chassis(p,x,z);sprite(!on&&loaded('kopfaus'+i)?'kopfaus'+i:'kopf'+i*3,x,z,SIZE[which])}
   else sprite((!on&&loaded(off+i)?off:lit)+i,x,z,SIZE[which])
-  if(p.back&&cos(a)<=.05)rear(x,z,a,'',time)
+  if(p.back&&cos(a)<=.05)rear(x,z,a,p.nap?p.back:'',time)
   if(on&&cos(a)>-.24)flare(u,v,red,1)
   eyes(pose)
 }
@@ -2247,7 +2266,7 @@ export class View {
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of g.objects){
-      if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
+      if('ANTHLJ'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)

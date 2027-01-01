@@ -505,7 +505,7 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
 // Cables that do not lead to the nearest socket: [x, y of a field of the gate, x, y of the socket].
 // With a big core in the level a gate may be named twice with two sources: it is open as soon as one of them gives power.
 const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&
-  'GI'.includes(at(l,c[0],c[1]))&&/[FMU]/.test(at(l,c[2],c[3]))&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!/M/.test(l.rows.join('')))))
+  'GITJ'.includes(at(l,c[0],c[1]))&&/[FMU]/.test(at(l,c[2],c[3]))&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!(/M/.test(l.rows.join(''))||at(l,c[0],c[1])==='J'))))
 // Guards of the second kind: [x, y].
 const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
   !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
@@ -533,10 +533,13 @@ const porched=l=>{const p=l.porch,whole=(q,n)=>Array.isArray(q)&&q.length===n&&q
 export const digits=l=>l.digits
 // Where a lure calls again and again: with two drones, among guards that come and look, or where a level says so (`calls`).
 const again=g=>g.two||g.beeps||g.level.calls
+// Charging points (J): [guard x, guard y, point x, point y]. Only guards that stand have one, and the point hangs on a socket (`links`).
+const docked=(l,d)=>Array.isArray(d)&&d.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&isGuard(at(l,c[0],c[1]))&&at(l,c[0],c[1])>'3'&&at(l,c[2],c[3])==='J'&&
+  !d.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]||o[2]===c[2]&&o[3]===c[3])&&(l.links||[]).some(o=>o[0]===c[2]&&o[1]===c[3]))
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
-      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQR]/.test(s))||
-      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['frost','gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
+      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQRJ]/.test(s))||
+      (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.docks!==undefined&&!docked(l,l.docks))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['frost','gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
   const aim=goal(l)
@@ -726,14 +729,16 @@ function rear(g,b){
 export const NEED=3 // cores that wake an empty guard
 const slot=(b,i)=>1024+(b.y*32+b.x)*4+i
 // Every yellow gate hangs on the socket nearest to it, unless the level says otherwise. Fields next to each other are one gate.
+// A live floor only hangs on a socket if the level says so (`links`, rules 15).
 function cables(objects,links=[]){
-  const to=new Map(),left=new Set(objects.filter(o=>'GI'.includes(o.t))),sockets=objects.filter(o=>/[FMU]/.test(o.t)) // the big core gives power like a key core in a socket
+  const to=new Map(),left=new Set(objects.filter(o=>'GITJ'.includes(o.t))),sockets=objects.filter(o=>/[FMU]/.test(o.t)) // the big core gives power like a key core in a socket
   for(const first of left){
     const gate=[first];left.delete(first)
     for(const a of gate)for(const b of left)if(a.t===b.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){gate.push(b);left.delete(b)}
     let best,far=Infinity
     for(const s of sockets)for(const p of gate)if(dist(s,p)<far){far=dist(s,p);best=s}
     const link=links.find(l=>gate.some(p=>p.x===l[0]&&p.y===l[1]))
+    if('TJ'.includes(first.t)&&!link)continue // always under current, as ever
     if(link)best={x:link[2],y:link[3]}
     if(best)for(const p of gate)to.set(p.y*32+p.x,best.y*32+best.x)
   }
@@ -742,7 +747,7 @@ function cables(objects,links=[]){
 // Further sources of the same gate, only in levels with a big core.
 function spares(objects,links,to){
   const more=new Map(),t=(x,y)=>objects.find(o=>o.x===x&&o.y===y)?.t
-  for(const [x,y,a,b] of objects.some(o=>o.t==='M')&&links||[]){
+  for(const [x,y,a,b] of objects.some(o=>'MJ'.includes(o.t))&&links||[]){
     const gate=[y*32+x],from=b*32+a
     if(from===to.get(gate[0]))continue
     for(const k of gate)for(const n of [k-1,k+1,k-32,k+32])if(!gate.includes(n)&&to.has(n)&&t(n%32,n>>5)===t(x,y))gate.push(n)
@@ -771,7 +776,11 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // 13: guards that freeze (`cold`): one follows the big core on its side of the wall and flies home when it is gone.
 // 14: panes that freeze over (`frost`): while the big core is away from its places it gets cold, and after four seconds nobody sees through
 // the glass any more. Back in a place it clears the glass in a moment.
-export const RULES=14
+// 15: a live floor may hang on a socket (`links`): without the core it is dead, with it the wave comes after a second. A level without
+// such a cable stays as it was.
+// 16: charging points (`docks`, J): while there is a key core in one of their sockets the guards fly there and charge with closed eyes, their backs to the
+// wall. Without it they fly back to their posts.
+export const RULES=16
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -796,6 +805,7 @@ export function create(level,rules=RULES){
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,pin:level.pin,known:new Set(),charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
+  if(objects.some(o=>o.t==='T'&&g.cables.has(o.y*32+o.x)))g.since=new Map() // live floors on a cable: when each socket was filled
   const big=objects.find(o=>o.t==='M'),key=o=>o.y*32+o.x
   if(big||level.carry)g.core={at:big?key(big):null,by:big?null:g.player,flap:null,turn:0,last:null} // where it stands: a place, a drone or a hatch
   if(big)g.plugged.add(key(big))
@@ -809,8 +819,30 @@ export function create(level,rules=RULES){
   if(rules>10&&level.gaze&&level.split)g.split=true
   if(rules>10&&level.again&&z)g.again=true
   if(guards.some(b=>b.kin))g.beeps=[] // who tells whom, and when
+  if(rules>15)for(const [x,y,a,b] of level.docks||[]){
+    const p=guards.find(p=>p.x===x&&p.y===y),seen=ground(g,p),way=[]
+    for(let k=b*32+a;k!==null&&k!==undefined;k=seen.get(k))way.unshift({x:k%32,y:k>>5})
+    if(way.length>1)p.dock={way,key:b*32+a,k:0,lid:0,a:null}
+  }
   positionGuards(g)
   return g
+}
+// ---- guards that charge. `k`: how far it is on its way, in fields, `lid`: how far its eyes are closed, `a`: where it looks while it is not at its
+// post (null: it does what it always does). It turns first, then it flies; charging it turns its back to the wall.
+export const resting=b=>!!b.dock&&b.dock.lid>.5
+const TURN=Math.PI/36
+function charge(g,b){
+  const m=b.dock,n=m.way.length-1,on=powered(g,m.key)
+  if(m.a===null&&!on)return
+  if(m.a===null){m.a=b.angle;g.events.push('dock')}
+  if(!on&&m.lid>0){m.lid=Math.max(0,m.lid-1/45);if(!m.lid)g.events.push('undock');return}
+  const i=Math.min(n-1,on?Math.floor(m.k):Math.ceil(m.k)-1),p=m.way[Math.max(0,i)],q=m.way[Math.max(0,i)+1],there=on&&m.k>=n,home=!on&&m.k<=0
+  const aim=home?m.calm:Math.atan2(q.y-p.y,q.x-p.x)+(on&&!there?0:Math.PI),d=Math.atan2(Math.sin(aim-m.a),Math.cos(aim-m.a))
+  m.a+=Math.max(-TURN,Math.min(TURN,d))
+  if(Math.abs(d)>.3)return
+  if(there){if(Math.abs(d)<.05)m.lid=Math.min(1,m.lid+1/30)}
+  else if(home){if(Math.abs(d)<=TURN)m.a=null}
+  else m.k=on?Math.min(n,m.k+CHILL):Math.max(0,m.k-CHILL)
 }
 // ---- the guard that freezes. It always takes the neighbouring field that is nearest to the big core, as long as the core is loose and
 // near, and stops where none is nearer: it does not look for a way, a corner holds it. Without the core it flies home, by the shortest way.
@@ -899,6 +931,10 @@ function turnHeads(g){
     p.angle=p.d*Math.PI/2+(p.length? (Math.floor(phase)+Math.max(0,(u-cycle+52)/52))*Math.PI:
       p.stare?0:Math.sin(phase*Math.PI*.72)*1.23)
     p.range=p.length?3.5:3.85
+    if(p.dock){
+      const m=p.dock;m.calm=p.angle
+      if(m.a!==null){const i=Math.min(m.way.length-2,Math.floor(m.k)),q=m.way[i],r=m.way[i+1];p.cx=q.x+(r.x-q.x)*(m.k-i);p.cy=q.y+(r.y-q.y)*(m.k-i);p.angle=m.a;continue}
+    }
     if(p.kin){
       p.calm=p.angle
       if(p.trip&&g.tick<p.trip.end)travel(g,p)
@@ -1167,7 +1203,11 @@ export function behind(g,b,p){
   const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
   return d>=.52&&d<=1.3&&Math.cos(a-b.angle)<-.5&&ray(g,b,a,d)>=d
 }
-export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
+// Where the wave is on this field: below 88 it strikes, above 176 it is about to. A floor on a cable is dead without its core; for a second
+// after it went in everything glows yellow, so nobody is struck without a warning.
+export const SOON=60
+export const dead=(g,p)=>!!g.since&&g.cables.has(p.y*32+p.x)&&!powered(g,p.y*32+p.x)
+export const trap=(g,p)=>dead(g,p)?120:g.since&&g.tick-(g.since.get(g.cables.get(p.y*32+p.x))??-SOON)<SOON?180:(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   // Since rules 12 she knows nothing of the wind and is carried off: to see it and to fly around it is the thought of the player.
   return g.fans&&g.rules<12?way(g,x,y,true)||way(g,x,y):way(g,x,y)
@@ -1177,7 +1217,8 @@ function way(g,x,y,wind){
   // Live wires and lures are walked around when the detour is short.
   // So is the way of a guard that comes to look.
   const taken=new Set(g.beeps?g.guards.flatMap(b=>b.trip&&!b.asleep?b.trip.cells.filter(q=>q.t>g.tick).map(field):[]):[])
-  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='h'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  for(const b of g.level.docks?g.guards:[])if(b.dock&&!b.asleep)taken.add(Math.round(b.cy)*32+Math.round(b.cx)) // round a guard, not into it
+  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'&&!dead(g,{x:a,y:b})||at(g.level,a,b)==='h'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
   const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
     if(g.rules>1){
@@ -1205,6 +1246,7 @@ export const tried=g=>!!g.level.porch&&(g.gaze?greeted(g):![g.player,g.other.dro
 export function action(g,x,y){
   if(g.result)return
   if(g.shy===g.player&&x!=='swap'&&x!=='pin')return true // on the way back from the light
+  if(g.level.docks&&g.held)g.path=[] // she waits before a guard that does not turn: a new order frees her
   if(x==='mercy'){ // help after failed attempts, only before the first step: the first sighting is forgiven, later ones cost less
     if(g.tick||g.log.length||g.rules<6)return
     g.mercy=y;g.wary=-1
@@ -1261,7 +1303,9 @@ export function action(g,x,y){
     if(y===g.pin&&(digits(g.level)!=='held'||glowing(g))){g.unlocked=true;g.events.push('open')}
     else g.path=[]
   }else{
-    const path=at(g.level,x,y)==='W'&&!g.awake?null:route(g,x,y)
+    const b=g.level.docks&&g.guards.find(b=>b.dock&&b.back&&!b.asleep&&!resting(b)&&Math.hypot(b.cx-x,b.cy-y)<.6) // it does not turn its head: straight to its back
+    const back=b&&{x:Math.round(b.cx-Math.cos(b.angle)),y:Math.round(b.cy-Math.sin(b.angle))},round=back&&!solid(g,back.x,back.y)&&route(g,back.x,back.y)
+    const path=round||(at(g.level,x,y)==='W'&&!g.awake?null:route(g,x,y))
     if(!path)return false
     g.path=g.path.length?[g.path[0],...path]:path
     g.use=null;g.wake=false
@@ -1282,7 +1326,7 @@ function plug(g){
   }
   if(g.plugged.delete(k)){g.keys++;g.events.push('pull')}
   else if(g.keys){
-    g.keys--;g.plugged.add(k);g.events.push('plug')
+    g.keys--;g.plugged.add(k);g.since?.set(k,g.tick);g.events.push('plug')
     // With two drones the power goes to the gate and the lure falls silent: whoever was quick stood before heads that still turned to it.
     if(again(g)&&g.lure&&g.lure.until>g.tick){g.lure.until=Math.min(g.lure.until,g.tick+24);if(g.beeps)silence(g)}
   }
@@ -1369,6 +1413,7 @@ export function step(g){
   if(g.core)lure10(g)
   if(g.ice!==undefined)freeze(g)
   for(const b of g.guards)if(b.cold&&!b.asleep)shiver(g,b)
+  for(const b of g.guards)if(b.dock&&!b.asleep)charge(g,b)
   positionGuards(g)
   if(g.gaze)meet(g)
   if(again(g)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
@@ -1378,7 +1423,7 @@ export function step(g){
   if(on&&(g.path[0]?.x!==on.x||g.path[0]?.y!==on.y)){if(g.path.length)g.events.push('blown');g.path=[on];g.use=null} // the draught does not ask
   const q=g.path[0]
   // Sent straight at a guard with cores in its back, the thief waits one field before it until the back turns up.
-  const wait=q&&p.x%1===0&&p.y%1===0&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(q.x-b.cx,q.y-b.cy)<.6)
+  const wait=g.held=q&&p.x%1===0&&p.y%1===0&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(q.x-b.cx,q.y-b.cy)<.6)
   if(q&&!wait){
     if(solid(g,q.x,q.y)&&!(g.two&&at(g.level,q.x,q.y)==='G')){g.pinPrompt=true;g.events.push('pin');return}
     const d=dist(q,p),speed=pushed(g,p,q)?HASTE:1/16
@@ -1411,7 +1456,7 @@ export function step(g){
   if(g.shy&&!(g.shy===p?g.path:o.path).length)g.shy=null
   let near=Infinity,seer=null,teller=null // how close the nearest guard is that sees the thief, and which one it is
   for(const b of g.guards){
-    if(b.asleep||g.shy===p)continue
+    if(b.asleep||resting(b)||g.shy===p)continue
     if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
     if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
@@ -1423,7 +1468,7 @@ export function step(g){
     if(at(g.level,x,y)==='T'&&trap(g,{x,y})<88){g.result='trap';g.struck=w}
     let found=Infinity,finder=null
     for(const b of g.guards){
-      if(b.asleep||g.shy===w)continue
+      if(b.asleep||resting(b)||g.shy===w)continue
       const dx=w.x-b.cx,dy=w.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
       if(d<.52||(!dark&&!o.ducked||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>wide(g,b)&&ray(g,b,a,d)>=d){if(d<found){found=d;finder=b};if(b.kin)teller=b}
     }
