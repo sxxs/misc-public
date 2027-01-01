@@ -3,6 +3,7 @@ werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with
 module without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
 kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stands on the block behind her field and reaches over it;
 ../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
+schaltuch: a woollen cloth tied round the tube (mission 16), ../art/rohrtuch.webp.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
@@ -214,6 +215,37 @@ def zug():
             for k in range(0, 25, 3): p = Vector(P[-1][k]); q = Vector(P[-6][k]); d = (p - q).normalized(); rohr(p, p + d * .055 + Vector((0, 0, -.012)), .010, W1, seg=8)
         ring((0, 0, H), .062, .034, W1, (math.pi / 2, .2, 0)); rund((.03, 0, H - .055), (.055, .062, .05), W1, .9) # the knot
         draussen(); kamera(2, (-.25, 0, 1.05)); bild(f'schal{n}')
+def schaltuch(): # a grey woollen cloth somebody tied round the tube (mission 16), ../art/rohrtuch.webp. 0,0,0 is the middle of the tube, it runs along x
+    neu(); GRAU = mat((.20, .175, .145), 0, .95, fleck=(.125, .112, .098), scale=11, rau=.9); HELL = mat((.50, .47, .41), 0, .95, scale=14, rau=.9); T = math.tau; R = random.Random(3)
+    def bahn(mitte, breit, dick0, phase, schief, m): # one turn round the tube (radius .225), pulled together at the knot, in folds
+        P = []
+        for i in range(145):
+            w = i / 144 * T; eng = math.exp(-((w - KNOTEN + math.pi) % T - math.pi) ** 2 / .22); zeile = []
+            for k in range(41):
+                v = k / 40 - .5; falte = .013 * math.sin(v * 24 + 1.6 * math.sin(w * 2 + phase) + phase) + .006 * math.sin(v * 51 + w * 3)
+                r = dick0 + falte * (1 + .8 * eng) * (1.15 - 1.6 * v * v) + .040 * math.cos(v * math.pi) + .05 * eng * math.cos(v * math.pi); x = mitte + schief * math.sin(w + phase) + v * breit * (1 - .62 * eng)
+                zeile.append((x, -r * math.sin(w), r * math.cos(w) - .02 * (math.cos(w) < 0) * math.cos(w)))
+            P.append(zeile)
+        flaeche('b', P, m, .02)
+    KNOTEN = 1.25; K = Vector((.02, -.262 * math.sin(KNOTEN), .262 * math.cos(KNOTEN))) # in front, a little above the middle
+    bahn(-.10, .33, .212, .4, .02, GRAU); bahn(.11, .31, .214, 2.1, -.02, GRAU)
+    def ende(seite, lang, breit, schwung): # an end that hangs down from the knot, with two pale stripes and a fringe
+        P = []; L = 70; p = K + Vector((seite * .02, -.03, -.03)); w = .55
+        for i in range(L + 1):
+            u = i / L; b = breit * (.38 + .62 * min(1, u * 2.6) ** .7); zeile = []
+            for k in range(25):
+                v = k / 24 - .5; f = .020 * math.sin(v * 15 + seite + u * 2.5) * (1 - .35 * u); zeile.append((p.x + b * v, p.y + f * (1 - u) - .012 * math.cos(v * 3), p.z + .016 * v * seite + .7 * f * u))
+            P.append(zeile); w = .55 * (1 - u) ** 2 + .05 * math.sin(u * 5); s = lang / L
+            liegt = min(1, max(0, (-.06 - p.z) / .125)) ** 2; ab = math.sqrt(max(.1, 1 - w * w)) * (1 - liegt) # it lies down on the lid of the block
+            p = p + Vector((seite * s * (.34 * (1 - u) + schwung * math.sin(u * 3)), -s * (w * (1 - liegt) + .8 * liegt), -s * ab))
+        for a, b, m in ((0, 47, GRAU), (46, 51, HELL), (50, 56, GRAU), (55, 60, HELL), (59, 70, GRAU)): flaeche('e', P[a:b + 1], m, .018)
+        for k in range(0, 25, 2): q = Vector(P[-1][k]); rohr(q, q + Vector((R.uniform(-.014, .014), -R.uniform(.04, .06), -.008)), .0075, GRAU, seg=8, r2=.004)
+    ende(-1, .40, .19, .10); ende(1, .33, .18, .16)
+    for p, r, w in ((K + Vector((0, -.045, 0)), (.062, .05, .072), .35), (K + Vector((-.045, -.022, .012)), (.05, .04, .045), -.5), (K + Vector((.048, -.02, -.008)), (.05, .04, .05), .7)): # the knot: a band over two bulges
+        o = rund(p, r, GRAU, .9, (.2, w, 0))
+        for v in o.data.vertices: v.co *= 1 + .05 * math.sin(v.co.x * 90 + v.co.z * 30)
+    rohr((-.27, 0, 0), (1, 0, 0), .20, GRAU).is_holdout = True # the tube goes on there
+    draussen(); kamera(1.6, (0, 0, -.1)); sc.render.resolution_percentage = 200; bild('rohrtuch')
 def decke():
     # 0,0,0 is the floor in the middle. Lies along x, the pillow at the far end. Everything stays below .3, nobody has to fly round it.
     neu(); random.seed(5); sc.gravity = (0, 0, -9.81); sc.frame_end = 200
