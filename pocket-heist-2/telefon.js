@@ -16,7 +16,7 @@ const talk=()=>waiting()||TALKS.findLast(([id])=>knows(id))[0] // nothing new: t
 function topic(key,level){
   const has=t=>level.rows.some(r=>r.includes(t))
   const second={12:'z',13:'l',14:'g',15:'p',16:'b'}[number(level)]
-  return 't'+key+(key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&level.cloak===false?'k':key==='5'&&level.backs?'r':key==='5'&&has('M')||key==='5'&&has('Q')?level.frost?'m':'n':'')
+  return 't'+key+(key==='1'&&has('W')?'w':key==='2'&&second?second:key==='3'&&has('G')&&!has('P')?'g':key==='4'&&(level.cloak===false||has('C'))?'k':key==='5'&&level.backs?'r':key==='5'&&has('M')||key==='5'&&has('Q')?level.frost?'m':'n':'')
 }
 // c: nobody answers, k: she keeps the list of keys short for whoever has heard it.
 export const piece=(key,level)=>key==='#'?'t0':key==='k'?knows('t0')?'t0k':'t0':key==='0'?talk():key==='c'?'c3':'12345'.includes(key)?topic(key,level):'t9'

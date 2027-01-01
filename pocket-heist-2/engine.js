@@ -242,10 +242,10 @@ export const missions = [
     '  .0......   #... .....',
     '  ........   4..H .....',
     '  ...#....   #... .....',
-    '  ...###.#####... ..BB.',
+    '  ...###.#####..N ..BB.',
     '  .S.......W..... .....',
     '  ...############  ...B',
-    '  N...##5###5##### ...B',
+    '  ....##5###5##### ...B',
     '   ......B....B... ...B',
     '    ...B.......B.. ..BB',
     '     ...B..H.B...*  E  '
@@ -362,13 +362,13 @@ export const missions = [
     '...B            0...'
   ]},
   // Two of the switches are walled in. Whoever sits beside them freezes and moves after the big core on the own side of the wall.
-  {name:'Falsche Richtung', cloak:false, goal:'gate', gate:[12,17], cold:[[10,3],[9,10]], rows:[
-    '.................',
+  {name:'Falsche Richtung', goal:'gate', gate:[12,17], cold:[[10,3],[9,10]], rows:[
+    '.....C...........',
     '.Z.........M...S.',
     '###.##...######..',
-    '###..#...#6.#A#..',
-    '###.6#...#....#..',
-    '###..#...#..###..',
+    '##4..#...#6.#A#..',
+    '##...#...#....#..',
+    '##..6#...#..###..',
     '###.##...#....#..',
     '.....#...######..',
     '.A...#...........',
@@ -553,7 +553,7 @@ const docked=(l,d)=>Array.isArray(d)&&d.every((c,i)=>Array.isArray(c)&&c.length=
   !d.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]||o[2]===c[2]&&o[3]===c[3])&&(l.links||[]).some(o=>o[0]===c[2]&&o[1]===c[3]))
 export function validate(l) {
   if(!l || !l.rows?.[0] || typeof l.name!=='string'||l.name.length>32||!Array.isArray(l.rows)||!l.rows.length||
-      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQRJ]/.test(s))||
+      l.rows.length>24||l.rows.some(s=>typeof s!=='string'||s.length!==l.rows[0].length||!s.length||s.length>24||/[^ .SE*#B0-7TADNPHLkFGWZOI=^VYh<>vuMUKQRJC]/.test(s))||
       (l.cloak!==undefined&&typeof l.cloak!=='boolean')||(l.backs!==undefined&&!sound(l,l.backs))||(l.links!==undefined&&!wired(l,l.links))||(l.kin!==undefined&&!second(l,l.kin))||(l.kind!==undefined&&!second(l,l.kind))||(l.stare!==undefined&&!second(l,l.stare))||(l.docks!==undefined&&!docked(l,l.docks))||(l.cold!==undefined&&!(second(l,l.cold)&&fresh(l)&&l.cold.every(b=>at(l,...b)>'3')))||!piped(l)||(l.porch!==undefined&&!porched(l))||['frost','gaze','split','carry','again'].some(k=>l[k]!==undefined&&typeof l[k]!=='boolean')||!named(l)||
       (l.pin!==undefined&&(typeof l.pin!=='string'||!/^\d{3}$/.test(l.pin))))return 'Ungültiges Level.'
   const tiles=[...l.rows,...(l.backs||[]).map(b=>b[2])].join('')
@@ -807,19 +807,21 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // such a cable stays as it was.
 // 16: charging points (`docks`, J): while there is a key core in one of their sockets the guards fly there and charge with closed eyes, their backs to the
 // wall. Without it they fly back to their posts.
-export const RULES=16
+// 17: a cloak that lay about (`C`). In the cold rime settles on whoever wears it and the guards see the outline; only in the warmth of the big core,
+// while somebody else carries it, she stays unseen. There the cloak fills again too.
+export const RULES=17
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
 // What a sighting adds counts from the next one on: the limit must not drop while somebody is being seen.
 export const limit=g=>g.rules<6?40:Math.round(by(WARY.limit,g,g.wary-(g.marked?1:0))*(1-.2*g.strict))+g.mercy*(g.level.cloak===false&&g.rules<7?0:6)
-export const cloakTime=g=>g.rules<6?144:by(WARY.cloak,g)*(1-.25*g.strict)
+export const cloakTime=g=>g.rules<6||g.cape?144:by(WARY.cloak,g)*(1-.25*g.strict)
 export function create(level,rules=RULES){
   const objects=cells(level), start=objects.find(p=>p.t==='S')||{x:0,y:0}
   const guards=objects.filter(p=>isGuard(p.t)).map(p=>{
     const d=p.t%4,[dx,dy]=dirs[d]
     let length=0
-    if(+p.t<4)while(length<3 && '.*TSZHLkFhV'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
+    if(+p.t<4)while(length<3 && '.*TSZHLkFhVC'.includes(at(level,p.x+dx*(length+1),p.y+dy*(length+1))))length++
     const back=rules>4&&level.backs?.find(b=>b[0]===p.x&&b[1]===p.y)?.[2]
     const kin=rules>7&&level.kin?.some(b=>b[0]===p.x&&b[1]===p.y)
     const kind=level.kind?.some(b=>b[0]===p.x&&b[1]===p.y),stare=rules>10&&!length&&level.stare?.some(b=>b[0]===p.x&&b[1]===p.y)
@@ -836,6 +838,7 @@ export function create(level,rules=RULES){
   const big=objects.find(o=>o.t==='M'),key=o=>o.y*32+o.x
   if(big||level.carry)g.core={at:big?key(big):null,by:big?null:g.player,flap:null,turn:0,last:null} // where it stands: a place, a drone or a hatch
   if(big)g.plugged.add(key(big))
+  if(rules>16&&objects.some(o=>o.t==='C')){g.cape={found:false,rime:0,fill:0};g.charge=0}
   if(objects.some(o=>'QR'.includes(o.t)))g.flaps=new Set() // hatches with a key core in them
   if(objects.some(o=>o.t in blows))g.fans=true
   const more=spares(objects,level.links,g.cables);if(more)g.more=more
@@ -870,6 +873,17 @@ function charge(g,b){
   if(there){if(Math.abs(d)<.05)m.lid=Math.min(1,m.lid+1/30)}
   else if(home){if(Math.abs(d)<=TURN)m.a=null}
   else m.k=on?Math.min(n,m.k+CHILL):Math.max(0,m.k-CHILL)
+}
+// ---- the cloak in the cold. cape: found, rime: how white she is (0 to 1, from 1 on it hides nobody), fill: how far it is charged again.
+export const RIME=12,FILL=180 // ticks
+export const cosy=(g,d)=>{const p=loose(g);return !!p&&g.core.by!==d&&Math.hypot(p.x-d.x,p.y-d.y)<WARM}
+export const unseen=g=>!!g.cloak&&(!g.cape||g.cape.rime<1)
+function settle(g){
+  const m=g.cape,warm=cosy(g,g.player)
+  m.rime=g.cloak&&!warm?Math.min(1,m.rime+1/RIME):Math.max(0,m.rime-1/RIME)
+  if(m.rime===1&&!m.white)g.events.push('rime')
+  m.white=m.rime===1
+  if(m.found&&!g.charge&&!g.cloak&&warm&&++m.fill>=FILL){m.fill=0;g.charge=1;g.events.push('full')}
 }
 // ---- the guard that freezes. It always takes the neighbouring field that is nearest to the big core, as long as the core is loose and
 // near, and stops where none is nearer: it does not look for a way, a corner holds it. Without the core it flies home, by the shortest way.
@@ -1398,7 +1412,7 @@ function drain(g,b){ // everything in its back jumps out, and the guard sleeps f
 }
 // A core fills the cloak, but not for somebody the guards have noticed since the last one.
 function refill(g){
-  if(g.level.cloak!==false){if(!g.noticed)g.charge=1;else if(!g.charge)g.events.push('dry')}
+  if(g.level.cloak!==false&&!g.cape){if(!g.noticed)g.charge=1;else if(!g.charge)g.events.push('dry')}
   g.noticed=false
 }
 function arrive(g,p){
@@ -1407,6 +1421,8 @@ function arrive(g,p){
     g.taken.add(k);refill(g);g.events.push('collect')
   }else if(t==='k'&&!g.found.has(k)){
     g.found.add(k);(g.two&&p!==g.player?g.other:g).keys++;g.events.push('key')
+  }else if(t==='C'&&g.cape&&!g.cape.found){
+    g.cape.found=true;g.charge=1;g.events.push('cape')
   }else if(t==='A'&&!g.switches.has(k)){
     g.switches.add(k)
     if(own(g,k))g.events.push('door')
@@ -1445,6 +1461,7 @@ export function step(g){
   if(g.gaze)meet(g)
   if(again(g)&&g.lure&&g.tick>=g.lure.until)g.lures.clear() // with two drones a lure works again and again, or one could get stuck
   if(g.cloak)g.cloak--
+  if(g.cape)settle(g)
   if(g.cool)g.cool--
   const p=g.player,calm=p=>p.x%1===0&&p.y%1===0,on=calm(p)&&carried(g,p)
   if(on&&(g.path[0]?.x!==on.x||g.path[0]?.y!==on.y)){if(g.path.length)g.events.push('blown');g.path=[on];g.use=null} // the draught does not ask
@@ -1486,7 +1503,7 @@ export function step(g){
     if(b.asleep||resting(b)||g.shy===p)continue
     if(b.back&&!g.result&&behind(g,b,p)){drain(g,b);continue}
     const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
-    if(g.cloak&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
+    if(unseen(g)&&(g.rules<3||d>=.52))continue // a cloak does not help whoever bumps into them
     if(d<.52||(!g.hidden||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>wide(g,b)&&ray(g,b,a,d)>=d){if(d<near){near=d;seer=b};if(b.kin)teller=b}
   }
   let where=tile,watched=p
