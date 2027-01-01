@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.38.0'
+const V='2.38.1'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -1320,7 +1320,7 @@ function report(event){
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
-  else if(event==='alert')alarmed(g.wary>0)
+  else if(event==='alert')alarmed(g.wary>0,!!g.seer&&tracked(g.seer))
   else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }

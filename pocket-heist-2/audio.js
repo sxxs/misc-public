@@ -49,13 +49,13 @@ const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','k
 const inserts=['streu','suchlicht','zaehler','leer','versiegen','standby','blende','sinken']
 const pairs=['rost','stahl','licht'] // werkzeug/wachruf.py, each warning has its own catch
 const more=[...inserts,'verlust',...pairs.map(k=>'erwischt-'+k),'luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
-// The alarm: two low tones and a rest over the music, which steps back. To compare, by address: ?alarm=klingel, sirene, beides (the
-// same with a bell, a horn, both; werkzeug/sirene.py), ?alarm=alt (a layer of music, nobody heard it) and ?alarm=puls (a low pulse).
+// The alarm: a call over the music, which steps back, and a catch that belongs to it (`pairs`, by Codex, chosen by the author with the
+// long impact): steel for the guards on tracks, rust for all others. To compare, by address: ?alarm=rost, stahl, licht for all, &boom=0 (without the long impact), ?alarm=doedd (two low tones), klingel, sirene, beides (werkzeug/sirene.py), ?alarm=alt (a layer of music, nobody heard it) and ?alarm=puls (a low pulse).
 const options=new URLSearchParams(globalThis.location?.search)
-const MIXED=['klingel','sirene','beides',...pairs],ALARM=(k=>[...MIXED,'alt','puls'].includes(k)?k:'doedd')(options.get('alarm'))
-const paired=pairs.includes(ALARM),lock='erwischt-'+ALARM
+const MIXED=['klingel','sirene','beides',...pairs],ALARM=(k=>[...MIXED,'doedd','alt','puls'].includes(k)?k:'wachen')(options.get('alarm'))
+const calls=ALARM==='wachen'?['rost','stahl']:pairs.includes(ALARM)?[ALARM]:[],paired=calls.length>0
 const boom=paired&&options.get('boom')!=='0'
-if(paired)sounds.push(lock)
+sounds.push(...calls.map(k=>'erwischt-'+k))
 if(boom)sounds.push('verlust')
 const loops=['schweben','schub','wache','raupe','schacht'],stems=['grund','schlag',...ALARM==='alt'?['alarm']:[],'menue'],EDGE=.1
 const level={verlust:.96,click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,weg:.4,drehen:.35,taste:.4,nein:.55,start:.7,kern1:.75,kern2:.75,kern3:.75,kern4:.75,tarnung:.7,enttarnt:.5,schalter:.75,tor:.85,torzu:.85,warnung:.49,
@@ -66,7 +66,7 @@ let on=true,playing=null,parts=null,pending,line=0 // line: a bar line of the st
 async function data(path){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
-  const r=await fetch('klang/'+path+'?v=2.37.1-ruf4') // raise it when sound was rendered again under an old name
+  const r=await fetch('klang/'+path+'?v=2.38.1') // raise it when sound was rendered again under an old name
   if(!r.ok)throw Error(path)
   return r.arrayBuffer()
 }
@@ -130,6 +130,7 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
     caught=true
     stopCall()
     if(boom&&ready('verlust'))impact(volume,pan)
+    const lock='erwischt-'+pair
     if(ready(lock)){k=lock;volume*=presence()}
   }
   if(!ready(k)){if(k==='click')load();return}
@@ -166,8 +167,8 @@ export function insertSounds(){
 function playBuffer(k,volume,rate,pan,insert){
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
-  s.playbackRate.value=insert||k===lock?rate:rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
-  const here=!insert&&!/^triumph/.test(k)&&k!=='taste'&&!panel.includes(k),v=volume*(level[k===lock?'erwischt':k]??.6)*(here?PLACE:1),g=gain(v,insert||(/^triumph/.test(k)?tunes:effects))
+  s.playbackRate.value=insert||/^erwischt-/.test(k)?rate:rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
+  const here=!insert&&!/^triumph/.test(k)&&k!=='taste'&&!panel.includes(k),v=volume*(level[/^erwischt-/.test(k)?'erwischt':k]??.6)*(here?PLACE:1),g=gain(v,insert||(/^triumph/.test(k)?tunes:effects))
   if(here)g.connect(gain(/^fern/.test(k)?1:.32*Math.max(volume,.01)**-.35,hall)) // what is far away is heard by its echo
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
@@ -207,11 +208,11 @@ export function enable(v){
 const scenes={title:[0,0,12000,0],menu:[0,0,12000,.68],edit:[0,0,2600,.4],start:[.45,0,6000,0],brief:[.36,0,1800,0],play:[.72,.62,17000,0],end:[.6,.3,9000,0],glory:[0,0,17000,0],rest:[.36,0,1800,0]}
 let state='',calm=0,hit=0 // hit: when they saw her
 // Seen: the alarm says it, at once (call). A sound of its own before it was heard as a second alarm. It is only needed where the music is turned off.
-export function alarmed(again){
+export function alarmed(again,tracks){ // tracks: a guard that runs on them has seen her
   if(paired){
     caught=false
     // Do not wait for the next animation frame. A direct hit leaves only 80 ms.
-    startCall(!parts||tunes.gain.value<.06)
+    startCall(!parts||tunes.gain.value<.06,tracks?'stahl':'rost')
   }else if(!parts||tunes.gain.value<.06)sound(again?'warnung':'alarm')
 }
 let lid,horn
@@ -227,9 +228,9 @@ function tones(){
   }
   return b
 }
-// The experimental pairs keep one source through brief gaps in sight.
+// The pairs keep one source through brief gaps in sight.
 // At capture the lock takes over, including during the frozen picture.
-let caught=false,warning,tail
+let caught=false,warning,tail,pair=calls[0] // pair: whose call sounds, the catch belongs to it
 // The dry latch and the loss share one attack. The stereo tail carries
 // its own space. Keep it on the effects slider even with music muted.
 function impact(volume,pan){
@@ -247,10 +248,11 @@ function stopImpact(){
 }
 // Leave room for Vera while keeping the short warning audible over the radio.
 const presence=()=>Math.min(2,1/Math.sqrt(Math.max(.01,room.gain.value)))
-function startCall(effect){
+function startCall(effect,who=pair){
   if(warning&&!warning.ending)return
   stopCall()
-  const b=ready('ruf'),level=(b?.65:.34)*(effect?MUSIC/.9:1)
+  if(calls.includes(who))pair=who
+  const b=ready('ruf-'+pair),level=(b?.65:.34)*(effect?MUSIC/.9:1)
   const g=gain(level*presence(),effect?effects:tunes)
   g.gain.setTargetAtTime(level,ctx.currentTime+.23,.23)
   const at=beat(ctx.currentTime,64),s=ctx.createBufferSource()
@@ -290,7 +292,8 @@ function pulse(yes){ // the reserve: a low pulse behind a lid that opens
   else if(!yes&&lid.s){aim(lid.g.gain,0,.07);lid.s.stop(ctx.currentTime+.6);lid.s=null}
 }
 if(ALARM==='puls')fetchSound('puls','musik/puls.mp3')
-if(MIXED.includes(ALARM))fetchSound('ruf','musik/alarm-'+ALARM+'.mp3')
+for(const k of calls)fetchSound('ruf-'+k,'musik/alarm-'+k+'.mp3')
+if(MIXED.includes(ALARM)&&!paired)fetchSound('ruf','musik/alarm-'+ALARM+'.mp3')
 // Some missions have a piece of their own (partitur.js). It takes the place of the bed and the drums. Only one is kept: it is large.
 const chapter=player({ctx,out:score,even,get:f=>ready('stueck/'+f)})
 // What belongs to one piece alone is let go with it, what several use stays.
@@ -328,7 +331,7 @@ export function music(scene,alarm=0,cloak=false,open=true,own=null){
   // Who flies straight into the light is caught after a third of a second: the layer has to stand out from its very first moment.
   const first=ALARM!=='puls'&&danger&&now<hit+.9,duck=ALARM==='puls'?.3:first?.4:.72
   if(ALARM==='puls')pulse(danger)
-  if(ALARM==='doedd'||MIXED.includes(ALARM))call(danger)
+  if(ALARM==='doedd'||paired||MIXED.includes(ALARM))call(danger)
   if(!mine||!k)chapter.stop()
   else if(whole(own.piece)){
     const low=scene==='play'&&!open&&own.state==='weg'
