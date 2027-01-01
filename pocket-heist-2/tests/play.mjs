@@ -183,20 +183,30 @@ assert.throws(()=>decode(encode({level:missions[0],moves:[],ticks:9,rules:99})))
     assert(from([8,12],phase,[9,12],[12,8],[8,7],[12,8]),'lure and side, start '+phase)
   }}
   const cores=[[3,1],[13,1],[8,7],[2,13]]
-  for(const l of [m,harder[3]])for(const first of cores)assert(solve(l,[first,...cores.filter(c=>c!==first),[9,15]]),'first '+first)
+  for(const l of [m,harder[3]])for(const first of cores)assert(solve(l,[first,...cores.filter(c=>c!==first),[21,6],[9,15]]),'first '+first)
+  // The digits hang beside the way that is always safe, and behind the gate nobody is seen any more.
+  for(const l of [m,harder[3]])for(let phase=0;phase<1680;phase+=29){
+    const g=create(l);Object.assign(g.player,{x:19,y:3});g.tick=phase;for(const [x,y] of [[20,3],[21,4],[21,6],[21,9],[21,10],[20,12]]){action(g,x,y);step(g);while(g.path.length&&!g.result&&!g.pinPrompt)step(g)}
+    assert(g.pinPrompt&&g.note&&!g.wary,'the gate, start '+phase);action(g,'pin',l.pin);g.total=0;action(g,9,15);step(g);while(g.path.length&&!g.result)step(g)
+    assert(g.result==='win'&&!g.wary,'home, start '+phase)
+  }
 }
-{ // The ninth: the first guard gives its cores without danger, straight to the second one never works, whichever way.
+{ // The ninth: the first guard has to turn away before one comes near, straight to the second one never works, whichever way.
   const m=missions[8],at=(phase,help)=>{const g=start(m,help);g.tick=phase;return g},fly=(g,x,y)=>{action(g,x,y);step(g);while(g.path.length&&!g.result)step(g);return g}
   const rear=[[11,4],[10,2],[10,3],[10,4],[10,5],[11,0],[11,1],[11,2],[11,3],[11,5],[11,6],[12,3],[12,4]].filter(([x,y])=>!'#B '.includes(m.rows[y][x]))
   for(let phase=1000;phase<3100;phase+=29){
-    const g=fly(at(phase),1,2);for(let i=0;i<90;i++)step(g) // it may look aside for a moment
-    assert(g.guards[0].asleep&&g.taken.size===3&&!g.result,'first guard, start '+phase)
     for(const help of helped)for(const p of rear){const g=at(phase,help);g.guards[0].asleep=1;Object.assign(g.player,{x:3,y:3});assert(!fly(g,...p).guards.at(-1).asleep||g.result,'straight to '+p+', start '+phase)}
   }
   assert.equal(create(m).total,6)
+  for(const help of helped){ // She looks down the way from the start: one has to wait for her to turn away, then there is time enough.
+    const clean=[];for(let phase=1000;phase<1333;phase+=3){const g=at(phase,help);action(g,1,2);step(g);while(g.tick<phase+200&&!g.result&&!g.guards[0].asleep)step(g);clean.push(!!g.guards[0].asleep&&!g.result&&!(g.wary>0))}
+    const open=clean.filter(Boolean).length/clean.length;assert(open>.4&&open<.6,'first guard, unseen '+open)
+    const g=at(1000,help);for(let i=0;i<1000;i++)step(g);assert(!g.result&&!(g.wary>0),'the start is safe')
+  }
   // Whoever taps the guard itself stops behind it, and it knows where not to turn its face.
   for(let phase=1000;phase<3100;phase+=3){
     const g=fly(at(phase),1,1),b=g.guards[0];for(let i=0;i<150&&!b.asleep;i++)step(g)
+    if(g.result||g.wary>0)continue // started while she looked down the way
     assert(b.asleep,'start '+phase);assert.deepEqual([g.player.x,g.player.y],[1,2],'start '+phase)
     assert(b.from>Math.PI/4,'start '+phase)
   }

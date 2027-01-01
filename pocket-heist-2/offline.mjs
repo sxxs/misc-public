@@ -28,6 +28,7 @@ for(const file of modules){
     .replace("'art/'+key+'.webp'",'assets[key]')
     .replace("'art/hero1.webp'",'assets.hero1').replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
     .replace("'art/icon-512.png'",()=>"'"+data('art/icon-512.png')+"'")
+    .replace("'film/periskop.mp4?v=1'",()=>"'data:video/mp4;base64,"+readFileSync(root+'film/periskop.mp4').toString('base64')+"'")
     .replace('src="logo.svg?v=2"', 'src="'+data('logo.svg')+'"')
   if(src.includes('export default '))exports.push('default:defaultExport')
   js+='modules["'+file+'"]=await (async()=>{\n'+code+'\nreturn {'+exports.join(',')+'}\n})()\n'

@@ -1320,9 +1320,16 @@ function home(g){
   if(!g.total||g.taken.size<g.total||goal(g.level)||g.empty&&!g.awake)return null
   const of=t=>g.objects.filter(o=>o.t===t),[k]=of('k'),[f]=of('F')
   if(k&&!g.plugged.size&&of('k').length===1&&of('F').length===1&&!g.other&&!g.guards.some(b=>b.back?.includes('k')))return g.keys?f:k
+  const signs=of('N');if(of('P').length===1&&signs.length===1&&!g.unlocked&&!g.other)return g.note?of('P')[0]:signs[0]
   return of('E')[0]
 }
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
+// What makes the ways home of the earlier missions places of their own. lamps: the floor lights [x0,y0,x1,y1] of these fields wake up under the
+// drone and stay on. wrecks: crates drawn as old guards that broke down for good, they see nothing and only rock when she flies past.
+// vents: a grating in the floor that lets off steam when she flies over it.
+// chains: they hang out of the dark beside the way and swing.
+const wayside=[[missions[6],{lamps:[14,10,20,17]}],[harder[6],{lamps:[0,13,20,16]}],[missions[7],{vents:[[3,7],[6,9],[13,9],[17,7],[10,5]]}],[missions[9],{wrecks:[[20,14],[20,15],[20,18],[12,19],[15,19],[16,19]]}],[harder[9],{wrecks:[[7,17],[8,17],[12,17],[15,17]]}],
+  [missions[10],{chains:[[16.6,2.7,0],[17,5.3,26],[16.7,6.6,-14],[17,8.9,10]]}]]
+const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1342,6 +1349,53 @@ function mug(g,[a,b],t){ // it steams as long as it is warm
   if(k>.05)for(let i=0;i<5;i++){const u=fraction(t*.3+i/5);glow(x+8*sin(t*1.3+i*2+u*4)*u,y-92-58*u,13+17*u,17+18*u,'#f2fafc',.95*k*Math.sin(u*Math.PI),'source-over')}
 }
 // Mission 20: a tin that rolls away from whoever flies past.
+const WARM='#ffdca0'
+function lamps(g,[x0,y0,x1,y1],lit,t){
+  for(const p of g.objects){
+    if(p.x<x0||p.x>x1||p.y<y0||p.y>y1||'#B'.includes(p.t))continue
+    const k=p.y*32+p.x,[x,y]=iso(p.x,p.y)
+    if(!lit.has(k)&&[g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-p.x,d.y-p.y)<.75))lit.set(k,t)
+    const s=lit.has(k)?t-lit.get(k):-1,v=s<0?0:s<.5?(sin(s*61)>-.2?.35+s:.1):1 // an old tube: it flickers before it holds
+    c.save();c.lineCap='round'
+    const free=(u,v)=>!' #B'.includes(at(g.level,u,v)||' '),along=(free(p.x-1,p.y)+free(p.x+1,p.y))>=(free(p.x,p.y-1)+free(p.x,p.y+1))?1:-1
+    c.beginPath();c.moveTo(x-22,y-11*along);c.lineTo(x+22,y+11*along);stroke('#05090c',9);stroke('#585d5a',5.5);stroke('#23292b',2.6)
+    c.restore()
+    if(v>0){glow(x,y,150,80,'#ffb04e',.5*v);glow(x,y,56,30,WARM,.55*v);c.save();c.lineCap='round';c.globalAlpha=v;c.beginPath();c.moveTo(x-21,y-10.5*along);c.lineTo(x+21,y+10.5*along);stroke(WARM,4);stroke('#fff6e2',1.8);c.restore()}
+  }
+}
+// 1 right when the drone is there, dying away afterwards.
+function nudge(g,s,x,y,t,near=1.3){
+  if([g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-x,d.y-y)<near)){if(!s.near){s.near=true;s.at=t}}else s.near=false
+  return s.at===undefined?0:Math.exp(-(t-s.at)*1.1)
+}
+function wreck(g,p,x,y,s,t){
+  const n=p.x*5+p.y*3,side=n%2?1:-1,k=nudge(g,s,p.x,p.y,t)
+  glow(x,y+3,62,31,'#00030a',.75,'source-over')
+  c.save();c.translate(x,y+4);c.rotate(side*.09+k*.05*sin((t-(s.at||0))*13));c.translate(-x,-y-4)
+  c.filter='brightness(.62) saturate(.7)'
+  sprite('kette'+(n%4)+'_'+n%8,x,y-9,SIZE.kette)
+  c.translate(x,y-20);c.rotate(side*(.2+k*.09*sin((t-(s.at||0))*9+1)));c.translate(-x,20-y)
+  sprite('kopfaus'+(n*3+2)%16,x+side*5,y-5,SIZE.kette)
+  c.filter='none';c.restore()
+}
+function vent(g,[a,b],s,t,over){ // the grating lies in the floor, the steam rises in front of everything
+  const [x,y]=iso(a,b)
+  if(!over){for(let i=-2;i<3;i++)line([[x-13+i*7,y-6.5-i*3.5],[x+13+i*7,y+6.5-i*3.5]],'#020608',3.4);return}
+  const k=nudge(g,s,a,b,t,.8);if(k<.04)return
+  const age=t-s.at;c.save()
+  for(let i=0;i<9;i++){
+    const u=age*.9-i*.09;if(u<=0||u>1.6)continue
+    const w=26+74*u,side=sin(i*2.4)*9*(1+u*1.6)
+    glow(x+side,y-6-95*u**.8,w,w*.8,'#bfe2ea',.2*(1-u/1.6)*Math.min(1,u*5),'source-over')
+  }
+  c.restore()
+}
+function loosechain(g,[a,b,low],s,t){
+  const [x,y]=iso(a,b),k=nudge(g,s,a,b,t,2.3),top=y-330,end=y-58+low
+  c.save();c.translate(x,top);c.rotate(swings(t+a*3)*.7+k*.13*sin((t-(s.at||0))*2.6));c.translate(-x,-top)
+  for(let v=end,i=0;v>top;v-=11,i++){c.globalAlpha=Math.min(1,(v-top)/170);link(x,v,i%2)}
+  c.restore()
+}
 function roll(g,s,dt,kick){
   const free=(x,y)=>{const t=at(g.level,Math.round(x),Math.round(y));return t!==' '&&!solid(g,Math.round(x),Math.round(y))}
   for(const d of [g.player,g.other?.drone]){
@@ -1711,7 +1765,7 @@ export class View {
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set()};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),vents:(this.props.vents||[]).map(()=>({})),wrecks:{},chains:(this.props.chains||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1901,6 +1955,8 @@ export class View {
       c.fillStyle=f;c.fillRect(left-3000,top-3000,w+6000,h+6000)
     }
     if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
+    if(!this.edit)(this.props.vents||[]).forEach((q,i)=>vent(g,q,this.loose.vents[i],t))
+    if(this.props.lamps&&!this.edit)lamps(g,this.props.lamps,this.loose.lamps,t)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of g.objects){
@@ -1938,6 +1994,7 @@ export class View {
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
+    for(const [i,q] of (this.props.chains||[]).entries())items.push({t:'chain',i,x:q[0],y:q[1]})
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
     for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
     if(!this.edit)for(const s of this.loose.pages)items.push({t:'page',s,x:s.at.x,y:s.at.y-.02})
@@ -1960,6 +2017,8 @@ export class View {
       else if(p.t==='gloves')gloves(g,this.props.gloves,this.loose.gloves)
       else if(p.t==='shelf'){if(show.some(hides(...iso(p.x-.5,p.y-.5))))c.globalAlpha=.42;model('bord',p.x,p.y,1.6,.55);c.globalAlpha=1}
       else if(p.t==='can')tin(p.s)
+      else if(p.t==='chain')loosechain(g,this.props.chains[p.i],this.loose.chains[p.i],t)
+      else if(p.t==='B'&&this.props.wrecks?.some(([a,b])=>a===p.x&&b===p.y))wreck(g,p,x,y,this.loose.wrecks[p.y*32+p.x]??={},t)
       else if(p.t==='page')page(x,y,p.s,t)
       else if(p.t==='hat')cap(x,y,this.loose.hat,t)
       else if(p.t==='scarf')scarf(g,this.props.scarf,this.loose.scarf,t,dt)
@@ -1988,6 +2047,7 @@ export class View {
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
+    if(!this.edit)(this.props.vents||[]).forEach((q,i)=>vent(g,q,this.loose.vents[i],t,true))
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
       for(const b of g.guards)if(at(g.level,b.x,b.y+1)==='Y'&&!b.asleep){const [x,y]=iso(b.cx,b.cy);glow(x,y-22,34,30,red,.45)}

@@ -12,7 +12,7 @@ const [address='http://localhost:8123/pocket-heist-2/',folder,only]=process.argv
 const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']})
 async function open(width=1180,height=820,won=0){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0 Safari/537.36',isMobile:true}),page=await context.newPage(),errors=[]
-  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1','r2','film2','r3','dach2','zwei'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
+  await context.addInitScript(n=>{for(const k of ['film','dach','film1','r1','r2','film2','r3','dach2','zwei'])localStorage.setItem('heist2.'+k,'true');if(n>14)for(const k of ['r4','film3','r5','film4','film5'])localStorage.setItem('heist2.'+k,'true');for(let i=0;i<n;i++)localStorage.setItem('heist2.won'+i,'true')},won) // the films have a test of their own
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url())})
   await page.goto(address+'?test')
@@ -252,14 +252,14 @@ async function cheer(){ // whoever taps during the cheering still gets BRAVO and
   }
   assert.deepEqual(hard.errors,[]);console.log('cheer ok')
 }
-async function between(){ // the box after mission 1, the search after 2, the core too many after 4, her list after 7, two faces after 9: seen once by whoever watches, never in the way of a tapping finger
+async function between(){ // the box after mission 1, the search after 2, the core too many after 4, her list after 7, two faces after 9, the wrong way after 19: seen once by whoever watches, never in the way of a tapping finger
   const box=t=>t.page.evaluate(()=>document.querySelector('#moment:not(.over)')?.className),kept=(t,k)=>t.page.evaluate(k=>localStorage.getItem('heist2.'+k),k)
   const won=async t=>{await t.page.evaluate(()=>window.heist.win());await t.page.waitForSelector('dialog[open] .primary',{timeout:30000})}
   for(const [n,name,words] of [[1,'kasten',['Drei Kerne reichen. Morgen hole ich dich ab.','Sie sind weg. Merkwürdig.']],[2,'suche',['Nur noch drei Kerne, dann hole ich dich ab.']],
-    [4,'fest',['Morgen hole ich dich ab. Wenn die Kerne dann noch da sind.','Bis jetzt waren sie immer weg.']],[7,'liste',['Ab jetzt zähle ich alles. Wegen des Diebs.','Bis jetzt komme ich auf null.']],[9,'gesichter',['Sie schnarchen nicht. Meine Drohne auch nicht.','Zufall.']]]){
+    [4,'fest',['Morgen hole ich dich ab. Wenn die Kerne dann noch da sind.','Bis jetzt waren sie immer weg.']],[7,'liste',['Ab jetzt zähle ich alles. Wegen des Diebs.','Bis jetzt komme ich auf null.']],[9,'gesichter',['Sie schnarchen nicht. Meine Drohne auch nicht.','Zufall.']],[19,'richtung',['Merkwürdig.']]]){
     // Who watches.
     const a=await open(1180,820,n-1);await won(a);const said=await a.page.textContent('dialog .said');assert(!words.some(w=>said.includes(w)),'only the joke in the dialog: '+said)
-    if(n>2)assert.match(said,{4:/Das wird länger gefeiert\.“$/,7:/Das ergibt sechs\.“$/,9:/Zwei Wachen schlafen jetzt\.“$/}[n])
+    if(n>2&&n<19)assert.match(said,{4:/Das wird länger gefeiert\.“$/,7:/Das ergibt sechs\.“$/,9:/Zwei Wachen schlafen jetzt\.“$/}[n])
     await a.page.evaluate(()=>{window.lines=[];const look=()=>{const t=document.querySelector('#moment p')?.textContent;if(t&&!window.lines.includes(t))window.lines.push(t);requestAnimationFrame(look)};look()})
     await a.page.tap('dialog .primary');await a.until(s=>s.between,'moment '+name);assert.equal(await box(a),name)
     if(n===7)await a.page.waitForFunction(()=>[...document.querySelectorAll('.screen strong')].map(b=>b.textContent).join()==='7,1,0',null,{timeout:30000})
@@ -270,9 +270,10 @@ async function between(){ // the box after mission 1, the search after 2, the co
     // The second time nothing.
     await a.page.evaluate(()=>location.reload());await a.page.waitForTimeout(500);await a.page.waitForFunction(()=>window.heist);await a.page.tap('[data-id=start]');await a.until(s=>s.briefing,'at once');assert.equal(await box(a),undefined)
     assert.deepEqual(a.errors,[]);await a.page.context().close()
-    // A tap ends it, and the same tap presses nothing behind it. Then a key.
+    // The second of two quick taps does not end it. A later tap does, and the same tap presses nothing behind it. Then a key.
     for(const how of ['tap','key']){
       const b=await open(390,844,n-1);await won(b);await b.page.tap('dialog .primary');await b.until(s=>s.between,'moment')
+      await b.page.touchscreen.tap(200,500);await b.page.keyboard.press('Enter');assert((await b.see()).between,'still there after a second tap');await b.page.waitForTimeout(2200)
       const at=await b.page.evaluate(()=>{const r=document.querySelector('[data-id=start]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})
       if(how==='tap')await b.page.touchscreen.tap(...at);else await b.page.keyboard.press('Enter')
       const s=await b.see();assert(!s.between&&!s.briefing&&s.mode==='preview','gone at once, nothing pressed');await b.page.waitForTimeout(500);assert(!(await b.see()).briefing)
@@ -300,7 +301,7 @@ async function glances(){ // the same moments in the list of missions, and what 
   for(const n of [1,2,4,7,9]){
     const was=(await e.see()).camera;await e.page.tap('[data-id=glimpse-'+n+']');await e.until(s=>s.between,'again '+n)
     if(n===2)await e.page.waitForFunction(()=>window.heist.view.search?.found===window.heist.view.search?.cores?.length,null,{timeout:30000})
-    if(n%2)await e.page.touchscreen.tap(600,400);await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map')
+    if(n%2){await e.page.waitForTimeout(1800);await e.page.touchscreen.tap(600,400)}await e.page.waitForFunction(()=>!window.heist().between,null,{timeout:30000});await e.page.waitForSelector('dialog[open] .map')
     assert.deepEqual((await e.see()).camera,was);assert.equal((await e.see()).mode,'preview');assert.equal(await e.page.evaluate(()=>document.body.className),'');await e.page.waitForTimeout(700);assert(await e.page.isVisible('dialog .map'),'the tap pressed nothing') // for 600 ms after a moment the game swallows every tap
   }
   // From the first screen and from the editor the search still finds its own map, and what was there comes back.
@@ -522,8 +523,8 @@ async function pair(){ // mission 11: wake the empty guard with a tap, switch, b
     await page.tap('[data-id=swap]');assert(await game(()=>window.heist.game().player.second));await page.waitForTimeout(300)
     await tap(10,8);assert(await game(()=>!window.heist.game().player.second),'a tap on the other drone switches too')
     // One alone at the exit, then both.
-    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:15,y:1})});await tap(14,1);await page.waitForFunction(()=>/fehlt noch die andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
-    await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:15,y:1})});await page.tap('[data-id=swap]');await tap(14,1)
+    await game(()=>{const g=window.heist.game();Object.assign(g.player,{x:21,y:13})});await tap(20,13);await page.waitForFunction(()=>/fehlt noch die andere Drohne/.test(document.querySelector('#toast').textContent));await picture('allein'+w)
+    await game(()=>{const g=window.heist.game();Object.assign(g.other.drone,{x:21,y:13})});await page.tap('[data-id=swap]');await tap(20,13)
     const past=t=>page.waitForFunction(t=>window.heist().glory>t||document.querySelector('dialog[open] [data-id=retry]'),t,{timeout:60000}) // a slow machine may miss the cheering, then the tap must not hit the dialog
     await past(.6);await picture('jubel'+w);await past(1);await page.touchscreen.tap(w/2,6);await page.waitForSelector('dialog[open] [data-id=retry]',{timeout:60000});await page.waitForTimeout(400);await picture('ende'+w)
     assert(await game(()=>localStorage.getItem('heist2.won10')==='true'));assert.deepEqual(errors,[]);await page.context().close()

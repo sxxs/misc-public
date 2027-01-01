@@ -5,7 +5,7 @@ import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
 import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
-import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,heard as begun} from './audio.js'
+import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,scored,alarmed,heard as begun} from './audio.js'
 import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
 import {Briefing,face,briefingText,fitting} from './briefing.js'
@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.35.0'
+const V='2.37.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -234,7 +234,7 @@ function status(){
     const empty=!g.charge&&!g.cloak
     $('#cloak').classList.toggle('empty',empty)
     $('#cloak').classList.toggle('active',!!g.cloak)
-    $('#cloak span').textContent=level.cloak===false?'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
+    $('#cloak span').textContent=level.cloak===false?mislaid()?'Verlegt':'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
     $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
   }
 }
@@ -432,6 +432,7 @@ function remark(){
 }
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.
 const unreached=n=>n>reached() // played by its address: no film comes before it, and the win is not kept
+const mislaid=()=>number(level)>11||bonus()>=0 // Vera has repaired the cloak and cannot find it, she says so in mission 13
 const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,OPEN-1):n,0)
 // Shows a film and goes on with next. False: there is none, go on at once.
 function cinema(id,next){
@@ -1179,7 +1180,7 @@ window.addEventListener('keydown',e=>{
 })
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
-  else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
+  else if(level.cloak===false){toast(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.');sound('nein',{volume:.5})}
   else if(!g.cloak){
     toast('Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
       g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
@@ -1305,7 +1306,7 @@ function report(event){
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
-  else if(event==='alert')sound(g.wary>0?'warnung':'alarm')
+  else if(event==='alert')alarmed(g.wary>0)
   else if(event==='beep')tone(g.beeps.some(b=>b.at===g.tick&&b.red)?'9':'6')
   else if(names[event])sound(names[event])
 }
@@ -1376,7 +1377,7 @@ function frame(now){
     music('glory');requestAnimationFrame(frame);return
   }
   if(between)between.step(dt)
-  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='preview'||mode==='edit'?'menu':modal!=='settings'?'rest':briefing?'brief':'play',0,false,true,$('#title').hidden?tune():null) // in the settings the music is heard as it is in flight
+  if(modal)music(modal==='end'?'end':!$('#title').hidden?'title':mode==='edit'||/^(missions|encore|replays)$/.test(modal)&&mode==='preview'?'menu':mode==='preview'?'start':modal!=='settings'?'rest':briefing?'brief':'play',0,false,true,$('#title').hidden?tune():null) // in the settings the music is heard as it is in flight
   if(!modal){
     time+=dt;rest++
     if(!$('#title').hidden)disturb(now)
@@ -1387,7 +1388,7 @@ function frame(now){
     if(hold&&(hold.t=(now-hold.from)/1000)>=hold.end)reveal()
     const running=(mode==='play'||mode==='replay')&&!briefing&&!between&&!glory&&!view.hold
     if((briefing||between)&&overture>time)overture=time+9 // she speaks first
-    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'menu':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
+    music(glory?'glory':briefing||between?'brief':running||view.hold?'play':mode==='edit'?'edit':$('#title').hidden?'start':'title',g.alarm,!!g.cloak,time<overture||g.total>0&&g.taken.size>=g.total,$('#title').hidden?tune():null)
     if(mode==='preview'||briefing&&!g.tick){ // in the middle of a flight they stand as they are
       for(const b of g.guards)if(!b.asleep&&b!==briefing?.rings)b.angle=b.d*Math.PI/2+.15*Math.sin(time*1.35+b.x)
     }

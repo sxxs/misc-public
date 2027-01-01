@@ -45,11 +45,12 @@ export const missions = [
     '.S..#.N...B..#... ',
     '....#...##...#..  '
   ]},
-  // Since 2.35 the exit of most missions from 4 to 11 is further away: first one thing to do or to notice, then about 26 fields on which
+  // Since 2.37 the exit of most missions from 4 to 11 is further away: first one thing to do or to notice, then about 26 fields on which
   // nobody can lose any more, for the music shortly before the goal (`safe` in stimmung.js). Guards do not see over the abyss.
   // Four cores in any order. Whoever flies straight to the one in the court is seen; the lure turns both of its
   // guards to the south, then the way in from the east is free.
-  // Home past the guard in the east: quickly when it looks away, or round the outside, always safe.
+  // Home past the guard in the east: quickly when it looks away, or round the outside, always safe. There hangs the sign with the
+  // digits for the gate below (asked for: the way was bare). Behind that gate nothing can happen any more.
   {name:'Der Kreuzgang', rows:[
     '  ..........6..       ',
     ' ..*....H....*..      ',
@@ -57,25 +58,26 @@ export const missions = [
     ' ..#.#.#.#.#B#..  ....',
     ' .......7.......   ...',
     ' ..#.........#..   .B.',
-    ' .........B.....   ...',
+    ' .........B.....   ..N',
     ' ..#....*....#.. 4....',
     ' ....H..........   ...',
     ' ..#....7....#..   .B.',
     ' ....B........H.   ...',
     ' ..#.#.T.T.#.#..   ...',
-    ' ........L......   .. ',
+    ' ........L......   #P ',
     ' .*.3...........   .. ',
     '  ....... ....     .. ',
     '       S E         .. ',
     '        ..         .. ',
     '     .....         .. ',
     '     ..           ... ',
-    '     ............B... ',
-    '      ..............  '
-  ]},
+    '     ................ ',
+    '     .#.#.#.#.#.#.#.. ',
+    '     ................ '
+  ], pin:'582'},
   // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
   // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
-  // Behind the blue gate the same once more, in small.
+  // Behind the blue gate the same once more, in small. On the way home the wave runs along on a bridge nobody can reach: only to look at.
   {name:'Mit dem Strom', rows:[
     ' ...            ... ',
     '.....          .....',
@@ -96,12 +98,14 @@ export const missions = [
     '            ..  ..  ',
     ' ...TTTTT.....  ..  ',
     ' ..             ..  ',
+    ' .. TTTTTTTTT   ..  ',
     ' ...           ...  ',
-    '  ................  ',
-    '     .....B.....    '
+    '  .....B..........  ',
+    '     .......B...    ',
+    '         ....       '
   ]},
   // Closed gates block the sight of the guards too. The last switch opens all of them at once.
-  // Home: out by the gate whose guard looks away, the lowest row is beyond their reach.
+  // Home: out by the gate whose guard looks away, then through four more gates in a row that the same switch has opened, no guard behind them.
   {name:'Freie Sicht', rows:[
     '   .A...         ',
     '   .....         ',
@@ -118,9 +122,9 @@ export const missions = [
     '.. ...........   ',
     '..  .........    ',
     '...           .E.',
-    '...           ...',
-    ' .....B..........',
-    '  .............. '
+    '... #.B#..#.B#...',
+    '....D..D..D..D...',
+    '.B..#..#B.#..#...'
   ]},
   // One key core for two yellow gates, and guards behind both: an open gate is their window. What lies on the left is
   // reached while the RIGHT gate is open, and the other way round. Measured with real alarm: no way through the arm of the
@@ -164,15 +168,16 @@ export const missions = [
     '*G.F.          ..S. ',
     '. ...G.........kk.. '
   ]},
-  // From the front she sees you, from behind her cores are yours. Two guards walk in step: whoever passes the first
+  // From the front she sees you, from behind her cores are yours. The first guard turns far enough to light the way from
+  // the start (asked for: facing away she was no danger at all): half of the time one gets there unseen. Two guards walk in step: whoever passes the first
   // at the right moment comes at the wrong one for the second, so a pause in the corner between them is needed.
   // From the corner it goes down to a key for the yellow gate before the exit. No danger there any more, on purpose (asked for).
   {name:'Von hinten', cloak:false, backs:[[1,1,'***'],[11,4,'***']], rows:[
     ' .     .....     ',
-    '.7.    .....     ',
+    '.4.    .....     ',
     ' ...  .#...      ',
-    '  .......2...... ',
-    '  ...  ....3.... ',
+    ' ........2...... ',
+    ' ....  ....3.... ',
     ' .S.   ..B...... ',
     ' ...   .....     ',
     '        .        ',
@@ -181,10 +186,10 @@ export const missions = [
     ' .               ',
     ' .....B.......   ',
     ' ..B.....B....   ',
-    '             .   ',
-    '        ......   ',
-    '        .        ',
-    '        ......GE '
+    '           BB.   ',
+    '       B......B  ',
+    '        .BBBBB   ',
+    '       B......GE '
   ]},
   // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its
   // corridor, measured with real alarm. No cloak for the same reason as in the eighth, it could even get you stuck.
@@ -203,12 +208,12 @@ export const missions = [
     '......           .F. .',
     '....0............... .',
     '     #GGGGGGGGGGGG#  .',
-    '     #7.7.7#1...1.#  .',
-    '     #######......#  .',
+    '     #7.7.7#1...1.# B.',
+    '     #######......# B.',
     '           #......#  .',
     '           #......#  .',
-    '           ########  .',
-    '                     .',
+    '           ######## B.',
+    '            B  BB    .',
     '        E.............',
     '            ....      '
   ]},
@@ -430,7 +435,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '   ..        ......   ',
     '   ...                ',
     '   ..               .E',
-    '   ..               ..',
+    '   ..  BB   B  B    ..',
     '   ...................',
     '    ..... ........... '
   ]},
