@@ -17,8 +17,9 @@ import zugabe,{OUT} from './zugabe.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
+import {fresh as unheard} from './telefon.js'
 
-const V='2.40.0'
+const V='2.41.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -128,7 +129,7 @@ function release1(){ // the next hint is told now
 function again(){
   if(briefing||hold||glory)return
   const n=given(),was=modal,html=dialog.innerHTML,fresh=waiting()==='tipp'
-  const tile=(id,k,name,off)=>'<button data-id="'+id+'" class="pick'+(id==='hint'&&fresh?' new':'')+'"'+(off?' disabled':'')+'>'+k+'<b>'+name+'</b></button>'
+  const tile=(id,k,name,off)=>'<button data-id="'+id+'" class="pick'+(id==='hint'&&fresh?' new':id==='phone'&&unheard(level).length?' more':'')+'"'+(off?' disabled':'')+'>'+k+'<b>'+name+'</b></button>'
   came=was==='pause'?()=>pause(paused):null;lostBox=was==='end'?()=>{modal='end';dialog.innerHTML=html}:null
   show('said','Vera','<div class="calls">'+(mode==='play'?tile('hint',icon('lightbulb'),'Tipp',!fresh&&!n.length)+tile('rebrief',eye,'Briefing')+tile('phone',icon('phone'),'Telefon'):'')+'</div>'+
     (n.length?'<div class="stack">'+n.map((id,i)=>'<button data-id="say-'+id+'" class="says"><b>'+(i+1)+'</b><span>'+esc(briefingText(id))+'</span></button>').join('')+'</div>':mode==='play'&&!fresh?'<p class="of">Noch kein Tipp. Kommst du nicht weiter, meldet sich Vera.</p>':''))
@@ -581,10 +582,14 @@ function call(key){ // Vera explains everything, whether it is needed or not
   const first=!briefing.call
   if(briefing.offer){answered();briefing.offer=false;briefing.hot=true}else if(first)key='#'
   tone(key,true)
+  if(briefing.polls)return briefing.dial(key)
   if(key==='6'&&listening()!==undefined)return ring(listening())
   briefing.dial(key==='6'&&calls().length?'c':key)
   if(first)hud()
+  shine()
 }
+// Gold on the keys that say something one has not heard.
+const shine=()=>{const l=unheard(level);document.querySelectorAll('.keys button').forEach(b=>b.classList.toggle('fresh',l.includes(b.dataset.id.slice(5))))}
 function greet(){ // the first time there are two of them from the start
   if(mode==='play'&&g.two&&!goal(level)&&!read('zwei',false))toast('Zwei Drohnen. „Umschalten“ oder ein Tipp auf die andere, dann fliegst du sie.',5200)
 }
@@ -1475,7 +1480,7 @@ function frame(now){
     }
     if(briefing){
       const done=briefing.step(dt),text=$('.vera p')
-      if(text.textContent!==briefing.text)text.textContent=briefing.text
+      if(text.textContent!==briefing.text){text.textContent=briefing.text;if(briefing.call)shine()}
       $('.vera').classList.toggle('scene',!!briefing.now.act) // something happens there: look here
       face($('.vera canvas'),time,briefing.now)
       if(briefing.nodding>0&&briefing.rings){ // the red light goes out, it turns its head and drops off; that there are bright eyes is seen in mission 9 and not here
