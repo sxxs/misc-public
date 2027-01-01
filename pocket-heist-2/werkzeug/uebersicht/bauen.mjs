@@ -43,10 +43,11 @@ try{
     const box=await p.evaluate(async([id,pad])=>{
       for(const d of document.querySelectorAll('dialog'))d.close()
       const e=await import('./engine.js'),{called}=await import('./flug.js'),v=heist.view,g=e.create(called(id))
-      v.load(g);v.words={right:0,bottom:0,head:0};v.fit();v.following=false;v.shot=null
+      const whole=()=>{if(!v.veil)return;v.bounds=v.area;v.floor=v.veil.full;v.veil=null;v.haze.load(g,v.bounds,v.props);v.rimmed()} // here the way home is not hidden in the fog
+      v.load(g);whole();v.words={right:0,bottom:0,head:0};v.fit();v.following=false;v.shot=null
       const {left,top,w,h}=v.bounds,s=Math.min((v.width-2*pad)/w,(v.height-2*pad)/h)
       v.scale=s;v.x=v.width/2-(left+w/2)*s;v.y=v.height/2-(top+h/2)*s
-      v.draw(5,0);await new Promise(r=>setTimeout(r,400));v.load(g,false,true);v.draw(5,0);v.draw(5.02,0)
+      v.draw(5,0);await new Promise(r=>setTimeout(r,400));v.load(g,false,true);whole();v.draw(5,0);v.draw(5.02,0)
       return {s,x:v.x,y:v.y,left,top,w,h}
     },[id,pad])
     const clip={x:Math.max(0,Math.floor(box.x+box.left*box.s-pad)),y:Math.max(0,Math.floor(box.y+box.top*box.s-pad))}
