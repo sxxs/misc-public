@@ -21,7 +21,7 @@ export function unpack(code){
   }
   const all=code.toUpperCase().replace(mark,'').replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1')
   const s=all.slice(0,-2)
-  if(!s||/U/.test(all)||check(s)!==all.slice(-2))throw Error('Dieser Spielstand stimmt nicht. Vielleicht ein Tippfehler?')
+  if(!s||all.length>200||/U/.test(all)||check(s)!==all.slice(-2))throw Error('Dieser Spielstand stimmt nicht. Vielleicht ein Tippfehler?')
   let n=0n
   for(const c of s)n=n<<5n|BigInt(signs.indexOf(c))
   if(n>>BigInt(kept.length))throw Error('Dieser Spielstand braucht eine neuere Version. Lade die Seite neu.')

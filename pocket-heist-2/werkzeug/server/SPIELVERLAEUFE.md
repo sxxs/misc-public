@@ -10,7 +10,7 @@ Die Website `nurnochdreikerne.de` ist auf dem Server schon eingerichtet und holt
 
 ## 1. Vorher ansehen (ändert nichts)
 
-- `ss -ltn | grep 8418` (muss leer sein), `ls -d /var/lib/einheit-eins /usr/local/lib/einheit-eins` (darf es noch nicht geben), `df -h /var/lib` (1 GB frei genügt).
+- `ss -ltn | grep 8418` (muss leer sein), `ls -d /var/lib/einheit-eins /usr/local/lib/einheit-eins` (darf es noch nicht geben), `df -h /var/lib` (1 GB frei genügt: Ab 500 MB nimmt der Dienst nichts mehr an, `FULL` in `flug.py`).
 - `curl -s https://nurnochdreikerne.de/stand.txt` antwortet, `/var/www/nurnochdreikerne/flug` gibt es nicht.
 - `/etc/logrotate.d/apache2` steht auf 14 Tage: Die Datenschutzerklärung verspricht das.
 - Liegt `/var/lib` in einem Backup, sag es Dominik: Die Datenschutzerklärung nennt 180 Tage bis zum Löschen.
