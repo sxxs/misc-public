@@ -305,13 +305,13 @@ export const missions = [
     '.k..#####.#####....',
     '.F.##   #..#V.#... ',
     '  ...#  #..G .#    ',
-    '   #5####  . .  ...',
-    ' ........ .. .... .',
-    ' .      . .       .',
-    ' .      . .... ....',
-    ' .....S.L    . .   ',
-    ' 7           . .   ',
-    '             ...   '
+    '   #5####  .#.#....',
+    ' ........  .#.#..#.',
+    ' .      .  .#.#.B#.',
+    ' .      .  .#.#..#.',
+    ' .....S.L  .#....#.',
+    ' 7         .#B####.',
+    '           ........'
   ]},
   // Two levers, held at once for six seconds. Always the same guard comes to look: it is kept busy elsewhere, then the other one comes.
   {name:'Blickkontakt', cloak:false, gaze:true,split:true,again:true,stare:[[2,6],[6,6]],kin:[[4,3],[2,6],[6,6],[8,7]],shaft:[8.3,9.3], rows:[
@@ -410,9 +410,9 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '                 .BB.',
     '                 .BB.',
     '  E              ....',
-    ' ...               . ',
-    ' .....B...B...B..... ',
-    ' ...B...B...B...B... '
+    ' .....B.......B..... ',
+    ' ...BBB.BBB.BBB.BBBB ',
+    ' .........B......... '
   ]},
   // Either gate open means eyes on the way to the exit. Both keys come out from the inside: everything shuts, and the exit
   // is inside. Four times in or out, none without a way.
@@ -433,10 +433,10 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '   ..     0......B... ',
     '   ..        ......   ',
     '   ...                ',
-    '   ..               .E',
-    '   ..  BB   B  B    ..',
-    '   ...................',
-    '    ..... ........... '
+    '   ..     BBBB      .E',
+    '   ..  BB BBBB BB   ..',
+    '   ...........B.......',
+    '    ..... ......B.... '
   ]},
   // A lock: with one key only one door is open at a time, so the one outside changes the socket behind the one inside. The
   // second key gets one of them through, and has to come all the way back for the other. Eight times in or out, 90 states,
