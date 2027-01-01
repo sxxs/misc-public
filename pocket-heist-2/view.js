@@ -878,7 +878,7 @@ function hanging(g,x,y,t){
   if(behind(g))glow(x,y+2,74,38,'#ffcf8a',.42*(1-since(s,2.2,1.4))) // where the light of the lamp falls
   if(s>=0){ // robot() draws her now, the crane stays where it is
     const up=since(s,1.6,.9);crane(g,x,y,up,Math.min(3,Math.floor(Math.max(0,s-.25)/.2)),t,0,1-since(s,2.2,1.4))
-    if(up>=1)swinging(x,y,t,.6,()=>chain(x,y,34,!behind(g)))
+    if(up>=1&&!(props(g.level).hook&&s>2.9))swinging(x,y,t,.6,()=>chain(x,y,34,!behind(g)))
     return
   }
   const near=Math.hypot(g.player.x-g.empty.x,g.player.y-g.empty.y)<4.5,a=x-TOP*.6*swings(t)
@@ -1315,7 +1315,41 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
-const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
+// With all cores the exit may lie far outside a small picture: where to go now. A single key for a single socket comes first.
+function home(g){
+  if(!g.total||g.taken.size<g.total||goal(g.level)||g.empty&&!g.awake)return null
+  const of=t=>g.objects.filter(o=>o.t===t),[k]=of('k'),[f]=of('F')
+  if(k&&!g.plugged.size&&of('k').length===1&&of('F').length===1&&!g.other&&!g.guards.some(b=>b.back?.includes('k')))return g.keys?f:k
+  const signs=of('N');if(of('P').length===1&&signs.length===1&&!g.unlocked&&!g.other)return g.note?of('P')[0]:signs[0]
+  return of('E')[0]
+}
+// What makes the ways home of the earlier missions rooms of their own: a short way, then a room that is there for something, then the gate.
+// Pictures only, nothing of it is known to the engine. No letter, no cloth, no food, no footprint, nothing warm: all that belongs to later missions.
+// stands: what stands on a field instead of its block or crate (drawn by `stand`).
+// fuse: the lamp at this number gate flickers, and fails as soon as the gate opens, then, when she comes near, cabinet after cabinet, in the order of the list. Each
+// starts again when she passes. Only their own small lamps go out, never the room (that is the surprise of mission 18).
+// sparks: [wire, coils]: when the wave of current has reached this wire it leaps from coil to coil, white (yellow would be a core).
+// rinse: fields between the brushes where she is sprayed.
+// wrecks: old guards that broke down for good, only those with tracks; they see nothing. pile: more of them on top [x,y,height], the first slides down.
+// bulks (x, y, side, as in `gate`: x stands across a way along y): doors that open before her and fall shut behind her by themselves, no
+// obstacle, out of sight of every guard. Their lamp flickers when they open and goes out when they shut, the last one jams.
+// sweeper: the way of a flat cleaning machine that makes room whenever she comes up behind it, and so leads to the exit. A device: it is not
+// startled, has no face, its lamp is dull white (yellow would be a core), and it never disappears: at the end it stands at its post.
+// hook: the way of the hook the empty guard hung on. It goes ahead to the gantry crane, never behind her: it must not look as if it wants to grab.
+// gantry: [x, from, to]: the crane takes the container from the block at `from` as soon as the hook is there, rolls ahead of her down the hall and sets it on
+// the scale at `to` (`waage`), whose hand leaps. Nobody is there who wanted it weighed.
+const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
+const wayside=[
+  ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
+  [missions[4],{sparks:[[4,19],[[3,19],[4,20],[7,20],[10,20],[13,20]]],stands:{spule:[[3,19],...across(20,4,7,10,13)]}}],
+  ...[missions[5],harder[5]].map(m=>[m,{stands:{buerste:washing},rinse:bay}]),
+  [missions[6],{stands:{kreuz:[[15,13],[17,14],[19,13]],gelaender:[[15,12],[15,14],[15,15],[15,16],[15,17],[17,11],[17,12],[17,13],[17,15],[17,16],[19,12],[19,14],[19,15],[19,16],[19,17]]}}],[harder[6],{lamps:[0,13,20,16]}],
+  [missions[7],{bulks:[[13,8,'x'],[9,9,'y'],[6,8,'x']]}],
+  [missions[8],{sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]],stands:{schrauben:[[9,11],[10,13],[11,15]]}}],
+  [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],[12,17],[15,17]]}],
+  [missions[10],{hook:[[11,8],[16,8],[16,1],[20,1],[20,2]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
+const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
+const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k==='kreuz'?turns(k,0,11):k==='schrauben'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1335,6 +1369,222 @@ function mug(g,[a,b],t){ // it steams as long as it is warm
   if(k>.05)for(let i=0;i<5;i++){const u=fraction(t*.3+i/5);glow(x+8*sin(t*1.3+i*2+u*4)*u,y-92-58*u,13+17*u,17+18*u,'#f2fafc',.95*k*Math.sin(u*Math.PI),'source-over')}
 }
 // Mission 20: a tin that rolls away from whoever flies past.
+const WARM='#ffdca0'
+function lamps(g,[x0,y0,x1,y1],lit,t){
+  for(const p of g.objects){
+    if(p.x<x0||p.x>x1||p.y<y0||p.y>y1||'#B'.includes(p.t))continue
+    const k=p.y*32+p.x,[x,y]=iso(p.x,p.y)
+    if(!lit.has(k)&&[g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-p.x,d.y-p.y)<.75))lit.set(k,t)
+    const s=lit.has(k)?t-lit.get(k):-1,v=s<0?0:s<.5?(sin(s*61)>-.2?.35+s:.1):1 // an old tube: it flickers before it holds
+    c.save();c.lineCap='round'
+    const free=(u,v)=>!' #B'.includes(at(g.level,u,v)||' '),along=(free(p.x-1,p.y)+free(p.x+1,p.y))>=(free(p.x,p.y-1)+free(p.x,p.y+1))?1:-1
+    c.beginPath();c.moveTo(x-22,y-11*along);c.lineTo(x+22,y+11*along);stroke('#05090c',9);stroke('#585d5a',5.5);stroke('#23292b',2.6)
+    c.restore()
+    if(v>0){glow(x,y,150,80,'#ffb04e',.5*v);glow(x,y,56,30,WARM,.55*v);c.save();c.lineCap='round';c.globalAlpha=v;c.beginPath();c.moveTo(x-21,y-10.5*along);c.lineTo(x+21,y+10.5*along);stroke(WARM,4);stroke('#fff6e2',1.8);c.restore()}
+  }
+}
+// 1 right when the drone is there, dying away afterwards.
+function nudge(g,s,x,y,t,near=1.3){
+  if([g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-x,d.y-y)<near)){if(!s.near){s.near=true;s.at=t}}else s.near=false
+  return s.at===undefined?0:Math.exp(-(t-s.at)*1.1)
+}
+// ---- what stands beside the ways home. s keeps its state.
+const beside=(g,x,y,r)=>[g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-x,d.y-y)<r)
+const above=(x,y,z)=>{const [u,v]=iso(x,y);return [u,v-z*73.48]}
+const COLD='#d9f2f4',SPARK='#eef8ff'
+function bolt([a,b],[u,v],k=1){ // a spark between two points, another one in every picture
+  const n=Math.max(3,Math.round(Math.hypot(u-a,v-b)/16)),pts=[[a,b]];for(let i=1;i<n;i++)pts.push([a+(u-a)*i/n+(Math.random()-.5)*15,b+(v-b)*i/n+(Math.random()-.5)*15-14*Math.sin(i/n*Math.PI)]);pts.push([u,v])
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=k;line(pts,'#7fb8e088',8);line(pts,SPARK,2.6);c.restore();glow(u,v,24,22,'#cfe9ff',.45*k);glow(a,b,24,22,'#cfe9ff',.45*k)
+}
+function spray(x,y,n,k){ // a few drops or sparks that fall, k: 0 to 1 how long they have been flying
+  for(let i=0;i<n;i++){const w=i*2.4+x,r=(18+i*13%34)*k,u=x+cos(w)*r*1.4,v=y+sin(w)*r*.5-60*k*(1-k)*(1+i%3*.3)+46*k*k;line([[u,v],[u-cos(w)*3,v-4]],SPARK+(k>.6?'77':'dd'),1.8)}
+}
+function cabinet(g,s,x,y,t,fell){ // fell: seconds since its fuse went, undefined before the gate is open
+  model('schrank',x,y,2.4,.7)
+  const out=fell>0;if(out&&!s.out){s.out=t;s.bang=true}
+  if(out&&s.on===undefined&&fell>.5&&beside(g,x,y,1.75))s.on=t
+  const up=s.on===undefined?-1:t-s.on
+  for(let w=0;w<2;w++)for(let i=0;i<5;i++)for(let j=0;j<2;j++){
+    const q=-.31+i*.095,[u,v]=w?above(x+.47,y-q,1.18-j*.1):above(x+q,y+.47,1.18-j*.1),n=i*3+j*7+w*5+x
+    const lit=!out?sin(t*(1.1+n%4*.6)+n*1.7)>-.35:up>.08*(i+j*5)&&(up<1.1||sin(t*(1.1+n%4*.6)+n*1.7)>-.35)
+    if(lit){oval(u,v,2.1,2.3,j?'#9fe4e6':COLD);glow(u,v,11,11,j?'#6fd0d6':COLD,.55)}
+  }
+  if(out&&t-s.out<.45){const k=(t-s.out)/.45,p=above(x+.1,y+.47,1);glow(...p,120*(1-k)+20,90*(1-k)+20,'#dff3ff',.9*(1-k));spray(...p,9,k)}
+}
+function failing([x,y],s,on,t){ // the lamp at the number gate. Hanging by its cable, a bad contact long before the gate opens
+  const [u,v]=above(x,y-.1,2.15);if(on&&s.out===undefined)s.out=t
+  const d=s.out===undefined?-1:t-s.out,k=d<0?(sin(t*2.1)+sin(t*3.7+1)>1.15?+(sin(t*47)>.1)*.8:sin(t*.83)>.93?.25:1):d<.16?1.9:0
+  line([[u,v-190],[u,v-12]],'#0a1216',3.4);line([[u,v-190],[u,v-12]],'#35454c',1.4)
+  path([[u-15,v],[u+15,v],[u+7,v-12],[u-7,v-12]]);fill('#3c4a4f');stroke('#0b1316',2);oval(u,v+1,11,4,k?'#f2fbfb':'#1a2529')
+  if(k){const f=c.createLinearGradient(0,v,0,v+170);f.addColorStop(0,'#cfeef077');f.addColorStop(1,'#cfeef000');c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,.55*k);path([[u-11,v],[u+11,v],[u+62,v+165],[u-62,v+165]]);fill(f);c.restore();glow(u,v+2,42*k,30*k,COLD,Math.min(1,.8*k));glow(u,v+160,110,54,'#a8dfe2',.3*Math.min(1,k))}
+  if(d>=0&&d<.8)spray(u,v,14,d/.8)
+}
+function brush(g,s,x,y,t,dt){
+  s.v??=0;const near=beside(g,x,y,2.1);s.v=near?Math.min(1,s.v+dt*3):Math.max(0,s.v-dt*.55);s.a=(s.a||0)+s.v*dt*26
+  model('buerste'+Math.floor(s.a)%4,x,y,2.4,.7)
+  if(s.v>.3)for(let i=0;i<7;i++){const u=fraction(t*1.9+i/7),w=i*2.1+Math.floor(t*1.9+i/7)*1.3,[a,b]=above(x,y,.35+(i*.37)%1),r=24+34*u;line([[a+cos(w)*r,b+sin(w)*r*.5+30*u*u],[a+cos(w)*(r-5),b+sin(w)*(r-5)*.5+30*u*u-3]],'#d5eef2'+(u>.6?'66':'bb'),1.7)}
+}
+function rinsing(g,s,fields,t){ // three bursts from both sides, only while she is there; then she shines for a moment
+  const [x,y]=fields[0],here=beside(g,x+.5,y,1.05);if(here&&!s.in){s.at=t}s.in=here
+  const u=s.at===undefined?9:t-s.at
+  for(const [a,b] of fields)for(const e of [-1,1]){const [p,q]=iso(a,b+e*.47);oval(p,q,7,3.6,'#0a1114','#6e7f85',1.6)}
+  if(u<1.6)for(const [a,b] of fields)for(const e of [-1,1])for(let j=0;j<3;j++){
+    const d=u-j*.42;if(d<0||d>.6)continue
+    for(let i=0;i<6;i++){const k=Math.min(1,d/.6*(.55+i*.09)),[p,q]=above(a+(i%3-1)*.1*k,b+e*(.47-.62*k),.1+1.15*k-.35*k*k);glow(p,q,11+27*k,11+22*k,'#e6f4f6',.85*(1-d/.6),'source-over');line([[p,q],[p-(i-2.5)*2,q+9]],SPARK+'cc',1.6)}
+  }
+  if(u>1.5&&u<3.2){const d=g.player,[p,q]=iso(d.x,d.y);for(let i=0;i<3;i++){const k=(u-1.6-i*.35)/.5;if(k<0||k>1)continue;const a=p+[-17,15,2][i],b=q-[46,58,30][i],r=15*Math.sin(k*Math.PI);line([[a-r,b],[a+r,b]],'#ffffff',1.8);line([[a,b-r],[a,b+r]],'#ffffff',1.8);glow(a,b,r+5,r+5,'#eafcff',.9)}}
+}
+const PITCH=Math.PI/24
+function turnstile(g,s,x,y,t,dt){ // it turns on for a while after she has gone through, and it was turning when she came in
+  s.a??=0;s.v??=0
+  if(!s.seen&&beside(g,x,y,4.6)){s.seen=true;s.v=3.4}
+  for(const d of [g.player,g.other?.drone]){
+    if(!d)continue
+    const q=d.x-x,r=d.y-y;if(Math.abs(Math.abs(q)-1)>.5||Math.abs(r)>.75)continue
+    const way=s.last!==undefined?Math.sign(r-s.last):0;s.last=r
+    if(way){if(!s.push){s.push=true;s.clack=true}s.v=way*Math.sign(q)*5.2}
+  }
+  if(!beside(g,x,y,1.6)){s.push=false;s.last=undefined}
+  s.v*=Math.exp(-dt*(Math.abs(s.v)<.5?1.6:.75));if(Math.abs(s.v)<.06)s.v=0
+  s.a+=s.v*dt
+  model('kreuz'+((Math.floor(s.a/PITCH)%12)+12)%12,x,y,2.4,.7)
+}
+function screws(x,y,k){ // an open crate full of them, k: it rattles
+  const [u,v]=above(x,y,.86)
+  path([[u,v-25],[u+46,v-2],[u,v+21],[u-46,v-2]]);fill('#0b1012')
+  for(let i=0;i<46;i++){const a=i*2.4,r=Math.sqrt(i/46),p=u+cos(a)*r*36+k*Math.random()*3,q=v-3+sin(a)*r*16-(1-r)*13-k*Math.random()*5,w=i*1.9;line([[p-cos(w)*5,q-sin(w)*3],[p+cos(w)*5,q+sin(w)*3]],i%3?'#8d9a9c':'#a6784e',2.2);oval(p+cos(w)*5,q+sin(w)*3,2.5,2,i%4?'#c0cbcb':'#c08f62')}
+}
+function litter(s,t){ // the heap the cleaning machine pushes along
+  const dx=cos(s.look),dy=sin(s.look),[u,v]=iso(s.x+dx*.5,s.y+dy*.5)
+  glow(u,v+2,26,13,'#000308',.7,'source-over')
+  for(let i=0;i<15;i++){const a=i*2.4,r=Math.sqrt(i/15),j=s.fast?sin(t*40+i*2)*1.4:0,p=u+cos(a)*r*17+j,q=v+sin(a)*r*8-(1-r)*7+j*.5,w=i*1.9+(s.fast?Math.floor(t*12+i)*.4:0);line([[p-cos(w)*3.6,q-sin(w)*2.2],[p+cos(w)*3.6,q+sin(w)*2.2]],i%3?'#98a5a7':'#a6784e',1.8);oval(p+cos(w)*3.6,q+sin(w)*2.2,1.9,1.5,'#c6d0d0')}
+}
+function loosecable([a,b],s,t){ // torn off somewhere above, it sparks now and then
+  const [x,y]=iso(a,b),w=swings(t*1.3)*260,u=x+w,v=y-50,pts=[];for(let i=0;i<=12;i++){const k=i/12;pts.push([x+w*k*k+9*sin(k*5),y-330+280*k])}
+  for(let i=0;i<12;i++){c.globalAlpha=Math.min(1,.06+i*.14);line(pts.slice(i,i+2),'#05090b',6.5);line(pts.slice(i,i+2),'#3a474c',3)}c.globalAlpha=1;for(const e of [-4,0,5])line([[pts[12][0],v-2],[pts[12][0]+e,v+9]],'#b98a63',1.5)
+  const n=Math.floor(t/2.6),k=(t/2.6-n)*2.6-fraction(n*.618)*1.2;if(k>0&&k<.5){const p=[pts[12][0],v+9];if(k<.16)glow(...p,95,75,'#dff1ff',.95);spray(...p,12,k/.5);glow(p[0],y,90,42,'#a9d3f0',.5*(1-k*2))}
+}
+function journey(g,way,s,t,dt){ // the free hook: ahead of whoever is further, then it swings above its place
+  if(!s.path){s.path=[way[0]];for(const [x,y] of way.slice(1)){let [a,b]=s.path.at(-1);while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);s.path.push([a,b])}}s.u=0;s.v=0}
+  const free=g.awake&&(g.tick-g.awake)/60>2.9;if(!free)return false
+  const far=Math.max(...[g.player,g.other?.drone].filter(Boolean).map(d=>{let k=0,m=9;s.path.forEach(([x,y],i)=>{const q=Math.hypot(x-d.x,y-d.y);if(q<m){m=q;k=i}});return m<2?k:0})),n=s.path.length-1
+  const to=Math.min(n,far+3.2),want=s.u<to?Math.min(4.6,1+(to-s.u)*2):0;s.v+=(want-s.v)*Math.min(1,dt*3.2);if(s.u>=n-.02&&!s.end){s.end=t;s.v=0}
+  s.u=Math.min(n,s.u+s.v*dt);const i=Math.min(n-1,Math.floor(s.u)),f=s.u-i,[a,b]=s.path[i],[x,y]=s.path[i+1];s.x=a+(x-a)*f;s.y=b+(y-b)*f;s.lean=(s.lean||0)+((((x-a)-(y-b))*s.v*.017)-(s.lean||0))*Math.min(1,dt*3)
+  return true
+}
+function hook(s,t){
+  const [x,y]=iso(s.x,s.y),e=s.end?Math.exp(-(t-s.end)*.55)*.13*sin((t-s.end)*3.1):0
+  c.save();c.translate(x,y-TOP-170);c.rotate(s.lean+e+swings(t)*.5);c.translate(-x,TOP+170-y);chain(x,y,40,true);c.restore()
+  glow(x,y+2,26,13,'#000308',.6,'source-over')
+}
+const eased=(u,d)=>u<=0?0:u>=d?1:.5-.5*Math.cos(Math.PI*u/d)
+function gantry([x,from,to],s,end,t,dt){ // end: when the hook has reached it
+  s.y??=from;s.up??=0
+  if(end===undefined)return
+  s.way??=(to-from)/2.9;const u=t-end,go=u-.7,put=go-s.way-.15
+  s.y=from+(to-from)*eased(go,s.way);s.up=.22*(eased(u-.2,.5)-eased(put,.45))
+  const v=(s.y-(s.was??s.y))/Math.max(dt,.001);s.was=s.y;s.lean=(s.lean||0)+(v*.03-(s.lean||0))*Math.min(1,dt*4)
+  if(put>.45&&!s.down){s.down=t;s.slam=true}
+  if(s.down)s.free=eased(t-s.down-.5,.8)
+}
+function rails([x,from,to]){
+  for(const a of [x-2.02,x+2.02]){const p=iso(a,from-.95),q=iso(a,to+.95);line([p,q],'#05090b',8);line([[p[0],p[1]-2],[q[0],q[1]-2]],'#7c8a8e',2.6);for(const e of [p,q])oval(e[0],e[1]-2,7,5,'#27343a')}
+}
+function freight([x],s,end,t){ // the container, and the hook once it has come
+  const w=end===undefined?0:s.down?Math.exp(-(t-s.down)*.9)*.05*sin((t-s.down)*3.3):-s.lean+.012*sin(t*2.6)*(s.up>.2),[a,b]=above(x,s.y,3),k=.86+s.up
+  c.save();c.translate(a,b);c.rotate(s.down?0:w);c.translate(-a,-b);model('ladung',x,s.y,2.4,.7+k);c.restore()
+  if(end===undefined)return
+  const top=above(x,s.y,k+.99+(s.free||0)*.17)[1]+40
+  c.save();c.translate(a,b);c.rotate(w);c.translate(-a,-b);for(let v=top-100,i=0;v>b-4;v-=11,i++)link(a,v,i%2);c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
+}
+function scale(g,s,x,y,down,t){ // the big hand jumps when the container lands, and trembles when she comes by; the small one stays where it is
+  model('waage',x,y,2.4,.9)
+  const [u,v0]=above(x,y,1.42),v=v0+4,d=down===undefined?-1:t-down,near=nudge(g,s,x,y,t,1.3)
+  const e=d<0?0:1-Math.exp(-d*2.1)*cos(d*9),hand=(w,l,ink,b)=>{const a=-Math.PI/2+w;line([[u-cos(a)*7,v-sin(a)*6],[u+cos(a)*l,v+sin(a)*l*.87]],ink,b)}
+  hand(1.1,19,'#6c6a60',2.2);hand(-2.27+3.3*e+.16*near*sin((t-(s.at||0))*21),29,'#10181b',3.2);oval(u,v,4,3.6,'#10181b')
+}
+function stand(view,g,kind,s,p,x,y,t,dt){
+  if(kind==='schrank'){const all=view.props.stands.schrank,i=all.findIndex(([a,b])=>a===p.x&&b===p.y),f=view.loose.fuse;if(!i&&f.out!==undefined&&f.go===undefined&&beside(g,p.x,p.y,4.2))f.go=t;cabinet(g,s,p.x,p.y,t,f.go===undefined?undefined:t-f.go-.1-i*.17);if(s.bang){s.bang=false;view.kicked=p}}
+  else if(kind==='waage')scale(g,s,p.x,p.y,view.loose.gantry.down,t)
+  else if(kind==='spule')model('spule',p.x,p.y,2.4,.7)
+  else if(kind==='buerste')brush(g,s,p.x,p.y,t,dt)
+  else if(kind==='gelaender')model('gelaender',p.x,p.y,2.4,.7)
+  else if(kind==='kreuz'){turnstile(g,s,p.x,p.y,t,dt);if(s.clack){s.clack=false;view.kicked=p}}
+  else if(kind==='schrauben'){const k=nudge(g,s,p.x,p.y,t,1.4);sprite('crate',x,y,1,p.x);screws(p.x,p.y,k>.25?1:0);if(s.at===t)view.kicked=p}
+}
+function leaping(g,[[a,b],coils],t){ // the wave has run into the first coil: on from ball to ball, towards the exit
+  const u=trap(g,{x:a,y:b})/60,top=([x,y],i)=>above(x+[-.2,.2,-.06][i],y+[.2,.02,-.22][i],1.4)
+  coils.forEach((q,i)=>{const k=u-i*.16;if(k<0||k>.55)return;const on=1-k/.55
+    for(let j=0;j<3;j++)glow(...top(q,j),20,20,'#cfe9ff',.6*on);glow(...iso(q[0],q[1]+.9),120,58,'#9ccdf0',.45*on)
+    if(k<.22){bolt(top(q,0),top(q,1),.9);if(coils[i+1])bolt(top(q,1),top(coils[i+1],0))}})
+}
+function wreck(g,p,x,y,s,t){
+  const n=Math.round(p.x*5+p.y*3),side=n%2?1:-1,k=nudge(g,s,p.x,p.y,t)
+  glow(x,y+3,62,31,'#00030a',.75,'source-over')
+  c.save();c.translate(x,y+4);c.rotate(side*.09+k*.05*sin((t-(s.at||0))*13));c.translate(-x,-y-4)
+  const put=(key,u,v)=>{const q=greyed(key,.34,.7),w=101.82*SIZE.kette;if(q)c.drawImage(q,u-w,v-w-26.45*SIZE.kette,2*w,2*w)}
+  put('raupe'+(n%4)+'_'+n%12,x,y-9)
+  c.translate(x,y-20);c.rotate(side*(.2+k*.09*sin((t-(s.at||0))*9+1)));c.translate(-x,20-y)
+  put('kopfaus'+(n*3+2)%16,x+side*5,y-5)
+  c.restore()
+}
+// A rendered picture without its colour, darker. Not with `filter`, Safari does not know it.
+const dull={}
+function greyed(key,dark=.1,left=.2){
+  if(dull[key])return dull[key]
+  const i=images[key];if(!i?.width)return null
+  const o=document.createElement('canvas'),x=o.getContext('2d');o.width=i.width;o.height=i.height
+  x.drawImage(i,0,0);x.globalCompositeOperation='saturation';x.globalAlpha=1-left;x.fillStyle='#808080';x.fillRect(0,0,o.width,o.height)
+  x.globalCompositeOperation='multiply';x.globalAlpha=dark;x.fillStyle='#000';x.fillRect(0,0,o.width,o.height)
+  x.globalCompositeOperation='destination-in';x.globalAlpha=1;x.drawImage(i,0,0)
+  return dull[key]=o
+}
+function bulk(g,[a,b,side],s,x,y,t,dt,slam,jams){
+  const near=beside(g,a,b,1.45);s.k??=0
+  if(near){s.since??=t;s.shut=false;const u=t-s.since,to=jams&&u<.62?u<.2?.34:u<.5?.12:.3:1;s.k+=clamp(to-s.k,-dt*6,dt*5.5);if(jams&&!s.stuck&&u>.2){s.stuck=true;slam?.()}}
+  else{s.since=undefined;s.stuck=false;if(s.k>0){s.v=(s.v||0)+dt*16;s.k=Math.max(0,s.k-s.v*dt);if(!s.k){s.v=0;s.at=t;s.shut=true;slam?.()}}}
+  const jolt=s.at===undefined?0:Math.exp(-(t-s.at)*9)*sin((t-s.at)*60)*2.2,shake=jams&&near&&t-s.since<.62?sin(t*70)*1.6:0,open=greyed('torD1'+side),shut=greyed('torD0'+side);if(!open||!shut)return
+  const put=i=>c.drawImage(i,x-101.82+shake,y-101.82-26.45+jolt,203.64,203.64)
+  put(open)
+  if(s.k<1){c.save();c.beginPath();c.rect(x-102,y-140,204,140-4+28-118*s.k);c.clip();put(shut);c.restore()} // the shutter goes up into its frame
+  // its lamp: on while nobody is near, a bad contact while it opens, off once it has fallen shut behind her
+  const dark=s.at!==undefined&&!near,v=dark?0:near?(sin(t*53)+sin(t*31)>-.5?1:.15):.85,q=y-99+jolt
+  c.beginPath();c.roundRect(x-15,q-5,30,10,4);fill('#0a1216');stroke('#6f8087',1.6);c.beginPath();c.roundRect(x-11,q-2.6,22,5.2,2.6);fill(v>.3?'#f0fbfb':'#1c292e')
+  if(v){glow(x,q,50,30,COLD,.8*v);glow(x,y+6,150,76,'#a8dfe2',.34*v)}
+  const u=s.at===undefined?9:t-s.at;if(u<.9)for(const e of [-1,1])for(let i=0;i<5;i++){const k=u/.9*(.6+i*.1);glow(x+e*(30+52*k)*(side==='x'?1:.8),y+e*(side==='x'?15+26*k:-15-26*k)-4-10*k,10+22*k,8+13*k,'#dfeef0',.42*(1-u/.9),'source-over')} // pressure let out below
+}
+// `u` counts fields along its way. It sweeps in small circles, makes room when somebody comes up behind it, and trundles back when nobody is near.
+function sweep(g,way,s,t,dt){
+  if(!s.path){
+    s.path=[way[0]];for(const [x,y] of way.slice(1)){let [a,b]=s.path.at(-1);while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);s.path.push([a,b])}}
+    s.u=0;s.to=0;s.turn=0
+  }
+  const n=s.path.length-1,on=u=>{const i=Math.min(n-1,Math.floor(u)),f=u-i,[a,b]=s.path[i],[x,y]=s.path[i+1];return [a+(x-a)*f,b+(y-b)*f,x-a,y-b]}
+  const [a,b]=on(s.u),d=Math.hypot(g.player.x-a,g.player.y-b)
+  if(d<1.75&&s.to<=s.u+.6&&s.u<n){s.to=Math.min(n,Math.ceil(s.u)+4);s.from=t}
+  else if(d>7&&s.u>0&&s.to>=s.u)s.to=Math.max(0,s.u-.01)
+  const flee=s.to>s.u,wait=t-(s.from??-9)<.12
+  if(flee&&!wait)s.u=Math.min(s.to,s.u+dt*Math.min(5.6,1+9*(t-s.from)))
+  else if(s.to<s.u){s.u=Math.max(0,s.u-dt*.9);s.to=d>5?Math.max(0,s.u-.01):s.u}
+  const [x,y,p,q]=on(s.u),end=s.u>=n-.01,idle=!flee&&s.to===s.u||end,r=idle&&!end?.16:0
+  s.turn+=dt*(end?0:idle?1.5:0)
+  s.look=flee&&!end?Math.atan2(q,p):s.to<s.u?Math.atan2(-q,-p):end?s.look:s.turn
+  s.x=x+(end?.22:0)+r*cos(s.turn);s.y=y+(end?-.3:0)+r*sin(s.turn);s.fast=flee&&!wait
+}
+function sweeper(s,x,y,t){
+  c.save();c.translate(x,y);c.scale(1.45,1.45);c.translate(-x,-y)
+  const dx=cos(s.look)-sin(s.look),dy=(cos(s.look)+sin(s.look))/2,z=y
+  glow(x,y+2,50,26,'#000308',.8,'source-over')
+  for(const e of [-1,1]){ // two brushes at the front
+    const u=x+dx*12-e*dy*13,v=y+dy*12+e*dx*3.4-1,w=t*(s.fast?26:9)*e
+    for(let i=0;i<5;i++)line([[u,v],[u+cos(w+i*1.257)*8,v+sin(w+i*1.257)*4]],'#c4cbc3',1.5)
+  }
+  oval(x,z-3,19,10,'#1a2327','#05090b',2);c.fillStyle='#5d6c70';c.fillRect(x-19,z-9,38,6);oval(x,z-9,19,10,'#9fadab','#121b1e',1.6);oval(x,z-10,11,5.6,'#6c7a7b','#1a2528',1.2)
+  line([[x-dx*3-dy*8,z-9.5-dy*3+dx*3],[x-dx*3+dy*8,z-9.5-dy*3-dx*3]],'#3a484b',2.6) // a worn stripe
+  const u=x-dx*14,v=z-7-dy*14,shine=s.fast?1:.6 // its lamp, at the back
+  oval(u,v,3.4,2.8,'#dfe6e4');glow(u,v,30,22,'#cfdcdc',.5*shine)
+  c.restore()
+}
 function roll(g,s,dt,kick){
   const free=(x,y)=>{const t=at(g.level,Math.round(x),Math.round(y));return t!==' '&&!solid(g,Math.round(x),Math.round(y))}
   for(const d of [g.player,g.other?.drone]){
@@ -1349,9 +1599,9 @@ function roll(g,s,dt,kick){
   if(free(nx+s.d[0]*.3,ny+s.d[1]*.3)){s.x=nx;s.y=ny;s.turn+=s.v*dt/.052/tau*5*.25}else{s.d=[-s.d[0],-s.d[1]];s.v*=.35;kick?.()}
   s.v=Math.max(0,s.v-dt*2.3)
 }
-function tin(s){
+function tin(s,name='dose'){
   const [x,y]=iso(s.x,s.y);glow(x,y+2,15,8,'#000308',.7,'source-over')
-  model('dose'+(s.lies?1+((Math.floor(s.turn)%5)+5)%5:0),s.x,s.y,.6,.06,0,!!s.d?.[1])
+  model(name+(s.lies?1+((Math.floor(s.turn)%5)+5)%5:0),s.x,s.y,name==='rad'?1:.6,.06,0,!!s.d?.[1])
 }
 // Where it is dark until the big core has been near: rooms keep the light it brought.
 function warmth(g,s){
@@ -1701,10 +1951,11 @@ export class View {
     this.floor=buildFloor(g,this.bounds,edit,quick)
     if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
     if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k).catch(()=>{}))
+    for(const k of wants(props(g.level)))if(!images[k])load(k).catch(()=>{})
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set()};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1894,6 +2145,9 @@ export class View {
       c.fillStyle=f;c.fillRect(left-3000,top-3000,w+6000,h+6000)
     }
     if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
+    if(this.props.sweeper&&!this.edit)sweep(g,this.props.sweeper,this.loose.sweeper,t,dt)
+    if(this.props.lamps&&!this.edit)lamps(g,this.props.lamps,this.loose.lamps,t)
+    if(this.props.rinse&&!this.edit)rinsing(g,this.loose.rinse,this.props.rinse,t)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of g.objects){
@@ -1931,6 +2185,17 @@ export class View {
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy,run:along(b),jolt:jerk(b)}) // a copy that stands where it is now: how far it has come is only known here
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
+    if(this.loose.sweeper.path&&!this.edit)items.push({t:'sweeper',x:this.loose.sweeper.x,y:this.loose.sweeper.y})
+    if(!this.edit)for(const [i,q] of (this.props.bulks||[]).entries())items.push({t:'bulk',i,x:q[0],y:q[1]-.001})
+    if(!this.edit){
+      for(const [i,q] of (this.props.pile||[]).entries())items.push({t:'pile',i,x:q[0],y:q[1]})
+      if(this.props.cable)items.push({t:'cable',x:this.props.cable[0],y:this.props.cable[1]})
+      if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt)&&!(this.props.gantry&&this.loose.hook.end))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
+      if(this.props.gantry){
+        const q=this.props.gantry,s=this.loose.gantry;gantry(q,s,this.loose.hook.end,t,dt);if(s.slam){s.slam=false;this.slammed={x:q[0],y:q[2]}}
+        items.push({t:'rails',x:0,y:0},{t:'leg',x:q[0]-2,y:s.y+.45},{t:'load',x:q[0],y:s.y+.05},{t:'span',x:q[0]+2,y:s.y+.45})
+      }
+    }
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
     for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
     if(!this.edit)for(const s of this.loose.pages)items.push({t:'page',s,x:s.at.x,y:s.at.y-.02})
@@ -1952,7 +2217,23 @@ export class View {
       }else if(p.t==='F')socket(g,p,x,y,t)
       else if(p.t==='gloves')gloves(g,this.props.gloves,this.loose.gloves)
       else if(p.t==='shelf'){if(show.some(hides(...iso(p.x-.5,p.y-.5))))c.globalAlpha=.42;model('bord',p.x,p.y,1.6,.55);c.globalAlpha=1}
-      else if(p.t==='can')tin(p.s)
+      else if(p.t==='can')tin(p.s,this.props.rad?'rad':'dose')
+      else if(p.t==='sweeper'){const q=this.loose.sweeper,front=cos(q.look)+sin(q.look)>0;if(!front)litter(q,t);sweeper(q,x,y,t);if(front)litter(q,t)}
+      else if(p.t==='bulk'){if(show.some(hides(x,y)))c.globalAlpha=.42;bulk(g,this.props.bulks[p.i],this.loose.bulks[p.i],x,y,t,dt,()=>{this.slammed=p},p.i===this.props.bulks.length-1);c.globalAlpha=1}
+      else if(p.t==='hook')hook(this.loose.hook,t)
+      else if(p.t==='rails')rails(this.props.gantry)
+      else if(p.t==='load'){if(show.some(hides(x,y-40)))c.globalAlpha=.42;freight(this.props.gantry,this.loose.gantry,this.loose.hook.end,t);c.globalAlpha=1}
+      else if(p.t==='leg'||p.t==='span'){
+        const q=this.props.gantry[0],b=this.loose.gantry.y // seen through as soon as somebody is behind the bridge or a leg
+        if(show.some(([u,v])=>{const [a,d]=iso(q,b),[e]=iso(q+1,b),[,f]=iso(q+1,b),k=(u-a)/(e-a);return p.t==='span'&&Math.abs(k)<2.4&&Math.abs(d+k*(f-d)-228-v+45)<50||hides(x,y)([u,v])}))c.globalAlpha=.42
+        model(p.t==='leg'?'portal0':'portal1',q,b,6.4,1.5);c.globalAlpha=1
+      }
+      else if(p.t==='cable')loosecable(this.props.cable,this.loose.cable,t)
+      else if(p.t==='pile'){ // the first one slides down a little when she comes by
+        const s=this.loose.pile[p.i],z=this.props.pile[p.i][2];if(!p.i&&!s.slid&&beside(g,p.x,p.y,1.5)){s.slid=t;this.kicked=p}
+        const u=s.slid===undefined?0:Math.min(1,(t-s.slid)/.55),k=u*u,[a,b]=iso(p.x-.0+.16*k,p.y+.7*k);if(show.some(hides(x,y-z*.4)))c.globalAlpha=.42;wreck(g,p,a,b-z*(1-.62*k),s,t);c.globalAlpha=1
+      }
+      else if(p.t==='B'&&this.props.wrecks?.some(([a,b])=>a===p.x&&b===p.y))wreck(g,p,x,y,this.loose.wrecks[p.y*32+p.x]??={},t)
       else if(p.t==='page')page(x,y,p.s,t)
       else if(p.t==='hat')cap(x,y,this.loose.hat,t)
       else if(p.t==='scarf')scarf(g,this.props.scarf,this.loose.scarf,t,dt)
@@ -1970,17 +2251,21 @@ export class View {
           iso(this.hover.x,this.hover.y)[1]<=y&&iso(this.hover.x,this.hover.y)[1]>=y-64:
           show.some(hides(x,y))||!!this.rooms?.some(hides(x,y))
         if(covered)c.globalAlpha=.42
-        if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
+        const own=!this.edit&&this.loose.stands.get(p.y*32+p.x)
+        if(own)stand(this,g,own.kind,own,p,x,y,t,dt)
+        else if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
         else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
         else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)
         else if(p.t==='B'&&this.props.table&&p.x===this.props.table[0]&&p.y===this.props.table[1])model('tisch',p.x,p.y+.1,1.8,.3)
         else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
+        if(this.props.fuse&&!this.edit&&p.x===this.props.fuse[0]&&p.y===this.props.fuse[1]){c.globalAlpha=1;failing(this.props.fuse,this.loose.fuse,g.unlocked,t)}
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
+    if(this.props.sparks&&!this.edit)leaping(g,this.props.sparks,t)
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
       for(const b of g.guards)if(at(g.level,b.x,b.y+1)==='Y'&&!b.asleep){const [x,y]=iso(b.cx,b.cy);glow(x,y-22,34,30,red,.45)}
@@ -2041,6 +2326,7 @@ export class View {
     if(!this.edit)this.lens(W,H,mx,my)
     for(const p of missing)this.pointer(...this.screen(p),t)
     if(g.beeps&&!this.edit&&!this.glory)for(const b of g.guards)if(b.trip?.lure&&!b.asleep&&!b.tie&&g.tick<b.trip.turn)this.pointer(...this.screen({x:b.cx,y:b.cy}),t,gold,4)
+    const way=!this.edit&&!this.glory&&!this.tell&&home(g);if(way)this.pointer(...this.screen(way),t,way.t==='E'?green:yellow,way.t==='k'?1:5)
     if(this.hint&&!this.glory&&t<this.hint.until)this.pointer(...this.screen(this.hint),t,gold)
     if(g.post&&!this.edit&&!this.glory){ // where the key cores in the tube are, also outside the picture: one that lies quiet, then the noise
       for(const k of g.post)if(!k.moving&&k.at!==g.noise?.at)this.pointer(...this.screen(lying(g,k.at)),t,'#7d949b',1)
@@ -2098,15 +2384,16 @@ export class View {
     return [a,b]
   }
   // At the edge of the picture: over there, outside.
-  pointer(x,y,t,col='#48acff',key=0){ // key: 1 there it lies, 2 there it rattles, 3 the big core, 4 a guard on its way to a lure
+  pointer(x,y,t,col='#48acff',key=0){ // key: 1 there it lies, 2 there it rattles, 3 the big core, 4 a guard on its way to a lure, 5 the way home
     const W=this.width,H=this.height,m=46,top=Math.min(120,H*.16),low=H-110
     if(x>m&&x<W-m&&y>top&&y<low)return
     let b=clamp(y,top,low);const a=clamp(x,key&&b<this.words.bottom+m?this.words.right+m:m,W-m)
-    if(key===3&&this.badge&&Math.hypot(a-this.badge[0],b-this.badge[1])<56)b=this.badge[1]+(this.badge[1]>low-60?-58:58)
+    if((key===3||key===5)&&this.badge&&Math.hypot(a-this.badge[0],b-this.badge[1])<56)b=this.badge[1]+(this.badge[1]>low-60?-58:58)
     c.save();c.translate(a,b)
     oval(0,0,23,23,'#081a26e0',col,2)
     if(key===3)crystal(0,0,t,.36)
     else if(key===4)label('?',0,9,24,gold)
+    else if(key===5){oval(0,0,9,9,null,col,2.4);oval(0,0,3.6,3.6,col)}
     else if(key){const n=key-1;keycore(n*2*sin(t*37),-n*3*Math.abs(sin(t*23)),t,.6);if(n)oval(0,0,25+14*(t*1.5%1),25+14*(t*1.5%1),null,'#ffe28a60',2)}
     else{oval(0,0,9,9,null,col===gold?gold:'#8fccff',2.4);oval(0,0,3.6,3.6,col===gold?gold:'#8fccff')}
     c.rotate(Math.atan2(y-b,x-a));const k=29+(key===1?0:3*sin(t*5))

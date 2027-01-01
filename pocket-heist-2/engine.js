@@ -45,27 +45,39 @@ export const missions = [
     '.S..#.N...B..#... ',
     '....#...##...#..  '
   ]},
+  // Since 2.37 the exit of most missions from 4 to 11 is further away: first one thing to do or to notice, then about 26 fields on which
+  // nobody can lose any more, for the music shortly before the goal (`safe` in stimmung.js). Guards do not see over the abyss.
   // Four cores in any order. Whoever flies straight to the one in the court is seen; the lure turns both of its
   // guards to the south, then the way in from the east is free.
+  // Home past the guard in the east: quickly when it looks away, or round the outside, always safe. There hangs the sign with the
+  // digits for the gate below (asked for: the way was bare). Behind that gate nothing can happen any more.
   {name:'Der Kreuzgang', rows:[
-    '  ..........6..  ',
-    ' ..*....H....*.. ',
-    ' ...B........... ',
-    ' ..#.#.#.#.#B#.. ',
-    ' .......7....... ',
-    ' ..#.........#.. ',
-    ' .........B..... ',
-    ' ..#....*....#.4 ',
-    ' ....H.......... ',
-    ' ..#....7....#.. ',
-    ' ....B........H. ',
-    ' ..#.#.T.T.#.#.. ',
-    ' ........L...... ',
-    ' .*.3........... ',
-    '  .....S.E.....  '
-  ]},
+    '  ..........6..       ',
+    ' ..*....H....*..      ',
+    ' ...B...............  ',
+    ' ..#.#.#.#.#B#..  ....',
+    ' .......7.......   ...',
+    ' ..#.........#..   .B.',
+    ' .........B.....   ..N',
+    ' ..#....*....#.. 4....',
+    ' ....H..........   ...',
+    ' ..#....7....#..   .B.',
+    ' ....B........H.   ...',
+    ' ..#.#.T.T.#.#..   ...',
+    ' ........L......   #P ',
+    ' .*.3...........   .. ',
+    '  ....... ....     .. ',
+    '       S E         .. ',
+    '         .         .. ',
+    '         .         .. ',
+    '         .         .. ',
+    '         .#########.. ',
+    '         ............ ',
+    '         ............ '
+  ], pin:'582'},
   // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
   // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
+  // Behind the blue gate the same once more, in small. On the way home the wave runs along on a bridge nobody can reach, into the coils: only to look at.
   {name:'Mit dem Strom', rows:[
     ' ...            ... ',
     '.....          .....',
@@ -75,36 +87,49 @@ export const missions = [
     ' ...             T  ',
     ' .......7*       T  ',
     '...0.......     ... ',
-    '...........    .....',
-    '....   ....    E..S.',
-    '...H   0..*    .... ',
-    '....   H...    T    ',
-    '.*.........    T    ',
-    '...0.......    .    ',
-    ' .....*...D.....    '
+    '...........     ....',
+    '....   ....    E .S.',
+    '...H   0..*    . .. ',
+    '....   H...    .    ',
+    '.*.........    .    ',
+    '...0.......    ..   ',
+    ' .....*...D...  ..  ',
+    '            ..  ..  ',
+    '            ..  ..  ',
+    ' ...TTTTT.....  ..  ',
+    ' ..             ..  ',
+    ' ..BTTTTTTTTT   ..  ',
+    ' ...B  B  B  B...   ',
+    '  ...............   ',
+    '    ...........     '
   ]},
   // Closed gates block the sight of the guards too. The last switch opens all of them at once.
+  // Home: out by the gate whose guard looks away, then through four more gates in a row that the same switch has opened, no guard behind them.
   {name:'Freie Sicht', rows:[
     '   .A...         ',
     '   .....         ',
     '   .....*....A   ',
     '   ...........   ',
     '   ..##DDD##..   ',
-    ' ....#..7..#.... ',
-    ' ....#....4D.... ',
-    ' .S..#7..*.D*... ',
-    ' ....#.....D.... ',
-    ' ....#.5...#.... ',
-    '   ..##DDD##..   ',
-    '   .....*.....   ',
-    '   ...........   ',
-    '         ...E.   ',
-    '         .....   '
+    '  ...#..7..#.... ',
+    '  ...#....4D.... ',
+    '..S..#7..*.D*... ',
+    '. ...#.....D.... ',
+    '. ...#.5...#.... ',
+    '.. ..##DDD##..   ',
+    '.. .....*.....   ',
+    '.. ...........   ',
+    '..  .........    ',
+    '...           .E.',
+    '... #B.#..#B.#...',
+    '....D..D..D..D...',
+    '....#.B#..#.B#...'
   ]},
   // One key core for two yellow gates, and guards behind both: an open gate is their window. What lies on the left is
   // reached while the RIGHT gate is open, and the other way round. Measured with real alarm: no way through the arm of the
   // open gate at any moment, crosswise always. The guard at the bottom has nothing to do with it, windows of 2 s and more.
   // No cloak: one charge leads in, the core inside fills it and it leads out again, and the thought would be gone.
+  // Home: behind the patrol, above or below it, then through a queue with turnstiles.
   {name:'Ein Kern, zwei Tore', cloak:false, kind:[[6,5]], rows:[
     '          ...        ',
     '        ..S...       ',
@@ -113,75 +138,102 @@ export const missions = [
     '#########.....#######',
     '##5.5.5##.###.##5.5##',
     '#GGGGGGGGG###GGGGGGG#',
-    'EA............D....**',
-    '         .....       ',
-    '          ...        ',
-    '         5.*.        '
+    '.A............D....**',
+    '.        .....       ',
+    '.         ...        ',
+    '.        5.*.        ',
+    '.......       ...B...',
+    '.BB.BB.       .B.B.B.',
+    '.BB1BB.       .B.B.B.',
+    '..........B....B.B.B.',
+    '        ...... B.B.B.',
+    '               B.B.B.',
+    '               B...B.',
+    '                    E'
   ]},
   // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
-  // opens a way round on the far side first, and before the exit the gate has to be shut again.
-  {name:'Tür zu', cloak:false, kind:[[10,3]], links:[[4,4,17,6],[5,8,3,7]], rows:[
+  // opens a way round on the far side first. The key that kept this way open then goes into the inner room and opens the small one outside,
+  // and back again. Before the exit the big gate has to be shut. Seven times in or out, 14 states, none without a way.
+  {name:'Tür zu', cloak:false, kind:[[10,3]], links:[[4,4,17,9],[5,11,3,10],[1,10,3,2]], rows:[
     '########            ',
     '#..*...#            ',
-    '#......##########   ',
-    '#.*..*.#5.5.5.5.#   ',
+    '#..F...##########   ',
+    '#.*....#5.5.5.5.#   ',
     '####GGGGGGGGGGGG####',
     '  ................  ',
-    '  ...      E   ..F. ',
-    '  .F.          ..S. ',
-    '  ...G.........kk.. '
+    '   .       .     .  ',
+    '   .  ...E ...   .  ',
+    '   .  .      .   .  ',
+    '. ... ........ ..F. ',
+    '*G.F.          ..S. ',
+    '. ...G.........kk.. '
   ]},
-  // From the front she sees you, from behind her cores are yours. Two guards walk in step: whoever passes the first
+  // From the front she sees you, from behind her cores are yours. The first guard turns far enough to light the way from
+  // the start (asked for: facing away she was no danger at all): half of the time one gets there unseen. Two guards walk in step: whoever passes the first
   // at the right moment comes at the wrong one for the second, so a pause in the corner between them is needed.
+  // From the corner it goes down to a key for the yellow gate before the exit. No danger there any more, on purpose (asked for).
   {name:'Von hinten', cloak:false, backs:[[1,1,'***'],[11,4,'***']], rows:[
-    ' .     .....    ',
-    '.7.    .....    ',
-    ' ...  .#...     ',
-    '  .......2......',
-    '  ...  ....3..E.',
-    ' .S.   ..B......',
-    ' ...   .....    '
+    ' .     .....     ',
+    '.4.    .....     ',
+    ' ...  .#...      ',
+    ' ........2...... ',
+    ' ....  ....3.... ',
+    ' .S.   ..B...... ',
+    ' ...   .....     ',
+    '        .        ',
+    '  ............   ',
+    ' ...F..B....k.   ',
+    ' .               ',
+    ' ..BBBBBBB...    ',
+    ' .............   ',
+    '        BBBBB.   ',
+    '        ......   ',
+    '        .BBBBB   ',
+    '        ......GE '
   ]},
   // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its
   // corridor, measured with real alarm. No cloak for the same reason as in the eighth, it could even get you stuck.
   {name:'Tür zu, die zweite', cloak:false, backs:[[4,12,'**k'],[16,14,'***']], rows:[
-    '     ######         ',
-    '     #*...#         ',
-    '     #..H.#         ',
-    '     #...*#######   ',
-    '     #0...#5.5.5#   ',
-    '     ##GGGGGGGGG##  ',
-    '  ................. ',
-    '.....1....       ...',
-    '.........F       .S.',
-    '......           .E.',
-    '......              ',
-    '......           .F.',
-    '....0...............',
-    '     #GGGGGGGGGGGG# ',
-    '     #7.7.7#1...1.# ',
-    '     #######......# ',
-    '           #......# ',
-    '           #......# ',
-    '           ######## '
+    '     ######             ',
+    '     #*...#             ',
+    '     #..H.#             ',
+    '     #...*#######       ',
+    '     #0...#5.5.5#       ',
+    '     ##GGGGGGGGG##      ',
+    '  .................     ',
+    '.....1....       ...    ',
+    '.........F       .S.    ',
+    '......           .....  ',
+    '......               .  ',
+    '......           .F. .  ',
+    '....0............... .  ',
+    '     #GGGGGGGGGGGG# ....',
+    '     #7.7.7#1...1.# BBB.',
+    '     #######......# BBB.',
+    '           #......# BBB.',
+    '           #......# BB..',
+    '           ######## ....',
+    '               E........',
+    '                 ...... '
   ]},
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
+  // The exit lies at the end of a calm hall.
   {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
-    '    .....    ####  ',
-    '   .......   #E..  ',
-    '  ..*.....   ###.  ',
-    '  ....B...   #...  ',
-    '  .0......   #...  ',
-    '  ........   4..H  ',
-    '  ...#....   #...  ',
-    '  ...###.#####...  ',
-    '  .S.......W.....  ',
-    '  ...############  ',
-    '  ....##5###5##### ',
-    '   ......B....B... ',
-    '    ...B.......B.. ',
-    '     ...B..H.B...* '
+    '    .....    ####      ',
+    '   .......   #.........',
+    '  ..*.....   ###. ..B..',
+    '  ....B...   #... .....',
+    '  .0......   #... .....',
+    '  ........   4..H .....',
+    '  ...#....   #... .....',
+    '  ...###.#####... ..BB.',
+    '  .S.......W..... .....',
+    '  ...############  ...B',
+    '  ....##5###5##### ...B',
+    '   ......B....B... ...B',
+    '    ...B.......B.. ..BB',
+    '     ...B..H.B...*  E  '
   ]},
   // Two drones from the start (Z), keys and cables cross over. The key that lets the hero out opens the shutter of three
   // guards too and locks the other one in behind them: with it open nobody passes the corridor, measured with real alarm.
@@ -252,13 +304,14 @@ export const missions = [
     '^..................',
     '.k..#####.#####....',
     '.F.##   #..#V.#... ',
-    '  ...#  #..G..#    ',
-    '   #5####          ',
-    ' ........          ',
-    ' .      .          ',
-    ' .      .          ',
-    ' .....S.L          ',
-    ' 7                 '
+    '  ...#  #..G .#    ',
+    '   #5####  . .  ...',
+    ' ........ .. .... .',
+    ' .      . .       .',
+    ' .      . .... ....',
+    ' .....S.L    . .   ',
+    ' 7           . .   ',
+    '             ...   '
   ]},
   // Two levers, held at once for six seconds. Always the same guard comes to look: it is kept busy elsewhere, then the other one comes.
   {name:'Blickkontakt', cloak:false, gaze:true,split:true,again:true,stare:[[2,6],[6,6]],kin:[[4,3],[2,6],[6,6],[8,7]],shaft:[8.3,9.3], rows:[
@@ -343,16 +396,23 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
   // A key that is locked in keeps working: the gate on the right hangs on the socket in the small room, so one key stays
   // there behind the closed door. Six times in or out, 15 states, none without a way.
   6:{name:'Zwei Schlüssel, drei Tore', cloak:false, links:[[10,2,2,1]], rows:[
-    ' ...  ...*#H...*',
-    ' .F.  ..k.#...B.',
-    ' ...  ....G..B.6',
-    ' ...  ....#...B.',
-    ' #G#  ##G##H...*',
-    '..... .....     ',
-    '.F.........F... ',
-    '...S....k.....E ',
-    ' ...............',
-    '  ...   ...     '
+    ' ...  ...*#H...*     ',
+    ' .F.  ..k.#...B.     ',
+    ' ...  ....G..B.6     ',
+    ' ...  ....#...B.     ',
+    ' #G#  ##G##H...*     ',
+    '..... .....          ',
+    '.F.........F... .... ',
+    '...S....k............',
+    ' ............... .BB.',
+    '  ...   ...      .BB.',
+    '                 0...',
+    '                 .BB.',
+    '                 .BB.',
+    '  E              ....',
+    ' ...               . ',
+    ' .....B...B...B..... ',
+    ' ...B...B...B...B... '
   ]},
   // Either gate open means eyes on the way to the exit. Both keys come out from the inside: everything shuts, and the exit
   // is inside. Four times in or out, none without a way.
@@ -365,8 +425,18 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '   .#######..#####    ',
     '   .##5.5###.##5.5##  ',
     '*k.GGGGGGG##GGGGGGG**.',
-    '.F.................*.E',
-    '....       .*.     ...'
+    '.F.................*..',
+    '....       .*.     ...',
+    '                    ..',
+    '   ...........     ...',
+    '   ...      ..........',
+    '   ..     0......B... ',
+    '   ..        ......   ',
+    '   ...                ',
+    '   ..               .E',
+    '   ..  BB   B  B    ..',
+    '   ...................',
+    '    ..... ........... '
   ]},
   // A lock: with one key only one door is open at a time, so the one outside changes the socket behind the one inside. The
   // second key gets one of them through, and has to come all the way back for the other. Eight times in or out, 90 states,

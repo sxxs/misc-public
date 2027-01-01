@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.36.3'
+const V='2.37.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -407,6 +407,9 @@ function lost(){
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
     if(g.taken.size===g.total){stuck.t=0;toast('Beide Drohnen müssen zum Ausgang.');return}
     if(given)return
+  }
+  if(number(level)===8&&g.taken.size===g.total){ // the guards are behind her, what the hints say is over
+    stuck.t=0;if(!g.plugged.size)toast('Vor dem grünen Tor ist ein gelbes. Es braucht den Schlüssel.');return
   }
   if(given>1)return
   store(key,given+1);stuck.t=0
@@ -1408,7 +1411,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}
+    beckon(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)
