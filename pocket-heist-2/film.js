@@ -12,11 +12,11 @@ export const films={
     [29.4,32.5,'Mein Akku ist leer. Hol drei gelbe Kerne.'],
     [32.6,35.36,'Dann durch das grüne Tor.']
   ]},
-  dach:{title:'Auf dem Dach',after:2,source:'film/dach.mp4?v=1',known:11,lines:[
+  dach:{title:'Auf dem Dach',after:2,source:'film/dach.mp4?v=2',known:11,lines:[
     [7.21,9.74,'Da oben ist Weltall. Da kannst du nicht fliegen.'],
     [10.37,13,'Drei Kerne in den Kasten. Dann ziehe ich dich hoch.']
   ]},
-  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=4',known:46,lines:[
+  film1:{title:'Film 1: Diebe',after:5,source:'film/diebe.mp4?v=5',known:46,lines:[
     [5.3,7.39,'Drei Felder voll. Ich hole dich ab.'],
     [13.13,14.81,'Halt. Erst wird gefeiert.'],
     [37.84,39.73,'Jemand hat unsere Kerne gestohlen.'],
@@ -31,7 +31,7 @@ export const films={
     [15.56,17.26,'Wer hat das Licht ausgemacht?'],
     [19.14,20.69,'Das war nur eine Störung.']
   ]},
-  r2:{title:'Logbuch: Kein Strom',card:'Vor ein paar Tagen',after:9,source:'film/logbuch2.mp4?v=1',known:19,lines:[
+  r2:{title:'Logbuch: Kein Strom',card:'Vor ein paar Tagen',after:9,source:'film/logbuch2.mp4?v=2',known:19,lines:[
     [1.04,3.98,'Logbuch. Das Schiff hat keinen Strom mehr.'],
     [4.88,6.79,'Ich habe zu viel gefeiert.'],
     [7.53,8.67,'Das streiche ich wieder.'],
@@ -89,7 +89,7 @@ export const films={
     [52.03,53.38,'Nur noch einer.']
   ]},
   r5:{title:'Unten',after:16,source:'film/logbuch5.mp4?v=2',known:30,lines:[]},
-  film4:{title:'Film 4: Das Fenster',after:17,source:'film/fenster.mp4?v=1',known:36,lines:[
+  film4:{title:'Film 4: Das Fenster',after:17,source:'film/fenster.mp4?v=2',known:36,lines:[
     [3.68,7.06,'Es reicht. Ich hole dich ab.\nDann fliegen wir weit weg.'],
     [8.68,11.51,'Ohne den Kern friert da unten\nbald alles ein.'],
     [12.39,14.62,'Gut, dass der Dieb nicht hier wohnt.'],
@@ -97,7 +97,7 @@ export const films={
     [40.33,43.09,'Nur noch einer, dann hole ich dich ab.']
   ]},
   // The credits belong to the last film: they follow it in the same picture until they were seen once.
-  film5:{title:'Film 5: Ruhe',after:19,then:'abspann',source:'film/ruhe.mp4?v=1',known:121,lines:[
+  film5:{title:'Film 5: Ruhe',after:19,then:'abspann',source:'film/ruhe.mp4?v=2',known:121,lines:[
     [36.85,39.78,'Nur noch einer, dann hole ich dich ab.'],
     [41.84,42.84,'Ruhe.'],
     [44.22,46.59,'Das hat noch nie jemand gesagt.'],
@@ -119,7 +119,7 @@ export const films={
     [126.88,128.8,'Einheit sechs.'],
     [129.12,130.96,'Einheit sieben.']
   ]},
-  abspann:{title:'Abspann',after:19,source:'film/abspann.mp4?v=2',known:120,lines:[
+  abspann:{title:'Abspann',after:19,source:'film/abspann.mp4?v=3',known:120,lines:[
     [29.1,30.9,'Das ist ein Druckfehler.'],
     [31.95,33.3,'Ich war sehr gut.'],
     [80.6,82.5,'Vera macht keine Fehler.'],
