@@ -439,7 +439,7 @@ async function hint(){ // two minutes of flying without anything new, over all t
     const {page,see,until,errors,picture}=await open(w,h,1),late=t=>page.evaluate(t=>{window.heist.stuck().t=t},t),said=()=>page.textContent('#toast .radio')
     await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(400);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'runs')
     await page.tap('[data-id=pause]');assert.match(await page.textContent('dialog [data-id=brief]'),/^Briefing nochmal/,'none yet');await page.tap('dialog .stack [data-id=close]')
-    await late(100);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>100&&t<110);assert(!await page.$('#toast .radio'));await page.waitForTimeout(700)
+    await late(100);await page.waitForTimeout(400);const t=await page.evaluate(()=>window.heist.stuck().t);assert(t>100&&t<110);assert(!await page.evaluate(()=>localStorage.getItem('heist2.tipp1')),'no hint before two minutes');await page.waitForTimeout(700)
     await page.evaluate(()=>window.heist.game().taken.add(9999));await page.waitForTimeout(300);assert(await page.evaluate(()=>window.heist.stuck().t<5),'something new sets it back');await page.evaluate(()=>window.heist.game().taken.delete(9999))
     await late(119.9);await page.evaluate(()=>{window.heist.game().alarm=5});await until(s=>s.tick>260,'a while')
     await page.waitForFunction(()=>/Vera:.*blaue/i.test(document.querySelector('#toast').textContent),null,{timeout:20000});await page.waitForTimeout(700);await picture('tipp'+w)
