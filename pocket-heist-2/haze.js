@@ -71,11 +71,11 @@ void main(){
     if(room.z>0.){
       vec2 o=abs(g-room.xy)-room.zw;
       float full=(1.-smoothstep(-1.5,.5,max(o.x,o.y)+(n-.5)*2.2))*smoothstep(-2.6,0.,length(g-known.xy)-known.z)*(1.-smoothstep(36.,96.,up+(n-.5)*50.))*smoothstep(-70.,0.,z);
-      if(full>.002){float c=bank_(g);d=mix(d,2.6+2.2*c,full);pale+=full*(.16+.3*c);hush=full;}
+      if(full>.002){float c=bank_(g);d=mix(d,2.6+2.2*c,full);pale+=full*(.05+.12*c);hush=full;}
     }
     d*=1.-.86*clear*exp(-up/60.);
     float s=beam(g,z);
-    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)*(1.-1.1*wind_*(1.-thin))+vec3(.26,.56,.64)*s*1.15*(1.-.8*hush)+vec3(.25,.42,.46)*pale;
+    vec3 lit=air*(.85+.5*n)*(1.-.3*hush)+glow*glow*3.1*exp(-up/46.)*(1.-1.1*wind_*(1.-thin))+vec3(.26,.56,.64)*s*1.15*(1.-.8*hush)+vec3(.25,.42,.46)*pale;
     float t=exp(-d*dense*stepz*.0132);
     col+=through*(1.-t)*lit;
     through*=t;

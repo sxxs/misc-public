@@ -1345,7 +1345,7 @@ function home(g){
   return of('E')[0]
 }
 let painted
-function arrow(a,b){ // painted by hand on a plate of the floor: too little paint, two strokes of the brush, a drip. It points into the fog, along x
+function arrow(a,b,[dx,dy]){ // painted by hand on a plate of the floor: too little paint, two strokes of the brush, a drip. It points into the fog
   if(!painted){
     const s=painted=sheet(204),x=s.getContext('2d'),rng=random(5);x.scale(2,2);x.translate(51,51);x.lineCap='round'
     const stroke=(p,wide)=>{
@@ -1363,7 +1363,7 @@ function arrow(a,b){ // painted by hand on a plate of the floor: too little pain
     x.globalCompositeOperation='destination-out';x.globalAlpha=1
     for(let i=0;i<70;i++){x.fillStyle='rgba(0,0,0,'+(.25+.5*rng())+')';x.beginPath();x.ellipse(rng()*92-46,rng()*92-46,.5+rng()*4.5,.4+rng()*1.2,rng()*3,0,tau);x.fill()}
   }
-  const [x,y]=iso(a,b);c.save();c.translate(x,y);c.transform(1,.5,-1,.5,0,0);c.scale(.6,.6);c.drawImage(painted,-49,-49,98,98);c.restore()
+  const [x,y]=iso(a,b);c.save();c.translate(x,y);c.transform(1,.5,-1,.5,0,0);c.scale(.6,.6);c.rotate(Math.atan2(dy,dx));c.drawImage(painted,-49,-49,98,98);c.restore()
 }
 const SOFT=2.6 // fields between dark and bright at the edge of the light that uncovers a room
 function veiled(x,[a,b],r,soft,k,box){ // only what lies within the circle around a field stays, a circle on the floor
@@ -1391,24 +1391,24 @@ function veiled(x,[a,b],r,soft,k,box){ // only what lies within the circle aroun
 // wischer, wischerx: an arm that polishes the plate beside it, in y or in x. Whoever flies over it blows dust on it: it lifts its pad, waits and begins again. patient: the one that has learned and makes room early.
 // board: an old board with flaps in a waiting hall. It rattles when she comes in at `hall` and shows arrows in all directions; only when she is nearly at `exit` all of them show the way. Never digits: they would look like the code.
 // gantry: [x, from, to]: a crane that carries the same container from the block at `from` to the scale at `to` (`waage`) and back, for ever (asked for).
-// veil: the way home that Vera does not see, and nobody else before she is there. hidden: its fields. at: where it begins. open: what has to have
-// happened before, near: how close she has to come then. door: what is pointed at as long as the exit cannot be, a plate with a badly painted
+// veil: the way home that Vera does not see, and nobody else before she is there. hidden: its fields, they do not count for the size the whole map is
+// shown at in the beginning (asked for: large maps became too small). open: what has to have happened before. door: the last field of the first part, dir: where it goes on, what is pointed at as long as the exit cannot be, a plate with a badly painted
 // green arrow (green is the exit). Nobody gets past it: as soon as she flies over it the camera may look into the second part too, and looks there for a moment. fog: middle and half size of the bank at the border. A room without danger only, and only
 // behind a narrow entrance: what one has to plan for is never hidden. Rules, way finding and replays know nothing of it.
 const across=(y,...xs)=>xs.map(x=>[x,y]),washing=[[5,15],[6,17],[11,15],[12,17]],bay=[[8,16],[9,16]]
 const wayside=[
-  [missions[1],{patient:[21,7],stands:{wischer:[[18,9],[21,0]],wischerx:[[21,7]],stapel:[[23,7],[21,8],[21,9],...[0,1,2,3,4,5,6,7,8].map(y=>[18,y]),...[2,3,4,5,6].map(y=>[21,y])]}}],
-  [missions[2],{veil:{hidden:p=>p.x>17,at:[17.5,2],open:g=>g.unlocked,near:.6,door:[17,2],fog:[19.3,6,1.8,6.5]},board:{exit:[23,0],hall:[18.5,2.5]},stands:{leer:[[18,0],[19,0],[21,0],[22,0]],tafel:[[20,0]],bank:[1,2,3,4,5,6,7,8,9,10,11].map(y=>[21,y])}}],
+  [missions[1],{veil:{hidden:p=>p.x>14,door:[14,0],dir:[1,0],fog:[17,5,1.9,5.5]},patient:[21,7],stands:{wischer:[[18,9],[21,0]],wischerx:[[21,7]],stapel:[[23,7],[21,8],[21,9],...[0,1,2,3,4,5,6,7,8].map(y=>[18,y]),...[2,3,4,5,6].map(y=>[21,y])]}}],
+  [missions[2],{veil:{hidden:p=>p.x>17,open:g=>g.unlocked,door:[17,2],dir:[1,0],fog:[19.3,6,1.8,6.5]},board:{exit:[23,0],hall:[18.5,2.5]},stands:{leer:[[18,0],[19,0],[21,0],[22,0]],tafel:[[20,0]],bank:[1,2,3,4,5,6,7,8,9,10,11].map(y=>[21,y])}}],
   ...[missions[3],harder[3]].map(m=>[m,{fuse:[20,12],stands:{schrank:across(19,18,17,16,15,14,13,12,11,10)}}]),
   [missions[4],{sparks:[[4,19],[[3,19],[4,20],[7,20],[10,20],[13,20]]],stands:{spule:[[3,19],...across(20,4,7,10,13)]}}],
-  ...[missions[5],harder[5]].map(m=>[m,{stands:{buerste:washing},rinse:bay}]),
-  [missions[6],{maze:[14,11,22,21],still:[[15,16],[19,18]],stands:{kreuz:[[15,12],[15,16],[17,13],[19,12],[19,18],[21,15]],gelaender:[[15,13],[15,14],[15,15],[15,18],[16,15],[17,11],[17,12],[17,15],[17,16],[17,17],[17,18],[17,19],[19,13],[19,14],[19,15],[19,16],[19,17],[19,20],[20,17],[21,11],[21,12],[21,13],[21,14],[21,17],[21,18],[21,19],[21,20]]}}],
-  [harder[6],{maze:[11,15,21,23],still:[[16,16],[14,20]],stands:{kreuz:[[20,16],[16,16],[19,18],[20,20],[14,20],[17,22]],gelaender:[[19,16],[18,16],[17,16],[14,16],[17,17],[21,18],[20,18],[17,18],[16,18],[15,18],[14,18],[13,18],[19,20],[18,20],[17,20],[16,20],[15,20],[12,20],[15,21],[21,22],[20,22],[19,22],[18,22],[15,22],[14,22],[13,22],[12,22]]}}],
+  ...[missions[5],harder[5]].map(m=>[m,{veil:{hidden:p=>p.x<2&&p.y>7||p.y>13,door:[0,7],dir:[0,1],fog:[-.9,11.8,1.6,3.6]},stands:{buerste:washing},rinse:bay}]),
+  [missions[6],{veil:{hidden:p=>p.y>13&&p.x>6||p.y>10&&p.x>13,door:[6,14],dir:[1,0],fog:[9.6,15.6,2.2,2.2]},maze:[14,11,22,21],still:[[15,16],[19,18]],stands:{kreuz:[[15,12],[15,16],[17,13],[19,12],[19,18],[21,15]],gelaender:[[15,13],[15,14],[15,15],[15,18],[16,15],[17,11],[17,12],[17,15],[17,16],[17,17],[17,18],[17,19],[19,13],[19,14],[19,15],[19,16],[19,17],[19,20],[20,17],[21,11],[21,12],[21,13],[21,14],[21,17],[21,18],[21,19],[21,20]]}}],
+  [harder[6],{veil:{hidden:p=>p.y>13,door:[18,13],dir:[0,1],fog:[17,16,6,1.8]},maze:[11,15,21,23],still:[[16,16],[14,20]],stands:{kreuz:[[20,16],[16,16],[19,18],[20,20],[14,20],[17,22]],gelaender:[[19,16],[18,16],[17,16],[14,16],[17,17],[21,18],[20,18],[17,18],[16,18],[15,18],[14,18],[13,18],[19,20],[18,20],[17,20],[16,20],[15,20],[12,20],[15,21],[21,22],[20,22],[19,22],[18,22],[15,22],[14,22],[13,22],[12,22]]}}],
   [missions[7],{bulks:[[13,8,'x'],[9,9,'y'],[6,8,'x']]}],
-  [missions[8],{sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]],stands:{schrauben:[[9,11],[10,13],[11,15]]}}],
+  [missions[8],{veil:{hidden:p=>p.y>9,door:[1,9],dir:[0,1],fog:[6.5,12,6.5,1.7]},sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]],stands:{schrauben:[[9,11],[10,13],[11,15]]}}],
   [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],...across(16,10,11,12,13),...across(17,10,11,12,13,15,16),[14,18],[16,19]],pile:[[12,16.6,40],[11,16.1,40],[11.5,16.6,78],[13,16.1,38]],cable:[18.4,17.6],rad:true,cans:[[6,18]]}],
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
-  [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
+  [missions[10],{veil:{hidden:p=>p.x>16||p.y<3&&p.x>13,door:[16,3],dir:[0,-1],fog:[19.2,3,2,5.5]},hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
 const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.cloth?['rohrtuch']:[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
@@ -2067,7 +2067,7 @@ export class View {
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
     const left=Math.min(...xs)-85,top=Math.min(...ys)-125
     this.bounds={left,top,w:Math.max(...xs)+85-left,h:Math.max(...ys)+112-top}
-    const veil=!edit&&props(g.level).veil
+    const own=!edit&&props(g.level).veil,veil=own&&{...own,at:[own.door[0]+own.dir[0]*.5,own.door[1]+own.dir[1]*.5]}
     this.area=this.bounds;this.veil=null;this.nod=null
     if(veil){ // two pictures of the floor, the second one is laid over the first as far as the light has come
       const all={...g.level,still:true},known={...all,rows:all.rows.map((r,y)=>[...r].map((t,x)=>veil.hidden({x,y})?' ':t).join(''))}
@@ -2098,7 +2098,7 @@ export class View {
     this.x=(W+side)/2-(left+w/2)*this.scale
     this.y=H/2+(this.edit&&!side?-65:W<=700?38:1)-(top+h/2)*this.scale
     if(!this.edit&&W>700){ // nobody and nothing one needs may lie under the words at the top left: aside first, then smaller
-      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>this.game.beeps||this.game.core||'SZWk*FLAENOVh^'.includes(p.t)).map(p=>iso(p.x,p.y))
+      const {right:r,bottom:b}=this.words,want=this.game.objects.filter(p=>!this.hides(p.x,p.y)&&(this.game.beeps||this.game.core||'SZWk*FLAENOVh^'.includes(p.t))).map(p=>iso(p.x,p.y));if(this.veil)want.push(iso(...this.veil.door))
       const under=()=>want.some(p=>p[0]*this.scale+this.x<r+34*this.scale&&p[1]*this.scale+this.y<b+70*this.scale)
       for(let i=0;i<48&&under();i++){
         this.scale=this.base*(1-.02*(i>>2))
@@ -2115,10 +2115,10 @@ export class View {
   shown(p){const d=this.veil?.door;return p&&this.hides(p.x,p.y)?{...p,x:d[0],y:d[1]}:p}
   seen(p){const q=this.veil;return !q||!q.hidden(p)?1:clamp((q.r-Math.hypot(p.x-q.at[0],p.y-q.at[1]))/SOFT,0,1)}
   unveil(g,dt){
-    const q=this.veil,near=Math.hypot(g.player.x-q.at[0],g.player.y-q.at[1])
-    if(!q.r&&!(q.open(g)&&near<q.near)&&!this.glory)return
+    const q=this.veil,p=g.player,there=Math.hypot(p.x-q.at[0],p.y-q.at[1])<.6||q.hidden(p)
+    if(!q.r&&!(there&&(!q.open||q.open(g)))&&!this.glory)return
     if(!q.r)this.found?.()
-    q.r+=dt*(2.5+Math.min(5,q.r*1.5))
+    q.r+=dt*(2.5+Math.min(Math.max(5,q.far/3),q.r*1.5))
     this.nod??={t:0,to:iso(q.fog[0]-q.at[0]+1,(q.fog[1]-q.at[1])*.5)}
     const k=Math.min(1,q.r/q.far),e=k*k*(3-2*k),{from:a}=q,b=this.area,mix=n=>a[n]+(b[n]-a[n])*e
     this.bounds=k<1?{left:mix('left'),top:mix('top'),w:mix('w'),h:mix('h')}:b
@@ -2285,8 +2285,9 @@ export class View {
     if(this.veil&&!this.edit)this.unveil(g,dt)
     const objects=this.veil?g.objects.filter(p=>this.seen(p)>0):g.objects
     c.drawImage(this.floor,...(a=>[a.left,a.top,a.w,a.h])(this.area));if(this.veil?.r)this.uncover()
-    if(this.props.veil&&!this.edit)arrow(...this.props.veil.door)
-    wires(g,t,this.tell);if(goal(g.level)==='levers')lines(g,t)
+    if(this.props.veil&&!this.edit)arrow(...this.props.veil.door,this.props.veil.dir)
+    if(this.veil){c.save();c.beginPath();for(const p of objects){const [x,y]=iso(p.x,p.y);c.moveTo(x-61,y);c.lineTo(x,y-31);c.lineTo(x+61,y);c.lineTo(x,y+31);c.closePath()}c.clip()} // a cable ends where the fog begins
+    wires(g,t,this.tell);if(this.veil)c.restore();if(goal(g.level)==='levers')lines(g,t)
     if(this.props.shop){ // warm light falls out of the pane
       const [x,y]=iso(this.props.shop[0]-.25,this.props.shop[1]+.65),k=this.lamp??1
       if(k>0){glow(x,y,150,72,'#ffab55',.42*k);glow(x+24,y-12,86,30,'#ffcf90',.35*k)}
@@ -2302,9 +2303,9 @@ export class View {
       c.fillStyle=f;c.fillRect(left-3000,top-3000,w+6000,h+6000)
     }
     if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
-    if(this.props.sweeper&&!this.edit)sweep(g,this.props.sweeper,this.loose.sweeper,t,dt)
+    if(this.props.sweeper&&!this.edit&&!this.hides(...this.props.sweeper[0]))sweep(g,this.props.sweeper,this.loose.sweeper,t,dt)
     if(this.props.lamps&&!this.edit)lamps(g,this.props.lamps,this.loose.lamps,t)
-    if(this.props.rinse&&!this.edit)rinsing(g,this.loose.rinse,this.props.rinse,t)
+    if(this.props.rinse&&!this.edit&&!this.hides(...this.props.rinse[0]))rinsing(g,this.loose.rinse,this.props.rinse,t)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of objects){
@@ -2351,7 +2352,7 @@ export class View {
       if(this.props.hook&&journey(g,this.props.hook,this.loose.hook,t,dt))items.push({t:'hook',x:this.loose.hook.x,y:this.loose.hook.y+.6})
       if(this.props.gantry){
         const q=this.props.gantry,s=this.loose.gantry;gantry(g,q,s,t,dt);if(s.slam){s.slam=false;this.slammed={x:q[0],y:q[2]}}
-        items.push({t:'rails',x:0,y:0},{t:'leg',x:q[0]-2,y:s.y+.45},{t:'load',x:q[0],y:s.y+.05},{t:'span',x:q[0]+2,y:s.y+.45})
+        items.push({t:'rails',x:this.veil?q[0]:0,y:this.veil?q[1]:0},{t:'leg',x:q[0]-2,y:s.y+.45},{t:'load',x:q[0],y:s.y+.05},{t:'span',x:q[0]+2,y:s.y+.45})
       }
     }
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
@@ -2367,10 +2368,10 @@ export class View {
     const show=[iso(g.player.x,g.player.y),...this.props.hat?[iso(this.loose.hat.at.x,this.loose.hat.at.y)]:[],...g.empty&&!g.awake&&!this.edit?[iso(g.empty.x,g.empty.y)]:[],...o?[iso(o.x,o.y)]:[],...tired.map(b=>iso(b.cx,b.cy))]
     if(this.props.shop){this.work(dt);this.lamp=workshop(this.props.shop,this.shop.s,t)} // behind everything that can be flown past
     for(const p of items){
-      const [x,y]=iso(p.x,p.y),faint=this.veil?this.seen(p):1,main=c
+      const [x,y]=iso(p.x,p.y),faint=this.veil?this.seen(p):1,main=c,size=this.props.gantry?900:360
       if(faint<1){ // it comes out of the dark: drawn aside first, because what it is made of sets its own transparency
-        const l=this.aside??=sheet(1),n=Math.ceil(360*this.scale*this.dpr);if(l.width!==n)l.width=l.height=n
-        c=l.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,n,n);c.scale(n/360,n/360);c.translate(180-x,240-y)
+        const l=this.aside??=sheet(1),n=Math.ceil(size*this.scale*this.dpr);if(l.width!==n)l.width=l.height=n
+        c=l.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,n,n);c.scale(n/size,n/size);c.translate(size/2-x,size*2/3-y)
       }
       if(p.t==='*'){
         if(!g.taken.has(p.y*32+p.x))core(x,y,t)
@@ -2427,7 +2428,7 @@ export class View {
         c.globalAlpha=1
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
-      if(faint<1){c=main;c.globalAlpha=faint;c.drawImage(this.aside,x-180,y-240,360,360);c.globalAlpha=1}
+      if(faint<1){c=main;c.globalAlpha=faint;c.drawImage(this.aside,x-size/2,y-size*2/3,size,size);c.globalAlpha=1}
     }
     if(this.props.sparks&&!this.edit)leaping(g,this.props.sparks,t)
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
