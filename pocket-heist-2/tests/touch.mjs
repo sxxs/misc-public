@@ -809,6 +809,7 @@ async function settings(){ // everything on one screen, kept, silent with two ta
     await drag('musik',30);await drag('klang',100);assert.equal(await kept('sound'),true,'moving a slider turns the sound on')
     const hears=()=>page.evaluate(()=>{window.heard=0;setInterval(()=>{if(window.heist().voice>.02)window.heard++},30)});await hears()
     await drag('vera',50);await page.waitForFunction(()=>window.heard>3,null,{timeout:9000})
+    for(const [word,choice] of [['alle','alle'],['wenige','wenige'],['automatisch','auto']]){await page.tap('[data-id=effekte]');assert((await page.textContent('[data-id=effekte]')).includes(word));assert.equal(await kept('effekte'),choice)}
     let v=await kept('laut');assert(Math.abs(v.musik-30)<6&&Math.abs(v.vera-50)<6&&v.klang>94,JSON.stringify(v))
     await page.tap('dialog .close');assert(await page.isVisible('#title [data-id=go]'),'back on the first screen')
     await page.reload();await page.waitForSelector('#title h1');if(await page.$('#title.asleep'))await page.tap('[data-id=wake]')
@@ -931,8 +932,8 @@ async function post(){ // the longest part: WIDTH=390 or 1180 runs one half, so 
     // From one trial level to the next without typing an address.
     await page.goto(address+'?probe=3&test');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=probe-3]');await wait(300)
     assert.match(await page.textContent('h1'),/Rohrpost/);assert.match(page.url(),/probe=4/);await page.tap('[data-id=probe-4]');await wait(300);assert.match(await page.textContent('h1'),/Blickkontakt/)
-    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17,18]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
-    assert.equal(await page.locator('[data-id=probe-19]').count(),0);for(const k of [17,16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
+    for(const k of [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]){await page.tap('[data-id=probe-'+k+']');await wait(300);assert.match(page.url(),new RegExp('probe='+(k+1)+'\\b'))}
+    assert.equal(await page.locator('[data-id=probe-21]').count(),0);for(const k of [19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4]){await page.tap('[data-id=probe-'+k+']');await wait(300)}const {height:h}=await page.locator('[data-id=probe-3]').boundingBox();assert(h>=44)
     // An opening is tapped at its bowl on the wall (90 above the floor) or at the round hole.
     await start(4);const left='0,3,83',right='17,2,83',hole='0,3,24'
     await go(['S 2,3','S 1,1','Z 2,5','Z '+left,'S 10,6','Z 1,1','Z '+hole]);await ready(()=>window.heist.game().noise,'it rattles '+JSON.stringify(await game(()=>[window.heist.game().log,window.heist.game().post,window.heist.game().keys,window.heist.game().other.keys,[...window.heist.game().plugged]])),8);await picture('post-klappert-'+n)
@@ -996,6 +997,24 @@ async function late(){ // missions 14 to 18: seen as a whole, telephone, hints, 
     assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth}),'fits')
     assert.deepEqual(errors,[]);await page.context().close()
   }}))
+}
+// The first bonus level: the light fails soon after the start, stays away and comes back with the success. A coarse picture shows the same fields.
+async function dark(){
+  const {page,until,errors,picture}=await open(844,390,20),game=(f,a)=>page.evaluate(f,a),black=()=>game(()=>window.heist.view.night?.k1||0)
+  await page.goto(address+'?test&zugabe');await page.waitForSelector('dialog [data-id=zug-0]');await page.tap('dialog [data-id=zug-0]');await page.waitForTimeout(400);assert.equal(await black(),0)
+  await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');assert.equal(await black(),0,'light while Vera talks');await page.tap('[data-id=skip]')
+  await until(s=>s.tick>170,'flies');assert.equal(await black(),1,'the light has failed');await picture('dunkel')
+  const [n,other]=await game(async()=>{
+    const {Night,shining}=await import('./dunkel.js'),{solid}=await import('./engine.js'),g=window.heist.game(),v=window.heist.view,c=document.createElement('canvas').getContext('2d'),free=g.objects.filter(o=>!solid(g,o.x,o.y))
+    const A=new Night(g,v.bounds),B=new Night(g,v.bounds),at=(q,o)=>{const d=q.dark,s=v.screen(o),k=d.width/v.width,x=Math.round(s[0]*k),y=Math.round(s[1]*k);return x<0||y<0||x>=d.width||y>=d.height?null:d.getContext('2d').getImageData(x,y,1,1).data[3]/255}
+    let n=0,other=0
+    for(const s of free.filter((_,i)=>i%4===0)){const heads=[[{x:s.x,y:s.y,t:'S'},0]];A.draw(c,v,heads,shining(g),0,null,false);B.draw(c,v,heads,shining(g),0,null,true);for(const o of free){const a=at(A,o),b=at(B,o);if(a===null)continue;n++;if(Math.abs(a-b)>.15)other++}}
+    return [n,other]
+  })
+  assert(n>300&&other<n*.04,'both pictures show the same: '+other+' of '+n)
+  await game(()=>window.heist.win());await until(s=>s.glory>1.2,'success');assert.equal(await black(),0,'the light is back')
+  await page.goto(address+'?test&probe=19');await page.waitForFunction(()=>window.heist);await page.tap('[data-id=start]');await until(s=>s.tick>170,'flies');assert.equal(await black(),0,'no other level')
+  assert.deepEqual(errors,[]);await page.context().close();console.log('dark ok')
 }
 async function encore(){ // after the last mission: maps that were cut out of the game, the first one open, all of them by the address, with her words, a hint and a mark of their own
   await Promise.all([[1024,768],[375,667],[844,390]].map(async([w,h])=>{
@@ -1143,5 +1162,5 @@ async function talks(){ // key 0 goes on with the story, and gold shows what is 
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('talks ok')
 }
-await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

@@ -50,17 +50,22 @@ export class Editor{
     l.rows[y]=l.rows[y].slice(0,x)+t+l.rows[y].slice(x+1)
     if(!isGuard(t))this.load(x,y)
     if('OI=^VhY'.includes(old)&&old!==' '&&t!==old||l.porch||l.gate)plain(l)
+    this.dock()
     for(const k of ['kin','kind','stare'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
-    if(t!==old&&'FGMU'.includes(old))this.wire(c=>{
+    if(t!==old&&'FGMUTJ'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
       if(c[0]!==x||c[1]!==y)return c
-      const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)==='G') // the rest of the gate keeps its cable
+      const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)===old) // the rest of the gate keeps its cable
       return next&&[...next,c[2],c[3]]
     })
   }
   wire(change){ // the cables of the level, one by one; without a result a cable is gone
     const l=this.level,links=(l.links||[]).map(change).filter(Boolean)
     if(links.length)l.links=links;else delete l.links
+  }
+  dock(docks=this.level.docks){ // which guard charges where: gone with the guard or its place
+    const l=this.level,left=(docks||[]).filter(([a,b,c,d])=>isGuard(at(l,a,b))&&at(l,c,d)==='J')
+    if(left.length)l.docks=left;else delete l.docks
   }
   load(x,y,back){ // the cores in the back of the guard there, none without `back`
     const l=this.level,rest=(l.backs||[]).filter(b=>b[0]!==x||b[1]!==y)
@@ -70,7 +75,7 @@ export class Editor{
   shift(from,to){
     const l=this.level
     if(!to||!l.rows[to.y]?.[to.x]||from.x===to.x&&from.y===to.y)return false
-    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links,here=p=>b=>b[0]===p.x&&b[1]===p.y,kind=l.kind?.some(here(from))
+    const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links,docks=l.docks,here=p=>b=>b[0]===p.x&&b[1]===p.y,kind=l.kind?.some(here(from))
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
     if(l.gate&&l.gate[0]===from.x&&l.gate[1]===from.y)l.gate=[to.x,to.y]
@@ -78,10 +83,11 @@ export class Editor{
     this.load(to.x,to.y,back)
     const kinds=(l.kind||[]).filter(b=>!here(to)(b));if(kind)kinds.push([to.x,to.y])
     if(kinds.length)l.kind=kinds;else delete l.kind
+    const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
+    this.dock(docks?.map(([a,b,c,d])=>[...moved(a,b),...moved(c,d)]))
     if(links){ // a cable goes along with its socket or gate
-      const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
       this.level.links=links
-      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return at(this.level,d[0],d[1])==='G'&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
+      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return 'GTJ'.includes(at(this.level,d[0],d[1]))&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
     }
     this.marked=to
     return true
@@ -152,9 +158,10 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','docks','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
+    if(this.level.docks)this.level.docks=this.level.docks.filter(c=>c[0]<w&&c[1]<h&&c[2]<w&&c[3]<h)
     if(this.level.links){this.level.links=this.level.links.filter(c=>cabled(this.level,c));if(!this.level.links.length)delete this.level.links}
   }
 }

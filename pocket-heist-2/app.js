@@ -16,10 +16,12 @@ import proben from './proben.js'
 import zugabe,{OUT} from './zugabe.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
+import {Takt,STEPS} from './takt.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
+import {failing,FAILS} from './dunkel.js'
 
-const V='2.44.0'
+const V='2.49.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -35,7 +37,7 @@ const lateOne=new URLSearchParams(location.search).get('mission') // 19 and 20 c
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>trying?proben.findIndex(p=>p.level===level):-1
 let trying=!!wished // the same maps come again after the last mission, there they count
 const bonus=()=>trying?-1:zugabe.findIndex(z=>z.level===level)
-const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
+const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|senden|effekte|takt)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -46,6 +48,13 @@ const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, 
 const thing={bolt:'Riegel',levers:'Riegel',gate:'Tor'} // what the first line speaks about, otherwise the big core
 let tour=0,porch=null // until when the camera shows the goal at the first start; the level whose first room is done
 const view=new View(canvas,$('#air'),$('#back'))
+const today=()=>Math.floor(Date.now()/864e5),takt=new Takt(read('effekte','auto'),read('takt',null),today())
+view.effects(STEPS[takt.step])
+const gauge=/[?&]takt\b/.test(location.search)&&document.body.appendChild(Object.assign(document.createElement('output'),{id:'takt'})) // for trying on real devices: what was measured
+function watch(ms,what){
+  if(takt.tick(ms,what,today())){view.effects(STEPS[takt.step]);store('takt',takt.kept)}
+  if(gauge&&!(gauge.n=(gauge.n||0)+1&15))gauge.textContent=(takt.median?'Bild '+takt.median.toFixed(1)+' ms':'misst …')+' · Gerät '+takt.rhythm.toFixed(1)+' ms · Stufe '+takt.step+' von '+(STEPS.length-1)
+}
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
 let hold=null,deaf=0 // the moment of being caught, and until when no tap reaches a button afterwards
@@ -336,6 +345,7 @@ const sending=()=>read('senden',true)!==false
 function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,'stelle')}
 const beta=()=>where()?'<div class="beta"><b>BETAVERSION</b><span>'+(sending()?'Spielverläufe werden anonym ausgewertet.':'Du sendest keine Spielverläufe.')+'</span> <a href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">Datenschutzinformation</a></div>':''
 function setup(next,mission=level,brief=false){
+  takt.pause() // loading it is no stutter
   flown()
   welcome(false)
   between?.stop();between=null
@@ -367,7 +377,7 @@ function setup(next,mission=level,brief=false){
   const run=next==='play'||next==='replay'
   if(next!=='play')porch=porch===mission&&next!=='preview'?porch:null
   else if(porch===level)action(g,'past',1) // whoever has done the first room goes on behind it, until the level is begun anew
-  if(goal(level)||fresh(level)||level.gaze)loadMore()
+  if(goal(level)||fresh(level)||level.gaze||failing(level))loadMore()
   tour=0;before=ajar();glimpses=0
   view.load(g,next==='edit',run&&same) // the camera flies on from where it is
   if(brief)queue.push(brief===true?()=>start():brief)
@@ -884,7 +894,7 @@ function finish(){
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>'+(g.struck&&g.cables.has(Math.round(g.struck.y)*32+Math.round(g.struck.x))?'Der Boden stand unter Strom. Sieh nach, was ihn einschaltet.':'Überquere das Impulsfeld, solange es grau ist.')+'</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+
@@ -905,6 +915,8 @@ const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
 let paused=false,came=null,quiet=0
 const ton=(id,cls)=>btn(id,audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten',cls)
 const tell=()=>btn('senden','share-2','Spielverläufe anonym senden','Spielverläufe senden: '+(sending()?'an':'aus'),'clean small')
+const amount={auto:'automatisch',alle:'alle',wenige:'wenige'}
+const effects=()=>btn('effekte','wind','Effekte: automatisch, alle oder wenige','Effekte: '+amount[takt.choice]+(takt.choice==='auto'&&takt.step?' (reduziert)':''),'clean small')
 function settings(again=false){
   if(!again)came=modal==='pause'?()=>pause(paused):null
   hush();fetchVoice('0a')
@@ -912,7 +924,7 @@ function settings(again=false){
   const tile=(id,k,name,text,on)=>'<button data-id="'+id+'" class="pick" role="radio" aria-checked="'+on+'">'+icon(k)+'<b>'+name+'</b><small>'+text+'</small></button>'
   show('settings','Einstellungen','<div class="wishes"><div>'+slider('musik','Musik')+slider('vera','Vera')+slider('klang','Geräusche')+ton('sound')+'</div>'+
     '<div>'+
-    '<div class="aside">'+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
+    '<div class="aside">'+effects()+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
 }
 function hearing(yes){ // sound on or off
   enable(yes);store('sound',yes)
@@ -963,7 +975,8 @@ document.addEventListener('click',async e=>{
     case 'sound':case 'mute':hearing(!audioEnabled());if(id==='mute')pause(paused);break
     case 'settings':settings();break
     case 'senden':store('senden',!sending());$('dialog [data-id=senden]').outerHTML=tell();if($('#title .beta'))$('#title .beta').outerHTML=beta();break
-    case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);settings(true);break
+    case 'effekte':takt.choice={auto:'alle',alle:'wenige',wenige:'auto'}[takt.choice];takt.pause();store('effekte',takt.choice);view.effects(STEPS[takt.step]);$('dialog [data-id=effekte]').outerHTML=effects();break
+    case 'usual':Object.assign(takt,{choice:'auto',auto:0,done:false,before:0});store('effekte','auto');store('takt',takt.kept);view.effects(STEPS[0]);Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);settings(true);break
     case 'full':
       if(phone){
         install()
@@ -1328,10 +1341,12 @@ function update(){
   else if(!g.path.length&&(!push.length||holding()))walk()
   const cloaked=g.cloak
   step(g)
+  if(failing(level)&&g.tick===FAILS){sound('versiegen');sound('sinken',{volume:.9,rate:.7})}
+  if(failing(level)&&g.tick===FAILS+46)sound('klack',{rate:.7})
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
-  if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
+  if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&!b.dock?.lid&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
     store('ruecken',true);toast('Der Rücken dieser Wache ist offen. Komm von hinten.')
   }
@@ -1349,9 +1364,9 @@ function update(){
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
-    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
+    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt.'+hangs(' offen.')+(feeds('T')?' Der Boden steht unter Strom.':'')+(loads()?loads().filter(k=>g.plugged.has(k)).length>1?' Die Wachen laden schon.':' Die Wachen fliegen zur Ladestation.':''))
     if(event==='pull')shutAt=g.tick
-    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
+    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen.'+hangs(' zu.')+(feeds('T')?' Der Strom im Boden ist aus.':'')+(loads()?loads().some(k=>g.plugged.has(k))?' Die Wachen laden weiter.':' Die Wachen fliegen zurück auf ihren Posten.':''))
     if(event==='calling')toast('Der Köder ruft noch.')
     if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
@@ -1394,10 +1409,12 @@ function glazed(){
   if(now&&!whole()&&looks++<1&&mode==='play'){tour=time+2.2;view.look({x:12,y:1.5},view.natural*.9)}
 }
 const feeds=t=>[...g.cables].some(([a,k])=>k===Math.round(g.player.y)*32+Math.round(g.player.x)&&at(level,a%32,a>>5)===t)
+const loads=()=>{const k=Math.round(g.player.y)*32+Math.round(g.player.x),l=(level.links||[]).filter(c=>at(level,c[0],c[1])==='J'),mine=l.find(c=>c[3]*32+c[2]===k);return mine&&l.filter(c=>c[0]===mine[0]&&c[1]===mine[1]).map(c=>c[3]*32+c[2])} // all sockets of the charging points that hang on the one she stands on
+const hangs=what=>feeds('I')?' Klappe'+what:feeds('G')?(several()?' Gelbe Tore':' Gelbes Tor')+what:'' // what the socket she stands on moves
 let shutAt=-999 // when a flap was shut last
 let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
-  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
+  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&!'TJ'.includes(at(level,c[0]%32,c[0]>>5))).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
 const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',door:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
@@ -1405,7 +1422,8 @@ function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
   else if(event==='drain')sound('schalter',{rate:1.3,volume:.8})
-  else if(event==='plug'){sound('schalter');sound('tor')}
+  else if(event==='plug'){sound('schalter');if(!loads()||feeds('G'))sound('tor');if(feeds('T')||loads())sound('laden')}
+  else if(event==='dock'||event==='undock')sound(event==='dock'?'drehen':'standby',{volume:.5})
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
@@ -1467,15 +1485,17 @@ function ambience(running,dt){
     nearFan=n.volume>.28
     draught(q?.08+.5*n.volume:0,from?heard(from.from,99).pan:n.pan) // from the side where the fan is
   }else draught(0,0)
-  const near=g.guards.filter(b=>!b.asleep&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
+  const near=g.guards.filter(b=>!b.asleep&&!(b.dock?.lid>.5)&&!tracked(b)),rolls=g.guards.filter(b=>!b.asleep&&tracked(b)&&rolling(b)) // whoever turns its head stands still
   const loud=l=>l.map(b=>heard({x:b.cx,y:b.cy},6.5)).sort((a,b)=>b.volume-a.volume)
   const busy=!!g.noise||nearFan
   machines(running,pace,loud(near),loud(rolls),busy,running&&g.guards.some(b=>b.tie)&&!g.alarm)
   if(running&&!busy)creak()
 }
+const run=()=>mode==='play'||mode==='replay'
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
-  last=now
+  const ms=now-last;last=now
+  if(!movie)watch(ms,modal?'idle':briefing||between||mode==='preview'?'brief':'play')
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
@@ -1512,9 +1532,10 @@ function frame(now){
       while(acc>=1&&!modal&&!hold&&!glory){update();acc--} // on a slow device the cheering must not be skipped
       if(!modal&&Math.floor(g.tick/6)!==g.shown){g.shown=Math.floor(g.tick/6);status()}
     }
+    view.dark=run()&&failing(level)
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
+    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.failed){view.failed=false;if(running)creak(true)}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)

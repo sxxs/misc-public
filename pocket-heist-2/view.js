@@ -1,6 +1,9 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed,misted,frozen,shared} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen,shared} from './engine.js'
 import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
+import {shine,sides} from './licht.js'
+import {shaft as deep} from './schacht.js'
+import {Night,shining} from './dunkel.js'
 
 const images={}
 const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
@@ -448,6 +451,7 @@ function puddles(g,{left,top,w,h},list,lights){
   c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
 }
 function vision(g,p,hold){ // hold: this one has just caught somebody
+  p=napping(g,p)
   const last=p.asleep?1-(g.tick-p.asleep)/20:1 // the cone dies away with the red light
   if(last<=0)return
   if(tied(g,p))return gaze(g,p)
@@ -552,7 +556,7 @@ function lane(g){ // the shortest way over the floor, fields only
   if(lanes.has(g.level))return lanes.get(g.level)
   const out=[],done=new Set(),sockets=marks(g)
   for(const p of g.objects){
-    if(!'GI'.includes(p.t)||done.has(p.y*32+p.x))continue
+    if(!'GITJ'.includes(p.t)||p.t==='T'&&!g.cables.has(p.y*32+p.x)||done.has(p.y*32+p.x))continue
     const gate=[p]
     for(const a of gate)for(const b of g.objects)if(b.t===p.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&!gate.includes(b))gate.push(b)
     for(const a of gate)done.add(a.y*32+a.x)
@@ -657,15 +661,26 @@ function pad(g,p,x,y,time){
     }
   }
   if(p.t==='T'){
-    const n=trap(g,p),hot=n<88
-    const color=hot?red:n>176?gold:'#74949f'
-    diamond(x,y,52,'#17262b');led('d',x,y,51,color,seed,time,hot?1.2:.8)
+    const n=trap(g,p),hot=n<88,off=dead(g,p) // off: no current at all, no light in it
+    const color=off?'#3d4c52':hot?red:n>176?gold:'#74949f'
+    diamond(x,y,52,'#17262b');if(off)path([[x,y-25.5],[x+51,y],[x,y+25.5],[x-51,y]]),stroke('#2c3a40',3);else led('d',x,y,51,color,seed,time,hot?1.2:.8)
     for(let i=-2;i<=2;i++){
       const a=i*10
       line([[x+a-23,y+(a+23)/2],[x+a+23,y+(a-23)/2]],color,hot?3:1.6)
       if(hot)flare(x+a-23,y+(a+23)/2,red,.41)
     }
-    glow(x,y,82,42,color,hot?.6:.15)
+    if(!off)glow(x,y,82,42,color,hot?.6:.15)
+    if(g.since&&g.cables.has(key)){ // the middle of it carries the sign of its socket, like a gate
+      const from=g.cables.get(key),all=marks(g),mine=[...g.cables].filter(([k,f])=>f===from&&at(g.level,k%32,k>>5)==='T').map(([k])=>k).sort((a,b)=>a-b)
+      if(all.length>1&&mine[mine.length>>1]===key)sign(x,y+20,all.indexOf(from),!off,8)
+    }
+  }
+  if(p.t==='J'){ // a charging point: a plate with two contacts, and the signs of the sockets that feed it
+    const from=sources(g,key),on=from.some(k=>g.plugged.has(k)),all=marks(g)
+    diamond(x,y,50,'#141d22');path([[x,y-25],[x+50,y],[x,y+25],[x-50,y]]);stroke(on?'#8a7426':'#3c4a50',3)
+    oval(x,y,33,16.5,'#0a1114',on?yellow:'#5d6c70',3);for(const s of [-1,1])rect(x+s*11-3,y-4+s*3,6,8,on?'#fff3b8':'#8fa0a6')
+    if(on){led('o',x,y,40,yellow,seed,time,.8+.2*sin(time*2.2));glow(x,y,95,48,yellow,.35)}
+    if(all.length>1)from.forEach((k,i)=>sign(x-34+i*28,y+32+i*14,all.indexOf(k),g.plugged.has(k),7.5))
   }
   if('AN'.includes(p.t)){
     const col=p.t==='N'?violet:g.switches.has(key)?green:'#48acff'
@@ -778,7 +793,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       rect(x-28,h-13,56,5,'#0d161c')
       rect(x-28,h-13,Math.min(56,g.alarm*56/limit(g)),5,red)
     }
-  }else if(p.asleep)sleeper(g,p,x,y,time)
+  }else if(p.asleep||p.dock?.lid>0)sleeper(g,napping(g,p),x,y,time)
   else{
     const warm=p.cold?thawed(g,p):0;if(p.cold&&warm<.5)x+=1.3*sin(time*47+p.x)*(.55+.45*sin(time*2.3+p.y))
     const all=box?48:16,i=Math.round((p.angle-Math.PI*.25)*all/tau),n=(i%all+all)%all
@@ -943,6 +958,13 @@ function small(x,y,kind,w=1,k=1){
 }
 // Without power. An old guard stops where it is and sinks down. The second kind: the red light goes out, it turns round, two
 // bright lights look about and fall shut. From then on it breathes.
+// A guard that charges shuts its eyes too, but it keeps its cores and stays as it stands.
+const naps=new WeakMap()
+function napping(g,p){
+  const m=p.dock;if(!m||p.asleep||!m.lid){if(m)naps.delete(p);return p}
+  const on=naps.get(p)||{from:g.tick,lid:0};if(m.lid>=on.lid)on.lid=m.lid;else on.up=true;naps.set(p,on)
+  return {...p,nap:true,asleep:on.up?g.tick-60*.5*m.lid:on.from}
+}
 function dozing(g,p,time){
   const s=(g.tick-p.asleep)/60,which=sort(p)
   if(which!=='modul'){
@@ -951,7 +973,7 @@ function dozing(g,p,time){
   }
   const from=p.angle-Math.PI/4,wrap=v=>Math.atan2(sin(v),cos(v))
   const back=wrap((p.from??p.angle)-Math.PI/4),to=Math.abs(back)<1.1?(back>0?-.79:.79):back>0?.79:-.79 // to the side of the thief, or past it when it would cover the face
-  const a=Math.round((from+wrap(to-from)*soft(since(s,.75,.65)))*16/tau)*tau/16
+  const a=Math.round((from+(p.nap?0:wrap(to-from)*soft(since(s,.75,.65))))*16/tau)*tau/16
   const down=soft(since(s,3.7,.9)),breath=sin(time*1.5+p.cx*2)*down,[x,y]=iso(p.cx,p.cy)
   return {s,a,x,z:y-15+(sin(time*2.4+p.cx)*3.2)*(1-down)+9*down-1.3*breath}
 }
@@ -959,11 +981,11 @@ function sleeper(g,p,x,y,time){
   const pose=dozing(g,p,time),{s,a,z}=pose,which=sort(p),i=(Math.round(a*16/tau)%16+16)%16
   const on=s<.34||s>.42&&s<.5,[u,v]=lens(p,x,z,a) // the red light flickers once more
   if(on)glow(x,y-3,55,31,red,.4)
-  if(p.back&&cos(a)>.05)rear(x,z,a,'',time)
+  if(p.back&&cos(a)>.05)rear(x,z,a,p.nap?p.back:'',time)
   const off=p.back&&i>2&&i<14?'modulleer':which==='modul'?'modulaus':which+'aus',lit=p.back&&i>2&&i<14?'modulauf':which
   if(which==='kette'){chassis(p,x,z);sprite(!on&&loaded('kopfaus'+i)?'kopfaus'+i:'kopf'+i*3,x,z,SIZE[which])}
   else sprite((!on&&loaded(off+i)?off:lit)+i,x,z,SIZE[which])
-  if(p.back&&cos(a)<=.05)rear(x,z,a,'',time)
+  if(p.back&&cos(a)<=.05)rear(x,z,a,p.nap?p.back:'',time)
   if(on&&cos(a)>-.24)flare(u,v,red,1)
   eyes(pose)
 }
@@ -1092,16 +1114,8 @@ function parcel(g,k,t){
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.3;oval(x-7,h-13,15,5,'#e6fbff');c.restore() // the glass over it
 }
 // ---- fans and wind. The fan sits in a block of the wall: from above one sees it turn and where it blows.
-const onto=(x,y,d,paint)=>{c.save();c.translate(x,y);c.transform(1,.5,-1,.5,0,0);c.rotate(d*Math.PI/2);paint();c.restore()} // lying on a level surface, one field is 60 wide, +x is ahead
-function blower(p,x,y,t){
-  onto(x,y-73,turned[p.t],()=>{
-    c.beginPath();c.roundRect(-25,-25,50,50,6);fill('#06141b');stroke('#8fa7ae',2.4)
-    c.beginPath();c.arc(0,0,21,0,tau);fill('#0b2630');stroke('#c8dbe0',2)
-    for(let i=0;i<5;i++){const a=i*tau/5+t*15;c.beginPath();c.moveTo(0,0);c.arc(0,0,19,a,a+.62);c.closePath();fill(i%2?'#9fc4cf':'#d7eef4')}
-    c.beginPath();c.arc(0,0,5,0,tau);fill('#e0a02c')
-    for(const u of [-1,1]){path([[31,u*21],[43,u*21-7*u],[31,u*7]]);fill('#e0a02c')} // painted on: this way it blows
-    path([[31,-9],[46,0],[31,9]]);fill('#ffd27a')
-  })
+function blower(p,x,y,t){ // rendered (luefter in werkzeug/spuren.py): collar, hood and grille, in it the rotor
+  part('luefter'+turned[p.t],x,y,.75);part('laeufer'+Math.floor(t*(quiet.matches?6:23)+p.x)%6,x,y,.75)
 }
 const fraction=n=>n-Math.floor(n),scatter=i=>fraction(sin(i*127.1)*43758.5)
 function gusts(g,t){
@@ -1197,15 +1211,15 @@ function berth(g,p,x,y,t){ // its place, with or without it
   if(!full)ghost(x,y-52,1.05,ask?.65+.3*sin(t*4):.4,t)
   const all=marks(g),i=all.indexOf(p.y*32+p.x);if(all.length>1&&i>=0)sign(...free(g,p),i,full,7.5)
 }
-// A hatch in the wall, open at the top so that both sides see what lies in it: Q is wide enough for the big core, R only for a key core.
+// A hatch through a wall, open at the top so that both sides see what lies in it: Q is wide enough for the big core, R only for a key core
+// (luke in werkzeug/spuren.py). Whatever lies in it lights it up from below.
 function flap(g,p,x,y,t){
-  const wide=p.t==='Q',k=p.y*32+p.x,key=g.flaps.has(k),big=g.core?.flap===k,near=Math.abs(g.player.x-p.x)+Math.abs(g.player.y-p.y)<1.6,r=wide?46:30,col=wide?'#ffab3d':yellow
-  for(const [dx,dy,m] of [[1,0,1],[0,1,-1]])if(!solid(g,p.x+dx,p.y+dy)){ // the opening in the face one can see
-    const w=wide?.38:.24,P=(u,h)=>[x+m*(30+60*u),y+15-30*u-h];path([P(-w,6),P(w,6),P(w,wide?62:50),P(-w,wide?62:50)]);fill('#02080bf0');stroke(col,3)
-  }
-  path([[x-r-7,y-73],[x,y-73-(r+7)/2],[x+r+7,y-73],[x,y-73+(r+7)/2]]);fill(wide?'#7a5312':'#4c5d64');stroke(col,2)
-  diamond(x,y-73,r,'#02080b','#0b1418',2)
-  c.save();path([[x-r,y-73],[x,y-73-r/2],[x+r,y-73],[x,y-73+r/2]]);c.clip();glow(x,y-66,r,r/2,col,key||big?.7:.22);c.restore()
+  const wide=p.t==='Q',k=p.y*32+p.x,key=g.flaps.has(k),big=g.core?.flap===k,near=Math.abs(g.player.x-p.x)+Math.abs(g.player.y-p.y)<1.6,r=wide?42:28,col=wide?'#ffab3d':yellow
+  const along=!solid(g,p.x+1,p.y)||!solid(g,p.x-1,p.y),name='luke'+(wide?'w':'s')+(along?'x':'y')
+  if(!loaded(name)){sprite('block',x,y,1,p.x*7+p.y*13);return}
+  part(name,x,y,.5)
+  c.save();path([[x-r-8,y-66],[x,y-66-(r+8)/2],[x+r+8,y-66],[x,y-66+(r+8)/2]]);c.clip();glow(x,y-52,r*1.25,r*.8,col,key||big?.75:.2);c.restore()
+  if(key||big)glow(x+(along?31:-31),y-30,26,30,col,.3)
   if(key){glow(x,y-88,50,44,yellow,.4);keycore(x,y-90,t,1.15)}
   else if(!big){const ask=near&&(wide&&wanted(g)||g.keys>0);wide&&(wanted(g)||!g.keys)?ghost(x,y-98,.78,ask?.65+.3*sin(t*4):.35,t):(c.save(),c.globalAlpha=ask?.75+.25*sin(t*4):.4,ring(x,y-80,15,true),ring(x,y-80,15,false),c.restore())}
 }
@@ -2046,6 +2060,8 @@ const near=[
 export class View {
   shot=null       // where the camera is headed: {x,y,scale} in the world
   following=false // it rides along with the thief
+  shadows=true    // the light of the drones on floor and walls
+  sharp=2         // at most so many pixels per point
   hands=0
   hold=null       // the moment of being caught, from app.js
   words={right:0,bottom:0,head:0} // what the text at the top left covers, and the bar
@@ -2056,9 +2072,13 @@ export class View {
   }
   resize(){
     this.width=innerWidth;this.height=innerHeight
-    this.dpr=Math.min(devicePixelRatio,2)
+    this.dpr=Math.min(devicePixelRatio,this.sharp)
     this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr
     if(this.game&&!this.following)this.fit()
+  }
+  effects({shadows,fog,wind,sharp}){ // how much the device manages, see takt.js
+    this.shadows=shadows;Object.assign(this.haze,{fixedQuality:true,quality:fog,calm:!wind})
+    if(sharp!==this.sharp){this.sharp=sharp;this.dpr=Math.min(devicePixelRatio,sharp);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr}
   }
   // Size at which one plays: about the same number of fields on every device.
   get natural(){return clamp(Math.sqrt(this.width*this.height)/1050,.56,1.25)}
@@ -2079,10 +2099,14 @@ export class View {
       this.bounds=this.veil.from
     }
     this.floor=buildFloor(this.veil?.less||g,this.area,edit,quick)
+    this.rimmed()
     if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
     if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k).catch(()=>{}))
     for(const k of wants(props(g.level)))if(!images[k])load(k).catch(()=>{})
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
+    const map=g.level.rows.join('')
+    if(/[<>vu]/.test(map)&&!images.luefter0)[...turns('luefter',0,3),...turns('laeufer',0,5)].forEach(k=>load(k).catch(()=>{}))
+    if(/[QR]/.test(map)&&!images.lukewx)['lukewx','lukewy','lukesx','lukesy'].forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
     this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.area,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},mail:[],pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
@@ -2112,6 +2136,10 @@ export class View {
     this.shot=null;this.following=false
   }
   // Is this field still unknown? Then nothing points at it and no tap leads there.
+  rimmed(){ // what the light of the drones falls on: walls, and the posts of the rails
+    const all=edges((this.veil?.less||this.game).level),rails=all.filter(e=>e.open)
+    this.rims={walls:all.filter(e=>!e.open),posts:rails.flatMap(({x,y,sign,first,last})=>[...first?[-.48]:[],0,...last?[.48]:[]].map(u=>sign<0?[x-.52,y+u]:[x+u,y-.52]))}
+  }
   hides(x,y){return !!this.veil&&!this.veil.r&&this.veil.hidden({x,y})}
   shown(p){const d=this.veil?.door;return p&&this.hides(p.x,p.y)?{...p,x:d[0],y:d[1]}:p}
   seen(p){const q=this.veil;return !q||!q.hidden(p)?1:clamp((q.r-Math.hypot(p.x-q.at[0],p.y-q.at[1]))/SOFT,0,1)}
@@ -2124,7 +2152,7 @@ export class View {
     const k=Math.min(1,q.r/q.far),e=k*k*(3-2*k),{from:a}=q,b=this.area,mix=n=>a[n]+(b[n]-a[n])*e
     this.bounds=k<1?{left:mix('left'),top:mix('top'),w:mix('w'),h:mix('h')}:b
     if(k<1){this.haze.unveil(q.at,q.r,SOFT);return}
-    this.haze.load(g,b,this.props);this.floor=q.full;this.veil=null
+    this.haze.load(g,b,this.props);this.floor=q.full;this.veil=null;this.rimmed()
   }
   uncover(){ // the part of the floor the light has reached
     const {r,at,box:b,full}=this.veil,k=Math.min(1,this.scale*this.dpr),l=this.layer??=sheet(1),w=Math.ceil(b.w*k),h=Math.ceil(b.h*k),x=l.getContext('2d'),a=this.area,f=full.width/a.w
@@ -2280,13 +2308,18 @@ export class View {
     const {left,top,w,h}=this.bounds
     // The backdrop is far away, so it hardly moves; the cables are close and move more than the level.
     const mx=W/2-this.x-(left+w/2)*this.scale,my=H/2-this.y-(top+h/2)*this.scale
-    if(this.back)this.back.style.transform='translate3d('+clamp(-mx*.09,-W*.07,W*.07).toFixed(1)+'px,'+clamp(-my*.09,-H*.07,H*.07).toFixed(1)+'px,0) scale(1.16)'
+    const shift=[clamp(-mx*.09,-W*.07,W*.07),clamp(-my*.09,-H*.07,H*.07)]
+    if(this.back)this.back.style.transform='translate3d('+shift[0].toFixed(1)+'px,'+shift[1].toFixed(1)+'px,0) scale(1.16)'
+    if(!this.edit&&!this.glory)deep(c,t,{W,H,shift,glow,still:quiet.matches},()=>{this.failed=true})
     c.save();const jolt=this.glory?shake(this.glory):0
     c.translate(this.x+jolt*sin(t*71),this.y+jolt*cos(t*59));c.scale(this.scale,this.scale)
     if(this.veil&&!this.edit)this.unveil(g,dt)
     const objects=this.veil?g.objects.filter(p=>this.seen(p)>0):g.objects
     c.drawImage(this.floor,...(a=>[a.left,a.top,a.w,a.h])(this.area));if(this.veil?.r)this.uncover()
     if(this.props.veil&&!this.edit)arrow(...this.props.veil.door,this.props.veil.dir)
+    const lights=this.edit||this.glory||!this.shadows?[]:[...g.player.t==='S'?[[g.player,1]]:[],...g.other?[[g.other.drone,.55]]:[]]
+    for(const [p,k] of lights)shine(c,this.veil?.less||g,p,k,this.rims,iso)
+    const onto=lights.map(([p,k])=>[p,p===g.player&&g.cloak?.15*k:k])
     if(this.veil){c.save();c.beginPath();for(const p of objects){const [x,y]=iso(p.x,p.y);c.moveTo(x-61,y);c.lineTo(x,y-31);c.lineTo(x+61,y);c.lineTo(x,y+31);c.closePath()}c.clip()} // a cable ends where the fog begins
     wires(g,t,this.tell);if(this.veil)c.restore();if(goal(g.level)==='levers')lines(g,t)
     if(this.props.shop){ // warm light falls out of the pane
@@ -2310,7 +2343,7 @@ export class View {
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
     for(const p of objects){
-      if('ANTHL'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
+      if('ANTHLJ'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
     }
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)
@@ -2419,11 +2452,13 @@ export class View {
         const own=!this.edit&&this.loose.stands.get(p.y*32+p.x)
         if(own)stand(this,g,own.kind,own,p,x,y,t,dt)
         else if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
-        else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
+        else if('<>vu'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);blower(p,x,y,t)}
+        else if('QR'.includes(p.t))flap(g,p,x,y,t)
         else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)
         else if(p.t==='B'&&this.props.table&&p.x===this.props.table[0]&&p.y===this.props.table[1])model('tisch',p.x,p.y+.1,1.8,.3)
         else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
+        if(lights.length&&(stone.includes(p.t)&&p.t!=='Y'||'DPG'.includes(p.t)&&solid(g,p.x,p.y)))sides(c,g,p.x,p.y,[x,y],onto)
         if(this.props.fuse&&!this.edit&&p.x===this.props.fuse[0]&&p.y===this.props.fuse[1]){c.globalAlpha=1;failing(this.props.fuse,this.loose.fuse,g.unlocked,t)}
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
         c.globalAlpha=1
@@ -2431,6 +2466,13 @@ export class View {
       }
       if(faint<1){c=main;c.globalAlpha=faint;c.drawImage(this.aside,x-size/2,y-size*2/3,size,size);c.globalAlpha=1}
     }
+    if(this.dark&&!this.edit){ // the light has failed: what comes after this shines in the dark
+      if(this.night?.g!==g)this.night=new Night(g,this.bounds)
+      const heads=[g.player,...o?[o]:[]].filter(p=>p.t==='S').map(p=>[p,poses.get(p)?.turn??0])
+      this.night.draw(c,this,heads,shining(g),t,this.glory)
+      const air=this.night.k1;this.haze.canvas.style.opacity=air?1-.93*air:''
+      if(air&&g.path.length){c.save();c.globalAlpha=.55*air;const pts=[g.player,...g.path].map(p=>iso(p.x,p.y));c.setLineDash([6,6]);line(pts,cyan,2);c.setLineDash([]);diamond(...pts.at(-1),42,null,cyan,1.6);c.restore()}
+    }else if(this.night){this.night=null;this.haze.canvas.style.opacity=''}
     if(this.props.sparks&&!this.edit)leaping(g,this.props.sparks,t)
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
@@ -2476,7 +2518,7 @@ export class View {
       for(const sign of [-1,1]){
         if(at(g.level,p.x-(sign===-1?1:0),p.y-(sign===1?1:0))!==' '||p.t==='E')continue
         const k=Math.min(1,...lit.map(([a,b])=>Math.max(.12,(Math.hypot(a-x-30*sign,(b-y)*1.5)-30)/90))) // whoever stands before a lamp keeps the own colours
-        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(this.veil?this.seen(p):1)*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
+        glow(x+30*sign,y-39,93,64,'#64ceff',(.13+.04*sin(t*2+x))*k*(1-(this.night?.k1||0))*(this.veil?this.seen(p):1)*(g.ice!==undefined?1-frozen(g):this.props.table?(this.loose.lit.has(p.y*32+p.x)?1.5:.15):1))
       }
     }
     const missing=this.edit||!(g.switches.size||this.locked>t)?[]:(!g.open?shared(g):this.locked>t?g.objects.filter(p=>p.t==='A'):[]).filter(p=>!g.switches.has(p.y*32+p.x))

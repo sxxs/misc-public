@@ -1,14 +1,14 @@
 // Is there a way through a mission that never touches a cone of light, without the cloak,
 // with `spare` ticks before and after each moment? Searches fields and time together, returns the moves [tick,x,y] or null.
 // `g` may be a game that has already begun: the search starts from there and leaves it at the end of the way.
-import {create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs,shared} from '../engine.js'
+import {resting,create,action,step,positionGuards,behind,ray,spread,solid,at,trap,dirs,shared} from '../engine.js'
 export function solve(level,targets,spare=24,g=create(level)){
   const grid=4,cache=new Map()
   const lit=(x,y,t)=>{
     g.tick=t;positionGuards(g)
     const dark=at(level,Math.round(x),Math.round(y))==='H'
     return g.guards.some(b=>{
-      if(b.asleep)return false
+      if(b.asleep||resting(b))return false
       const dx=x-b.cx,dy=y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
       return d<.6||(!dark||d<1.3)&&d<b.range&&Math.cos(a-b.angle)>Math.cos(spread)&&ray(g,b,a,d)>=d
     })
@@ -79,7 +79,7 @@ export function pair(level,script,{hands=24,g=create(level)}={}){
     let good=null
     for(let wait=0;wait<900&&!good;wait+=6){
       const h=structuredClone(g);run(h,wait)
-      if(h.result||h.wary>0)break
+      if(h.result||h.wary>g.wary)break
       if((h.player.x!==x||h.player.y!==y||use)&&!action(h,...use?['use',y*32+x]:[x,y]))return null
       while(h.path.length&&!h.result&&!h.pinPrompt)step(h)
       if(h.pinPrompt){ // before a number gate the digits are typed, then she flies on
@@ -88,7 +88,7 @@ export function pair(level,script,{hands=24,g=create(level)}={}){
       }
       if(h.result==='win')return h
       const e=structuredClone(h);run(e,90)
-      if(!h.result&&!e.result&&!e.wary)good=h
+      if(!h.result&&!e.result&&!(e.wary>g.wary))good=h
     }
     if(!good)return null
     g=good
@@ -96,8 +96,9 @@ export function pair(level,script,{hands=24,g=create(level)}={}){
   return g
 }
 // The puzzle without the flying: how often a key core has to go in or out at least, how many situations there are, and how
-// many of them have no way out. `dead` names the fields nobody can pass as the sockets are filled now.
-export function knot(level,dead=()=>[]){
+// many of them have no way out. `dead` names the fields nobody can pass as the sockets are filled now, `ride` the ways [from,to] over a
+// live floor, which go in one direction only. `got` limits who may use a socket.
+export function knot(level,dead=()=>[],ride=()=>[],got=()=>true){
   const g=create(level),id=o=>o.y*32+o.x,two=!!g.other,near=k=>[k-1,k+1,k-32,k+32]
   const things=[...g.objects.filter(o=>'*Ak'.includes(o.t)).map(o=>({from:[id(o)],t:o.t,keys:+(o.t==='k')})),
     ...g.guards.filter(b=>b.back).map(b=>({from:near(id(b)),keys:b.back.split('k').length-1}))]
@@ -119,12 +120,13 @@ export function knot(level,dead=()=>[]){
       if(known.get(s.name)<n)continue
       if(things.every((o,i)=>s.got.includes(i)||o.t==='A'||o.t==='k')&&s.fields.every(f=>f.has(exit))){won.push(s.name);least=Math.min(least,n)}
       const add=(t,cost)=>{t=settle(t);(back.get(t.name)||back.set(t.name,[]).get(t.name)).push(s.name);if(known.has(t.name))return;known.set(t.name,n+cost);(cost?next:now).push(t)}
+      set(s);for(const [a,b] of ride(g))s.fields.forEach((f,i)=>{if(f.has(a[1]*32+a[0])&&!f.has(b[1]*32+b[0]))add({...s,at:s.at.map((q,j)=>j===i?b[1]*32+b[0]:q)},0)})
       s.fields.forEach((f,i)=>{
         const mine=n=>s.keys.map((k,j)=>j===i?k+n:k)
         if(two)things.forEach((o,k)=>{if(o.keys&&!s.got.includes(k)&&o.from.some(q=>f.has(q)))add({...s,got:[...s.got,k],keys:mine(o.keys)},0)})
         for(const k of sockets){
           const out=s.plugged.includes(k)
-          if(!f.has(k)||!out&&!s.keys[i])continue
+          if(!f.has(k)||!out&&!s.keys[i]||!got(i))continue
           const t={plugged:out?s.plugged.filter(p=>p!==k):[...s.plugged,k],got:[...s.got],keys:mine(out?1:-1)}
           if(!two){add({...t,at:[k]},1);continue}
           const no=set(t),left=new Set([...s.fields[1-i]].filter(q=>!no(q))) // the other one is on either side of a gate that closes
