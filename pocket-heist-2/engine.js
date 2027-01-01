@@ -18,17 +18,30 @@ export const missions = [
     '   ....    '
   ]},
   {name:'Doppelschleuse', rows:[
-    '   ......#........#..#..',
-    ' ..A..B..#.##.. ..#.....',
-    ' ..##..5.#...*. ..#..#..',
-    ' ...*....D..T.. ..#..#..',
-    '..B...##.###D## ..#..#..',
-    '...##..T.#..... ..#..#..',
-    '..3..H...#..2.. ..#..#..',
-    '.B..B..#.#.##.. ..#..#.#',
-    '.....#...D...*. ..#..#..',
-    '.S.#...#.#.BL.  ..#..#..',
-    '...#..A..#....  .....#E#'
+    '    .......',
+    ' ......B.S.',
+    ' ...B.2....',
+    '.A#..#...##',
+    '..#*.#.B...',
+    '......H.#..',
+    '.B..#.....A',
+    '..4.#T.#.#.',
+    '...........',
+    '   D####D##',
+    '.... ......',
+    '.#.. ..#.B.',
+    '.#.TD.3#.L.',
+    '..*. ...*..',
+    '.... ....  ',
+    '.          ',
+    '...........',
+    '...........',
+    '##########.',
+    '...........',
+    '...........',
+    '#.#########',
+    '..........E',
+    '.......#..#'
   ]},
   {name:'Das Zahlenschloss', pin:'417', rows:[
     '    ..A..##.....  #####E',
@@ -105,7 +118,8 @@ export const missions = [
   ]},
   // Closed gates block the sight of the guards too. The last switch opens all of them at once.
   // Home: out by the gate whose guard looks away, then through four more gates in a row that the same switch has opened, no guard behind them.
-  {name:'Freie Sicht', rows:[
+  // The switch inside opens only the door beside the start, and behind it the way home begins.
+ {name:'Freie Sicht', links:[[1,7,9,8]], rows:[
     '   .A...         ',
     '   .....         ',
     '   .....*....A   ',
@@ -113,8 +127,8 @@ export const missions = [
     '   ..##DDD##..   ',
     '  ...#..7..#.... ',
     '  ...#....4D.... ',
-    '..S..#7..*.D*... ',
-    '. ...#.....D.... ',
+    '.DS..#7..*.D*... ',
+    '. ...#...A.D.... ',
     '. ...#.5...#.... ',
     '.. ..##DDD##..   ',
     '.. .....*.....   ',
@@ -130,30 +144,30 @@ export const missions = [
   // open gate at any moment, crosswise always. The guard at the bottom has nothing to do with it, windows of 2 s and more.
   // No cloak: one charge leads in, the core inside fills it and it leads out again, and the thought would be gone.
   // Home: behind the patrol, above or below it, then through a queue with turnstiles.
-  {name:'Ein Kern, zwei Tore', cloak:false, kind:[[6,5]], rows:[
-    '          ...          ',
-    '        ..S...         ',
-    '        .k....         ',
-    '        .F..F..        ',
-    '#########.....#######  ',
-    '##5.5.5##.###.##5.5##  ',
-    '#GGGGGGGGG###GGGGGGG#  ',
-    '.A............D....**  ',
-    '.        .....         ',
-    '.         ...          ',
-    '.        5.*.          ',
-    '.......       ...B...B ',
-    '.BB.BB.       .B.B.B.B ',
-    '.BB1BB.       .B.B.B.B ',
-    '..........B....B...B.B ',
-    '        ..... .BBB.B.B ',
-    '              .B.B.B...',
-    '              ...B.BBB.',
-    '               B.B.B.B.',
-    '                 B...B.',
-    '                   B.B.',
-    '                      .',
-    '                      E'
+  {name:'Ein Kern, zwei Tore', cloak:false, kind:[[5,6]], rows:[
+    '    ###........        ',
+    '    ##GA   .BB.        ',
+    '    #4G.   .BB.        ',
+    '    #.G.   ..0.        ',
+    '    #4G.   .BB.        ',
+    '    #.G.   .BB.        ',
+    '    #4G.   ....        ',
+    '    ##G.      .        ',
+    ' ...##G.      ..       ',
+    ' .kF..G.. 4   ..       ',
+    '.S...##....   B.       ',
+    '.....##...*   ..       ',
+    '...F.##....   ..       ',
+    ' .....G..     .        ',
+    '   .##GD   .......     ',
+    '    ##G.   .BBBBB.B    ',
+    '    #4G.   ....B...    ',
+    '    #.G.   BBB.BBBBB   ',
+    '    #4G.   .........   ',
+    '    ##G*   .BBBBBBB.B  ',
+    '    ###*   ......B...  ',
+    '           BBBBB.BBBB  ',
+    '                ......E'
   ]},
   // The socket of the big gate is on the wrong side of it: with the gate open nobody passes the corridor. The second key
   // opens a way round on the far side first. The key that kept this way open then goes into the inner room and opens the small one outside,
@@ -220,9 +234,9 @@ export const missions = [
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
   // The exit lies at the end of a calm hall.
-  {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
+  {name:'Die leere Wache', pin:'639', cloak:false, backs:[[3,4,'***']], rows:[
     '    .....    ####      ',
-    '   .......   #.........',
+    '   .......   #...P.....',
     '  ..*.....   ###. ..B..',
     '  ....B...   #... .....',
     '  .0......   #... .....',
@@ -231,7 +245,7 @@ export const missions = [
     '  ...###.#####... ..BB.',
     '  .S.......W..... .....',
     '  ...############  ...B',
-    '  ....##5###5##### ...B',
+    '  N...##5###5##### ...B',
     '   ......B....B... ...B',
     '    ...B.......B.. ..BB',
     '     ...B..H.B...*  E  '
@@ -267,16 +281,16 @@ export const missions = [
   ]},
   // A fan blows through the hall. A shut gate stops the wind: before it one stays, behind it the air is still. So one key keeps the hall
   // calm for the other drone. The hat that lies there shows it by itself (`props` in view.js).
-  {name:'Zugluft', kind:[[10,9]], cloak:false, links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]], rows:[
+  {name:'Zugluft', pin:'274', kind:[[10,9]], cloak:false, links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[9,5,2,9]], rows:[
     '     ....          ',
-    '    ..F.E.         ',
+    '    ..F..P..E      ',
     '    .Zk*..         ',
     '     ....          ',
     ' #####G##########  ',
     ' #.......G......G< ',
     ' #.#######G####.## ',
     ' ....   ..*..  ... ',
-    '..S..   .....  ... ',
+    '..S..   .....  .N. ',
     '..F*.    .4.   ... ',
     ' .k.               '
   ]},
@@ -284,8 +298,8 @@ export const missions = [
   // sockets are crossed.
   {name:'Beschlagen', cloak:false, links:[[15,4,2,11],[0,6,2,11],[15,8,2,1]], rows:[
     '  .....     ...   ',
-    ' .F.....   .....  ',
-    '.....*..   .5.*.  ',
+    ' .F.....   ..B..  ',
+    '.....*..   ...*2  ',
     '.#####.#######.## ',
     '.####Y.........G<#',
     '.####YYYYYYY##### ',
@@ -334,7 +348,7 @@ export const missions = [
   ]},
   // Gates need the big core in a place, the glass before the three guards needs the cold without it: there without it, then it goes back.
   // Two cables are crossed, and its second place lies halfway up. The end is the patch of light under the hole.
-  {name:'Der große Kern', cloak:false, frost:true, links:[[1,3,1,9],[1,7,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[18,6,2,4],[1,3,7,4],[1,7,17,8],[18,6,17,8]], rows:[
+  {name:'Der große Kern', cloak:false, frost:true, links:[[1,3,1,9],[1,7,1,9],[18,6,1,9],[1,3,2,4],[1,7,2,4],[18,6,2,4],[1,3,7,4],[1,7,17,9],[18,6,17,9]], rows:[
     '.K..    #.5.5.5.#   ',
     '.S..    #YYYYYYY#   ',
     '....................',
@@ -343,9 +357,9 @@ export const missions = [
     '....  .Z..       ...',
     '....  ....      ##G#',
     '#G##            ....',
-    '....            .F..',
-    'BM..            ....',
-    '...B                '
+    '....            ....',
+    'BM..            BF..',
+    '...B            0...'
   ]},
   // Two of the switches are walled in. Whoever sits beside them freezes and moves after the big core on the own side of the wall.
   {name:'Falsche Richtung', cloak:false, goal:'gate', gate:[12,17], cold:[[10,3],[9,10]], rows:[
@@ -462,16 +476,16 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
     '        0...*...   '
   ]},
   // One gate more, at the room where the hero begins: it is open only while the fan blows.
-  13:{name:'Windstill', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
+  13:{name:'Windstill', pin:'274', cloak:false, kind:[[10,9]], links:[[16,5,6,1],[6,4,6,1],[10,6,6,1],[2,6,6,1],[9,5,2,9]], rows:[
     '     ....          ',
-    '    ..F.E.         ',
+    '    ..F..P..E      ',
     '    .Zk*..         ',
     '     ....          ',
     ' #####G##########  ',
     ' #.......G......G< ',
     ' #G#######G####.## ',
     ' ....   ..*..  ... ',
-    '..S..   .....  ... ',
+    '..S..   .....  .N. ',
     '..F*.    .4.   ... ',
     ' .k.               '
   ]}
@@ -481,7 +495,7 @@ export const harder={3:plus(missions[3],5,0,'6'),5:plus(missions[5],7,2,'1'),
 // nobody could empty it. The harder versions with a map of their own have at most one to spare.
 // How many missions can be played so far.
 export const OPEN=20
-const rests=[[[4,4],[7,6]],[[7,2]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[9,10]],[],[[9,3]],[[20,4]],[[12,10],[8,10]],[[2,6]],[[0,7]],[[10,9]],[[12,2]],[[9,2]],[],[],[],[]]
+const rests=[[[4,4],[7,6]],[[2,7]],[[9,10],[2,7]],[[4,13]],[[3,13],[3,7]],[[6,7]],[[10,9]],[],[[9,3]],[[20,4]],[[12,10],[8,10]],[[2,6]],[[0,7]],[[10,9]],[[15,2]],[[9,2]],[],[],[],[]]
 const extra={3:[5,0],5:[7,2]} // the additional guard of a harder version comes first
 const spare={6:[[15,2]],11:[[8,7]],13:[[10,9]]}
 // Their indices in g.guards, for the action `rest`.
@@ -502,9 +516,11 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
   Number.isInteger(b[0])&&Number.isInteger(b[1])&&isGuard(at(l,b[0],b[1]))&&typeof b[2]==='string'&&/^[*k]{1,3}$/.test(b[2])&&
   !backs.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
 // Cables that do not lead to the nearest socket: [x, y of a field of the gate, x, y of the socket].
+// A blue gate may hang on one switch of its own (from D to A): it opens with that one, which then does not count for the others.
 // With a big core in the level a gate may be named twice with two sources: it is open as soon as one of them gives power.
+export const cabled=(l,[x,y,a,b])=>'GITJ'.includes(at(l,x,y))&&/[FMU]/.test(at(l,a,b))||at(l,x,y)==='D'&&at(l,a,b)==='A'
 const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&
-  'GITJ'.includes(at(l,c[0],c[1]))&&/[FMU]/.test(at(l,c[2],c[3]))&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!(/M/.test(l.rows.join(''))||at(l,c[0],c[1])==='J'))))
+  cabled(l,c)&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!(/M/.test(l.rows.join(''))||at(l,c[0],c[1])==='J'))))
 // Guards of the second kind: [x, y].
 const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
   !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
@@ -595,7 +611,7 @@ export function possible(g,todo,all){
     for(let before=-1;before!==have.size;){ // again after every new thing: a switch may open more
       before=have.size
       const got=t=>things.filter(o=>o.t===t&&have.has(o.k)),loot=things.reduce((n,o)=>n+(have.has(o.k)?o.loot:0),0)
-      g.awake=!g.empty||loot>=NEED;g.open=got('A').length===things.filter(o=>o.t==='A').length;g.unlocked=digits(g.level)==='each'?got('N').length===3:got('N').length>0
+      g.awake=!g.empty||loot>=NEED;g.switches=new Set(got('A').map(o=>o.k));g.open=shared(g).every(o=>g.switches.has(id(o)));g.unlocked=digits(g.level)==='each'?got('N').length===3:got('N').length>0
       fields=state.at.map(flood)
       for(const o of things)if(!have.has(o.k)&&(!two||!o.keys)&&(o.t==='N'&&digits(g.level)==='held'?[0,1].some(i=>fields[i].has(o.k)&&doors.some(k=>fields[1-i].has(k))):o.from.some(k=>fields.some(f=>f.has(k))))){have.add(o.k);keys[0]+=o.keys}
     }
@@ -637,13 +653,14 @@ function possible10(g,todo,all){
   const id=p=>p.y*32+p.x,two=!!g.other,aim=goal(g.level),known=new Set(),plans=new Map(),of=t=>g.objects.filter(o=>o.t===t).map(id),exit=of('E')
   const things=[...g.objects.filter(o=>'*ANk'.includes(o.t)).map(o=>({t:o.t,at:[id(o)]})),...g.guards.filter(b=>b.back).flatMap(b=>[...b.back].map(t=>({t,at:rear(g,b)})))]
   if(things.length>30)return false
-  const every=t=>things.reduce((n,o,i)=>o.t===t?n|1<<i:n,0),loot=every('*'),blue=every('A'),note=every('N'),places=new Set([...of('M'),...of('U'),...of('K')]),sockets=of('F'),flaps=[...of('Q'),...of('R')]
+  const every=t=>things.reduce((n,o,i)=>o.t===t?n|1<<i:n,0),loot=every('*'),note=every('N'),places=new Set([...of('M'),...of('U'),...of('K')]),sockets=of('F'),flaps=[...of('Q'),...of('R')]
   const beside=k=>dirs.map(([x,y])=>k+x+y*32).filter(k=>k>=0)
   // What the ways look like with these sockets filled and these things taken.
   const plan=s=>{
     const name=s.plugged+'|'+s.got
     if(plans.has(name))return plans.get(name)
-    const set=()=>{g.plugged=new Set(s.plugged);g.open=(s.got&blue)===blue;g.unlocked=!!(s.got&note)}
+    const on=new Set(things.filter((o,i)=>o.t==='A'&&s.got>>i&1).map(o=>o.at[0])),all=shared(g).every(o=>on.has(id(o)))
+    const set=()=>{g.plugged=new Set(s.plugged);g.switches=on;g.open=all;g.unlocked=!!(s.got&note)}
     const lies=new Set(things.filter((o,i)=>o.at.length===1&&!(s.got>>i&1)).map(o=>o.at[0])),from=new Map(),names=new Map()
     const blown=k=>{set();for(let q;!lies.has(k)&&(q=carried(g,{x:k%32,y:k>>5}));)k=id(q);return k} // what lies in the draught is taken in passing
     const reach=k=>{
@@ -698,7 +715,7 @@ function possible10(g,todo,all){
 }
 // The fields from which the back of a guard comes within reach at some moment of its round.
 function rear(g,b){
-  const keys=new Set(),open={...g,open:true,awake:true,unlocked:true,plugged:new Set(g.cables.values())}
+  const keys=new Set(),open={...g,open:true,ties:null,awake:true,unlocked:true,plugged:new Set(g.cables.values())}
   const look=()=>{
     positionGuards(open)
     for(let y=Math.round(b.cy)-2;y<b.cy+2;y++)for(let x=Math.round(b.cx)-2;x<b.cx+2;x++)if(!solid(open,x,y)&&behind(open,b,{x,y}))keys.add(y*32+x)
@@ -743,6 +760,17 @@ function cables(objects,links=[]){
   }
   return to
 }
+// Blue gates with a switch of their own: field of the gate -> field of the switch.
+function ties(objects,links=[]){
+  const to=new Map(),blue=new Set(objects.filter(o=>o.t==='D').map(o=>o.y*32+o.x))
+  for(const [x,y,a,b] of links)if(blue.has(y*32+x)){
+    const gate=[y*32+x]
+    for(const k of gate){to.set(k,b*32+a);for(const n of [k-1,k+1,k-32,k+32])if(blue.has(n)&&!gate.includes(n))gate.push(n)}
+  }
+  return to.size?to:null
+}
+const own=(g,k)=>!!g.ties&&[...g.ties.values()].includes(k)
+export const shared=g=>g.objects.filter(o=>o.t==='A'&&!own(g,o.y*32+o.x)) // the switches that open all other blue gates together
 // Further sources of the same gate, only in levels with a big core.
 function spares(objects,links,to){
   const more=new Map(),t=(x,y)=>objects.find(o=>o.x===x&&o.y===y)?.t
@@ -801,7 +829,7 @@ export function create(level,rules=RULES){
   const g={level,objects,guards,player:{...start},tick:0,path:[],log:[],events:[],taken:new Set(),lures:new Set(),switches:new Set(),
     wary:0,mercy:0,strict:0,
     empty:objects.find(o=>o.t==='W')||null,awake:z?-600:0,other:z?{drone:{x:z.x,y:z.y,t:'S',second:true},path:[],still:0,keys:0}:null,wake:false,
-    keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
+    keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),ties:ties(objects,level.links),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,pin:level.pin,known:new Set(),charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
   if(objects.some(o=>o.t==='T'&&g.cables.has(o.y*32+o.x)))g.since=new Map() // live floors on a cable: when each socket was filled
@@ -1052,7 +1080,7 @@ export function journey(g,b,lure,linger=0){ // linger: whoever is torn from the 
   if(!shut)stay(KIN.turn,home.a)
   return {start:b.trip?.start??g.tick,home,frames,cells,there,turn,end:shut?Infinity:f.t,lure:lure&&{x:lure.x,y:lure.y,until:lure.until??g.tick+360},gates:gates(g)}
 }
-const gates=g=>[g.open,g.unlocked,!!g.awake,...g.plugged].join()
+const gates=g=>[g.open,g.unlocked,!!g.awake,...g.plugged].join()+(g.ties?'|'+[...g.switches]:'')
 // ---- eye contact (level.gaze)
 // Two guards of the second kind stay with each other as soon as the gaze of one falls on the other. They look at nothing else
 // while the line between them is free, and whoever was on the way stays where it is. Only a lure within
@@ -1146,7 +1174,7 @@ function tend(g){ // before every step: arrived at home, or a gate has opened or
 }
 export function solid(g,x,y){
   const t=at(g.level,x,y)
-  return ' #BYOI=^<>vuQR'.includes(t)||t==='D'&&!g.open||t==='P'&&!g.unlocked||t==='G'&&!powered(g,y*32+x)||t==='W'&&!g.awake
+  return ' #BYOI=^<>vuQR'.includes(t)||t==='D'&&!(g.ties?.has(y*32+x)?g.switches.has(g.ties.get(y*32+x)):g.open)||t==='P'&&!g.unlocked||t==='G'&&!powered(g,y*32+x)||t==='W'&&!g.awake
 }
 // ---- fans and panes. A fan (> v < u, u blows up) always runs and blows straight ahead until something solid is in the way: a wall, a
 // crate, a gate that is shut. Whoever is in the draught is carried to its end and leaves it only there, nobody flies against it or
@@ -1155,7 +1183,7 @@ export function solid(g,x,y){
 export const blows={'>':0,'v':1,'<':2,'u':3}
 export const HASTE=1/10 // fields per tick in the draught, 1/16 everywhere else
 export function air(g){
-  const key=[...g.plugged].sort().join()+'|'+g.open+g.unlocked
+  const key=[...g.plugged].sort().join()+'|'+g.open+g.unlocked+(g.ties?[...g.switches]:'')
   if(g.air?.key===key)return g.air
   const draught=new Map(),fog=new Map(),ends=[]
   g.air={key,draught,fog,ends}
@@ -1381,8 +1409,8 @@ function arrive(g,p){
     g.found.add(k);(g.two&&p!==g.player?g.other:g).keys++;g.events.push('key')
   }else if(t==='A'&&!g.switches.has(k)){
     g.switches.add(k)
-    g.open=g.switches.size===g.objects.filter(o=>o.t==='A').length
-    g.events.push(g.open?'open':'switch')
+    if(own(g,k))g.events.push('door')
+    else{g.open=shared(g).every(o=>g.switches.has(o.y*32+o.x));g.events.push(g.open?'open':'switch')}
   }else if(t==='L'&&!g.lures.has(k)){
     if(again(g))g.lures.clear()
     g.lures.add(k)
@@ -1393,7 +1421,6 @@ function arrive(g,p){
   else if(t==='N'){
     if(digits(g.level)==='each'){
       const i=g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===p.x&&o.y===p.y)
-      if(g.known.has(i))return
       g.known.add(i);g.note=g.known.size===3
     }else g.note=true
     g.events.push('note')

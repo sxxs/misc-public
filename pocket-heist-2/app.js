@@ -1,5 +1,5 @@
 import icons from './lib/icons.js'
-import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route} from './engine.js'
+import {NEED,OPEN,misted,create,missions,harder,answering,number,goal,tried,HOLD,cloakTime,action,step,at,validate,dirs,solid,trap,air,fresh,digits,glowing,route,shared} from './engine.js'
 import {View,ready,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
@@ -21,7 +21,7 @@ import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 
-const V='2.50.0'
+const V='2.52.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -290,7 +290,7 @@ function status(){
   }
   if($('#switches')){
     $('#switches strong').textContent=g.switches.size+' / '+g.objects.filter(o=>o.t==='A').length
-    $('#switches').classList.toggle('done',!!g.open)
+    $('#switches').classList.toggle('done',g.objects.every(o=>o.t!=='A'||g.switches.has(o.y*32+o.x)))
   }
   const exit=$('.exit span'),want=aim()||'Zum Ausgang' // not that both have to: Vera denies the other one, and a message says it as soon as one stands there alone
   if(exit.textContent!==want){exit.textContent=want;measure()}
@@ -510,6 +510,7 @@ const pointed=id=>Briefing.prototype.spot.call({level},texts.find(b=>b.id===id).
 function remark(){
   if(time<talk||g.alarm)return
   const say=(id,place)=>{store(id,true);radio(id,place)},n=number(level)
+  if(n>=0&&!read('f2',false)&&g.taken.size===g.total&&view.veil&&!view.veil.r)say('f2',{x:view.veil.door[0],y:view.veil.door[1]})
   if(n===14&&!read('f14',false)&&g.other&&g.other.still>120&&view.props.breath){ // somebody waits before the pane that fogs by itself
     const [x,y]=view.props.breath,d=g.other.drone
     if(Math.hypot(d.x-x,d.y-y)<1.6)say('f14',{x,y})
@@ -613,7 +614,7 @@ function begin(){
   const box=$('.vera')?.getBoundingClientRect(),signs=briefing?.signs
   briefing?.stop();briefing=null
   from=box&&{box,t:.9} // the line leads from her window to her button
-  if(signs)setTimeout(()=>{if(mode==='play'&&g.note&&!modal)toast(ciphers()+'  – lies sie rückwärts',7000)},300)
+  if(signs)setTimeout(()=>{if(mode==='play'&&g.note&&!modal)toast(ciphers(),7000)},300)
   if(mode==='preview'){hud();view.fit();return}
   if(following()){hud();return}
   if(!newer())near()
@@ -754,25 +755,33 @@ function configure(fresh){
     '<div class="stack"><div class="row"><label>Breite<input id="w" type="number" min="5" max="24" value="'+(fresh?11:l.rows[0].length)+'"></label><label>Höhe<input id="h" type="number" min="5" max="24" value="'+(fresh?11:l.rows.length)+'"></label></div>'+
     '<label>PIN für alle Zahlentore<input id="pass" type="text" inputmode="numeric" maxlength="3" value="'+esc(l.pin||'417')+'"></label><small>'+(fresh?'Das Level, an dem du zuletzt gebaut hast, geht dabei verloren.':'Beim Verkleinern entfallen Felder am rechten und unteren Rand.')+'</small><div class="error"></div>'+btn('apply','check','Übernehmen','Übernehmen','primary')+'</div>')
 }
-// The digits as they are known by now. At a single sign they stand the wrong way round, that is its riddle.
+// What the sign says under the drone that is flown. The digits are only to be seen there, never at the gate: they have to be remembered
+// (asked for). Whoever forgot them flies back: the sign tells them again, and as long as she stays. Only Vera's first call names them anywhere.
+// At a single sign they stand the wrong way round, that is its riddle.
 function ciphers(){
   const kind=digits(level),d=g.pin.split('')
-  return (kind==='each'?d.map((n,i)=>g.known.has(i)?n:'_'):kind==='held'?d:d.reverse()).join(' · ')
+  if(kind==='held')return 'Die Ziffern leuchten, solange hier jemand steht.'
+  if(kind!=='each')return d.reverse().join(' · ')+'  – lies sie rückwärts'
+  const here=g.objects.filter(o=>o.t==='N').findIndex(o=>o.x===Math.round(g.player.x)&&o.y===Math.round(g.player.y))
+  return d.map((n,i)=>i===here?n:'_').join(' · ')+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.')
 }
 function unknown(){ // nobody can type what only Vera knows
   action(g,'pin','');sound('nein',{volume:.5})
   toast(g.note?'Das Tor will drei Ziffern. Vera hat sie.':'Das Tor will drei Ziffern. Flieg zum violetten Zeichen.')
 }
 function askPin(){
-  pin=''
-  show('pin','PIN eingeben','<p>'+(digits(level)==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten:<br><b>'+ciphers()+'</b>':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':digits(level)==='each'?(g.known.size===3?'Alle drei Ziffern:':g.known.size?'Es fehlen noch Ziffern:':'Die Ziffern liegen bei den violetten Zeichen.')+(g.known.size?'<br><b>'+ciphers()+'</b>':''):g.note?'Lies von rechts nach links:<br><b>'+ciphers()+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
+  pin='';$('#toast .hint')?.remove() // it may still show the digits
+  const kind=digits(level),text=kind==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten. Tippe sie ein.':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':
+    kind==='each'?g.note?'Tippe die drei Ziffern ein. Die Punkte am Zeichen sagen, wohin jede gehört.':g.known.size?'Es fehlen noch Ziffern.':'Die Ziffern liegen bei den violetten Zeichen.':
+    g.note?'Tippe die drei Ziffern ein, die letzte zuerst.':'Den Hinweis findest du beim violetten Fragezeichen.'
+  show('pin','PIN eingeben','<p>'+text+'</p><div class="pin">_ _ _</div><div class="digits">'+
     [...'123456789','del','0','ok'].map(d=>btn('digit-'+d,d==='del'?'arrow-left':d==='ok'?'check':null,d,d.length===1?d:'',d==='ok'?'primary':'')).join('')+'</div><p class="error"></p>')
 }
 function digit(d){
   if(d==='ok'){
     if(digits(level)==='held'&&!glowing(g)){$('.error').textContent='Solange die Ziffern dunkel sind, nimmt das Tor nichts an.';pin='';sound('nein')}
     else if(pin===g.pin){action(g,'pin',pin);hide()}
-    else{$('.error').textContent='Falsche PIN.';pin='';sound('nein')}
+    else{$('.error').textContent='Falsche PIN. '+(digits(level)==='each'?'Die Zeichen zeigen':'Das Zeichen zeigt')+' die Ziffern noch einmal.';pin='';sound('nein')}
   }else if(d==='del')pin=pin.slice(0,-1)
   else if(pin.length<3)pin+=d
   $('.pin').textContent=pin.padEnd(3,'_').split('').join(' ')
@@ -1111,14 +1120,15 @@ function maze(x,y){
 }
 function move(x,y){
   const o=g.other?.drone
+  if(view.hides(x,y))return
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
   else if(/[FOVMUKQR]/.test(at(level,x,y)))use(y*32+x)
   else if(maze(x,y))return
   else if(action(g,x,y))ride()
   else if(at(level,x,y)==='D'){
-    const all=g.objects.filter(o=>o.t==='A').length,left=all-g.switches.size
-    toast('Verriegelt. '+(all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
+    const tie=g.ties?.has(y*32+x),all=tie?1:shared(g).length,left=shared(g).filter(o=>!g.switches.has(o.y*32+o.x)).length
+    toast('Verriegelt. '+(tie?'Diese Tür hat einen eigenen Schalter.':all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
     view.locked=time+6;sound('klemmt')
   }
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
@@ -1343,6 +1353,7 @@ function update(){
   if(failing(level)&&g.tick===FAILS+46)sound('klack',{rate:.7})
   if(cloaked===1)sound('enttarnt')
   if(level.porch&&!r&&porch!==level&&tried(g))porch=level
+  if(!g.path.length&&(g.note||g.known.size)&&digits(level)!=='held'&&at(level,g.player.x,g.player.y)==='N'&&(r||!empty())&&!$('#toast .hint'))toast(ciphers())
   if(g.hidden&&!hinted){hinted=true;toast('Dunkle Nische: Wachen sehen dich hier nur aus der Nähe.')}
   if(!r&&!read('ruecken',false)&&g.guards.some(b=>b.back&&!b.asleep&&!b.dock?.lid&&Math.hypot(b.cx-g.player.x,b.cy-g.player.y)<3.6&&
       Math.cos(Math.atan2(g.player.y-b.cy,g.player.x-b.cx)-b.angle)>0)){ // whoever comes from behind needs no hint
@@ -1358,7 +1369,7 @@ function update(){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note'&&!r&&empty()){g.blank=true;radio('k1',g.objects.find(o=>o.t==='N'))}
-    else if(event==='note')toast(digits(level)==='each'?ciphers()+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.'):digits(level)==='held'?'Die Ziffern leuchten, solange hier jemand steht.':ciphers()+'  – lies sie rückwärts')
+    else if(event==='note')toast(ciphers())
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
@@ -1377,7 +1388,8 @@ function update(){
     if(event==='wary'&&g.wary===1)toast('Sie haben '+(g.other&&g.watched===g.other.drone?'die wartende Drohne':'dich')+' bemerkt. Jetzt passen alle besser auf.')
     if(event==='dry')toast('Keine neue Tarnung: Sie haben dich bemerkt.')
     if(event==='open')toast('Tor geöffnet')
-    if(event==='switch')toast('Schalter '+g.switches.size+' von '+g.objects.filter(o=>o.t==='A').length+'. Die Tore öffnen erst, wenn alle an sind.')
+    if(event==='door')toast(number(level)===5?'Die Tür neben dem Start ist offen.':'Eine Tür ist aufgegangen.')
+    if(event==='switch')toast('Schalter '+shared(g).filter(o=>g.switches.has(o.y*32+o.x)).length+' von '+shared(g).length+'. Die Tore öffnen erst, wenn alle an sind.')
     if(event==='locked')toast('Sammle zuerst alle Kerne.')
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
     if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
@@ -1414,7 +1426,7 @@ function several(){ // does the socket the drone stands on open more than one ga
   const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&!'TJ'.includes(at(level,c[0]%32,c[0]>>5))).map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
-const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
+const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',door:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
 function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})

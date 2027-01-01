@@ -47,18 +47,24 @@ async function tracks(){
 async function polish(){
   const {page,until,errors}=await open(1180,820,1);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-1]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
   const arm=(x,y)=>page.evaluate(k=>{const s=window.heist.view.loose.stands.get(k);return [s.up,s.clean]},y*32+x),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
-  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=8})
-  await page.waitForTimeout(600);assert.equal((await arm(18,9))[0],0,'it polishes')
-  await to(18,10);await until(s=>s.player[0]===18&&s.player[1]===10,'on the plate');await page.waitForTimeout(700);const [up,clean]=await arm(18,9);assert(up===1&&clean<.1,'it makes room, the plate is dusty '+[up,clean])
-  await to(20,5);await until(s=>s.player[1]===5,'away');await page.waitForTimeout(1500);const [u,c]=await arm(18,9);assert(u===0&&c>clean,'it begins again '+[u,c])
-  await to(22,4);await until(s=>s.player[0]===22&&s.player[1]===4,'the last aisle');await page.waitForTimeout(400);assert.equal((await arm(21,7))[0],1,'the last one makes room early')
-  await to(22,10);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('polish ok')
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=8;g.player.y=17})
+  await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});await page.waitForTimeout(600);assert.equal((await arm(9,18))[0],0,'it polishes')
+  await to(10,18);await until(s=>s.player[0]===10&&s.player[1]===18,'on the plate');await page.waitForTimeout(700);const [up,clean]=await arm(9,18);assert(up===1&&clean<.1,'it makes room, the plate is dusty '+[up,clean])
+  await to(5,20);await until(s=>s.player[0]===5,'away');await page.waitForTimeout(1500);const [u,c]=await arm(9,18);assert(u===0&&c>clean,'it begins again '+[u,c])
+  await to(4,22);await until(s=>s.player[0]===4&&s.player[1]===22,'the last aisle');await page.waitForTimeout(400);assert.equal((await arm(7,21))[0],1,'the last one makes room early')
+  await to(10,22);await page.waitForFunction(()=>window.heist.game().result==='win');assert.deepEqual(errors,[]);await page.context().close();console.log('polish ok')
 }
 // Mission 3: the board in the waiting hall shows arrows in all directions, and the way only when she is nearly there.
 async function board(){
   const {page,until,errors}=await open(1180,820,2);await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-2]');await page.tap('[data-id=start]');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'flies')
   const shown=()=>page.evaluate(()=>window.heist.view.loose.stands.get(20).at),to=(x,y)=>page.evaluate(async([x,y])=>(await import('./engine.js')).action(window.heist.game(),x,y),[x,y])
-  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=5})
+  await page.evaluate(()=>{const g=window.heist.game();g.guards=[];for(const o of g.objects)if(o.t==='*')g.taken.add(o.y*32+o.x);g.path=[];g.player.x=17;g.player.y=9})
+  // The hall lies in the fog: no tap leads there, nothing points at the exit, and it comes out when she is behind the open gate.
+  const known=()=>page.evaluate(()=>{const v=window.heist.view;return [v.hides(23,0),v.shown({t:'E',x:23,y:0}).x]})
+  assert.deepEqual(await known(),[true,17]);await page.waitForTimeout(600);await page.evaluate(()=>window.heist.view.look({x:20,y:2}))
+  await page.waitForTimeout(1500);const at=await page.evaluate(()=>window.heist.view.screen({x:20,y:2}));await page.touchscreen.tap(...at);assert.deepEqual(await page.evaluate(()=>window.heist.game().path),[],'a tap into the fog');assert.deepEqual(await known(),[true,17],'the gate is shut')
+  await page.waitForFunction(()=>localStorage.getItem('heist2.f2')==='true',null,{timeout:40000})
+  await page.evaluate(()=>{const g=window.heist.game();g.unlocked=true;g.path=[];g.player.x=17;g.player.y=5});await page.waitForTimeout(500);assert.deepEqual(await known(),[true,17],'not before the plate with the arrow');await to(17,2);await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});assert.deepEqual(await known(),[false,23])
   await page.waitForTimeout(400);const a=await shown();await to(19,6);await until(s=>s.player[0]===19&&s.player[1]===6,'in the hall');await page.waitForTimeout(1700);const b=await shown()
   assert.notDeepEqual(b,a,'it rattles');assert(new Set(b).size>4,'in all directions '+b)
   await to(22,2);await until(s=>s.player[0]===22&&s.player[1]===2,'nearly there');await page.waitForTimeout(1900);assert.deepEqual(await shown(),Array(8).fill(0),'now they all know')
@@ -67,15 +73,15 @@ async function board(){
 async function queue(){
   const {page,see,until,still,errors,picture}=await open(1180,820,6),game=f=>page.evaluate(f)
   await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
-  await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);for(let k=0;g.taken.size<g.total;k++)g.taken.add(5000+k);g.player.x=13;g.player.y=14;g.path=[]})
-  await page.waitForTimeout(600)
+  await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=1);for(let k=0;g.taken.size<g.total;k++)g.taken.add(5000+k);g.player.x=14;g.player.y=13;g.path=[]})
+  await page.waitForFunction(()=>!window.heist.view.veil,null,{timeout:20000});await page.waitForTimeout(600)
   const at=async()=>(await see()).player.slice(0,2).join(),quiet=async()=>{for(let a='',b;;a=b){b=await at();if(a===b)return b;await page.waitForTimeout(250)}}
   const tap=async(x,y)=>{await page.evaluate(()=>window.heist.view.fit());await still();const p=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(...p);await page.waitForTimeout(400);return quiet()} // the whole map, nothing covered
-  assert.equal(await tap(22,21),'14,14','as far as the first fork');assert.match(await page.textContent('#toast'),/selbst suchen/)
-  assert.equal(await tap(22,21),'14,14','no further');await picture('labyrinth')
-  assert.equal(await tap(16,18),'16,18','the wrong one');assert.equal(await tap(14,16),'14,16','back')
-  assert.equal(await tap(16,11),'16,11','the right one');assert.equal(await tap(22,21),'18,14','the second fork');assert.equal(await tap(22,21),'18,14');assert.equal(await tap(20,20),'20,20');assert.equal(await tap(18,15),'18,15')
-  assert.equal(await tap(18,14),'18,14');assert.equal(await tap(20,11),'20,11');assert.equal(await tap(22,18),'22,18');await game(()=>{window.heist.view.following=true});await still();await page.touchscreen.tap(...await game(()=>window.heist().where(22,22)));await page.waitForFunction(()=>window.heist.game().result==='win',null,{timeout:20000})
+  assert.equal(await tap(21,22),'14,14','as far as the first fork');assert.match(await page.textContent('#toast'),/selbst suchen/)
+  assert.equal(await tap(21,22),'14,14','no further');await picture('labyrinth')
+  assert.equal(await tap(18,16),'18,16','the wrong one');assert.equal(await tap(16,14),'16,14','back')
+  assert.equal(await tap(11,16),'11,16','the right one');assert.equal(await tap(21,22),'14,18','the second fork');assert.equal(await tap(21,22),'14,18');assert.equal(await tap(20,20),'20,20');assert.equal(await tap(15,18),'15,18')
+  assert.equal(await tap(14,18),'14,18');assert.equal(await tap(11,20),'11,20');assert.equal(await tap(18,22),'18,22');await game(()=>{window.heist.view.following=true});await still();await page.touchscreen.tap(...await game(()=>window.heist().where(22,22)));await page.waitForFunction(()=>window.heist.game().result==='win',null,{timeout:20000})
   assert.deepEqual(errors,[]);await page.context().close()
   const c=await open(1180,820,10);await c.page.tap('[data-id=start]');await c.until(s=>s.briefing,'briefing');await c.page.tap('[data-id=skip]');await c.until(s=>s.tick>0,'flies')
   const crane=()=>c.page.evaluate(()=>window.heist.view.loose.gantry.y),runs=()=>c.page.evaluate(()=>new Promise(done=>{const ys=[],t=setInterval(()=>{ys.push(window.heist.view.loose.gantry.y);if(ys.length>130){clearInterval(t);done(ys)}},100)}))
@@ -246,14 +252,14 @@ async function key(){
   await until(s=>s.tick>0,'mission runs')
   const tap=async(x,y)=>{await still();const [a,b]=await page.evaluate(([x,y])=>window.heist().where(x,y),[x,y]);await page.touchscreen.tap(a,b);return until(s=>s.player[0]===x&&s.player[1]===y,'flies to '+x+','+y)}
   const word=()=>page.textContent('#key strong'),button=()=>page.isVisible('[data-id=use]')
-  await tap(9,2);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
-  await tap(9,3);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
+  await tap(2,9);await page.waitForTimeout(300);assert.equal(await word(),'dabei');assert(!await button());await picture('schluessel')
+  await tap(3,9);await page.waitForTimeout(300);assert.equal(await word(),'steckt');assert(await button());await picture('fassung')
   const box=q=>page.locator(q).boundingBox(),all=await Promise.all(['use','cloak','brief','pause'].map(k=>box('[data-id='+k+']')))
   all.forEach((a,i)=>all.slice(i+1).forEach(b=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,'buttons overlap')))
   await page.tap('[data-id=use]');await page.waitForTimeout(300);assert.equal(await word(),'dabei')
-  await tap(8,3);assert(!await button())
-  await touch('touchStart',[200,500]);await touch('touchMove',[215,507]);await touch('touchMove',[250,525]) // the stick: down right, over the socket
-  await until(s=>s.player[0]>=11,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
+  await tap(3,8);assert(!await button())
+  await touch('touchStart',[200,500]);await touch('touchMove',[185,507]);await touch('touchMove',[150,525]) // the stick: down left, over the socket
+  await until(s=>s.player[1]>=11,'the stick passes');await touch('touchEnd');await page.waitForTimeout(500)
   assert.equal(await word(),'dabei','flying past changes nothing')
   assert.deepEqual(errors,[]);console.log('key ok')
 }
@@ -872,15 +878,17 @@ async function ciphers(){
   const {page,see,errors,picture}=await open(390,844),wait=t=>page.waitForTimeout(t),game=f=>page.evaluate(f)
   const begin=async n=>{await page.goto(address+'?probe='+n+'&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist.game().tick>5,null,{timeout:20000})}
   const put=(x,y)=>page.evaluate(([x,y])=>{const g=window.heist.game();Object.assign(g.player,{x,y:y-1});g.path=[{x,y}]},[x,y])
-  await begin(13)
+  await begin(13);await game(()=>{window.heist.game().guards.length=0}) // nobody is to catch her on a slow machine
   const pin=await game(()=>window.heist.game().pin);assert(/^\d{3}$/.test(pin)&&new Set(pin).size===3)
   await put(2,1);await page.waitForFunction(()=>window.heist.game().known.size===1);assert(await game(()=>!window.heist.game().note));await wait(100);assert((await page.textContent('#toast')).includes(pin[0]+' · _ · _'),await page.textContent('#toast'))
   await wait(300);await picture('ziffer-eine')
-  await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
+  await put(8,7);await page.waitForFunction(()=>window.heist.game().known.size===2);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'only the digit that is found here')
+  await put(5,7);await wait(300);await picture('ziffern-gelesen');await put(8,7);await page.waitForFunction(()=>!window.heist.game().path.length);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'again')
+  await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);assert(!/\d · |· \d/.test(await page.textContent('body')),'the gate shows no digit');await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
   await begin(15);const held=await game(()=>window.heist.game().pin)
   await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/dunkel/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')))
   await picture('ziffern-dunkel');for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');assert.match(await page.textContent('dialog .error'),/dunkel/);await page.keyboard.press('Escape');await wait(400)
-  await page.evaluate(()=>Object.assign(window.heist.game().other.drone,{x:18,y:3}));await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert((await page.textContent('dialog')).includes(held.split('').join(' · ')));await picture('ziffern-hell')
+  await page.evaluate(()=>Object.assign(window.heist.game().other.drone,{x:18,y:3}));await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/leuchten/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')),'the gate shows no digits');await picture('ziffern-hell')
   for(const d of held)await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');await wait(200);assert(await game(()=>window.heist.game().unlocked))
   assert.deepEqual(errors,[]);await page.context().close();console.log('ciphers ok')
 }
@@ -1129,6 +1137,15 @@ async function calls(){
     assert(!(await see()).text?.includes(text('c1')));await page.tap('[data-id=skip]');await until(s=>!s.briefing,'hung up');assert(!await game(()=>window.heist.game().log.some(m=>m.includes('rest'))))
     // The next attempt is as it always was.
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=restart]');await until(s=>s.tick<200&&s.tick>0,'again');await sign();await page.waitForFunction(()=>/\d · \d · \d/.test(document.querySelector('#toast').textContent))
+    // They are only at the sign, as long as one stays and whenever one comes back. The gate does not show them.
+    if(w===390||w===1180){
+      const code=await game(()=>[...window.heist.game().pin].reverse().join(' · '));await page.waitForTimeout(4000);assert((await toast()).includes(code),'as long as she stays')
+      const gate=()=>game(()=>{const g=window.heist.game();g.path=[];g.player.x-=1;g.pinPrompt=true;g.events.push('pin')})
+      await gate();await page.waitForSelector('dialog .pin');assert(!(await page.textContent('body')).includes(code),'the gate shows no digits');assert.match(await page.textContent('dialog'),/die letzte zuerst/);await picture('tor-'+w)
+      for(const d of '000')await page.tap('[data-id=digit-'+d+']');await page.tap('[data-id=digit-ok]');assert.match(await page.textContent('dialog .error'),/noch einmal/);await picture('tor-falsch-'+w)
+      assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'fits');await page.keyboard.press('Escape');await page.waitForTimeout(300)
+      await sign();await page.waitForFunction(c=>document.querySelector('#toast').textContent.includes(c),code)
+    }
     if(w===390){ // after a failure the same menu, and the telephone begins a new try
       await game(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await page.waitForTimeout(900)
       await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
