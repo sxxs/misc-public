@@ -3,14 +3,17 @@ werk: the room behind a pane (mission 12). ../art/werk.webp is the lit room with
 module without and with power, werkarm what moves in there: always dark and out of focus. view.js moves them behind the pane.
 kran: the crane the empty guard hangs on (mission 11), ../art/kran.webp, it stands on the block behind her field and reaches over it;
 ../art/haken.webp the hook alone, at the place where it holds ../art/haengt14.webp (drohne.py). view.js draws the chain between them.
+schaltuch: a woollen cloth tied round the tube (mission 16), ../art/rohrtuch.webp.
 decke: a pillow, two blankets and a mug on the floor (mission 13), ../art/decke.webp. The cloth is simulated.
 zug: a knitted hat (../art/muetze.webp) and a scarf on a pipe, hanging still (schal0) and in the wind (schal1 to schal6, one flutter), mission 14.
 kessel, leine, becher, tisch, bord, dose: missions 18 and 20: the stove the big core belongs in (../art/kessel.webp, its door looks
 along x), a pipe on a wall with two gloves (leine1) and without (leine0), a mug, a table laid for one, a shelf with tins and one tin that rolls (dose0 to dose5).
+luefter, luke: the fans of missions 14 and 15 (luefter0 to 3, laeufer0 to 5), the hatches of mission 20 (lukew, lukes).
 schrank, spule, buerste, drehkreuz, gelaender, rad, portal, waage, ladung, fach, huelse, stapel, wischer, tafel, bank: what the rooms beside the ways home are for (missions 2 to 16).
 Needs bpy, numpy, Pillow. Same camera and scale as the models: 160 pixels are one field. x runs like x in a level, y like -y.
 """
 import bpy, math, os, random, sys
+import numpy as np
 from mathutils import Vector
 W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); WAS = sys.argv[3:] or ['werk', 'decke']
 ART = os.path.dirname(os.path.abspath(__file__)) + '/../art/'; os.makedirs(W, exist_ok=True)
@@ -214,6 +217,37 @@ def zug():
             for k in range(0, 25, 3): p = Vector(P[-1][k]); q = Vector(P[-6][k]); d = (p - q).normalized(); rohr(p, p + d * .055 + Vector((0, 0, -.012)), .010, W1, seg=8)
         ring((0, 0, H), .062, .034, W1, (math.pi / 2, .2, 0)); rund((.03, 0, H - .055), (.055, .062, .05), W1, .9) # the knot
         draussen(); kamera(2, (-.25, 0, 1.05)); bild(f'schal{n}')
+def schaltuch(): # a grey woollen cloth somebody tied round the tube (mission 16), ../art/rohrtuch.webp. 0,0,0 is the middle of the tube, it runs along x
+    neu(); GRAU = mat((.20, .175, .145), 0, .95, fleck=(.125, .112, .098), scale=11, rau=.9); HELL = mat((.50, .47, .41), 0, .95, scale=14, rau=.9); T = math.tau; R = random.Random(3)
+    def bahn(mitte, breit, dick0, phase, schief, m): # one turn round the tube (radius .225), pulled together at the knot, in folds
+        P = []
+        for i in range(145):
+            w = i / 144 * T; eng = math.exp(-((w - KNOTEN + math.pi) % T - math.pi) ** 2 / .22); zeile = []
+            for k in range(41):
+                v = k / 40 - .5; falte = .013 * math.sin(v * 24 + 1.6 * math.sin(w * 2 + phase) + phase) + .006 * math.sin(v * 51 + w * 3)
+                r = dick0 + falte * (1 + .8 * eng) * (1.15 - 1.6 * v * v) + .040 * math.cos(v * math.pi) + .05 * eng * math.cos(v * math.pi); x = mitte + schief * math.sin(w + phase) + v * breit * (1 - .62 * eng)
+                zeile.append((x, -r * math.sin(w), r * math.cos(w) - .02 * (math.cos(w) < 0) * math.cos(w)))
+            P.append(zeile)
+        flaeche('b', P, m, .02)
+    KNOTEN = 1.25; K = Vector((.02, -.262 * math.sin(KNOTEN), .262 * math.cos(KNOTEN))) # in front, a little above the middle
+    bahn(-.10, .33, .212, .4, .02, GRAU); bahn(.11, .31, .214, 2.1, -.02, GRAU)
+    def ende(seite, lang, breit, schwung): # an end that hangs down from the knot, with two pale stripes and a fringe
+        P = []; L = 70; p = K + Vector((seite * .02, -.03, -.03)); w = .55
+        for i in range(L + 1):
+            u = i / L; b = breit * (.38 + .62 * min(1, u * 2.6) ** .7); zeile = []
+            for k in range(25):
+                v = k / 24 - .5; f = .020 * math.sin(v * 15 + seite + u * 2.5) * (1 - .35 * u); zeile.append((p.x + b * v, p.y + f * (1 - u) - .012 * math.cos(v * 3), p.z + .016 * v * seite + .7 * f * u))
+            P.append(zeile); w = .55 * (1 - u) ** 2 + .05 * math.sin(u * 5); s = lang / L
+            liegt = min(1, max(0, (-.06 - p.z) / .125)) ** 2; ab = math.sqrt(max(.1, 1 - w * w)) * (1 - liegt) # it lies down on the lid of the block
+            p = p + Vector((seite * s * (.34 * (1 - u) + schwung * math.sin(u * 3)), -s * (w * (1 - liegt) + .8 * liegt), -s * ab))
+        for a, b, m in ((0, 47, GRAU), (46, 51, HELL), (50, 56, GRAU), (55, 60, HELL), (59, 70, GRAU)): flaeche('e', P[a:b + 1], m, .018)
+        for k in range(0, 25, 2): q = Vector(P[-1][k]); rohr(q, q + Vector((R.uniform(-.014, .014), -R.uniform(.04, .06), -.008)), .0075, GRAU, seg=8, r2=.004)
+    ende(-1, .40, .19, .10); ende(1, .33, .18, .16)
+    for p, r, w in ((K + Vector((0, -.045, 0)), (.062, .05, .072), .35), (K + Vector((-.045, -.022, .012)), (.05, .04, .045), -.5), (K + Vector((.048, -.02, -.008)), (.05, .04, .05), .7)): # the knot: a band over two bulges
+        o = rund(p, r, GRAU, .9, (.2, w, 0))
+        for v in o.data.vertices: v.co *= 1 + .05 * math.sin(v.co.x * 90 + v.co.z * 30)
+    rohr((-.27, 0, 0), (1, 0, 0), .20, GRAU).is_holdout = True # the tube goes on there
+    draussen(); kamera(1.6, (0, 0, -.1)); sc.render.resolution_percentage = 200; bild('rohrtuch')
 def decke():
     # 0,0,0 is the floor in the middle. Lies along x, the pillow at the far end. Everything stays below .3, nobody has to fly round it.
     neu(); random.seed(5); sc.gravity = (0, 0, -9.81); sc.frame_end = 200
@@ -473,5 +507,59 @@ def bank(): # a row of seats in a waiting hall, one field of it, back to back al
     for s in (-1, 1):
         for x in (-.25, .25): kasten((x, s * .21, .39), (.45, .34, .05), M['FILZ'], (-s * .06, 0, 0), .02); kasten((x, s * .045, .60), (.45, .045, .36), M['FILZ'], (s * .14, 0, 0), .02)
     draussen(); kamera(2.4, (0, 0, .5)); bild('bank')
+def luefter(): # a fan on the lid of a block (view.js draws the block): a collar with a deep well and a hood that leads the air over the edge, where it leaves
+    # through a grille. luefter0 to 3 blow along x, y, -x, -y of a level; laeufer0 to 5 are the rotor under its guard, a fifth of a turn, a little blurred
+    from PIL import Image
+    def bau():
+        neu(); M = stahl(); M['BLATT'] = mat((.50, .56, .58), .7, .34, fleck=(.30, .27, .22), scale=7, rau=.05); M['SCHWARZ'] = mat((.004, .006, .008), 0, .9); H = .90
+        b = kasten((0, 0, H / 2), (.985, .985, H), M['DUNKEL'], r=.03); b.is_holdout = True; return M, H
+    def kragen(M, H):
+        q = []; N = 72; prof = [(.335, .02), (.335, .17), (.355, .20), (.385, .20), (.405, .17), (.42, .02)]
+        P = [[(a * math.cos(w), a * math.sin(w), H + h) for a, h in prof] for w in (i * 2 * math.pi / N for i in range(N + 1))]; q.append(flaeche('k', P, M['WAND'])); q.append(ring((0, 0, H + .198), .37, .013, M['EISEN']))
+        q.append(rohr((0, 0, H), (0, 0, H + .012), .34, M['SCHWARZ'], seg=64))
+        q.append(kasten((0, 0, H + .012), (.90, .90, .03), M['TUER'], r=.012)); q.append(rohr((0, 0, H + .02), (0, 0, H + .032), .336, M['SCHWARZ'], seg=64))
+        for w in range(8): a = w * math.pi / 4 + math.pi / 8; q.append(rund((.395 * math.cos(a), .395 * math.sin(a), H + .19), (.016, .016, .012), M['EISEN'], 1))
+        for a in (-1, 1):
+            for b in (-1, 1): q.append(rund((a * .40, b * .40, H + .03), (.022, .022, .012), M['EISEN'], 1))
+        return q
+    for i in range(4):
+        M, H = bau(); kragen(M, H); e = leer((0, 0, 0), (0, 0, -i * math.pi / 2)) # +x of the empty is where it blows
+        kasten((.44, 0, H + .075), (.13, .66, .15), M['OCKER'], r=.02, to=e); kasten((.445, 0, H + .155), (.06, .60, .02), M['DUNKEL'], r=.006, to=e)
+        for k in range(4): kasten((.44, -.24 + k * .16, H + .153), (.132, .05, .008), M['DUNKEL'], (0, 0, .6), .003, to=e) # worn stripes
+        kasten((.53, 0, H - .02), (.07, .66, .30), M['OCKER'], r=.02, to=e) # the hood goes down over the edge
+        kasten((.50, 0, .44), (.03, .74, .62), M['WAND'], r=.012, to=e); kasten((.515, 0, .43), (.02, .62, .50), M['SCHWARZ'], r=.006, to=e)
+        for k in range(6): kasten((.535, 0, .23 + k * .082), (.055, .62, .016), M['EISEN'], (0, .55, 0), .004, to=e)
+        draussen(); kamera(2.4, (0, 0, .75)); bild(f'luefter{i}')
+    for i in range(6):
+        teile = []
+        for j in range(3):
+            M, H = bau(); [setattr(o, 'is_holdout', True) for o in kragen(M, H)[:1]]; w0 = math.radians(i * 12 + j * 4)
+            rohr((0, 0, H + .032), (0, 0, H + .036), .333, M['SCHWARZ'], seg=64); r = leer((0, 0, H + .095), (0, 0, -w0))
+            for k in range(5): # blades: wide outside, pitched
+                a = k * 2 * math.pi / 5; P = []
+                for u in range(9):
+                    s = .07 + .25 * u / 8; b = .30 + .22 * u / 8; P.append([(s * math.cos(a + b * (v / 6 - .5) * 1.9), s * math.sin(a + b * (v / 6 - .5) * 1.9), (v / 6 - .5) * (.085 - .03 * u / 8)) for v in range(7)])
+                flaeche('b', P, M['BLATT'], .008).parent = r
+            rohr((0, 0, -.04), (0, 0, .05), .085, M['OCKER'], r, r2=.07, seg=48); rund((0, 0, .05), (.07, .07, .025), M['OCKER'], 1, to=r)
+            for d in (.14, .24): ring((0, 0, H + .185), d, .006, M['EISEN'])
+            for k in range(3): a = k * math.pi / 3 + .3; rohr((.35 * math.cos(a), .35 * math.sin(a), H + .185), (-.35 * math.cos(a), -.35 * math.sin(a), H + .185), .007, M['EISEN'], seg=12)
+            draussen(); kamera(2.4, (0, 0, .75)); sc.render.filepath = f'{W}/l{j}.png'; bpy.ops.render.render(write_still=True); teile.append(np.asarray(Image.open(f'{W}/l{j}.png').convert('RGBA').convert('RGBa'), float))
+        Image.frombytes('RGBa', (384, 384), np.mean(teile, 0).round().astype('uint8').tobytes()).convert('RGBA').save(f'{ART}laeufer{i}.webp', quality=88, method=6)
+def luke(): # a hatch through a wall instead of a block, open at the top: lukewx and lukewy wide enough for the big core, lukesx and lukesy for a key core,
+    # x or y: the way through. The core rests on the ring, view.js draws it and the light in the hatch
+    for name, breit, grad in (('lukewx', .70, 0), ('lukewy', .70, 90), ('lukesx', .46, 0), ('lukesy', .46, 90)):
+        neu(); M = stahl(); F = M['OCKER'] if breit > .6 else M['TUER']; e = leer((0, 0, 0), (0, 0, math.radians(grad))); s = (1 - breit) / 2; m = .5 - s / 2; o = .74 if breit > .6 else .62
+        B = mat((.040, .078, .108), .5, .42, fleck=(.024, .044, .060), scale=5, rau=.15); T = mat((.055, .100, .132), .55, .40, fleck=(.034, .058, .074), scale=6)
+        for k in (-1, 1): # the two cheeks, the way through runs along x
+            kasten((0, k * m, .45), (.985, s, .90), B, r=.02, to=e); kasten((0, k * .497, .46), (.74, .03, .62), T, r=.012, to=e); [kasten((0, k * .512, .30 + i * .055), (.52, .02, .022), M['DUNKEL'], r=.005, to=e) for i in range(6)]; kasten((0, k * m, .05), (1.0, s + .01, .10), M['DUNKEL'], r=.012, to=e)
+            kasten((0, k * (.5 - s * .5), .905), (.99, s * .94, .03), F, r=.012, to=e)
+            for x in (-.40, .40): rund((x, k * m, .925), (.020, .020, .012), M['EISEN'], 1, to=e)
+            for x in (-1, 1): kasten((x * .495, k * (breit / 2 + .03), .46), (.035, .06, .86), F, r=.010, to=e); kasten((x * .497, k * (.5 - .035), .46), (.02, .035, .70), M['EISEN'], r=.006, to=e)
+            for z in (.30, .55): kasten((0, k * (breit / 2 + .004), z), (.80, .02, .03), M['EISEN'], r=.006, to=e) # rails inside
+        kasten((0, 0, .06), (.985, breit + .02, .12), M['DUNKEL'], r=.012, to=e); kasten((0, 0, .125), (.90, breit - .06, .02), M['EISEN'], r=.006, to=e)
+        for x in (-1, 1): kasten((x * .47, 0, .875), (.055, breit + .04, .06), F, r=.012, to=e); kasten((x * .485, 0, .22), (.04, breit + .04, .40), T, r=.012, to=e); kasten((x * .497, 0, .43), (.045, breit + .10, .05), F, r=.01, to=e) # lintel and sill: nobody shall think she fits through
+        r = breit * .33; rohr((0, 0, .12), (0, 0, o - .10), .07, M['EISEN'], e, r2=.05); rohr((0, 0, o - .12), (0, 0, o), .06, M['DUNKEL'], e, r2=r, seg=48); ring((0, 0, o), r, .028, M['EISEN'], to=e); rohr((0, 0, o), (0, 0, o + .006), r * .86, M['RUSS'], e, seg=48)
+        for k in range(4): a = k * math.pi / 2 + math.pi / 4; kasten((r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), o + .02), (.05, .04, .06), M['OCKER'], (0, 0, a), .008, to=e)
+        l = licht((0, 0, .30), 2.2, .12, (1, .62, .28), art='POINT'); draussen(); kamera(2.4, (0, 0, .5)); bild(name)
 KRAN = (0, .5, 2.05); MITTE = (0, .3, .95); GUARD = (-.10, .36, .73); LINSE = (0, -.345, .665)
 for w in WAS: globals()[w]()

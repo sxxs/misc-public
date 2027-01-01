@@ -26,8 +26,8 @@ void main(){
   vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
   vec2 w=(px-cam.xy)/cam.z;
   vec2 uv=(w-origin)/extent;
-  float ground=${LOW}.,free=1.;
-  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){vec2 h=texture2D(height,uv).rg;ground=h.r*${SPAN}.+(${LOW}.);free=clamp(h.g/max(h.r,.004),0.,1.);}
+  float ground=${LOW}.,free=1.,deep=0.;
+  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){vec3 h=texture2D(height,uv).rgb;deep=smoothstep(.1,.5,h.b-h.r);ground=h.r*${SPAN}.+(${LOW}.);free=clamp(h.g/max(h.r,.004),0.,1.);}
   float base=max(ground,0.);
   const int N=9;
   // Beyond the platform the air is thinner, or the shaft behind would vanish.
@@ -46,7 +46,7 @@ void main(){
     float bank=smoothstep(.42,.66,n);
     float up=max(z,0.);
     float d=(bank*bank*2.7+.10)*exp(-up/24.)+.075+.16*bank*exp(-up/80.);
-    if(z<0.)d=.85+bank*1.2;
+    if(z<0.)d=(.85+bank*1.2)*(1.-.82*deep); // little fog in a narrow gap: it has to look deep
     d*=open_;
     float on=step(0.,min(min(m.x,m.y),min(1.-m.x,1.-m.y)));
     vec3 glow=texture2D(light,m).rgb*on;
@@ -88,6 +88,28 @@ void main(){
 }`
 
 export const lamp=p=>(p.x+p.y)%4===1&&!'*kMU'.includes(p.t) // on the wall behind this field; it would drown the glow of a core
+// The edges at the back of the floor: {x,y,sign} (-1 along y, 1 along x). A wall stands only where there is nothing behind it. Where floor lies
+// behind the gap (`open`), a wall would hide how deep it is and the gap would look like a box standing on the floor: there is only a rail.
+// One straight line has one look from end to end. last: here it ends, one sees its end.
+export function edges(l){
+  const out=[],void_=(x,y)=>at(l,x,y)===' '
+  const behind=(x,y,sign)=>{for(let i=1;i<=3;i++)for(let j=0;j<=3;j++)if(sign<0?!void_(x-i,y-j):!void_(x-j,y-i))return true;return false}
+  for(const sign of [-1,1]){
+    const on=(x,y)=>!void_(x,y)&&(sign<0?void_(x-1,y):void_(x,y-1)&&at(l,x,y)!=='E'),[dx,dy]=sign<0?[0,1]:[1,0]
+    l.rows.forEach((r,y)=>[...r].forEach((_,x)=>{
+      if(!on(x,y)||on(x-dx,y-dy))return
+      const run=[];for(let a=x,b=y;on(a,b);a+=dx,b+=dy)run.push({x:a,y:b,sign})
+      const open=run.some(p=>behind(p.x,p.y,sign));run.forEach((p,i)=>out.push({...p,open,first:!i,last:i===run.length-1}))
+    }))
+  }
+  return out
+}
+// A field of a gap that is up to four fields wide: one looks down between two edges, it is dark there.
+export const gap=(l,x,y)=>{
+  if(at(l,x,y)!==' ')return false
+  const far=(dx,dy)=>[1,2,3,4].find(i=>at(l,x+i*dx,y+i*dy)!==' ')||9
+  return far(-1,0)+far(1,0)<6||far(0,-1)+far(0,1)<6
+}
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
 const iso=(x,y)=>[(x-y)*60,(x+y)*30],clampTo=(v,n)=>Math.max(0,Math.min(n-1,v))
 const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c}
@@ -118,6 +140,7 @@ function clouds(){
 export class Haze{
   quality=.7
   slow=0
+  calm=false // no wind in it
   constructor(canvas){
     this.canvas=canvas
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null})
@@ -187,7 +210,7 @@ export class Haze{
       x.fillStyle=f;x.fillRect(-31,-z1,62,z1-z0);x.restore()
     }
     const lid=(a,b,r,z)=>{x.beginPath();x.moveTo(a-r,b-z);x.lineTo(a,b-r/2-z);x.lineTo(a+r,b-z);x.lineTo(a,b+r/2-z);x.fillStyle=grey(z);x.fill()}
-    const list=g.objects.slice().sort((a,b)=>a.x+a.y-b.x-b.y)
+    const list=g.objects.slice().sort((a,b)=>a.x+a.y-b.x-b.y),back=new Map(edges(g.level).map(e=>[e.sign+','+e.x+','+e.y,e.open?8:36]))
     for(const p of list){
       const [a,b]=iso(p.x,p.y)
       face(a+30,b+15,-1,-78,0);face(a-30,b+15,1,-78,0)
@@ -200,11 +223,14 @@ export class Haze{
       face(...iso(u+1,v-.42),-1,0,141)
     }
     for(const p of list)lid(...iso(p.x,p.y),61,0)
+    x.globalCompositeOperation='lighter' // more blue than red marks a narrow gap
+    g.level.rows.forEach((r,j)=>[...r].forEach((_,i)=>{if(gap(g.level,i,j)){const [a,b]=iso(i,j);x.save();x.translate(a,b);x.scale(100,50)
+      const f=x.createRadialGradient(0,0,.2,0,0,1);f.addColorStop(0,'#00f');f.addColorStop(1,'#00f0');x.fillStyle=f;x.fillRect(-1,-1,2,2);x.restore()}}))
+    x.globalCompositeOperation='source-over'
     if(g.level.shaft)lid(...iso(...g.level.shaft),120,34) // the large hatch stands beside the floor
     for(const p of list){
       const [a,b]=iso(p.x,p.y),z=tall[p.t]
-      if(at(g.level,p.x-1,p.y)===' ')face(a-30,b-15,-1,0,36)
-      if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')face(a+30,b-15,1,0,36)
+      for(const sign of [-1,1]){const up=back.get(sign+','+p.x+','+p.y);if(up)face(a+30*sign,b-15,sign,0,up)}
       if(z){
         face(a+30,b+15,-1,0,z);face(a-30,b+15,1,0,z);lid(a,b,60,z)
       }
@@ -302,7 +328,7 @@ export class Haze{
   }
   // One dot per field: where the wind goes (red, green, 128 is calm) and where it ends (blue). It sets in and dies down within half a second.
   stir(dt){
-    const {draught,ends}=air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
+    const {draught,ends}=this.calm?{draught:new Map(),ends:[]}:air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
     for(const [k,d] of draught){const b=this.blown.get(k);if(!b||b.d!==d)this.blown.set(k,{d,a:0,end:0})}
     let moved=this.stirred
     for(const [k,b] of this.blown){
@@ -322,11 +348,12 @@ export class Haze{
   draw(view,t,dt){
     const gl=this.gl
     if(!gl||!this.light)return
-    // Less resolution first, no fog at all as the last resort.
+    // In the game takt.js decides how much of it there is (fixedQuality). Elsewhere: less resolution first, no fog at all as the last resort.
     if(dt>.027&&dt<.2)this.slow++
     else this.slow=Math.max(0,this.slow-.4)
     if(this.slow>50&&!this.fixedQuality){this.quality*=.72;this.slow=0}
-    if(this.quality<.24){this.canvas.style.display='none';return}
+    if(this.quality<.24){this.canvas.style.display='none';this.away=true;return}
+    if(this.away){this.canvas.style.display='';this.away=false}
     const W=Math.round(view.width*this.quality),H=Math.round(view.height*this.quality)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
     this.paint(t);this.stir(dt);this.spare(view.signs||[])

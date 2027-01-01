@@ -536,3 +536,5 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
   dialog:has(.wishes){width:min(800px,96vw);padding:14px 22px 10px}dialog:has(.wishes) h2{font-size:28px;margin-bottom:8px}dialog:has(.wishes) .close{top:6px}
   .wishes{grid-template-columns:1fr 1fr;gap:26px}.duo>.aside{grid-column:1/-1}
 }
+
+#takt{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;padding:3px 10px;border-radius:6px;background:#000b;color:#cfe;font:600 13px/1.4 ui-monospace,monospace;white-space:nowrap;pointer-events:none}

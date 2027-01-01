@@ -3,7 +3,8 @@
 // replays know nothing of it, it hangs on the ticks and so is the same in a replay.
 // ?dunkel=einfach draws it cheaply. What can be seen has to be the same in both, or a weak device would change the puzzle: the cheap one
 // is a coarser picture, with the same lights and the same edges of the shadows.
-import {ray,spread,at} from './engine.js'
+import {ray,spread} from './engine.js'
+import {around,outline,LAMP} from './licht.js'
 const wish=new URLSearchParams(location.search).get('dunkel')
 export const asked=wish!==null
 export const FAILS=84 // the tick at which it begins
@@ -30,35 +31,40 @@ const RISE=Array.from({length:11},(_,i)=>-7*i) // the light climbs the walls beh
 function shape(x,pts,rise=RISE){x.beginPath();for(const up of rise){pts.forEach(([a,b],i)=>i?x.lineTo(a,b+up):x.moveTo(a,b+up));x.closePath()}}
 export class Night{
   constructor(g,bounds){this.g=g;this.b=bounds;this.k=.25;this.known=sheet(bounds.w*this.k,bounds.h*this.k);this.was=''}
-  // The lights as they are now: {at, pts, r, a} in pixels of the level.
-  lights(heads){
+  // The cones of the guards, and a little light around each of them, as they are now: {at, pts, r} in pixels of the level.
+  cones(){
     const g=this.g,out=[]
-    for(const [p,turn] of heads){
-      const [u,v]=iso(p.x,p.y)
-      out.push({at:[u,v],pts:reach(g,p.x,p.y,HALO,0,tau,72),r:HALO*72,own:true,p,from:0,to:tau,range:HALO,n:72})
-      out.push({at:[u,v],pts:[[u,v],...reach(g,p.x,p.y,BEAM,turn-WIDE,turn+WIDE,40)],r:BEAM*76,own:true,p,from:turn-WIDE,to:turn+WIDE,range:BEAM,n:40})
-    }
     for(const b of g.guards){
       if(b.asleep)continue
       const [u,v]=iso(b.cx,b.cy)
-      out.push({at:[u,v],pts:[[u,v],...reach(g,b.cx,b.cy,b.range,b.angle-spread,b.angle+spread,40)],r:b.range*110})
-      out.push({at:[u,v-22],r:62,round:true})
+      out.push({at:[u,v],pts:[[u,v],...reach(g,b.cx,b.cy,b.range,b.angle-spread,b.angle+spread,40)],r:b.range*110},{at:[u,v-22],r:62})
     }
     return out
   }
-  draw(c,view,heads,signs,t,glory,cheap=wish==='einfach'||view.haze.quality<.5){
+  // Her lamp: what it reaches comes from licht.js, always, also where a device goes without the shadows on the floor.
+  lamps(heads,posts){
+    return heads.map(([p,turn])=>{
+      const what=around(this.g,p,posts),wedge=[iso(p.x,p.y)];for(let i=0;i<=12;i++){const a=turn-WIDE+2*WIDE*i/12;wedge.push(iso(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6))}
+      return {at:iso(p.x,p.y),wedge,lit:LAMP.map(([u,v])=>outline(p.x+u*.7,p.y+v*.7,what).map(q=>iso(...q)))}
+    })
+  }
+  // One lamp on a canvas: a round light around her and a cone ahead. paint(r, pts) fills one of the lit areas.
+  cast(x,lamp,paint){
+    lamp.lit.forEach((pts,i)=>paint(HALO*72,pts,i))
+    x.save();shape(x,lamp.wedge);x.clip();lamp.lit.forEach((pts,i)=>paint(BEAM*76,pts,i));x.restore()
+  }
+  draw(c,view,heads,signs,t,glory,cheap=wish==='einfach'||!view.shadows){
     const g=this.g,k=darkness(g,glory);this.k1=k
     if(!k)return
-    const lights=this.lights(heads),{left,top}=this.b,q=cheap?.3:.6
-    // a cool shine where her lamp falls
-    c.save();c.globalCompositeOperation='lighter'
-    for(const l of lights)if(l.own){const f=c.createRadialGradient(...l.at,0,...l.at,l.r);f.addColorStop(0,'rgba(176,214,232,'+.2*k+')');f.addColorStop(1,'rgba(120,170,200,0)');shape(c,l.pts,[0]);c.fillStyle=f;c.fill()}
+    const lamps=this.lamps(heads,view.rims?.posts||[]),{left,top}=this.b,q=cheap?.3:.6
+    c.save();c.globalCompositeOperation='lighter' // a cool shine where it falls
+    for(const l of lamps)this.cast(c,{...l,lit:[l.lit[0]]},(r,pts)=>{const f=c.createRadialGradient(...l.at,0,...l.at,r);f.addColorStop(0,'rgba(176,214,232,'+(cheap?.2:.1)*k+')');f.addColorStop(1,'rgba(120,170,200,0)');shape(c,pts,[0]);c.fillStyle=f;c.fill()})
     c.restore()
     // what she has seen stays faintly to be seen
     const now=heads.map(([p,a])=>[p.x.toFixed(1),p.y.toFixed(1),a.toFixed(1)]).join()
     if(now!==this.was&&k>.5){
-      this.was=now;const x=this.known.getContext('2d');x.setTransform(this.k,0,0,this.k,-left*this.k,-top*this.k);x.fillStyle='#000'
-      for(const l of lights)if(l.own){shape(x,l.pts);x.fill()}
+      this.was=now;const x=this.known.getContext('2d');x.setTransform(this.k,0,0,this.k,-left*this.k,-top*this.k)
+      for(const l of lamps)this.cast(x,{...l,lit:[l.lit[0]]},(r,pts)=>{const f=x.createRadialGradient(...l.at,0,...l.at,r);f.addColorStop(.85,'#000');f.addColorStop(1,'#0000');shape(x,pts);x.fillStyle=f;x.fill()})
     }
     const w=Math.ceil(view.width*q),h=Math.ceil(view.height*q)
     if(!this.dark||this.dark.width!==w||this.dark.height!==h)this.dark=sheet(w,h)
@@ -66,17 +72,10 @@ export class Night{
     x.globalCompositeOperation='destination-out'
     x.setTransform(q*view.scale,0,0,q*view.scale,q*view.x,q*view.y)
     x.globalAlpha=KNOWN;x.drawImage(this.known,left,top,this.b.w,this.b.h);x.globalAlpha=1
-    for(const l of lights){
-      const f=x.createRadialGradient(...l.at,0,...l.at,l.r);f.addColorStop(0,'rgba(0,0,0,.97)');f.addColorStop(.6,'rgba(0,0,0,.85)');f.addColorStop(1,l.round?'rgba(0,0,0,0)':'rgba(0,0,0,.25)');x.fillStyle=f
-      if(l.round){x.beginPath();x.arc(...l.at,l.r,0,tau);x.fill();continue}
-      if(!l.own){shape(x,l.pts);x.fill();continue}
-      const n=4 // her lamp is not a point: the shadows get a soft edge
-      for(let i=0;i<n;i++){
-        const a=i/n*tau+.6,p={x:l.p.x+Math.cos(a)*.09,y:l.p.y+Math.sin(a)*.09},pts=reach(g,p.x,p.y,l.range,l.from,l.to,l.n);if(l.to-l.from<6)pts.unshift(iso(p.x,p.y))
-        x.globalAlpha=1/(n-i);shape(x,pts);x.fill()
-      }
-      x.globalAlpha=1
-    }
+    const fade=(at,r,end)=>{const f=x.createRadialGradient(...at,0,...at,r);f.addColorStop(0,'rgba(0,0,0,.97)');f.addColorStop(.6,'rgba(0,0,0,.85)');f.addColorStop(1,'rgba(0,0,0,'+end+')');return f}
+    for(const l of this.cones()){if(l.pts)shape(x,l.pts);else{x.beginPath();x.arc(...l.at,l.r,0,tau)}x.fillStyle=fade(l.at,l.r,l.pts?.25:0);x.fill()}
+    for(const l of lamps)this.cast(x,l,(r,pts,i)=>{x.globalAlpha=1/(l.lit.length-i);shape(x,pts);x.fillStyle=fade(l.at,r,0);x.fill()}) // in turns: together they take away all of it
+    x.globalAlpha=1
     for(const [a,b,r,s=.9] of signs){const f=x.createRadialGradient(a,b,0,a,b,r);f.addColorStop(0,'rgba(0,0,0,'+s+')');f.addColorStop(.5,'rgba(0,0,0,'+s*.75+')');f.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=f;x.fillRect(a-r,b-r,2*r,2*r)}
     c.save();c.setTransform(view.dpr,0,0,view.dpr,0,0);c.imageSmoothingEnabled=true;c.drawImage(this.dark,0,0,view.width,view.height);c.restore()
   }

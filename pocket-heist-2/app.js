@@ -16,11 +16,12 @@ import proben from './proben.js'
 import zugabe,{OUT} from './zugabe.js'
 import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
+import {Takt,STEPS} from './takt.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 import {asked as unlit,FAILS} from './dunkel.js'
 
-const V='2.43.0'
+const V='2.45.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -36,7 +37,7 @@ const lateOne=new URLSearchParams(location.search).get('mission') // 19 and 20 c
 const wished=new URLSearchParams(location.search).get('probe'),probe=()=>trying?proben.findIndex(p=>p.level===level):-1
 let trying=!!wished // the same maps come again after the last mission, there they count
 const bonus=()=>trying?-1:zugabe.findIndex(z=>z.level===level)
-const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|senden)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
+const store=(k,v)=>{if(probe()>=0&&!/^(sound|laut|senden|effekte|takt)$/.test(k))return false;const done=keep(k,v);noted(k);return done}
 if(!wished&&!read('saetze',0)){ // the briefings were rewritten in 2.9: whoever has heard old ones begins with the first again
   for(const k of '01234567x')if(read('funk'+k,0))keep('funk'+k,0)
   keep('saetze',1)
@@ -47,6 +48,13 @@ const aims={bolt:'Schlüssel in den Riegel stecken',levers:'Beide Hebel halten, 
 const thing={bolt:'Riegel',levers:'Riegel',gate:'Tor'} // what the first line speaks about, otherwise the big core
 let tour=0,porch=null // until when the camera shows the goal at the first start; the level whose first room is done
 const view=new View(canvas,$('#air'),$('#back'))
+const today=()=>Math.floor(Date.now()/864e5),takt=new Takt(read('effekte','auto'),read('takt',null),today())
+view.effects(STEPS[takt.step])
+const gauge=/[?&]takt\b/.test(location.search)&&document.body.appendChild(Object.assign(document.createElement('output'),{id:'takt'})) // for trying on real devices: what was measured
+function watch(ms,what){
+  if(takt.tick(ms,what,today())){view.effects(STEPS[takt.step]);store('takt',takt.kept)}
+  if(gauge&&!(gauge.n=(gauge.n||0)+1&15))gauge.textContent=(takt.median?'Bild '+takt.median.toFixed(1)+' ms':'misst …')+' · Gerät '+takt.rhythm.toFixed(1)+' ms · Stufe '+takt.step+' von '+(STEPS.length-1)
+}
 let level=missions[0],g,mode='preview',editor,testing=false,record,speed=1,index=0
 let glory=null,said=''
 let hold=null,deaf=0 // the moment of being caught, and until when no tap reaches a button afterwards
@@ -337,6 +345,7 @@ const sending=()=>read('senden',true)!==false
 function flown(){if(mode==='play'&&!testing&&sending())send(g,level,V,'stelle')}
 const beta=()=>where()?'<div class="beta"><b>BETAVERSION</b><span>'+(sending()?'Spielverläufe werden anonym ausgewertet.':'Du sendest keine Spielverläufe.')+'</span> <a href="datenschutz.html#spielverlaeufe" target="_blank" rel="noopener">Datenschutzinformation</a></div>':''
 function setup(next,mission=level,brief=false){
+  takt.pause() // loading it is no stutter
   flown()
   welcome(false)
   between?.stop();between=null
@@ -905,6 +914,8 @@ const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
 let paused=false,came=null,quiet=0
 const ton=(id,cls)=>btn(id,audioEnabled()?'volume-2':'volume-x',audioEnabled()?'Ton ausschalten':'Ton einschalten',audioEnabled()?'Ton ausschalten':'Ton einschalten',cls)
 const tell=()=>btn('senden','share-2','Spielverläufe anonym senden','Spielverläufe senden: '+(sending()?'an':'aus'),'clean small')
+const amount={auto:'automatisch',alle:'alle',wenige:'wenige'}
+const effects=()=>btn('effekte','wind','Effekte: automatisch, alle oder wenige','Effekte: '+amount[takt.choice]+(takt.choice==='auto'&&takt.step?' (reduziert)':''),'clean small')
 function settings(again=false){
   if(!again)came=modal==='pause'?()=>pause(paused):null
   hush();fetchVoice('0a')
@@ -912,7 +923,7 @@ function settings(again=false){
   const tile=(id,k,name,text,on)=>'<button data-id="'+id+'" class="pick" role="radio" aria-checked="'+on+'">'+icon(k)+'<b>'+name+'</b><small>'+text+'</small></button>'
   show('settings','Einstellungen','<div class="wishes"><div>'+slider('musik','Musik')+slider('vera','Vera')+slider('klang','Geräusche')+ton('sound')+'</div>'+
     '<div>'+
-    '<div class="aside">'+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
+    '<div class="aside">'+effects()+(where()?tell():'')+btn('usual','rotate-ccw','Zurücksetzen','Zurücksetzen','clean small')+'</div></div></div>')
 }
 function hearing(yes){ // sound on or off
   enable(yes);store('sound',yes)
@@ -963,7 +974,8 @@ document.addEventListener('click',async e=>{
     case 'sound':case 'mute':hearing(!audioEnabled());if(id==='mute')pause(paused);break
     case 'settings':settings();break
     case 'senden':store('senden',!sending());$('dialog [data-id=senden]').outerHTML=tell();if($('#title .beta'))$('#title .beta').outerHTML=beta();break
-    case 'usual':Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);settings(true);break
+    case 'effekte':takt.choice={auto:'alle',alle:'wenige',wenige:'auto'}[takt.choice];takt.pause();store('effekte',takt.choice);view.effects(STEPS[takt.step]);$('dialog [data-id=effekte]').outerHTML=effects();break
+    case 'usual':Object.assign(takt,{choice:'auto',auto:0,done:false,before:0});store('effekte','auto');store('takt',takt.kept);view.effects(STEPS[0]);Object.assign(laut,usual);store('laut',laut);loudness(laut);hearing(true);settings(true);break
     case 'full':
       if(phone){
         install()
@@ -1476,7 +1488,8 @@ function ambience(running,dt){
 const run=()=>mode==='play'||mode==='replay'
 function frame(now){
   const dt=Math.max(0,Math.min(.15,(now-last)/1000))
-  last=now
+  const ms=now-last;last=now
+  if(!movie)watch(ms,modal?'idle':briefing||between||mode==='preview'?'brief':'play')
   if(movie){ // nothing moves behind the film
     music('glory');requestAnimationFrame(frame);return
   }
@@ -1516,7 +1529,7 @@ function frame(now){
     view.dark=unlit&&run()
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
+    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.failed){view.failed=false;if(running)creak(true)}if(view.rattled){const q=heard(view.rattled,13);for(let i=0;i<14;i++)setTimeout(()=>sound('klack',{...q,volume:(q.volume??1)*(.3+.2*(i%3)),rate:1.9+.15*(i%4)}),i*i*3.5+i*45);view.rattled=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)
