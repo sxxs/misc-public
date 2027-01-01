@@ -60,17 +60,16 @@ try{
     audio.rattle(false,.4,.5)
     audio.draught(.4,.1)
     audio.music('play',1)
-    const all=starts.map(e=>e.source).filter(s=>s.loop),loops=all.filter(s=>s.loopEnd),broken=all.length-loops.length // the alarm: pieces of the music
-    return {broken,guard,phone,calm,attacks,missing:[...missing],stems:stems.map(({source:s,when})=>[s.buffer.length,when]),loops:loops.length,
+    const loops=starts.map(e=>e.source).filter(s=>s.loop)
+    return {guard,phone,calm,attacks,missing:[...missing],stems:stems.map(({source:s,when})=>[s.buffer.length,when]),loops:loops.length,
       bad:loops.filter(s=>s.loopStart!==.1||Math.abs(s.loopEnd+.1-s.buffer.duration)>.00001).length}
   },files)
   assert.deepEqual(result.missing,[])
   assert.deepEqual([result.guard,result.phone,result.calm],[0,1,1])
   for(const [name,ms] of Object.entries(result.attacks))assert.ok(ms>=0&&ms<15,name+' attack '+ms+' ms')
-  assert.equal(result.stems.length,2)
-  assert.ok(result.broken>0,'the alarm breaks the music')
+  assert.equal(result.stems.length,3)
   assert.equal(new Set(result.stems.map(s=>s.join())).size,1)
-  assert.ok(result.loops>=15,JSON.stringify(result))
+  assert.ok(result.loops>=16,JSON.stringify(result))
   assert.equal(result.bad,0)
   // A locked title screen must start the relay exactly once, even with an asynchronous resume.
   const wake=await page.evaluate(async()=>{
