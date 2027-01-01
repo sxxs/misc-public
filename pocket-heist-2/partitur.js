@@ -80,11 +80,25 @@ export function player({ctx,out,even,get}){
   function begin(state,t,tau=.25){
     const l=now()+.05,p=run.p
     run.t=t+Math.floor((l-t)/(4*BEAT))*4*BEAT;run.at=l;run.state=state
-    for(const [k,file] of Object.entries(p.tracks))if(!Object.values(p.states).some(s=>s.fresh&&k in s.mix)){
+    run.full=false
+    for(const [k,file] of Object.entries(p.tracks))if(get(file)&&!Object.values(p.states).some(s=>s.fresh&&k in s.mix)){
       const v=run.tracks[k]=voice(file,true,p.plain?.includes(k),run.g)
       v.start(l,EDGE+(l-run.t)%(v.s.buffer.duration-2*EDGE));v.g.gain.setTargetAtTime(p.states[state].mix?.[k]||0,l,tau)
     }
   }
+  // What was not there when the piece began joins in step, as loud as the state wants it.
+  function fill(){
+    const p=run.p,l=Math.max(now()+.05,run.at)
+    if(run.full||run.at>now())return
+    run.full=true
+    for(const [k,file] of Object.entries(p.tracks))if(!run.tracks[k]&&!Object.values(p.states).some(s=>s.fresh&&k in s.mix)){
+      if(!get(file)){run.full=false;continue}
+      const v=run.tracks[k]=voice(file,true,p.plain?.includes(k),run.g)
+      v.start(l,EDGE+(l-run.t)%(v.s.buffer.duration-2*EDGE));v.g.gain.setTargetAtTime(p.states[run.state].mix?.[k]||0,l,.8)
+    }
+  }
+  // Is everything there that this state needs, with what leads to it?
+  const can=(p,state)=>{const s=p.states[state];return [...Object.keys(s.mix||{}).map(k=>p.tracks[k]),...s.once?[s.once]:[],...(s.leads||[]).map(l=>l[0])].every(get)}
   function clear(end,keep,{over,away}={}){ // taken over from a roll that is still running: what was fading goes on fading // what sounds is silent at `end`; what led to an earlier change goes at once
     const c=now()+.01
     for(const v of run.all){
@@ -142,10 +156,11 @@ export function player({ctx,out,even,get}){
     play(p,state,volume,tau,origin){
       if(run&&run.p!==p)stop()
       if(!run){if(p.states[state].once)return;run=group(p);begin(state,origin)}
-      else if(run.state!==state)change(state)
+      else if(run.state!==state&&can(p,state))change(state) // still on its way: what sounds goes on
+      else if(run.tracks&&!p.states[run.state].fresh&&!p.states[run.state].once)fill()
       if(run.volume!==volume){run.volume=volume;run.g.gain.setTargetAtTime(volume,now(),tau)}
     },
-    stop,
+    stop,can,
     // What sounds now, for whoever wants to play on with it: `start` is the time at which the track stood at `offset`
     get list(){return run?[...run.all].filter(v=>v.at<=now()).map(v=>({buffer:v.s.buffer,start:v.at,offset:v.from,gain:v.g.gain.value*run.g.gain.value,from:EDGE,to:v.s.buffer.duration-EDGE})):[]},
     // Seconds since a piece without a loop really began, 0 as long as it has not

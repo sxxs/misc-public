@@ -13,6 +13,7 @@ try{
   await page.goto(url+'probe')
   const result=await page.evaluate(async()=>{
     const audio=await import('./audio.js'),scene=await import('./interlude.js')
+    ;(await import('./laden.js')).begin() // app.js does it once the first screen is there
     const started=[],stopped=new Set(),proto=AudioBufferSourceNode.prototype
     const start=proto.start,stop=proto.stop
     proto.start=function(...args){started.push(this);return start.apply(this,args)}

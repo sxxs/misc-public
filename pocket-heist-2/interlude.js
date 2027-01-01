@@ -7,11 +7,13 @@
 import texts from './briefings.js'
 import {speak,hush,fetchVoice,prepareInsert,insertSounds} from './audio.js'
 import {interference} from './film.js'
+import {file} from './laden.js'
 export const moments={1:'kasten',2:'suche',4:'fest',7:'liste',9:'gesichter',19:'richtung'} // before which mission (counted from 0) -> under which name it is kept that it was seen
 const words=(id,i,at,gone=99,from,text)=>{ // one line of a recording, beginning at a second of the moment, read until gone
   const {lines,time}=texts.find(b=>b.id===id)
   return {id,at,gone,from:from??lines[i].at,until:lines[i+1]?.at??time,text:text??lines[i].text}
 }
+const PATIENT=4 // so long it waits for its pictures, a slow line must not hold up the game
 const HELD=1.2 // so long a tap does not end it
 export const LIGHT=4.2 // when the light goes on over the map
 // shots: which still from which second on, soft: how long it takes to blend in.
@@ -47,7 +49,12 @@ export function prepareMoment(n){ // before it is needed
   const {noises=[],keys=[]}=plans[n]
   prepareInsert([...keys,...noises.map(cue=>cue[1])])
   for(const {id} of plans[n].said)fetchVoice(id)
-  if(plans[n].clip&&!pictures[n])pictures[n]=Object.assign(document.createElement('video'),{src:plans[n].clip,muted:true,playsInline:true,preload:'auto',disableRemotePlayback:true})
+  const clip=plans[n].clip
+  if(clip&&!pictures[n]){ // as a whole, Safari on phones would only begin to load it when it plays
+    const v=pictures[n]=Object.assign(document.createElement('video'),{muted:true,playsInline:true,preload:'auto',disableRemotePlayback:true})
+    if(clip.startsWith('data:'))v.src=clip
+    else file(clip,3).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));if(v.wanted)v.wanted()},()=>{pictures[n]=null;v.wanted?.(true)})
+  }
   for(const [,key] of plans[n].shots||[])pictures[key]??=Object.assign(new Image(),{src:'art/'+key+'.webp',alt:''})
 }
 // begun is called when there is something to see, done at the end. Returns {step,stop}: stop ends it without calling done.
@@ -56,12 +63,12 @@ export function moment(n,view,{begun,done}){
   const fx=insertSounds()
   const {title,end,said,shots=[],noises=[]}=plans[n],clip=plans[n].clip&&pictures[n],box=document.createElement('div'),shown=shots.map(([,key])=>pictures[key].cloneNode())
   box.id='moment';box.className=moments[n];box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
-  box.innerHTML=(n===2?'<b>SUCHE NEUE KERNE</b>':n===7?list:'<div class="still"></div>')+'<p aria-live="polite"></p>'
+  box.innerHTML=(n===2?'<b>SUCHE NEUE KERNE</b>':n===7?list:'<div class="still"></div>')+'<p aria-live="polite"></p><div class="loading"><i></i></div>'
   box.querySelector('.still')?.append(...shown,...clip?[clip]:[])
   if(n===4)box.firstChild.insertAdjacentHTML('beforeend','<div class="paper">'+paper()+'</div>')
   const text=box.querySelector('p'),rows=[...box.querySelectorAll('.screen>div')],noise=n===7&&interference(box.querySelector('canvas'))
   let t=0,wait=0,over=false,spoken,told=false,sharp=0,broken=false,heard=0
-  if(clip){clip.currentTime=0;clip.play().catch(()=>broken=true)} // an iPad that saves power does not play: then it is left out
+  if(clip){const go=failed=>{if(failed||!clip.src)return broken=failed;clip.currentTime=0;clip.play().catch(()=>broken=true)};if(clip.src)go();else clip.wanted=go} // an iPad that saves power does not play: then it is left out
   if(n===2){view.search={t:0};document.body.classList.add('searching')}
   function stop(){
     if(over)return false
@@ -97,18 +104,20 @@ export function moment(n,view,{begun,done}){
       else fx.play('zaehler',found===10?.76:.68,.91+.021*found,-.21+.04*found)
     }
   }
+  const slow=w=>{box.classList.toggle('loads',w>.3);return w}
   look()
   return {stop,step(dt){
     if(over)return
     if(shown.some(p=>!p.complete||!p.naturalWidth)){ // a slow line must not hold up the game
-      if((wait+=dt)>1.5||shown.some(p=>p.complete&&!p.naturalWidth))finish()
+      if(slow(wait+=dt)>PATIENT||shown.some(p=>p.complete&&!p.naturalWidth))finish()
       return
     }
     if(clip){ // its picture leads, a film that hangs must not hold up the game either
-      if(broken||clip.error||(wait=clip.currentTime>t||clip.ended?0:wait+dt)>1.5)return finish()
+      if(broken||clip.error||(wait=clip.currentTime>t||clip.ended?0:slow(wait+dt))>PATIENT)return finish()
       if(!clip.currentTime)return
     }
     if(!told){told=true;begun()}
+    box.classList.remove('loads')
     t=clip&&!clip.ended?Math.max(t,clip.currentTime):t+dt
     while(heard<noises.length&&t>=noises[heard][0]){
       const [at,key,volume,rate,pan]=noises[heard++]

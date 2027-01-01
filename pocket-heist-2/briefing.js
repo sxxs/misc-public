@@ -4,26 +4,30 @@ import zugabe from './zugabe.js'
 import {speak,hush,fetchVoice,voiceLevel} from './audio.js'
 import {read,store} from './share.js'
 import {piece,note} from './telefon.js'
+import {wish} from './laden.js'
 
 // Vera explains the mission while the camera looks at what she talks about.
 export const briefingText=id=>texts.find(b=>b.id===id).lines.map(l=>l.text).join(' ')
 // A harder version with a map of its own has its own words for some things: hp6a for p6a, hs7 for s7.
 export const fitting=(id,level)=>harder[number(level)]===level&&texts.some(b=>b.id==='h'+id)?'h'+id:id
+const versions=level=>{const k=number(level),z=zugabe.findIndex(m=>m.level===level),key=z>=0?'z'+z:k<0?'x':String(k);return {key,set:texts.filter(b=>z>=0?b.id===key:harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)}}
+export const upcoming=level=>{const {key,set}=versions(level);return set[read('funk'+key,0)%set.length]?.id} // what she will tell next, to have it there in time
 export class Briefing{
   // one: only this piece instead of a briefing, for example r1. guard: index of the guard on the telephone (z).
   // again: the version that is to be heard once more.
   constructor(level,view,one,guard,again){
     this.level=level;this.view=view;this.guard=guard;this.heard=new Set()
-    if(one){this.set=texts.find(b=>b.id===one);this.t=-.55;this.line=-1;fetchVoice(one);return}
-    const k=number(level),z=zugabe.findIndex(m=>m.level===level),key=z>=0?'z'+z:k<0?'x':String(k),set=texts.filter(b=>z>=0?b.id===key:harder[k]===level?b.id==='h'+k:b.id.slice(0,-1)===key)
-    const wish=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
-    const same=set.findIndex(b=>b.id===again),turn=same>=0?same:wish<0?read('funk'+key,0)%set.length:wish
-    if(same<0&&wish<0)store('funk'+key,turn+1)
+    if(one){this.set=texts.find(b=>b.id===one);this.t=-.55;this.line=-1;fetchVoice(one,0);return}
+    const {key,set}=versions(level)
+    const asked=set.findIndex(b=>location.search.includes('vera='+b.id)) // ?vera=1b shows one of them
+    const same=set.findIndex(b=>b.id===again),turn=same>=0?same:asked<0?read('funk'+key,0)%set.length:asked
+    if(same<0&&asked<0)store('funk'+key,turn+1)
     this.set=set[turn]
     this.t=-.55;this.line=-1
     view.script=this.set.lines.some(l=>this.pane(l.see))
-    fetchVoice(set[turn].id)
-    fetchVoice(set[(turn+1)%set.length].id) // the next one is there before it is needed
+    fetchVoice(set[turn].id,0)
+    fetchVoice(set[(turn+1)%set.length].id,6) // the next one is there before it is needed
+    prepareVera(0);prepareVera(5,1)
   }
   pane(see){const s=this.view.props.shop;return !!s&&Number.isInteger(see[0])&&Math.hypot(see[0]-s[0],see[1]-s[1])<1.6}
   spot(see){
@@ -46,23 +50,23 @@ export class Briefing{
   say(id){
     hush()
     this.set=texts.find(b=>b.id===id);this.t=-.35;this.line=-1;this.spoken=false
-    fetchVoice(id)
-    for(const next of ['t1',piece('0',this.level),...id==='t6d'?['t6u']:[],'t1w','t2','t2z','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next)
+    fetchVoice(id,0)
+    for(const next of ['t1',piece('0',this.level),...id==='t6d'?['t6u']:[],'t1w','t2','t2z','t3','t3g','t4','t4k','t5','t5r','t6','t7','t8','t9'])fetchVoice(next,5)
   }
   step(dt){
     this.t+=dt
     const {lines,time,id}=this.set
     if(!this.spoken&&this.t>=0){
-      // On a slow line the subtitles go ahead and the voice joins at the next chance.
-      if(speak(id,this.t))this.spoken=true
-      else if(this.t>(this.call?2.5:1.2))this.spoken=true
+      // On a slow line the subtitles go ahead and the voice joins at the next chance: at once at the beginning, later with a new sentence.
+      if((this.t<(this.call?2.5:1.2)||this.fresh)&&speak(id,this.t))this.spoken=true
+      this.fresh=false
     }
     let n=-1
     lines.forEach((l,i)=>{if(this.t>=l.at-.1)n=i})
     if(n!==this.line&&n>=0){
       // Heard: a topic once its useful part is over, a talk when it comes to its last line.
       if(this.call&&id!=='t6d'&&n>=(/^t[1-5]/.test(id)?1:lines.length-1))note(id)
-      this.line=n;this.place=this.view.shown(this.spot(lines[n].see))
+      this.line=n;this.fresh=this.t>1;this.place=this.view.shown(this.spot(lines[n].see))
       if(this.pane(lines[n].see))this.view.shop={s:.1,wait:0} // what happens behind the pane begins when she talks about it
     }
     if(n>=0&&this.t>lines[n].at+.7*((lines[n+1]?.at??time)-lines[n].at))this.heard.add(n)
@@ -93,8 +97,13 @@ export class Briefing{
 }
 // Her picture: head movements (art/vera.webp, the moods in art/vera2.webp, werkzeug/vera.py) seen through a
 // camera that has been hanging in some control room for decades, over a bad connection.
-const strips=[new Image(),new Image()]
-strips[0].src='art/vera.webp';strips[1].src='art/vera2.webp'
+const strips=[]
+// Her face comes before she is needed, the moods when nothing else is on its way. Without it her window shows a bad reception.
+export function prepareVera(rank=1,z=0){
+  if(strips[z])return
+  const img=strips[z]=new Image()
+  wish('vera'+z,rank,()=>{img.src=z?'art/vera2.webp':'art/vera.webp';return img.decode()}).catch(()=>{strips[z]=null})
+}
 // Middle of the optic, first and last light of the slot, for each frame of both, 0 to 1.
 const PLACES=[[[.44,.447,.4,.651,.563,.658],[.471,.446,.417,.65,.581,.655],[.494,.441,.431,.648,.594,.651],[.505,.436,.438,.645,.6,.648],[.505,.43,.438,.642,.601,.645],[.501,.425,.436,.64,.6,.643],[.498,.424,.435,.64,.6,.643],[.499,.425,.438,.643,.602,.644],[.502,.429,.442,.647,.606,.646],[.501,.435,.443,.651,.606,.648],[.49,.441,.437,.655,.601,.651],[.467,.446,.424,.656,.588,.653],[.436,.448,.407,.655,.57,.654],[.406,.447,.391,.652,.551,.653],[.385,.443,.38,.648,.536,.65],[.376,.438,.374,.644,.528,.646],[.377,.432,.373,.641,.527,.643],[.381,.427,.373,.639,.529,.642],[.384,.425,.373,.639,.529,.642],[.383,.426,.371,.64,.526,.644],[.38,.429,.368,.642,.522,.648],[.381,.434,.367,.644,.521,.653],[.39,.44,.372,.647,.529,.656],[.41,.444,.384,.65,.544,.658]],
   [[.443,.519,.385,.689,.544,.715],[.461,.54,.394,.701,.553,.726],[.468,.549,.399,.707,.558,.729],[.46,.541,.398,.704,.557,.724],[.442,.52,.39,.692,.549,.713],[.424,.499,.381,.679,.539,.702],[.418,.49,.375,.672,.532,.698],[.425,.498,.377,.676,.535,.703],[.591,.423,.53,.649,.666,.623],[.616,.428,.543,.651,.67,.627],[.616,.428,.543,.651,.67,.627],[.591,.423,.53,.649,.666,.623],[.565,.418,.516,.647,.661,.619],[.565,.418,.516,.647,.661,.619],[.351,.379,.327,.599,.467,.621],[.452,.401,.422,.631,.592,.619],[.543,.371,.482,.608,.641,.602],[.409,.427,.369,.634,.532,.654],[.47,.478,.382,.688,.561,.713],[.47,.484,.375,.692,.555,.721],[.456,.484,.368,.69,.548,.721],[.444,.478,.367,.686,.546,.714],[.444,.472,.373,.683,.551,.706],[.457,.472,.381,.684,.559,.705]]]
@@ -166,8 +175,16 @@ let shown=-1,held=0
 export function face(canvas,t,now){
   const {line,mood,act,since,left}=now,beat=Math.floor(t*13) // the camera manages thirteen pictures a second
   const [z,first,count,pace]=MOVES[act==='schatten'||act==='winkt'?'seite':mood],strip=strips[z]
-  if(beat===shown||!strip.naturalWidth)return
+  if(!strip)prepareVera(0,z)
+  if(beat===shown)return
   shown=beat
+  if(!strip?.naturalWidth){ // no picture yet: specks and a bright line that wanders
+    const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,s=w/88
+    c.fillStyle='#0a1416';c.fillRect(0,0,w,h)
+    for(let i=0;i<420;i++){c.fillStyle='rgba(170,215,210,'+(Math.random()*.34).toFixed(2)+')';c.fillRect(Math.floor(Math.random()*88)*s,Math.floor(Math.random()*66)*s,s*(1+Math.random()*3),s)}
+    c.fillStyle='rgba(190,235,228,.22)';c.fillRect(0,(t*.43%1)*h,w,h*.05)
+    return
+  }
   let i=Math.floor(t*pace)%count
   if(act==='fliegt'){ // she follows it with her eye, always a little late: frame 4 looks right, frame 14 left
     held+=Math.sign(Math.round(4+10*(1-flight(t-.25)[0]))-held);i=held
