@@ -1,23 +1,60 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen,shared} from './engine.js'
+import {create, at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen,shared} from './engine.js'
 import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
 import {shine,sides} from './licht.js'
 import {shaft as deep} from './schacht.js'
 import {Night,shining} from './dunkel.js'
+import {wish,sooner,file} from './laden.js'
+import {packs,packOf,unpack} from './pakete.js'
 
 const images={}
 const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
-const load=key=>{
-  const img=images[key]=new Image()
-  img.src='art/'+key+'.webp'
-  return img.decode()
+// Every picture goes through the queue of laden.js. Missing ones are never an error: nothing is drawn there until they have come.
+const asked=new Set()
+function load(key,rank=1){
+  if(images[key]||asked.has(key)){if(!images[key]&&rank<5){sooner('art/'+key,rank);sooner(crate(packOf(key)),rank)}return}
+  asked.add(key)
+  const pack=globalThis.KLANG?null:packOf(key) // the single-file edition carries them one by one
+  const whole=pack?pieces(pack,rank).then(all=>all[key]).catch(()=>null):null // without the pack the picture alone may still be had
+  const one=()=>wish('art/'+key,rank,()=>{
+    const img=new Image();img.alt=key
+    img.src='art/'+key+'.webp'
+    return img.decode().then(()=>img)
+  })
+  const cut=blob=>{const img=new Image(),url=URL.createObjectURL(blob);img.alt=key;img.src=url;return img.decode().then(()=>{URL.revokeObjectURL(url);return img})}
+  ;(whole?whole.then(b=>b?cut(b):one()):one()).then(img=>{asked.delete(key);age(key,img);images[key]=img},()=>{asked.delete(key);lost.add(key)})
 }
+const boxes=new Map(),crate=p=>'art/pakete/'+p+'.bin?v=1' // raise it when a pack was made again
+function pieces(p,rank){
+  if(!boxes.has(p)){const all=file(crate(p),rank).then(unpack);boxes.set(p,all);all.catch(()=>boxes.delete(p))}
+  return boxes.get(p)
+}
+const lost=new Set() // could not be fetched after several tries
 const loaded=key=>images[key]?.complete&&images[key].naturalWidth>0
-export const ready=Promise.all(['block','base','crate',...turns('hero'),...turns('zwei'),...turns('rund'),...turns('modul'),...turns('modulauf',3,13),'modulteil',...turns('kopf',0,47),...[0,1,2,3].flatMap(d=>turns('raupe'+d+'_',0,11)),'haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(load)).then(age)
-// Guards without power are needed late, the game does not wait for them. An old one stops the way it stands, one of four.
-ready.then(()=>Promise.allSettled([...[2,6,10,14].map(i=>'rundaus'+i),...turns('kopfaus'),...turns('modulaus'),...turns('modulleer',3,13)].map(load)),()=>{})
+const gates=kinds=>kinds.flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))
+// What a level cannot be without: it is not shown, and above all not flown, before this is there. Everything else may come later.
+export const names={used:null} // for tests/laden.mjs: a set here collects what is drawn
+function needs(g){
+  const map=g.level.rows.join(''),q=props(g.level),kinds=new Set(g.guards.map(sort)),all=['block','base','crate',...turns('hero')]
+  all.push(...gates([...'DPEG'].filter(k=>map.includes(k))))
+  if(kinds.has('rund'))all.push(...turns('rund'))
+  if(kinds.has('modul'))all.push(...turns('modul'))
+  if(g.guards.some(b=>b.back))all.push(...turns('modulauf',3,13),'modulteil')
+  if(kinds.has('kette')||q.pile||q.stands?.leer)all.push(...turns('kopf',0,47),...[0,1,2,3].flatMap(d=>turns('raupe'+d+'_',0,11)))
+  if(/[WZ]/.test(map))all.push(...turns('zwei'),'haengt14','haken','kran')
+  if(q.hook||q.gantry||q.stands)all.push('haken')
+  if(q.shop)all.push('werk','werkteil0','werkteil1','werkarm')
+  if(q.bed)all.push('decke')
+  if(q.bulks)all.push(...gates(['D']))
+  if(/[OVYh]/.test(map))all.push(...parts)
+  if(/[<>vu]/.test(map))all.push(...turns('luefter',0,3),...turns('laeufer',0,5))
+  if(/[QR]/.test(map))all.push('lukewx','lukewy','lukesx','lukesy')
+  return all
+}
+// Guards without power are needed late, nobody waits for them. An old one stops the way it stands, one of four.
+const later=packs.aus
 // Tube, bolt, levers and panes (werkzeug/post.py), only for levels that have them.
-const parts=['rohrow','rohrns','rohrso','rohrsw','rohrno','mundno','mundws','klappe0','klappe1','fan0','fan1','fan2',...turns('riegel',0,3),...turns('deckel',0,8),'hebel0','hebel1','hebel2','glas']
+const parts=packs.post
 const stone='#BOI=^Y<>vuQR' // what stands there as a block
 const tau=Math.PI*2, sin=Math.sin,cos=Math.cos
 let zoomed=1 // how large a pixel of the level is on the screen
@@ -112,8 +149,10 @@ function label(t,x,y,size,color){
   c.fillStyle=color;c.font='bold '+size+'px Arial';c.textAlign='center';c.fillText(t,x,y)
 }
 function sprite(name,x,y,k=1,which=0){
-  const r=101.82*k,set=worn[name]
-  c.drawImage(set?set[which%set.length]:images[name],x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
+  const r=101.82*k,set=worn[name],img=set?set[which%set.length]:images[name]
+  names.used?.add(name)
+  if(!img){load(name,0);return}
+  c.drawImage(img,x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
 }
 function random(seed){
   let i=seed
@@ -168,8 +207,11 @@ function patches(color,cells,lo,gap,seed){
 // The rendered models come out of the workshop spotless. Here they get the years
 // they spent in the shaft: dust on the lids, runs of rust, scuffs, dull blacks.
 const worn={}
-function age(){
-  const grime=patches('#0a0f0e',5,.42,.3,41),dust=patches('#93a39d',6,.4,.34,42),rust=patches('#7a4423',9,.5,.16,43)
+let grime,dust,rust
+function age(key,img){
+  const drone=/^(hero|zwei)\d|^haengt14$/.test(key)
+  if(!drone&&!['block','crate','base'].includes(key))return
+  grime??=patches('#0a0f0e',5,.42,.3,41);dust??=patches('#93a39d',6,.4,.34,42);rust??=patches('#7a4423',9,.5,.16,43)
   const make=(img,seed,box)=>{
     const s=img.naturalWidth,out=sheet(s),x=out.getContext('2d'),rng=random(seed),k=s/384
     x.drawImage(img,0,0)
@@ -214,18 +256,18 @@ function age(){
     x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(img,0,0)
     return out
   }
-  worn.block=[1,2,3,4].map(i=>make(images.block,i*97,66))
-  worn.crate=[5,6,7].map(i=>make(images.crate,i*97,49))
-  worn.base=[make(images.base,9,40)]
+  if(key==='block')worn.block=[1,2,3,4].map(i=>make(img,i*97,66))
+  if(key==='crate')worn.crate=[5,6,7].map(i=>make(img,i*97,49))
+  if(key==='base')worn.base=[make(img,9,40)]
   // Eyes and lenses have to stay clean: the dirt keeps off bright spots.
   // The guards come out of the workshop dirty, they are left alone.
-  for(const k of [...turns('hero'),...turns('zwei'),'haengt14']){
-    const img=images[k],a=make(img,k.length*31+k.charCodeAt(3)),x=a.getContext('2d'),m=sheet(a.width),y=m.getContext('2d',{willReadFrequently:true})
+  if(drone){
+    const a=make(img,key.length*31+key.charCodeAt(3)),x=a.getContext('2d'),m=sheet(a.width),y=m.getContext('2d',{willReadFrequently:true})
     y.drawImage(img,0,0)
     const d=y.getImageData(0,0,m.width,m.height),p=d.data
     for(let i=0;i<p.length;i+=4)if(!(p[i+2]>200&&p[i+2]-p[i]>22))p[i+3]=0
     y.putImageData(d,0,0);x.globalCompositeOperation='source-over';x.drawImage(m,0,0)
-    worn[k]=[a]
+    worn[key]=[a]
   }
 }
 function line2(x,a,b,p,q,color,w){x.strokeStyle=color;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(p,q);x.stroke()}
@@ -613,7 +655,7 @@ function gate(g,p,x,y,t){
   const side=exit||wall(1,0)+wall(-1,0)>=wall(0,1)+wall(0,-1)?'x':'y'
   if(exit){x+=24;y-=12}
   glow(x,y,open?105:92,open?66:54,color,open?.42:.34)
-  c.drawImage(images['tor'+p.t+(open?1:0)+side],x-101.82,y-101.82-26.45,203.64,203.64)
+  const shut=images['tor'+p.t+(open?1:0)+side];if(shut)c.drawImage(shut,x-101.82,y-101.82-26.45,203.64,203.64)
   if(open)glow(x,y-42,46,62,color,.16+.03*sin(t*2+x))
   if(p.t==='G'){ // the middle field of a gate carries the sign of its socket
     const all=marks(g),is=(d,q=p)=>at(g.level,q.x+(side==='x'?d:0),q.y+(side==='y'?d:0))==='G'
@@ -879,6 +921,7 @@ function chain(x,y,up,away){ // away: there is no crane, it comes out of the dar
   const low=y-TOP+(away?-150:10),end=y-15-HANG-80-up;let i=0
   for(let v=end;v>low;v-=11,i++){c.globalAlpha=away?Math.min(1,(v-low)/120):1;link(x,v,i%2)}
   c.globalAlpha=1
+  if(!images.haken)return load('haken',0)
   c.drawImage(images.haken,x-121.2,y-15-HANG-31.5-121.2-up,242.4,242.4)
 }
 // up: how far the hook has gone, 0 to 1. lamp: how bright the work lamp on her is.
@@ -886,7 +929,7 @@ function crane(g,x,y,up,full,t,call=0,lamp=1){
   const from=behind(g),s=from?.[0]?-1:1
   if(from){
     c.save();c.translate(x,y);c.scale(s,1)
-    c.drawImage(images.kran,30-152.73,-165.63-152.73,305.46,305.46)
+    if(images.kran)c.drawImage(images.kran,30-152.73,-165.63-152.73,305.46,305.46)
     if(lamp>0){ // its light falls on her and on the floor
       const a=.85+.15*(sin(t*2.3)+sin(t*31))*.5
       c.globalCompositeOperation='lighter';c.globalAlpha=lamp*a
@@ -1631,7 +1674,7 @@ function freight([x],s,t){ // the container on its hook
   const w=s.up>.02?-s.lean+.012*sin(t*2.6)*s.up*4:0,[a,b]=above(x,s.y,3),k=.86+s.up
   c.save();c.translate(a,b);c.rotate(w);c.translate(-a,-b);model('ladung',x,s.y,2.4,.7+k)
   const top=above(x,s.y,k+.99)[1]+40;for(let v=top-100,i=0;v>b-4;v-=11,i++)link(a,v,i%2)
-  c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
+  if(images.haken)c.drawImage(images.haken,a-121.2,top-121.2,242.4,242.4);c.restore()
 }
 function scale(g,s,x,y,load,t){ // the big hand jumps when the container lands, falls back without it, and trembles when she comes by; the small one stays where it is
   model('waage',x,y,2.4,.9)
@@ -1880,7 +1923,7 @@ function icy(p,x,z,time,warm){
 function bedding([a,b]){
   const [x,y]=iso(a,b),r=1.12*FIELD
   glow(x,y+4,92,48,'#000308',.75,'source-over');glow(x,y-6,150,84,'#ffb070',.3)
-  c.drawImage(images.decke,x-r,y-11-r,2*r,2*r)
+  if(images.decke)c.drawImage(images.decke,x-r,y-11-r,2*r,2*r)
   glow(x+8,y-20,96,54,'#ffa860',.2)
 }
 // A room behind a pane (werkzeug/spuren.py). A guard sleeps on the bench, an arm comes out of the dark, puts the red
@@ -1889,7 +1932,7 @@ function bedding([a,b]){
 const SHOP={on:3.1,out:13.5,again:25,end:27}
 function workshop([a0,b0],s,t){
   const [x,y]=iso(a0,b0),P=(a,b,z)=>[x+(a-b)*60,y+(a+b)*30-z*73.48],[mx,my]=P(0,-.3,.95)
-  const pic=(img,w,[u,v]=[0,0])=>{const r=w*FIELD/2;c.drawImage(img,mx-r+u,my-r+v,2*r,2*r)},wrap=(a,b,z)=>{const [u,v]=P(a,b,z);return [u-x,v-y]}
+  const pic=(img,w,[u,v]=[0,0])=>{if(!img)return;const r=w*FIELD/2;c.drawImage(img,mx-r+u,my-r+v,2*r,2*r)},wrap=(a,b,z)=>{const [u,v]=P(a,b,z);return [u-x,v-y]}
   const flicker=s>SHOP.on&&s<SHOP.on+.8?sin(s*61)>-.1:s>SHOP.on,red=s>SHOP.on&&s<SHOP.end-1.5?flicker?1:.15:0
   const lamp=s<SHOP.out?1:s<SHOP.out+.7?+(sin(s*53)>.2):s<SHOP.again?0:s<SHOP.again+.6?+(sin(s*47)>.1):1,fresh=s>SHOP.again-1
   pic(images.werk,3.2)
@@ -2064,6 +2107,7 @@ export class View {
   shadows=true    // the light of the drones on floor and walls
   sharp=2         // at most so many pixels per point
   hands=0
+  must=[]         // the pictures this level cannot be without
   hold=null       // the moment of being caught, from app.js
   words={right:0,bottom:0,head:0} // what the text at the top left covers, and the bar
   constructor(canvas,air,back){
@@ -2101,20 +2145,25 @@ export class View {
     }
     this.floor=buildFloor(this.veil?.less||g,this.area,edit,quick)
     this.rimmed()
-    if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k).catch(()=>{}))
-    if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k).catch(()=>{}))
-    for(const k of wants(props(g.level)))if(!images[k])load(k).catch(()=>{})
-    if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
+    const must=this.must=g.objects.length?needs(g):[];must.forEach(k=>load(k))
+    if(props(g.level).hat&&!images.muetze)['muetze',...turns('schal',0,6)].forEach(k=>load(k))
+    if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k))
+    for(const k of wants(props(g.level)))if(!images[k])load(k)
     const map=g.level.rows.join('')
-    if(/[<>vu]/.test(map)&&!images.luefter0)[...turns('luefter',0,3),...turns('laeufer',0,5)].forEach(k=>load(k).catch(()=>{}))
-    if(/[QR]/.test(map)&&!images.lukewx)['lukewx','lukewy','lukesx','lukesy'].forEach(k=>load(k).catch(()=>{}))
-    if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
+    if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
     this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.area,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},mail:[],pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.area,this.props,this.veil?.less)
     if(!keep)this.fit()
     this.hover=null
   }
+  // What the level cannot be without: how much of it is there, 1 when it can be shown, and whether something could not be fetched.
+  get here(){const n=this.must.length;return n?this.must.filter(k=>images[k]).length/n:1}
+  get lost(){return this.must.some(k=>lost.has(k)&&!images[k])}
+  again(){lost.clear();this.must.forEach(k=>load(k,0))}
+  // For later: the next level, and when nothing else is left all that was not asked for.
+  ahead(level){needs(create(level)).forEach(k=>load(k,5))}
+  rest(){[...new Set([...later,...turns('rund'),...turns('modul'),...turns('kopf',0,47),...turns('zwei'),...gates([...'DPG'])])].forEach(k=>load(k,9))}
   fit(){
     const {left,top,w,h}=this.bounds,W=this.width,H=this.height
     const side=this.edit&&(W>760||W>H&&H<=530)?244:0
@@ -2588,7 +2637,7 @@ export class View {
     if(under(a,b,m))x-right>y-bottom?a=right+m:b=bottom+m
     c.save();c.translate(a,b)
     const g=this.game,seen=g.alarm&&g.watched===o,col=seen?red:'#6fdcec' // out there they have just seen her
-    oval(0,0,27,27,'#081a26ea',col,2);if(seen){rect(-24,-40,48,5,'#0d161c');rect(-24,-40,Math.min(48,g.alarm*48/limit(g)),5,red)}c.beginPath();c.arc(0,0,25,0,tau);c.clip();c.drawImage(worn[o.second?'zwei1':'hero1'][0],-58,-55,116,116);c.restore()
+    oval(0,0,27,27,'#081a26ea',col,2);if(seen){rect(-24,-40,48,5,'#0d161c');rect(-24,-40,Math.min(48,g.alarm*48/limit(g)),5,red)}c.beginPath();c.arc(0,0,25,0,tau);c.clip();const face=worn[o.second?'zwei1':'hero1'];if(face)c.drawImage(face[0],-58,-55,116,116);c.restore()
     c.save();c.translate(a,b);c.rotate(Math.atan2(y-b,x-a));const k=32+2*sin(t*3);path([[k,-8],[k+9,0],[k,8]]);fill(col);c.restore()
     return [a,b]
   }

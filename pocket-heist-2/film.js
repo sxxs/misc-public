@@ -1,6 +1,7 @@
 // The films of the story: the opening before the first mission, the others between missions,
 // each once by itself and afterwards from the list of missions.
-// A film must never hold up the game: missing, blocked or stuck for three seconds means it is over.
+// A film must never hold up the game: missing or blocked means it is over, and so does a line on which nothing arrives any more. As
+// long as it is being loaded that is said, and it can be skipped. A film that was not seen comes again the next time.
 // source: raise the number when a film was rendered again. lines: subtitles in seconds of the film [from, to, text],
 // in step with the voice. known: from this second on the story is told and the film counts as seen.
 export const films={
@@ -126,22 +127,39 @@ export const films={
     [120.53,125.54,'Oh! Er hat Besuch bekommen. Das ist ja toll!']
   ]}
 }
-const STUCK=3000,CARD=2.9 // seconds of the black card before a film that tells of the past (`card`)
+import {Reel,speed,weak,saving,calm} from './laden.js'
+// STUCK: nothing moves and nothing arrives for so long, HANGS: the same where everything is there already. LATE: then it is said that it is being loaded. CARD: seconds of the black
+// card before a film that tells of the past (`card`). THIN: on a line slower than this not even the small film plays while it comes.
+const STUCK=10000,HANGS=3000,LATE=300,CARD=2.9,THIN=9e5
 let video,which
-function source(){
-  const inside=globalThis.FILM?.[which] // the single-file edition carries them along
-  if(!inside)return films[which].source
-  return URL.createObjectURL(new Blob([Uint8Array.from(atob(inside),c=>c.charCodeAt(0))],{type:'video/mp4'}))
+const inside=id=>globalThis.FILM?.[id] // the single-file edition carries them along
+// Every film exists twice: as it was made, and small for a bad line (werkzeug/filmklein.sh).
+const address=(id,little)=>little?films[id].source.replace('film/','film/klein/'):films[id].source
+let reels={}
+function reel(id,rank=3){
+  const little=weak(),r=reels[id]=new Reel(address(id,little),rank);r.little=little
+  return r
 }
-// Loads in advance, so that it can start at the first tap.
+const drop=id=>{reels[id]?.stop();delete reels[id]}
+// Loads in advance, as a whole: Safari on phones would only begin when it plays. Who saves data gets it when it is shown.
+// The first piece of the small one measures a line that is not known yet: if it is good the large one comes instead.
 export function prepare(id){
-  if(video&&!video.error&&which===id)return
-  which=id
-  video=document.createElement('video')
-  video.playsInline=true;video.setAttribute('playsinline','')
-  video.disablePictureInPicture=true;video.disableRemotePlayback=true
-  video.preload='auto';video.src=source()
+  if(!video||video.error||which!==id){
+    which=id
+    video=document.createElement('video')
+    video.playsInline=true;video.setAttribute('playsinline','')
+    video.disablePictureInPicture=true;video.disableRemotePlayback=true
+    video.preload='auto'
+  }
+  if(inside(id)||reels[id]&&!reels[id].failed||saving())return
+  for(const other of Object.keys(reels))if(other!==id&&films[id].after!==films[other]?.after)drop(other)
+  const r=reel(id)
+  r.better=setInterval(()=>{
+    if(r.over||r.blob||r.failed||reels[id]!==r||r.wanted)return clearInterval(r.better)
+    if(r.little&&r.have&&!weak()){clearInterval(r.better);r.stop();reel(id)}
+  },200)
 }
+export const reelStatus=()=>Object.fromEntries(Object.entries(reels).map(([id,r])=>[id,{little:r.little,part:r.part,ready:!!r.blob,failed:r.failed}]))
 // A few specks and now and then a torn line, drawn small and stretched over the picture.
 export function interference(canvas){
   const w=canvas.width=640,h=canvas.height=360,c=canvas.getContext('2d'),tile=document.createElement('canvas')
@@ -170,19 +188,19 @@ export function interference(canvas){
 // follow(id): whether that one may follow at once. It uses the same video: an iPad allows
 // sound only to the one that was started by a tap.
 export function film(id,{sound,known,done,follow=()=>false}){
-  if(video?.error&&which===id){video=null;return null}
+  if(video?.error&&which===id&&!reels[id])video=null
   prepare(id)
   let {title,lines,known:KNOWN,then,card}=films[id]
   const v=video,box=document.createElement('div')
   box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
-  box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><button>Überspringen</button>'
-  const picture=box.firstChild,text=box.querySelector('p'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
+  box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><div class="loading" role="status" hidden><i></i><span></span></div><button>Überspringen</button>'
+  const picture=box.firstChild,text=box.querySelector('p'),sign=box.querySelector('.loading'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
   picture.prepend(v);document.body.append(box)
   let begun=performance.now()
-  let over=false,told=false,alive=begun,seen=0,muted=!sound
+  let over=false,told=false,alive=begun,seen=0,muted=!sound,waits=false,unsure=false,eased=false,amount=0,still=begun
   function close(){
     if(over)return false
-    over=true;video=null;clearInterval(guard)
+    over=true;video=null;clearInterval(guard);calm(null);drop(id)
     window.removeEventListener('keydown',key,true)
     document.removeEventListener('visibilitychange',visible)
     v.onended=v.onerror=null;v.pause()
@@ -197,9 +215,9 @@ export function film(id,{sound,known,done,follow=()=>false}){
   const end=()=>{
     if(!over&&then&&follow(then)){
       which=id=then;({title,lines,known:KNOWN,then}=films[id]);box.setAttribute('aria-label',title)
-      begun=performance.now();alive=begun+5000;seen=0;told=false // it has to be fetched first
+      begun=alive=still=performance.now();seen=amount=0;told=false
       if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src)
-      v.src=source();return start()
+      text.textContent='';thread();return start()
     }
     if(close())done()
   }
@@ -212,14 +230,27 @@ export function film(id,{sound,known,done,follow=()=>false}){
     if(!e.repeat)leave()
   }
   function visible(){
-    alive=performance.now()
+    alive=still=performance.now()
     if(document.hidden)v.pause()
     else if(!card)start()
+  }
+  // Where it comes from: what was loaded in advance, or what is still to come. If the rest is there in a moment, or the line is too
+  // thin to play it while it comes, it is fetched to the end first; otherwise it plays at once, and only this film uses the line.
+  function thread(){
+    const r=reels[id],ours=inside(id)
+    waits=unsure=false
+    if(ours)v.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(ours),c=>c.charCodeAt(0))],{type:'video/mp4'}))
+    else if(r?.blob)v.src=URL.createObjectURL(r.blob)
+    else if(r&&!r.failed&&r.left<1.5||!(speed()>=THIN)){
+      unsure=!(r?.left<1.5) // not known yet, or measured while much was going on: the first pieces will tell
+      const mine=r&&!r.failed&&(r.little||r.left<1.5)?r:(drop(id),reel(id,0))
+      mine.wanted=true;mine.hurry();waits=true
+    }else{drop(id);v.src=address(id,weak());v.load()}
   }
   function start(){
     v.muted=muted
     v.play().catch(err=>{
-      if(over||err.name==='AbortError')return
+      if(over||waits||err.name==='AbortError')return
       if(err.name==='NotAllowedError'&&!muted){muted=true;start()} // better silent than not at all
       else end()
     })
@@ -230,9 +261,22 @@ export function film(id,{sound,known,done,follow=()=>false}){
       alive=performance.now()
       if(alive-begun>CARD*1000){card='';begun=alive;box.classList.remove('carded');box.querySelector('h2').remove();skip.focus({preventScroll:true});start()}
     }
+    const r=reels[id],clock=performance.now()
+    if(waits){
+      if(r?.blob||unsure&&speed()>THIN*1.3&&r.left>1.5){thread();start()}
+      else if(!r||r.failed)return end()
+    }
+    const got=waits?r.have:v.buffered.length?v.buffered.end(v.buffered.length-1):0
+    if(got!==amount){amount=got;alive=clock}
+    calm(waits?0:v.src.startsWith('blob:')||v.duration&&got>v.duration-.5?null:got-v.currentTime<(eased?3:8)?0:1);eased=got-v.currentTime>=(eased?3:8)
+    if(card||document.hidden||v.currentTime!==seen)still=clock
+    const late=clock-still>LATE
+    if(sign.hidden===late)sign.hidden=!late
+    if(late){const word='Film wird geladen'+(waits&&r?.part?' · '+Math.round(r.part*100)+' %':'');if(sign.lastChild.textContent!==word)sign.lastChild.textContent=word}
     if(v.currentTime!==seen){
-      seen=v.currentTime;alive=performance.now()
+      seen=v.currentTime;alive=clock
       if(seen>KNOWN&&!told){told=true;known(false,id)}
+      if(then&&told&&!inside(then)&&!reels[then]&&!saving()&&(v.src.startsWith('blob:')||got>v.duration-.5))reel(then) // the line is free again
     }
     const line=lines.find(([a,b])=>seen>=a&&seen<b)?.[2]||''
     if(text.textContent!==line)text.textContent=line
@@ -243,8 +287,8 @@ export function film(id,{sound,known,done,follow=()=>false}){
   v.onended=v.onerror=end
   window.addEventListener('keydown',key,true)
   document.addEventListener('visibilitychange',visible)
-  const guard=setInterval(()=>{if(!document.hidden&&performance.now()-alive>STUCK)end()},200)
-  start()
+  const guard=setInterval(()=>{if(!document.hidden&&performance.now()-alive>(waits||!v.src.startsWith('blob:')?STUCK:HANGS))end()},200)
+  thread();start()
   if(card){ // started and stopped at once: an iPad allows sound later only to what was started by the tap
     v.pause();box.classList.add('carded')
     box.insertAdjacentHTML('beforeend','<h2>'+card+'</h2>')

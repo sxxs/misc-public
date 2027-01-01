@@ -17,7 +17,7 @@ async function open({route,store={},hash='',width=1180,height=820}={}){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true}),page=await context.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(e.stack))
   let asked=0
-  await context.route('**/film/*.mp4*',r=>{asked++;return (async()=>(route||ranged)(r))().catch(e=>{if(!over)throw e})})
+  await context.route('**/film/**',r=>{asked++;return (async()=>(route||ranged)(r))().catch(e=>{if(!over)throw e})})
   await context.addInitScript(o=>{for(const k in o)localStorage.getItem('heist2.'+k)??localStorage.setItem('heist2.'+k,JSON.stringify(o[k]))},store)
   const enter=async()=>{await page.goto(address+'?test'+hash);await page.waitForFunction(()=>window.heist)}
   await enter()
@@ -121,7 +121,7 @@ const tests={
     // The credits follow the last film at once, in the same video: an iPad would refuse the sound to another one.
     await win();await on('see-film5');await t.running();await t.video(v=>{v.id='same';v.currentTime=42});await page.waitForFunction(()=>document.querySelector('#film p').textContent==='Ruhe.');await t.picture('ruhe')
     await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>document.querySelector('#film').getAttribute('aria-label')==='Abspann'&&localStorage.getItem('heist2.film5')==='true');await t.running()
-    assert(await t.video(v=>v.id==='same'&&v.src.includes('abspann')&&!v.muted));assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.abspann')),null)
+    assert(await t.video(v=>v.id==='same'&&(v.src.startsWith('blob:')||v.src.includes('abspann'))&&!v.muted));assert.equal(await page.evaluate(()=>localStorage.getItem('heist2.abspann')),null)
     await t.video(v=>{v.currentTime=29.5});await page.waitForFunction(()=>/Druckfehler/.test(document.querySelector('#film p').textContent));await t.picture('abspann')
     await t.video(v=>{v.currentTime=v.duration-.3});await page.waitForFunction(()=>localStorage.getItem('heist2.abspann')==='true');await t.gone()
     await t.menu();for(const id of ['r4','film3','r5','film4','film5','abspann'])assert(await page.$('dialog [data-id=see-'+id+']'),id);assert(await page.$('dialog [data-id=encore]'));await t.picture('alle-filme')
@@ -223,9 +223,10 @@ const tests={
       if(box?.className==='over')window.took??=performance.now()-window.begun
     }).observe(document.body,{childList:true,subtree:true,attributes:true}))
     await t.page.tap('[data-id=start]')
-    await t.page.waitForFunction(()=>window.heist().briefing,null,{timeout:9000})
+    await t.page.waitForSelector('#film .loading',{timeout:2000}) // it says that it is being loaded
+    await t.page.waitForFunction(()=>window.heist().briefing,null,{timeout:16000})
     const took=await t.page.evaluate(()=>window.took)
-    assert(took>2500&&took<4000,'waits three seconds, not '+took);await t.gone()
+    assert(took>9500&&took<11500,'waits ten seconds, not '+took);await t.gone()
     assert.deepEqual(t.errors,[])
   },
   async broken(){ // the line fails in the middle: go on, but the story comes back next time
