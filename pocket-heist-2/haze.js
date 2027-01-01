@@ -26,8 +26,8 @@ void main(){
   vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
   vec2 w=(px-cam.xy)/cam.z;
   vec2 uv=(w-origin)/extent;
-  float ground=${LOW}.;
-  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.)ground=texture2D(height,uv).r*${SPAN}.+(${LOW}.);
+  float ground=${LOW}.,free=1.;
+  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){vec2 h=texture2D(height,uv).rg;ground=h.r*${SPAN}.+(${LOW}.);free=clamp(h.g/max(h.r,.004),0.,1.);}
   float base=max(ground,0.);
   const int N=9;
   // Beyond the platform the air is thinner, or the shaft behind would vanish.
@@ -54,21 +54,21 @@ void main(){
     // In a draught the fog is torn into long banks that run with the wind, and where it ends they pile up and rise.
     vec3 blow=texture2D(wind,m).rgb*on;
     vec2 dir=(blow.rg*255.-128.)/127.*on;
-    float wind_=smoothstep(.12,.7,length(dir))*step(0.,z);
-    float pale=0.;
+    float wind_=smoothstep(.12,.7,length(dir))*step(0.,z)*free;
+    float pale=0.,thin=mix(.36,1.,smoothstep(2.,24.,ground)); // over an open floor one looks through more of it than over a wall
     if(wind_>0.){
       dir=normalize(dir);
       float along=dot(g,dir)-time*haste,across=dot(g,vec2(-dir.y,dir.x));
       float c=texture2D(noise,vec2(along*.0625,across*.16+up*.0021)).r*.68+texture2D(noise,vec2(along*.1875,across*.43-up*.004)).g*.32;
       float torn=smoothstep(.44,.66,c);
       float lid=1.-smoothstep(62.,104.,up); // the halls are deep: only what stands above the front wall is seen
-      d=mix(d,(torn*2.6+.05)*lid,wind_);
+      d=mix(d,(torn*2.6+.05)*lid*thin,wind_);
       pale=wind_*torn*lid;
-      d+=wind_*blow.b*(.4+1.2*torn)*lid;
+      d+=wind_*blow.b*(.4+1.2*torn)*lid*thin;
     }
     d*=1.-.86*clear*exp(-up/60.);
     float s=beam(g,z);
-    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)+vec3(.26,.56,.64)*s*1.15+vec3(.25,.42,.46)*pale;
+    vec3 lit=air*(.85+.5*n)+glow*glow*3.1*exp(-up/46.)*(1.-1.1*wind_*(1.-thin))+vec3(.26,.56,.64)*s*1.15+vec3(.25,.42,.46)*pale;
     float t=exp(-d*dense*stepz*.0132);
     col+=through*(1.-t)*lit;
     through*=t;
@@ -161,7 +161,7 @@ export class Haze{
     const fresh=this.game?.level!==g.level
     this.game=g;this.bounds=bounds
     if(!this.gl)return
-    this.upload('height',this.heights(g,bounds))
+    this.upload('height',this.high=this.heights(g,bounds));this.spared=''
     const cols=g.level.rows[0].length+2*PAD+1,rows=g.level.rows.length+2*PAD+1
     this.grid=[cols,rows]
     this.lamps=this.fixed(g,cols,rows)
@@ -286,6 +286,20 @@ export class Haze{
     if(g.other)push(g.other.drone.x,g.other.drone.y,.8,.12)
     for(const b of g.guards)push(b.cx,b.cy,.8,.12)
   }
+  // The signs on gates and sockets stay readable: no fog is blown across them. Green less than red in the height map says where.
+  spare(signs){
+    if(!this.game.fans)return
+    const key=signs.map(s=>s.map(Math.round)).join()
+    if(key===this.spared)return
+    this.spared=key
+    const {left,top,w}=this.bounds,c=sheet(this.high.width,this.high.height),x=c.getContext('2d'),k=c.width/w
+    x.drawImage(this.high,0,0);x.scale(k,k);x.translate(-left,-top);x.globalCompositeOperation='multiply'
+    for(const [a,b,r] of signs){
+      const R=2.6*r+10,f=x.createRadialGradient(a,b,0,a,b,R)
+      f.addColorStop(0,'#f0f');f.addColorStop(.55,'#f0f');f.addColorStop(1,'#fff');x.fillStyle=f;x.fillRect(a-R,b-R,2*R,2*R)
+    }
+    this.upload('height',c)
+  }
   // One dot per field: where the wind goes (red, green, 128 is calm) and where it ends (blue). It sets in and dies down within half a second.
   stir(dt){
     const {draught,ends}=air(this.game),stop=new Set(ends.map(e=>e.y*32+e.x))
@@ -315,7 +329,7 @@ export class Haze{
     if(this.quality<.24){this.canvas.style.display='none';return}
     const W=Math.round(view.width*this.quality),H=Math.round(view.height*this.quality)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
-    this.paint(t);this.stir(dt)
+    this.paint(t);this.stir(dt);this.spare(view.signs||[])
     this.upload('light',this.light);this.upload('wake',this.wake)
     const q=W/view.width,u=this.at,b=this.bounds
     gl.viewport(0,0,W,H)
