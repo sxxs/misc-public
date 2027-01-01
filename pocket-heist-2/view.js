@@ -1315,6 +1315,13 @@ function unlocked(g,{t,end},view){
 }
 // ---- what somebody left behind, only to be looked at: {what:[x,y]} by mission. shop: the middle of its front, bed: its middle.
 const same=(l,m)=>l===m||l.name===m.name&&l.rows.join()===m.rows.join()
+// With all cores the exit may lie far outside a small picture: where to go now. A single key for a single socket comes first.
+function home(g){
+  if(!g.total||g.taken.size<g.total||goal(g.level)||g.empty&&!g.awake)return null
+  const of=t=>g.objects.filter(o=>o.t===t),[k]=of('k'),[f]=of('F')
+  if(k&&!g.plugged.size&&of('k').length===1&&of('F').length===1&&!g.other&&!g.guards.some(b=>b.back?.includes('k')))return g.keys?f:k
+  return of('E')[0]
+}
 const props=l=>same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{}
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
@@ -2041,6 +2048,7 @@ export class View {
     if(!this.edit)this.lens(W,H,mx,my)
     for(const p of missing)this.pointer(...this.screen(p),t)
     if(g.beeps&&!this.edit&&!this.glory)for(const b of g.guards)if(b.trip?.lure&&!b.asleep&&!b.tie&&g.tick<b.trip.turn)this.pointer(...this.screen({x:b.cx,y:b.cy}),t,gold,4)
+    const way=!this.edit&&!this.glory&&!this.tell&&home(g);if(way)this.pointer(...this.screen(way),t,way.t==='E'?green:yellow,way.t==='k'?1:5)
     if(this.hint&&!this.glory&&t<this.hint.until)this.pointer(...this.screen(this.hint),t,gold)
     if(g.post&&!this.edit&&!this.glory){ // where the key cores in the tube are, also outside the picture: one that lies quiet, then the noise
       for(const k of g.post)if(!k.moving&&k.at!==g.noise?.at)this.pointer(...this.screen(lying(g,k.at)),t,'#7d949b',1)
@@ -2098,15 +2106,16 @@ export class View {
     return [a,b]
   }
   // At the edge of the picture: over there, outside.
-  pointer(x,y,t,col='#48acff',key=0){ // key: 1 there it lies, 2 there it rattles, 3 the big core, 4 a guard on its way to a lure
+  pointer(x,y,t,col='#48acff',key=0){ // key: 1 there it lies, 2 there it rattles, 3 the big core, 4 a guard on its way to a lure, 5 the way home
     const W=this.width,H=this.height,m=46,top=Math.min(120,H*.16),low=H-110
     if(x>m&&x<W-m&&y>top&&y<low)return
     let b=clamp(y,top,low);const a=clamp(x,key&&b<this.words.bottom+m?this.words.right+m:m,W-m)
-    if(key===3&&this.badge&&Math.hypot(a-this.badge[0],b-this.badge[1])<56)b=this.badge[1]+(this.badge[1]>low-60?-58:58)
+    if((key===3||key===5)&&this.badge&&Math.hypot(a-this.badge[0],b-this.badge[1])<56)b=this.badge[1]+(this.badge[1]>low-60?-58:58)
     c.save();c.translate(a,b)
     oval(0,0,23,23,'#081a26e0',col,2)
     if(key===3)crystal(0,0,t,.36)
     else if(key===4)label('?',0,9,24,gold)
+    else if(key===5){oval(0,0,9,9,null,col,2.4);oval(0,0,3.6,3.6,col)}
     else if(key){const n=key-1;keycore(n*2*sin(t*37),-n*3*Math.abs(sin(t*23)),t,.6);if(n)oval(0,0,25+14*(t*1.5%1),25+14*(t*1.5%1),null,'#ffe28a60',2)}
     else{oval(0,0,9,9,null,col===gold?gold:'#8fccff',2.4);oval(0,0,3.6,3.6,col===gold?gold:'#8fccff')}
     c.rotate(Math.atan2(y-b,x-a));const k=29+(key===1?0:3*sin(t*5))

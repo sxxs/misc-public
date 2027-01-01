@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.34.0'
+const V='2.35.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -407,6 +407,9 @@ function lost(){
   if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
     if(g.taken.size===g.total){stuck.t=0;toast('Beide Drohnen müssen zum Ausgang.');return}
     if(given)return
+  }
+  if(number(level)===8&&g.taken.size===g.total){ // the guards are behind her, what the hints say is over
+    stuck.t=0;if(!g.plugged.size)toast('Vor dem grünen Tor ist ein gelbes. Es braucht den Schlüssel.');return
   }
   if(given>1)return
   store(key,given+1);stuck.t=0
