@@ -186,9 +186,9 @@ export const missions = [
     ' .               ',
     ' .....B.......   ',
     ' ..B.....B....   ',
-    '           BB.   ',
+    '         B B .   ',
     '       B......B  ',
-    '        .BBBBB   ',
+    '        . B B    ',
     '       B......GE '
   ]},
   // The key is in the back of a guard, and both gates have guards behind them: with either one open nobody passes its

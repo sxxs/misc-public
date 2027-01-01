@@ -1325,9 +1325,11 @@ function home(g){
 }
 // What makes the ways home of the earlier missions places of their own. lamps: the floor lights [x0,y0,x1,y1] of these fields wake up under the
 // drone and stay on. wrecks: crates drawn as old guards that broke down for good, they see nothing and only rock when she flies past.
-// vents: a grating in the floor that lets off steam when she flies over it.
+// bulks: doors that open before her and fall shut behind her by themselves, no obstacle, out of sight of every guard.
+// sweeper: the way of a flat cleaning machine that makes room whenever she comes up behind it, and so leads to the exit. A device: it is not
+// startled, has no face, its lamp is dull white (yellow would be a core), and it never disappears: at the end it stands at its post.
 // chains: they hang out of the dark beside the way and swing.
-const wayside=[[missions[6],{lamps:[14,10,20,17]}],[harder[6],{lamps:[0,13,20,16]}],[missions[7],{vents:[[3,7],[6,9],[13,9],[17,7],[10,5]]}],[missions[9],{wrecks:[[20,14],[20,15],[20,18],[12,19],[15,19],[16,19]]}],[harder[9],{wrecks:[[7,17],[8,17],[12,17],[15,17]]}],
+const wayside=[[missions[6],{lamps:[14,10,20,17]}],[harder[6],{lamps:[0,13,20,16]}],[missions[7],{bulks:[[13,8,'y'],[11,9,'x'],[8,9,'x'],[6,8,'y']]}],[missions[8],{sweeper:[[10,12],[13,12],[13,14],[8,14],[8,16],[13,16]]}],[missions[9],{wrecks:[[20,14],[20,15],[20,18],[12,19],[15,19],[16,19]]}],[harder[9],{wrecks:[[7,17],[8,17],[12,17],[15,17]]}],
   [missions[10],{chains:[[16.6,2.7,0],[17,5.3,26],[16.7,6.6,-14],[17,8.9,10]]}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:same(l,missions[15])?{cloth:[7,0]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
 const FIELD=84.85 // pixels of one unit of the models
@@ -1372,22 +1374,63 @@ function wreck(g,p,x,y,s,t){
   const n=p.x*5+p.y*3,side=n%2?1:-1,k=nudge(g,s,p.x,p.y,t)
   glow(x,y+3,62,31,'#00030a',.75,'source-over')
   c.save();c.translate(x,y+4);c.rotate(side*.09+k*.05*sin((t-(s.at||0))*13));c.translate(-x,-y-4)
-  c.filter='brightness(.62) saturate(.7)'
-  sprite('kette'+(n%4)+'_'+n%8,x,y-9,SIZE.kette)
+  const put=(key,u,v)=>{const q=greyed(key,.34,.7),w=101.82*SIZE.kette;if(q)c.drawImage(q,u-w,v-w-26.45*SIZE.kette,2*w,2*w)}
+  put('kette'+(n%4)+'_'+n%8,x,y-9)
   c.translate(x,y-20);c.rotate(side*(.2+k*.09*sin((t-(s.at||0))*9+1)));c.translate(-x,20-y)
-  sprite('kopfaus'+(n*3+2)%16,x+side*5,y-5,SIZE.kette)
-  c.filter='none';c.restore()
+  put('kopfaus'+(n*3+2)%16,x+side*5,y-5)
+  c.restore()
 }
-function vent(g,[a,b],s,t,over){ // the grating lies in the floor, the steam rises in front of everything
-  const [x,y]=iso(a,b)
-  if(!over){for(let i=-2;i<3;i++)line([[x-13+i*7,y-6.5-i*3.5],[x+13+i*7,y+6.5-i*3.5]],'#020608',3.4);return}
-  const k=nudge(g,s,a,b,t,.8);if(k<.04)return
-  const age=t-s.at;c.save()
-  for(let i=0;i<9;i++){
-    const u=age*.9-i*.09;if(u<=0||u>1.6)continue
-    const w=26+74*u,side=sin(i*2.4)*9*(1+u*1.6)
-    glow(x+side,y-6-95*u**.8,w,w*.8,'#bfe2ea',.2*(1-u/1.6)*Math.min(1,u*5),'source-over')
+// A rendered picture without its colour, darker. Not with `filter`, Safari does not know it.
+const dull={}
+function greyed(key,dark=.1,left=.2){
+  if(dull[key])return dull[key]
+  const i=images[key];if(!i?.width)return null
+  const o=document.createElement('canvas'),x=o.getContext('2d');o.width=i.width;o.height=i.height
+  x.drawImage(i,0,0);x.globalCompositeOperation='saturation';x.globalAlpha=1-left;x.fillStyle='#808080';x.fillRect(0,0,o.width,o.height)
+  x.globalCompositeOperation='multiply';x.globalAlpha=dark;x.fillStyle='#000';x.fillRect(0,0,o.width,o.height)
+  x.globalCompositeOperation='destination-in';x.globalAlpha=1;x.drawImage(i,0,0)
+  return dull[key]=o
+}
+function bulk(g,[a,b,side],s,x,y,t,dt,slam){
+  const near=[g.player,g.other?.drone].some(d=>d&&Math.hypot(d.x-a,d.y-b)<1.45);s.k??=0
+  if(near)s.k=Math.min(1,s.k+dt*5.5)
+  else if(s.k>0){s.v=(s.v||0)+dt*16;s.k=Math.max(0,s.k-s.v*dt);if(!s.k){s.v=0;s.at=t;slam?.()}}
+  const jolt=s.at===undefined?0:Math.exp(-(t-s.at)*9)*sin((t-s.at)*60)*2.2,open=greyed('torD1'+side),shut=greyed('torD0'+side);if(!open||!shut)return
+  const put=i=>c.drawImage(i,x-101.82,y-101.82-26.45+jolt,203.64,203.64)
+  put(open)
+  if(s.k<1){c.save();c.beginPath();c.rect(x-102,y-140,204,y-(y-140)-4+28-118*s.k);c.clip();put(shut);c.restore()} // the shutter goes up into its frame
+  const on=s.k>0&&s.k<1||near;oval(x,y-113,4.6,4.6,'#071318','#7f949c',1.5);if(on){oval(x,y-113,2.6,2.6,'#fff2d6');glow(x,y-113,26,26,'#ffe2b0',.7)}
+}
+// `u` counts fields along its way. It sweeps in small circles, makes room when somebody comes up behind it, and trundles back when nobody is near.
+function sweep(g,way,s,t,dt){
+  if(!s.path){
+    s.path=[way[0]];for(const [x,y] of way.slice(1)){let [a,b]=s.path.at(-1);while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);s.path.push([a,b])}}
+    s.u=0;s.to=0;s.turn=0
   }
+  const n=s.path.length-1,on=u=>{const i=Math.min(n-1,Math.floor(u)),f=u-i,[a,b]=s.path[i],[x,y]=s.path[i+1];return [a+(x-a)*f,b+(y-b)*f,x-a,y-b]}
+  const [a,b]=on(s.u),d=Math.hypot(g.player.x-a,g.player.y-b)
+  if(d<1.75&&s.to<=s.u+.6&&s.u<n){s.to=Math.min(n,Math.ceil(s.u)+4);s.from=t}
+  else if(d>7&&s.u>0&&s.to>=s.u)s.to=Math.max(0,s.u-.01)
+  const flee=s.to>s.u,wait=t-(s.from??-9)<.12
+  if(flee&&!wait)s.u=Math.min(s.to,s.u+dt*Math.min(5.6,1+9*(t-s.from)))
+  else if(s.to<s.u){s.u=Math.max(0,s.u-dt*.9);s.to=d>5?Math.max(0,s.u-.01):s.u}
+  const [x,y,p,q]=on(s.u),end=s.u>=n-.01,idle=!flee&&s.to===s.u||end,r=idle&&!end?.16:0
+  s.turn+=dt*(end?0:idle?1.5:0)
+  s.look=flee&&!end?Math.atan2(q,p):s.to<s.u?Math.atan2(-q,-p):end?s.look:s.turn
+  s.x=x+(end?.22:0)+r*cos(s.turn);s.y=y+(end?-.3:0)+r*sin(s.turn);s.fast=flee&&!wait
+}
+function sweeper(s,x,y,t){
+  c.save();c.translate(x,y);c.scale(1.45,1.45);c.translate(-x,-y)
+  const dx=cos(s.look)-sin(s.look),dy=(cos(s.look)+sin(s.look))/2,z=y
+  glow(x,y+2,50,26,'#000308',.8,'source-over')
+  for(const e of [-1,1]){ // two brushes at the front
+    const u=x+dx*12-e*dy*13,v=y+dy*12+e*dx*3.4-1,w=t*(s.fast?26:9)*e
+    for(let i=0;i<5;i++)line([[u,v],[u+cos(w+i*1.257)*8,v+sin(w+i*1.257)*4]],'#c4cbc3',1.5)
+  }
+  oval(x,z-3,19,10,'#1a2327','#05090b',2);c.fillStyle='#5d6c70';c.fillRect(x-19,z-9,38,6);oval(x,z-9,19,10,'#9fadab','#121b1e',1.6);oval(x,z-10,11,5.6,'#6c7a7b','#1a2528',1.2)
+  line([[x-dx*3-dy*8,z-9.5-dy*3+dx*3],[x-dx*3+dy*8,z-9.5-dy*3-dx*3]],'#3a484b',2.6) // a worn stripe
+  const u=x-dx*14,v=z-7-dy*14,shine=s.fast?1:.6 // its lamp, at the back
+  oval(u,v,3.4,2.8,'#dfe6e4');glow(u,v,30,22,'#cfdcdc',.5*shine)
   c.restore()
 }
 function loosechain(g,[a,b,low],s,t){
@@ -1765,7 +1808,7 @@ export class View {
     if(/[OVYh]/.test(g.level.rows.join(''))&&!images.glas)parts.forEach(k=>load(k).catch(()=>{}))
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k).catch(()=>{}))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
-    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),vents:(this.props.vents||[]).map(()=>({})),wrecks:{},chains:(this.props.chains||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
+    this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.bounds,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},chains:(this.props.chains||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
     this.haze.load(g,this.bounds,this.props)
     if(!keep)this.fit()
     this.hover=null
@@ -1955,7 +1998,7 @@ export class View {
       c.fillStyle=f;c.fillRect(left-3000,top-3000,w+6000,h+6000)
     }
     if(this.props.table&&!this.edit)warmth(g,this.loose.lit)
-    if(!this.edit)(this.props.vents||[]).forEach((q,i)=>vent(g,q,this.loose.vents[i],t))
+    if(this.props.sweeper&&!this.edit)sweep(g,this.props.sweeper,this.loose.sweeper,t,dt)
     if(this.props.lamps&&!this.edit)lamps(g,this.props.lamps,this.loose.lamps,t)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
@@ -1994,6 +2037,8 @@ export class View {
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
     for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
+    if(this.loose.sweeper.path&&!this.edit)items.push({t:'sweeper',x:this.loose.sweeper.x,y:this.loose.sweeper.y})
+    if(!this.edit)for(const [i,q] of (this.props.bulks||[]).entries())items.push({t:'bulk',i,x:q[0],y:q[1]-.001})
     for(const [i,q] of (this.props.chains||[]).entries())items.push({t:'chain',i,x:q[0],y:q[1]})
     if(this.props.gloves)items.push({t:'gloves',x:this.props.gloves[0],y:this.props.gloves[1]+.001})
     for(const [x,y] of this.props.shelves||[])items.push({t:'shelf',x,y:y+.001})
@@ -2017,6 +2062,8 @@ export class View {
       else if(p.t==='gloves')gloves(g,this.props.gloves,this.loose.gloves)
       else if(p.t==='shelf'){if(show.some(hides(...iso(p.x-.5,p.y-.5))))c.globalAlpha=.42;model('bord',p.x,p.y,1.6,.55);c.globalAlpha=1}
       else if(p.t==='can')tin(p.s)
+      else if(p.t==='sweeper')sweeper(this.loose.sweeper,x,y,t)
+      else if(p.t==='bulk'){if(show.some(hides(x,y)))c.globalAlpha=.42;bulk(g,this.props.bulks[p.i],this.loose.bulks[p.i],x,y,t,dt,()=>{this.slammed=p});c.globalAlpha=1}
       else if(p.t==='chain')loosechain(g,this.props.chains[p.i],this.loose.chains[p.i],t)
       else if(p.t==='B'&&this.props.wrecks?.some(([a,b])=>a===p.x&&b===p.y))wreck(g,p,x,y,this.loose.wrecks[p.y*32+p.x]??={},t)
       else if(p.t==='page')page(x,y,p.s,t)
@@ -2047,7 +2094,6 @@ export class View {
         for(const b of tired)if(hides(x,y)(iso(b.cx,b.cy)))eyes(dozing(g,b,t),false) // bright enough to shine through
       }
     }
-    if(!this.edit)(this.props.vents||[]).forEach((q,i)=>vent(g,q,this.loose.vents[i],t,true))
     if(this.keys&&!this.edit&&!this.glory)keycaps(g,this.keys,t)
     if(g.ice!==undefined&&misted(g,0)){ // the same behind ice
       for(const b of g.guards)if(at(g.level,b.x,b.y+1)==='Y'&&!b.asleep){const [x,y]=iso(b.cx,b.cy);glow(x,y-22,34,30,red,.45)}
