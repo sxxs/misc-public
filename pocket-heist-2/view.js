@@ -10,7 +10,7 @@ const load=key=>{
   return img.decode()
 }
 const loaded=key=>images[key]?.complete&&images[key].naturalWidth>0
-export const ready=Promise.all(['block','base','crate',...turns('hero'),...turns('zwei'),...turns('rund'),...turns('modul'),...turns('modulauf',3,13),'modulteil',...turns('kopf',0,47),...[0,1,2,3].flatMap(d=>turns('kette'+d+'_',0,7)),'haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(load)).then(age)
+export const ready=Promise.all(['block','base','crate',...turns('hero'),...turns('zwei'),...turns('rund'),...turns('modul'),...turns('modulauf',3,13),'modulteil',...turns('kopf',0,47),...[0,1,2,3].flatMap(d=>turns('raupe'+d+'_',0,11)),'haengt14','haken','kran','werk','werkteil0','werkteil1','werkarm','decke',...['D','P','E','G'].flatMap(k=>['0x','0y','1x','1y'].map(e=>'tor'+k+e))].map(load)).then(age)
 // Guards without power are needed late, the game does not wait for them. An old one stops the way it stands, one of four.
 ready.then(()=>Promise.allSettled([...[2,6,10,14].map(i=>'rundaus'+i),...turns('kopfaus'),...turns('modulaus'),...turns('modulleer',3,13)].map(load)),()=>{})
 // Tube, bolt, levers and panes (werkzeug/post.py), only for levels that have them.
@@ -695,7 +695,7 @@ function keycaps(g,{letters,k,open},time){
 }
 // A patrol: its tracks always lie along its way and run forwards or backwards, as far as it has come. Only the head on top turns. When the
 // tracks start or stop the head follows a moment later (`jerk`): it is only bolted on.
-const LINKS=.1196 // two links of the track in the model, werkzeug/altwache.py
+const LINKS=.335 // three links of the track in the model, from one bright bar to the next: coarse enough to be seen running on a phone, werkzeug/altwache.py
 const jolts=new WeakMap(),along=p=>(p.cx-p.x)*p.dx+(p.cy-p.y)*p.dy
 export const tracked=p=>sort(p)==='kette'
 export const rolling=p=>Math.abs(jolts.get(p)?.v||0)>.1
@@ -709,7 +709,7 @@ function riding(g,dt){
 }
 function chassis(p,x,z){
   const d=dirs.findIndex(([u,v])=>u===p.dx&&v===p.dy)
-  sprite('kette'+d+'_'+(Math.floor(along(p)/SIZE.kette/LINKS*8)%8+8)%8,x,z,SIZE.kette)
+  sprite('raupe'+d+'_'+(Math.floor(p.run/SIZE.kette/LINKS*12)%12+12)%12,x,z,SIZE.kette)
 }
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
@@ -761,7 +761,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
   else{
     const warm=p.cold?thawed(g,p):0;if(p.cold&&warm<.5)x+=1.3*sin(time*47+p.x)*(.55+.45*sin(time*2.3+p.y))
     const all=box?48:16,i=Math.round((p.angle-Math.PI*.25)*all/tau),n=(i%all+all)%all
-    if(box){chassis(p,x,z);const k=-jerk(p);x+=k*(p.dx-p.dy);z+=k*(p.dx+p.dy)*.5}
+    if(box){chassis(p,x,z);const k=-p.jolt;x+=k*(p.dx-p.dy);z+=k*(p.dx+p.dy)*.5}
     const a=i*tau/all,[u,v]=lens(p,x,z,a),up=p.kin?pricked(g,p):0,h=z-(which==='modul'?106:box?80:82)
     glow(x,y-3,55,31,col,box?.3:.45)
     if(p.back)rear(x,z,a)
@@ -1494,7 +1494,7 @@ function wreck(g,p,x,y,s,t){
   glow(x,y+3,62,31,'#00030a',.75,'source-over')
   c.save();c.translate(x,y+4);c.rotate(side*.09+k*.05*sin((t-(s.at||0))*13));c.translate(-x,-y-4)
   const put=(key,u,v)=>{const q=greyed(key,.34,.7),w=101.82*SIZE.kette;if(q)c.drawImage(q,u-w,v-w-26.45*SIZE.kette,2*w,2*w)}
-  put('kette'+(n%4)+'_'+n%8,x,y-9)
+  put('raupe'+(n%4)+'_'+n%12,x,y-9)
   c.translate(x,y-20);c.rotate(side*(.2+k*.09*sin((t-(s.at||0))*9+1)));c.translate(-x,20-y)
   put('kopfaus'+(n*3+2)%16,x+side*5,y-5)
   c.restore()
@@ -2154,7 +2154,7 @@ export class View {
       const m=this.panes.k;for(const [k,v] of m)m.set(k,fog.has(k)?!fog.get(k)||[k-1,k+1,k-32,k+32].some(n=>m.get(n)>.3)?Math.min(1,v+dt*7):v:Math.max(0,v-dt*2.2))
     }
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
-    for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy})
+    for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy,run:along(b),jolt:jerk(b)}) // a copy that stands where it is now: how far it has come is only known here
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
     if(this.loose.sweeper.path&&!this.edit)items.push({t:'sweeper',x:this.loose.sweeper.x,y:this.loose.sweeper.y})
     if(!this.edit)for(const [i,q] of (this.props.bulks||[]).entries())items.push({t:'bulk',i,x:q[0],y:q[1]-.001})

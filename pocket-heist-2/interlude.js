@@ -5,7 +5,7 @@
 // (`HELD`): the second of two quick taps on the button before it ended it unseen, for good. They are
 // understood without sound, and her words are cut out of recordings that exist. Afterwards they are in the list of missions.
 import texts from './briefings.js'
-import {speak,hush,fetchVoice,sound} from './audio.js'
+import {speak,hush,fetchVoice,prepareInsert,insertSounds} from './audio.js'
 import {interference} from './film.js'
 export const moments={1:'kasten',2:'suche',4:'fest',7:'liste',9:'gesichter',19:'richtung'} // before which mission (counted from 0) -> under which name it is kept that it was seen
 const words=(id,i,at,gone=99,from,text)=>{ // one line of a recording, beginning at a second of the moment, read until gone
@@ -16,12 +16,19 @@ const HELD=1.2 // so long a tap does not end it
 export const LIGHT=4.2 // when the light goes on over the map
 // shots: which still from which second on, soft: how long it takes to blend in.
 const plans={
-  1:{title:'Veras Kasten',end:5.6,shots:[[0,'kasten1'],[3,'kasten0']],said:[words('s0',3,.35,3),words('s2',2,3.4)]},
-  2:{title:'Vera sucht neue Kerne',end:LIGHT+.8,said:[words('s2',3,1,LIGHT)]},
-  4:{title:'Der vierte Kern',end:5.9,shots:[[0,'fest1'],[3.4,'fest0']],said:[words('s4',1,.45,3.4),words('s4',2,3.95)]},
-  7:{title:'Veras Liste',end:5.7,said:[words('s7',2,.3),words('s7',3,2.85)]},
-  9:{title:'Zwei Gesichter',end:6.1,shots:[[0,'schlaf2'],[.75,'schlaf1',.25],[2.3,'schlaf0',.35],[4.5,'schlaf1',.3]],said:[words('s9',1,1.15,4.2),words('s9',2,4.6)]},
-  19:{title:'Falsche Richtung',end:6.5,clip:'film/periskop.mp4?v=1',said:[words('s2',2,5.08,99,4.27,'Merkwürdig.')],noises:[[2.72,'dreh2',.5,.8],[3.06,'klack',.3,.7]]}
+  1:{title:'Veras Kasten',end:5.6,shots:[[0,'kasten1'],[3,'kasten0']],
+    noises:[[.08,'standby',.30,1.12,-.12],[2.98,'versiegen',.70,1,-.06],[3.16,'leer',.29,.94,.18]],
+    said:[words('s0',3,.35,3),words('s2',2,3.4)]},
+  2:{title:'Vera sucht neue Kerne',end:LIGHT+.8,keys:['suchlicht','schalter'],said:[words('s2',3,1,LIGHT)]},
+  4:{title:'Der vierte Kern',end:5.9,shots:[[0,'fest1'],[3.4,'fest0']],
+    noises:[[.04,'streu',.65,1,.14],[.10,'sieg',.24],[3.4,'versiegen',.60,.91,-.12],[3.56,'leer',.29,.89,.16]],
+    said:[words('s4',1,.45,3.4),words('s4',2,3.95)]},
+  7:{title:'Veras Liste',end:5.7,keys:['zaehler','leer'],said:[words('s7',2,.3),words('s7',3,2.85)]},
+  9:{title:'Zwei Gesichter',end:6.1,shots:[[0,'schlaf2'],[.75,'schlaf1',.25],[2.3,'schlaf0',.35],[4.5,'schlaf1',.3]],
+    noises:[[.08,'standby',.43,.88,.15],[.77,'blende',.33,1.1,.16],[2.41,'standby',.51,1.12,-.16],[4.57,'standby',.36,.88,.15]],
+    said:[words('s9',1,1.15,4.2),words('s9',2,4.6)]},
+  19:{title:'Falsche Richtung',end:6.5,clip:'film/periskop.mp4?v=1',said:[words('s2',2,5.08,99,4.27,'Merkwürdig.')],noises:[
+    [.28,'standby',.26,.94,-.1],[1.25,'sinken',.48],[2.72,'blende',.68,1.01,.12],[4.98,'dreh1',.43,1.19,.08]]}
 }
 export const titled=n=>plans[n].title
 const drone='<svg viewBox="0 0 24 24"><path class="full" d="M7.4 5.8 7 3M16.6 5.8l.4-2.8"/><rect x="2.5" y="7" width="19" height="14" rx="6.5"/><path class="full" d="M9 13v2.6M15 13v2.6"/></svg>'
@@ -37,6 +44,8 @@ const paper=()=>Array.from({length:34},(_,i)=>{ // confetti: the near pieces are
 const pictures={}
 export function prepareMoment(n){ // before it is needed
   if(!moments[n])return
+  const {noises=[],keys=[]}=plans[n]
+  prepareInsert([...keys,...noises.map(cue=>cue[1])])
   for(const {id} of plans[n].said)fetchVoice(id)
   if(plans[n].clip&&!pictures[n])pictures[n]=Object.assign(document.createElement('video'),{src:plans[n].clip,muted:true,playsInline:true,preload:'auto',disableRemotePlayback:true})
   for(const [,key] of plans[n].shots||[])pictures[key]??=Object.assign(new Image(),{src:'art/'+key+'.webp',alt:''})
@@ -44,6 +53,7 @@ export function prepareMoment(n){ // before it is needed
 // begun is called when there is something to see, done at the end. Returns {step,stop}: stop ends it without calling done.
 export function moment(n,view,{begun,done}){
   prepareMoment(n);hush()
+  const fx=insertSounds()
   const {title,end,said,shots=[],noises=[]}=plans[n],clip=plans[n].clip&&pictures[n],box=document.createElement('div'),shown=shots.map(([,key])=>pictures[key].cloneNode())
   box.id='moment';box.className=moments[n];box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
   box.innerHTML=(n===2?'<b>SUCHE NEUE KERNE</b>':n===7?list:'<div class="still"></div>')+'<p aria-live="polite"></p>'
@@ -55,7 +65,7 @@ export function moment(n,view,{begun,done}){
   if(n===2){view.search={t:0};document.body.classList.add('searching')}
   function stop(){
     if(over)return false
-    over=true;hush();lights();clip?.pause?.()
+    over=true;fx.stop();hush();lights();clip?.pause?.()
     // It is gone at once, but the tap that ended it must not press what lies behind.
     box.classList.add('over');setTimeout(()=>{box.remove();window.removeEventListener('keydown',key,true)},350)
     return true
@@ -80,7 +90,12 @@ export function moment(n,view,{begun,done}){
       row.querySelector('strong').textContent=have<0?'':have;[...row.querySelectorAll('svg')].forEach((s,i)=>s.classList.toggle('on',i<have))
       found+=have+1
     }
-    if(found>sharp){const last=found===11;sharp=found;sound(last?'setzen':'taste',{volume:last?.6:.4,rate:last?.8:1})}
+    if(found>sharp){
+      // A latch for the zero, one slightly different pawl for each visible mark.
+      sharp=found
+      if(found===11)fx.play('leer',.65,.96)
+      else fx.play('zaehler',found===10?.76:.68,.91+.021*found,-.21+.04*found)
+    }
   }
   look()
   return {stop,step(dt){
@@ -93,17 +108,24 @@ export function moment(n,view,{begun,done}){
       if(broken||clip.error||(wait=clip.currentTime>t||clip.ended?0:wait+dt)>1.5)return finish()
       if(!clip.currentTime)return
     }
-    if(!told){told=true;begun();if(n===4)sound('sieg',{volume:.4})}
+    if(!told){told=true;begun()}
     t=clip&&!clip.ended?Math.max(t,clip.currentTime):t+dt
-    while(heard<noises.length&&t>=noises[heard][0]){const [,key,volume,rate]=noises[heard++];sound(key,{volume,rate})}
+    while(heard<noises.length&&t>=noises[heard][0]){
+      const [at,key,volume,rate,pan]=noises[heard++]
+      if(t-at<.20)fx.play(key,volume,rate,pan) // don't stack missed cues after a video stall
+    }
     const now=said.findLast(l=>t>=l.at&&t<l.gone),line=now?.text||''
     if(text.textContent!==line)text.textContent=line
     if(now&&now!==spoken&&t<now.at+now.until-now.from-.3&&speak(now.id,now.from+t-now.at,false,now.until))spoken=now
     if(n===2){
       view.search.t=t
       const found=view.search.found||0
-      if(found>sharp){sharp=found;sound('taste',{volume:.5,rate:.8+.12*found})}
-      if(t>=LIGHT&&!box.classList.contains('light')){box.classList.add('light');lights();sound('setzen',{volume:.5,rate:.8})}
+      if(found>sharp){
+        sharp=found
+        const u=(found-1)/Math.max(1,view.search.cores.length-1)
+        fx.play('suchlicht',.75,1+.335*u,-.28+.56*u)
+      }
+      if(t>=LIGHT&&!box.classList.contains('light')){box.classList.add('light');lights();fx.play('schalter',.41,.94)}
     }else if(noise)tally()
     else look()
     if(t>=end)finish()

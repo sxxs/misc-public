@@ -77,7 +77,7 @@ export const missions = [
   ], pin:'582'},
   // The current runs as a wave: the thief needs 16 ticks per field, trap() moves on by 17 per x. Behind the red
   // towards -x it is safe for any length, towards +x or +y four fields are already deadly at every moment.
-  // Behind the blue gate the same once more, in small. On the way home the wave runs along on a bridge nobody can reach: only to look at.
+  // Behind the blue gate the same once more, in small. On the way home the wave runs along on a bridge nobody can reach, into the coils: only to look at.
   {name:'Mit dem Strom', rows:[
     ' ...            ... ',
     '.....          .....',
@@ -129,7 +129,7 @@ export const missions = [
   // reached while the RIGHT gate is open, and the other way round. Measured with real alarm: no way through the arm of the
   // open gate at any moment, crosswise always. The guard at the bottom has nothing to do with it, windows of 2 s and more.
   // No cloak: one charge leads in, the core inside fills it and it leads out again, and the thought would be gone.
-  // Home: behind the patrol, above or below it, then under the other arm.
+  // Home: behind the patrol, above or below it, then through a queue with turnstiles.
   {name:'Ein Kern, zwei Tore', cloak:false, kind:[[6,5]], rows:[
     '          ...        ',
     '        ..S...       ',
@@ -218,7 +218,7 @@ export const missions = [
   ]},
   // An empty guard (W) hangs in the only way to the exit. Three cores wake it up, from then on two drones are flown in
   // turns and both have to leave. The rooms are small and easy: the second drone is the only new thing.
-  // The exit lies further on, behind a calm way.
+  // The exit lies at the end of a calm hall.
   {name:'Die leere Wache', cloak:false, backs:[[3,4,'***']], rows:[
     '    .....    ####      ',
     '   .......   #.........',

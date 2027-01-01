@@ -1,6 +1,6 @@
 # Aufnahmen für Einheit Eins
 
-Alle 20 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Der Schnitt erfolgt in `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+Alle 21 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Der Schnitt erfolgt in `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
 
 ## Nutzungsbedingungen
 
@@ -44,3 +44,9 @@ Die Tabelle setzt diesen Text fort. Das Auslassungszeichen markiert jeweils das 
 **slide.flac**
 
 > Dry isolated cinematic sound effects in a quiet Foley studio. A compact powered horizontal metal hatch in a precision machine opens briskly on steel rails, short hiss, seats with a sharp light metal double latch. Silence, then it slides shut on the same tracks and locks with a decisive firm clack. Detailed rollers, brushed steel, crisp and close. No cavernous boom, no ambient sounds, no speech, no music.
+
+## streu.flac · 01.01.2027 UTC
+
+OpenAI Sound (AudioGen, generate_audio), sechs Sekunden. Die Arbeitskopie liegt wie die übrigen Takes in Mono bei 24 kHz. Die Nutzungsbedingungen oben gelten auch für diesen Take.
+
+> Dry isolated delicate paper confetti foley close up. Two quick flurries of small thin tissue paper scraps tossed by hand, flutter and settle with an irregular light dry patter, then one short quieter rustle. No environmental sounds, voices or music.

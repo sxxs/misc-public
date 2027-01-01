@@ -46,7 +46,8 @@ const listen=ctx.createAnalyser();listen.fftSize=256;listen.smoothingTimeConstan
 const panel=['click','wecken','auf','zu','wahl'],PLACE=.72 // what sounds in the place and not at the panel is this much quieter, and has the hall around it
 const sounds=[...panel,'setzen','weg','drehen','taste','nein','start','kern1','kern2','kern3','kern4','tarnung','enttarnt','schalter','tor','torzu','warnung','notiz','koeder',
   'klemmt','laden','strom','dreh1','dreh2','alarm','erwischt','kurz','sieg','fern1','fern2','fern3','fern4','fern5','fern6']
-const more=['luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
+const inserts=['streu','suchlicht','zaehler','leer','versiegen','standby','blende','sinken']
+const more=[...inserts,'luefter','einlegen','klappern','rollen','klack','blick','ruhe','aufhorchen','hebel','feder','bolzen','riegel','seufzer'] // extra mechanisms in later levels
 // The alarm: a layer of its own over the music, which steps back a little. To compare, by address: ?alarm=doedd (two low tones, a
 // rest, nothing else) and ?alarm=puls (a low pulse that opens).
 const ALARM=(k=>['doedd','puls'].includes(k)?k:'alt')(new URLSearchParams(globalThis.location?.search).get('alarm'))
@@ -121,16 +122,45 @@ export function sound(k,{volume=1,rate=1,pan=0}={}){
   if(!ready(k)){if(k==='click')load();return}
   playBuffer(k,volume,rate,pan)
 }
-function playBuffer(k,volume,rate,pan){
+// These close recordings already contain their room. Keep their sources together so
+// a skip can fade only the current insert without cutting off the next briefing.
+export function prepareInsert(keys){
+  for(const key of new Set(keys))fetchSound(key,'sfx/'+key+'.mp3')
+}
+export function insertSounds(){
+  const bus=gain(1,effects),active=new Set()
+  let closed=false
+  return {
+    play(k,volume,rate=1,pan=0){
+      if(closed||!on||ctx.state!=='running'||!ready(k))return
+      // The score can drop to 15% for Vera. Keep short, picture-bound
+      // contacts at least partly audible without bypassing the effects slider.
+      const detail=k==='suchlicht'||k==='zaehler'||k==='leer'
+      const lift=detail?Math.min(3,1/Math.sqrt(Math.max(.01,room.gain.value))):1
+      const s=playBuffer(k,volume*lift,rate,pan,bus)
+      active.add(s);s.onended=()=>active.delete(s)
+    },
+    stop(){
+      if(closed)return
+      closed=true
+      aim(bus.gain,0,.009)
+      for(const s of active)s.stop(ctx.currentTime+.055)
+      active.clear()
+      setTimeout(()=>bus.disconnect(),90)
+    }
+  }
+}
+function playBuffer(k,volume,rate,pan,insert){
   const s=ctx.createBufferSource()
   s.buffer=bank[k]
-  s.playbackRate.value=rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
-  const here=!/^triumph/.test(k)&&k!=='taste'&&!panel.includes(k),v=volume*(level[k]??.6)*(here?PLACE:1),g=gain(v,/^triumph/.test(k)?tunes:effects)
+  s.playbackRate.value=insert?rate:rate*(/^kern|sieg|triumph|notiz|koeder|wahl|wecken/.test(k)?1:.97+Math.random()*.06)
+  const here=!insert&&!/^triumph/.test(k)&&k!=='taste'&&!panel.includes(k),v=volume*(level[k]??.6)*(here?PLACE:1),g=gain(v,insert||(/^triumph/.test(k)?tunes:effects))
   if(here)g.connect(gain(/^fern/.test(k)?1:.32*Math.max(volume,.01)**-.35,hall)) // what is far away is heard by its echo
   if(pan&&ctx.createStereoPanner){
     const p=ctx.createStereoPanner();p.pan.value=Math.max(-.85,Math.min(.85,pan));s.connect(p).connect(g)
   }else s.connect(g)
   s.start(0,/^triumph/.test(k)?EDGE:0)
+  return s
 }
 // The keys of a telephone: two pure tones each.
 export function tone(key,phone=false){
