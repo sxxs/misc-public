@@ -24,14 +24,14 @@ export const films={
     [41.36,43.18,'Wir hatten sie gerade erst gestohlen.'],
     [44.13,46.37,'Nur noch drei Kerne, dann hole ich dich ab.']
   ]},
-  r1:{title:'Logbuch: Das Fest',after:7,source:'film/logbuch1.mp4?v=2',known:18,lines:[
+  r1:{title:'Logbuch: Das Fest',card:'Vor ein paar Tagen',after:7,source:'film/logbuch1.mp4?v=2',known:18,lines:[
     [.61,2.08,'Logbuch. Ich feiere.'],
     [2.08,3.96,'Der Grund: Es ist Dienstag.'],
     [9.3,10.7,'Noch eine Runde.'],
     [15.56,17.26,'Wer hat das Licht ausgemacht?'],
     [19.14,20.69,'Das war nur eine Störung.']
   ]},
-  r2:{title:'Logbuch: Kein Strom',after:9,source:'film/logbuch2.mp4?v=1',known:19,lines:[
+  r2:{title:'Logbuch: Kein Strom',card:'Vor ein paar Tagen',after:9,source:'film/logbuch2.mp4?v=1',known:19,lines:[
     [1.04,3.98,'Logbuch. Das Schiff hat keinen Strom mehr.'],
     [4.88,6.79,'Ich habe zu viel gefeiert.'],
     [7.53,8.67,'Das streiche ich wieder.'],
@@ -48,7 +48,7 @@ export const films={
     [49.22,50.56,'War das alles?'],
     [51.69,53.93,'Nur noch drei Kerne, dann hole ich dich ab.']
   ]},
-  r3:{title:'Logbuch: Der Plan',after:11,source:'film/logbuch3.mp4?v=2',known:20,lines:[
+  r3:{title:'Logbuch: Der Plan',card:'Vor ein paar Tagen',after:11,source:'film/logbuch3.mp4?v=2',known:20,lines:[
     [0.42,1.91,'Ich kann nicht hinunter.'],
     [2.14,4.13,'Aber ich habe sieben Drohnen.'],
     [5.16,6.73,'Ich könnte sie wecken.'],
@@ -65,7 +65,7 @@ export const films={
     [3.55,4.73,'Ich hatte mehr erwartet.'],
     [4.78,6.08,'Ich feiere trotzdem.']
   ]},
-  r4:{title:'Logbuch: Sieben Versuche',after:13,source:'film/logbuch4.mp4?v=2',known:36,lines:[
+  r4:{title:'Logbuch: Sieben Versuche',card:'Vor ein paar Tagen',after:13,source:'film/logbuch4.mp4?v=2',known:36,lines:[
     [2.28,4.12,'Einheit eins, aufwachen.'],
     [4.84,6.42,'Einheit eins antwortet nicht.'],
     [6.47,8.04,'Ich stelle den Wecker früher.'],
@@ -126,7 +126,7 @@ export const films={
     [120.53,125.54,'Oh! Er hat Besuch bekommen. Das ist ja toll!']
   ]}
 }
-const STUCK=3000
+const STUCK=3000,CARD=2.9 // seconds of the black card before a film that tells of the past (`card`)
 let video,which
 function source(){
   const inside=globalThis.FILM?.[which] // the single-file edition carries them along
@@ -172,7 +172,7 @@ export function interference(canvas){
 export function film(id,{sound,known,done,follow=()=>false}){
   if(video?.error&&which===id){video=null;return null}
   prepare(id)
-  let {title,lines,known:KNOWN,then}=films[id]
+  let {title,lines,known:KNOWN,then,card}=films[id]
   const v=video,box=document.createElement('div')
   box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-label',title)
   box.innerHTML='<div><canvas aria-hidden="true"></canvas><p aria-live="polite"></p></div><button>Überspringen</button>'
@@ -204,7 +204,7 @@ export function film(id,{sound,known,done,follow=()=>false}){
     if(close())done()
   }
   // The tap that started the film, or its twin, must not end it as well.
-  const leave=()=>{if(performance.now()-begun>400&&!over){known(v.currentTime<KNOWN,id);end()}}
+  const leave=()=>{if(!card&&performance.now()-begun>400&&!over){known(v.currentTime<KNOWN,id);end()}}
   function key(e){
     e.stopPropagation() // the game behind it hears nothing
     if(!['Escape',' ','Enter'].includes(e.key))return
@@ -214,7 +214,7 @@ export function film(id,{sound,known,done,follow=()=>false}){
   function visible(){
     alive=performance.now()
     if(document.hidden)v.pause()
-    else start()
+    else if(!card)start()
   }
   function start(){
     v.muted=muted
@@ -226,6 +226,10 @@ export function film(id,{sound,known,done,follow=()=>false}){
   }
   function step(now){
     if(over)return
+    if(card){
+      alive=performance.now()
+      if(alive-begun>CARD*1000){card='';begun=alive;box.classList.remove('carded');box.querySelector('h2').remove();skip.focus({preventScroll:true});start()}
+    }
     if(v.currentTime!==seen){
       seen=v.currentTime;alive=performance.now()
       if(seen>KNOWN&&!told){told=true;known(false,id)}
@@ -241,7 +245,10 @@ export function film(id,{sound,known,done,follow=()=>false}){
   document.addEventListener('visibilitychange',visible)
   const guard=setInterval(()=>{if(!document.hidden&&performance.now()-alive>STUCK)end()},200)
   start()
-  skip.focus({preventScroll:true})
+  if(card){ // started and stopped at once: an iPad allows sound later only to what was started by the tap
+    v.pause();box.classList.add('carded')
+    box.insertAdjacentHTML('beforeend','<h2>'+card+'</h2>')
+  }else skip.focus({preventScroll:true})
   requestAnimationFrame(step)
   return close
 }

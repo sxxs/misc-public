@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.35.0'
+const V='2.36.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -234,7 +234,7 @@ function status(){
     const empty=!g.charge&&!g.cloak
     $('#cloak').classList.toggle('empty',empty)
     $('#cloak').classList.toggle('active',!!g.cloak)
-    $('#cloak span').textContent=level.cloak===false?'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
+    $('#cloak span').textContent=level.cloak===false?mislaid()?'Verlegt':'Defekt':g.cloak?'Getarnt':empty?'Leer':'Tarnung'
     $('#cloak b').style.width=100*(g.cloak?Math.min(1,g.cloak/cloakTime(g)):g.charge)+'%'
   }
 }
@@ -429,6 +429,7 @@ function remark(){
 }
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.
 const unreached=n=>n>reached() // played by its address: no film comes before it, and the win is not kept
+const mislaid=()=>number(level)>11||bonus()>=0 // Vera has repaired the cloak and cannot find it, she says so in mission 13
 const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,OPEN-1):n,0)
 // Shows a film and goes on with next. False: there is none, go on at once.
 function cinema(id,next){
@@ -1176,7 +1177,7 @@ window.addEventListener('keydown',e=>{
 })
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
-  else if(level.cloak===false){toast('Tarnung in Reparatur.');sound('nein',{volume:.5})}
+  else if(level.cloak===false){toast(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.');sound('nein',{volume:.5})}
   else if(!g.cloak){
     toast('Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
       g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
