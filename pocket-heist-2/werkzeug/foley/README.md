@@ -1,6 +1,6 @@
 # Aufnahmen für Einheit Eins
 
-Alle 21 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Der Schnitt erfolgt in `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
+Alle 23 FLAC-Dateien in diesem Ordner wurden mit OpenAI Sound (AudioGen, generate_audio) als Geräusche erzeugt. Die Datumsangaben sind UTC. Für das Spiel liegen die Takes als Mono mit 24 kHz vor. Die Wachrufe schneidet `../wachruf.py`, die übrigen Geräusche `../geraeusche.py`. Für einen identischen Schnitt diese gespeicherten Takes verwenden. Eine neue Generierung mit demselben Text ergibt eine andere Aufnahme.
 
 ## Nutzungsbedingungen
 
@@ -50,3 +50,15 @@ Die Tabelle setzt diesen Text fort. Das Auslassungszeichen markiert jeweils das 
 OpenAI Sound (AudioGen, generate_audio), sechs Sekunden. Die Arbeitskopie liegt wie die übrigen Takes in Mono bei 24 kHz. Die Nutzungsbedingungen oben gelten auch für diesen Take.
 
 > Dry isolated delicate paper confetti foley close up. Two quick flurries of small thin tissue paper scraps tossed by hand, flutter and settle with an irregular light dry patter, then one short quieter rustle. No environmental sounds, voices or music.
+
+## Wachrufe · 01.01.2027 UTC
+
+OpenAI Sound (AudioGen, generate_audio), je drei Sekunden. Beide Aufnahmen sind als Mono mit 24 kHz und 16 Bit gespeichert. Es gelten die Nutzungsbedingungen oben.
+
+**rufglocke.flac**
+
+> Dry studio Foley, close microphone. A small vintage electromechanical steel alarm bell on a machine, its spring-loaded striker makes a single short burst of fast resonant metallic trilling, then dies away with a beautiful soft steel ring. Isolated clean recording, no music, no people, no background.
+
+**fangriegel.flac**
+
+> Dry studio Foley, close mic. A heavy steel safety clasp on a mechanical arm snaps tightly shut in one quick movement. Sharp compact sprung click with a solid low cushioned clunk and a very short soft metallic resonance. Single action, silence after. No music, no ambience.

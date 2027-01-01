@@ -51,3 +51,9 @@ python werkzeug/geraeusche.py /tmp/einheit-klang streu suchlicht zaehler leer ve
 ```
 
 Der Test `node tests/zwischenklang.mjs http://localhost:8231/` erwartet einen lokalen Server mit dem Spiel unter dieser Adresse. Er prüft die Einsätze im Web-Audio-Mischer, den Abbruch, die Stummschaltung und die Wiedergabe mit dem Periskopvideo.
+
+## Alarm und Fang zur Auswahl
+
+`python3 werkzeug/wachruf.py` erzeugt mit NumPy, SciPy und ffmpeg die Paare `musik/alarm-{rost,stahl,licht}.mp3` und `sfx/erwischt-{rost,stahl,licht}.mp3`. Der Doppelruf auf D, die Spule, die Gehäuseresonanzen und der Raum sind berechnet. Die metallischen Anteile stammen aus `rufglocke.flac` und `fangriegel.flac`, beide mit OpenAI Sound für das Spiel erzeugt. [Prompts und Nutzungsbedingungen](../werkzeug/foley/README.md).
+
+Mit `?alarm=rost`, `?alarm=stahl` oder `?alarm=licht` gilt das gewählte Paar für alle Wachen. Ohne Auswahl bleibt der bisherige Klang erhalten. Der Ruf beginnt spätestens am nächsten 64stel eines Schlags (11,2 ms bei 84 BPM). Bei einer Flucht läuft er im Takt aus. Beim Fang schließt der Riegel den Ruf ab. Mit ausgeschalteter Musik kommt das erste Paar über den Geräuschregler.
