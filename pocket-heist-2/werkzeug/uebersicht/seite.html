@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einheit Eins: Levelübersicht</title>
+<meta name="claude:search" content="Interne Übersicht aller Level des Spiels Einheit Eins: Bilder der Karten als Galerie mit verstellbarer Größe oder als Liste, dazu Idee, Lösungsweg mit Nummern im Bild, Elemente und Tipps. Suchen und nach Elementen filtern. Level map, level atlas, walkthrough.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Barlow;src:url(schrift/barlow-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Barlow;src:url(schrift/barlow-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Cond;src:url(schrift/barlow-condensed-latin-700-normal.woff2);font-weight:700}
+:root,:root[data-theme]{color-scheme:dark;--bg:#07131b;--field:#10232e;--line:#2b4655;--ink:#edf5f8;--soft:#a5bcc8;--gold:#ffae32;--dark:#1b1202}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}
+h1,h2{font-family:Cond,Barlow,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:34px}h3{font-size:16px;font-weight:700}
+a{color:var(--gold)}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search]{min-height:44px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:0 14px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark);font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header,main,footer{padding-inline:clamp(16px,2.5vw,40px)}
+header{padding-block:22px 6px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}
+.soft{color:var(--soft)}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px clamp(16px,2.5vw,40px);display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+.size{display:flex;align-items:center;gap:10px}input[type=range]{accent-color:var(--gold);width:150px;height:44px}
+input[type=search]{flex:1 1 170px;max-width:300px}
+main{padding-block:18px 50px}
+section{margin-bottom:34px}section>h2{font-size:24px;margin-bottom:12px}section>h2 span{color:var(--soft);font:500 15px Barlow,sans-serif;margin-left:8px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(var(--w,320px),100%),1fr))}
+.tile{display:flex;flex-direction:column;text-align:start;padding:0;overflow:hidden;background:var(--field);line-height:1.35}
+.tile:hover{border-color:var(--gold)}
+.tile img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#050d14}
+.tile div{padding:10px 12px 12px;display:grid;gap:4px}
+.tile b,.row h3{font:700 20px/1.1 Cond,Barlow,sans-serif}.no{color:var(--gold);margin-right:7px}
+.tiny .tile p{display:none}.tiny .tile b{font-size:16px}.tiny .tile div{padding:7px 9px 9px}
+.list{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,min(var(--w,320px),46%)) minmax(0,1fr);gap:20px;border-top:1px solid var(--line);padding-top:14px}
+.row>button{padding:0;border:0;background:none;align-self:start}.row img{display:block;width:100%;height:auto;border-radius:4px;background:#050d14}
+.row>div{display:grid;gap:8px;align-content:start}.row h3{font-size:23px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px 28px}
+ol,ul{padding-left:22px}li{padding-left:3px;margin-block:2px}ol li::marker{color:var(--gold);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid var(--line);border-radius:4px;padding:1px 8px;font-size:14px}
+dialog{width:min(1500px,100vw);max-width:none;height:100dvh;max-height:none;margin:auto;border:0;padding:0;background:var(--bg);color:inherit}
+dialog::backdrop{background:#02070bdd}
+.top{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;gap:8px;align-items:center;padding:10px clamp(12px,2vw,26px);border-bottom:1px solid var(--line)}
+.top h2{flex:1;font-size:clamp(20px,3.4vw,32px)}
+.body{padding:16px clamp(12px,2vw,26px) 40px;display:grid;gap:22px;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr)}
+.pic{position:relative;align-self:start;position:sticky;top:78px}.pic img{display:block;width:100%;height:auto;border-radius:4px}
+.pic.tall{max-width:calc((100dvh - 130px)*var(--r));margin-inline:auto;width:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--gold);color:var(--dark);font-weight:700;font-size:15px;line-height:26px;text-align:center;box-shadow:0 0 0 2px #07131b;white-space:nowrap}
+.pin.on{transform:translate(-50%,-50%) scale(1.45);z-index:1;background:#fff}
+.text{display:grid;gap:18px;align-content:start}.text section{margin:0;display:grid;gap:6px}.idea{font-size:20px;line-height:1.35}
+.steps li{border-radius:4px;padding-block:3px}.steps li:hover{background:var(--field)}
+footer{color:var(--soft);font-size:14px;padding-bottom:30px;max-width:80ch}
+@media(max-width:900px){.body{grid-template-columns:minmax(0,1fr)}.pic{position:relative;top:0}.bar{position:static}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr);gap:10px}.bar{gap:8px}.size{flex:1 1 100%}.size input{flex:1}.top{flex-wrap:wrap}.top h2{flex:1 1 100%;font-size:24px}.top button{padding:0 14px}.pin{min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 4px}select,input[type=search]{flex:1 1 140px}}
+</style>
+</head>
+<body>
+<header><h1>Levelübersicht</h1><p class="soft" id="stand">Lädt …</p></header>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Ansicht"><button id="v-galerie" data-view="galerie">Galerie</button><button id="v-liste" data-view="liste">Liste</button></div>
+  <label class="size" for="size">Größe <input id="size" type="range" min="130" max="900" step="10"></label>
+  <select id="group" aria-label="Welche Level"><option value="">Alle Level</option><option value="mission">Nur Missionen</option><option value="schwer">Schwere Fassungen</option><option value="zugabe">Zugabe</option><option value="probe">Probelevel</option></select>
+  <select id="with" aria-label="Mit welchem Element"><option value="">Alle Elemente</option></select>
+  <input id="find" type="search" placeholder="Suchen" aria-label="Suchen">
+</div>
+<main id="main"></main>
+<footer id="foot"></footer>
+<dialog id="box" aria-labelledby="name"></dialog>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem('uebersicht.'+k);localStorage.setItem('uebersicht.'+k,v)}catch{return null}}
+const PARTS=[['mission','Missionen','schwere Fassungen stehen gleich daneben'],['zugabe','Zugabe','nach Mission 20, erst die erste ist offen'],['probe','Probelevel','nur über die Adresse, soweit nicht längst eine Mission daraus wurde']]
+let data,view=keep('view')==='liste'?'liste':'galerie',shown=[],pins=keep('pins')!=='aus'
+const number=l=>l.art==='schwer'?l.id.slice(1)+' schwer':l.art==='mission'?l.id:'P'+l.id.slice(1)
+const pic=(l,k)=>'bilder/'+l.id+'-'+k+'.webp?k='+encodeURIComponent(data.commit)
+const fact=([n,k])=>'<span>'+esc(n)+(k?' <b>'+k+'</b>':'')+'</span>'
+const chips=l=>'<div class="chips">'+l.was.map(fact).join('')+(l.tarnung?'<span>Tarnung geht</span>':'')+'</div>'
+const title=l=>'<span class="no">'+esc(number(l))+'</span>'+esc(l.name)
+const steps=(l,c='')=>'<ol'+c+'>'+l.weg.map(([t],i)=>'<li data-i="'+i+'">'+esc(t)+'</li>').join('')+'</ol>'
+const bullets=a=>'<ul>'+a.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'
+function draw(){
+  const q=$('#find').value.trim().toLowerCase(),group=$('#group').value,w=$('#with').value
+  shown=data.level.filter(l=>(!group||l.art===group)&&(!w||l.was.some(([n])=>n===w))&&(!q||(number(l)+' '+JSON.stringify([l.name,l.idee,l.neu,l.weg,l.sehen,l.hinweis,l.was])).toLowerCase().includes(q)))
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view)
+  const list=view==='liste'
+  $('#main').innerHTML=PARTS.map(([art,name,more])=>{
+    const ls=shown.filter(l=>l.art===art||art==='mission'&&l.art==='schwer');if(!ls.length)return ''
+    return '<section><h2>'+name+'<span>'+ls.length+', '+more+'</span></h2><div class="'+(list?'list':'grid')+'">'+ls.map(l=>list?
+      '<article class="row"><button data-id="'+l.id+'" aria-label="'+esc(l.name)+' öffnen"><img loading="lazy" src="'+pic(l,'klein')+'" width="'+l.bild.w+'" height="'+l.bild.h+'" alt=""></button><div><h3>'+title(l)+'</h3><p>'+esc(l.idee)+'</p>'+(l.neu?'<p><b>Neu:</b> '+esc(l.neu)+'</p>':'')+'<div class="cols"><div>'+steps(l)+'</div>'+(l.sehen?'<div>'+bullets(l.sehen)+'</div>':'')+'</div>'+chips(l)+'</div></article>':
+      '<button class="tile" data-id="'+l.id+'"><img loading="lazy" src="'+pic(l,+$('#size').value>560?'gross':'klein')+'" alt=""><div><b>'+title(l)+'</b><p>'+esc(l.idee)+'</p></div></button>').join('')+'</div></section>'
+  }).join('')||'<p>Kein Level passt dazu.</p>'
+}
+function size(){const n=+$('#size').value;document.body.style.setProperty('--w',n+'px');document.body.classList.toggle('tiny',n<230);keep('size',n)}
+function open(id){
+  const l=data.level.find(l=>l.id===id),box=$('#box');if(!l){if(box.open)box.close();return}
+  const ring=shown.includes(l)?shown:data.level,i=ring.indexOf(l),to=d=>ring[(i+d+ring.length)%ring.length].id,[a,b,c,d]=l.bild.a
+  const spots=new Map();l.weg.forEach(([,x,y],n)=>spots.set(x+','+y,[...spots.get(x+','+y)||[],n]))
+  const part=(h,t)=>t?'<section><h3>'+h+'</h3>'+t+'</section>':''
+  box.innerHTML='<div class="top"><h2 id="name">'+title(l)+'</h2><button id="pins" aria-pressed="'+pins+'">Lösung im Bild</button><button data-go="'+to(-1)+'" aria-label="Voriges Level">←</button><button data-go="'+to(1)+'" aria-label="Nächstes Level">→</button><button id="close">Schließen</button></div>'+
+    '<div class="body"><div class="pic tall" style="--r:'+l.bild.w/l.bild.h+'"><img src="'+pic(l,'gross')+'" width="'+l.bild.w+'" height="'+l.bild.h+'" alt="Karte von '+esc(l.name)+'">'+
+    [...spots].map(([k,n])=>{const [x,y]=k.split(',').map(Number);return '<span class="pin" data-n="'+n.join(' ')+'" style="left:'+((x-y)*a+b)+'%;top:'+((x+y)*c+d)+'%"'+(pins?'':' hidden')+'>'+n.map(v=>v+1).join(' · ')+'</span>'}).join('')+'</div>'+
+    '<div class="text"><p class="idea">'+esc(l.idee)+'</p>'+part('Ziel','<p>'+esc(l.ziel)+'</p>')+part('So geht es',steps(l,' class="steps"'))+part('Neu hier',l.neu&&'<p>'+esc(l.neu)+'</p>')+part('Zu sehen',l.sehen&&bullets(l.sehen))+part('Stand',l.art==='zugabe'&&'<p>'+(l.offen?'Im Spiel schon offen.':'Noch nicht freigegeben.')+'</p>')+part('Gut zu wissen',l.hinweis&&'<p>'+esc(l.hinweis)+'</p>')+
+    part('Elemente',chips(l))+part('Veras Tipps',l.tipps.length&&bullets(l.tipps))+part('Danach',l.danach.length&&'<p>'+l.danach.map(esc).join(', ')+'</p>')+
+    part('Flüge','<p class="soft">'+(l.fluege?esc(l.fluege):'Noch nicht ausgewertet.')+'</p>')+
+    '<p><a href="'+esc(l.spielen)+'" target="_blank" rel="noopener">Im Spiel öffnen</a> <span class="soft">('+(l.id[0]==='p'?'als Probelevel':'nur die Karte, ohne Vera')+')</span></p><p class="soft">'+l.mass.join(' × ')+' Felder'+(l.auch?', gleiche Karte wie Probelevel '+l.auch.map(p=>p.slice(1)).join(', '):'')+'</p></div></div>'
+  if(!box.open)box.showModal();box.scrollTop=0
+}
+const at=()=>{const h=location.hash.slice(1);open(h.startsWith('level-')?h.slice(6):'')}
+const go=id=>{if(location.hash==='#level-'+id)open(id);else location.hash='level-'+id}
+const light=n=>document.querySelectorAll('.pin').forEach(p=>p.classList.toggle('on',n!==undefined&&p.dataset.n.split(' ').includes(n)))
+$('#main').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)go(b.dataset.id)})
+$('#box').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b){const s=e.target.closest('.steps li');if(s)light(s.dataset.i);return}
+  if(b.id==='close')$('#box').close();else if(b.dataset.go)go(b.dataset.go)
+  else if(b.id==='pins'){pins=!pins;keep('pins',pins?'an':'aus');b.setAttribute('aria-pressed',pins);document.querySelectorAll('.pin').forEach(p=>p.hidden=!pins)}
+})
+$('#box').addEventListener('mouseover',e=>light(e.target.closest('.steps li')?.dataset.i))
+$('#box').addEventListener('close',()=>{if(location.hash.startsWith('#level-'))history.replaceState(null,'',location.pathname+location.search)})
+addEventListener('keydown',e=>{const d={ArrowLeft:0,ArrowRight:1}[e.key];if(d!==undefined&&$('#box').open)document.querySelectorAll('[data-go]')[d].click()})
+addEventListener('hashchange',at)
+for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>{view=b.dataset.view;keep('view',view);draw()})
+$('#size').value=keep('size')||320;$('#size').addEventListener('input',size);$('#size').addEventListener('change',draw);size()
+for(const s of ['#group','#with','#find'])$(s).addEventListener('input',draw)
+fetch('level.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{
+  data=d;const names=[...new Set(d.level.flatMap(l=>l.was.map(([n])=>n)))].filter(n=>n!=='Kerne'&&n!=='Wachen').sort((a,b)=>a.localeCompare(b,'de'))
+  for(const n of names){const o=document.createElement('option');o.value=n;o.textContent='Mit: '+n;$('#with').append(o)}
+  const day=s=>new Date(s).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})
+  $('#stand').textContent='Spielversion '+d.version+', Stand '+day(d.stand)
+  $('#foot').textContent='Aus dem Spiel gebaut am '+day(d.gebaut)+' ('+d.commit+'). Bilder, Zahlen und Tipps kommen aus dem Code. Idee und Lösungsweg sind geschrieben und an die jeweilige Karte gebunden: Ändert sie sich, schlägt ein Test fehl, bis der Text geprüft ist.'
+  draw();at()
+}).catch(e=>{$('#stand').textContent='Die Daten ließen sich nicht laden ('+e.message+').'})
+}
+</script>
+</body>
+</html>
