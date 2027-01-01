@@ -1,5 +1,5 @@
 import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed,misted,frozen} from './engine.js'
-import {Haze, lamp} from './haze.js'
+import {Haze, lamp, edges, gap} from './haze.js'
 import {LIGHT} from './interlude.js'
 
 const images={}
@@ -280,11 +280,28 @@ function tile(g,p,rng){
   }
   c.restore()
 }
-// Raised retaining panels follow the back edges of any floor plan.
-function rim(x,y,sign,n,lit){
+// Raised retaining panels follow the back edges of any floor plan, a rail where floor lies behind the gap (`edges` in haze.js).
+function rim({x:a,y:b,sign,open,first,last},lit){
+  const [x,y]=iso(a,b),n=sign<0?b:a
   c.save();c.translate(x+sign*30,y-15)
   c.transform(1,sign*.5,0,1,0,0)
+  const end=sign*31 // the end one can see: of a line along y the lower left one, along x the lower right one
+  const back=(h,d)=>{path([[-30,-h],[-30+d*sign,-h-d],[30+d*sign,-h-d],[30,-h]])} // the upper side, level and away from the floor
+  const face=(h,d)=>{path([[end,2],[end,-h],[end+d*sign,-h-d],[end+d*sign,2-d]])}
+  if(open){
+    const h=7,top=29
+    if(last){face(h,6);fill('#0b151b')}
+    rect(-31,-h,62,h+2,'#0c1820');rect(-30,-h+2,60,h-2,'#22343f')
+    if(lit){rect(-19,-h+2,38,3.4,'#dcfbff');glow(0,-h+4,52,18,cyan,.5)}
+    back(h,6);fill('#4a5f6b');stroke('#121c21',.8)
+    const post=u=>{rect(u-2,-top-3,4,top,'#0a1319');rect(u-1.3,-top-3,1.5,top,'#8ea1a8')}
+    c.translate(3*sign,-3)
+    for(const [z,w] of [[top,3.4],[17,2.2]]){rect(-30,-z-1,60,w+1.6,'#0a1319');rect(-30,-z-.4,60,w*.5,w>3?'#a9babf':'#70848c')}
+    post(0);if(first)post(-29*sign);if(last)post(29*sign)
+    c.restore();return
+  }
   const h=lit?40:32
+  if(last){face(h,7);fill('#0b151b');stroke('#31454f',.7)}
   rect(-31,-h,62,h+2,'#0c1820')
   rect(-29,-h+3,58,h-6,'#243846')
   rect(-26,-h+6,52,h-11,'#172732')
@@ -303,9 +320,7 @@ function rim(x,y,sign,n,lit){
     rect(-11,-h+7,22,17,'#3b505c')
     rect(-6,-h+10,12,2,gold)
   }
-  c.transform(1,0,0,1,0,-h)
-  path([[-30,0],[-30-7*sign,-7],[30-7*sign,-7],[30,0]])
-  fill('#425663');stroke('#121c21',1)
+  back(h,7);fill('#425663');stroke('#121c21',1)
   c.restore()
 }
 function buildFloor(g,bounds,edit,quick){
@@ -317,6 +332,7 @@ function buildFloor(g,bounds,edit,quick){
   c.scale(res,res);c.translate(-left,-top)
   const rng=random(12)
   const list=g.objects.slice().sort((a,b)=>a.x+a.y-b.x-b.y)
+  g.level.rows.forEach((r,j)=>[...r].forEach((_,i)=>{if(gap(g.level,i,j))glow(...iso(i,j),118,60,'#01070b',1,'source-over')}))
   for(const p of list){
     const [x,y]=iso(p.x,p.y)
     const right=at(g.level,p.x+1,p.y)===' ',front=at(g.level,p.x,p.y+1)===' '
@@ -337,6 +353,9 @@ function buildFloor(g,bounds,edit,quick){
           c.beginPath();c.moveTo(-20+j*4,47);c.bezierCurveTo(-15,77+j*11,46+j*4,72+j*6,56,58)
           stroke('#070e14',3.3);stroke('#3d515b',.65)
         }
+      }
+      if(sign===1?gap(g.level,p.x+1,p.y):gap(g.level,p.x,p.y+1)){ // down there no light arrives
+        const f=c.createLinearGradient(0,6,0,62);f.addColorStop(0,'#01070b00');f.addColorStop(1,'#01070bf0');rect(-30,2,60,72,f)
       }
       c.restore()
     }
@@ -395,11 +414,9 @@ function buildFloor(g,bounds,edit,quick){
   }
   c.restore()
   if(!quick)puddles(g,bounds,list,lights)
-  for(const p of list){
-    const [x,y]=iso(p.x,p.y)
-    if(at(g.level,p.x-1,p.y)===' ')rim(x,y,-1,p.y,lamp(p))
-    if(p.t!=='E'&&at(g.level,p.x,p.y-1)===' ')rim(x,y,1,p.x,lamp(p))
-  }
+  const {stands={},wrecks=[],table=[]}=edit?{}:props(g.level),low=new Set([...Object.values(stands).flat(),...wrecks,table].map(String))
+  for(const e of edges(g.level).sort((a,b)=>a.x+a.y-b.x-b.y))if(!stone.includes(at(g.level,e.x,e.y))||at(g.level,e.x,e.y)==='Y'||low.has(e.x+','+e.y))rim(e, // nothing of it is to be seen behind a block
+   lamp({...e,t:at(g.level,e.x,e.y)}))
   if(edit){
     for(let y=0;y<g.level.rows.length;y++)for(let x=0;x<g.level.rows[y].length;x++)
       diamond(...iso(x,y),59,'#5daacd12','#b2efff46',1)
@@ -1358,7 +1375,7 @@ const wayside=[
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
   [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
 const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
-const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
+const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.cloth?['rohrtuch']:[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20
 // A rendered thing with its foot on a field: wide = fields its picture shows, high = how far above the foot the middle of the picture is.
@@ -1731,15 +1748,7 @@ function breath(x,y,t){
   c.beginPath();c.arc(0,0,26,0,tau);fill(f);c.restore()
 }
 // Mission 16: somebody has tied a grey cloth round the tube.
-function cloth(x,y,t){
-  const h=y-PIPE*UP
-  path([[x-15,h-22],[x+13,h-9],[x+15,h+17],[x-14,h+5]]);const f=c.createLinearGradient(x,h-22,x,h+18);f.addColorStop(0,'#c3c8c5');f.addColorStop(.5,'#8f9895');f.addColorStop(1,'#535d5c');fill(f);stroke('#2c3433',1)
-  for(const u of [-8,-1,6])line([[x+u,h-17+u*.45],[x+u+1.5,h+9+u*.4]],'#5d676680',1.3)
-  const w=1.6*sin(t*1.1) // the knot and its two ends hang down
-  path([[x-3,h+9],[x-13+w,h+37],[x-4+w,h+40],[x+2,h+13]]);fill('#8b9491');stroke('#2c3433',.9)
-  path([[x+1,h+10],[x+7-w,h+32],[x+15-w,h+30],[x+6,h+9]]);fill('#a4adaa');stroke('#2c3433',.9)
-  c.beginPath();c.ellipse(x+1,h+9,7,5.5,.3,0,tau);fill('#b5bcb9');stroke('#2c3433',1)
-}
+function cloth(x,y){part('rohrtuch',x,y,PIPE-.1,1.6)} // werkzeug/spuren.py
 // Where it freezes: rime on the floor, thickest along the walls. The big core melts it for good, so its way stays visible as a dark wet
 // trail. What was pressed into the rime goes with it.
 function rime(g,{left,top,w,h},prints){
@@ -2334,7 +2343,7 @@ export class View {
         else if('<>vuQR'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);'QR'.includes(p.t)?flap(g,p,x,y,t):blower(p,x,y,t)}
         else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)
         else if(p.t==='B'&&this.props.table&&p.x===this.props.table[0]&&p.y===this.props.table[1])model('tisch',p.x,p.y+.1,1.8,.3)
-        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y,t);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
+        else if(stone.includes(p.t)){sprite(p.t==='B'?'crate':'block',x,y,1,p.x*7+p.y*13);if(!'#B'.includes(p.t))pipe(g,p,x,y,t);if(this.props.cloth&&p.x===this.props.cloth[0]&&p.y===this.props.cloth[1])cloth(x,y);if(this.props.mug&&p.x===this.props.mug[0]&&p.y===this.props.mug[1])mug(g,this.props.mug,t);if(this.props.plant&&p.x===this.props.plant[0]&&p.y===this.props.plant[1]){const q=g.core?.by||(g.core?.at!=null?{x:g.core.at%32,y:g.core.at>>5}:null),near=q&&Math.hypot(q.x-p.x,q.y-p.y)<3.4;this.fresh+=((near?1:0)-this.fresh)*Math.min(1,dt*(near?1.6:.45));plant(x,y,this.fresh,t)}}
         else gate(g,p,x,y,t)
         if(this.props.fuse&&!this.edit&&p.x===this.props.fuse[0]&&p.y===this.props.fuse[1]){c.globalAlpha=1;failing(this.props.fuse,this.loose.fuse,g.unlocked,t)}
         if(p.t==='E'&&this.glory)daylight(x,y,this.glory)
