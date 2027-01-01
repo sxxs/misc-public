@@ -872,12 +872,12 @@ async function ciphers(){
   const {page,see,errors,picture}=await open(390,844),wait=t=>page.waitForTimeout(t),game=f=>page.evaluate(f)
   const begin=async n=>{await page.goto(address+'?probe='+n+'&test');await page.waitForFunction(()=>window.heist);await wait(500);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist.game().tick>5,null,{timeout:20000})}
   const put=(x,y)=>page.evaluate(([x,y])=>{const g=window.heist.game();Object.assign(g.player,{x,y:y-1});g.path=[{x,y}]},[x,y])
-  await begin(13)
+  await begin(13);await game(()=>{window.heist.game().guards.length=0}) // nobody is to catch her on a slow machine
   const pin=await game(()=>window.heist.game().pin);assert(/^\d{3}$/.test(pin)&&new Set(pin).size===3)
   await put(2,1);await page.waitForFunction(()=>window.heist.game().known.size===1);assert(await game(()=>!window.heist.game().note));await wait(100);assert((await page.textContent('#toast')).includes(pin[0]+' · _ · _'),await page.textContent('#toast'))
   await wait(300);await picture('ziffer-eine')
   await put(8,7);await page.waitForFunction(()=>window.heist.game().known.size===2);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'only the digit that is found here')
-  await game(()=>{window.heist.game().guards.length=0});await put(5,7);await wait(300);await picture('ziffern-gelesen');await put(8,7);await page.waitForFunction(()=>!window.heist.game().path.length);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'again')
+  await put(5,7);await wait(300);await picture('ziffern-gelesen');await put(8,7);await page.waitForFunction(()=>!window.heist.game().path.length);await wait(100);assert((await page.textContent('#toast')).includes('_ · '+pin[1]+' · _'),'again')
   await put(13,11);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/fehlen noch Ziffern/);assert(!/\d · |· \d/.test(await page.textContent('body')),'the gate shows no digit');await picture('ziffern-tor');await page.keyboard.press('Escape');await wait(400)
   await begin(15);const held=await game(()=>window.heist.game().pin)
   await put(1,1);await page.waitForSelector('dialog .pin',{timeout:8000});assert.match(await page.textContent('dialog'),/dunkel/);assert(!(await page.textContent('dialog')).includes(held.split('').join(' · ')))
