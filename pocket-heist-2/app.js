@@ -18,7 +18,7 @@ import {guide,press,HAND} from './help.js'
 import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 
-const V='2.39.0'
+const V='2.40.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -67,9 +67,8 @@ function toast(s,ms=Math.max(2900,1200+s.length*48),line='hint'){ // a long one 
 let talk=0 // until when Vera speaks during a mission
 function radio(id,place){ // she says something without stopping the game, and what she means is marked
   const text=briefingText(id),long=Math.max(texts.find(b=>b.id===id).time,2.5+text.length*.055)
-  speak(id,0,true);toast('Vera: „'+text+'“',long*1000+900,'radio')
+  speak(id,0,true);toast('Vera: „'+text+'“',id[0]==='k'&&!audioEnabled()?1e7:long*1000+900,'radio') // without sound a call for her stays until she is called
   talk=time+long;if(place)view.hint={...place,from:time,until:time+long+4}
-  mark()
 }
 // Whoever skips the briefing of a mission that is still to be won hears what has to be done while flying already: the lines
 // marked with `gist` that were not heard, one after the other, each with its place on the map. It holds nobody up.
@@ -79,7 +78,7 @@ function skipped(b){
   gist=b.missed.map(i=>({set:b.set,i}))
 }
 function essential(){
-  if(!gist.length||time<talk)return
+  if(!gist.length||time<talk||empty()&&g.note)return // the sign is empty: nothing about it until she was called
   const {set,i}=gist.shift(),l=set.lines[i],end=set.lines[i+1]?.at??set.time,long=audioEnabled()?end-l.at:2.5+l.text.length*.055
   speak(set.id,l.at-.05,true,end);toast('Vera: „'+l.text+'“',long*1000+(gist.length?0:900),'radio')
   talk=time+long;view.hint={...Briefing.prototype.spot.call({level},l.see),from:time,until:time+long+(gist.length?0:4)}
@@ -90,27 +89,75 @@ const speaks=()=>mode==='play'&&!testing&&probe()<0
 const start=again=>{briefing=new Briefing(level,view,'',undefined,again&&told.level===level?told.id:'');briefing.again=!!again;told={level,id:briefing.set.id}}
 // Children tap all the time: a tap turns the page, only the button skips. The call with the guard ends with any tap.
 const leaf=()=>briefing.rings?begin():briefing.call||briefing.offer||briefing.next()||begin()
-function rebrief(id){ // or one of her hints, told the same way
+function rebrief(id,full=!id){ // or one of her hints, told the same way. A function decides only in the flight it is told in
   if(!speaks()&&!(id&&mode==='preview')||briefing||hold||glory)return
-  const go=()=>{if(!id)return start(true);briefing=new Briefing(level,view,id);briefing.again=briefing.short=true}
+  const go=()=>{
+    const one=typeof id==='function'?id():id
+    if(!one)return start(true)
+    briefing=new Briefing(level,view,one);briefing.again=briefing.short=true;briefing.hint=true
+  }
   if(modal==='end'||lostBox)return lostBox=null,setup('play',level,go)
   if(modal)hide()
-  input.stop();release();push=[];fingers.clear();toast('');gist=[];talk=0;tour=0;view.hint=null
+  input.stop();release();push=[];fingers.clear();toast('');talk=0;tour=0;view.hint=null
+  if(full)gist=[] // after a hint the lines of a skipped briefing go on
   go();hud()
 }
-// What she has said about this mission: the briefing and every hint that was given, each to be heard again. Before the first
-// hint the button leads straight to the briefing.
-let lostBox=null // the dialog after a failure, while this list stands in its place
-function again(){
-  const n=given()
-  if(!n.length)return rebrief()
-  if(briefing||hold||glory)return
-  const row=(id,k,text)=>'<button data-id="'+id+'" class="says">'+k+'<span>'+esc(text)+'</span></button>',was=modal,html=dialog.innerHTML
-  came=was==='pause'?()=>pause(paused):null;lostBox=was==='end'?()=>{modal='end';dialog.innerHTML=html}:null
-  show('said','Vera nochmal','<div class="stack">'+(mode==='play'?row('rebrief',eye,'Briefing'):'')+n.map((id,i)=>row('say-'+id,'<b>'+(i+1)+'</b>',briefingText(id))).join('')+'</div>')
+// ---- Calling Vera. Her button lies at the same place all the time and shows her picture. When it blinks she has something new, and a
+// tap tells it at once; otherwise the tap opens everything she has to offer. Hints never come unasked, she only says that one is there.
+let lostBox=null // the dialog after a failure, while the menu stands in its place
+const empty=()=>mode==='play'&&!testing&&number(level)===2&&!read('zeichen',false)&&!won() // the sign of mission 3 shows nothing until she was called once
+const freed=()=>'frei'+tips().id
+const waiting=()=>speaks()&&(empty()&&g.note&&!g.result?'zeichen':read(freed(),false)&&next()?'tipp':'')
+function dial(){
+  if(briefing||hold||glory||between)return
+  const what=waiting()
+  if(!what||modal&&what==='tipp')return again() // a dialog does not blink: there the menu shows that a hint is new
+  pickUp(what)
 }
-const nochmal=()=>given().length?'Vera nochmal':'Briefing nochmal'
-const mark=()=>document.querySelectorAll('main [data-id=brief]').forEach(b=>{const n=given().length;n?b.dataset.n=n:delete b.dataset.n;b.ariaLabel=b.ariaLabel.replace(/(Briefing|Vera) nochmal/,nochmal());if(b.title)b.title=nochmal()})
+function pickUp(what){
+  store('ruf',read('ruf',0)+1) // she was called: after the second time nobody has to be shown how
+  if(what==='tipp')return rebrief(release1)
+  store('zeichen',true);g.blank=false;rebrief('k2');if(briefing)briefing.signs=true
+}
+function release1(){ // the next hint is told now
+  const id=next()
+  if(!id)return
+  heard1(id);store(freed(),false);stuck.t=0;stuck.stage=level.tube&&posted()
+  return id
+}
+function again(){
+  if(briefing||hold||glory)return
+  const n=given(),was=modal,html=dialog.innerHTML,fresh=waiting()==='tipp'
+  const tile=(id,k,name,off)=>'<button data-id="'+id+'" class="pick'+(id==='hint'&&fresh?' new':'')+'"'+(off?' disabled':'')+'>'+k+'<b>'+name+'</b></button>'
+  came=was==='pause'?()=>pause(paused):null;lostBox=was==='end'?()=>{modal='end';dialog.innerHTML=html}:null
+  show('said','Vera','<div class="calls">'+(mode==='play'?tile('hint',icon('lightbulb'),'Tipp',!fresh&&!n.length)+tile('rebrief',eye,'Briefing')+tile('phone',icon('phone'),'Telefon'):'')+'</div>'+
+    (n.length?'<div class="stack">'+n.map((id,i)=>'<button data-id="say-'+id+'" class="says"><b>'+(i+1)+'</b><span>'+esc(briefingText(id))+'</span></button>').join('')+'</div>':mode==='play'&&!fresh?'<p class="of">Noch kein Tipp. Kommst du nicht weiter, meldet sich Vera.</p>':''))
+}
+function telephone(){rebrief();if(briefing)call('#');else queue.push(()=>{start(true);call('#')})}
+// Her picture on the button, and a gold line to what she says.
+const wire=document.createElement('i');wire.id='wire';canvas.after(wire)
+canvas.insertAdjacentHTML('afterend',HAND.replace('hand','hand pointer'))
+const pointer=$('.pointer')
+let pulse=0,from=null,shownAt=-1
+function wiring(dt){
+  const b=$('main [data-id=brief].vera-call'),ring=b&&waiting(),text=$('#toast .radio'),on=mode==='play'&&!modal&&!briefing&&!hold&&!glory&&b
+  from=from&&(from.t-=dt)>0?from:null
+  if(b){
+    b.classList.toggle('ringing',!!ring);b.classList.toggle('flash',!!from)
+    const beat=Math.floor(time*(ring||voiceLevel()>.02?13:3)) // at rest a few pictures a second are enough
+    if(beat!==shownAt){shownAt=beat;face(b.querySelector('canvas'),time,{line:0,mood:'',awake:number(level)>14,act:'',mute:false,since:9,left:9})}
+  }
+  const box=on&&(text&&/^Vera/.test(text.textContent)?$('#toast').getBoundingClientRect():from?.box)
+  if(box&&box.width){
+    const q=b.getBoundingClientRect(),x=q.left+q.width/2,over=box.left<x-4,left=x,right=over?x+2:box.left,top=over?box.bottom:box.top+box.height/2
+    wire.style.cssText='opacity:'+(from&&!text?Math.min(1,from.t*2):1)+';left:'+left+'px;top:'+Math.min(top,q.top)+'px;width:'+Math.max(2,right-left)+'px;height:'+Math.max(0,q.top-top)+'px'
+  }else wire.style.opacity=0
+  // Whoever has not called her twice sees a hand on the button as long as it blinks.
+  pulse=on&&ring&&read('ruf',0)<2?pulse+dt:0
+  const n=(pulse-.8)*60,q=pulse&&b.getBoundingClientRect(),f=n>0?press(calmer.matches?40:n%96,40,[q.left+q.width/2,q.top+q.height*.4],14):null
+  pointer.style.opacity=f?f.a:0
+  if(f){pointer.style.transform='translate('+f.x.toFixed(1)+'px,'+f.y.toFixed(1)+'px)';pointer.classList.toggle('down',f.down)}
+}
 // Safari on the iPhone gives no page the full screen; from the home screen the game starts without its bars.
 const phone=/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone
 // Safari on the iPad ends the full screen at every quick swipe down, and no page can prevent it. From the home screen nothing does.
@@ -132,7 +179,7 @@ function hud(){
   if(briefing){
     const actions=briefing.offer?btn('dial-#','phone','Telefon öffnen','Telefon')+btn('skip','fast-forward','Los ohne Anruf','Los'):
       briefing.call?btn('skip','phone','Auflegen und losfliegen','Auflegen'):
-      (briefing.short?'':btn('dial-#','phone','Genauer, bitte – Vera anrufen','Genauer, bitte'))+
+      (briefing.hint&&mode==='play'?btn('more','ellipsis','Mehr – alles von Vera','Mehr'):briefing.short?'':btn('dial-#','phone','Genauer, bitte – Vera anrufen','Genauer, bitte'))+
       btn('skip','fast-forward',briefing.short?'Los – weiterfliegen':'Los – Briefing überspringen','Los','launch')
     main.innerHTML='<section class="vera" aria-label="Funkspruch von Vera">'+
       '<div class="monitor" aria-hidden="true"><canvas width="528" height="396"></canvas></div>'+
@@ -144,8 +191,8 @@ function hud(){
   const name=esc(zugabe[bonus()]?.name||level.name)
   const heading=kind?'<small>'+kind+'</small><h1>'+name+'</h1>':
     '<h1 aria-label="Mission '+pad(num)+' '+name+'"><b>'+pad(num)+'</b> '+name+'</h1>'
-  // On a phone there is no room for the name: the number stands before the cores, and a tap on it plays the briefing again.
-  const lot=edit||preview?'':speaks()?'<button data-id="brief" class="lot" aria-label="'+(num?'Mission '+num+', ':'')+'Briefing nochmal">'+(num?'<b>'+pad(num)+'</b>':'')+eye+'</button>':num?'<span class="lot"><b>'+pad(num)+'</b></span>':''
+  // On a phone there is no room for the name: the number stands before the cores.
+  const lot=!edit&&!preview&&num?'<span class="lot"><b>'+pad(num)+'</b></span>':''
   const brief='<section class="brief">'+heading+lot+
     (thing[goal(level)]?'<div class="objective" id="bolt">'+icon('lock-keyhole')+thing[goal(level)]+' <strong></strong></div>':'')+(g.core?'<div class="objective" id="big">'+gem+' Großer Kern <strong></strong></div>':'')+
     (goal(level)?'<div class="objective exit">'+icon('crosshair')+'<span>'+aim()+'</span></div>':
@@ -157,14 +204,14 @@ function hud(){
   const share=btn('share','share-2','Level teilen','Level teilen','optional-label')
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
     preview&&probe()>=0?hops(probe()):
-    preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen')+(given().length?'<button data-id="brief" class="icon" title="Vera nochmal" aria-label="Vera nochmal">'+eye+'</button>':''):
-    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+btn('restart','rotate-ccw','Neustart')+(speaks()?'<button data-id="brief" class="icon" title="Briefing nochmal" aria-label="Briefing nochmal">'+eye+'</button>':'')
+    preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen')+(given().length?'<button data-id="brief" class="icon" title="Vera nochmal" aria-label="Vera nochmal hören">'+eye+'</button>':''):
+    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+(speaks()?'<button data-id="brief" class="vera-call" title="Vera anrufen · V" aria-label="Vera anrufen"><canvas width="176" height="132" aria-hidden="true"></canvas><b>VERA</b>'+icon('phone')+'</button>':'')+btn('restart','rotate-ccw','Neustart')
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
     '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(/[FMQR]/.test(level.rows.join(''))?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(/[WZ]/.test(level.rows.join(''))?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'+(read('zwei',false)?'':' new')):'')
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
-  lenses();status();measure();mark()
+  lenses();status();measure();shownAt=-1
 }
 const hops=n=>(n?btn('probe-'+(n-1),'chevron-left','Vorige Probe','Probe '+n):'')+(proben[n+1]?btn('probe-'+(n+1),'chevron-right','Nächste Probe','Probe '+(n+2)):'')
 function measure(){ // what the words at the top left cover: nothing one needs may lie there
@@ -375,13 +422,13 @@ const following=()=>{while(queue.length)if(queue.shift()()!==false)return true} 
 // mission until it is won. Kept is how many failures there were at each call, after three more another guard may answer.
 const line=(hard=harder[number(level)]===level)=>'anruf'+number(level)+(hard?'s':''),calls=()=>read(line(),[])
 function listening(){ // the guard that would answer now
-  const n=number(level),had=mode==='play'&&!testing&&n>=0&&calls()
+  const n=number(level),had=mode==='play'&&!testing&&!g.tick&&n>=0&&calls() // the simulation knows the call only before the first step
   return had&&failed(n)>=(had.at(-1)||0)+3?answering(level)[had.length]:undefined
 }
 function offer(){ // once in every mission
   const guard=listening()
   if(guard===undefined||calls().length||read('angebot'+number(level),false))return false
-  briefing=new Briefing(level,view,'r1',guard);briefing.offer=true
+  briefing=new Briefing(level,view,'r1',guard);briefing.offer=true;g.offered=true
   fetchVoice('c1');fetchVoice('c2')
 }
 const answered=()=>store('angebot'+number(level),true)
@@ -403,36 +450,39 @@ function giveUp(){
   if(mode!=='play'||testing||g.result||g.stored||number(level)<0||g.tick<3600)return
   g.stored=true;learn(number(level),false)
 }
-// Whoever is stuck gets a hint over the radio: two minutes of flying without anything new, all tries of a mission together, and
-// after two more a second one that says nearly everything. t: that time, all: the whole time, known: what was there before.
+// Whoever is stuck can call Vera for a hint: two minutes of flying without anything new, all tries of a mission together, and after
+// two more a second one that says nearly everything. She only says that she can be called. t: that time, all: the whole time, known: what was there before.
 const PATIENCE=120 // at 90 it was too easy
 let stuck={level:null,t:0,all:0,known:new Set()}
 const tips=()=>{const n=number(level),id=bonus()>=0?'zp'+bonus():n<0?'':fitting('p'+n+'a',level).slice(0,-1);return {id,key:'tipp'+id.replace('p',''),given:id?read('tipp'+id.replace('p',''),0):0}}
 // Everything of it that she has said already, in the order of the mission.
 const given=()=>{const {id,given}=tips();return id?[id+'v',...[id+'a',id+'b'].slice(0,number(level)===15?0:given),...number(level)===15?TUBE:[id+'c',id+'d']].filter(k=>texts.some(b=>b.id===k)&&(/[ab]$/.test(k)&&number(level)!==15||read(k,false))):[]}
+function next(){ // the hint that is of use now and was not told yet
+  if(level.porch&&porch!==level){ // in the small room before the real one only the hint about it
+    const id=tips().id+'v'
+    return texts.some(b=>b.id===id)&&!read(id,false)?id:''
+  }
+  const more=further();if(more)return more.find(id=>!read(id,false))||''
+  const {id,given}=tips()
+  if(!id||given>1||g.taken.size===g.total&&(number(level)===8||g.empty&&g.other))return ''
+  if(g.empty&&g.other&&number(level)===10&&given)return '' // the guard is awake: how to wake her is no hint any more
+  return id+'ab'[given]
+}
+function heard1(id){/[ab]$/.test(id)&&id.slice(0,-1)===tips().id&&number(level)!==15?store(tips().key,tips().given+1):store(id,true)}
 function lost(){
   const now=['f'+[...g.plugged].sort()+'|'+g.keys+'|'+(g.other?.keys||0),'u'+!!g.unlocked,'n'+!!g.note,...(g.post||[]).map(k=>'p'+k.at),'v'+(porch===level),...g.guards.flatMap((b,i)=>b.tie?['b'+i]:[]),'w'+!!(g.awake&&g.empty),...[...g.taken].map(k=>'c'+k),...[...g.switches].map(k=>'a'+k),...[...g.found].map(k=>'k'+k)]
   stuck.t+=1/60;stuck.all+=1/60
   for(const k of now)if(!stuck.known.has(k)){stuck.known.add(k);stuck.t=0}
+  if(read(freed(),false)||empty()&&g.note)return // she has asked already, the button blinks
+  // Rohrpost has five steps: whoever has done one after a hint may have the next hint at once, without a word about it.
+  if(level.tube&&stuck.stage!==undefined&&posted()>stuck.stage&&next()){stuck.stage=undefined;store(freed(),true);return}
   if(stuck.t<PATIENCE||g.tick<240||g.alarm||g.spot&&g.tick<g.spot.until||time<talk||g.pinPrompt)return
-  if(level.porch&&porch!==level){ // in the small room before the real one only the hint about it is of any use
-    const id=tips().id+'v'
-    if(texts.some(b=>b.id===id)&&!read(id,false)){store(id,true);stuck.t=0;radio(id,pointed(id))}
-    return
-  }
-  const more=further();if(more){const next=more.find(id=>!read(id,false));if(next){store(next,true);stuck.t=0;radio(next,pointed(next))}return}
-  const {id,key,given}=tips()
-  if(!id)return
-  if(g.empty&&g.other&&number(level)===10){ // the guard is awake: how to wake her is no hint any more, with all cores only the exit is left
-    if(g.taken.size===g.total){stuck.t=0;toast('Beide Drohnen müssen zum Ausgang.');return}
-    if(given)return
-  }
-  if(number(level)===8&&g.taken.size===g.total){ // the guards are behind her, what the hints say is over
-    stuck.t=0;if(!g.plugged.size)toast('Vor dem grünen Tor ist ein gelbes. Es braucht den Schlüssel.');return
-  }
-  if(given>1)return
-  store(key,given+1);stuck.t=0
-  radio(id+'ab'[given],pointed(id+'ab'[given]))
+  stuck.t=0
+  if(next()){
+    store(freed(),true)
+    if(!won()&&!g.offered){const n=read('frage',0);store('frage',n+1);radio('k'+(3+n%3))}
+  }else if(g.empty&&g.other&&number(level)===10&&g.taken.size===g.total)toast('Beide Drohnen müssen zum Ausgang.')
+  else if(number(level)===8&&g.taken.size===g.total&&!g.plugged.size)toast('Vor dem grünen Tor ist ein gelbes. Es braucht den Schlüssel.')
 }
 // Rohrpost was too hard for the smallest.
 // Five hints for its five steps, one after the other. What is done already is left out.
@@ -440,7 +490,7 @@ const TUBE=['p15a','p15b','p15c','p15d','p15e']
 function posted(){
   const end=level.tube.length-1,lies=k=>g.post.some(p=>p.at===k&&!p.moving)
   if(g.keys&&g.player.x>8||g.other?.keys&&g.other.drone.x>8)return 4 // the key from the far end is taken
-  return !lies(end)?0:g.noise?.at===0?3:1
+  return !lies(end)?0:g.noise?.at===0?3:[g.player,g.other?.drone].some(d=>d&&d.x>8&&d.x<11&&d.y>5)?2:1 // 2: somebody waits before the yellow gate
 }
 // The last part of a mission has a hint of its own: before it nobody knows what it speaks of, in it the others are of no use any more.
 const further=()=>number(level)===15?TUBE.slice(posted()):number(level)===17&&g.found.size?['p17c']:number(level)===19&&(g.core.by?.y??(g.core.at??g.core.flap)>>5)>5.5?['p19c','p19d']:null
@@ -545,7 +595,10 @@ function begin(){
     briefing.rings.asleep=-600 // as `rest` in engine.js leaves it
   }
   if(briefing)skipped(briefing)
+  const box=$('.vera')?.getBoundingClientRect(),signs=briefing?.signs
   briefing?.stop();briefing=null
+  from=box&&{box,t:.9} // the line leads from her window to her button
+  if(signs)setTimeout(()=>{if(mode==='play'&&g.note&&!modal)toast(ciphers()+'  – lies sie rückwärts',7000)},300)
   if(mode==='preview'){hud();view.fit();return}
   if(following()){hud();return}
   if(!newer())near()
@@ -691,6 +744,10 @@ function ciphers(){
   const kind=digits(level),d=g.pin.split('')
   return (kind==='each'?d.map((n,i)=>g.known.has(i)?n:'_'):kind==='held'?d:d.reverse()).join(' · ')
 }
+function unknown(){ // nobody can type what only Vera knows
+  action(g,'pin','');sound('nein',{volume:.5})
+  toast(g.note?'Das Tor will drei Ziffern. Vera hat sie.':'Das Tor will drei Ziffern. Flieg zum violetten Zeichen.')
+}
 function askPin(){
   pin=''
   show('pin','PIN eingeben','<p>'+(digits(level)==='held'?glowing(g)?'Die andere steht am Zeichen, die Ziffern leuchten:<br><b>'+ciphers()+'</b>':'Die Ziffern sind dunkel. Sie leuchten nur, solange eine Drohne auf dem violetten Zeichen steht.':digits(level)==='each'?(g.known.size===3?'Alle drei Ziffern:':g.known.size?'Es fehlen noch Ziffern:':'Die Ziffern liegen bei den violetten Zeichen.')+(g.known.size?'<br><b>'+ciphers()+'</b>':''):g.note?'Lies von rechts nach links:<br><b>'+ciphers()+'</b>':'Den Hinweis findest du beim violetten Fragezeichen.')+'</p><div class="pin">_ _ _</div><div class="digits">'+
@@ -824,7 +881,7 @@ function finish(){
     (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
-      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>'+nochmal()+'</span></button>':'')+
+      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
       (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):bonus()>=0?btn('encore','arrow-left','Alle Zugaben','Alle Zugaben')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+'</div>':num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
@@ -835,7 +892,7 @@ function pause(fell=false){
   show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
-    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>'+nochmal()+'</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
+    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
 }
 // ---- settings. How loud things are. Closed, they lead back to where one was, also into the pause.
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
@@ -940,7 +997,10 @@ document.addEventListener('click',async e=>{
     case 'fill':edited(editor.fill(),editor.loaded?'setzen':'weg');break
     case 'delete':edited(editor.remove(),'weg');break
     case 'pause':pause();break
-    case 'brief':again();break
+    case 'brief':dial();break
+    case 'more':briefing?.stop();briefing=null;hud();again();break
+    case 'hint':waiting()==='tipp'?pickUp('tipp'):rebrief(given().at(-1));break
+    case 'phone':telephone();break
     case 'rebrief':rebrief();break
     case 'retry':play(true);break
     case 'restart':giveUp();mode==='replay'?setup('replay'):play(true);break
@@ -1186,6 +1246,7 @@ window.addEventListener('keydown',e=>{
   if(k==='r'&&mode==='play'){giveUp();play(true)}
   if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
+  if(k==='v'&&speaks()&&!e.ctrlKey&&!e.metaKey){e.preventDefault();dial()}
   if((k==='tab'||k==='q')&&mode==='play'&&g.other){e.preventDefault();swap()}
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
   if(k===' '||k in KEYS&&!e.ctrlKey&&!e.metaKey){
@@ -1262,7 +1323,8 @@ function update(){
   for(const event of g.events){
     report(event)
     if(event==='drain'&&!r)store('ruecken',true)
-    if(event==='note')toast(digits(level)==='each'?ciphers()+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.'):digits(level)==='held'?'Die Ziffern leuchten, solange hier jemand steht.':ciphers()+'  – lies sie rückwärts')
+    if(event==='note'&&!r&&empty()){g.blank=true;radio('k1',g.objects.find(o=>o.t==='N'))}
+    else if(event==='note')toast(digits(level)==='each'?ciphers()+'\u2003'+(g.note?'Das sind alle drei.':g.known.size===1?'Zwei fehlen noch.':'Eine fehlt noch.'):digits(level)==='held'?'Die Ziffern leuchten, solange hier jemand steht.':ciphers()+'  – lies sie rückwärts')
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
@@ -1286,7 +1348,7 @@ function update(){
     if(event==='few')toast('Drei leere Felder. Da fehlen noch Kerne.')
     if(event==='wake'&&!r)toast('Mit „Umschalten“ fliegst du die andere Drohne.')
     if(event==='apart')toast('Alle Kerne sind da. Jetzt fehlt noch die andere Drohne.')
-    if(event==='pin'&&!r)askPin()
+    if(event==='pin'&&!r){if(empty())unknown();else askPin()}
   }
   if(g.ice!==undefined)glazed()
   g.events=[]
@@ -1430,7 +1492,7 @@ function frame(now){
     }
     view.tell=mode==='preview'||!!briefing // what the guards carry is shown above them
     ambience(running,dt)
-    beckon(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
+    beckon(dt);wiring(dt);hint(dt);if(view.kicked){sound('klack',{...heard(view.kicked,9),rate:1.5});view.kicked=null}if(view.slammed){const q=heard(view.slammed,9);sound('torzu',{...q,volume:(q.volume??1)*.45,rate:1.15});view.slammed=null}
     if(!between||view.search)view.draw(view.hold?.at??time,dt) // behind a still nothing can be seen
   }else ambience(false,dt)
   requestAnimationFrame(frame)

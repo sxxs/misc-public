@@ -954,7 +954,7 @@ for(const [k,m] of [...missions.map((m,i)=>['p'+i,m]),...Object.entries(harder).
   const [x,y]=b.lines[0].see,s=m.rows.join('');assert(Number.isInteger(x)?'.G=YO'.includes(m.rows[y][x]):x==='W'?create(m).guards[y]||!y:s.split(x==='Q'&&s.includes('W')?'W':x).length-1>(y??0),k+v+' looks at nothing')
 })
 assert(!JSON.stringify(briefings).includes('Datenkern'))
-for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','p15v','p15c','p15d','p15e','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
+for(const id of ['s0','s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20','f14','f16','f17','f19','k1','k2','k3','k4','k5','p15v','p15c','p15d','p15e','p17c','p19c','p19d','hs7',...zugabe.map((z,i)=>'zs'+i),'r1','c1','c2','c3','f11'])assert(briefings.some(b=>b.id===id&&b.time)&&existsSync(new URL('../klang/stimme/'+id+'.mp3',import.meta.url)),id)
 for(const i of [...'0123456789','1w','2z','3g','4k','5r','2l','2g','2p','2b','5m','5n']){ // the telephone: every key has an answer, and in every topic the useful part comes first
   const b=briefings.find(b=>b.id==='t'+i)
   assert(b?.time&&existsSync(new URL('../klang/stimme/t'+i+'.mp3',import.meta.url)),'t'+i)

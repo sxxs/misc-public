@@ -1,5 +1,6 @@
 // Lucide icons, see lucide-static.LICENSE
 export default {
+ "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />",
  "hand-grab": "<path d=\"M18 11.5V9a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1.4\" /> <path d=\"M14 10V8a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\" /> <path d=\"M10 9.9V9a2 2 0 0 0-2-2 2 2 0 0 0-2 2v5\" /> <path d=\"M6 14a2 2 0 0 0-2-2 2 2 0 0 0-2 2\" /> <path d=\"M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0\" />",
  "app-window": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /> <path d=\"M14 4v4\" /> <path d=\"M18 4v4\" /> <path d=\"M2 8h20\" />",
  "mailbox": "<path d=\"M22 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5C2 7 4 5 6.5 5H18c2.2 0 4 1.8 4 4z\" /> <polyline points=\"15,9 18,9 18,11\" /> <path d=\"M6.5 5C9 5 11 7 11 9.5V17a2 2 0 0 1-2 2\" /> <line x1=\"6\" x2=\"7\" y1=\"10\" y2=\"10\" />",
