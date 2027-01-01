@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {SOON,dead,resting,at,air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {SOON,dead,resting,at,air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap,shared} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -17,7 +17,7 @@ const paths=[
   [[6,11],[9,8],[3,2],[6,0],[12,1],[16,10],[15,6],[23,0]],
   [[2,13],[3,1],[8,7],[13,1],[9,15]],
   [[18,10],[17,3],[15,2],[4,2],[1,12],[6,14],[9,6],[10,10],[15,9]],
-  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[15,14]],
+  [[8,11],[12,7],[13,2],[8,2],[4,0],[9,7],[9,8],[15,14]],
   [[9,2],[12,3,1],[1,7],[12,3,1],[9,3,1],[19,7],[20,7],[9,3,1],[12,3,1],[11,10],[0,12],[6,13],[22,22]],
   [[15,11],[16,11],[3,10,1],[17,9,1],[3,10,1],[2,3],[3,1],[3,2,1],[0,10],[3,2,1],[3,10,1],[17,9,1],[9,7]],
   [[1,1],[11,4],[12,9],[4,9,1],[15,16]],
@@ -33,7 +33,7 @@ function testMission(level,way,sleep=[]){
   const g=create(level)
   for(const n of sleep)action(g,'rest',n)
   // Hard, but fair: every mission can be done without the cloak, 0.4 seconds away from every cone.
-  const free={...create(level),open:true,unlocked:true};for(const o of free.objects)if(o.t==='F')free.plugged.add(o.y*32+o.x)
+  const free={...create(level),open:true,ties:null,unlocked:true};for(const o of free.objects)if(o.t==='F')free.plugged.add(o.y*32+o.x)
   for(const [x,y] of way)assert(route(free,x,y),level.name+' cannot reach '+[x,y])
   const begun=create(level)
   for(const n of sleep)action(begun,'rest',n)
@@ -303,7 +303,14 @@ const about=(v,a,b,what)=>assert(v>=a&&v<=b,what+' '+v.toFixed())
   assert.equal(route(create(m),9,7),null)
   for(const way of [[[4,0],[9,7]],[[13,2],[9,7]],[[9,7],[15,14]],[[13,2],[12,7],[13,2]],[[15,14],[8,11],[15,14]],[[4,0],[8,2],[4,0]]])about(arrive(m,true,...way),18,65,way.join(' > '))
   assert.equal(arrive(m,true,[9,8],[9,7],[9,8]),100)
-  assert(solve(m,[[4,0],[13,2],[8,2],[12,7],[8,11],[9,7],[15,14]]),'too early must not mean lost')
+  assert(solve(m,[[4,0],[13,2],[8,2],[12,7],[8,11],[9,7],[9,8],[15,14]]),'too early must not mean lost')
+  // The switch inside opens the door to the way home and nothing else, the other two open everything but this door.
+  for(const l of [m,harder[5]]){
+    const g=create(l),on=(...k)=>{g.switches=new Set(k.map(([x,y])=>y*32+x));g.open=shared(g).every(o=>g.switches.has(o.y*32+o.x));return [solid(g,1,7),solid(g,8,4),solid(g,7,16)]}
+    assert.deepEqual(on([4,0],[13,2]),[true,false,false]);assert.deepEqual(on([9,8]),[false,true,true]);assert.deepEqual(on([4,0],[9,8]),[false,true,true])
+    assert(!possible(create({...l,links:[]})),'on the common line it would lock itself in');assert(possible(create(l)))
+    assert.match(validate({...l,links:[[1,7,8,2]]}),/Ungültig/)
+  }
 }
 // The stick: diagonals of the picture are the axes of the grid.
 assert.deepEqual([headings(60,30)[0],headings(-60,30)[0],headings(-60,-30)[0],headings(60,-30)[0]],[0,1,2,3])
@@ -1023,7 +1030,7 @@ for(const [m,mine,many] of said)check(()=>{
       const count=/(zwei|drei|vier|fünf|sechs|sieben) (Kern|Wach|Schalter|Tore)/i.exec(l.text)
       if(count&&!(m===missions[17]&&/hinter Glas|zwei Tore/.test(l.text))){ // in 18 all three sit behind glass, and two of the three gates are on the way; while she looks at a guard with an open back she means the cores in it
         const back=guard&&which!==undefined&&guards[which].back
-        const n=count[2]==='Wach'?m.stare?/Wachen sitzen hinter Glas/.test(l.text)?m.stare.length:guards.length:guards.length-/hinter (Toren|Glas)|Glaskasten/.test(l.text):count[2]==='Tore'&&seen==='G'&&m.links?m.links.length:count[2]==='Tore'&&seen==='F'?hung(m,create(m).objects.filter(o=>o.t==='F')[which??0]):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
+        const n=count[2]==='Schalter'?shared(create(m)).length:count[2]==='Wach'?m.stare?/Wachen sitzen hinter Glas/.test(l.text)?m.stare.length:guards.length:guards.length-/hinter (Toren|Glas)|Glaskasten/.test(l.text):count[2]==='Tore'&&seen==='G'&&m.links?m.links.length:count[2]==='Tore'&&seen==='F'?hung(m,create(m).objects.filter(o=>o.t==='F')[which??0]):count[2]!=='Kern'?s.split(count[2]==='Tore'?'D':'A').length-1:back?back.split('*').length-1:total
         assert.equal(words[n],count[1].toLowerCase(),b.id+': '+l.text)
       }
     })

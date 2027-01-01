@@ -1,4 +1,4 @@
-import {at,dirs,isGuard} from './engine.js'
+import {at,dirs,isGuard,cabled} from './engine.js'
 const brushes=[
   ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen. Wachen tragen auf Wunsch drei Kerne im Rücken.'],
   ['#','box','Wand','Blockiert Wege und Sicht. Ziehen malt mehrere Felder.'],
@@ -162,6 +162,6 @@ export class Editor{
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
     if(this.level.docks)this.level.docks=this.level.docks.filter(c=>c[0]<w&&c[1]<h&&c[2]<w&&c[3]<h)
-    if(this.level.links){this.level.links=this.level.links.filter(c=>'GITJ'.includes(at(this.level,c[0],c[1]))&&/[FMU]/.test(at(this.level,c[2],c[3])));if(!this.level.links.length)delete this.level.links}
+    if(this.level.links){this.level.links=this.level.links.filter(c=>cabled(this.level,c));if(!this.level.links.length)delete this.level.links}
   }
 }
