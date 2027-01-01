@@ -27,18 +27,22 @@ export function safe(g){
   }
   return h.result==='win'&&!h.alarm?h.tick-g.tick:null
 }
-// 18: the big core is in a place, or it is away from it. 19: how many switches. 20: how deep the big core has come, and in the lowest
-// room whether the guard at the switch follows it.
+// 18: the big core is in a place, or it is away from it. 19: how many switches. 20: the yellow gate, the big core comes
+// down, it is on the side of the guard that freezes, that one was drawn round its wall, then the row of doors before the stove.
+const LONG=4114 // ticks, 96 beats: whoever does not fly on gets the quieter loop until the last gate is open
 const courses={
   17:g=>g.result==='win'?'licht':loose(g)?'gezogen':'steckt',
   18:g=>g.result==='win'?'ende':['keiner','einer'][g.switches.size]||'zwei',
   19:(g,m)=>{
-    const p=loose(g),y=p?p.y:22,guard=g.guards.find(b=>b.cold)
+    const p=loose(g),{y}=p||{y:0},guard=g.guards.find(b=>b.cold)
     if(g.result==='win')return 'sieg'
-    if(y>19.6)return 'tuer'
-    if(y<13.5){m.follows=null;return y<6.5?'weit':'halb'}
-    if(warmed(g,guard))m.follows??=g.tick
-    return m.follows==null?'unten':g.tick-m.follows>4114?'niemand':'folgt' // 96 beats: whoever does not fly on
+    if(p&&y>11.5)return 'tuer'
+    if(y<5.5)return g.plugged.has(6*32+2)?'halb':'weit'
+    if(guard.cold.y>10.5)m.follows??=g.tick
+    if(g.switches.size&&!m.open){m.open=true;if(m.follows!=null&&g.tick-m.follows>LONG)m.follows=g.tick}
+    if(m.follows!=null)return g.tick-m.follows>LONG?'niemand':'folgt'
+    if(p.x<4.5)m.over=true
+    return m.over?'lockt':'unten'
   }
 }
 const memo=new WeakMap()
