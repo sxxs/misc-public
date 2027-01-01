@@ -978,7 +978,8 @@ async function encore(){ // after the last mission: maps that were cut out of th
 async function again(){
   await Promise.all([[390,844],[844,390],[320,568],[1180,820]].map(async([w,h])=>{
     const {page,see,until,errors,picture}=await open(w,h,15),game=(f,a)=>page.evaluate(f,a),line=id=>briefings.find(b=>b.id===id).lines[0].text,small=w<=590||h<=530
-    const hears=async(id,t=45)=>{await game(t=>{window.heist.stuck().t=t;window.heist.game().tick+=240;document.querySelector('#toast .radio')?.remove()},t-.3);await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(id),{timeout:25000})}
+    // What was just changed has to be noticed first, it sets the time back.
+    const hears=async(id,t=45)=>{const now=(await see()).tick;await page.waitForFunction(n=>window.heist().tick>n+4,now);await game(t=>{window.heist.stuck().t=t;window.heist.game().tick+=240;document.querySelector('#toast .radio')?.remove()},t-.3);await page.waitForFunction(t=>document.querySelector('#toast .radio')?.textContent.includes(t),line(id),{timeout:25000})}
     const quiet=()=>game(()=>{document.querySelector('#toast .radio')?.remove();window.heist.quiet()}),eye=small?'.lot':'.left [data-id=brief]'
     assert.equal(await page.locator('main [data-id=brief]').count(),0,'nothing said yet')
     await game(()=>{for(const k of ['r4','film3','r5'])localStorage.setItem('heist2.'+k,'true');localStorage.setItem('heist2.zwei','true')})
@@ -992,10 +993,10 @@ async function again(){
     await game(()=>{const g=window.heist.game();g.guards.forEach(b=>b.asleep=0);g.keys=0;g.post=[{at:g.level.tube.length-1,moving:false}]});await hears('p15b');await picture('rohr-b'+w);await quiet()
     await game(()=>{window.heist.game().post.push({at:0,moving:false})});await page.waitForTimeout(300);await hears('p15d');await quiet()
     await game(()=>{const g=window.heist.game();g.post.shift();Object.assign(g.player,{x:10,y:6});g.keys=1});await page.waitForTimeout(300);await hears('p15e');await quiet()
-    const tick=(await see()).tick;await page.tap(eye);const list=()=>page.$$eval('dialog .says span',l=>l.map(e=>e.textContent)),all=['Briefing',...['p15v','p15a','p15b','p15d','p15e'].map(line)]
+    await page.tap(eye);await page.waitForSelector('dialog .says');const tick=(await see()).tick;const list=()=>page.$$eval('dialog .says span',l=>l.map(e=>e.textContent)),all=['Briefing',...['p15v','p15a','p15b','p15d','p15e'].map(line)]
     assert.deepEqual(await list(),all);await picture('vera-nochmal'+w);assert(await game(()=>[...document.querySelectorAll('dialog .says')].every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth)))
     // One of them once more: her picture, the place, and the flight goes on where it was.
-    await page.tap('[data-id=say-p15b]');await until(s=>s.briefing&&s.text===line('p15b'),'told again');await page.waitForTimeout(900);await picture('tipp-nochmal'+w);const t=(await see()).tick;assert(t>=tick&&t<tick+60);await page.waitForTimeout(300);assert.equal((await see()).tick,t,'no time runs')
+    await page.tap('[data-id=say-p15b]');await until(s=>s.briefing&&s.text===line('p15b'),'told again');await page.waitForTimeout(900);await picture('tipp-nochmal'+w);const t=(await see()).tick;assert(t>=tick&&t<tick+3,tick+' '+t);await page.waitForTimeout(300);assert.equal((await see()).tick,t,'no time runs')
     await page.tap('[data-id=skip]');await until(s=>!s.briefing&&s.tick>t,'goes on')
     await page.tap(eye);await page.tap('[data-id=rebrief]');await until(s=>s.briefing&&s.text===briefings.find(b=>b.id==='15a').lines[0].text,'the briefing');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'on')
     // After a failure: closing the list leads back to the dialog, a hint begins a new try.
