@@ -38,3 +38,15 @@ Die Skripte für den Ton liegen in `../werkzeug/`.
     - 424390: scanner preview color.wav (GamerGuy150)
     - 434344: Buzzing old fridge (draftcraft)
     - 48980: Metal Door Slam_SoundSmith.wav (Lunardrive)
+
+## Kurze Zwischenszenen
+
+Das neue Konfetti stammt aus [streu.flac](../werkzeug/foley/README.md). Die übrigen sieben Effekte verwenden Material aus derselben Spielbibliothek und synthetische Resonanzen. Der Klang des Suchlichts verwendet die Glaskante des Kerns. Die Liste hat eine kurze Mechanik mit einem tieferen Anschlag bei null. Das Auge der Wache und die Optik des Periskops benutzen dieselbe Blende. Die Zwischenszenen geben alle Effekte über den Geräuschregler aus und blenden sie beim Verlassen gemeinsam aus. Die Stimme bleibt auf Veras eigenem Regler.
+
+Die acht Dateien lassen sich im Spielordner separat erzeugen.
+
+```sh
+python werkzeug/geraeusche.py /tmp/einheit-klang streu suchlicht zaehler leer versiegen standby blende sinken
+```
+
+Der Test `node tests/zwischenklang.mjs http://localhost:8231/` erwartet einen lokalen Server mit dem Spiel unter dieser Adresse. Er prüft die Einsätze im Web-Audio-Mischer, den Abbruch, die Stummschaltung und die Wiedergabe mit dem Periskopvideo.

@@ -271,3 +271,31 @@ field('schub', [(146.84, .74), (293.66, .5), (440, .19), (587.3, .1)],
       L('air', .32, 9, .83, speed=1.24, lo=230, hi=3600))
 field('wache', [(73.42, .5), (146.84, .72), (220, .45), (440, .4), (587.3, .21)],
       L('coil', 2.11, 9, .34, speed=.65, lo=160, hi=3200), pulsing=True)
+
+# Close inserts. No long station return: a cut can end the sound at any time.
+cue('streu', L('streu', .884, 1.53, .78, speed=.89, lo=270, hi=8500, tail=.29),
+    L('streu', 4.036, 1.32, .51, .88, .92, 250, 6800, .027, .31),
+    L('streu', 1.61, .74, .26, 2.25, .92, 350, 7100, .07, .27), wet=.09, peak=.44)
+cue('suchlicht', L('orb', 2.062, .117, .37, speed=1.19),
+    L('chime', 2.432, .25, .64, speed=.81, hi=6100, tail=.15),
+    R(587.33, 587.33, .39, .33), R(293.66, 293.66, .32, .21), wet=.11, peak=.47)
+cue('zaehler', L('buttons', .091, .065, .59, speed=1.33, hi=6400, tail=.021),
+    L('metal', 5.068, .076, .21, .009, 1.15, hi=4500),
+    R(457, 353, .109, .56), wet=.035, peak=.43)
+cue('leer', L('bolt', .29, .156, .76, speed=.82, hi=4800),
+    L('buttons', 1.869, .12, .4, .061, .92), R(214, 92, .32, .62), wet=.13, peak=.5)
+cue('versiegen', L('coil', 1.22, .62, .51, speed=-.82, hi=2800, fade=.028, tail=.34),
+    L('arc', .121, .18, .24, .085, .88, hi=4800), R(290, 66, .52, .43, attack=.012),
+    L('metal', .332, .2, .53, .18, .82, hi=3700), wet=.12, peak=.52)
+cue('standby', L('coil', 2.11, 1.71, .31, speed=.67, hi=2100, fade=.07, tail=.35),
+    R(147, 147, 1.98, .36, attack=.3), R(220, 220, 1.95, .19, attack=.33),
+    L('servo', 6.265, .25, .27, speed=.85, hi=2800), wet=.1, peak=.33)
+cue('blende', L('servo', 4.413, .33, .61, speed=1.19, hi=6000),
+    L('slide', .53, .29, .29, .04, 1.08, hi=3800),
+    L('metal', .332, .145, .55, .338, .82, hi=4300), wet=.1, peak=.5)
+t = np.arange(round(1.5*SR))/SR
+u = np.clip((t-.10)/1.25, 0, 1)
+phase = 2*np.pi*np.cumsum(330*2**(-1.1*u*u*(3-2*u)))/SR
+fall = (np.sin(phase)+.35*np.sin(phase*2))*(1-.5*u)*np.minimum(1, np.minimum(t/.20, (1.5-t)/.35))
+cue('sinken', (0, fall), L('orb', .48, 1.12, .49, .16, .76, hi=3300, fade=.13, tail=.34),
+    wet=.09, peak=.31)
