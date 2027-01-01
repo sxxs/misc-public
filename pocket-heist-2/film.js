@@ -65,7 +65,7 @@ export const films={
     [3.55,4.73,'Ich hatte mehr erwartet.'],
     [4.78,6.08,'Ich feiere trotzdem.']
   ]},
-  r4:{title:'Logbuch: Sieben Versuche',card:'Vor ein paar Tagen',after:13,source:'film/logbuch4.mp4?v=1',known:36,lines:[
+  r4:{title:'Logbuch: Sieben Versuche',card:'Vor ein paar Tagen',after:13,source:'film/logbuch4.mp4?v=2',known:36,lines:[
     [2.28,4.12,'Einheit eins, aufwachen.'],
     [4.84,6.42,'Einheit eins antwortet nicht.'],
     [6.47,8.04,'Ich stelle den Wecker früher.'],
@@ -77,7 +77,7 @@ export const films={
     [36.41,38.25,'Einheit eins, aufwachen.'],
     [39.35,41.23,'Na also. Genau wie geplant.']
   ]},
-  film3:{title:'Film 3: Fast',after:14,source:'film/aufzug.mp4?v=1',known:46,lines:[
+  film3:{title:'Film 3: Fast',after:14,source:'film/aufzug.mp4?v=2',known:46,lines:[
     [15.55,16.78,'Es fliegt.'],
     [17.15,19.27,'Es fliegt! Sensationell!'],
     [19.46,22.05,'Der Aufzug funktioniert! Das wird gefeiert!'],
