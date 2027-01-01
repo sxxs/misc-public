@@ -505,7 +505,7 @@ const sound=(l,backs)=>Array.isArray(backs)&&backs.every((b,i)=>Array.isArray(b)
 // Cables that do not lead to the nearest socket: [x, y of a field of the gate, x, y of the socket].
 // With a big core in the level a gate may be named twice with two sources: it is open as soon as one of them gives power.
 const wired=(l,links)=>Array.isArray(links)&&links.every((c,i)=>Array.isArray(c)&&c.length===4&&c.every(Number.isInteger)&&
-  'GI'.includes(at(l,c[0],c[1]))&&/[FMU]/.test(at(l,c[2],c[3]))&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!/M/.test(l.rows.join('')))))
+  'GIT'.includes(at(l,c[0],c[1]))&&/[FMU]/.test(at(l,c[2],c[3]))&&!links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!/M/.test(l.rows.join('')))))
 // Guards of the second kind: [x, y].
 const second=(l,kin)=>Array.isArray(kin)&&kin.every((b,i)=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&isGuard(at(l,...b))&&
   !kin.slice(0,i).some(o=>o[0]===b[0]&&o[1]===b[1]))
@@ -726,14 +726,16 @@ function rear(g,b){
 export const NEED=3 // cores that wake an empty guard
 const slot=(b,i)=>1024+(b.y*32+b.x)*4+i
 // Every yellow gate hangs on the socket nearest to it, unless the level says otherwise. Fields next to each other are one gate.
+// A live floor only hangs on a socket if the level says so (`links`, rules 15).
 function cables(objects,links=[]){
-  const to=new Map(),left=new Set(objects.filter(o=>'GI'.includes(o.t))),sockets=objects.filter(o=>/[FMU]/.test(o.t)) // the big core gives power like a key core in a socket
+  const to=new Map(),left=new Set(objects.filter(o=>'GIT'.includes(o.t))),sockets=objects.filter(o=>/[FMU]/.test(o.t)) // the big core gives power like a key core in a socket
   for(const first of left){
     const gate=[first];left.delete(first)
     for(const a of gate)for(const b of left)if(a.t===b.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){gate.push(b);left.delete(b)}
     let best,far=Infinity
     for(const s of sockets)for(const p of gate)if(dist(s,p)<far){far=dist(s,p);best=s}
     const link=links.find(l=>gate.some(p=>p.x===l[0]&&p.y===l[1]))
+    if(first.t==='T'&&!link)continue // always under current, as ever
     if(link)best={x:link[2],y:link[3]}
     if(best)for(const p of gate)to.set(p.y*32+p.x,best.y*32+best.x)
   }
@@ -771,7 +773,9 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // 13: guards that freeze (`cold`): one follows the big core on its side of the wall and flies home when it is gone.
 // 14: panes that freeze over (`frost`): while the big core is away from its places it gets cold, and after four seconds nobody sees through
 // the glass any more. Back in a place it clears the glass in a moment.
-export const RULES=14
+// 15: a live floor may hang on a socket (`links`): without the core it is dead, with it the wave comes after a second. A level without
+// such a cable stays as it was.
+export const RULES=15
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -796,6 +800,7 @@ export function create(level,rules=RULES){
     keys:0,found:new Set(),plugged:new Set(),cables:cables(objects,level.links),use:null,
     total:objects.filter(o=>o.t==='*').length+guards.reduce((n,b)=>n+(b.back||'').split('*').length-1,0),alarm:0,cloak:0,cool:0,pin:level.pin,known:new Set(),charge:level.cloak===false?0:1,rules}
   if(z)g.two=true
+  if(objects.some(o=>o.t==='T'&&g.cables.has(o.y*32+o.x)))g.since=new Map() // live floors on a cable: when each socket was filled
   const big=objects.find(o=>o.t==='M'),key=o=>o.y*32+o.x
   if(big||level.carry)g.core={at:big?key(big):null,by:big?null:g.player,flap:null,turn:0,last:null} // where it stands: a place, a drone or a hatch
   if(big)g.plugged.add(key(big))
@@ -1167,7 +1172,11 @@ export function behind(g,b,p){
   const dx=p.x-b.cx,dy=p.y-b.cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
   return d>=.52&&d<=1.3&&Math.cos(a-b.angle)<-.5&&ray(g,b,a,d)>=d
 }
-export const trap=(g,p)=>(g.tick+17*p.x+25*p.y)%210
+// Where the wave is on this field: below 88 it strikes, above 176 it is about to. A floor on a cable is dead without its core; for a second
+// after it went in everything glows yellow, so nobody is struck without a warning.
+export const SOON=60
+export const dead=(g,p)=>!!g.since&&g.cables.has(p.y*32+p.x)&&!powered(g,p.y*32+p.x)
+export const trap=(g,p)=>dead(g,p)?120:g.since&&g.tick-(g.since.get(g.cables.get(p.y*32+p.x))??-SOON)<SOON?180:(g.tick+17*p.x+25*p.y)%210
 export function route(g,x,y){
   // Since rules 12 she knows nothing of the wind and is carried off: to see it and to fly around it is the thought of the player.
   return g.fans&&g.rules<12?way(g,x,y,true)||way(g,x,y):way(g,x,y)
@@ -1177,7 +1186,7 @@ function way(g,x,y,wind){
   // Live wires and lures are walked around when the detour is short.
   // So is the way of a guard that comes to look.
   const taken=new Set(g.beeps?g.guards.flatMap(b=>b.trip&&!b.asleep?b.trip.cells.filter(q=>q.t>g.tick).map(field):[]):[])
-  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'||at(g.level,a,b)==='h'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
+  const cost=(a,b)=>g.rules>1&&(taken.has(b*32+a)||at(g.level,a,b)==='T'&&!dead(g,{x:a,y:b})||at(g.level,a,b)==='h'||at(g.level,a,b)==='L'&&!g.lures.has(b*32+a))?9:1
   const queue=[{x:start.x,y:start.y,path:[],far:0}],seen=new Set()
   for(let i=0;i<queue.length;i++){
     if(g.rules>1){
@@ -1282,7 +1291,7 @@ function plug(g){
   }
   if(g.plugged.delete(k)){g.keys++;g.events.push('pull')}
   else if(g.keys){
-    g.keys--;g.plugged.add(k);g.events.push('plug')
+    g.keys--;g.plugged.add(k);g.since?.set(k,g.tick);g.events.push('plug')
     // With two drones the power goes to the gate and the lure falls silent: whoever was quick stood before heads that still turned to it.
     if(again(g)&&g.lure&&g.lure.until>g.tick){g.lure.until=Math.min(g.lure.until,g.tick+24);if(g.beeps)silence(g)}
   }

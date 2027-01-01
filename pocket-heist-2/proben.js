@@ -1,10 +1,11 @@
-// Levels to try something new before it comes into the game: ?probe=1 to 19. 1 to 3: guards of the second kind, 4: a tube, 5: guards
+// Levels to try something new before it comes into the game: ?probe=1 to 20. 1 to 3: guards of the second kind, 4: a tube, 5: guards
 // that look at each other, with a small room before the real one (`porch`), 6: a fan that blows through a hall, 7: a pane that the wind fogs,
 // 8: the big core, at which everybody looks, 9: it keeps every gate open, 10: it is handed on through hatches, 11: another map for 5,
 // where one pair has to be parted again (`split`), 12: the fourth behind a small room where one guard goes to look,
 // 13 to 15: other versions of missions 4, 10 and 12 in several stages: three digits at three places (`digits`), a lure that is needed
 // twice (`calls`), digits that only glow while the other drone stands on them, 16: guards that freeze, 17: the old eighth mission, 18: a
-// maze of wind, 19: the old eighth mission turned into a maze of gates, both found by a search over every state
+// maze of wind, 19: the old eighth mission turned into a maze of gates, both found by a search over every state,
+// 20: mission 12 mirrored, with a floor under current instead of the gate before three guards
 export default [
   {text:'Diese Wachen fliegen zum Köder und sehen nach. Ruf sie weg, dann ist die Tür frei.',level:{name:'Eine geht nachsehen',cloak:false,kin:[[3,1]],rows:[
     '  #*E#   ',
@@ -257,5 +258,15 @@ export default [
     'F...S.....6',
     '  G        ',
     '..E.*      '
+  ]}},
+  {text:'Hier hängt auch der Boden an einem Kabel. Dunkel heißt: kein Strom.',level:{name:'Strom im Gang',cloak:false,links:[[17,3,2,5],[14,4,16,6],[10,4,16,1],[3,2,2,5]],rows:[
+    '               ..S.',
+    '   B  B  B     .F.E',
+    '...TTTTTTT.... ....',
+    '.           ..##GG#',
+    '..........G...G..*.',
+    '..F.......G...G....',
+    'k...B.....  ..#.F.k',
+    '.*....2.*      ..Z.'
   ]}}
 ]

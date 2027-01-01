@@ -51,10 +51,10 @@ export class Editor{
     if(!isGuard(t))this.load(x,y)
     if('OI=^VhY'.includes(old)&&old!==' '&&t!==old||l.porch||l.gate)plain(l)
     for(const k of ['kin','kind','stare'])if(l[k]){const left=l[k].filter(b=>isGuard(at(l,...b)));if(left.length)l[k]=left;else delete l[k]}
-    if(t!==old&&'FGMU'.includes(old))this.wire(c=>{
+    if(t!==old&&'FGMUT'.includes(old))this.wire(c=>{
       if(c[2]===x&&c[3]===y)return null
       if(c[0]!==x||c[1]!==y)return c
-      const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)==='G') // the rest of the gate keeps its cable
+      const next=dirs.map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)===old) // the rest of the gate keeps its cable
       return next&&[...next,c[2],c[3]]
     })
   }
@@ -81,7 +81,7 @@ export class Editor{
     if(links){ // a cable goes along with its socket or gate
       const moved=(x,y)=>x===from.x&&y===from.y?[to.x,to.y]:[x,y]
       this.level.links=links
-      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return at(this.level,d[0],d[1])==='G'&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
+      this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return 'GT'.includes(at(this.level,d[0],d[1]))&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
     }
     this.marked=to
     return true

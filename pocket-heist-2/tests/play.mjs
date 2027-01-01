@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
+import {SOON,dead,at,air,carried,loose,drawn,HOLD,scout,wind,tried,solid,misted,spread,DUCK,action,create,step,missions,harder,number,answering,possible,limit,cloakTime,validate,route,ray,trap} from '../engine.js'
 import {solve,pair,knot} from './solve.mjs'
 import {Editor} from '../editor.js'
 import {headings} from '../input.js'
@@ -823,6 +823,38 @@ for(const m of [...missions,...Object.values(harder)])m.rows.forEach((row,y)=>[.
     const end=pair(m,[['Z',0,6],['Z',1,4],['Z',...F1,1],['Z',18,3],['Z',17,7],['Z',17,4],['Z',9,4],['Z',10,7],['Z',9,4],['Z',18,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',7,4],['S',...F2,1],['S',...F1,1],['Z',0,1],['S',0,1]],{g})
     assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
   }
+}
+{ // Trial level 20, rules 15: the twelfth mirrored, the socket that lets the hero out puts the corridor under current instead of opening
+  // the shutter of three guards. The same knot. Mirrored, because behind the wave anybody flies home the other way.
+  const m=proben[19].level,F0=[2,5],F1=[16,6],F2=[16,1],W=[11,2],E=[1,2],wires=Array.from({length:7},(_,i)=>[3+i,2])
+  assert.equal(validate(m),undefined);assert.deepEqual(decode(encode({level:m})).level,m);assert.equal(at(m,3,2),'T')
+  const go=(from,to,on,phase,help=0,late=0)=>{const g=start(m,help);g.tick=phase;Object.assign(g.player,{x:from[0],y:from[1]});Object.assign(g.other.drone,{x:17,y:1});if(on){g.plugged.add(field(...F0));g.since.set(field(...F0),phase-late)}
+    action(g,...to);do step(g);while(g.path.length&&!g.result);return g.result}
+  for(let i=0;i<210;i++){
+    for(const help of helped)assert.equal(go(E,W,true,1000+i,help,300),'trap','home against the wave, start '+i)
+    assert(!go(E,W,false,1000+i)&&!go(W,E,false,1000+i),'without the core the floor is dead')
+  }
+  { // No pause helps either: every field and every moment of the wave, against it.
+    const g=create(m);g.plugged.add(field(...F0));const hot=(x,t)=>{g.tick=t+2100;return at(m,x,2)==='T'&&trap(g,{x,y:2})<88},seen=new Set(),todo=Array.from({length:210},(_,t)=>[2,t]);let far=2
+    while(todo.length){const [x,t]=todo.pop(),k=x*210+t%210;if(seen.has(k))continue;seen.add(k);far=Math.max(far,x);if(x>9)continue
+      if(!hot(x,t+1))todo.push([x,t+1])
+      for(const d of [1,-1])if(x+d>1&&Array.from({length:16},(_,i)=>i+1).every(i=>!hot(Math.round(x+d*i/16),t+i)))todo.push([x+d,t+16])}
+    assert(far<10,'against the wave with pauses, as far as '+far)
+  }
+  { // The core goes in: a second of yellow before the first field strikes. Out again: dead at once.
+    for(let i=0;i<210;i+=7){const g=create(m);g.guards=[];g.tick=1000+i;g.keys=1;Object.assign(g.player,{x:2,y:5});action(g,'use',field(...F0));step(g);assert(g.plugged.size)
+      for(let n=0;n<SOON-2;n++){assert(wires.every(([x,y])=>trap(g,{x,y})>176));step(g)}for(let n=0;n<4;n++)step(g);assert(wires.some(([x,y])=>trap(g,{x,y})!==180))
+      action(g,'use',field(...F0));step(g);assert(wires.every(([x,y])=>dead(g,{x,y})&&trap(g,{x,y})>=88))}
+  }
+  { // A tap flies straight over a dead floor and around a live one.
+    const l={name:'x',links:[[2,0,0,1]],rows:['S.T.*E','Fk....']},g=create(l),n=()=>route(g,4,0).some(p=>at(l,p.x,p.y)==='T');assert.equal(validate(l),undefined);assert(n());g.plugged.add(32);assert(!n())
+    const e=new Editor(l);e.shift({x:2,y:0},{x:3,y:0});assert.deepEqual(e.level.links,[[3,0,0,1]])
+    const plain=create({name:'x',rows:l.rows});assert(!plain.since&&!plain.cables.size);assert(!route(plain,4,0).some(p=>p.x===2&&p.y===0))}
+  const no=g=>g.plugged.has(field(...F0))?wires:[]
+  assert.equal(knot(m).least,2);assert.deepEqual(knot(m,no),{least:6,states:36,stuck:0})
+  for(const [a,b] of ['SZ','ZS'])assert.equal(knot({...m,rows:m.rows.map(r=>r.replace(b,'.').replace(a,'S'))},no).least,Infinity,'one alone')
+  const way=[['Z',18,6],['Z',17,4],['Z',...F1,1],['Z',0,3],['Z',1,7],['Z',1,4],['Z',9,4],['Z',8,7],['Z',9,4],['Z',0,6],['Z',...F0,1],['S',...F1,1],['S',...F2,1],['Z',11,4],['S',...F2,1],['S',...F1,1],['Z',18,1],['S',18,1]]
+  const end=pair(m,way);assert.equal(end?.result,'win');assert.equal(end.wary,0);console.log(m.name,end.tick,end.result);replayed(end)
 }
 { // The harder twelfth: a lock. Eight times in or out, one alone cannot do it, nobody gets stuck.
   const m=harder[11];assert.deepEqual(knot(m),{least:8,states:90,stuck:0})

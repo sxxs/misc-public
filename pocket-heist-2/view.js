@@ -1,4 +1,4 @@
-import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,digits,warmed,misted,frozen} from './engine.js'
+import {at, NEED, isGuard, ray, spread, trap, solid, dirs, limit, cloakTime, missions, harder, KIN, scout, goal, lying, wind, tied, HOLD, air, blows as turned, loose, drawn, sources,dead,digits,warmed,misted,frozen} from './engine.js'
 import {Haze, lamp} from './haze.js'
 import {LIGHT} from './interlude.js'
 
@@ -533,7 +533,7 @@ function lane(g){ // the shortest way over the floor, fields only
   if(lanes.has(g.level))return lanes.get(g.level)
   const out=[],done=new Set(),sockets=marks(g)
   for(const p of g.objects){
-    if(!'GI'.includes(p.t)||done.has(p.y*32+p.x))continue
+    if(!'GIT'.includes(p.t)||p.t==='T'&&!g.cables.has(p.y*32+p.x)||done.has(p.y*32+p.x))continue
     const gate=[p]
     for(const a of gate)for(const b of g.objects)if(b.t===p.t&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&!gate.includes(b))gate.push(b)
     for(const a of gate)done.add(a.y*32+a.x)
@@ -638,15 +638,19 @@ function pad(g,p,x,y,time){
     }
   }
   if(p.t==='T'){
-    const n=trap(g,p),hot=n<88
-    const color=hot?red:n>176?gold:'#74949f'
-    diamond(x,y,52,'#17262b');led('d',x,y,51,color,seed,time,hot?1.2:.8)
+    const n=trap(g,p),hot=n<88,off=dead(g,p) // off: no current at all, no light in it
+    const color=off?'#3d4c52':hot?red:n>176?gold:'#74949f'
+    diamond(x,y,52,'#17262b');if(off)path([[x,y-25.5],[x+51,y],[x,y+25.5],[x-51,y]]),stroke('#2c3a40',3);else led('d',x,y,51,color,seed,time,hot?1.2:.8)
     for(let i=-2;i<=2;i++){
       const a=i*10
       line([[x+a-23,y+(a+23)/2],[x+a+23,y+(a-23)/2]],color,hot?3:1.6)
       if(hot)flare(x+a-23,y+(a+23)/2,red,.41)
     }
-    glow(x,y,82,42,color,hot?.6:.15)
+    if(!off)glow(x,y,82,42,color,hot?.6:.15)
+    if(g.since&&g.cables.has(key)){ // the middle of it carries the sign of its socket, like a gate
+      const from=g.cables.get(key),all=marks(g),mine=[...g.cables].filter(([k,f])=>f===from&&at(g.level,k%32,k>>5)==='T').map(([k])=>k).sort((a,b)=>a-b)
+      if(all.length>1&&mine[mine.length>>1]===key)sign(x,y+20,all.indexOf(from),!off,8)
+    }
   }
   if('AN'.includes(p.t)){
     const col=p.t==='N'?violet:g.switches.has(key)?green:'#48acff'
@@ -1357,7 +1361,7 @@ const wayside=[
   [missions[9],{wrecks:[14,15,16,17].flatMap(y=>across(y,20,21,22)),pile:[[22,15.1,40],[21,14.6,40],[21,15.6,40],[21.5,15.1,78],[20.6,16.2,38]],cable:[19.2,18.6],rad:true,cans:[[20,19]]}],[harder[9],{wrecks:[[7,17],[8,17],...across(16,10,11,12,13),...across(17,10,11,12,13,15,16),[14,18],[16,19]],pile:[[12,16.6,40],[11,16.1,40],[11.5,16.6,78],[13,16.1,38]],cable:[18.4,17.6],rad:true,cans:[[6,18]]}],
   [missions[15],{cloth:[7,0],stands:{fach:[...[8,9,10,11,12,13].map(y=>[12,y]),...[8,9,10,11].map(y=>[14,y]),...across(13,14,15,16,17),...[9,10,11,12].map(y=>[17,y])],korb:[[16,10],[13,13]]},mail:[[12,8],[12,13],[17,13],[17,10],[16,10]]}],
   [missions[10],{hook:[[11,8],[16,8],[16,1]],gantry:[20,2,7],stands:{waage:[[21,7]]}}]]
-const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
+const props=l=>wayside.find(([m])=>same(l,m))?.[1]||(same(l,missions[11])?{shop:[6.5,1.5]}:same(l,harder[11])?{shop:[7.5,2.5]}:same(l,missions[12])?{bed:[1.76,-.08]}:same(l,missions[13])||same(l,harder[13])?{hat:[15,5],scarf:[4,5]}:same(l,missions[14])?{breath:[8,10]}:l.name==='Der große Kern'&&l.frost?{rime:true,gloves:[2.5,7.5],mug:[3,10]}:l.name==='Heimweg für einen Kern'&&l.goal==='home'?{rime:true,prints:[[9,7],[8.6,9],[8.4,11.2],[8.3,13.2],[5.2,13.6]],shelves:[[2.5,5.5],[7.5,5.5]],table:[9,13],bed:[1.95,13.75],cans:[[3,4],[8,6]]}:l.name==='Verweht'&&l.links?{pages:[[7,1],[5,7],[6,9]]}:l.name==='Strom im Gang'&&l.links?{stands:{spule:across(1,3,6,9)}}:l.cold?{rime:true,plant:[9,2],prints:[[13,19],[13,15.4],[7,15],[7,1.2],[10.2,1.1]]}:{})
 const wants=q=>[...Object.keys(q.stands||{}).flatMap(k=>k==='buerste'?turns(k,0,3):k.startsWith('wischer')?turns(k,0,10):k==='kreuz'?turns(k,0,11):k==='schrauben'||k==='leer'?[]:[k]),...q.rad?turns('rad',0,5):[],...q.mail?['huelse0','huelse1']:[],...q.gantry?['portal0','portal1','ladung']:[]]
 const FIELD=84.85 // pixels of one unit of the models
 const things=['kessel','leine0','leine1','becher','tisch','bord',...Array.from({length:6},(_,i)=>'dose'+i)] // missions 18 and 20

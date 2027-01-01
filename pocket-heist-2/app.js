@@ -19,7 +19,7 @@ import {send,where} from './flug.js'
 import {Keys,KEYS} from './tasten.js'
 import {fresh as unheard} from './telefon.js'
 
-const V='2.43.0'
+const V='2.46.0'
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -883,7 +883,7 @@ function finish(){
   const context=r&&outcome?'Replay · '+level.name:testing?'Testlauf':level.name
   show('end',outcome||'Replay beendet',
     '<p>'+esc(context)+'<br>'+clock(g.tick)+(goal(level)?'':' · '+g.taken.size+' / '+g.total+' Kerne')+(harder[num]===level?' · <b class="hard">Schwere Fassung</b>':'')+'</p>'+
-    (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>Überquere das Impulsfeld, solange es grau ist.</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
+    (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>'+(g.struck&&g.cables.has(Math.round(g.struck.y)*32+Math.round(g.struck.x))?'Der Boden stand unter Strom. Sieh nach, was ihn einschaltet.':'Überquere das Impulsfeld, solange es grau ist.')+'</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
       btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+
@@ -1347,9 +1347,9 @@ function update(){
     if(event==='lure'&&g.guards.some(b=>b.kin&&b.trip&&!b.asleep)){if(!level.porch||porch===level)toast('Der Köder ruft. Eine kommt nachsehen. Weg hier!',6000);warned=$('#toast .hint')}
     else if(event==='lure')toast(g.two?'Der Köder ruft. Gleich sehen die Wachen hierher.':'Köder aktiv. Gleich sehen die Wachen hierher. Weg hier!')
     if(event==='key'||event==='drain'&&g.guards.some(b=>b.asleep===g.tick&&b.back.includes('k')))toast(g.post?'Ein Schlüssel. Tippe an, wo er hinein soll.':'Ein Schlüssel. Tippe eine Fassung an, um ihn einzustecken.')
-    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' offen.')
+    if(event==='plug')toast(g.core?'Eingesteckt.'+moved(true):'Eingesteckt. '+hangs(' offen.')+(feeds('T')?' Der Boden steht unter Strom.':''))
     if(event==='pull')shutAt=g.tick
-    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen. '+(feeds('I')?'Klappe':several()?'Gelbe Tore':'Gelbes Tor')+' zu.')
+    if(event==='pull')toast(g.core?'Herausgezogen.'+moved():'Herausgezogen. '+hangs(' zu.')+(feeds('T')?' Der Strom im Boden ist aus.':''))
     if(event==='calling')toast('Der Köder ruft noch.')
     if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
@@ -1391,10 +1391,11 @@ function glazed(){
   if(now&&!whole()&&looks++<1&&mode==='play'){tour=time+2.2;view.look({x:12,y:1.5},view.natural*.9)}
 }
 const feeds=t=>[...g.cables].some(([a,k])=>k===Math.round(g.player.y)*32+Math.round(g.player.x)&&at(level,a%32,a>>5)===t)
+const hangs=what=>feeds('I')?'Klappe'+what:feeds('G')?(several()?'Gelbe Tore':'Gelbes Tor')+what:'' // what the socket she stands on moves
 let shutAt=-999 // when a flap was shut last
 let warned=null // the message that says to leave the lure
 function several(){ // does the socket the drone stands on open more than one gate?
-  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k).map(c=>c[0])
+  const k=Math.round(g.player.y)*32+Math.round(g.player.x),mine=[...g.cables].filter(c=>c[1]===k&&at(level,c[0]%32,c[0]>>5)!=='T').map(c=>c[0])
   return mine.filter(a=>!mine.includes(a-1)&&!mine.includes(a-32)).length>1
 }
 const names={lift:'schalter',seat:'tor',flap:'einlegen',unflap:'schalter',blown:'enttarnt',cloak:'tarnung',switch:'schalter',open:'tor',note:'notiz',lure:'koeder',locked:'klemmt',few:'klemmt',apart:'schalter',swap:'click',caught:'erwischt',trap:'kurz',win:'sieg',post:'einlegen',unpost:'schalter',calling:'klemmt',still:'klack',meet:'blick',part:'feder',shy:'nein',sigh:'seufzer'}
@@ -1402,7 +1403,7 @@ function report(event){
   if(event==='collect')sound('kern'+Math.min(4,g.taken.size))
   else if(event==='key')sound('kern1',{rate:.8})
   else if(event==='drain')sound('schalter',{rate:1.3,volume:.8})
-  else if(event==='plug'){sound('schalter');sound('tor')}
+  else if(event==='plug'){sound('schalter');sound('tor');if(feeds('T'))sound('laden')}
   else if(event==='pull'){sound('schalter',{rate:.75});sound('torzu',{volume:.8})}
   else if(event==='empty')sound('klemmt')
   // Wary can follow alert by only two ticks. Use one signal per sighting.
