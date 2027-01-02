@@ -1,0 +1,34 @@
+---
+paths:
+  - "pocket-heist-2/app.js"
+  - "pocket-heist-2/input.js"
+  - "pocket-heist-2/tasten.js"
+  - "pocket-heist-2/help.js"
+  - "pocket-heist-2/style.css"
+  - "pocket-heist-2/index.html"
+---
+# Einheit Eins: Controls, screens, messages, celebrating
+
+- The camera rides along by default; moved by hand it stays there until the next order. The editor starts with the hand tool, so nothing is painted by accident
+- A success is an event (`cheer` in `app.js`, `daylight`, `triumph` and `waves` in `view.js`, fanfare `triumph.py`): light breaks through the green gate and pulls the drone out. Never upwards, that would look as if she had been picked up. VOLLER ERFOLG for the huge cheering, BRAVO for all others; largest after the first mission and in hard levels, any tap shortens it but the word always stays for a good second (children tap all the time, it used to be skipped), then Vera has a dry comment (`s0` to `s3`). Her comments hint at the plot, they do not explain it
+- Missions open one after the other (`reached` in `app.js`), nobody loses what was open before
+- In the interface it is "Kern", not "Datenkern"
+- On a phone the number of the mission stands before the cores (`lot`)
+- Replay and sharing stand small at the bottom after a mission, large only after levels somebody built
+- Messages have two lines, Vera above (`radio`), controls below: each replaces only itself, long ones stay longer. The advice after a failure has to be true in every mission
+- The huge cheering belongs to missions 1 and 3, and to the harder versions of 4 and 10 at the first win (`great` in `app.js`)
+- For 0.8 s after a success only the way on reacts in the dialog; a test waits 900 ms before it presses anything else
+- After a failure the picture stands 0.7 s before the dialog (`stand` in `app.js`): the guard that caught and the caught drone must both be seen. It may never feel like waiting: any tap shortens it, R skips it, no tap may press a button that just appeared
+- The help (`help.js`) is a set of cards, one subject each, at most seven, about 35 words, with a small scene flown by the real rules; "Zu zweit" comes last. Nothing is shown there before it was met (`met` in `app.js`)
+- The game starts with a first screen (`welcome` in `app.js`): the shaft seen through a bad camera (slow drift, specks, a strip that slips now and then), title, one gold button that goes on where one was. A shared link leads past it. With `?test` it only shows with `&titel`
+- No browser plays sound before the first touch, so the first screen begins with "Tippen zum Starten" (the whole screen is the button) and has its own piece, `titel.py`, which is full from the first beat (asked for: the menu loop begins too quietly)
+- The start for newcomers (2.60, chosen by the author after a review): the whole first screen takes the tap, only the links in its footer are left out; in mission 1 a hand taps the nearest core until the first order (`novice` in `app.js`, never after a failure or a win); on a phone held upright the first try of a mission begins with a glide over the whole known map (`survey` in `view.js`), any order ends it. After a failure the button says "Briefing nochmal" as long as there is no hint, hints still take two minutes
+- Keys stand on the action buttons for whoever used a key or a mouse last (`keyed` in `app.js`), a finger hides them again: a tablet with a keyboard is both, so never ask for the kind of device. Space cloak, E socket, Q (Tab) the other drone, V Vera, R, Esc; right click cloaks. The pause lists them. Nothing may name Q before the second drone was met (`paired`)
+- Whatever cannot be done now is answered at once (`refuse` in `app.js`, asked for): a word why, a sound, red on the button and a mark on the drone, also without sound and with reduced motion. New actions go through it, never a silent return. A key or swipe against a wall stays silent on purpose: held keys do that all the time
+- A quick swipe is exactly one field, a finger that stays flies on (`holding` in `app.js`). The camera runs ahead with every field flown and stays there when she stops (`ahead` in `view.js`): it never leaps on a single field and never swings back
+- The settings (`settings` in `app.js`): three volumes, sound off with two taps from anywhere. Her voice has a limiter of its own (`audio.js`); whoever wants her louder turns the room down, her peaks are at the limit
+- The big core is not collected by flying over it: a hand shows the tap once (`beckon` in `app.js`)
+- The keyboard (`tasten.js`): quick taps are flown one after the other, a held key goes on along a wall and turns at the first opening. Only hand and picture, `engine.js` and replays see single steps. Whoever flies with it sees the four keys lie in the plane of the floor after a second of rest (`keycaps` in `view.js`), so each arrow points where it leads; up is golden. The control "like a drone" and other keyboard layouts were tried and dropped: confusing
+- Safari on the iPad ends the full screen at every quick swipe down and no page can prevent it: the game pauses and offers the way back and the home screen. The save goes there as a code, see `save.js`
+- The missions are a map of tiles that has to fit on one screen without scrolling, also with 20 missions on an iPad. A film sits as a small button between the tiles where it belongs in the story; where there is none, or one that is not open yet, only an arrow: nothing is given away. The intro has its own button at the top. A mission with a harder version has a switch along the lower edge of its tile (`toggle` in `app.js`, asked for): a tap there only changes the version, the rest of the tile opens the chosen one. The mark at the top belongs to the normal version, the one on the switch to the harder one
+- On a phone only one small line (cores, switches, key) stays at the top while flying. Safari on the iPhone has no full screen: the button explains the home screen instead (`phone` in `app.js`, `manifest.json`)
