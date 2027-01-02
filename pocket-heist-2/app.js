@@ -582,7 +582,7 @@ function remark(){
 }
 // Missions open one after the other. Whoever got further before that rule keeps what was reached.
 const unreached=n=>n>reached() // played by its address: no film comes before it, and the win is not kept
-const mislaid=()=>number(level)>11||bonus()>=0 // Vera has repaired the cloak and cannot find it, she says so in mission 13
+const mislaid=()=>number(level)>11&&number(level)<19||bonus()>=0 // Vera has repaired the cloak and cannot find it, she says so in mission 13. It lies in 19, so in 20 it is broken again
 const reached=()=>missions.reduce((n,m,i)=>read('won'+i,false)?Math.min(i+1,OPEN-1):n,0)
 // Shows a film and goes on with next. False: there is none, go on at once.
 function cinema(id,next){

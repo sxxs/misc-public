@@ -1230,6 +1230,14 @@ async function keyring(){
   await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
   assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
 }
+// Mislaid from 13 on. It is found in 19, after that nobody can look for it any more.
+async function mislaid(){
+  for(const [n,word,toast] of [[17,'Verlegt',/verlegt/],[19,'Defekt',/Reparatur/]]){
+    const {page,errors}=await open(1180,820,n);await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing,null,{timeout:60000});await page.waitForTimeout(300);await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    assert.equal(await page.textContent('#cloak span'),word);await page.tap('#cloak');await page.waitForTimeout(100);assert.match(await page.textContent('#toast'),toast);assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('mislaid ok')
+}
 // What cannot be done is tried again and again: from the third time on Vera has a word, then she is silent for a while, never the same twice.
 async function nags(){
   const {page,errors,picture}=await open(390,844,0),wait=t=>page.waitForTimeout(t),radio=()=>page.evaluate(()=>document.querySelector('#toast .radio')?.textContent||'')
@@ -1243,5 +1251,5 @@ async function nags(){
   await still();await page.evaluate(()=>{window.heist.quiet();window.heist.game().cloak=1e4});await press(2);assert.equal(await radio(),'','something else counts anew')
   await press(1);assert((await radio()).includes(line('n2a')));assert.deepEqual(errors,[]);await page.context().close();console.log('nags ok')
 }
-await Promise.all([first,keyring,nags,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([first,keyring,nags,mislaid,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
