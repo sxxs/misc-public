@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {animate,resting,pilotFrame,guardFrame} from '../bewegung.js'
+import {animate,startle,resting,pilotFrame,guardFrame} from '../bewegung.js'
 import {action,create,step,missions} from '../engine.js'
 
 // Every still survives the upgrade. All other angles address one extra frame each.
@@ -26,10 +26,10 @@ for(let n=-16;n<16;n++){
   cells.add(pilotFrame(a,0,0,true))
   cells.add(pilotFrame(a,0,0,false,true))
 }
-assert.deepEqual([...cells].sort((a,b)=>a-b),Array.from({length:65},(_,i)=>i-1))
+assert.deepEqual([...cells].sort((a,b)=>a-b),Array.from({length:74},(_,i)=>i-1))
 
 // Check the shipped transparent WebP sheets too. VP8X stores width and height minus one.
-for(const [model,count] of Object.entries({hero:64,zwei:64,rund:32,modul:16,modulhoch:16,modulauf:10,tor:48})){
+for(const [model,count] of Object.entries({hero:73,zwei:73,rund:32,modul:16,modulhoch:16,modulauf:10,tor:48})){
   const file=readFileSync(new URL('../art/pose'+model+'.webp',import.meta.url)),size=model==='tor'?264:184
   assert.equal(file.toString('ascii',12,16),'VP8X',model)
   assert.equal(file.readUIntLE(24,3)+1,8*size,model)
@@ -88,4 +88,19 @@ for(const second of [false,true]){
   animate(pose,p,[],1/60,false,true,800)
   for(const key of ['pitch','roll','glance','lid','bob'])assert.equal(pose[key],0)
 }
+// Spotted: she starts within a tenth of a second, leaps once however often the light flickers, trembles while she is seen, and then is calm.
+for(const fps of [30,60,120])for(const second of [false,true]){
+  const p={x:1,y:2,second},pose=resting(p,true),hops=[],shivers=[];let t=0
+  const run=(s,seen,still)=>{for(const end=t+s;t<end-1e-9;t+=1/fps){startle(pose,1/fps,seen,still);hops.push(pose.hop);shivers.push(Math.abs(pose.shiver))}}
+  run(1,false);assert.ok(hops.every(h=>!h)&&shivers.every(s=>!s))
+  hops.length=0;run(.1,true);assert.ok(Math.max(...hops)>12,'starts late at '+fps)
+  run(.5,true);hops.length=0
+  for(let i=0;i<5;i++){run(.2,false);run(.2,true)}
+  assert.ok(Math.max(...hops)===0,'leaps again although the light only flickered')
+  shivers.length=0;run(1,true);assert.ok(Math.max(...shivers)>.01)
+  shivers.length=0;run(1,false);assert.ok(Math.max(...shivers)===0)
+  hops.length=0;run(.2,true);assert.ok(Math.max(...hops)>15,'a second time')
+  run(1,false);hops.length=shivers.length=0;run(.5,true,true);assert.ok([...hops,...shivers].every(v=>!v),'reduced motion')
+}
+for(let n=0;n<16;n++)for(const off of [-.2,0,.2])assert.equal(pilotFrame(tau*(n+off)/16,6,1,true,true),57+n,'spotted wins from every side')
 console.log('Drehungen, Anflug, Stopp, Blinzeln und reduzierte Bewegung ok')

@@ -96,9 +96,9 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 
 ## Flugbewegungen und Zwischenbilder
 
-`bewegung.js` berechnet aus dem zurückgelegten Weg die Neigung beim Anfliegen und Bremsen. Wer einen Finger oder eine Taste hält, gibt Feld für Feld neue Ziele: Dazwischen neigt sie sich nicht, sie bremst erst, wenn sie steht. Im Stand kommen kleine Kopfbewegungen und Blinzeln dazu. Die zweite Drohne schwingt langsamer aus. Position, Sichtprüfung und Replay bleiben in `engine.js`. `node tests/bewegung.mjs` prüft die Bildauswahl und den Flug bei 30, 60 und 120 Bildern pro Sekunde.
+`bewegung.js` berechnet aus dem zurückgelegten Weg die Neigung beim Anfliegen und Bremsen. Wer einen Finger oder eine Taste hält, gibt Feld für Feld neue Ziele: Dazwischen neigt sie sich nicht, sie bremst erst, wenn sie steht. Im Stand kommen kleine Kopfbewegungen und Blinzeln dazu. Die zweite Drohne schwingt langsamer aus. Sieht eine Wache sie, macht sie sofort einen Satz und zittert, solange sie im Licht ist (`startle`); erwischt dreht sie das Gesicht zum Bildschirm. Position, Sichtprüfung und Replay bleiben in `engine.js`. `node tests/bewegung.mjs` prüft die Bildauswahl und den Flug bei 30, 60 und 120 Bildern pro Sekunde.
 
-`view.js` lädt die zusätzlichen Bilder in `art/pose*.webp` je nach Mission nach. Bei aktivem Datensparmodus oder fehlenden Bildern bleiben die bisherigen Ansichten verfügbar. Die Bildreihenfolge in `werkzeug/posen.py` gehört zu `pilotFrame` und `guardFrame`. Die Tore haben je sechs Zwischenbilder pro Typ und Ausrichtung.
+`view.js` lädt die zusätzlichen Bilder in `art/pose*.webp` je nach Mission nach. Bei aktivem Datensparmodus oder fehlenden Bildern bleiben die bisherigen Ansichten verfügbar. Die Bildreihenfolge in `werkzeug/posen.py` gehört zu `pilotFrame` und `guardFrame`; ändert sie sich, braucht das Blatt eine neue Nummer (`drawnAgain` in `view.js`). Die Tore haben je sechs Zwischenbilder pro Typ und Ausrichtung.
 
 Für einen neuen Satz mit Blender (4.3 oder neuer) und Pillow einen frischen Ordner verwenden. Bei einem abgebrochenen Durchlauf überspringt `posen.py` vorhandene PNGs.
 

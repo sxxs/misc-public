@@ -25,7 +25,7 @@ for(const file of modules){
     'const '+ids.replace(/ as /g,':').replace(/^(\w+),\s*(?=\{)/,(_,d)=>d+'=modules["'+path+'"].default,')+'=modules["'+path+'"]'+(ids.includes('{')?'':'.default'))
     .replace(/^export default /gm,'const defaultExport=')
     .replace(/^export /gm,'')
-    .replace("'art/'+key+'.webp'",'assets[key]')
+    .replace(/'art\/'\+key\+'\.webp'\+\(.*?'\?v=2':''\)/,'assets[key]')
     .replace('src="art/hero0.webp"',()=>'src="'+images.hero0+'"')
     .replace("'art/hero1.webp'",'assets.hero1').replace("'art/vera.webp'",'assets.vera').replace("'art/vera2.webp'",'assets.vera2')
     .replace("'art/icon-512.png'",()=>"'"+data('art/icon-512.png')+"'")

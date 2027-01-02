@@ -7,7 +7,8 @@ const wrap=(n,count)=>(n%count+count)%count
 
 export function resting(p,two){
   return {x:p.x,y:p.y,turn:p.second?two?Math.PI/8:0:Math.PI*3/8,
-    flight:0,idle:0,stop:1,gap:0,left:0,pitch:0,bob:0,from:0,drop:0,blink:p.second?5.7:4.2,cycle:0,roll:0}
+    flight:0,idle:0,stop:1,gap:0,left:0,pitch:0,bob:0,from:0,drop:0,blink:p.second?5.7:4.2,cycle:0,roll:0,
+    scare:Infinity,calm:Infinity,hop:0,shiver:0}
 }
 
 // Measure travel, not key presses. A single order can span many tiles, change direction,
@@ -66,13 +67,26 @@ export function animate(pose,p,path,dt,alarm,still,tick){
   if(still)pose.roll=pose.pitch=pose.bob=pose.lid=pose.glance=0
 }
 
+// A guard has this very drone in its light. She starts at once, there may be only a few ticks left until she is caught: a leap of a
+// quarter of a second, a small one after it, then she trembles as long as she is seen. It goes on in the picture that stands after
+// she was caught. The light may come and go at its edge, so she only leaps again after she was out of it for a moment.
+export function startle(pose,dt,seen,still){
+  if(seen&&pose.calm>.5)pose.scare=0
+  pose.calm=seen?0:pose.calm+dt
+  pose.scare+=dt
+  const t=pose.scare
+  pose.hop=still?0:t<.26?18*Math.sin(Math.PI*t/.26):t<.42?5*Math.sin(Math.PI*(t-.26)/.16):0
+  pose.shiver=seen&&!still?(.02+.06*Math.exp(-5*t))*Math.sin(tau*12*t):0
+}
+
 // Sheet order in werkzeug/posen.py. Even headings use the existing full resolution stills.
 export function pilotFrame(angle,pitch,lid,listen=false,alert=false){
+  if(alert)return 57+wrap(Math.round(angle*16/tau),16) // from every side, also in the middle of a turn
   const n=wrap(Math.round(angle*32/tau),32)
   if(n%2)return Math.floor(n/2)
   const side=n<16?n/2:n/2-16
   if(Math.abs(side)<=3){
-    if(alert||listen)return 50+(side+3)*2+Number(alert)
+    if(listen)return 50+side+3
     if(lid)return 36+(side+3)*2+lid-1
   }
   if(n%8!==4||Math.abs(pitch)<1.5)return -1
