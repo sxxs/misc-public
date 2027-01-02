@@ -1164,9 +1164,9 @@ async function calls(){
       assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'fits');await page.keyboard.press('Escape');await page.waitForTimeout(300)
       await sign();await page.waitForFunction(c=>document.querySelector('#toast').textContent.includes(c),code)
     }
-    if(w===390){ // after a failure the same menu, and the telephone begins a new try
+    if(w===390){ // after a failure, as long as there is no hint, the briefing and in it the telephone begin a new try
       await game(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await page.waitForTimeout(900)
-      await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+      await page.tap('dialog [data-id=rebrief]');await until(s=>s.briefing,'the briefing after a failure');await page.tap('[data-id="dial-#"]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
     }
     if(w===1180){await page.keyboard.press('v');assert(await page.isVisible('dialog .calls'),'key V')}
     assert.deepEqual(errors,[]);await page.context().close()
