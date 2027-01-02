@@ -19,6 +19,8 @@
 // t2z that of t2 in the thirteenth mission, where the lure calls again and again.
 // t5m, t5n: with the big core. p17c, p19c: hints for whoever is stuck in the last part of a mission (`further` in app.js).
 // There the useful part comes first, then the very beginning of everything.
+// n1a to n7c: what she says when somebody tries again and again what cannot be done (`gripe` in app.js): cloak empty, already cloaked, in repair,
+// mislaid, no way, no socket, gate shut. They are no hints and must hold in every level.
 // gist: the lines that say what to do. Whoever skips a briefing hears those of them that were not heard yet over the radio (`gist` in app.js), at most ten seconds.
 // After a change of words run werkzeug/stimme.py: it renders the voice and writes
 // the beginning of each line (at, seconds) and the total length back into this file.
@@ -241,5 +243,26 @@ export default [
  {"id": "zp4a", "time": 4.22, "lines": [{"see": "N", "text": "Eine bleibt auf dem Zeichen stehen, die andere tippt. Sonst nimmt das Tor nichts an.", "at": 0.3}]},
  {"id": "zp4b", "time": 5.38, "lines": [{"see": ["F", 0], "text": "Wer drinnen ist, kommt oft nicht allein heraus. Den Schlüssel dafür steckt die andere. Die Kabel zeigen, wo.", "at": 0.3}]},
  {"id": "zp5a", "lines": [{"text": "Die Fassung unten links öffnet zwei Tore: eines für dich und eines für eine Wache.", "see": ["F", 2], "at": 0.3}], "time": 4.29},
- {"id": "zp5b", "lines": [{"text": "Nach rechts geht es nur, solange der Schlüssel dort steckt. Nach oben links nur, wenn er gezogen ist.", "see": ["F", 2], "at": 0.3}], "time": 4.74}
+ {"id": "zp5b", "lines": [{"text": "Nach rechts geht es nur, solange der Schlüssel dort steckt. Nach oben links nur, wenn er gezogen ist.", "see": ["F", 2], "at": 0.3}], "time": 4.74},
+ {"id": "n1a", "time": 3.28, "lines": [{"see": "S", "text": "Tarnung: leer. Ich sehe dich. Die Wachen auch.", "at": 0.3}]},
+ {"id": "n1b", "time": 2.64, "lines": [{"see": "S", "text": "Die Taste habe ich bemerkt. Die Tarnung nicht.", "at": 0.3}]},
+ {"id": "n1c", "time": 2.47, "lines": [{"see": "S", "text": "Leer bleibt leer. Auch beim zweiten Drücken.", "at": 0.3}]},
+ {"id": "n2a", "time": 2.97, "lines": [{"see": "S", "text": "Du bist schon unsichtbar. Noch unsichtbarer geht nicht.", "at": 0.3}]},
+ {"id": "n2b", "time": 2.17, "lines": [{"see": "S", "text": "Ich sehe dich nicht. Das ist richtig so.", "at": 0.3}]},
+ {"id": "n2c", "time": 1.99, "lines": [{"see": "S", "text": "Doppelt getarnt ist nicht vorgesehen.", "at": 0.3}]},
+ {"id": "n3a", "time": 2.83, "lines": [{"see": "S", "text": "In Reparatur. Die Dauer ist weiterhin unbekannt.", "at": 0.3}]},
+ {"id": "n3b", "time": 2.56, "lines": [{"see": "S", "text": "Drücken repariert nichts. Ich habe es versucht.", "at": 0.3}]},
+ {"id": "n3c", "time": 3.48, "lines": [{"see": "S", "text": "Ich notiere: Tarnung gewünscht. Tarnung nicht vorhanden.", "at": 0.3}]},
+ {"id": "n4a", "time": 4.01, "lines": [{"see": "S", "text": "Repariert und verlegt. Ich habe überall gesucht. Außer dort, wo sie ist.", "at": 0.3}]},
+ {"id": "n4b", "time": 2.02, "lines": [{"see": "S", "text": "Ich suche noch. Bitte nicht drängeln.", "at": 0.3}]},
+ {"id": "n4c", "time": 2.42, "lines": [{"see": "S", "text": "Sie war eben noch da. Eben war Dienstag.", "at": 0.3}]},
+ {"id": "n5a", "time": 2.4, "lines": [{"see": "S", "text": "Dort kommst du nicht hin. Ich habe nachgesehen.", "at": 0.3}]},
+ {"id": "n5b", "time": 2.15, "lines": [{"see": "S", "text": "Abgelehnt. Vom Raum selbst.", "at": 0.3}]},
+ {"id": "n5c", "time": 2.01, "lines": [{"see": "S", "text": "Kein Weg. Auch kein kleiner.", "at": 0.3}]},
+ {"id": "n6a", "time": 2.33, "lines": [{"see": "S", "text": "Hier ist keine Fassung. Ich bewahre meine.", "at": 0.3}]},
+ {"id": "n6b", "time": 2.8, "lines": [{"see": "S", "text": "Hier passt nichts hinein. Nicht einmal mit Gewalt.", "at": 0.3}]},
+ {"id": "n6c", "time": 2.1, "lines": [{"see": "S", "text": "Einstecken wohin? Das ist Boden.", "at": 0.3}]},
+ {"id": "n7a", "time": 2.36, "lines": [{"see": "S", "text": "Das Tor ist zu. Es meint das ernst.", "at": 0.3}]},
+ {"id": "n7b", "time": 2.13, "lines": [{"see": "S", "text": "Zu. Ich habe höflich gefragt.", "at": 0.3}]},
+ {"id": "n7c", "time": 2.19, "lines": [{"see": "S", "text": "Tore gehen nicht auf, weil man sie ansieht.", "at": 0.3}]}
 ]

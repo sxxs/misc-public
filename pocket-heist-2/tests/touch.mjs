@@ -1230,5 +1230,18 @@ async function keyring(){
   await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
   assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
 }
-await Promise.all([first,keyring,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
+// What cannot be done is tried again and again: from the third time on Vera has a word, then she is silent for a while, never the same twice.
+async function nags(){
+  const {page,errors,picture}=await open(390,844,0),wait=t=>page.waitForTimeout(t),radio=()=>page.evaluate(()=>document.querySelector('#toast .radio')?.textContent||'')
+  await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);await wait(300);await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+  await page.evaluate(()=>{const g=window.heist.game();g.guards.length=0;g.charge=0;g.cloak=0});await wait(300)
+  const press=async n=>{for(let i=0;i<n;i++){await page.keyboard.press(' ');await wait(120)}},still=()=>page.evaluate(()=>document.querySelector('#toast .radio')?.remove()),line=id=>briefings.find(b=>b.id===id).lines[0].text
+  await page.waitForFunction(()=>!document.querySelector('#toast .radio'),null,{timeout:60000});await page.evaluate(()=>window.heist.quiet())
+  await press(2);assert.equal(await radio(),'','twice: only the sign');await press(1);assert((await radio()).includes(line('n1b')),'nobody sees her here, so not the first line: '+await radio());await picture('absage-390')
+  await still();await press(5);assert.equal(await radio(),'','then not for a while');await wait(3500) // she has finished
+  await page.evaluate(()=>window.heist.quiet());await press(3);assert((await radio()).includes(line('n1c')),'another one');await wait(3500)
+  await still();await page.evaluate(()=>{window.heist.quiet();window.heist.game().cloak=1e4});await press(2);assert.equal(await radio(),'','something else counts anew')
+  await press(1);assert((await radio()).includes(line('n2a')));assert.deepEqual(errors,[]);await page.context().close();console.log('nags ok')
+}
+await Promise.all([first,keyring,nags,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

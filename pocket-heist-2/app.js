@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.60.0'
+const V='2.61.0'
 const elsewhere=onward()
 if(elsewhere){location.replace(elsewhere);await new Promise(()=>{})} // the old address after the move, nothing begins here any more
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -79,14 +79,28 @@ function toast(s,ms=Math.max(2900,1200+s.length*48),line='hint'){ // a long one 
 }
 // Something cannot be done now. That is never swallowed: a word why, a sound, and a mark on the button and on the drone, where one looks.
 let refused=0
-function refuse(s,id,tone='nein'){
+function refuse(s,id,kind){
   toast(s);$('#toast .hint').classList.add('no')
-  if(time-refused>.25)sound(tone,{volume:.7})
+  if(time-refused>.25)sound('nein',{volume:.7})
   refused=time
-  shake($('main [data-id='+id+']'))
+  gripe(kind)
+  shake($('main [data-id="'+id+'"]'))
   if(mode!=='play')return
   const [x,y]=view.screen(g.player)
   denied.style.left=x+'px';denied.style.top=y+'px';shake(denied)
+}
+// Whoever tries the same again and again hears Vera about it, on top of the sign and the sound that come at once. Seldom, or it gets
+// on everybody's nerves: from the third time on, then not for a while, never while something else is going on, never the same line twice running.
+const GRIPES={empty:'n1',cloaked:'n2',broken:'n3',mislaid:'n4',way:'n5',socket:'n6',gate:'n7'},PAUSE=45,uttered={}
+let tries=0,stubborn='',griped=-PAUSE,nagged=0
+function gripe(kind){
+  tries=kind&&kind===stubborn&&time-nagged<8?tries+1:1;stubborn=kind;nagged=time
+  if(!kind||tries<2||!speaks()||time-griped<PAUSE)return
+  // "The guards see you too" needs one that is awake.
+  const all=[...'abc'].map(c=>GRIPES[kind]+c).filter(id=>id!=='n1a'||g.guards.some(b=>!b.asleep)),id=all[(all.indexOf(uttered[kind])+1)%all.length]
+  fetchVoice(id) // there when it is needed
+  if(tries<3||time<talk||speaking()||gist.length||g.alarm||g.result||g.pinPrompt||hold||glory||between||briefing||movie||waiting()==='zeichen')return
+  uttered[kind]=id;griped=time;radio(id)
 }
 function shake(box){if(box){box.classList.remove('no');void box.offsetWidth;box.classList.add('no')}} // from the beginning every time
 // The keys stand on the buttons for whoever used a key or a mouse last, not for a kind of device: a tablet with a keyboard is both.
@@ -285,7 +299,7 @@ function beckon(dt){
   if(f){finger.style.transform='translate('+f.x.toFixed(1)+'px,'+(f.y-50*view.scale).toFixed(1)+'px)';finger.classList.toggle('down',f.down)}
 }
 function use(k){
-  if(action(g,'use',k)===false){refuse('Kein freier Weg');return}
+  if(action(g,'use',k)===false){refuse('Kein freier Weg','','way');return}
   ride()
 }
 function swap(){
@@ -1208,11 +1222,12 @@ function move(x,y){
   else if(at(level,x,y)==='D'){
     const tie=g.ties?.has(y*32+x),all=tie?1:shared(g).length,left=shared(g).filter(o=>!g.switches.has(o.y*32+o.x)).length
     toast('Verriegelt. '+(tie?'Diese Tür hat einen eigenen Schalter.':all===1?'Der blaue Schalter öffnet dieses Tor.':left===all?(all===2?'Erst beide':'Erst alle '+all)+' blauen Schalter öffnen dieses Tor.':'Noch '+left+(left===1?' blauer Schalter fehlt.':' blaue Schalter fehlen.')))
-    view.locked=time+6;sound('klemmt')
+    view.locked=time+6;sound('klemmt');gripe('gate')
   }
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
-  else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
-  else refuse(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg')
+  else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt');gripe('gate')}
+  else if(g.empty&&!g.awake)refuse('Kein freier Weg. Im Gang hängt etwas.')
+  else refuse('Kein freier Weg','','way')
 }
 const newer=()=>probe()>=0||bonus()>=0||number(level)>12 // trial levels, and the missions that were tried out as such
 const whole=()=>newer()&&view.base>.33 // a small one of them is seen whole all the time
@@ -1246,7 +1261,7 @@ const input=gestures(canvas,{
     if(view.badge&&Math.hypot(x-view.badge[0],y-view.badge[1])<36)return swap() // her face at the edge of the picture
     const q=view.target(x,y)
     if(at(level,q.x,q.y)!==' ')move(q.x,q.y)
-    else refuse('Kein freier Weg')
+    else refuse('Kein freier Weg','','way')
   },
   drag(x,y,p){
     if(briefing)return false
@@ -1373,7 +1388,7 @@ window.addEventListener('keydown',e=>{
   if(k==='v'&&mode==='play'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();speaks()?dial():refuse('Vera ist hier nicht zu erreichen.','brief')}
   if((k==='tab'||k==='q')&&mode==='play'&&paired()){e.preventDefault();g.other?swap():refuse('Hier fliegst du allein.','swap')} // before she was met nothing gives the other drone away
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
-  else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey)refuse(!sockets()?'Hier gibt es nichts einzustecken.':g.path.length?'Erst anhalten, dann einstecken.':'Hier ist keine Fassung.','use')
+  else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey)refuse(!sockets()?'Hier gibt es nichts einzustecken.':g.path.length?'Erst anhalten, dann einstecken.':'Hier ist keine Fassung.','use',g.path.length?'':'socket')
   if(k===' '&&mode!=='play'&&e.target.closest('button'))return
   if(k===' '||k in KEYS&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault()
@@ -1386,11 +1401,11 @@ window.addEventListener('keydown',e=>{
 })
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
-  else if(g.cloak)refuse('Du bist schon getarnt.','cloak')
-  else if(level.cloak===false||g.cape&&!g.cape.found)refuse(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.','cloak')
+  else if(g.cloak)refuse('Du bist schon getarnt.','cloak',g.cape?'':'cloaked') // where rime shows the outline nobody is invisible
+  else if(level.cloak===false||g.cape&&!g.cape.found)refuse(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.','cloak',mislaid()?'mislaid':'broken')
   else{
     refuse(g.cape?'Tarnung leer. Wo es warm ist, lädt sie wieder auf.':'Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
-      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'),'cloak')
+      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'),'cloak',g.cape?'':'empty')
   }
 }
 // A quick swipe is one field. Only a finger that stays, or rests, flies on.
@@ -1673,7 +1688,7 @@ if(window.heist)window.heist.game=()=>g
 if(window.heist){window.heist.view=view;window.heist.names=sprites}
 if(window.heist)window.heist.loading=()=>({...lineStatus(),here:view.here,reels:reelStatus()})
 if(window.heist)window.heist.act=(...a)=>action(g,...a)
-if(window.heist){window.heist.stuck=()=>stuck;window.heist.quiet=()=>{talk=0}}
+if(window.heist){window.heist.stuck=()=>stuck;window.heist.quiet=()=>{talk=0;griped=-PAUSE}}
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   if(goal(level)){g.bolt=true;g.result='win';finish();return}
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)
