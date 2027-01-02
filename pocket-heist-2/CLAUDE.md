@@ -35,8 +35,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 
 **What Einheit Eins will not become:**
 - No daily rewards, streaks or currencies
-- No visible help that nobody asked for
-- No difficulty by time pressure
+- No unasked help that visibly makes the game easier. Gestures that show the controls are fine (the hands in missions 1 and 3)
+- Harder means more to think about, not less time. Single tasks may run on time (the levers in mission 17)
 - No ready-made engine: replays depend on the own simulation
 
 **Where a new rule goes:** into the file of its topic, in one bullet; here only what would be broken from another topic. This file stays under 80 lines.

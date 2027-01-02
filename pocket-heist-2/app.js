@@ -271,6 +271,8 @@ function here(){ // the socket the drone stands on, or -1
 }
 // Key E a moment too early, on the last field before the socket: it counts for that socket, just as a tap on it does.
 function coming(){const q=g.path.at(-1);return q&&'FVMUK'.includes(at(level,q.x,q.y))?q.y*32+q.x:-1}
+// E pressed again out of impatience must not take out at once what has just gone in by itself: for half a second it does nothing there.
+const eager={g:null,until:0}
 // The small cores are collected by flying over them, the big one is not. Whoever hovers over it for the first time sees a hand that taps it.
 let grasped=false,over=0
 // The very first flight: the same hand taps the first core until she flies. Who cannot read yet has nothing else that tells how.
@@ -1374,8 +1376,8 @@ window.addEventListener('keydown',e=>{
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
   if(k==='v'&&mode==='play'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();speaks()?dial():refuse('Vera ist hier nicht zu erreichen.','brief')}
   if((k==='tab'||k==='q')&&mode==='play'&&paired()){e.preventDefault();g.other?swap():refuse('Hier fliegst du allein.','swap')} // before she was met nothing gives the other drone away
-  if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
-  else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&coming()>=0){const k=coming();fingers.clear();use(k)}
+  if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();if(eager.g!==g||g.tick>=eager.until){eager.g=null;use(here())}}
+  else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&coming()>=0){const k=coming();fingers.clear();eager.g=g;eager.until=0;use(k)}
   else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey)refuse(!sockets()?'Hier gibt es nichts einzustecken.':g.path.length?'Erst anhalten, dann einstecken.':'Hier ist keine Fassung.','use')
   if(k===' '&&mode!=='play'&&e.target.closest('button'))return
   if(k===' '||k in KEYS&&!e.ctrlKey&&!e.metaKey){
@@ -1454,6 +1456,7 @@ function update(){
   surroundings()
   for(const event of g.events){
     report(event)
+    if((event==='plug'||event==='pull')&&eager.g===g&&!eager.until)eager.until=g.tick+30
     if(event==='drain'&&!r)store('ruecken',true)
     if(event==='note'&&!r&&empty()){g.blank=true;radio('k1',g.objects.find(o=>o.t==='N'))}
     else if(event==='note')toast(ciphers())
