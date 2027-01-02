@@ -2,20 +2,28 @@
 const tau=2*Math.PI
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+const GAP=.05,DIP=.08 // seconds: no order yet between two fields; from flying to leaning back
 const wrap=(n,count)=>(n%count+count)%count
 
 export function resting(p,two){
   return {x:p.x,y:p.y,turn:p.second?two?Math.PI/8:0:Math.PI*3/8,
-    flight:0,idle:0,stop:1,blink:p.second?5.7:4.2,cycle:0,roll:0}
+    flight:0,idle:0,stop:1,gap:0,left:0,pitch:0,bob:0,from:0,drop:0,blink:p.second?5.7:4.2,cycle:0,roll:0}
 }
 
 // Measure travel, not key presses. A single order can span many tiles, change direction,
 // or wait behind a guard. A bend isn't a stop. The second drone settles more slowly.
+// A held finger or key orders one field after the other, and so does its replay: every field looks like the last one, and for a
+// moment there is no order at all. Only a longer order says where she will stop. All others brake when she has stopped.
 export function animate(pose,p,path,dt,alarm,still,tick){
   const dx=p.x-pose.x,dy=p.y-pose.y,next=path[0],distance=Math.hypot(dx,dy)
   pose.x=p.x;pose.y=p.y
   if(next||distance>.004)pose.want=next?Math.atan2(next.y-p.y,next.x-p.x):Math.atan2(dy,dx)
-  const moving=distance>.004&&distance<1.1||pose.tick===tick&&pose.flight>0
+  const same=pose.tick===tick,left=path.length
+  if(left!==pose.left?left!==pose.left-1:next!==pose.next)pose.planned=left>2
+  pose.left=left;pose.next=next
+  const flies=distance>.004&&distance<1.1
+  pose.gap=flies?0:pose.gap+dt
+  const moving=flies||pose.flight>0&&(same||!pose.planned&&pose.gap<GAP)
   pose.tick=tick
   const tempo=p.second?.84:1
   if(dt>0){
@@ -25,6 +33,7 @@ export function animate(pose,p,path,dt,alarm,still,tick){
     }else if(pose.flight){
       pose.stop=0
       pose.flight=0
+      pose.from=pose.pitch;pose.drop=pose.bob
     }else pose.stop+=dt*tempo
     if(moving||alarm||next||still){
       pose.idle=0
@@ -49,11 +58,11 @@ export function animate(pose,p,path,dt,alarm,still,tick){
   const bank=pose.flight?Math.sin(turn)*.085:0
   pose.roll+=(bank-pose.roll)*(1-Math.exp(-dt*16))
   if(Math.abs(pose.roll)<.0001)pose.roll=0
-  const t=pose.flight,s=pose.stop
-  const brake=!next?1:path.length===1?smooth(1-Math.hypot(next.x-p.x,next.y-p.y)/.47):0
+  const t=pose.flight,s=pose.stop,dip=pose.from<-5?0:DIP
+  const brake=!pose.planned?0:!next?1:left===1?smooth(1-Math.hypot(next.x-p.x,next.y-p.y)/.47):0
   pose.pitch=t?((8-4*smooth((t-.1)/.18))*smooth(t/.1)*(1-brake)-6*brake)
-    :s>=.30?0:-6*(1-smooth(s/.14))+2.6*Math.sin(Math.PI*clamp((s-.12)/.18))
-  pose.bob=t?3*Math.sin(Math.PI*clamp(t/.2))-4*brake:s>=.5?0:-4*Math.cos(21*s)*Math.exp(-10*s)
+    :s>=.30+dip?0:s<dip?pose.from+(-6-pose.from)*smooth(s/dip):-6*(1-smooth((s-dip)/.14))+2.6*Math.sin(Math.PI*clamp((s-dip-.12)/.18))
+  pose.bob=t?3*Math.sin(Math.PI*clamp(t/.2))-4*brake:s>=.5?0:pose.drop+(-4*Math.cos(21*s)*Math.exp(-10*s)-pose.drop)*smooth(s/DIP)
   if(still)pose.roll=pose.pitch=pose.bob=pose.lid=pose.glance=0
 }
 
