@@ -754,7 +754,8 @@ const powered=(g,k)=>g.plugged.has(g.cables.get(k))||!!g.more?.get(k)?.some(s=>g
 // wall. Without it they fly back to their posts.
 // 17: a cloak that lay about (`C`). In the cold rime settles on whoever wears it and the guards see the outline; only in the warmth of the big core,
 // while somebody else carries it, she stays unseen. There the cloak fills again too.
-export const RULES=17
+// 18: whoever waits while the other one flies does not go on into a wall or a closed number gate (`swap`).
+export const RULES=18
 // By how wary they are (never, once, more often): ticks of alarm until the thief is caught, length of the cloak.
 export const WARY={limit:[40,24,16],cloak:[144,72,72],from:10,look:180}
 const by=(list,g,n=g.wary)=>list[Math.max(0,Math.min(n,list.length-1))]
@@ -1267,7 +1268,8 @@ export function action(g,x,y){
     if(!g.path.length)feed(g)
   }else if(x==='swap'){ // the other drone is flown now, this one still reaches the next field and waits there
     if(!g.other)return
-    const p=g.player,path=g.path
+    if(g.pinPrompt&&g.rules>17)return
+    const p=g.player,path=g.rules>17&&g.path.length&&solid(g,g.path[0].x,g.path[0].y)&&at(g.level,g.path[0].x,g.path[0].y)!=='G'?[]:g.path // a tap on the number gate and a change in the same picture led through it
     g.path=g.other.path;g.player=g.other.drone
     const keys=g.keys
     if(g.two)g.keys=g.other.keys // what one carries the other does not have

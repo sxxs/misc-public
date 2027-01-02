@@ -197,13 +197,13 @@ export function film(id,{sound,known,done,follow=()=>false}){
   const picture=box.firstChild,text=box.querySelector('p'),sign=box.querySelector('.loading'),skip=box.querySelector('button'),disturb=interference(box.querySelector('canvas'))
   picture.prepend(v);document.body.append(box)
   let begun=performance.now()
-  let over=false,told=false,alive=begun,seen=0,muted=!sound,waits=false,unsure=false,eased=false,amount=0,still=begun
+  let over=false,told=false,alive=begun,seen=0,muted=!sound,waits=false,unsure=false,held=false,eased=false,amount=0,still=begun
   function close(){
     if(over)return false
     over=true;video=null;clearInterval(guard);calm(null);drop(id)
     window.removeEventListener('keydown',key,true)
     document.removeEventListener('visibilitychange',visible)
-    v.onended=v.onerror=null;v.pause()
+    v.onended=v.onerror=v.onpause=v.onplay=null;v.pause()
     box.classList.add('over')
     setTimeout(()=>{
       box.remove()
@@ -227,7 +227,8 @@ export function film(id,{sound,known,done,follow=()=>false}){
     e.stopPropagation() // the game behind it hears nothing
     if(!['Escape',' ','Enter'].includes(e.key))return
     e.preventDefault()
-    if(!e.repeat)leave()
+    if(e.repeat)return
+    if(held&&e.key!=='Escape')start();else leave()
   }
   function visible(){
     alive=still=performance.now()
@@ -255,8 +256,13 @@ export function film(id,{sound,known,done,follow=()=>false}){
       else end()
     })
   }
+  // Headphones, a call or a key of the keyboard can stop it. Then it waits for a tap instead of passing for broken.
+  v.onpause=()=>{held=!over&&!card&&!waits&&!v.ended&&!document.hidden&&v.currentTime>0;box.classList.toggle('held',held)}
+  v.onplay=()=>{held=false;box.classList.remove('held')} // the first start must not put off the sign that it is being loaded
+  box.onclick=()=>{if(held)start()}
   function step(now){
     if(over)return
+    if(held)alive=still=performance.now()
     if(card){
       alive=performance.now()
       if(alive-begun>CARD*1000){card='';begun=alive;box.classList.remove('carded');box.querySelector('h2').remove();skip.focus({preventScroll:true});start()}
@@ -270,9 +276,9 @@ export function film(id,{sound,known,done,follow=()=>false}){
     if(got!==amount){amount=got;alive=clock}
     calm(waits?0:v.src.startsWith('blob:')||v.duration&&got>v.duration-.5?null:got-v.currentTime<(eased?3:8)?0:1);eased=got-v.currentTime>=(eased?3:8)
     if(card||document.hidden||v.currentTime!==seen)still=clock
-    const late=clock-still>LATE
+    const late=held||clock-still>LATE
     if(sign.hidden===late)sign.hidden=!late
-    if(late){const word='Film wird geladen'+(waits&&r?.part?' · '+Math.round(r.part*100)+' %':'');if(sign.lastChild.textContent!==word)sign.lastChild.textContent=word}
+    if(late){const word=held?'Angehalten. Tippe auf das Bild, dann geht es weiter.':'Film wird geladen'+(waits&&r?.part?' · '+Math.round(r.part*100)+' %':'');if(sign.lastChild.textContent!==word)sign.lastChild.textContent=word}
     if(v.currentTime!==seen){
       seen=v.currentTime;alive=clock
       if(seen>KNOWN&&!told){told=true;known(false,id)}

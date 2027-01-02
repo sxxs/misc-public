@@ -23,6 +23,24 @@ async function open({width=1280,height=720,won=0,touch=false,init,route,query='?
 }
 const shown=page=>page.evaluate(()=>document.querySelector('dialog').open&&document.querySelector('dialog h2').textContent)
 const tests={
+  async move(){ // the old address leads to the new one and the save comes along, with everything else answered from here
+    const {pathname:here,origin}=new URL(address)
+    const t=await open({won:0,query:'?test',route:async c=>{
+      for(const host of ['https://sxxs.github.io/','https://nurnochdreikerne.de/'])await c.route(host+'**',async r=>{
+        const u=new URL(r.request().url()),path=u.host==='sxxs.github.io'?u.pathname.replace('/misc-public/pocket-heist-2/',here):here+u.pathname.slice(1)
+        if(u.pathname==='/flug')return r.fulfill({status:204})
+        const a=await c.request.get(origin+path),body=await a.body()
+        return r.fulfill({status:a.status(),contentType:a.headers()['content-type'],body:u.host==='sxxs.github.io'&&/stand\.js$/.test(path)?body.toString().replace('const MOVED=false','const MOVED=true'):body})
+      })
+    }}),{page}=t;await t.ready()
+    await page.route('https://sxxs.github.io/misc-public/pocket-heist-2/leer',r=>r.fulfill({contentType:'text/html',body:''}))
+    await page.goto('https://sxxs.github.io/misc-public/pocket-heist-2/leer');await page.evaluate(()=>{for(let i=0;i<5;i++)localStorage.setItem('heist2.won'+i,'true')})
+    await page.goto('https://sxxs.github.io/misc-public/pocket-heist-2/?test');await page.waitForURL(u=>u.host==='nurnochdreikerne.de');await page.waitForSelector('dialog[open] [data-id=take]',{timeout:30000})
+    assert.match(await page.textContent('dialog'),/Weiter bei Mission 6/);await page.waitForTimeout(600);await t.picture('umzug');await page.click('dialog [data-id=take]')
+    await page.waitForFunction(()=>localStorage.getItem('heist2.won4')==='true')
+    await page.goto('https://sxxs.github.io/misc-public/pocket-heist-2/?test');await page.waitForURL(u=>u.host==='nurnochdreikerne.de');await t.ready();assert.equal(await shown(page),false,'asked only once')
+    assert.deepEqual(t.errors,[]);await t.close()
+  },
   async escape(){ // pauses and goes on, and never closes what wants an answer
     const t=await open({won:1}),{page}=t;await t.ready();await t.fly(0)
     await page.keyboard.press('Escape');await page.waitForTimeout(300);assert.equal(await shown(page),'Pause')

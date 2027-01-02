@@ -43,6 +43,14 @@ const tests={
     await t.gone();await t.card();await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing);assert(!await page.$('#film'))
     assert.equal(await seen(),'true');assert.deepEqual(t.errors,[])
   },
+  async held(){ // stopped from outside, by headphones or a call: it waits for a tap and does not pass for broken
+    const t=await open(),{page}=t
+    await page.tap('[data-id=start]');await t.running();await t.video(v=>v.pause());await page.waitForFunction(()=>/Angehalten/.test(document.querySelector('#film .loading:not([hidden])')?.textContent))
+    await page.waitForTimeout(4000);assert(await page.$('#film'),'still there');await t.picture('angehalten');const at=await t.video(v=>v.currentTime)
+    await page.touchscreen.tap(400,300);await page.waitForFunction(a=>document.querySelector('#film video').currentTime>a+.3,at);assert(!await page.$('#film .loading:not([hidden])'))
+    await t.video(v=>v.pause());await page.waitForSelector('#film.held');await page.keyboard.press('Space');await page.waitForFunction(a=>document.querySelector('#film video').currentTime>a+.8,at);assert(await page.$('#film'))
+    await t.video(v=>v.pause());await page.waitForSelector('#film.held');await page.tap('#film button');await t.gone();assert.deepEqual(t.errors,[])
+  },
   async roof(){ // the small scene after mission 3
     const t=await open({store:{film:true,suche:true,won0:true,won1:true}}),{page}=t
     await page.tap('[data-id=missions]');await t.menu();assert(!await page.$('dialog [data-id=see-dach]'),'not announced')
@@ -232,7 +240,7 @@ const tests={
   async broken(){ // the line fails in the middle: go on, but the story comes back next time
     const t=await open(),{page}=t,seen=()=>page.evaluate(()=>localStorage.getItem('heist2.film'))
     await page.tap('[data-id=start]');await t.running()
-    await t.video(v=>v.pause()) // as good as no data
+    await t.video(v=>{v.playbackRate=0}) // as good as no data
     await page.waitForFunction(()=>window.heist().briefing,null,{timeout:9000});await t.gone()
     assert.equal(await seen(),null)
     await t.enter();await page.tap('[data-id=start]');await t.running()

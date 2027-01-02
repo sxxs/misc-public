@@ -2,9 +2,11 @@
 // codes made with bad intentions, and that no single change in the editor makes a level that only says "Ungültiges Level."
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
-import {create,action,missions,harder,validate,isGuard} from '../engine.js'
+import {create,action,step,at,missions,harder,validate,isGuard} from '../engine.js'
 import {Editor} from '../editor.js'
 import {unpack} from '../save.js'
+import {onward,standing} from '../stand.js'
+import {store} from '../share.js'
 import proben from '../proben.js'
 import zugabe from '../zugabe.js'
 const root=new URL('../',import.meta.url),text=f=>readFileSync(new URL(f,root),'utf8'),app=text('app.js'),page=text('index.html')
@@ -36,6 +38,23 @@ assert.equal(app.match(/^const idea=\[(.*)\]$/m)[1].split("','").length,missions
   action(a,'rest',0);a.log.push(...late);assert.deepEqual(a.log.map(m=>m[1]),['rest','past'])
   for(const m of a.log)action(b,m[1],m[2]);assert(b.guards[0].asleep,'it sleeps in the replay too')
   assert.match(app,/\^\(pin\|past\)\$/)
+}
+{ // nobody gets through a closed number gate by changing to the other drone in the same picture, but old replays still do
+  const l=missions[13],[x,y]=l.rows.flatMap((r,y)=>[...r].flatMap((t,x)=>t==='P'?[[x,y]]:[]))[0]
+  const through=(rules,late)=>{
+    const g=create(l,rules),[ex,ey]=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).find(([a,b])=>at(l,a,b)==='.');g.guards=[]
+    Object.assign(g.player,{x:ex,y:ey});action(g,x,y);if(late)step(g);assert.equal(!!g.pinPrompt,late);action(g,'swap');if(g.pinPrompt)action(g,'pin','');for(let i=0;i<60;i++)step(g)
+    return [g.player,g.other.drone].some(d=>d.x===x&&d.y===y)
+  }
+  assert(through(17,false));assert(!through(18,false));assert(!through(18,true))
+}
+{ // the move to the own domain: off until it is decided, then the save goes along and a link to something goes first
+  const old={hostname:'sxxs.github.io',search:'',hash:''},home='https://nurnochdreikerne.de/',friend='#'+(store('won0',true),store('won1',true),standing())
+  assert.equal(onward(old),undefined);assert.equal(onward({...old,hostname:'nurnochdreikerne.de'},true),undefined)
+  store('won1',false);const mine='#'+standing()
+  assert.equal(onward(old,true),home+mine);assert.equal(onward({...old,hash:mine},true),home+mine);assert.equal(onward({...old,hash:friend},true),home+friend)
+  assert.equal(onward({...old,hash:'#PH2-abc'},true),home+'#PH2-abc');assert.equal(onward({...old,search:'?probe=3',hash:'#STAND-???'},true),home+'?probe=3'+mine)
+  store('won0',false);assert.equal(onward(old,true),home)
 }
 let n=0
 for(const l of [...missions,...Object.values(harder),...proben.map(p=>p.level),...zugabe.map(z=>z.level)]){

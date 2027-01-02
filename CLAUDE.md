@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.56.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.58.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.56.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.58.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -254,6 +254,8 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - The level overview (`werkzeug/uebersicht/`, asked for: nobody could keep in mind any more what happens in which level) is an internal page, never published from this repository. Whoever adds or changes a level, or decoration in `wayside`/`props`, reads and corrects its words in `texte.mjs` and stamps them in the same pull request (`tests/uebersicht.mjs` fails otherwise, also on GitHub), and after the merge builds the page and publishes it again: `werkzeug/uebersicht/LIESMICH.md`. It is also the quickest way to look up how a level is solved
 
 - Robust by rule (review before the public beta, 2.56.0): a moment or film whose file does not come is tried once per visit, then the game goes on (`vain`, `offered` in `app.js`); `frame` asks for the next picture first, so one error never ends the loop; what cannot be kept lives in memory until the page is closed (`share.js`); a file that is missing at the start or a browser that is too old is said on the first picture (script in the head of `index.html`). Syntax that an older Safari cannot even read (lookbehind) is not used
+- A film stopped from outside (headphones, a call) waits for a tap (`held` in `film.js`), it does not pass for broken
+- The move to the own domain is prepared and switched off: `MOVED` in `stand.js`. Then the old address leads to the new one and takes the save along; what has to be done first stands in `werkzeug/server/SPIELVERLAEUFE.md`
 - Her voices are kept with one channel and only the last 24 (`VOICES` in `audio.js`): decoded sound used to grow with every mission until an iPhone may end the page. The bank names them `vera/…`. A voice rendered again under its old name: raise `?v=` in `where`
 - The tools for the empty guard and the other drone come into the editor after mission 11, or with a level that has them (`known` in `editor.js`): they gave the surprise away. What an edit leaves without its other half is cleaned up by `plain`
 - In the texts about the flights nobody says "anonym": the privacy page says that one could guess. Whoever comes by a link sees the notice on the start of the first mission (`greeted`)

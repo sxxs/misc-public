@@ -543,7 +543,7 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
 #load i,.loading i{display:block;width:200px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent) 0/50% 100% no-repeat #b2d8fa22;animation:seek 1.3s ease-in-out infinite alternate}
 .absent :is(#world,#air){visibility:hidden}
 .loading,#film>.loading{position:absolute;aspect-ratio:auto;width:max-content;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:12px;color:#dbe8f0;font-weight:600;text-shadow:0 1px 6px #000;pointer-events:none}
-#moment .loading{display:none}#moment.loads .loading{display:grid}#film.carded .loading{display:none}
+#moment .loading{display:none}#moment.loads .loading{display:grid}#film.carded .loading{display:none}#film.held .loading i{display:none}
 #netz{position:fixed;left:0;bottom:0;z-index:99;padding:2px 8px;background:#000b;color:#cfe;font:600 11px/1.4 ui-monospace,monospace;white-space:pre;pointer-events:none}
 
 /* Between phone and desk the bar at the bottom is too narrow for everything. */

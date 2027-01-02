@@ -39,7 +39,7 @@ Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hu
 
 Isometrisches Schleichspiel auf einer Raumstation: Vera braucht nur noch drei Kerne, und eine kleine Drohne soll sie holen. Zwanzig Missionen, Filme dazwischen und ein Editor für eigene Level, die man als Link verschickt.
 
-**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.56.0
+**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.58.0
 
 ### [Pocket Heist](pocket-heist/)
 

@@ -84,5 +84,6 @@ Das Skript fliegt jeden Verlauf mit den Regeln des Spiels nach. Was sich nicht n
 
 - Neue Fassung von `flug.py`: erst `tests/flug.mjs`, dann das Playbook, erst mit `--check --diff`.
 - Nach dem Umzug des Spiels: `place` in `auswerten.mjs` auf `https://nurnochdreikerne.de/#` stellen. In `datenschutz.html` gilt dort der Abschnitt „Hosting“ aus `sxxs/einheit-eins`, „Spielverläufe in der Betaversion“ kommt von hier dazu.
+- Spielstände beim Umzug: `localStorage` gehört zur Adresse und zieht nicht von selbst mit. Erst muss `https://nurnochdreikerne.de/` Version 2.58.0 oder neuer ausliefern, dann in `stand.js` `MOVED=true` setzen und auf `main` bringen. Ab da leitet die alte Adresse weiter und gibt den Spielstand hinter dem `#` mit, das Spiel fragt am neuen Ort „Weiterspielen?“. Links auf Level und Replays gehen weiterhin. Nicht mit kommen Einstellungen, eigene Entwürfe im Editor und gehörte Tipps. Wer das Spiel auf dem Startbildschirm hat, legt es von der neuen Adresse aus neu an.
 - Anhalten: in `flug.js` `WHERE=''`, dann sendet das Spiel nichts mehr und kündigt nichts mehr an. Danach `systemctl disable --now einheit-eins`.
 - Am Ende der Betaversion: anhalten, `rm -r /var/lib/einheit-eins`, die Zeile `ProxyPass /flug` entfernen, den Abschnitt in `datenschutz.html` streichen.

@@ -1,9 +1,20 @@
 // What keeps the progress alive outside of localStorage, which Safari empties after seven days of use without this site:
 // the browser is asked to keep it, the address carries it, and now and then there is a card with it for the photos.
-import {pack,unpack,kept} from './save.js'
+import {pack,unpack,kept,isSave} from './save.js'
 import {read} from './share.js'
 import {sketch,png} from './karte.js'
 export const standing=()=>pack(k=>read(k,false)===true)
+// The move to the own domain. From then on the old address leads there and takes the save along behind the # (no server sees that part),
+// where the game asks as with any save in the address. Nothing is deleted here. A link to a level, a replay or to more than is kept here
+// goes first: the own save stays where it is and comes along the next time. Set MOVED only when the domain serves this version or a newer one.
+const MOVED=false,OLD='sxxs.github.io',HOME='https://nurnochdreikerne.de/'
+export function onward({hostname,search,hash}=location,moved=MOVED){
+  if(!moved||hostname!==OLD)return
+  let link=hash
+  if(isSave(hash))try{if(unpack(hash).every(k=>read(k,false)===true))link=''}catch{link=''}
+  const code=link?'':standing()
+  return HOME+search+(link||code&&'#'+code)
+}
 const won=has=>Array.from({length:24},(_,i)=>i).filter(i=>has('won'+i)),here=()=>won(k=>read(k,false)===true)
 const set=hash=>{try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}} // Safari refuses after a hundred in half a minute
 // The save stands in the address, so that a reload, a bookmark and an open tab still have it. Not in trial levels and not in
