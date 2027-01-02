@@ -552,34 +552,65 @@ function puddles(g,{left,top,w,h},list,lights){
   c=main
   c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
 }
-function vision(g,p,hold){ // hold: this one has just caught somebody
-  const [u,v]=eyeline(p)
+// The light of a guard is an old work lamp (chosen from drafts): it lies on the floor, so that joints, grates and rivets stand out of the
+// red, glows in the middle, and dust shows in the air. Everybody sees it, also who does not see red: it is much brighter than the floor
+// around it. What lies on the floor inside the outline is exactly what the guard sees (`ray`, `spread`).
+const specks=(()=>{const r=random(7);return Array.from({length:600},()=>({x:r()*12,y:r()*12,z:r()*46,r:.5+1.3*r()**3,turn:r()*tau,v:.3+r()}))})()
+function shades(x,y,r,...stops){const f=c.createRadialGradient(x,y,0,x,y,r);for(const [k,color] of stops)f.addColorStop(k,color);return f}
+function beam(g,p){
   p=napping(g,p)
   const last=p.asleep?1-(g.tick-p.asleep)/20:1 // the cone dies away with the red light
-  if(last<=0)return
-  if(tied(g,p))return gaze(g,p)
+  if(last<=0||tied(g,p))return
   const pts=[],[x,y]=iso(p.cx,p.cy)
   for(let i=-32;i<=32;i++){
     const a=p.angle+i*spread/32,d=ray(g,p,a)
     pts.push(iso(p.cx+cos(a)*d,p.cy+sin(a)*d))
   }
-  const shade=c.createRadialGradient(x,y,0,x,y,265)
-  shade.addColorStop(0,'#ff291896');shade.addColorStop(.62,'#f91c2150');shade.addColorStop(1,'#fd202030')
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=last
-  path([[x,y],...pts]);fill(shade);stroke('#ff402850',1.2)
-  line(pts,'#ff392a88',1.5)
-  if(g.wary>0)for(const w of [6,2])line(pts,w>2?'#ff5a2c40':'#ffb08ae0',w*(1+.25*Math.sin(g.tick/9))) // they know somebody is here: a hard bright edge
-  const beam=c.createLinearGradient(x,v,x,y+55)
-  beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
-  path([[u,v],...pts]);fill(beam)
+  return {p,last,x,y,pts,area:[[x,y],...pts]}
+}
+// First the floor. Switches, lures and live floor come after it: they shine by themselves and have to be read in the light too.
+function onFloor({p,last,x,y,area}){
+  const far=p.range*85,us=area.map(q=>q[0]-x),vs=area.map(q=>(q[1]-y)*2),l=Math.min(...us),o=Math.min(...vs),box=[l,o,Math.max(...us)-l,Math.max(...vs)-o] // no larger than needed, blending is expensive
+  const wash=(how,a,...stops)=>{c.save();c.globalCompositeOperation=how;c.globalAlpha=a*last;c.translate(x,y);c.scale(1,.5);c.fillStyle=shades(0,0,far,...stops);c.fillRect(...box);c.restore()}
+  const pool=(size,color,a)=>{ // the middle of the beam, lying on the floor
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a*last;c.translate(...iso(p.cx+cos(p.angle)*p.range*.5,p.cy+sin(p.angle)*p.range*.5))
+    c.transform(60,30,-60,30,0,0);c.rotate(p.angle);c.scale(p.range*.56*size,.85*size);c.fillStyle=shades(0,0,1,[0,color],[.55,color+'70'],[1,color+'00']);c.fillRect(-1,-1,2,2);c.restore()
+  }
+  c.save();path(area);c.clip()
+  wash('multiply',.95,[0,'#ff7a5c'],[.5,'#ff5a44'],[1,'#f04434']) // red light leaves nothing of the blue
+  wash('color-dodge',1,[0,'#dc8c6c'],[.3,'#cf7050'],[.62,'#c65a40'],[1,'#b84a34']) // and brings out the relief
+  wash('lighter',1,[0,'#e0341e28'],[1,'#d0301c20']) // also where the floor is black
+  pool(1,'#ff4c28',.34);pool(.6,'#ff9a66',.26)
+  c.restore()
+}
+// Then the edge and the air above it, over everything that lies there.
+function vision(g,b,light,t,dusty,hold){ // hold: this one has just caught somebody
+  if(!light){if(tied(g,b))gaze(g,b);return}
+  const {p,last,x,y,pts,area}=light,[u,v]=eyeline(b)
+  c.save();c.lineJoin='round';c.globalCompositeOperation='lighter'
+  c.save();path(area);c.clip();c.globalAlpha=last;path(area);fill('#d0301c26')
+  c.globalAlpha=.08*last;for(const k of [32,24,16,9,3]){path(area);stroke('#ff6038',k)} // brighter towards the edge, and only inside of it
+  const wary=g.wary>0,beat=wary?1+.25*sin(g.tick/9):1 // they know somebody is here: a hard bright edge
+  c.globalAlpha=(wary?.55:.3)*last;line(pts,'#ffb391',(wary?9:4.5)*beat);c.globalAlpha=(wary?1:.75)*last;line(pts,'#ffe2d2',(wary?4:1.8)*beat)
+  c.restore()
+  c.globalAlpha=.8*last
+  path([[u,v],...pts]);fill(shades(u,v,p.range*62,[0,'#ffb394'],[.1,'#ff6a48cc'],[.4,'#ff3a2850'],[1,'#ff2a1c00'])) // the air between the lens and the floor
+  if(dusty)for(const m of specks){ // dust stays in the room and is only seen while the light is on it
+    const near=(d,at)=>((d-at)%12+18)%12-6,still=quiet.matches,a=near(m.x+(still?0:t*.05*m.v),p.cx),b=near(m.y+(still?0:t*.03*sin(m.turn)),p.cy),d=Math.hypot(a,b)
+    if(d>p.range||d<.35)continue
+    const q=Math.atan2(b,a)-p.angle,turn=Math.atan2(sin(q),cos(q)),seen=still?.7:.45+.55*sin(t*m.v*1.7+m.turn)
+    if(seen<=0||Math.abs(turn)>spread*.97||d>ray(g,p,p.angle+turn))continue
+    const [X,Y]=iso(p.cx+a,p.cy+b)
+    c.globalAlpha=seen*last*(1-.5*d/p.range);c.beginPath();c.arc(X,Y-m.z*(1-.55*d/p.range),m.r,0,tau);fill('#ffd9c4')
+  }
   if(hold){
     const t=hold.t,k=soft(since(t,0,.09))*(quiet.matches?1:1+.8*(1-since(t,.09,.3)))
-    const f=c.createRadialGradient(x,y,0,x,y,330);f.addColorStop(0,'#ff6a4a');f.addColorStop(.7,'#ff302a99');f.addColorStop(1,'#ff302a66')
-    c.globalAlpha=.42*k;path([[x,y],...pts]);fill(f);c.globalAlpha=Math.min(1,.8*k);path([[x,y],...pts]);stroke('#ff9a86',2.4)
+    const f=shades(x,y,330,[0,'#ff6a4a'],[.7,'#ff302a99'],[1,'#ff302a66'])
+    c.globalAlpha=.42*k;path(area);fill(f);c.globalAlpha=Math.min(1,.8*k);path(area);stroke('#ff9a86',2.4)
     c.globalAlpha=1;flare(u,v,red,1.5*k)
   }
   c.restore()
-  return [[x,y],...pts]
+  return area
 }
 // Two that look at each other: no cone any more, only a narrow line from eye to eye, drawn once for both.
 function gaze(g,p){
@@ -2259,6 +2290,7 @@ export class View {
   shot=null       // where the camera is headed: {x,y,scale} in the world
   following=false // it rides along with the thief
   shadows=true    // the light of the drones on floor and walls
+  dust=true       // in the light of the guards
   sharp=2         // at most so many pixels per point
   hands=0
   must=[]         // the pictures this level cannot be without
@@ -2275,8 +2307,8 @@ export class View {
     this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr
     if(this.game&&!this.following)this.fit()
   }
-  effects({shadows,fog,wind,sharp}){ // how much the device manages, see takt.js
-    this.shadows=shadows;Object.assign(this.haze,{fixedQuality:true,quality:fog,calm:!wind})
+  effects({shadows,fog,wind,sharp,dust}){ // how much the device manages, see takt.js
+    this.shadows=shadows;this.dust=dust;Object.assign(this.haze,{fixedQuality:true,quality:fog,calm:!wind})
     if(sharp!==this.sharp){this.sharp=sharp;this.dpr=Math.min(devicePixelRatio,sharp);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr}
   }
   // Size at which one plays: about the same number of fields on every device.
@@ -2560,14 +2592,15 @@ export class View {
     if(this.props.rinse&&!this.edit&&!this.hides(...this.props.rinse[0]))rinsing(g,this.loose.rinse,this.props.rinse,t)
     if(this.props.hat)hat(g,this.props.hat,this.loose.hat,dt,t)
     if(!this.edit)this.loose.pages.forEach((s,i)=>hat(g,this.props.pages[i],s,dt,t))
-    for(const p of objects){
-      if('ANTHLJC'.includes(p.t))pad(g,p,...iso(p.x,p.y),t)
-    }
+    for(const b of g.guards)optics.set(b,guardPose(g,b,t))
+    const beams=this.glory?[]:g.guards.map(b=>beam(g,b)),near=({x,y})=>Math.abs((x*this.scale+this.x)-W/2)<W/2+330*this.scale&&Math.abs((y*this.scale+this.y)-H/2)<H/2+330*this.scale,pads=objects.filter(p=>'ANTHLJC'.includes(p.t))
+    for(const p of pads)if(p.t==='H')pad(g,p,...iso(p.x,p.y),t)
+    for(const b of beams)if(b&&near(b))onFloor(b)
+    for(const p of pads)if(p.t!=='H')pad(g,p,...iso(p.x,p.y),t)
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)
-    for(const b of g.guards)optics.set(b,guardPose(g,b,t))
     if(this.glory){if(!this.glory.still)waves(g,this.glory)}
-    else for(const b of g.guards)if(this.hold?.guard===b)this.hold.cone=vision(g,b,this.hold);else vision(g,b)
+    else g.guards.forEach((b,i)=>{const hold=this.hold?.guard===b&&this.hold,cone=vision(g,b,beams[i],t,this.dust,hold);if(hold)hold.cone=cone})
     if(g.path.length){
       const pts=[g.player,...g.path].map(p=>iso(p.x,p.y))
       c.setLineDash([6,6]);line(pts,cyan,2.3);c.setLineDash([])
