@@ -4,13 +4,13 @@
 //   a second whatever is drawn. That is no stutter, and nothing would be gained by taking effects away.
 // - It decides fastest while Vera talks at the beginning. The flight goes on being watched: a device gets slower when it gets warm.
 // - It only ever goes down, never to and fro. What was found out is kept; after two weeks one step more is tried again at the start.
-export const STEPS=[ // shadows: the light of the drones (licht.js). fog: resolution of the haze, 0 none. wind: it runs with the fans. sharp: pixels per point
-  {shadows:true, fog:.7, wind:true, sharp:2},
-  {shadows:false,fog:.7, wind:true, sharp:2},
-  {shadows:false,fog:.5, wind:true, sharp:2},
-  {shadows:false,fog:.36,wind:false,sharp:2},
-  {shadows:false,fog:.3, wind:false,sharp:1.5},
-  {shadows:false,fog:0,  wind:false,sharp:1.5}
+export const STEPS=[ // shadows: the light of the drones (licht.js). fog: resolution of the haze, 0 none. wind: it runs with the fans. sharp: pixels per point. dust: in the light of the guards
+  {shadows:true, fog:.7, wind:true, sharp:2,dust:true},
+  {shadows:false,fog:.7, wind:true, sharp:2,dust:true},
+  {shadows:false,fog:.5, wind:true, sharp:2,dust:false},
+  {shadows:false,fog:.36,wind:false,sharp:2,dust:false},
+  {shadows:false,fog:.3, wind:false,sharp:1.5,dust:false},
+  {shadows:false,fog:0,  wind:false,sharp:1.5,dust:false}
 ]
 const LAST=STEPS.length-1,WINDOW=1500,LEAST=12,REST=700,FEW=4
 const part=(list,k)=>list.slice().sort((a,b)=>a-b)[Math.floor(list.length*k)]
