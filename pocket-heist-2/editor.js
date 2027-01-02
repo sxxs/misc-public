@@ -1,4 +1,5 @@
-import {at,dirs,isGuard,cabled} from './engine.js'
+import {at,dirs,isGuard,cabled,fresh} from './engine.js'
+import {read} from './share.js'
 const brushes=[
   ['pan','hand','Hand','Verschiebt die Ansicht. Dinge antippen zum Drehen und Löschen oder an einen anderen Platz ziehen. Wachen tragen auf Wunsch drei Kerne im Rücken.'],
   ['#','box','Wand','Blockiert Wege und Sicht. Ziehen malt mehrere Felder.'],
@@ -21,15 +22,23 @@ const brushes=[
   ['N','file-digit','Hinweis','Zeigt die drei Ziffern für das PIN-Rätsel.'],
   ['P','lock-keyhole','PIN-Tor','Öffnet mit den Ziffern des Hinweises in umgekehrter Reihenfolge.'],
   ['H','eye-off','Schatten','Im Schatten sehen dich Wachen nur auf kurze Distanz.'],
-  ['L','volume-2','Köder','Wachen in der Nähe schauen ein paar Sekunden hierher. Klappt nur einmal, mit der zweiten Drohne immer wieder.']
+  ['L','volume-2','Köder','Wachen in der Nähe schauen ein paar Sekunden hierher. Klappt nur einmal.']
 ]
 // What this editor has no brush for (a tube, a room before the real one) goes as a whole as soon as something in it is changed.
 function plain(l){
   const tube=l.tube?.every(([x,y])=>'OI='.includes(at(l,x,y)))&&l.rows.join('').match(/[OI=]/g)?.length===l.tube.length
   if(!tube){delete l.tube;l.rows=l.rows.map(r=>r.replace(/[OI=^]/g,'#'))}
   if(l.porch&&!l.porch.to.every(p=>at(l,...p)==='.'))delete l.porch
+  const many=/M/.test(l.rows.join('')) // only then a gate may hang on two sources
+  if(l.links){l.links=l.links.filter((c,i)=>cabled(l,c)&&!l.links.slice(0,i).some(o=>o[0]===c[0]&&o[1]===c[1]&&(o[2]===c[2]&&o[3]===c[3]||!many&&at(l,c[0],c[1])!=='J')));if(!l.links.length)delete l.links}
+  if(l.docks){l.docks=l.docks.filter(([a,b,c,d],i)=>isGuard(at(l,a,b))&&at(l,a,b)>'3'&&at(l,c,d)==='J'&&l.links?.some(o=>o[0]===c&&o[1]===d)&&!l.docks.slice(0,i).some(o=>o[0]===a&&o[1]===b||o[2]===c&&o[3]===d));if(!l.docks.length)delete l.docks}
+  for(const k of ['kin','kind','stare','cold'])if(l[k]){l[k]=l[k].filter(b=>isGuard(at(l,...b))&&(k!=='cold'||fresh(l)&&at(l,...b)>'3'));if(!l[k].length)delete l[k]}
+  if(l.porch&&!((l.gaze||l.kin)&&/Z/.test(l.rows.join(''))))delete l.porch
   if(l.gate&&!/[GDP]/.test(at(l,...l.gate))){delete l.gate;delete l.goal}
 }
+// The empty guard and the other drone are the surprise of mission 11: their tools come once it was won, or with a level that has them.
+const known=l=>read('won10',false)||read('zwei',false)||/[WZ]/.test(l.rows.join(''))
+const told=([id,,,help],l)=>help+(id==='L'&&known(l)?' Mit der zweiten Drohne immer wieder.':'')
 export class Editor{
   tool='pan' // starts with the hand, so nobody paints by accident
   marked=null
@@ -76,6 +85,7 @@ export class Editor{
     const l=this.level
     if(!to||!l.rows[to.y]?.[to.x]||from.x===to.x&&from.y===to.y)return false
     const target=at(l,to.x,to.y),back=l.backs?.find(b=>b[0]===from.x&&b[1]===from.y)?.[2],links=l.links,docks=l.docks,here=p=>b=>b[0]===p.x&&b[1]===p.y,kind=l.kind?.some(here(from))
+    const own=['kin','stare','cold'].filter(k=>l[k]?.some(here(from)))
     this.checkpoint()
     this.put(to.x,to.y,at(l,from.x,from.y))
     if(l.gate&&l.gate[0]===from.x&&l.gate[1]===from.y)l.gate=[to.x,to.y]
@@ -89,7 +99,8 @@ export class Editor{
       this.level.links=links
       this.wire(c=>{const d=[...moved(c[0],c[1]),...moved(c[2],c[3])];return 'GTJ'.includes(at(this.level,d[0],d[1]))&&/[FMU]/.test(at(this.level,d[2],d[3]))&&d})
     }
-    this.marked=to
+    for(const k of own)l[k]=[...(l[k]||[]).filter(b=>!here(to)(b)),[to.x,to.y]]
+    plain(l);this.marked=to
     return true
   }
   turn(){
@@ -108,7 +119,7 @@ export class Editor{
     if(!this.marked)return false
     const {x,y}=this.marked
     if('SE'.includes(at(this.level,x,y)))return false
-    this.checkpoint();this.put(x,y,'.');this.marked=null
+    this.checkpoint();this.put(x,y,'.');plain(this.level);this.marked=null
     return true
   }
   checkpoint(){
@@ -135,17 +146,17 @@ export class Editor{
     if(t===old||!first&&!'#B. TH'.includes(t))return false
     if(first)this.checkpoint()
     if('SEWZ'.includes(t))l.rows=l.rows.map(r=>r.replace('WZ'.includes(t)?/[WZ]/:t,'.')) // one second drone, hanging or awake
-    this.put(x,y,t)
+    this.put(x,y,t);plain(l)
     return true
   }
   panel(button,esc){
     return '<aside class="tools">'+
       '<div class="heading"><input id="name" maxlength="32" aria-label="Levelname" value="'+esc(this.level.name)+'">'+button('config','grid-3x3','Größe und PIN')+'</div>'+
       '<div class="row">'+button('new','file-plus-2','Neu')+button('undo','undo-2','Rückgängig')+button('redo','redo-2','Wiederholen')+button('save','save','Level speichern')+'</div>'+
-      '<div class="palette">'+brushes.map(([id,icon,label,help])=>button('brush-'+id,icon,help,label,this.tool===id?'active':'')).join('')+'</div>'+
+      '<div class="palette">'+brushes.filter(b=>!/[WZ]/.test(b[0])||this.tool===b[0]||known(this.level)).map(b=>button('brush-'+b[0],b[1],told(b,this.level),b[2],this.tool===b[0]?'active':'')).join('')+'</div>'+
       (this.marked?'<div class="row chosen">'+(isGuard(at(this.level,this.marked.x,this.marked.y))?button('turn','rotate-ccw','Wache drehen','Drehen')+button('fill','diamond',this.loaded?'Kerne aus dem Rücken nehmen':'Drei Kerne in den Rücken',this.loaded?'Kerne raus':'3 Kerne'):'')+
         ('SE'.includes(at(this.level,this.marked.x,this.marked.y))?'<small>Zum Verschieben ziehen.</small>':button('delete','trash-2','Löschen','Löschen'))+'</div>':'')+
-      '<p>'+brushes.find(b=>b[0]===this.tool)[3]+'</p></aside>'
+      '<p>'+told(brushes.find(b=>b[0]===this.tool),this.level)+'</p></aside>'
   }
   configure(w,h,pin,fresh){
     this.checkpoint()
@@ -158,7 +169,7 @@ export class Editor{
       rows[h-2]='.S'+'.'.repeat(w-2)
       rows[Math.floor(h/2)]='.'.repeat(Math.floor(w/2))+'*'+'.'.repeat(Math.ceil(w/2)-1)
     }
-    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','docks','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
+    this.level={name:fresh?'Mein Level':this.level.name,rows,pin,...(!fresh&&this.level.cloak===false?{cloak:false}:{}),...(backs?.length?{backs}:{}),...(kind?.length?{kind}:{}),...(links?.length?{links}:{}),...Object.fromEntries(['kin','stare','docks','again','gaze','split','carry','tube','porch','shaft','goal','gate','digits','calls','cold','frost'].filter(k=>!fresh&&this.level[k]).map(k=>[k,this.level[k]]))}
     if(this.level.kin){this.level.kin=this.level.kin.filter(b=>isGuard(at(this.level,...b)));if(!this.level.kin.length)delete this.level.kin}
     plain(this.level)
     if(this.level.docks)this.level.docks=this.level.docks.filter(c=>c[0]<w&&c[1]<h&&c[2]<w&&c[3]<h)

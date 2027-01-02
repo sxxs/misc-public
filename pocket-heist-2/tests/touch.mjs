@@ -149,7 +149,7 @@ async function signal(){
   await page.waitForTimeout(200);await page.tap('[data-id=retry]');await until(s=>!s.result&&s.tick>0,'retry')
   await page.evaluate(()=>{ // seen from afar while a gate is open: the gate is only the second thing to check
     const g=window.heist.game();g.other={drone:{t:'S',second:true,...g.player},path:[],still:0};g.giver={...g.player};g.awake=g.tick-300
-    g.plugged.add(1);g.watched=g.other.drone;g.contact=false;g.alarm=999
+    g.level.rows[0]=g.level.rows[0][0]+'G'+g.level.rows[0].slice(2);g.cables.set(1,2);g.plugged.add(2);g.watched=g.other.drone;g.contact=false;g.alarm=999 // a key in a socket alone is no open gate: in mission 10 it feeds a charging point
   })
   await page.waitForSelector('dialog[open] [data-id=retry]')
   assert.match(await page.textContent('dialog'),/wartende Drohne stand im Licht. Bring sie in Deckung.* Und sieh nach, welches Tor/)

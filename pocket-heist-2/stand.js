@@ -56,13 +56,13 @@ export function card(btn,unasked){
 }
 export const fill=async box=>{ // draws it into the dialog
   file=null
-  const save=box.querySelector('.primary'),code=standing(),home=location.protocol==='file:'?document.querySelector('[property="og:image"]').content.split('art/')[0]:location.origin+location.pathname
+  const save=box.querySelector('.primary'),img=box.querySelector('img'),code=standing(),home=location.protocol==='file:'?document.querySelector('[property="og:image"]').content.split('art/')[0]:location.origin+location.pathname
   save.disabled=true
   try{
     file=new File([await png(await sketch({code,mission:here().at(-1)+1,url:home+'#'+code}))],'Einheit-Eins-Spielstand.png',{type:'image/png'})
-    URL.revokeObjectURL(shown);box.querySelector('img').src=shown=URL.createObjectURL(file);save.disabled=false
+    URL.revokeObjectURL(shown);img.src=shown=URL.createObjectURL(file);save.disabled=false
   }catch{ // no picture, then the code alone
-    box.querySelector('img').replaceWith(Object.assign(document.createElement('b'),{textContent:code}))
+    img.replaceWith(Object.assign(document.createElement('b'),{textContent:code}))
     save.remove()
   }
 }

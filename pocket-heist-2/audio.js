@@ -63,8 +63,9 @@ const level={verlust:.96,click:.32,wecken:.44,auf:.34,zu:.34,wahl:.42,setzen:.5,
   notiz:.65,koeder:.8,klemmt:.5,laden:.35,strom:.6,dreh1:.28,dreh2:.28,alarm:.75,erwischt:.95,kurz:.95,sieg:.95,triumph:1,triumph2:1,fern1:.35,fern2:.35,fern3:.3,fern4:.42,fern5:.26,fern6:.22,
   einlegen:.75,klack:.8,blick:.6,hebel:.7,feder:.6,bolzen:.75,riegel:.95}
 const bank={}
+let lost=false // something could not be fetched
 let on=true,playing=null,parts=null,pending,line=0 // line: a bar line of the stems
-const where=path=>'klang/'+path+'?v=2.40.1' // raise it when sound was rendered again under an old name
+const where=path=>'klang/'+path+'?v=2.56.0' // raise it when sound was rendered again under an old name
 async function data(path,rank){
   const inside=globalThis.KLANG?.[path] // the single-file edition carries its sounds along
   if(inside)return Uint8Array.from(atob(inside),c=>c.charCodeAt(0)).buffer
@@ -72,7 +73,14 @@ async function data(path,rank){
 }
 const decode=b=>new Promise((yes,no)=>ctx.decodeAudioData(b.slice(0),yes,no))
 // rank: how urgent it is, see laden.js. Asked for again more urgently it is fetched sooner.
-const fetchSound=(key,path,rank=6)=>bank[key] instanceof AudioBuffer?bank[key]:bank[key]?(sooner(where(path),rank),bank[key]):bank[key]=data(path,rank).then(decode).then(b=>bank[key]=b).catch(()=>{bank[key]=undefined})
+const fetchSound=(key,path,rank=6)=>bank[key] instanceof AudioBuffer?bank[key]:bank[key]?(sooner(where(path),rank),bank[key]):bank[key]=data(path,rank).then(decode).then(b=>bank[key]=key.startsWith('vera/')?one(b):b).catch(()=>{delete bank[key];lost=true})
+// Her voice is the same in both ears: one channel is enough, and only the last ones that were asked for are kept, a telephone needs nineteen.
+const VOICES=24,one=b=>{const m=ctx.createBuffer(1,b.length,b.sampleRate);m.copyToChannel(b.getChannelData(0),0);return m}
+function tidy(latest){ // latest: the one just asked for, it moves to the end of the line
+  if(bank[latest]){const b=bank[latest];delete bank[latest];bank[latest]=b}
+  const all=Object.keys(bank).filter(k=>k.startsWith('vera/')&&bank[k] instanceof AudioBuffer)
+  for(const k of all.slice(0,Math.max(0,all.length-VOICES)))delete bank[k]
+}
 const ready=key=>bank[key] instanceof AudioBuffer?bank[key]:null
 // A loop carries a tenth of a second more on both ends, which hides the seam.
 function loop(key,to,when=ctx.currentTime){
@@ -83,14 +91,20 @@ function loop(key,to,when=ctx.currentTime){
 }
 // The one-shot alarm must never occupy the slot of the synchronous alarm stem.
 const musicKey=k=>stems.includes(k)?'score/'+k:k
+const going=new Set()
 export const load=()=>pending??=(async()=>{
+  lost=false
   // Every stem begins when it is there, in step with the others. On a bad line the game has its most important sounds first.
-  line=ctx.currentTime+.08
-  parts=Object.fromEntries(stems.map(k=>[k,gain(0,score)]))
-  for(const k of stems)Promise.resolve(fetchSound(musicKey(k),'musik/'+k+'.mp3',k==='menue'?4:7)).then(()=>{if(ready(musicKey(k)))join(k)})
+  if(!parts)line=ctx.currentTime+.08
+  parts??=Object.fromEntries(stems.map(k=>[k,gain(0,score)]))
+  for(const k of stems)if(!going.has(k))Promise.resolve(fetchSound(musicKey(k),'musik/'+k+'.mp3',k==='menue'?4:7)).then(()=>{if(ready(musicKey(k))&&!going.has(k)){going.add(k);join(k)}})
   await Promise.all([...sounds,...loops].map(k=>fetchSound(k,'sfx/'+k+'.mp3',MAIN.test(k)?4:6)))
   await Promise.all(['triumph','triumph2'].map(k=>fetchSound(k,'musik/'+k+'.mp3',6)))
+  for(const k of calls)await fetchSound('ruf-'+k,'musik/alarm-'+k+'.mp3',4)
+  if(lost)setTimeout(()=>pending=null,5000) // the line was gone: the next tap tries again what is missing
 })()
+function again(){if(broken)wanted=broken=null;if(parts&&lost){pending=null;load()}}
+addEventListener('online',again)
 const MAIN=/^(start|kern\d|schalter|tor|nein|erwischt.*|verlust|kurz|sieg|schweben|schub|raupe|wache)$/
 function join(k){
   const g=parts[k],s=ctx.createBufferSource(),b=ready(musicKey(k)),long=b.duration-2*EDGE,at=Math.max(ctx.currentTime+.03,line)
@@ -301,8 +315,10 @@ function pulse(yes){ // the reserve: a low pulse behind a lid that opens
 if(ALARM==='puls')fetchSound('puls','musik/puls.mp3')
 for(const k of calls)fetchSound('ruf-'+k,'musik/alarm-'+k+'.mp3',4)
 if(MIXED.includes(ALARM)&&!paired)fetchSound('ruf','musik/alarm-'+ALARM+'.mp3')
+// One recording, one place in the bank, also where a piece uses what the game keeps anyway.
+const tune=f=>stems.includes(f)?'score/'+f:/^triumph/.test(f)?f:'stueck/'+f
 // Some missions have a piece of their own (partitur.js). It takes the place of the bed and the drums. Only one is kept: it is large.
-const chapter=player({ctx,out:score,even,get:f=>ready('stueck/'+f)})
+const chapter=player({ctx,out:score,even,get:f=>ready(tune(f))})
 // What belongs to one piece alone is let go with it, what several use stays.
 const heavy=new Set(Object.values(pieces).flatMap(files).filter((f,i,l)=>l.indexOf(f)===l.lastIndexOf(f)))
 let wanted=null,fetched=0
@@ -310,18 +326,17 @@ function fetchPiece(name){
   if(wanted===name)return
   wanted=name;const mine=++fetched,own=files(pieces[name]),all=heavy
   for(const k of Object.keys(bank))if(k.startsWith('stueck/')&&all.has(k.slice(7))&&!own.includes(k.slice(7)))delete bank[k]
-  for(const k of ['triumph','triumph2'])if(ready(k))bank['stueck/'+k]=bank[k]
-  Promise.all([...own,'triumph','triumph2'].map(f=>fetchSound('stueck/'+f,'musik/'+f+'.mp3',f===first(name)?3:5))).then(()=>{
+  Promise.all([...own,'triumph','triumph2'].map(f=>fetchSound(tune(f),'musik/'+f+'.mp3',f===first(name)?3:5))).then(()=>{
     if(mine!==fetched){for(const f of own)if(all.has(f)&&!files(pieces[wanted]).includes(f))delete bank['stueck/'+f]} // somebody chose another mission meanwhile
     else if(!whole(name))broken=name
   })
 }
 let broken=null // could not be fetched: the old music plays there
-const whole=name=>[...files(pieces[name]),'triumph','triumph2'].every(f=>ready('stueck/'+f))
+const whole=name=>[...files(pieces[name]),'triumph','triumph2'].every(f=>ready(tune(f)))
 // The track that sounds on the way comes first. With it the piece begins, what belongs to later states joins when it is there.
 const first=name=>{const p=pieces[name];return p.tracks[Object.keys(Object.values(p.states)[0].mix)[0]]}
 // The next mission's piece, to have it there in time. Only what sounds first: the rest follows when the mission is chosen.
-export const prepareMusic=name=>{if(name&&!bank['stueck/'+first(name)])ahead(where('musik/'+first(name)+'.mp3'),5,true)}
+export const prepareMusic=name=>{if(name&&!globalThis.KLANG&&!bank[tune(first(name))])ahead(where('musik/'+first(name)+'.mp3'),5,true)}
 let bedded=false
 export const scored=()=>!!chapter.piece&&whole(wanted) // a piece plays that brings its own ending
 export const heard=file=>chapter.heard(file)
@@ -469,14 +484,14 @@ export function hush(){
     try{source.stop(ctx.currentTime+.2)}catch{}
   }
 }
-export const fetchVoice=(id,rank=4)=>fetchSound('v'+id,'stimme/'+id+'.mp3',rank)
+export const fetchVoice=(id,rank=4)=>{const k='vera/'+id,b=fetchSound(k,'stimme/'+id+'.mp3',rank);tidy(k);return b}
 // Starts the recording from a given second. False: play on with subtitles only.
 let due=null
 // wait: a voice that is still on its way speaks as soon as it has arrived.
 // until: a second of the recording, in a pause, where she stops.
 export function speak(id,from=0,wait=false,until){
   hush()
-  const b=ready('v'+id)
+  const b=ready('vera/'+id)
   if(!b&&wait&&on){due=id;Promise.resolve(fetchVoice(id,0)).then(()=>{if(due===id)speak(id,from,false,until)})}
   if(!b||!on||ctx.state!=='running'||from>b.duration)return false
   const source=ctx.createBufferSource(),g=gain(1,speech)
