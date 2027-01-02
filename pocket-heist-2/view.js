@@ -4,14 +4,14 @@ import {LIGHT} from './interlude.js'
 import {shine,sides} from './licht.js'
 import {shaft as deep} from './schacht.js'
 import {Night,shining} from './dunkel.js'
-import {resting,animate,pilotFrame,guardFrame} from './bewegung.js'
+import {resting,animate,startle,pilotFrame,guardFrame} from './bewegung.js'
 import {wish,sooner,file,saving} from './laden.js'
 import {packs,packOf,unpack} from './pakete.js'
 
 const images={}
 const turns=(name,from=0,to=15)=>Array.from({length:to-from+1},(_,i)=>name+(i+from))
 // Every picture goes through the queue of laden.js. Missing ones are never an error: nothing is drawn there until they have come.
-const asked=new Set()
+const asked=new Set(),drawnAgain=/^pose(hero|zwei)$/ // a sheet with another order of pictures needs another address, or an old copy is cut up wrongly
 function load(key,rank=1){
   if(images[key]||asked.has(key)){if(!images[key]&&rank<5){sooner('art/'+key,rank);sooner(crate(packOf(key)),rank)}return}
   asked.add(key)
@@ -19,7 +19,7 @@ function load(key,rank=1){
   const whole=pack?pieces(pack,rank).then(all=>all[key]).catch(()=>null):null // without the pack the picture alone may still be had
   const one=()=>wish('art/'+key,rank,()=>{
     const img=new Image();img.alt=key
-    img.src='art/'+key+'.webp'
+    img.src='art/'+key+'.webp'+(drawnAgain.test(key)?'?v=2':'')
     return img.decode().then(()=>img)
   })
   const cut=blob=>{const img=new Image(),url=URL.createObjectURL(blob);img.alt=key;img.src=url;return img.decode().then(()=>{URL.revokeObjectURL(url);return img})}
@@ -922,7 +922,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
   const pose=hero&&poses.get(p.drone)
   const pickup=hero&&!quiet.matches&&flying.find(f=>f.drone===p.drone&&!f.key&&f.u>.74)
   const pop=pickup?7*sin(Math.PI*since(pickup.u,.74,.92)):0
-  const bob=hero?(quiet.matches?0:sin(time*(p.second?2.05:2.4)+(p.second?2:0))*3.2+pose.bob-pop):p.head.bob
+  const bob=hero?(quiet.matches?0:sin(time*(p.second?2.05:2.4)+(p.second?2:0))*3.2+pose.bob-pop-pose.hop):p.head.bob
   let z=y-15+bob-(hero&&(!riser||p.drone===riser)?lift:0)
   if(hero&&pull.k<=0&&(!riser||p.drone===riser))return // gone through the gate
   if(box){glow(x,y,74,37,'#00010a',1,'source-over');glow(x,y+2,58,28,'#00010a',.9,'source-over')} // it stands on the floor
@@ -956,7 +956,7 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
       const frame=white||s<2.5||!loaded('pose'+model)?-1:pilotFrame(a,pose.pitch,lid,!hidden&&pose.listen,alert)
       const cy=z+hop-26*(1-k)
       c.save()
-      if(pose.roll){c.translate(x,cy-40);c.rotate(pose.roll);c.translate(-x,40-cy)}
+      if(pose.roll||pose.shiver){c.translate(x,cy-40);c.rotate(pose.roll+pose.shiver);c.translate(-x,40-cy)}
       if(frame<0)sprite(base,x,cy,1.19*k)
       else poseSprite(model,frame,x,cy,1.19*k)
       if(white){
@@ -2212,13 +2212,16 @@ function triumph(g,{t,end,size},view){
 }
 // The thief looks where it flies: a quick turn, the shorter way round.
 const poses=new WeakMap() // drone -> where it was, where it wants to look, where it looks
-function steering(g,dt,still){
-  for(const [p,path] of [[g.player,g.path],...(g.other?[[g.other.drone,g.other.path]]:[])]){
+function steering(g,dt,still,caught){
+  for(let [p,path] of [[g.player,g.path],...(g.other?[[g.other.drone,g.other.path]]:[])]){
     if(!poses.has(p))poses.set(p,resting(p,g.two))
     const pose=poses.get(p)
     if(p.second&&pose.want===undefined&&g.giver&&g.tick-g.awake>125)pose.want=Math.atan2(g.giver.y-p.y,g.giver.x-p.x)
+    const seen=!!g.alarm&&g.watched===p
+    if(caught&&seen){path=[];pose.want=Math.PI/4+Math.sign(sin(pose.turn-Math.PI/4))*Math.PI/8} // it is over: she turns to whoever is looking at the screen, or her face would mostly not be seen
     const spin=pose.turn
     animate(pose,p,path,dt,g.alarm,still||quiet.matches||p.second&&g.tick-g.awake<150,g.tick)
+    startle(pose,dt,seen,quiet.matches)
     if(lift)pose.turn=spin+dt*(2+lift*.17)
   }
 }
@@ -2512,7 +2515,7 @@ export class View {
   }
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
-    this.steer(dt);steering(g,dt,this.edit||this.hold||this.glory);riding(g,dt);charging(g,dt)
+    this.steer(dt);steering(g,dt,this.edit||this.hold||this.glory,!!this.hold);riding(g,dt);charging(g,dt)
     c=this.canvas.getContext('2d');zoomed=this.scale;signs=this.signs=[]
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)

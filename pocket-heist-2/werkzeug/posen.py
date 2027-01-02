@@ -8,6 +8,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODELS = ['hero', 'rund', 'zwei', 'modul', 'modulauf', 'modulhoch']
 
+# Spotted. It has to read at the size of a phone, where she is 40 pixels high: the outline changes (ears spread, head thrown back),
+# and the eyes are big and round instead of upright bars. tilt: how far outwards, in degrees.
+SCARE = {'pitch': -11, 'eye': (1.75, 1.3), 'tilt': 32}
+
 
 def poses(name):
     if name == 'rund':
@@ -25,9 +29,9 @@ def poses(name):
             for eyes in (.5, .15):
                 yield i * 22.5, 0, eyes
         for i in range(-3, 4):
-            # One ear turns to listen. When spotted, both straighten and the eyes widen.
-            yield i * 22.5, 0, 1, 'listen'
-            yield i * 22.5, 0, 1.16, 'alert'
+            yield i * 22.5, 0, 1, 'listen' # one ear turns to listen
+        for i in range(16): # spotted: from every side, she mostly flees with her back to the light
+            yield i * 22.5, SCARE['pitch'], SCARE['eye'][1], 'alert'
 
 
 def render(folder, name, samples):
@@ -59,11 +63,11 @@ def render(folder, name, samples):
         if path.exists():
             continue
         for eye in eyes:
-            eye.scale.z = opening
+            eye.scale = (SCARE['eye'][0] if gesture == ['alert'] else 1, 1, opening)
         for ear, home in ears:
             side = 1 if home.translation.x > 0 else -1
             base = Matrix.Translation((side * .178, .02, .675))
-            tilt = -side * 12 if gesture == ['alert'] else -24 if gesture and side < 0 else 0
+            tilt = side * SCARE['tilt'] if gesture == ['alert'] else -24 if gesture and side < 0 else 0
             ear.matrix_local = base @ Matrix.Rotation(radians(tilt), 4, 'Y') @ base.inverted() @ home
         root.matrix_world = (Matrix.Rotation(radians(45 - angle), 4, 'Z') @ pivot
                              @ Matrix.Rotation(radians(pitch), 4, 'X') @ pivot.inverted())
