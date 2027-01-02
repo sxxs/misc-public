@@ -4,7 +4,7 @@ import {View,names as sprites,aimed,tracked,rolling} from './view.js'
 import {Editor} from './editor.js'
 import {store as keep,read,encode,decode} from './share.js'
 import {unpack,isSave} from './save.js'
-import {standing,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
+import {standing,onward,noted,address,blank,more,question,answer,offers,card,fill,keepCard} from './stand.js'
 import {awake,tone,speak,hush,firstPiece,voiceLevel,fetchVoice,audioEnabled,loudness,speaking,enable,unlock,sound,music,machines,creak,rattle,draught,loadMore,prepareMusic,scored,alarmed,heard as begun} from './audio.js'
 import {mood,piece} from './stimmung.js'
 import {gestures,headings} from './input.js'
@@ -22,7 +22,9 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.57.0'
+const V='2.58.0'
+const elsewhere=onward()
+if(elsewhere){location.replace(elsewhere);await new Promise(()=>{})} // the old address after the move, nothing begins here any more
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'
