@@ -51,6 +51,23 @@ for(const fps of [30,60,120]){
   assert.equal(pose.pitch,0)
   assert.ok(Math.abs(pose.bob)<.2)
 }
+// Held finger, keys, replays: one field at a time, the next order only after she has arrived. No nodding on the way, one at the end.
+for(const fps of [30,60,120])for(const late of [0,1]){ // late: a tick without an order between two fields
+  const g=create(missions[0]),p=g.player,pose=resting(p,false),seen=[];g.guards=[];let free=0
+  for(let i=1;i<=3*fps;i++){
+    while(g.tick<Math.floor(i*60/fps)){
+      if(!g.path.length&&p.x<7){if(free++>=late){free=0;action(g,p.x+1,9)}}
+      step(g)
+    }
+    animate(pose,p,g.path,1/fps,false,false,g.tick);seen.push([p.x,pose.pitch,pose.bob])
+  }
+  assert.equal(p.x,7)
+  const way=seen.filter(([x])=>x>2&&x<7),jump=n=>Math.max(...seen.slice(1).map((v,i)=>Math.abs(v[n]-seen[i][n])))
+  assert.ok(way.every(([,pitch,bob])=>pitch>3.5&&Math.abs(bob)<.1),'nods between two fields at '+fps+' '+late)
+  assert.ok(Math.min(...seen.map(v=>v[1]))<-4,'leans back when she stops')
+  assert.ok(jump(1)<300/fps,'pitch jumps '+jump(1));assert.ok(jump(2)<200/fps,'height jumps '+jump(2))
+  assert.equal(pose.pitch,0)
+}
 for(const second of [false,true]){
   const p={x:1,y:2,second},pose=resting(p,true)
   let blinks=0,listens=0
