@@ -467,7 +467,8 @@ a{color:#7fdcff}
 @keyframes tap{50%{opacity:.45}}
 #title.asleep .tap{display:block}
 #title.asleep>:is(.primary,p,.aside,.corner){display:none}
-#title.asleep footer{z-index:1}
+#title.asleep footer{z-index:1;pointer-events:none} /* only its links are, a tap beside them starts the game */
+#title.asleep footer a{pointer-events:auto}
 #title .by{font:700 clamp(13px,min(2.5vw,4vh),25px)/1 Cond;letter-spacing:.26em;margin:0 0 .5em .26em;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .sub{font:700 clamp(19px,min(4.6vw,6.4vh),44px)/1 Cond;letter-spacing:.08em;margin:.35em 0 0;color:#dbe8f0;text-shadow:0 2px 20px #02121b}
 #title .tap:active{filter:none} /* a filter would shrink the area under the finger, and the tap is lost */

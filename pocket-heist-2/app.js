@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.59.0'
+const V='2.60.0'
 const elsewhere=onward()
 if(elsewhere){location.replace(elsewhere);await new Promise(()=>{})} // the old address after the move, nothing begins here any more
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')
@@ -247,10 +247,13 @@ function here(){ // the socket the drone stands on, or -1
 }
 // The small cores are collected by flying over them, the big one is not. Whoever hovers over it for the first time sees a hand that taps it.
 let grasped=false,over=0
+// The very first flight: the same hand taps the first core until she flies. Who cannot read yet has nothing else that tells how.
+const novice=()=>mode==='play'&&number(level)===0&&!testing&&!won()&&!failed(0)&&!g.log.some(m=>typeof m[1]==='number')
+const nearest=()=>{const o=g.objects.filter(o=>o.t==='*').sort((a,b)=>Math.hypot(a.x-g.player.x,a.y-g.player.y)-Math.hypot(b.x-g.player.x,b.y-g.player.y))[0];return o.y*32+o.x}
 canvas.insertAdjacentHTML('afterend',HAND.replace('hand','hand grasp'))
 const finger=$('.grasp'),calmer=matchMedia('(prefers-reduced-motion:reduce)')
 function beckon(dt){
-  const k=g.core?.at,on=mode==='play'&&!modal&&!hold&&!briefing&&!grasped&&k!==undefined&&k!==null&&!g.use&&here()===k
+  const first=novice(),k=first?nearest():g.core?.at,on=mode==='play'&&!modal&&!hold&&!briefing&&(first?!tour:!grasped&&k!==undefined&&k!==null&&!g.use&&here()===k)
   over=on?over+dt:0
   const n=(over-.6)*60,f=on&&n>0?press(calmer.matches?40:n%96,40,view.screen({x:k%32,y:k>>5}),14):null
   finger.style.opacity=f?f.a:0
@@ -637,6 +640,7 @@ function begin(){
   if(!newer())near()
   hud();sound('start')
   if(newer())near()
+  else if(!g.tick&&innerWidth<=700&&innerHeight>innerWidth){tour=time+2.6;view.survey()} // a phone held upright shows hardly any core: all of it first
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
     toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':
@@ -951,7 +955,7 @@ function finish(){
     (win&&goal(level)&&num<0&&bonus()<0?'<p>'+({hatch:'Der große Kern ist in der Luke.',home:'Der große Kern steckt.',gate:'Das Tor ist offen.'}[goal(level)]||'Der Riegel ist offen.')+'</p>':win?'<p class="said">Vera: „'+(said||briefingText(words()))+'“</p>':g.result==='trap'?'<p>'+(g.struck&&g.cables.has(Math.round(g.struck.y)*32+Math.round(g.struck.x))?'Der Boden stand unter Strom. Sieh nach, was ihn einschaltet.':'Flieg hinüber, solange die Felder grau sind.')+'</p>':g.result==='caught'?'<p>'+caughtHint()+'</p>':'')+
     '<div class="stack'+(bonus()>=0||!win&&speaks()?' duo':'')+'">'+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen','primary'):
       win&&num>=0&&num<OPEN-1&&!r?btn('mission-'+(num+1),'chevron-right','Weiter','Nächste Mission','primary'):win&&!r&&proben[probe()+1]&&probe()>=0?btn('probe-'+(probe()+1),'chevron-right','Weiter','Nächste Probe','primary'):win&&num===OPEN-1&&!r&&due(num+1)?btn('see-'+due(num+1),'film','Weiter','Weiter','primary'):win&&num===OPEN-1&&!r&&finished()?btn('encore','chevron-right','Zugabe','Zugabe','primary'):win&&!r&&zugabe[bonus()+1]&&bonus()>=0&&released(bonus()+1)?btn('zug-'+(bonus()+1),'chevron-right','Weiter','Nächste Zugabe','primary'):'')+
-      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+
+      btn('retry','rotate-ccw','Nochmal spielen','Nochmal spielen',win?'':'primary')+(!win&&speaks()?'<button data-id="'+(waiting()||given().length?'brief':'rebrief')+'">'+eye+'<span>'+(waiting()||given().length?'Vera anrufen':'Briefing nochmal')+'</span></button>':'')+ // without a hint her menu would be a dead end
       (win&&!r&&!testing&&harder[num]&&harder[num]!==level?btn('hard-'+num,'crosshair','Schwere Fassung spielen','Schwere Fassung spielen'):win&&!r&&!testing&&harder[num]===level?btn('norm-'+num,'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+
       (probe()>=0?btn('watch','clapperboard','Replay ansehen','Replay ansehen'):bonus()>=0?btn('encore','arrow-left','Alle Zugaben','Alle Zugaben')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+'</div>':num>=0?btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('watch','clapperboard','Replay ansehen','Replay ansehen','clean small')+btn('shareRun','share-2','Replay teilen','Replay teilen','clean small')+'</div>':
         btn('watch','clapperboard','Replay ansehen','Replay ansehen')+btn('shareRun','share-2','Replay teilen','Replay teilen')+btn('home','arrow-left','Übersicht','Zur Übersicht'))+'</div>',false)
@@ -1190,7 +1194,7 @@ function near(){ // the picture a try begins with
   if(newer())lenses()
 }
 function ride(){ // the camera comes back to the thief
-  if(tour){tour=0;view.hint=null;view.fit()}
+  if(tour){if(view.hint?.until===tour)view.hint=null;tour=0;view.fit()}
   if(whole())return
   if(!view.following){view.follow();lenses()}
 }
@@ -1330,7 +1334,7 @@ window.addEventListener('keydown',e=>{
     else if(['enter','escape',' '].includes(k)){e.preventDefault();begin()}
     return
   }
-  if(k==='enter'&&mode==='preview'&&!e.target.closest('button')){unlock();play();return}
+  if((k==='enter'||k===' '&&!$('#title').hidden)&&mode==='preview'&&!e.target.closest('button')){unlock();play();return}
   unlock()
   if(e.key==='Escape'&&(mode==='play'||mode==='replay')){e.preventDefault();pause()} // or the same key closes the new dialog at once
   if(k==='r'&&mode==='play'){giveUp();play(true)}

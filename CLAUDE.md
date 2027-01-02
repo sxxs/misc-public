@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.59.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.60.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.59.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.60.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -229,6 +229,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - `porch` in a level is a small room before the real one where one new rule is tried without danger: nobody is caught there, whoever has done it begins behind it after a failure (`past`, the first move of the replay). It shows one rule, needs no text and may not give away the thought of the real room
 - The game starts with a first screen (`welcome` in `app.js`): the shaft seen through a bad camera (slow drift, specks, a strip that slips now and then), title, one gold button that goes on where one was. A shared link leads past it. With `?test` it only shows with `&titel`
 - No browser plays sound before the first touch, so the first screen begins with "Tippen zum Starten" (the whole screen is the button) and has its own piece, `titel.py`, which is full from the first beat (asked for: the menu loop begins too quietly)
+- The start for newcomers (2.60, chosen by the author after a review): the whole first screen takes the tap, only the links in its footer are left out; in mission 1 a hand taps the nearest core until the first order (`novice` in `app.js`, never after a failure or a win); on a phone held upright the first try of a mission begins with a glide over the whole known map (`survey` in `view.js`), any order ends it. After a failure the button says "Briefing nochmal" as long as there is no hint, hints still take two minutes
 - A quick swipe is exactly one field, a finger that stays flies on (`holding` in `app.js`). The camera runs ahead with every field flown and stays there when she stops (`ahead` in `view.js`): it never leaps on a single field and never swings back
 - The settings (`settings` in `app.js`): three volumes, sound off with two taps from anywhere. Her voice has a limiter of its own (`audio.js`); whoever wants her louder turns the room down, her peaks are at the limit
 - The big core is not collected by flying over it: a hand shows the tap once (`beckon` in `app.js`)
