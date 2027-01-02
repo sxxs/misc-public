@@ -7,7 +7,7 @@ import briefings from '../briefings.js'
 import proben from '../proben.js'
 import zugabe from '../zugabe.js'
 import {safe} from '../stimmung.js'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {encode,decode} from '../share.js'
 import {createRequire} from 'node:module'
 globalThis.LZString=createRequire(import.meta.url)('../lib/lz-string.min.js')
@@ -1060,4 +1060,17 @@ assert(!wrong.length,wrong.length+' things about what Vera says:\n'+wrong.join('
     const e=new Editor(l),[x,y]=l.kind[0];e.shift({x,y},{x:x-1,y});assert.deepEqual(e.level.kind,[[x-1,y]],'the mark moves with the guard');e.put(x-1,y,'.');assert.equal(e.level.kind,undefined)
   }
   assert(validate({...missions[6],kind:[[0,0]]}),'only guards can be marked')
+}
+// The fog over the way home begins exactly at the plate with the arrow. Nothing one has to fetch lies in it, and nowhere else does floor simply end at it: in 11 it hid the corner with a core.
+{
+  const veils=[...readFileSync(new URL('../view.js',import.meta.url),'utf8').matchAll(/\[missions\[(\d+)\].*?veil:\{hidden:(p=>.+?),(?:open:.+?,)?door:\[(\d+),(\d+)\],dir:\[(-?\d),(-?\d)\]/g)]
+  assert.equal(veils.length,6)
+  for(const [,i,rule,...n] of veils)for(const l of [missions[i],harder[i]].filter(Boolean)){
+    const hidden=(0,eval)(rule),[x,y,u,v]=n.map(Number),free=(a,b)=>!' #B'.includes(l.rows[b]?.[a]??' '),ends=[]
+    for(const o of create(l).objects){
+      assert(!hidden(o)||!'*kFALT0123456789'.includes(o.t),`${l.name}: ${o.t} at ${o.x},${o.y} lies in the fog`)
+      if(!hidden(o)&&free(o.x,o.y))for(const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]])if(free(o.x+a,o.y+b)&&hidden({x:o.x+a,y:o.y+b}))ends.push([o.x,o.y,a,b])
+    }
+    assert.deepEqual(ends,[[x,y,u,v]],l.name+': the fog begins at the arrow only')
+  }
 }
