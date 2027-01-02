@@ -1,0 +1,32 @@
+---
+paths:
+  - "pocket-heist-2/view.js"
+  - "pocket-heist-2/haze.js"
+  - "pocket-heist-2/licht.js"
+  - "pocket-heist-2/schacht.js"
+  - "pocket-heist-2/dunkel.js"
+  - "pocket-heist-2/takt.js"
+  - "pocket-heist-2/bewegung.js"
+  - "pocket-heist-2/art/**"
+  - "pocket-heist-2/werkzeug/*.py"
+---
+# Einheit Eins: Picture: drones, guards, light, fog, effects
+
+- The rendered models look clean, the backdrop is hazy: `age` in `view.js` and `haze.js` bring them together. Dirt must not hide the details of the models
+- Lights in the floor are worn LED strips (`led` in `view.js`), never even vector lines. What does not shine cannot be switched: a dark corner (`H`) is painted, not lit
+- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`). Optional poses from the same models (`werkzeug/posen.py`) add intermediate headings, pitch, blinks and ear movements. Keep these in the display layer (`bewegung.js` and `view.js`).
+- Spotted she starts so that it reads on a phone (asked for): `startle` in `bewegung.js` leaps and trembles, big eyes and spread ears from all sixteen sides (`SCARE` in `posen.py`), and when she is caught she turns her face to the screen. Picture only; with reduced motion no leap and no trembling. A sheet with another order of pictures needs another `?v=` (`drawnAgain` in `view.js`)
+- A closed gate is a closed shutter across the passage with one lamp per switch; the switches still missing are pointed out
+- Missions from 14 on are seen whole where there is room (`newer`, `near` in `app.js`), and from 16 on a success is quiet (`glory.still`): no fanfare, no light through the floor
+- The light of a drone casts shadows (`licht.js`, asked for): a picture only, guards see neither better nor worse for it. It is worked out in fields and then tilted. The cones of the guards have to stay clearly readable in it, and under the cloak it nearly goes out
+- Life in the shaft (`schacht.js`, asked for): rare, far away, pale, never explained; a light passes or a lamp on the far wall fails together with a distant noise. Not in warm colours
+- The light fails in the first bonus level (`dunkel.js`, asked for): 1.4 s after the start, for the whole flight, back with the success. The surprise of mission 18 stays another one: there the room stays recognisable and the light hangs on the core. A picture only. What one needs shines by itself (`shining`: cores, gates, sockets, fans, exit, switches, lures), the wind is seen, where she has been stays faintly visible. Not more than two dips when it flickers. What is seen must not depend on the device: the coarse version lights the same fields (`dark` in `tests/touch.mjs`). `?dunkel` shows any level that way
+- Effects follow what a device manages (`takt.js`, asked for): measured while nothing is drawn (that is the clock of the device, an iPhone saving power shows 30 pictures a second and must lose nothing), while Vera talks and all through the flight. It only ever goes down, one step after the other (`STEPS`), is kept, and tries one step more after two weeks; if nothing helped everything comes back. Settings: automatic, all, few. `?takt` shows the numbers on a real device. A new expensive effect belongs into `STEPS`
+- The fog runs with the wind of the fans (`stir` in `haze.js`, a picture only). It never covers the signs on gates and sockets (`spare`), and over an open floor it is thinner than over the walls of a hall, or it outshines the whole map
+- The edge of the floor (`edges`, `gap` in `haze.js`, asked for): a wall stands only where there is nothing but the shaft behind it. Where floor lies within three fields behind the edge there is a low rail: a wall there hid the gap, and the abyss looked like a box on the floor or the floor behind it like a step. Gaps up to four fields wide are dark and hold hardly any fog, or they do not look deep. One straight edge has one look from end to end
+- Three models of guards (`sort` in `view.js`), a picture only, it never changes what a guard does (`tests/play.mjs`): who patrols is an ochre box on tracks (`kette`), who stands an aged round one (`rund`), the second kind (`modul`) are open backs, guards marked `kin` and those marked `kind:[[x,y]]`. `lens` says where the red light is, cone and flare start there. Asleep the old ones sag, the second kind closes its eyes, no text explains that. The lamp on the lid keeps the box from passing for a crate. Models: `werkzeug/altwache.py`, `werkzeug/wachen.py`. Vera says "Wachen", never "Drohnen", for guards
+- The second drone has one ear bent and rusty (`zwei0` to `zwei15`, from `werkzeug/drohne.py`), always the same ear. Vera denies that she exists: no briefing calls her a drone, a second unit or "ihr"; what she says about it must still tell what to do. What the player has to know about switching is said by the toasts, not by Vera. This holds for every hint too, up to the end of 20 (asked for): her first slip is "Ihr" in `f19`, before that she never says it (`tests/play.mjs`), the names come in film 5. Where another one is needed she says that somebody would have to do it and that there is nobody (`p11a`, `p18d`)
+- No wall lamp hangs behind a core (`lamp` in `haze.js`). The cloak runs out in the ring under the drone, in six pieces
+- The ring under the drone tells the charge of the cloak. A core from the floor counts at once, its leap (`hops`) is only a picture
+- The empty guard hangs limp on a crane (`hanging` in `view.js`), which needs a block behind her field, otherwise only a chain
+- Patrols are two pictures: the tracks (`raupe<way>_<step>`) never turn, they run forwards and backwards with the way they have come (every third link carries a bright bar: what moves has to be coarse, or nobody sees it on a phone; `tracks` in `tests/touch.mjs`), only the head (`kopf0` to `kopf47`) turns on them (`chassis`, `jerk` in `view.js`). Turning the whole box looked cheap

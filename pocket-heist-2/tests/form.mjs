@@ -25,6 +25,16 @@ const root=new URL('../',import.meta.url),text=f=>readFileSync(new URL(f,root),'
   for(const f of files)for(const [,g] of text(f).matchAll(/'((?:art|film|lib)\/[\w/.-]+\.\w+)/g))assert(existsSync(new URL(g,root)),f+' names '+g)
   assert.doesNotMatch(files.map(text).join(''),/\(\?<[=!]/,'no lookbehind: Safari before 16.4 would not even read the file')
 }
+{ // the rules for Claude lie in files by topic (CLAUDE.md names them): each is named there, and what it belongs to exists, or it would never be read
+  const rules=new URL('../../.claude/rules/',import.meta.url),index=text('CLAUDE.md'),list=readdirSync(rules).filter(f=>f.startsWith('einheit-eins-'))
+  assert.equal(list.length,[...index.matchAll(/^\| `einheit-eins-/gm)].length,'CLAUDE.md names every file of rules')
+  for(const f of list){
+    const paths=[...readFileSync(new URL(f,rules),'utf8').split('---')[1].matchAll(/"pocket-heist-2\/(.+)"/g)].map(m=>m[1]),row=index.split('\n').find(l=>l.startsWith('| `'+f+'`'))
+    assert(row&&paths.length,f)
+    for(const p of paths)assert(row.includes('`'+p+'`')&&existsSync(new URL(p.replace(/\*.*/,''),root)),f+' '+p)
+  }
+  assert.match(text('../CLAUDE.md'),/Read `pocket-heist-2\/CLAUDE\.md`/)
+}
 assert.equal(app.match(/^const idea=\[(.*)\]$/m)[1].split("','").length,missions.length,'a word for every tile')
 { // codes somebody made up
   const l=missions[0]
