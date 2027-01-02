@@ -93,3 +93,19 @@ Der letzte Entwurf und zwölf abgeschlossene Läufe bleiben lokal im Browser. Ke
 - `node tests/laden.mjs [Teil] [Bilderordner]` spielt über drei Netze: gut (20 Mbit/s, 50 ms), schwach (1,6 Mbit/s, 150 ms) und miserabel (0,4 Mbit/s, 400 ms). Geprüft wird, wann das erste Bild, der Startbildschirm und der Film da sind, ob nach 300 ms ein Hinweis erscheint, und was geschieht, wenn Bilder oder Töne ausbleiben. Die Grenzen stehen oben in der Datei. Der gedrosselte Server läuft auch allein: `node werkzeug/netz.mjs schwach 8200`, dann am Handy im selben WLAN die Adresse des Rechners mit diesem Port öffnen.
 - `node tests/story.mjs` prüft ohne Browser die Liste der Filme (Reihenfolge, Platz im Spielstand-Code, Datei, Untertitelzeiten) und ob es zu jedem Funkspruch eine Aufnahme gibt. Es druckt, was man Mission für Mission zu lesen und zu hören bekommt.
 - Version: `V` in `app.js` und jedes `?v=` in `index.html`.
+
+## Flugbewegungen und Zwischenbilder
+
+`bewegung.js` berechnet aus dem zurückgelegten Weg die Neigung beim Anfliegen und Bremsen. Im Stand kommen kleine Kopfbewegungen und Blinzeln dazu. Die zweite Drohne schwingt langsamer aus. Position, Sichtprüfung und Replay bleiben in `engine.js`. `node tests/bewegung.mjs` prüft die Bildauswahl und den Flug bei 30, 60 und 120 Bildern pro Sekunde.
+
+`view.js` lädt die zusätzlichen Bilder in `art/pose*.webp` je nach Mission nach. Bei aktivem Datensparmodus oder fehlenden Bildern bleiben die bisherigen Ansichten verfügbar. Die Bildreihenfolge in `werkzeug/posen.py` gehört zu `pilotFrame` und `guardFrame`. Die Tore haben je sechs Zwischenbilder pro Typ und Ausrichtung.
+
+Für einen neuen Satz mit Blender (4.3 oder neuer) und Pillow einen frischen Ordner verwenden. Bei einem abgebrochenen Durchlauf überspringt `posen.py` vorhandene PNGs.
+
+```sh
+ordner=$(mktemp -d)
+blender -b -P werkzeug/posen.py -- "$ordner" 48
+blender -b -P werkzeug/tore.py -- "$ordner" 48
+python3 werkzeug/posen.py "$ordner"
+python3 werkzeug/posen.py "$ordner" tor
+```

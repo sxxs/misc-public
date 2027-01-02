@@ -2,11 +2,15 @@
 Needs bpy (Blender as a Python package), numpy, Pillow. Renders ../art/tor<D|P|E|G><0 closed|1 open><x|y the way it spans>.webp with the
 camera of the other models: a field is one unit, seen from 30 degrees, 384 pixels are 2.4 units.
 """
+# Intermediate frames: blender -b -P werkzeug/tore.py -- <work folder> 12
+# Then python3 werkzeug/posen.py <work folder> tor
 import bpy, math, os, sys
+motion = '--' in sys.argv
+if motion: sys.argv = ['tore.py'] + sys.argv[sys.argv.index('--') + 1:]
 from mathutils import Vector
 W = sys.argv[1]; SAMPLES = int((sys.argv + [48])[2]); ARTEN = sys.argv[3] if len(sys.argv) > 3 else 'DPEG'; ART = os.path.dirname(os.path.abspath(__file__)) + '/../art/'; os.makedirs(W, exist_ok=True)
 FARBE = {'D': (.0, .2, 1), 'P': (.26, .04, 1), 'E': (.0, .8, .2), 'G': (1, .5, .01)}
-def szene(art, offen, quer):
+def szene(art, offen, quer, step=0):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; root = bpy.data.objects.new('r', None); sc.collection.objects.link(root)
     def mat(col, metal=.6, rough=.45, glow=0, wear=0):
         m = bpy.data.materials.new('m'); m.use_nodes = True; t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -38,11 +42,17 @@ def szene(art, offen, quer):
     if offen: # rolled up, only its lower rail looks out
         box((0, 0, .95), (.74, .12, .07), GELB); box((0, 0, .028), (.7, .05, .012), LICHT, .003); box((0, 0, .028), (.7, .012, .02), LICHT, 0)
     else:
-        for i in range(7): box((0, 0, .2 + i * .115), (.76, .1, .1), BLATT, .022)
+        before = set(root.children)
+        lift = .86 * step / 7
+        for i in range(7):
+            if .2 + i * .115 + lift < 1.06: box((0, 0, .2 + i * .115), (.76, .1, .1), BLATT, .022)
         box((0, 0, .09), (.76, .14, .12), GELB, .01)
         for i in range(5): box((-.3 + i * .15, 0, .09), (.05, .146, .121), DUNKEL, 0, (0, .5, 0))
-        for y in (-1, 1): # the lock in the middle, with a bar across the whole gate
+        for y in (() if lift > .36 else (-1, 1)): # the lock in the middle, with a bar across the whole gate
             box((0, y * .07, .56), (.78, .05, .09), RAHMEN, .012); rad((0, y * .09, .56), .15, .07, DUNKEL); rad((0, y * .115, .56), .115, .04, LICHT); rad((0, y * .125, .56), .075, .05, DUNKEL); box((0, y * .15, .56), (.09, .02, .025), LICHT, .003)
+        if step:
+            for o in set(root.children) - before:
+                o.location.z += lift
     if quer: root.rotation_euler.z = math.pi / 2
     def licht(p, e, size, col):
         l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = size; l.color = col; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector((0, 0, .4)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
@@ -51,6 +61,17 @@ def szene(art, offen, quer):
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.4; o = bpy.data.objects.new('c', cam); sc.collection.objects.link(o); sc.camera = o; e = math.radians(30)
     ziel = Vector((0, 0, .36)); o.location = ziel + 9 * Vector((math.cos(e) * .7071, -math.cos(e) * .7071, math.sin(e))); o.rotation_euler = (ziel - o.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 384; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Filmic'; sc.view_settings.look = 'Medium High Contrast'; sc.view_settings.exposure = .35
+    if step:
+        i = 'DPEG'.index(art) * 12 + int(quer) * 6 + step - 1
+        sc.render.filepath = f'{W}/tor_{i}.png'
+        bpy.ops.render.render(write_still=True)
+        return
     n = f'tor{art}{int(offen)}{"y" if quer else "x"}'; sc.render.filepath = f'{W}/{n}.png'; bpy.ops.render.render(write_still=True); return n
-from PIL import Image
-for n in [szene(a, o, q) for a in ARTEN for o in (False, True) for q in (False, True)]: Image.open(f'{W}/{n}.png').convert('RGBA').save(f'{ART}{n}.webp', quality=88, method=6)
+if motion:
+    for a in ARTEN:
+        for q in (False, True):
+            for step in range(1, 7):
+                szene(a, False, q, step)
+else:
+    from PIL import Image
+    for n in [szene(a, o, q) for a in ARTEN for o in (False, True) for q in (False, True)]: Image.open(f'{W}/{n}.png').convert('RGBA').save(f'{ART}{n}.webp', quality=88, method=6)

@@ -135,7 +135,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Vera is a machine that gives orders, no friendly drone: her own dark head with one amber optic, seen through a bad camera, heard through a radio, short exact statements without courtesies. Her window is a small metal monitor without a heading (she says her name herself), but as soon as something happens in her picture it grows to at least 180 px, on every phone too: these small scenes are the fun of it
 - Lights in the floor are worn LED strips (`led` in `view.js`), never even vector lines. What does not shine cannot be switched: a dark corner (`H`) is painted, not lit
 - Guards notice within a third of a second, near ones faster; the cloak has one charge and only a data core refills it (asked for: the game was too easy). Every mission except 19 must be solvable without the cloak, checked by `tests/play.mjs`
-- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`)
+- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`). Optional poses from the same models (`werkzeug/posen.py`) add intermediate headings, pitch, blinks and ear movements. Keep these in the display layer (`bewegung.js` and `view.js`).
 - A closed gate is a closed shutter across the passage with one lamp per switch; the switches still missing are pointed out
 - Effects are cut from recordings generated with OpenAI Sound (`werkzeug/foley/`, allowed by the author as long as the licence fits) and from CC0 ones. All sounds are rendered by `werkzeug/`, sources and terms in `klang/QUELLEN.md`
 - Vera's briefings: three per mission in `briefings.js`, numbers in them are checked against the level. After changing a text run `werkzeug/stimme.py`
