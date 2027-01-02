@@ -1226,6 +1226,12 @@ async function keyring(){
   await page.keyboard.press('Escape');await page.waitForSelector('.keylist');const list=await page.textContent('.keylist');assert.match(list,/Leertaste tarnen/);assert(!/wechseln|einstecken/.test(list));await wait(300);await picture('pause-tasten');await page.keyboard.press('Escape')
   await wait(300);await page.touchscreen.tap(600,300);assert.equal(await caps(),'','a finger again: they go')
   await pick(6);await page.keyboard.press('e');await wait(80);assert.match(await toast(),/keine Fassung/)
+  // E while she still flies to the socket (and the arrow is still held): the key goes in when she arrives, and she stays there. Again E: out.
+  const F=await page.evaluate(()=>{const g=window.heist.game(),o=g.objects.find(o=>o.t==='F');g.guards.forEach(b=>b.asleep=1);g.path=[];g.keys=1;g.player.x=o.x-1;g.player.y=o.y;return o.y*32+o.x}),full=()=>page.evaluate(k=>{const g=window.heist.game();return [g.plugged.has(k),g.keys,g.player.y*32+g.player.x===k,g.path.length]},F)
+  await wait(300);// pressed inside the page: on a slow machine she would be past the socket before a key from outside arrives
+  await page.evaluate(()=>new Promise(done=>{const key=(t,key)=>document.body.dispatchEvent(new KeyboardEvent(t,{key,bubbles:true,cancelable:true}));key('keydown','ArrowRight');const look=()=>window.heist.game().path.length?(key('keydown','e'),setTimeout(()=>{key('keyup','ArrowRight');done()},700)):requestAnimationFrame(look);look()}))
+  assert(!/anhalten/.test(await toast()),'not refused');await wait(500)
+  assert.deepEqual(await full(),[true,0,true,0],'plugged on arrival');await page.keyboard.press('e');await wait(200);assert.deepEqual(await full(),[false,1,true,0],'out again')
   await page.evaluate(()=>{const g=window.heist.game(),o=g.objects.find(o=>o.t==='F');g.path=[];g.keys=1;g.player.x=o.x;g.player.y=o.y});await wait(300);assert.match(await caps(),/Leertaste,E/);await picture('tasten-7')
   await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
   assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
