@@ -246,7 +246,6 @@ export default [
  {"id": "zp5b", "lines": [{"text": "Nach rechts geht es nur, solange der Schlüssel dort steckt. Nach oben links nur, wenn er gezogen ist.", "see": ["F", 2], "at": 0.3}], "time": 4.74},
  {"id": "n1a", "time": 3.28, "lines": [{"see": "S", "text": "Tarnung: leer. Ich sehe dich. Die Wachen auch.", "at": 0.3}]},
  {"id": "n1b", "time": 2.64, "lines": [{"see": "S", "text": "Die Taste habe ich bemerkt. Die Tarnung nicht.", "at": 0.3}]},
- {"id": "n1c", "time": 2.47, "lines": [{"see": "S", "text": "Leer bleibt leer. Auch beim zweiten Drücken.", "at": 0.3}]},
  {"id": "n2a", "time": 2.97, "lines": [{"see": "S", "text": "Du bist schon unsichtbar. Noch unsichtbarer geht nicht.", "at": 0.3}]},
  {"id": "n2b", "time": 2.17, "lines": [{"see": "S", "text": "Ich sehe dich nicht. Das ist richtig so.", "at": 0.3}]},
  {"id": "n2c", "time": 1.99, "lines": [{"see": "S", "text": "Doppelt getarnt ist nicht vorgesehen.", "at": 0.3}]},

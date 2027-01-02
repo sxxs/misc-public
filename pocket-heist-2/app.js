@@ -97,9 +97,10 @@ function gripe(kind){
   tries=kind&&kind===stubborn&&time-nagged<8?tries+1:1;stubborn=kind;nagged=time
   if(!kind||tries<2||!speaks()||time-griped<PAUSE)return
   // "The guards see you too" needs one that is awake.
-  const all=[...'abc'].map(c=>GRIPES[kind]+c).filter(id=>id!=='n1a'||g.guards.some(b=>!b.asleep)),id=all[(all.indexOf(uttered[kind])+1)%all.length]
+  const all=[...'abc'].map(c=>GRIPES[kind]+c).filter(id=>id!=='n1c'&&(id!=='n1a'||g.guards.some(b=>!b.asleep))),id=all[(all.indexOf(uttered[kind])+1)%all.length] // n1 has only two
+  if(id===uttered[kind])return
   fetchVoice(id) // there when it is needed
-  if(tries<3||time<talk||speaking()||gist.length||g.alarm||g.result||g.pinPrompt||hold||glory||between||briefing||movie||waiting()==='zeichen')return
+  if(tries<3||time<talk||speaking()||gist.length||g.alarm||g.result||g.pinPrompt||hold||glory||between||briefing||movie||waiting()==='zeichen'||$('#toast .radio'))return // without sound "Ruf an" stands there until she is called
   uttered[kind]=id;griped=time;radio(id)
 }
 function shake(box){if(box){box.classList.remove('no');void box.offsetWidth;box.classList.add('no')}} // from the beginning every time
@@ -299,7 +300,7 @@ function beckon(dt){
   if(f){finger.style.transform='translate('+f.x.toFixed(1)+'px,'+(f.y-50*view.scale).toFixed(1)+'px)';finger.classList.toggle('down',f.down)}
 }
 function use(k){
-  if(action(g,'use',k)===false){refuse('Kein freier Weg','','way');return}
+  if(action(g,'use',k)===false){refuse('Kein freier Weg');return}
   ride()
 }
 function swap(){
@@ -1227,7 +1228,7 @@ function move(x,y){
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
   else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt');gripe('gate')}
   else if(g.empty&&!g.awake)refuse('Kein freier Weg. Im Gang hängt etwas.')
-  else refuse('Kein freier Weg','','way')
+  else refuse('Kein freier Weg','',/[ #B]/.test(at(level,x,y))?'way':'') // what lies behind a gate is reached later, a core most of all: nothing from her that sounds like never
 }
 const newer=()=>probe()>=0||bonus()>=0||number(level)>12 // trial levels, and the missions that were tried out as such
 const whole=()=>newer()&&view.base>.33 // a small one of them is seen whole all the time
@@ -1688,7 +1689,7 @@ if(window.heist)window.heist.game=()=>g
 if(window.heist){window.heist.view=view;window.heist.names=sprites}
 if(window.heist)window.heist.loading=()=>({...lineStatus(),here:view.here,reels:reelStatus()})
 if(window.heist)window.heist.act=(...a)=>action(g,...a)
-if(window.heist){window.heist.stuck=()=>stuck;window.heist.quiet=()=>{talk=0;griped=-PAUSE}}
+if(window.heist){window.heist.stuck=()=>stuck;window.heist.reach=(x,y)=>!!route(g,x,y);window.heist.quiet=()=>{talk=0;griped=-PAUSE}}
 if(window.heist)window.heist.win=()=>{ // straight to the moment of success
   if(goal(level)){g.bolt=true;g.result='win';finish();return}
   for(let i=0;i<g.total;i++)g.taken.add(2048+i)

@@ -1230,6 +1230,25 @@ async function keyring(){
   await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
   assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
 }
+// A core behind a gate has to be fetched later: three taps on it, and Vera says nothing. On a crate she does.
+async function barred(){
+  for(const n of [5,6]){
+    const {page,errors}=await open(1180,820,n),radio=()=>page.evaluate(()=>document.querySelector('#toast .radio')?.textContent||'')
+    await page.evaluate(n=>localStorage.setItem('heist2.won'+n,'true'),n) // or the lines of the skipped briefing follow
+    await page.tap('[data-id=start]');await page.waitForFunction(()=>window.heist().briefing,null,{timeout:60000});await page.waitForTimeout(300);await page.tap('[data-id=skip]');await page.waitForFunction(()=>window.heist().tick>0)
+    await page.evaluate(()=>{window.heist.game().guards.length=0;window.heist.view.fit()});await page.waitForTimeout(600)
+    const tap=async k=>{const p=await page.evaluate(k=>{const v=window.heist.view,g=window.heist.game(),rows=window.heist().rows,all=[];rows.forEach((r,y)=>[...r].forEach((t,x)=>{if(k==='crate'?t==='B':t==='*'||t==='k')all.push({x,y})}))
+      const r=document.querySelector('canvas').getBoundingClientRect()
+      for(const o of all){const [x,y]=v.screen(o),q=v.target(x,y);if(v.hides(o.x,o.y)||x<20||y<90||x>r.width-20||y>r.height-170||q.x!==o.x||q.y!==o.y)continue
+        if(k==='crate'||!window.heist.reach(o.x,o.y))return [x,y]}},k);if(!p)return false
+      for(let i=0;i<3;i++){await page.touchscreen.tap(...p);await page.waitForTimeout(200)}return true}
+    await page.evaluate(()=>window.heist.quiet());const found=await tap('core')
+    assert(found,'there is one');assert.match(await page.textContent('#toast .hint'),/Kein freier Weg/);assert.equal(await radio(),'','mission '+(n+1)+': the core is fetched later')
+    await page.evaluate(()=>window.heist.quiet());if(await tap('crate'))assert((await radio()).startsWith('Vera'),'a crate: '+await page.textContent('#toast')+JSON.stringify(await page.evaluate(()=>[window.heist().tick,window.heist.game().alarm,window.heist.game().result])))
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('barred ok')
+}
 // Mislaid from 13 on. It is found in 19, after that nobody can look for it any more.
 async function mislaid(){
   for(const [n,word,toast] of [[17,'Verlegt',/verlegt/],[19,'Defekt',/Reparatur/]]){
@@ -1247,9 +1266,11 @@ async function nags(){
   await page.waitForFunction(()=>!document.querySelector('#toast .radio'),null,{timeout:60000});await page.evaluate(()=>window.heist.quiet())
   await press(2);assert.equal(await radio(),'','twice: only the sign');await press(1);assert((await radio()).includes(line('n1b')),'nobody sees her here, so not the first line: '+await radio());await picture('absage-390')
   await still();await press(5);assert.equal(await radio(),'','then not for a while');await wait(3500) // she has finished
-  await page.evaluate(()=>window.heist.quiet());await press(3);assert((await radio()).includes(line('n1c')),'another one');await wait(3500)
+  await page.evaluate(()=>window.heist.quiet());await press(3);assert.equal(await radio(),'','the only line that fits is not said twice running')
   await still();await page.evaluate(()=>{window.heist.quiet();window.heist.game().cloak=1e4});await press(2);assert.equal(await radio(),'','something else counts anew')
-  await press(1);assert((await radio()).includes(line('n2a')));assert.deepEqual(errors,[]);await page.context().close();console.log('nags ok')
+  await press(1);assert((await radio()).includes(line('n2a')))
+  // What stands there without sound until she is called is not pushed away.
+  await wait(3500);await page.evaluate(()=>{window.heist.quiet();document.querySelector('#toast .radio').textContent='Ruf an.'});await press(3);assert.equal(await radio(),'Ruf an.');assert.deepEqual(errors,[]);await page.context().close();console.log('nags ok')
 }
-await Promise.all([first,keyring,nags,mislaid,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
+await Promise.all([first,keyring,nags,barred,mislaid,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()
