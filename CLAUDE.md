@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.55.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.56.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -119,7 +119,7 @@ Asymmetric 2-player stealth strategy game.
 
 Called "Pocket Heist 2" until 2.11. The folder, the address, the storage keys and the codes (`PH2-`) keep the old name: links and saves depend on it. The first screen says "Dominik Herrmann präsentiert / Einheit Eins / Nur noch drei Kerne". `datenschutz.html` describes the hosting at GitHub Pages: change it when the game gets its own domain. New things kept in `localStorage` have to be named there.
 
-Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.55.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
+Isometric stealth game for two, taking turns: one builds a level, the other solves it and sends the replay back (v2.56.0). Vanilla ES modules, no build step, no request to another host except the flights of the beta. Read `pocket-heist-2/README.md` first.
 
 **Rules to keep:**
 - One finger plays or uses the tool, two fingers always move the camera, also in the editor. A second finger takes back what the first one began (`input.js`)
@@ -135,7 +135,7 @@ Isometric stealth game for two, taking turns: one builds a level, the other solv
 - Vera is a machine that gives orders, no friendly drone: her own dark head with one amber optic, seen through a bad camera, heard through a radio, short exact statements without courtesies. Her window is a small metal monitor without a heading (she says her name herself), but as soon as something happens in her picture it grows to at least 180 px, on every phone too: these small scenes are the fun of it
 - Lights in the floor are worn LED strips (`led` in `view.js`), never even vector lines. What does not shine cannot be switched: a dark corner (`H`) is painted, not lit
 - Guards notice within a third of a second, near ones faster; the cloak has one charge and only a data core refills it (asked for: the game was too easy). Every mission except 19 must be solvable without the cloak, checked by `tests/play.mjs`
-- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`)
+- The player's drone turns to where it flies (`hero0` to `hero15`, `werkzeug/drohne.py`). Optional poses from the same models (`werkzeug/posen.py`) add intermediate headings, pitch, blinks and ear movements. Keep these in the display layer (`bewegung.js` and `view.js`).
 - A closed gate is a closed shutter across the passage with one lamp per switch; the switches still missing are pointed out
 - Effects are cut from recordings generated with OpenAI Sound (`werkzeug/foley/`, allowed by the author as long as the licence fits) and from CC0 ones. All sounds are rendered by `werkzeug/`, sources and terms in `klang/QUELLEN.md`
 - Vera's briefings: three per mission in `briefings.js`, numbers in them are checked against the level. After changing a text run `werkzeug/stimme.py`

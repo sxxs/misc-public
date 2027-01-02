@@ -1,0 +1,77 @@
+// Display state only. The engine owns position, timing, detection and replay data.
+const tau=2*Math.PI
+const clamp=x=>Math.min(1,Math.max(0,x))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+const wrap=(n,count)=>(n%count+count)%count
+
+export function resting(p,two){
+  return {x:p.x,y:p.y,turn:p.second?two?Math.PI/8:0:Math.PI*3/8,
+    flight:0,idle:0,stop:1,blink:p.second?5.7:4.2,cycle:0,roll:0}
+}
+
+// Measure travel, not key presses. A single order can span many tiles, change direction,
+// or wait behind a guard. A bend isn't a stop. The second drone settles more slowly.
+export function animate(pose,p,path,dt,alarm,still,tick){
+  const dx=p.x-pose.x,dy=p.y-pose.y,next=path[0],distance=Math.hypot(dx,dy)
+  pose.x=p.x;pose.y=p.y
+  if(next||distance>.004)pose.want=next?Math.atan2(next.y-p.y,next.x-p.x):Math.atan2(dy,dx)
+  const moving=distance>.004&&distance<1.1||pose.tick===tick&&pose.flight>0
+  pose.tick=tick
+  const tempo=p.second?.84:1
+  if(dt>0){
+    if(moving){
+      pose.flight+=dt*tempo
+      pose.stop=1
+    }else if(pose.flight){
+      pose.stop=0
+      pose.flight=0
+    }else pose.stop+=dt*tempo
+    if(moving||alarm||next||still){
+      pose.idle=0
+      pose.blink=p.second?5.7:4.2
+    }else{
+      pose.idle+=dt
+      if(pose.idle>pose.blink+.55){
+        pose.cycle++
+        pose.blink+=6.5+2.35*Math.sin(2.4*pose.cycle+(p.second?1:0))
+      }
+    }
+  }
+  const blink=pose.idle-pose.blink
+  const eye=Math.min(Math.abs(blink),p.second&&pose.cycle%2===0?Math.abs(blink-.26):1)
+  pose.lid=eye<.036?2:eye<.084?1:0
+  pose.listen=!still&&blink>-.55&&blink<-.31
+  // A brief glance before every other blink. It must not move the headlight.
+  pose.glance=pose.cycle%2===1?.23*Math.sin(Math.PI*clamp((blink+1.25)/1.1)):0
+  const delta=(pose.want??pose.turn)-pose.turn
+  const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+  pose.turn+=turn*(1-Math.exp(-dt*13*tempo))
+  const bank=pose.flight?Math.sin(turn)*.085:0
+  pose.roll+=(bank-pose.roll)*(1-Math.exp(-dt*16))
+  if(Math.abs(pose.roll)<.0001)pose.roll=0
+  const t=pose.flight,s=pose.stop
+  const brake=!next?1:path.length===1?smooth(1-Math.hypot(next.x-p.x,next.y-p.y)/.47):0
+  pose.pitch=t?((8-4*smooth((t-.1)/.18))*smooth(t/.1)*(1-brake)-6*brake)
+    :s>=.30?0:-6*(1-smooth(s/.14))+2.6*Math.sin(Math.PI*clamp((s-.12)/.18))
+  pose.bob=t?3*Math.sin(Math.PI*clamp(t/.2))-4*brake:s>=.5?0:-4*Math.cos(21*s)*Math.exp(-10*s)
+  if(still)pose.roll=pose.pitch=pose.bob=pose.lid=pose.glance=0
+}
+
+// Sheet order in werkzeug/posen.py. Even headings use the existing full resolution stills.
+export function pilotFrame(angle,pitch,lid,listen=false,alert=false){
+  const n=wrap(Math.round(angle*32/tau),32)
+  if(n%2)return Math.floor(n/2)
+  const side=n<16?n/2:n/2-16
+  if(Math.abs(side)<=3){
+    if(alert||listen)return 50+(side+3)*2+Number(alert)
+    if(lid)return 36+(side+3)*2+lid-1
+  }
+  if(n%8!==4||Math.abs(pitch)<1.5)return -1
+  return 16+Math.floor(n/8)*5+(pitch<-4.5?0:pitch<0?1:pitch<4.5?2:pitch<7?3:4)
+}
+
+export function guardFrame(angle,count){
+  const n=wrap(Math.round(angle*count/tau),count)
+  const stride=count/16,i=Math.floor(n/stride)
+  return {a:n*tau/count,index:i,heading:n,extra:n%stride?n-i-1:-1}
+}
