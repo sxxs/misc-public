@@ -22,7 +22,7 @@ import {fresh as unheard} from './telefon.js'
 import {failing,FAILS} from './dunkel.js'
 import {begin as openLine,status as lineStatus,weak,saving as thrifty} from './laden.js'
 
-const V='2.58.1'
+const V='2.58.2'
 const elsewhere=onward()
 if(elsewhere){location.replace(elsewhere);await new Promise(()=>{})} // the old address after the move, nothing begins here any more
 const $=q=>document.querySelector(q),canvas=$('#world'),main=$('main'),dialog=$('dialog')

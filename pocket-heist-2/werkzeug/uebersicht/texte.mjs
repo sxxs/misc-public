@@ -8,7 +8,7 @@
 // karte: the fingerprint of the map these words were written for (`mark` in flug.js). tests/uebersicht.mjs fails when the map is
 // another one now. Read the words against the new map first, then: node werkzeug/uebersicht/stempel.mjs 6
 // beiwerk: the same for the table of decoration in view.js, which `sehen` tells about: node werkzeug/uebersicht/stempel.mjs beiwerk
-export const beiwerk='2cbec5ee'
+export const beiwerk='13d30647'
 export default {
   1:{karte:'1jvr4v7',idee:'Kerne holen und dabei hinter Kisten bleiben, bis die Wache wegsieht.',neu:'Fliegen, Kerne, Wachen, Kisten, Ausgang',
     weg:[['Linken Kern holen',0,5],['Rechten Kern holen, Kisten als Deckung',6,1],['Unteren Kern holen',8,8],['Zum grünen Tor',10,2]],
