@@ -1,4 +1,5 @@
-.claude/
+.claude/*
+!.claude/rules/
 
 # Claude Code per-machine settings
 **/.claude/settings.local.json
