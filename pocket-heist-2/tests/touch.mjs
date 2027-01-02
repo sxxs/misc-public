@@ -1211,5 +1211,24 @@ async function first(){
   }
   console.log('first ok')
 }
-await Promise.all([first,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
+// The keys stand on the buttons for whoever used a key or a mouse last, and whatever cannot be done is answered.
+async function keyring(){
+  const {page,until,errors,picture}=await open(1180,820,11),wait=t=>page.waitForTimeout(t),toast=()=>page.evaluate(()=>document.querySelector('#toast .hint')?.textContent||''),caps=()=>page.$$eval('.playbar kbd',l=>l.filter(k=>k.offsetWidth).map(k=>k.textContent).join())
+  const say=async(k,t)=>{await page.keyboard.press(k);await wait(80);assert.match(await toast(),t,k);assert(await page.evaluate(()=>document.querySelector('.denied').classList.contains('no')&&document.querySelector('#toast .no')),'seen '+k)}
+  const pick=async n=>{await page.evaluate(()=>{localStorage.removeItem('heist2.zwei');for(const k of ['kasten','suche','fest','liste','gesichter','richtung','lampen','r3'])localStorage.setItem('heist2.'+k,'true')});await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-'+n+']');await wait(300);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies');await page.evaluate(()=>{window.heist.game().guards=[]})}
+  await pick(0);await page.evaluate(()=>localStorage.removeItem('heist2.won10'))
+  await page.evaluate(()=>window.heist.game().tick);assert.equal(await caps(),'','a finger: no keys')
+  await page.keyboard.press('ArrowLeft');assert.equal(await caps(),'Esc,V,R,Leertaste','a key: they come');assert(!/Q|Drohne/.test(await caps()));await picture('tasten-1')
+  await page.keyboard.press('q');await wait(80);assert(!/allein/.test(await toast()),'nothing gives the other drone away')
+  await say('e',/nichts einzustecken/);await page.keyboard.press(' ');await until(()=>true);assert(await page.evaluate(()=>window.heist.game().cloak>0));await say(' ',/schon getarnt/);await picture('nein-1')
+  await page.evaluate(()=>{const g=window.heist.game();g.cloak=0});await wait(300);await say(' ',/Tarnung leer/)
+  await page.evaluate(()=>{const g=window.heist.game();g.charge=1});await page.mouse.click(600,400,{button:'right'});await wait(100);assert(await page.evaluate(()=>window.heist.game().cloak>0),'right click')
+  await page.keyboard.press('Escape');await page.waitForSelector('.keylist');const list=await page.textContent('.keylist');assert.match(list,/Leertaste tarnen/);assert(!/wechseln|einstecken/.test(list));await wait(300);await picture('pause-tasten');await page.keyboard.press('Escape')
+  await wait(300);await page.touchscreen.tap(600,300);assert.equal(await caps(),'','a finger again: they go')
+  await pick(6);await page.keyboard.press('e');await wait(80);assert.match(await toast(),/keine Fassung/)
+  await page.evaluate(()=>{const g=window.heist.game(),o=g.objects.find(o=>o.t==='F');g.path=[];g.keys=1;g.player.x=o.x;g.player.y=o.y});await wait(300);assert.match(await caps(),/Leertaste,E/);await picture('tasten-7')
+  await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
+  assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
+}
+await Promise.all([first,keyring,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

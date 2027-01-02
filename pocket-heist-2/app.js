@@ -77,6 +77,30 @@ function toast(s,ms=Math.max(2900,1200+s.length*48),line='hint'){ // a long one 
   line==='radio'?box.prepend(text):box.append(text)
   setTimeout(()=>text.remove(),ms)
 }
+// Something cannot be done now. That is never swallowed: a word why, a sound, and a mark on the button and on the drone, where one looks.
+let refused=0
+function refuse(s,id,tone='nein'){
+  toast(s);$('#toast .hint').classList.add('no')
+  if(time-refused>.25)sound(tone,{volume:.7})
+  refused=time
+  shake($('main [data-id='+id+']'))
+  if(mode!=='play')return
+  const [x,y]=view.screen(g.player)
+  denied.style.left=x+'px';denied.style.top=y+'px';shake(denied)
+}
+function shake(box){if(box){box.classList.remove('no');void box.offsetWidth;box.classList.add('no')}} // from the beginning every time
+// The keys stand on the buttons for whoever used a key or a mouse last, not for a kind of device: a tablet with a keyboard is both.
+let keyed=matchMedia('(hover:hover) and (pointer:fine)').matches
+document.body.classList.toggle('keyed',keyed)
+for(const kind of ['pointerdown','keydown'])window.addEventListener(kind,e=>{
+  if(kind==='keydown'&&/INPUT|TEXTAREA/.test(e.target.tagName))return // the keyboard on the glass of a phone
+  const on=kind==='keydown'||e.pointerType==='mouse'
+  if(on!==keyed)document.body.classList.toggle('keyed',keyed=on)
+},true)
+const cap=k=>'<kbd aria-hidden="true">'+k+'</kbd>',capped=(k,html)=>html.replace('</button>',cap(k)+'</button>')
+const paired=()=>!!g.other||read('zwei',false)||read('won10',false) // the other drone is no secret any more
+const sockets=()=>/[FMUKQRO]/.test(level.rows.join(''))
+const legend=()=>'<p class="keylist">'+[['Pfeile</kbd> <kbd>WASD','fliegen'],['Leertaste','tarnen, auch Rechtsklick'],...sockets()?[['E','einstecken, herausziehen']]:[],...g.other?[['Q','Drohne wechseln']]:[],...speaks()?[['V','Vera']]:[],['R','Neustart'],['Esc','Pause']].map(([k,what])=>'<span>'+cap(k)+' '+what+'</span>').join(' ')+'</p>'
 let talk=0 // until when Vera speaks during a mission
 function radio(id,place){ // she says something without stopping the game, and what she means is marked
   const text=briefingText(id),long=Math.max(texts.find(b=>b.id===id).time,2.5+text.length*.055)
@@ -218,11 +242,11 @@ function hud(){
   const left=edit?btn('leave','arrow-left','Bauen beenden')+btn('load','link','Code laden','Code laden'):
     preview&&probe()>=0?hops(probe()):
     preview?btn('load','link','Code laden','Code laden')+btn('share','share-2','Level teilen')+(given().length?'<button data-id="brief" class="icon" title="Vera nochmal" aria-label="Vera nochmal hören">'+eye+'</button>':''):
-    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+btn('pause','pause','Pause')+'</div>'+(speaks()?'<button data-id="brief" class="vera-call" title="Vera anrufen · V" aria-label="Vera anrufen"><canvas width="176" height="132" aria-hidden="true"></canvas><b>VERA</b>'+icon('phone')+'</button>':'')+btn('restart','rotate-ccw','Neustart')
+    (testing?btn('back','pencil-ruler','Zurück zum Bauen'):'')+'<div class="group"><span class="timer"></span>'+capped('Esc',btn('pause','pause','Pause · Esc'))+'</div>'+(speaks()?'<button data-id="brief" class="vera-call" title="Vera anrufen · V" aria-label="Vera anrufen"><canvas width="176" height="132" aria-hidden="true"></canvas><b>VERA</b>'+icon('phone')+cap('V')+'</button>':'')+capped('R',btn('restart','rotate-ccw','Neustart · R'))
   const center=preview?btn('start','play','Mission starten','Mission starten','primary'):
     edit?btn('test','play','Testen','Testen','primary')+share:
     r?btn('speed','fast-forward','Geschwindigkeit',speed+'×')+btn('shareRun','share-2','Replay teilen'):
-    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste">'+icon('eye-off')+'<span>Tarnung</span><b></b></button>'+(/[FMQR]/.test(level.rows.join(''))?btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary'):'')+(/[WZ]/.test(level.rows.join(''))?btn('swap','arrow-left-right','Die andere Drohne fliegen · Tab','Umschalten','primary'+(read('zwei',false)?'':' new')):'')
+    '<button id="cloak" data-id="cloak" title="Tarnung · Leertaste oder rechte Maustaste">'+icon('eye-off')+'<span>Tarnung</span><b></b>'+cap('Leertaste')+'</button>'+(/[FMQR]/.test(level.rows.join(''))?capped('E',btn('use','plug','Einstecken oder herausziehen · E','Einstecken','primary')):'')+(/[WZ]/.test(level.rows.join(''))?capped('Q',btn('swap','arrow-left-right','Die andere Drohne fliegen · Q','Umschalten','primary'+(read('zwei',false)?'':' new'))):'')
   main.innerHTML=(edit?editor.panel(btn,esc):brief)+'<div class="left">'+left+'</div><div class="center '+(preview?'start':'')+'">'+center+'</div><div class="right">'+camera+'</div>'
   lenses();status();measure();shownAt=-1
 }
@@ -251,7 +275,8 @@ let grasped=false,over=0
 const novice=()=>mode==='play'&&number(level)===0&&!testing&&!won()&&!failed(0)&&!g.log.some(m=>typeof m[1]==='number')
 const nearest=()=>{const o=g.objects.filter(o=>o.t==='*').sort((a,b)=>Math.hypot(a.x-g.player.x,a.y-g.player.y)-Math.hypot(b.x-g.player.x,b.y-g.player.y))[0];return o.y*32+o.x}
 canvas.insertAdjacentHTML('afterend',HAND.replace('hand','hand grasp'))
-const finger=$('.grasp'),calmer=matchMedia('(prefers-reduced-motion:reduce)')
+canvas.insertAdjacentHTML('afterend','<i class="denied" aria-hidden="true">'+icon('x')+'</i>')
+const denied=$('.denied'),finger=$('.grasp'),calmer=matchMedia('(prefers-reduced-motion:reduce)')
 function beckon(dt){
   const first=novice(),k=first?nearest():g.core?.at,on=mode==='play'&&!modal&&!hold&&!briefing&&(first?!tour:!grasped&&k!==undefined&&k!==null&&!g.use&&here()===k)
   over=on?over+dt:0
@@ -260,7 +285,7 @@ function beckon(dt){
   if(f){finger.style.transform='translate('+f.x.toFixed(1)+'px,'+(f.y-50*view.scale).toFixed(1)+'px)';finger.classList.toggle('down',f.down)}
 }
 function use(k){
-  if(action(g,'use',k)===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
+  if(action(g,'use',k)===false){refuse('Kein freier Weg');return}
   ride()
 }
 function swap(){
@@ -273,7 +298,7 @@ function swap(){
 }
 let asked=0 // when the empty guard was last touched without enough cores
 function wake(){
-  if(action(g,'wake')===false){toast('Kein freier Weg');sound('nein',{volume:.5});return}
+  if(action(g,'wake')===false){refuse('Kein freier Weg');return}
   asked=time;ride()
 }
 function status(){
@@ -345,7 +370,10 @@ dialog.addEventListener('close',()=>{ // the browser closed it all the same
   firm()?dialog.showModal():dismiss()
 })
 let pressed=null // a mouse that let go of a slider outside did not tap beside the dialog
-dialog.addEventListener('pointerdown',e=>pressed=e.target)
+dialog.addEventListener('pointerdown',e=>{
+  pressed=e.target
+  const shut=e.target.closest?.('button:disabled');if(shut){shake(shut);sound('nein',{volume:.5})} // a lock answers too
+})
 dialog.addEventListener('click',e=>{
   if(e.target!==dialog||pressed!==dialog||firm()||modal==='card'&&then)return // the offered card comes only once: a stray tap beside it does not take it away
   const r=dialog.getBoundingClientRect()
@@ -643,8 +671,8 @@ function begin(){
   else if(!g.tick&&innerWidth<=700&&innerHeight>innerWidth){tour=time+2.6;view.survey()} // a phone held upright shows hardly any core: all of it first
   fetchVoice(words()) // what she says at the end is there before it is needed
   if(!read('intro2',false)){
-    toast(matchMedia('(pointer:coarse)').matches?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':
-      'Klicken oder Pfeiltasten: fliegen. Mit der Maus ziehen: umsehen.',5200)
+    toast(!keyed?'Tippen: hinfliegen. Finger ziehen: lenken. Zwei Finger: umsehen.':
+      'Klicken oder Pfeiltasten: fliegen. Leertaste oder Rechtsklick: tarnen. Mit der Maus ziehen: umsehen.',7000)
     store('intro2',true)
   }
   greet()
@@ -703,7 +731,7 @@ const built='<span>Gebaut von Claude, einer KI von Anthropic.</span>'+(location.
 function met(){
   const last=reached(),here=$('#title').hidden&&mode!=='edit'?[level]:[],known=[missions[0],...missions.filter((m,i)=>i<last||read('won'+i,false)),...here]
   const has=t=>known.some(m=>m.rows.join('').includes(t))
-  return {has,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),look:known.some(m=>m.kin&&!m.gaze),cold:known.some(m=>m.cold),gaze:read('f16',false)||read('won16',false),single:here.length?number(level)>14||!!goal(level):last>14,two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode!=='play'?'':level.cloak===false||g.cape&&!g.cape.found?mislaid()?'verlegt':'kaputt':g.cape?'reif':'',next:last+1,
+  return {has,keys:keyed,back:read('won8',false)||!!(here.length&&g.guards.some(b=>b.back&&b.asleep)),look:known.some(m=>m.kin&&!m.gaze),cold:known.some(m=>m.cold),gaze:read('f16',false)||read('won16',false),single:here.length?number(level)>14||!!goal(level):last>14,two:read('zwei',false)||read('won10',false)||!!(here.length&&g.other),broken:mode!=='play'?'':level.cloak===false||g.cape&&!g.cape.found?mislaid()?'verlegt':'kaputt':g.cape?'reif':'',next:last+1,
     call:read('angerufen',false)||missions.some((m,i)=>failed(i)||read('angebot'+i,false)),hard:+(Object.keys(harder).filter(i=>i<=last).at(-1)??-1)+1}
 }
 function subject(){ // during a mission the help opens at what the drone stands in front of
@@ -966,7 +994,7 @@ function pause(fell=false){
   show('pause',mode==='replay'?'Replay pausiert':testing?'Testlauf pausiert':'Pause',
     '<p class="of">'+esc(level.name)+'</p>'+(fell?'<p>Safari beendet das Vollbild, sobald man schnell nach unten wischt.</p>':'')+'<div class="stack duo">'+
     (fell?btn('again','maximize','Weiter im Vollbild','Weiter im Vollbild','primary')+btn('install','download','Ohne Safari spielen','So passiert das nie wieder'):'')+btn('close','play','Weiter',fell?'Weiter ohne Vollbild':'Weiter',fell?'':'primary')+
-    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>')
+    (flies&&speaks()&&!briefing?'<button data-id="brief">'+eye+'<span>Vera anrufen</span></button>':'')+btn('restart','rotate-ccw','Neustart','Neustart')+(porch===level?btn('anew','rotate-ccw','Ganz von vorn','Ganz von vorn'):'')+(own?btn('norm-'+number(level),'crosshair','Normale Fassung spielen','Normale Fassung spielen'):'')+(testing?btn('back','pencil-ruler','Zurück zum Bauen','Zurück zum Bauen'):'')+btn('home','arrow-left','Übersicht','Zur Übersicht')+'<div class="aside">'+btn('settings','settings','Einstellungen','Einstellungen','clean small')+ton('mute','clean small')+'</div></div>'+(mode==='play'?legend():''))
 }
 // ---- settings. How loud things are. Closed, they lead back to where one was, also into the pause.
 const usual={musik:75,vera:75,klang:75},laut={...usual,...read('laut',{})}
@@ -1171,7 +1199,7 @@ function maze(x,y){
 }
 function move(x,y){
   const o=g.other?.drone
-  if(view.hides(x,y))return
+  if(view.hides(x,y)){refuse('Dort ist noch Nebel.');return}
   if(o&&o.x===x&&o.y===y&&at(level,x,y)!=='E'&&(g.player.x!==x||g.player.y!==y))swap()
   else if(at(level,x,y)==='W'&&!g.awake)wake()
   else if(/[FOVMUKQR]/.test(at(level,x,y)))use(y*32+x)
@@ -1184,7 +1212,7 @@ function move(x,y){
   }
   else if(at(level,x,y)==='I'){toast(g.plugged.has(g.cables.get(y*32+x))?'Die Klappe ist offen.':'Die Klappe ist zu. Ihr Kabel führt zu einer Fassung.');sound('klemmt')}
   else if(at(level,x,y)==='G'){toast(g.core?'Kein Strom. Folge dem Kabel.':'Kein Strom. Stecke den Schlüssel in die Fassung am Ende des Kabels.');sound('klemmt')}
-  else{toast(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg');sound('nein',{volume:.5})}
+  else refuse(g.empty&&!g.awake?'Kein freier Weg. Im Gang hängt etwas.':'Kein freier Weg')
 }
 const newer=()=>probe()>=0||bonus()>=0||number(level)>12 // trial levels, and the missions that were tried out as such
 const whole=()=>newer()&&view.base>.33 // a small one of them is seen whole all the time
@@ -1214,9 +1242,11 @@ const input=gestures(canvas,{
     }
     if(mode==='preview')return play()
     if(mode!=='play')return
+    if(!p.touch&&(p.button===2||p.ctrl))return cloak() // right click: the one action that lies nowhere in the picture
     if(view.badge&&Math.hypot(x-view.badge[0],y-view.badge[1])<36)return swap() // her face at the edge of the picture
     const q=view.target(x,y)
     if(at(level,q.x,q.y)!==' ')move(q.x,q.y)
+    else refuse('Kein freier Weg')
   },
   drag(x,y,p){
     if(briefing)return false
@@ -1340,9 +1370,10 @@ window.addEventListener('keydown',e=>{
   if(k==='r'&&mode==='play'){giveUp();play(true)}
   if(mode==='edit'&&(e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();editor.undo(!e.shiftKey);refresh();panel()}
   if(mode==='edit'&&editor.marked&&(k==='delete'||k==='backspace'))edited(editor.remove(),'weg')
-  if(k==='v'&&speaks()&&!e.ctrlKey&&!e.metaKey){e.preventDefault();dial()}
-  if((k==='tab'||k==='q')&&mode==='play'&&g.other){e.preventDefault();swap()}
+  if(k==='v'&&mode==='play'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();speaks()?dial():refuse('Vera ist hier nicht zu erreichen.','brief')}
+  if((k==='tab'||k==='q')&&mode==='play'&&paired()){e.preventDefault();g.other?swap():refuse('Hier fliegst du allein.','swap')} // before she was met nothing gives the other drone away
   if((k==='e'||k==='enter')&&mode==='play'&&here()>=0&&!e.target.closest('button')){e.preventDefault();use(here())}
+  else if(k==='e'&&mode==='play'&&!e.ctrlKey&&!e.metaKey)refuse(!sockets()?'Hier gibt es nichts einzustecken.':g.path.length?'Erst anhalten, dann einstecken.':'Hier ist keine Fassung.','use')
   if(k===' '&&mode!=='play'&&e.target.closest('button'))return
   if(k===' '||k in KEYS&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault()
@@ -1355,11 +1386,11 @@ window.addEventListener('keydown',e=>{
 })
 function cloak(){
   if(g.charge&&!g.cloak)action(g,'cloak')
-  else if(level.cloak===false||g.cape&&!g.cape.found){toast(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.');sound('nein',{volume:.5})}
-  else if(!g.cloak){
-    toast(g.cape?'Tarnung leer. Wo es warm ist, lädt sie wieder auf.':'Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
-      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'))
-    sound('nein',{volume:.5})
+  else if(g.cloak)refuse('Du bist schon getarnt.','cloak')
+  else if(level.cloak===false||g.cape&&!g.cape.found)refuse(mislaid()?'Die Tarnung ist verlegt.':'Tarnung in Reparatur.','cloak')
+  else{
+    refuse(g.cape?'Tarnung leer. Wo es warm ist, lädt sie wieder auf.':'Tarnung leer. '+(g.taken.size===g.total?'Es ist kein Kern mehr übrig.':
+      g.noticed?'Sie haben dich bemerkt, darum lädt der nächste Kern sie nicht auf.':'Der nächste Kern lädt sie auf, wenn dich bis dahin keiner bemerkt.'),'cloak')
   }
 }
 // A quick swipe is one field. Only a finger that stays, or rests, flies on.
@@ -1433,7 +1464,7 @@ function update(){
     if(event==='meet'&&warned){warned.remove();warned=null} // nobody comes any more, they look at each other
     if(event==='still')toast((g.events.includes('pull')||g.tick-shutAt<200?'Klappe zu. ':'')+'Im Rohr ist es still.')
     if(event==='shy')toast('Gesehen. Das ging daneben, probier etwas anderes.')
-    if(event==='empty')toast(g.core&&/[MUK]/.test(at(level,Math.round(g.player.x),Math.round(g.player.y)))?'Hier fehlt der große Kern.':'Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
+    if(event==='empty')refuse(g.core&&/[MUK]/.test(at(level,Math.round(g.player.x),Math.round(g.player.y)))?'Hier fehlt der große Kern.':'Hier fehlt der Schlüssel: der Kern mit dem grauen Ring.')
     if(event==='lift')grasped=true
     if(event==='lift')toast('Du hast den großen Kern.'+moved())
     if(event==='seat'&&!g.result)toast('Er steckt.'+moved(true))

@@ -571,3 +571,16 @@ dialog:has(.wishes){width:min(480px,94vw);max-height:min(98dvh,100dvh - 2*var(--
 @media(min-width:591px) and (max-width:939px) and (max-height:530px) and (orientation:landscape){.playbar .center:has([data-id=use],[data-id=swap]){left:auto;right:calc(var(--pad) + 148px);transform:none}}
 @media(min-width:591px) and (max-width:839px) and (max-height:530px) and (orientation:landscape){.playbar:has([data-id=use],[data-id=swap]) .right .group,.playbar .center:has([data-id=use],[data-id=swap]) #cloak span{display:none}.playbar .center:has([data-id=use],[data-id=swap]){right:calc(var(--pad) + 54px)}}
 .digits button.icon{width:auto}
+
+/* Keys on the buttons, only for whoever used a key or a mouse last. They sit on the edge, so nothing moves when they come or go. */
+main kbd,.keylist kbd{font:700 12px/1 Barlow;padding:3px 6px;border:1px solid #6d8796;border-bottom-width:2px;border-radius:5px;background:#0d1a24;color:#e8f1f6;letter-spacing:0;white-space:nowrap}
+main kbd{display:none;position:absolute;right:6px;top:-11px;pointer-events:none;z-index:1}
+.keyed .playbar kbd{display:block}.playbar button{position:relative}.keyed .playbar :is(#cloak,.group,.left .vera-call){overflow:visible}
+.playbar .group kbd{right:50%;transform:translateX(50%)}#cloak b{border-radius:0 0 0 6px}
+.keylist{display:none}.keyed .keylist{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:14px 0 0;font-size:14px}.keylist span{white-space:nowrap}
+/* What cannot be done now is answered: red for a moment on the button and on the drone. */
+#toast .no{color:#ffb3a8}
+button.no{animation:no .4s}@keyframes no{0%,100%{translate:0}20%,60%{translate:-5px}40%,80%{translate:5px}0%,80%{border-color:#ff5a4b;box-shadow:0 0 0 2px #ff5a4b}}
+.denied{position:absolute;width:64px;height:64px;margin:-52px 0 0 -32px;border:3px solid #ff5a4b;border-radius:50%;opacity:0;pointer-events:none;display:grid;place-items:center;color:#ff8375}.denied svg{width:30px;height:30px}
+.denied.no{animation:denied .7s ease-out}@keyframes denied{0%{opacity:0;scale:1.5}15%,65%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+@media(prefers-reduced-motion:reduce){button.no{animation:still .7s}.denied.no{animation:still .7s}@keyframes still{0%,80%{opacity:1;border-color:#ff5a4b;box-shadow:0 0 0 2px #ff5a4b}}}
