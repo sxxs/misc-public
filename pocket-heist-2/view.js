@@ -4,7 +4,8 @@ import {LIGHT} from './interlude.js'
 import {shine,sides} from './licht.js'
 import {shaft as deep} from './schacht.js'
 import {Night,shining} from './dunkel.js'
-import {wish,sooner,file} from './laden.js'
+import {resting,animate,pilotFrame,guardFrame} from './bewegung.js'
+import {wish,sooner,file,saving} from './laden.js'
 import {packs,packOf,unpack} from './pakete.js'
 
 const images={}
@@ -154,6 +155,12 @@ function sprite(name,x,y,k=1,which=0){
   if(!img){load(name,0);return}
   c.drawImage(img,x-r,y-r+(name==='base'?1:-1)*26.45*k,r*2,r*2)
 }
+// All the optional sheets have eight columns. The centre of each cutout is
+// the original camera centre. Keep the 16 stills usable even on a lost connection.
+function poseSprite(model,i,x,y,k=1){
+  const key='pose'+model,img=images[key],w=img.width/8,size=203.64*k*w/320
+  c.drawImage(worn[key]?.[0]||img,i%8*w,Math.floor(i/8)*w,w,w,x-size/2,y-size/2-26.45*k,size,size)
+}
 // The same picture covered with rime: pale, with the grain of the frost in it, so that her outline stands out on the dark floor.
 const pale={}
 function whitened(name,x,y,k){
@@ -221,6 +228,21 @@ function patches(color,cells,lo,gap,seed){
 const worn={}
 let grime,dust,rust
 function age(key,img){
+  if(key==='posehero'||key==='posezwei'){
+    // Same cool shade underneath as on the stills, with the eyes left clear.
+    const film=sheet(img.width,img.height),q=film.getContext('2d'),size=img.width/8
+    film.alt=key;q.drawImage(img,0,0);q.globalCompositeOperation='source-atop'
+    for(let y=size/2;y<img.height;y+=size){
+      const f=q.createLinearGradient(0,y-42,0,y+54)
+      f.addColorStop(0,'#1d262419');f.addColorStop(1,'#1c232156')
+      q.fillStyle=f;q.fillRect(0,y-size/2,img.width,size)
+    }
+    const d=q.getImageData(0,0,img.width,img.height),p=d.data
+    for(let i=0;i<p.length;i+=4)if(p[i+2]>140&&p[i+2]-p[i]>15)p[i+3]=0
+    q.putImageData(d,0,0);q.globalCompositeOperation='destination-over';q.drawImage(img,0,0)
+    worn[key]=[film]
+    return
+  }
   const drone=/^(hero|zwei)\d|^haengt14$/.test(key)
   if(!drone&&!['block','crate','base'].includes(key))return
   grime??=patches('#0a0f0e',5,.42,.3,41);dust??=patches('#93a39d',6,.4,.34,42);rust??=patches('#7a4423',9,.5,.16,43)
@@ -237,6 +259,25 @@ function age(key,img){
       cover(rust,.12,'source-over',1.2)
       // Dust settles on the lid and thins out down the sides.
       x.save();x.beginPath();x.moveTo(192-114,lid);x.lineTo(192,lid-57);x.lineTo(192+114,lid);x.lineTo(192,lid+57);x.closePath();x.clip()
+      // Repaired lids and worn transport straps, painted once into the cached
+      // variations. Keep the ochre rails and all luminous switches unambiguous.
+      x.save();x.globalAlpha=1;x.transform(1,.5,-1,.5,192,lid)
+      if(key==='block'&&seed===2*97){
+        x.fillStyle='#132434';x.fillRect(-32,-13,28,40)
+        for(let i=0;i<6;i++)line2(x,-30,-10+i*6,-6,-10+i*6,'#76858b',2)
+      }else if(key==='block'&&seed===3*97){
+        x.fillStyle='#617783';x.fillRect(-31,-28,32,49)
+        x.fillStyle='#354551';x.fillRect(-30,-27,31,47)
+        x.fillStyle='#121c25';for(const u of [-26,-4])for(const v of [-23,16])x.fillRect(u,v,2,2)
+        line2(x,-24,-10,-6,-10,'#c8d1c495',4)
+      }else if(key==='crate'&&seed===6*97){
+        for(const u of [-34,34])for(let i=-28;i<30;i+=14)
+          line2(x,u-6,i,u+6,i-7,'#342c24ac',6)
+      }else if(key==='crate'&&seed===7*97){
+        x.fillStyle='#dfd1a499';x.fillRect(-19,16,30,12)
+        for(let i=-16;i<8;i+=3)line2(x,i,18,i,25,'#25323aab',1+i%2*.5)
+      }
+      x.restore()
       cover(dust,.34,'source-over',1.3);cover(dust,.16,'screen',2.2)
       for(let i=0;i<26;i++){
         const a=150+rng()*90,b=lid-28+rng()*56
@@ -301,7 +342,14 @@ function tile(g,p,rng){
     oval(i,j+1,1.55,1.55,'#84909a80')
     oval(i,j,1.5,1.5,'#121d24')
   }
-  if(p.t==='.'&&rng()<.1){
+  const grate=p.t==='.'&&rng()<.1
+  if(!grate&&p.t==='.'&&(p.x*13+p.y*7)%17===3){
+    // A dull overlapping patch, with two rows of spot welds.
+    rect(-42,-26,45,34,'#1c2a32');rect(-41,-27,44,33,'#465661')
+    for(let i=-37;i<0;i+=8)for(const j of [-23,2])oval(i,j,1.3,1.3,'#222f36','#7d898f',.55)
+    line([[-30,-14],[-22,-16],[-16,-12],[-8,-15]],'#79848797',1.4)
+  }
+  if(grate){
     rect(-39,-38,78,78,'#5e6a71');rect(-39,-40,78,78,'#202e37')
     for(let i=-33;i<=33;i+=6){
       rect(-33,i,66,4,'#101a23');rect(-33,i+4,66,1.4,'#58636b')
@@ -505,6 +553,7 @@ function puddles(g,{left,top,w,h},list,lights){
   c.globalAlpha=.62;c.drawImage(wet,left,top,w,h);c.globalAlpha=1
 }
 function vision(g,p,hold){ // hold: this one has just caught somebody
+  const [u,v]=eyeline(p)
   p=napping(g,p)
   const last=p.asleep?1-(g.tick-p.asleep)/20:1 // the cone dies away with the red light
   if(last<=0)return
@@ -520,7 +569,7 @@ function vision(g,p,hold){ // hold: this one has just caught somebody
   path([[x,y],...pts]);fill(shade);stroke('#ff402850',1.2)
   line(pts,'#ff392a88',1.5)
   if(g.wary>0)for(const w of [6,2])line(pts,w>2?'#ff5a2c40':'#ffb08ae0',w*(1+.25*Math.sin(g.tick/9))) // they know somebody is here: a hard bright edge
-  const [u,v]=lens(p,x,y-15,p.angle-Math.PI/4),beam=c.createLinearGradient(x,v,x,y+55)
+  const beam=c.createLinearGradient(x,v,x,y+55)
   beam.addColorStop(0,'#ff362e55');beam.addColorStop(1,'#ff2b1f09')
   path([[u,v],...pts]);fill(beam)
   if(hold){
@@ -539,10 +588,36 @@ function gaze(g,p){
   c.save();c.globalCompositeOperation='lighter';c.lineCap='round'
   line([a,b],'#ff9a8a18',34);line([a,b],'#ffb8a830',16);c.restore()
 }
-const eyeline=(g,p)=>{const [x,y]=iso(p.cx,p.cy),a=p.angle-Math.PI/4,[u,v]=lens(p,x,y-15+3.2*sin(g.tick/25+p.cx),a);return [u,v]}
+// Calculate once, before the floor is drawn. The beam starts at the rendered
+// lens. The far edge always follows the exact simulation angle and ray lengths.
+const optics=new WeakMap()
+function guardPose(g,b,t){
+  const kind=sort(b),box=kind==='kette',up=b.kin?pricked(g,b):0
+  let model=box?'kopf':kind
+  const angle=b.angle-Math.PI/4
+  const coarse=guardFrame(angle,16)
+  if(b.back&&loaded('modulauf'+coarse.index))model='modulauf'
+  else if(!b.back&&up>.4&&loaded('modulhoch'+coarse.index))model='modulhoch'
+  const count=box?48:!loaded('pose'+model)?16:kind==='rund'?48:32
+  let frame=count===16?coarse:guardFrame(angle,count)
+  if(model==='modulauf'&&count===32&&frame.extra>=0){
+    // Only the back half of the open housing exists.
+    if(frame.extra<3||frame.extra>12)frame=coarse
+    else frame.extra-=3
+  }
+  const bob=box||quiet.matches?0:3.2*sin(t*(kind==='modul'?2.15:2.4)+b.x+b.y*1.7)
+  const j=box&&!quiet.matches?-jerk(b):0
+  const warm=b.cold&&!b.asleep?thawed(g,b):0
+  const shake=b.cold&&warm<.5?1.3*sin(t*47+b.cx)*(.55+.45*sin(t*2.3+b.cy)):0
+  const dx=j*(b.dx-b.dy)+shake,dy=j*(b.dx+b.dy)*.5
+  const [x,y]=iso(b.cx,b.cy)
+  const eye=lens(b,x+dx,y-15+bob+dy,frame.a)
+  return {...frame,model,bob,dx,dy,warm,up,eye,focus:g.alarm&&b===g.seer?clamp(g.alarm/limit(g),0,1):0}
+}
+const eyeline=b=>optics.get(b).eye
 function glances(g,t){
   for(const p of g.guards)if(tied(g,p)&&g.guards.indexOf(p)<g.guards.indexOf(p.tie.to)){
-    const [a,b]=[eyeline(g,p),eyeline(g,p.tie.to)],now=1-since(g.tick-p.tie.from,40,30),n=Math.max(2,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/26))
+    const [a,b]=[eyeline(p),eyeline(p.tie.to)],now=1-since(g.tick-p.tie.from,40,30),n=Math.max(2,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/26))
     c.save();c.globalCompositeOperation='lighter';c.lineCap='round'
     line([a,b],'#ff4a3a55',11+16*now);line([a,b],'#ffc9b8',3.2+3*now)
     for(let i=0;i<n;i++)for(const k of [((i+t*1.6)/n)%1,1-((i+.5+t*1.6)/n)%1]){const x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k;glow(x,y,9,8,'#ffe6da',.8)}
@@ -556,14 +631,19 @@ function core(x,y,t){
   oval(x,y,12,6,'#ffb22768','#ffec93',1)
   glow(x,z,70,73,'#ff9105',.48)
   glow(x,z,25,55,'#ffbb12',.54)
-  // Suspended faceted crystal
-  const a=[x,z-23],b=[x+16,z-3],d=[x-16,z-3],e=[x,z+19],f=[x+sin(t)*6,z+3]
-  path([a,b,f]);fill('#ffc128')
-  path([a,d,f]);fill('#fff6a1')
-  path([d,f,e]);fill('#ffab0c')
-  path([b,f,e]);fill('#ff6b04')
-  path([a,b,e,d]);stroke('#fff5b4',1.6)
-  line([a,f,e],'#fff9c1',1.1)
+  // Six faces turn around the vertical axis. The near edges catch the light
+  // one after the other while the gold silhouette stays legible at phone scale.
+  const a=[x,z-23],tip=[x,z+19],angle=quiet.matches?0:t*.83+x*.02
+  const rim=i=>[x+16*cos(angle+i*tau/6),z-3+6*sin(angle+i*tau/6)]
+  const faces=[]
+  for(let i=0;i<6;i++)faces.push({i,depth:sin(angle+(i+.5)*tau/6)})
+  faces.sort((u,v)=>u.depth-v.depth)
+  for(const {i,depth} of faces){
+    const l=rim(i),r=rim(i+1),light=clamp(.52-.5*cos(angle+(i+.5)*tau/6),0,1)
+    path([a,l,r]);fill('rgb(255,'+Math.round(171+71*light)+','+Math.round(19+122*light)+')')
+    path([tip,l,r]);fill('rgb(255,'+Math.round(99+76*light)+',12)')
+    if(depth>0)line([a,l,tip,r,a],'#fff4b1bf',1.15)
+  }
   flare(x,z-21,gold,.52)
   for(let j=0;j<5;j++)rect(x+sin(j*3.5+x)*21,z+31-((t*19+j*9)%47),1.6,2,'#fff78e')
 }
@@ -660,6 +740,21 @@ function sign(x,y,k,on,r=9){
   else{path([[x,y-r],[x+r*.8,y],[x,y+r],[x-r*.8,y]]);stroke(col,3)}
   c.lineJoin='miter'
 }
+// Only transitions between two observed states move. Entering a level or a replay
+// with an already open door never plays the opening animation.
+const travel=new WeakMap()
+function strokeOf(p,on,t,duration){
+  let s=travel.get(p)
+  if(!s||quiet.matches||t<s.start){
+    s={on,start:t-duration,from:+on}
+    travel.set(p,s)
+  }
+  const value=s.from+(+s.on-s.from)*soft(since(t,s.start,duration))
+  if(s.on!==on){
+    s.from=value;s.on=on;s.start=t
+  }
+  return quiet.matches?+on:value
+}
 // A gate stands across its passage: between walls left and right, or before and behind.
 function gate(g,p,x,y,t){
   const exit=p.t==='E',open=exit?g.taken.size===g.total&&!pull.shut:!solid(g,p.x,p.y),color=exit?green:p.t==='P'?violet:p.t==='G'?yellow:'#42beff'
@@ -667,7 +762,11 @@ function gate(g,p,x,y,t){
   const side=exit||wall(1,0)+wall(-1,0)>=wall(0,1)+wall(0,-1)?'x':'y'
   if(exit){x+=24;y-=12}
   glow(x,y,open?105:92,open?66:54,color,open?.42:.34)
-  const shut=images['tor'+p.t+(open?1:0)+side];if(shut)c.drawImage(shut,x-101.82,y-101.82-26.45,203.64,203.64)
+  const rise=strokeOf(p,open,t,.22),step=loaded('posetor')?Math.round(rise*7):open?7:0
+  if(step>0&&step<7){
+    poseSprite('tor','DPEG'.indexOf(p.t)*12+(side==='y'?6:0)+step-1,x,y)
+    glow(x,y-7-rise*64,34,11,color,.35)
+  }else sprite('tor'+p.t+(step===7?1:0)+side,x,y)
   if(open)glow(x,y-42,46,62,color,.16+.03*sin(t*2+x))
   if(p.t==='G'){ // the middle field of a gate carries the sign of its socket
     const all=marks(g),is=(d,q=p)=>at(g.level,q.x+(side==='x'?d:0),q.y+(side==='y'?d:0))==='G'
@@ -724,6 +823,12 @@ function pad(g,p,x,y,time){
       if(hot)flare(x+a-23,y+(a+23)/2,red,.41)
     }
     if(!off)glow(x,y,82,42,color,hot?.6:.15)
+    if(hot&&!quiet.matches&&n%37<7){
+      const a=10*((seed+Math.floor(n/37))%4-2),b=14*sin(seed+n*.32)
+      const u=x+a+b,v=y+(a-b)/2
+      line([[u,v],[u+5,v-3],[u+4,v+2],[u+10,v+5]],'#ffd4b9',1.45)
+      glow(u+5,v,15,12,'#ffb998',.45)
+    }
     if(g.since&&g.cables.has(key)){ // the middle of it carries the sign of its socket, like a gate
       const from=g.cables.get(key),all=marks(g),mine=[...g.cables].filter(([k,f])=>f===from&&at(g.level,k%32,k>>5)==='T').map(([k])=>k).sort((a,b)=>a-b)
       if(all.length>1&&mine[mine.length>>1]===key)sign(x,y+20,all.indexOf(from),!off,8)
@@ -747,8 +852,11 @@ function pad(g,p,x,y,time){
     glow(x,y,75,40,col,.4)
     diamond(x,y,45,'#0e222f');led('d',x,y,45,col,seed,time)
     if(p.t==='A'){
-      oval(x,y-3,21,11,col+'38');led('o',x,y-3,21,col,seed+2,time,1.2)
-      oval(x,y-4,9,5,col)
+      const press=strokeOf(p,g.switches.has(key),time,.16),z=y-6+6*press
+      oval(x,y+1,23,12,'#030e16')
+      oval(x,z,21,11,'#172936');oval(x,z,21,11,col+'38');led('o',x,z,21,col,seed+2,time,1.2)
+      oval(x,z-1,9,5,col)
+      if(press>0&&press<1)glow(x,y,48,25,col,.45*sin(press*Math.PI))
     }else{
       // Digits are only to be read while a drone stands there, and never while the gate asks for them. A sign that was read gets a tick.
       // Three signs with one digit each: the dots say which place it has. Digits that only glow while somebody stands there.
@@ -811,10 +919,14 @@ function chassis(p,x,z){
 function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge of the picture and carries the alarm
   const col=hero?cyan:red
   const which=hero?'':sort(p),box=which==='kette'
-  let z=y-15+(box?0:sin(time*2.4+p.x)*3.2)-(hero&&(!riser||p.drone===riser)?lift:0)
+  const pose=hero&&poses.get(p.drone)
+  const pickup=hero&&!quiet.matches&&flying.find(f=>f.drone===p.drone&&!f.key&&f.u>.74)
+  const pop=pickup?7*sin(Math.PI*since(pickup.u,.74,.92)):0
+  const bob=hero?(quiet.matches?0:sin(time*(p.second?2.05:2.4)+(p.second?2:0))*3.2+pose.bob-pop):p.head.bob
+  let z=y-15+bob-(hero&&(!riser||p.drone===riser)?lift:0)
   if(hero&&pull.k<=0&&(!riser||p.drone===riser))return // gone through the gate
   if(box){glow(x,y,74,37,'#00010a',1,'source-over');glow(x,y+2,58,28,'#00010a',.9,'source-over')} // it stands on the floor
-  else glow(x,y,53,24,'#00010a',1,'source-over')
+  else glow(x,y,53-bob,24-bob*.5,'#00010a',clamp(.94+bob*.028,.6,1),'source-over')
   if(hero){
     const other=p.drone!==g.player,white=other||!g.cape?0:g.cape.rime,s=p.second?(g.tick-g.awake)/60:9 // since the empty guard woke up
     if(seized===p.drone){oval(x,y,43,21,red+'26');led('o',x,y,43,red,3,time,1.1);glow(x,y,90,58,red,.4)}
@@ -831,18 +943,31 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     }
     if(other)c.globalAlpha=g.other.ducked?.7:1
     else if(g.cloak||g.hidden)c.globalAlpha=.55+.45*white
-    const a=(poses.get(p.drone)?.turn??0)-Math.PI/4,i=(Math.round(a*16/tau)%16+16)%16,bright=s>1.36||s>1.2&&s<1.27
+    const a=pose.turn+pose.glance-Math.PI/4,i=(Math.round(a*16/tau)%16+16)%16,bright=s>1.36||s>1.2&&s<1.27
     const hop=s<2.4?-HANG*(1-since(s,1.6,.24)**2)+11*sin(Math.PI*since(s,1.84,.32)):0 // falls off the hook
     if(p.second&&s<1.6)swinging(x,y,time,1,()=>{ // the lights come on, and there is tension in her again
       sprite(bright?'zwei'+i:'haengt14',x,y-15-HANG,1.19);chain(x,y,0,!behind(g))
       if(bright)glow(x-24*sin(a),y-15-HANG-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
     })
     else{
-      const k=!riser||p.drone===riser?pull.k:1;sprite(p.second?'zwei'+i:'hero'+i,x,z+hop-26*(1-k),1.19*k);if(white)c.globalAlpha=white,whitened(p.second?'zwei'+i:'hero'+i,x,z+hop,1.19),glow(x,z-30,62,50,'#dff1f7',.25*white,'source-over')
+      const k=!riser||p.drone===riser?pull.k:1,model=p.second?'zwei':'hero',base=model+i
+      const hidden=!other&&g.cloak,alert=!!g.alarm&&g.watched===p.drone
+      const lid=hidden?1:pose.lid
+      const frame=white||s<2.5||!loaded('pose'+model)?-1:pilotFrame(a,pose.pitch,lid,!hidden&&pose.listen,alert)
+      const cy=z+hop-26*(1-k)
+      c.save()
+      if(pose.roll){c.translate(x,cy-40);c.rotate(pose.roll);c.translate(-x,40-cy)}
+      if(frame<0)sprite(base,x,cy,1.19*k)
+      else poseSprite(model,frame,x,cy,1.19*k)
+      if(white){
+        c.globalAlpha=white;whitened(base,x,cy,1.19*k)
+        glow(x,z-30,62,50,'#dff1f7',.25*white,'source-over')
+      }
+      c.restore()
       if(p.second&&s<2.5)chain(x,y,34*since(s,1.6,.9),!behind(g))
     }
     c.globalAlpha=1
-    if(cos(a)>-.2&&s>=1.6)glow(x-24*sin(a),z+hop-31+9*cos(a),33,19,cyan,.37*(.4+.6*cos(a)))
+    if(cos(a)>-.2&&s>=1.6)glow(x-24*sin(a),z+hop-31+9*cos(a),33,19,cyan,(g.watched===p.drone&&g.alarm?.68:pose.lid===2?.07:.37)*(.4+.6*cos(a)))
     for(let i=0,n=(other?g.other.keys||0:g.keys)-flying.filter(f=>f.key&&f.drone===p.drone).length;i<n;i++)keycore(x+54+i*28,z-40+sin(time*2.2+i)*4,time,other?.7:.85) // what she carries with her
     const h=z-97+(other?0:sin(time*3)*3)
     if(other&&far){path([[x-9,h],[x+9,h],[x,h+8]]);stroke('#a9f4ff',2)} // in the overview it has to be found too
@@ -856,18 +981,30 @@ function robot(g,p,x,y,time,hero,far,edge){ // edge: her face stands at the edge
     }
   }else if(p.asleep||p.dock?.lid>0)sleeper(g,napping(g,p),x,y,time)
   else{
-    const warm=p.cold?thawed(g,p):0;if(p.cold&&warm<.5)x+=1.3*sin(time*47+p.x)*(.55+.45*sin(time*2.3+p.y))
-    const all=box?48:16,i=Math.round((p.angle-Math.PI*.25)*all/tau),n=(i%all+all)%all
-    if(box){chassis(p,x,z);const k=-p.jolt;x+=k*(p.dx-p.dy);z+=k*(p.dx+p.dy)*.5}
-    const a=i*tau/all,[u,v]=lens(p,x,z,a),up=p.kin?pricked(g,p):0,h=z-(which==='modul'?106:box?80:82)
-    glow(x,y-3,55,31,col,box?.3:.45)
+    const {model,index,extra,a,eye:[u,v],dx,dy,focus,up,warm}=p.head
+    if(box)chassis(p,x,z)
+    x+=dx;z+=dy
+    const h=z-(which==='modul'?106:box?80:82)
+    glow(x,y-3,55,31,col,(box?.3:.45)+focus*.28)
     if(p.back)rear(x,z,a)
-    sprite(p.back&&loaded('modulauf'+n)?'modulauf'+n:up>.4&&!p.back&&loaded('modulhoch'+n)?'modulhoch'+n:(box?'kopf':which)+n,x,z,SIZE[which])
+    if(!box&&extra>=0)poseSprite(model,extra,x,z,SIZE[which])
+    else sprite(model+(box?p.head.heading:index),x,z,SIZE[which])
     if(p.back)rear(x,z,a,p.back,time)
     if(p.cold)icy(p,x,z,time,warm)
     if(up){const [q,w]=spot(x,z,a,.012,-.095,.982,SIZE.modul);glow(q,w,24,24,'#ff8a2e',up*(.75+.25*sin(time*16)))}
-    if(cos(a)>-.24)flare(u,v,col,1)
-    else glow(x,v,16,10,col,.6)
+    if(cos(a)>-.24){
+      flare(u,v,col,1+focus*.36)
+      if(focus)oval(u,v,8-5*focus,8-5*focus,null,'#ffefe7',1.5)
+    }else glow(x,v,16,10,col,.6+focus*.35)
+    if(box&&!quiet.matches){
+      // A short puff from the vent between patrols, offset for each machine.
+      const steam=(time+p.y*2.7+p.x)%8
+      if(steam<.8&&!p.rolling){
+        const [q,w]=spot(x,z,a,0,-.08,.76,SIZE.kette)
+        const f=steam/.8
+        glow(q+f*7,w-20*f,5+f*14,5+f*12,'#cee5ed',.24*sin(Math.PI*f))
+      }
+    }
     if(box){const [q,w]=spot(x,z,a,.235,-.235,.745,SIZE.kette),on=.25+.75*Math.max(0,sin(time*3+p.d));glow(q,w,17,15,col,on);oval(q,w,2.4,2,'#ffc4b8')} // a lamp on the lid: from behind it must not pass for a crate
     if(drawn(g,p)>.4){glow(x,h-6,28,24,'#ff9a2e',.7);label('?',x,h,33,'#ffc98a')} // no small core: it would seem to carry one
     else if(p.tie)0
@@ -1318,7 +1455,7 @@ function pulls(g,t,high){
   if(!high){const n=fraction(t*.32);c.globalAlpha=.55*(1-n)*Math.min(1,n*6);oval(x,y,R*60*n,R*30*n,null,'#ffb45a',3);c.globalAlpha=1;return}
   for(const b of g.guards){
     const k=drawn(g,b);if(k<.1)continue
-    const e=eyeline(g,b),q=[g.big?.[0]??x,g.big?.[1]??y-50]
+    const e=eyeline(b),q=[g.big?.[0]??x,g.big?.[1]??y-50]
     c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.5*k;c.lineCap='round';c.setLineDash([2,11]);c.lineDashOffset=-t*34;line([q,e],'#ffb45a',3.6);c.restore()
   }
 }
@@ -2075,17 +2212,14 @@ function triumph(g,{t,end,size},view){
 }
 // The thief looks where it flies: a quick turn, the shorter way round.
 const poses=new WeakMap() // drone -> where it was, where it wants to look, where it looks
-function steering(g,dt){
+function steering(g,dt,still){
   for(const [p,path] of [[g.player,g.path],...(g.other?[[g.other.drone,g.other.path]]:[])]){
-    if(!poses.has(p))poses.set(p,{x:p.x,y:p.y,turn:p.second?g.two?Math.PI/8:0:Math.PI*3/8})
-    const from=poses.get(p),next=path[0],dx=next?next.x-p.x:p.x-from.x,dy=next?next.y-p.y:p.y-from.y
-    if(Math.hypot(dx,dy)>.004)from.want=Math.atan2(dy,dx)
-    else if(p.second&&from.want===undefined&&g.giver&&g.tick-g.awake>125)from.want=Math.atan2(g.giver.y-p.y,g.giver.x-p.x) // who woke her?
-    from.x=p.x;from.y=p.y
-    if(from.want===undefined)continue
-    if(lift){from.turn+=dt*(2+lift*.17);continue} // in the pull it spins
-    const d=Math.atan2(sin(from.want-from.turn),cos(from.want-from.turn))
-    from.turn+=d*(1-Math.exp(-dt*13))
+    if(!poses.has(p))poses.set(p,resting(p,g.two))
+    const pose=poses.get(p)
+    if(p.second&&pose.want===undefined&&g.giver&&g.tick-g.awake>125)pose.want=Math.atan2(g.giver.y-p.y,g.giver.x-p.x)
+    const spin=pose.turn
+    animate(pose,p,path,dt,g.alarm,still||quiet.matches||p.second&&g.tick-g.awake<150,g.tick)
+    if(lift)pose.turn=spin+dt*(2+lift*.17)
   }
 }
 const motes=Array.from({length:150},(_,i)=>[Math.random(),Math.random(),Math.random(),i<17])
@@ -2167,6 +2301,16 @@ export class View {
     if((props(g.level).gloves||props(g.level).table)&&!images.kessel)things.forEach(k=>load(k))
     for(const k of wants(props(g.level)))if(!images[k])load(k)
     const map=g.level.rows.join('')
+    // Extra poses can arrive after play starts. Never delay the level or its film.
+    if(g.objects.length&&!edit&&!saving()){
+      load('posehero',4)
+      if(/[WZ]/.test(map))load('posezwei',4)
+      if(g.guards.some(b=>sort(b)==='rund'))load('poserund',4)
+      if(g.guards.some(b=>sort(b)==='modul'))load('posemodul',4)
+      if(g.guards.some(b=>b.back))load('posemodulauf',4)
+      if(g.beeps)load('posemodulhoch',4)
+      if(/[DPEG]/.test(map))load('posetor',5)
+    }
     if(g.beeps&&!images.modulhoch0)turns('modulhoch').forEach(k=>load(k))
     flying=[];ring6=1;this.mail=null;this.gone=new Set([...g.taken,...g.found])
     this.props=props(g.level);this.rime=this.props.rime&&!edit?rime(g,this.area,this.props.prints):null;this.fresh=1;this.rooms=edit?null:inside(g);this.loose={pages:(this.props.pages||[]).map((_,n)=>({n})),hat:{},scarf:{},gloves:{},cans:(this.props.cans||[]).map(([x,y])=>({x:x+.22,y:y+.2,v:0,turn:0})),lit:new Set(),lamps:new Map(),bulks:(this.props.bulks||[]).map(()=>({})),sweeper:{},wrecks:{},stands:new Map(Object.entries(this.props.stands||{}).flatMap(([kind,all])=>all.map(([x,y])=>[y*32+x,{kind}]))),fuse:{},rinse:{},cable:{},hook:{},gantry:{},mail:[],pile:(this.props.pile||[]).map(()=>({}))};this.thaw=0;this.shop={s:-1,wait:0};this.script=false
@@ -2368,7 +2512,7 @@ export class View {
   }
   draw(t,dt=.016){
     const g=this.game,W=this.width,H=this.height
-    this.steer(dt);steering(g,dt);riding(g,dt);charging(g,dt)
+    this.steer(dt);steering(g,dt,this.edit||this.hold||this.glory);riding(g,dt);charging(g,dt)
     c=this.canvas.getContext('2d');zoomed=this.scale;signs=this.signs=[]
     c.setTransform(this.dpr,0,0,this.dpr,0,0)
     c.clearRect(0,0,W,H)
@@ -2414,6 +2558,7 @@ export class View {
     }
     if(g.beeps&&!this.edit&&!this.glory)errands(g,this.hover,t)
     if(g.core&&!this.edit&&!this.glory)pulls(g,t)
+    for(const b of g.guards)optics.set(b,guardPose(g,b,t))
     if(this.glory){if(!this.glory.still)waves(g,this.glory)}
     else for(const b of g.guards)if(this.hold?.guard===b)this.hold.cone=vision(g,b,this.hold);else vision(g,b)
     if(g.path.length){
@@ -2442,7 +2587,7 @@ export class View {
       const m=this.panes.k;for(const [k,v] of m)m.set(k,fog.has(k)?!fog.get(k)||[k-1,k+1,k-32,k+32].some(n=>m.get(n)>.3)?Math.min(1,v+dt*7):v:Math.max(0,v-dt*2.2))
     }
     for(const k of g.post||[]){const p=lying(g,k.at);items.push({t:'post',k,x:p.x+.4,y:p.y+.4})}
-    for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy,run:along(b),jolt:jerk(b)}) // a copy that stands where it is now: how far it has come is only known here
+    for(const b of g.guards)items.push({...b,x:b.cx,y:b.cy,run:along(b),head:optics.get(b),rolling:rolling(b)}) // a copy that stands where it is now: how far it has come is only known here
     if(this.props.hat){const q=this.loose.hat.at;items.push({t:'hat',x:q.x,y:q.y-.02});items.push({t:'scarf',x:this.props.scarf[0],y:this.props.scarf[1]+1.05})}
     if(this.loose.sweeper.path&&!this.edit)items.push({t:'sweeper',x:this.loose.sweeper.x,y:this.loose.sweeper.y})
     if(!this.edit)for(const [i,q] of (this.props.bulks||[]).entries())items.push({t:'bulk',i,x:q[0],y:q[1]-.001})
@@ -2518,7 +2663,18 @@ export class View {
         if(covered)c.globalAlpha=.42
         const own=!this.edit&&this.loose.stands.get(p.y*32+p.x)
         if(own)stand(this,g,own.kind,own,p,x,y,t,dt)
-        else if(p.t==='Y'){part('glas',x,y);if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
+        else if(p.t==='Y'){part('glas',x,y)
+          if(!quiet.matches){
+            const u=(t*.15+p.x*.18+p.y*.09)%1
+            if(u<.28){
+              const d=u/.28
+              c.save();c.globalAlpha*=.28*sin(Math.PI*d)
+              const a=x-52+d*48,b=y-53+d*24
+              line([[a,b],[a+9,b-21]],'#d2f3ff',4)
+              c.restore()
+            }
+          }
+          if(g.fans&&this.panes?.g===g)mist(x,y,this.panes.k.get(p.y*32+p.x)||0,p.x*7+p.y);if(g.ice)ice(x,y,frozen(g),misted(g,p.y*32+p.x));if(this.props.breath&&p.x===this.props.breath[0]&&p.y===this.props.breath[1])breath(x,y,t)}
         else if('<>vu'.includes(p.t)){sprite('block',x,y,1,p.x*7+p.y*13);blower(p,x,y,t)}
         else if('QR'.includes(p.t))flap(g,p,x,y,t)
         else if(p.t==='B'&&mouth(g,{x:p.x+1,y:p.y})&&'MU'.includes(at(g.level,p.x+1,p.y))&&!this.edit)stove(g,p,t)

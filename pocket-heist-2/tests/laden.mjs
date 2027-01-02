@@ -99,7 +99,7 @@ const parts={
         const g=create(l);view.load(g);const list=new Set(view.must);used=window.heist.names.used=new Set()
         for(let k=0;k<6;k++){view.draw(k*1.7,.05);for(let i=0;i<50&&!g.result;i++)step(g);view.fit()}
         if(g.other||g.two)action(g,'swap');view.draw(12,.05)
-        const missing=[...used].filter(k=>!list.has(k)&&!/aus\d|leer|hoch|^(rad|buerste|wischer|kreuz|huelse|portal|ladung|rohrtuch|muetze|schal|kessel|leine|becher|tisch|bord|dose|schrank|bank|waage|tafel|kasten|fest)/.test(k))
+        const missing=[...used].filter(k=>!list.has(k)&&!/aus\d|leer|hoch|^pose(hero|zwei|rund|modul|modulauf|modulhoch|tor)$|^(rad|buerste|wischer|kreuz|huelse|portal|ladung|rohrtuch|muetze|schal|kessel|leine|becher|tisch|bord|dose|schrank|bank|waage|tafel|kasten|fest)/.test(k))
         if(missing.length)out.push(name+': '+missing.join(' '))
       }
       window.heist.names.used=null
