@@ -11,7 +11,7 @@ misc-public/
 ├── ausreden/                  # only forwards to tippdichraus.de (own repository: sxxs/tipp-dich-raus)
 ├── langfinger/                # "Graf Langfinger": bat with a grabbing shadow, prototype (v0.7.0)
 ├── pocket-heist/              # Stealth strategy game (v2.4.x)
-├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.62.0)
+├── pocket-heist-2/            # "Einheit Eins" (until 2.11 "Pocket Heist 2"): isometric stealth game with level editor and replays (v2.63.0)
 ├── multiplication-troll-game/ # Math learning game (v1.2.x)
 ├── jumpcat/                   # "Die Laufkatze": knitted cat jump & run, Christmas edition (v2.5.2)
 ├── neon-mind/                 # 2-player reaction game (v1.0.0)
@@ -117,7 +117,7 @@ Asymmetric 2-player stealth strategy game.
 
 ### Einheit Eins (folder `pocket-heist-2`)
 
-Isometric stealth game with level editor and replays (v2.62.0), until 2.11 "Pocket Heist 2". **Read `pocket-heist-2/CLAUDE.md` before any work on it**, also when you only change files outside the folder (landing page, workflows) or work with shell commands: its rules are not repeated here. They go on in `.claude/rules/einheit-eins-*.md`, by topic.
+Isometric stealth game with level editor and replays (v2.63.0), until 2.11 "Pocket Heist 2". **Read `pocket-heist-2/CLAUDE.md` before any work on it**, also when you only change files outside the folder (landing page, workflows) or work with shell commands: its rules are not repeated here. They go on in `.claude/rules/einheit-eins-*.md`, by topic.
 
 - Nothing of the plot that is not played yet goes into this public repository
 - No request to another host except the flights of the beta (`flug.js`), and nothing recorded there is put into a repository
