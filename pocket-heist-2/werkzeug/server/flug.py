@@ -6,7 +6,7 @@
   flug.py stand     how many there are
 
 Installed by hand, never replaced by an automatic update. Nothing about the sender is kept: no address, no browser, no time of day.
-There is no limit per address on purpose, that would mean remembering addresses: whoever floods it only spoils the day (PER_DAY).
+There is no limit per address on purpose, that would mean remembering addresses: whoever floods it only spoils the day (PER_DAY), and never fills the disk (FULL).
 """
 import hashlib, hmac, json, os, re, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +17,7 @@ PORT = int(os.environ.get('FLUG_PORT', '8418'))
 FROM = os.environ.get('FLUG_FROM', 'https://sxxs.github.io https://nurnochdreikerne.de').split()  # pages that may send
 KEEP = int(os.environ.get('FLUG_DAYS', '180'))                        # days until a flight is deleted
 LONGEST, PER_DAY, MOST = 64_000, 5_000, 200_000                        # bytes of a message, new flights a day, flights altogether
+FULL = int(os.environ.get('FLUG_FULL', '500000000'))                    # bytes of all flights together: a flood must not fill the disk
 WITHIN, TOGETHER = 15, 50                                             # seconds for a message to arrive, messages at the same time
 PATH = '/flug'
 TOKEN = os.environ.get('FLUG_TOKEN', '/etc/einheit-eins/token.sha256')  # only the hash of the token; no file: nobody gets anything
@@ -102,6 +103,9 @@ class Store:
         with self.lock, self.db:
             known = self.db.execute('select 1 from flug where run = ? and flight = ?', (o['run'], o['flight'])).fetchone()
             if not known and (self.new >= PER_DAY or self.db.execute('select count(*) from flug').fetchone()[0] >= MOST):
+                return False
+            pages, free, size = (self.db.execute('pragma ' + p).fetchone()[0] for p in ('page_count', 'freelist_count', 'page_size'))
+            if (pages - free) * size >= FULL:  # also for a flight that is known, it may grow
                 return False
             # A page that is hidden sends what it has; what comes later about the same flight replaces it, never the other way round.
             self.db.execute('''insert into flug (day, run, flight, version, mission, map, end, ticks, rules, steering, moves, screen)

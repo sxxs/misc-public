@@ -15,7 +15,7 @@ const clock=t=>t===undefined?'-':Math.floor(t/3600)+':'+String(Math.floor(t/60)%
 const ends={win:'geschafft',caught:'entdeckt',trap:'Kurzschluss',quit:'abgebrochen'}
 function fly(f){ // null: the map or the rules are not the same any more, or it is no real flight
   const level=called(f.mission)
-  if(!level||mark(level)!==f.map)return null
+  if(!level||mark(level)!==f.map||f.ticks>216000)return null // over an hour: invented ones of any length would take for ever
   try{decode(f.code=encode({level,moves:f.moves,ticks:f.ticks,rules:f.rules}))}catch{return null}
   const g=create(level,f.rules);let i=0
   for(;;){

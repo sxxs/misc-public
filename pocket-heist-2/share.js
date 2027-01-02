@@ -1,10 +1,12 @@
 import {validate,create,RULES} from './engine.js'
+const memory=new Map() // what could not be kept lasts as long as the page
 export function store(key,obj){
-  try{localStorage.setItem('heist2.'+key,JSON.stringify(obj));return true}
-  catch{return false}
+  const text=JSON.stringify(obj)
+  try{localStorage.setItem('heist2.'+key,text);memory.delete(key);return true}
+  catch{memory.set(key,text);return false}
 }
 export function read(key,fallback){
-  try{return JSON.parse(localStorage.getItem('heist2.'+key))??fallback}
+  try{return JSON.parse(memory.has(key)?memory.get(key):localStorage.getItem('heist2.'+key))??fallback}
   catch{return fallback}
 }
 export function encode(payload){

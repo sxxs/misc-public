@@ -152,7 +152,7 @@ export class Haze{
   constructor(canvas){
     this.canvas=canvas
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null})
-    canvas.addEventListener('webglcontextrestored',()=>{this.start();if(this.game)this.load(this.game,this.bounds,this.props)})
+    canvas.addEventListener('webglcontextrestored',()=>{this.start();if(this.game)this.load(this.game,this.bounds,this.props,this.less)})
     this.start()
   }
   start(){
@@ -190,9 +190,9 @@ export class Haze{
   load(g,bounds,props={},less=null){ // less: the same place without the room nobody knows yet
     this.props=props
     const fresh=this.game?.level!==g.level
-    this.game=g;this.bounds=bounds
+    this.game=g;this.bounds=bounds;this.less=less
     if(!this.gl)return
-    this.less=less;this.upload('height',this.high=this.heights(less||g,bounds));this.spared=''
+    this.upload('height',this.high=this.heights(less||g,bounds));this.spared=''
     this.part=less&&{low:this.high,top:this.heights(g,bounds),mix:sheet(this.high.width,this.high.height)}
     const cols=g.level.rows[0].length+2*PAD+1,rows=g.level.rows.length+2*PAD+1
     this.grid=[cols,rows]

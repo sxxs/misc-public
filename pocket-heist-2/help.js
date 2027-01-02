@@ -83,7 +83,7 @@ export const scenes={
     hand:(s,n)=>[press(n,60,middle(s,'.tarn'))],
     prop:i=>'<div class="tarn">'+i('eye-off')+'<span>Tarnung</span><b></b></div>',
     each(s,g){lit(s,'.tarn',g.cloak);s.words('.tarn span',g.cloak?'Getarnt':g.charge?'Tarnung':'Leer');const b=s.box.querySelector('.tarn b');if(b)b.style.width=100*(g.cloak?g.cloak/cloakTime(g):g.charge)+'%'},
-    text:m=>m.broken?'Hier ist die Tarnung kaputt. Sonst macht sie dich kurz unsichtbar, und der Ring unter der Drohne zeigt, wie lange noch.':
+    text:m=>m.broken==='reif'?'Getarnt sieht dich keine Wache, solange du sie nicht berührst. In der Kälte zeigt Reif deinen Umriss. Nah am großen Kern hält die Tarnung, und nur dort lädt sie wieder auf.':m.broken?'Hier ist die Tarnung '+m.broken+'. Sonst macht sie dich kurz unsichtbar, und der Ring unter der Drohne zeigt, wie lange noch.':
       'Getarnt sieht dich keine Wache, solange du sie nicht berührst. Der Ring unter der Drohne zeigt, wie lange noch. Der nächste Kern füllt ihn wieder, aber nur, wenn dich keiner bemerkt hat.'+(mouse?' Taste: Leertaste.':'')},
   strom:{name:'Strom',sign:'zap',room:room('...  ...','S..TT..*','...  ...'),from:120,do:[[20,go(2,1)],[112,go(7,1)]],end:270,pose:60,
     text:'Rot heißt Strom, der trifft dich auch getarnt. Gelb heißt: Gleich kommt er. Flieg hinüber, solange die Felder grau sind.'},

@@ -62,8 +62,6 @@ def szene(art, offen, quer, step=0):
     ziel = Vector((0, 0, .36)); o.location = ziel + 9 * Vector((math.cos(e) * .7071, -math.cos(e) * .7071, math.sin(e))); o.rotation_euler = (ziel - o.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.engine = 'CYCLES'; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 384; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Filmic'; sc.view_settings.look = 'Medium High Contrast'; sc.view_settings.exposure = .35
     if step:
-        sc.cycles.use_denoising = False
-        sc.render.resolution_x = sc.render.resolution_y = 320
         i = 'DPEG'.index(art) * 12 + int(quer) * 6 + step - 1
         sc.render.filepath = f'{W}/tor_{i}.png'
         bpy.ops.render.render(write_still=True)

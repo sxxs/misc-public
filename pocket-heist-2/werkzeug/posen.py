@@ -45,10 +45,8 @@ def render(folder, name, samples):
     code = code.replace('segments=256, ring_count=128', 'segments=112, ring_count=56')
     exec(compile(code, str(source), 'exec'), scene)
     sc, root = scene['sc'], scene['root']
-    sc.render.resolution_x = sc.render.resolution_y = 320
+    # Resolution, light and denoising stay those of the stills: grain that comes and goes flickers while a guard turns.
     sc.render.use_persistent_data = True
-    sc.cycles.use_denoising = False
-    sc.cycles.max_bounces = 5
     pivot = Matrix.Translation((0, 0, .465))
     eyes = [o for o in root.children if player and o.active_material == scene['AUGE']]
     # Hinge at the base, matching Drohne.ohr in vorspann.py. Never straighten
@@ -92,7 +90,7 @@ if __name__ == '__main__':
     if '--' in sys.argv:
         folder, *options = sys.argv[sys.argv.index('--') + 1:]
         for name in options[1:] or MODELS:
-            render(Path(folder).resolve(), name, options[0] if options else '16')
+            render(Path(folder).resolve(), name, options[0] if options else '48')
     else:
         for name in sys.argv[2:] or MODELS:
             sheet(Path(sys.argv[1]), name)

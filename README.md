@@ -37,9 +37,9 @@ Schleichspiel für einen Finger (Prototyp). Eine kleine Fledermaus kommt nach hu
 
 ### [Einheit Eins](pocket-heist-2/)
 
-Isometrisches Schleichspiel für zwei: Eine Person baut einen Tresor voller Drohnen und schickt ihn als Code, die andere bricht ein und schickt das Replay zurück. Mit Leveleditor, gesprochenem Briefing und Nebel.
+Isometrisches Schleichspiel auf einer Raumstation: Vera braucht nur noch drei Kerne, und eine kleine Drohne soll sie holen. Zwanzig Missionen, Filme dazwischen und ein Editor für eigene Level, die man als Link verschickt.
 
-**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.56.0
+**[Play](https://sxxs.github.io/misc-public/pocket-heist-2/)** | v2.57.0
 
 ### [Pocket Heist](pocket-heist/)
 

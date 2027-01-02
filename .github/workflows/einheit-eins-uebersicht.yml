@@ -1,5 +1,6 @@
-# Do the words of the internal level overview still belong to the maps? See pocket-heist-2/werkzeug/uebersicht/LIESMICH.md.
-name: Einheit Eins, Levelübersicht
+# The tests of the game that need no browser. Do the words of the internal level overview still belong to the maps? See
+# pocket-heist-2/werkzeug/uebersicht/LIESMICH.md. Is the version the same everywhere (form), can every mission still be won (play)?
+name: Einheit Eins
 on:
   pull_request:
     paths: ['pocket-heist-2/**']
@@ -9,12 +10,16 @@ on:
 permissions:
   contents: read
 jobs:
-  texte:
+  regeln:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node pocket-heist-2/tests/uebersicht.mjs
+      - run: |
+          cd pocket-heist-2
+          for t in uebersicht form story telefon takt stimmung tasten; do node tests/$t.mjs; done
+          node werkzeug/pakete.mjs --check
+      - run: node pocket-heist-2/tests/play.mjs
