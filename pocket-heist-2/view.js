@@ -2376,13 +2376,17 @@ export class View {
   }
   get range(){return [Math.min(this.base*.75,.5),Math.max(2.2,this.base*2.6)]}
   follow(scale){
-    this.following=true
+    this.following=true;this.shot=null // the briefing's last look would keep the picture too high
     if(scale)this.want=clamp(scale,...this.range)
     this.want??=this.scale
   }
   look(p,scale=this.natural){ // a camera move of the briefing
     const [x,y]=iso(p.x,p.y)
     this.following=false;this.shot={x,y:y-20,scale:clamp(scale,...this.range)}
+  }
+  survey(){ // a glide to what fit() shows
+    const {left,top,w,h}=this.bounds
+    this.following=false;this.shot={x:left+w/2,y:top+h/2,scale:this.base,cy:this.height/2+(this.width<=700?38:1)}
   }
   // The camera stands still while the guard and the drone it caught can both be seen, otherwise it goes there quickly (to).
   freeze(hold){

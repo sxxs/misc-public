@@ -1126,7 +1126,7 @@ async function skipper(){
     await page.tap('[data-id=pause]');await page.tap('dialog [data-id=brief]');await page.tap('[data-id=rebrief]');await until(s=>s.briefing&&s.tick>t,'from the pause');await page.tap('[data-id=skip]');await until(s=>!s.briefing,'on')
     await page.evaluate(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await wait(500)
     assert(await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'the dialog fits')
-    await page.tap('dialog [data-id=brief]');await page.tap('[data-id=rebrief]');await until(s=>s.briefing&&s.tick===0,'after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'new try')
+    assert.equal(await page.locator('dialog [data-id=brief]').count(),0,'no menu without a hint in it');await page.tap('dialog [data-id=rebrief]');await until(s=>s.briefing&&s.tick===0,'after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'new try')
     // A mission that was won is not explained unasked.
     await page.evaluate(()=>localStorage.setItem('heist2.won4','true'));await page.tap('[data-id=pause]');await page.tap('dialog [data-id=home]');await wait(400);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>60,'runs');assert.equal(await radio(),'')
     assert.deepEqual(errors,[]);await page.context().close()
@@ -1164,9 +1164,9 @@ async function calls(){
       assert(await game(()=>{const d=document.querySelector('dialog');return d.scrollHeight<=d.clientHeight+1}),'fits');await page.keyboard.press('Escape');await page.waitForTimeout(300)
       await sign();await page.waitForFunction(c=>document.querySelector('#toast').textContent.includes(c),code)
     }
-    if(w===390){ // after a failure the same menu, and the telephone begins a new try
+    if(w===390){ // after a failure, as long as there is no hint, the briefing and in it the telephone begin a new try
       await game(()=>{const g=window.heist.game();g.watched=g.player;g.seer=g.guards[0];g.alarm=999});await page.waitForSelector('dialog[open] [data-id=retry]');await page.waitForTimeout(900)
-      await page.tap('dialog [data-id=brief]');await page.tap('[data-id=phone]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+      await page.tap('dialog [data-id=rebrief]');await until(s=>s.briefing,'the briefing after a failure');await page.tap('[data-id="dial-#"]');await until(s=>/Du kennst die Tasten/.test(s.text)&&s.tick===0,'the telephone after a failure');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
     }
     if(w===1180){await page.keyboard.press('v');assert(await page.isVisible('dialog .calls'),'key V')}
     assert.deepEqual(errors,[]);await page.context().close()
@@ -1191,5 +1191,44 @@ async function talks(){ // key 0 goes on with the story, and gold shows what is 
     assert.deepEqual(errors,[]);await page.context().close()
   }));console.log('talks ok')
 }
-await Promise.all([talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
+// Whoever comes for the first time: every tap starts, a hand shows how to fly, and on a phone held upright all of the map is seen first.
+async function first(){
+  for(const [w,h] of [[390,664],[1180,820],[844,390]]){
+    const {page,until,errors,picture}=await open(w,h,0),tall=w<h
+    await page.evaluate(()=>document.querySelector('#title').classList.add('asleep'));await page.goto(address+'?test&titel');await page.waitForSelector('#title h1')
+    await page.evaluate(()=>document.querySelector('#title').classList.add('asleep')) // sound is allowed in this browser, so it does not begin there
+    const foot=await page.locator('#title footer').boundingBox(),link=await page.locator('#title footer a').first().boundingBox()
+    assert(await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('a'),[link.x+link.width/2,link.y+link.height/2]),'the links work')
+    await page.touchscreen.tap(w/2,foot.y+4);await page.waitForFunction(()=>!document.querySelector('#title').classList.contains('asleep'),null,{timeout:3000})
+    await page.waitForTimeout(400);await page.tap('#title [data-id=go]');await until(s=>s.briefing,'briefing');await page.waitForTimeout(500);await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies')
+    const cores=()=>page.evaluate(()=>{const v=window.heist.view,g=window.heist.game();return g.objects.filter(o=>o.t==='*').filter(o=>{const [x,y]=v.screen(o);return x>0&&x<innerWidth&&y>60&&y<innerHeight}).length})
+    if(tall){for(let i=0;i<12&&await cores()<3;i++)await page.waitForTimeout(200);assert.equal(await cores(),3,'all of it first');await picture('erst-karte-'+w)}
+    await until(s=>s.following,'then to her');await page.waitForFunction(()=>+document.querySelector('.grasp').style.opacity>.9,null,{timeout:20000});await page.waitForTimeout(1200);await picture('erst-hand-'+w)
+    if(tall){const y=await page.evaluate(()=>{return window.heist.view.screen(window.heist.game().player)[1]});assert(y>h*.44&&y<h*.62,'in the middle, not above it: '+y)}
+    const at=await page.evaluate(()=>{const g=window.heist.game(),o=g.objects.filter(o=>o.t==='*').sort((a,b)=>Math.hypot(a.x-g.player.x,a.y-g.player.y)-Math.hypot(b.x-g.player.x,b.y-g.player.y))[0];return window.heist.view.screen(o)})
+    await page.touchscreen.tap(...at);await until(s=>s.taken===1,'the tap it shows brings the core');assert.equal(await page.evaluate(()=>+document.querySelector('.grasp').style.opacity),0,'the hand is gone')
+    assert.deepEqual(errors,[]);await page.context().close()
+  }
+  console.log('first ok')
+}
+// The keys stand on the buttons for whoever used a key or a mouse last, and whatever cannot be done is answered.
+async function keyring(){
+  const {page,until,errors,picture}=await open(1180,820,11),wait=t=>page.waitForTimeout(t),toast=()=>page.evaluate(()=>document.querySelector('#toast .hint')?.textContent||''),caps=()=>page.$$eval('.playbar kbd',l=>l.filter(k=>k.offsetWidth).map(k=>k.textContent).join())
+  const say=async(k,t)=>{await page.keyboard.press(k);await wait(80);assert.match(await toast(),t,k);assert(await page.evaluate(()=>document.querySelector('.denied').classList.contains('no')&&document.querySelector('#toast .no')),'seen '+k)}
+  const pick=async n=>{await page.evaluate(()=>{localStorage.removeItem('heist2.zwei');for(const k of ['kasten','suche','fest','liste','gesichter','richtung','lampen','r3'])localStorage.setItem('heist2.'+k,'true')});await page.tap('[data-id=missions]');await page.tap('dialog [data-id=mission-'+n+']');await wait(300);await page.tap('[data-id=start]');await until(s=>s.briefing,'briefing');await page.tap('[data-id=skip]');await until(s=>s.tick>0,'flies');await page.evaluate(()=>{window.heist.game().guards=[]})}
+  await pick(0);await page.evaluate(()=>localStorage.removeItem('heist2.won10'))
+  await page.evaluate(()=>window.heist.game().tick);assert.equal(await caps(),'','a finger: no keys')
+  await page.keyboard.press('ArrowLeft');assert.equal(await caps(),'Esc,V,R,Leertaste','a key: they come');assert(!/Q|Drohne/.test(await caps()));await picture('tasten-1')
+  await page.keyboard.press('q');await wait(80);assert(!/allein/.test(await toast()),'nothing gives the other drone away')
+  await say('e',/nichts einzustecken/);await page.keyboard.press(' ');await until(()=>true);assert(await page.evaluate(()=>window.heist.game().cloak>0));await say(' ',/schon getarnt/);await picture('nein-1')
+  await page.evaluate(()=>{const g=window.heist.game();g.cloak=0});await wait(300);await say(' ',/Tarnung leer/)
+  await page.evaluate(()=>{const g=window.heist.game();g.charge=1});await page.mouse.click(600,400,{button:'right'});await wait(100);assert(await page.evaluate(()=>window.heist.game().cloak>0),'right click')
+  await page.keyboard.press('Escape');await page.waitForSelector('.keylist');const list=await page.textContent('.keylist');assert.match(list,/Leertaste tarnen/);assert(!/wechseln|einstecken/.test(list));await wait(300);await picture('pause-tasten');await page.keyboard.press('Escape')
+  await wait(300);await page.touchscreen.tap(600,300);assert.equal(await caps(),'','a finger again: they go')
+  await pick(6);await page.keyboard.press('e');await wait(80);assert.match(await toast(),/keine Fassung/)
+  await page.evaluate(()=>{const g=window.heist.game(),o=g.objects.find(o=>o.t==='F');g.path=[];g.keys=1;g.player.x=o.x;g.player.y=o.y});await wait(300);assert.match(await caps(),/Leertaste,E/);await picture('tasten-7')
+  await page.evaluate(()=>localStorage.setItem('heist2.won10','true'));await pick(11);await page.keyboard.press('ArrowLeft');await wait(200);assert.match(await caps(),/Q/);await picture('tasten-12');const other=await page.evaluate(()=>window.heist.game().other.drone.x);await page.keyboard.press('q');assert.equal(await page.evaluate(()=>window.heist.game().player.x),other,'Q changes')
+  assert.deepEqual(errors,[]);await page.context().close();console.log('keyring ok')
+}
+await Promise.all([first,keyring,talks,tracks,polish,board,queue,calls,skipper,again,dark,encore,headings,play,signal,caught,edit,save,stand,key,back,cheer,between,glances,adapt,phone,choice,hint,twelve,lure,title,swipe,load,pair,guide,settings,grasp,caps,ciphers,post,late,rime].filter(f=>!only||f.name===only).map(f=>f()))
 await browser.close()

@@ -24,7 +24,7 @@ export function gestures(el,on){
       return
     }
     const mouse=e.pointerType==='mouse'
-    single={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,touch:!mouse,stage:'wait',
+    single={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,ctrl:e.ctrlKey,touch:!mouse,stage:'wait',
       // Fingers move the picture as soon as somebody draws with a pencil.
       pan:mouse?e.button===1||e.shiftKey:pen&&e.pointerType==='touch'}
   })

@@ -84,7 +84,7 @@ export const scenes={
     prop:i=>'<div class="tarn">'+i('eye-off')+'<span>Tarnung</span><b></b></div>',
     each(s,g){lit(s,'.tarn',g.cloak);s.words('.tarn span',g.cloak?'Getarnt':g.charge?'Tarnung':'Leer');const b=s.box.querySelector('.tarn b');if(b)b.style.width=100*(g.cloak?g.cloak/cloakTime(g):g.charge)+'%'},
     text:m=>m.broken==='reif'?'Getarnt sieht dich keine Wache, solange du sie nicht berührst. In der Kälte zeigt Reif deinen Umriss. Nah am großen Kern hält die Tarnung, und nur dort lädt sie wieder auf.':m.broken?'Hier ist die Tarnung '+m.broken+'. Sonst macht sie dich kurz unsichtbar, und der Ring unter der Drohne zeigt, wie lange noch.':
-      'Getarnt sieht dich keine Wache, solange du sie nicht berührst. Der Ring unter der Drohne zeigt, wie lange noch. Der nächste Kern füllt ihn wieder, aber nur, wenn dich keiner bemerkt hat.'+(mouse?' Taste: Leertaste.':'')},
+      'Getarnt sieht dich keine Wache, solange du sie nicht berührst. Der Ring unter der Drohne zeigt, wie lange noch. Der nächste Kern füllt ihn wieder, aber nur, wenn dich keiner bemerkt hat.'+(m.keys?' Taste: Leertaste, mit der Maus auch Rechtsklick.':'')},
   strom:{name:'Strom',sign:'zap',room:room('...  ...','S..TT..*','...  ...'),from:120,do:[[20,go(2,1)],[112,go(7,1)]],end:270,pose:60,
     text:'Rot heißt Strom, der trifft dich auch getarnt. Gelb heißt: Gleich kommt er. Flieg hinüber, solange die Felder grau sind.'},
   schalter:{name:'Schalter',sign:'toggle-left',met:m=>m.has('A'),room:room('.A..#...','....#...','.S..D..*','.... ...','.A.. ...'),do:[[30,go(1,0)],[85,go(1,4)],[175,go(7,2)]],end:360,pose:75,
@@ -97,7 +97,7 @@ export const scenes={
     text:'Flieg zum violetten Fragezeichen. Es zeigt dir drei Ziffern und wie du sie lesen musst. Merk sie dir, tippe dann das violette Tor an und gib sie ein.'},
   schluessel:{name:'Schlüssel',sign:'key-round',met:m=>m.has('F'),room:room('....#...','.k..G..*','.... ...','.SF. ...'),do:[[30,go(1,1)],[112,g=>action(g,'use',3*32+2)],[205,go(7,1)]],end:350,pose:190,
     hand:(s,n)=>[press(n,112,field(s,2,3))],
-    text:m=>'Der Kern mit dem grauen Ring ist ein Schlüssel. Tippe auf die Fassung: Er steckt, und das gelbe Tor ist offen. Noch ein Tipp zieht ihn heraus.'+(m.two?' Einstecken kann ihn nur, wer ihn dabeihat.':'')+(mouse?' Taste: E.':'')},
+    text:m=>'Der Kern mit dem grauen Ring ist ein Schlüssel. Tippe auf die Fassung: Er steckt, und das gelbe Tor ist offen. Noch ein Tipp zieht ihn heraus.'+(m.two?' Einstecken kann ihn nur, wer ihn dabeihat.':'')+(m.keys?' Taste: E.':'')},
   ruecken:{name:'Offener Rücken',sign:'shield-off',met:m=>m.back,room:{...room('.......','...7...','.......','.......','...S...'),backs:[[3,1,'***']],cloak:false},from:40,do:[[45,go(3,2)],[170,go(5,3)]],end:420,pose:60,
     text:'Manche Wachen haben hinten eine offene Klappe. Komm von hinten ganz nah heran: Alle Kerne springen zu dir, und die Wache schläft ein.'},
   luefter:{name:'Lüfter',sign:'wind',met:m=>m.has('<'),room:room('...S....','.B.....<','........'),do:[[30,go(5,1)],[215,go(6,2)]],end:330,pose:78,
@@ -124,7 +124,7 @@ export const scenes={
   zwei:{name:'Zwei Drohnen',sign:'arrow-left-right',met:m=>m.two,room:{...room('......E','.S.....','.......','.......','..Z....'),cloak:false},do:[[30,go(6,0)],[190,g=>action(g,'swap')],[215,go(6,0)]],end:390,pose:175,
     hand:(s,n)=>[press(n,190,middle(s,'.tausch'))],
     prop:i=>'<div class="tausch">'+i('arrow-left-right')+'<span>Umschalten</span></div>',each(s,g,n){lit(s,'.tausch',n>188&&n<202)},
-    text:m=>'„Umschalten“'+(mouse?', die Taste Tab':'')+' oder ein Tipp auf die andere Drohne: Dann fliegst du sie. '+(m.single?'':'Am Ende müssen beide am Ausgang sein. ')+'Wer zwei Sekunden still wartet, duckt sich, und Wachen sehen ihn nur noch aus der Nähe.'},
+    text:m=>'„Umschalten“'+(m.keys?', die Taste Q':'')+' oder ein Tipp auf die andere Drohne: Dann fliegst du sie. '+(m.single?'':'Am Ende müssen beide am Ausgang sein. ')+'Wer zwei Sekunden still wartet, duckt sich, und Wachen sehen ihn nur noch aus der Nähe.'},
   tipp:{name:'Tipp',room:room('...#...','.S.#.*.','...#...','.......','.......'),do:[[215,go(5,1)]],end:380,pose:150,
     prop:()=>'<div class="funk"><canvas width="176" height="132"></canvas></div>',
     each(s,g,n){
